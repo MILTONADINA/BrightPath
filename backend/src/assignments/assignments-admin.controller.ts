@@ -25,10 +25,9 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ASSIGNMENT_MANAGER_ROLES } from './assignment-route-roles';
-import { requireTenantId } from '../common/require-tenant-id';
-import { requireActorId } from '../common/require-actor-id';
 import { LMS_JOURNEY_OPERATION } from './journey/lms-assignment-journey.operations';
 import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './journey/lms-assignment-journey-admission.guard';
+import * as routes from './assignments-admin-routes.helper';
 
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -50,14 +49,7 @@ export class AssignmentsAdminController {
     @Body() createAssignmentDto: CreateAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    const userId = requireActorId(req.user?.sub); // Or resolve user_id via service if needed
-    return this.assignmentsService.create(
-      createAssignmentDto,
-      tenantId,
-      userId,
-      req.authorizedRoles ?? req.userRoles ?? [],
-    );
+    return routes.create(this.assignmentsService, createAssignmentDto, req);
   }
 
   @Patch(':id')
@@ -73,14 +65,7 @@ export class AssignmentsAdminController {
     @Body() updateAssignmentDto: UpdateAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.assignmentsService.update(
-      id,
-      tenantId,
-      updateAssignmentDto,
-      requireActorId(req.user?.sub),
-      req.authorizedRoles ?? req.userRoles ?? [],
-    );
+    return routes.update(this.assignmentsService, id, updateAssignmentDto, req);
   }
 
   @Patch(':id/publish')
@@ -95,8 +80,7 @@ export class AssignmentsAdminController {
   @ApiResponse({ status: 200, description: 'Never returned: the unversioned flag flip is retired' })
   @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.LEGACY_PATH_DENIED' })
   publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.assignmentsService.publish(id, tenantId, requireActorId(req.user?.sub));
+    return routes.publish(this.assignmentsService, id, req);
   }
 
   @Patch(':id/close')
@@ -110,13 +94,7 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.assignmentsService.close(
-      id,
-      tenantId,
-      requireActorId(req.user?.sub),
-      req.authorizedRoles ?? req.userRoles ?? [],
-    );
+    return routes.close(this.assignmentsService, id, req);
   }
 
   @Delete(':id')
@@ -130,12 +108,6 @@ export class AssignmentsAdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.assignmentsService.remove(
-      id,
-      tenantId,
-      requireActorId(req.user?.sub),
-      req.authorizedRoles ?? req.userRoles ?? [],
-    );
+    return routes.remove(this.assignmentsService, id, req);
   }
 }

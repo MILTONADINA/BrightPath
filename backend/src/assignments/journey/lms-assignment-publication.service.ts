@@ -10,8 +10,6 @@ import {
   isUniqueViolation,
   journeyDigest,
   journeyIdempotencyKey,
-  journeyNotFound,
-  journeyPageSize,
   resolveJourneyAssignment,
 } from '../lms-assignment-journey.helper';
 import {
@@ -22,11 +20,11 @@ import {
   writePublication,
 } from './lms-assignment-publication.helper';
 import { enqueueExternalDeliveries } from './lms-assignment-notification.helper';
-import { isDeliveryRetryAvailable } from './lms-assignment-delivery-retry.helper';
 import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyPublishDto,
 } from '../dto/lms-assignment-journey.dto';
+import { listPublicationDeliveries } from './lms-assignment-delivery-list.helper';
 
 export interface PublishOutcome {
   replayed: boolean;
@@ -133,41 +131,6 @@ export class LmsAssignmentPublicationService {
     publicationId: string,
     query: LmsAssignmentJourneyPageQueryDto,
   ) {
-    const scope = await resolveJourneyAssignment(this.prisma, tenantId, assignmentId);
-    await assertJourneyStaffAuthority(this.prisma, scope, actorId, LMS_JOURNEY_CAPABILITY.PUBLISH);
-    const publication = await this.prisma.assignment_publications.findFirst({
-      where: {
-        id: publicationId,
-        tenant_id: tenantId,
-        organization_id: scope.organizationId,
-        assignment_id: assignmentId,
-      },
-      select: { id: true },
-    });
-    if (!publication) throw journeyNotFound();
-    const take = journeyPageSize(query.limit);
-    const rows = await this.prisma.assignment_deliveries.findMany({
-      where: {
-        tenant_id: tenantId,
-        organization_id: scope.organizationId,
-        publication_id: publication.id,
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { id: 'asc' },
-      take: take + 1,
-      select: { id: true, recipient_principal_id: true, channel: true, state: true, updated_at: true },
-    });
-    const page = rows.slice(0, take);
-    return {
-      data: page.map((row) => ({
-        deliveryId: row.id,
-        recipientRef: row.recipient_principal_id,
-        channel: row.channel,
-        state: row.state,
-        updatedAt: row.updated_at.toISOString(),
-        retryAvailable: isDeliveryRetryAvailable(row.channel, row.state),
-      })),
-      nextCursor: rows.length > take ? page[page.length - 1].id : null,
-    };
+    return listPublicationDeliveries(this.prisma, tenantId, actorId, assignmentId, publicationId, query);
   }
 }

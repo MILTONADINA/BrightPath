@@ -11,10 +11,8 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
-import { requestActorId, requestTenantId } from '../../common/request-identity';
 import { LMS_JOURNEY_OPERATION } from './lms-assignment-journey.operations';
 import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './lms-assignment-journey-admission.guard';
-import { noStore, replayAware } from './lms-assignment-journey-http.helper';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import { LmsAssignmentGraderList } from './lms-assignment-grader-list.helper';
 import {
@@ -23,6 +21,7 @@ import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
 } from '../dto/lms-assignment-journey.dto';
+import * as routes from './lms-assignment-journey-results-routes.helper';
 
 /** Feature 64 grader routes: versioned results and their lineage (US-64.3). */
 @ApiTags('Assignments')
@@ -49,8 +48,7 @@ export class LmsAssignmentJourneyResultsController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LmsAssignmentJourneyGraderAttemptPageDto> {
-    noStore(res);
-    return this.graderList.list(requestTenantId(req), requestActorId(req), id, query);
+    return routes.attempts(this.graderList, id, query, req, res);
   }
 
   @Post('submissions/:attemptId/results')
@@ -69,8 +67,7 @@ export class LmsAssignmentJourneyResultsController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const outcome = await this.results.record(requestTenantId(req), requestActorId(req), attemptId, dto);
-    return replayAware(res, outcome);
+    return routes.record(this.results, attemptId, dto, req, res);
   }
 
   @Get('submissions/:attemptId/results')
@@ -84,7 +81,6 @@ export class LmsAssignmentJourneyResultsController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    noStore(res);
-    return this.results.history(requestTenantId(req), requestActorId(req), attemptId, query);
+    return routes.history(this.results, attemptId, query, req, res);
   }
 }

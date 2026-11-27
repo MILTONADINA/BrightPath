@@ -594,6 +594,7 @@ describe('live-cascade-children.helper — the map describes the live tables hon
     // live-cascade-children.helper.repo-contract.test.ts at gate [84]: the
     // backend-only mount has no supabase/ directory (INV-VERIFY-097), so reading
     // it here would be a silent skip. The ordering assertion stays in-mount.
+    expect(Object.entries(PENDING_LEDGER_CHILDREN).length).toBeGreaterThan(0);
     for (const [, file] of Object.entries(PENDING_LEDGER_CHILDREN)) {
       expect(file.slice(0, 14) > APPLIED_THROUGH).toBe(true);
     }

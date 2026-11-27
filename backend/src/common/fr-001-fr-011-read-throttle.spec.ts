@@ -51,6 +51,7 @@ describe('FR-001 FR-011 dedicated read throttle', () => {
   });
 
   it('no handler skips throttling', () => {
+    expect(Object.values(HANDLERS).length).toBeGreaterThan(0);
     for (const handler of Object.values(HANDLERS)) {
       for (const tier of TIERS) {
         expect(Reflect.getMetadata(`THROTTLER:SKIP${tier}`, handler)).not.toBe(true);

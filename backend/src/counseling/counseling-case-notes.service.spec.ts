@@ -306,6 +306,7 @@ describe('counseling case notes (FR-001, FR-007)', () => {
 
   it('FR-007: the default capability source grants no counseling capability', async () => {
     const source = new CounselingCapabilityService();
+    expect(Object.values(COUNSELING_CAPABILITY).length).toBeGreaterThan(0);
     for (const capability of Object.values(COUNSELING_CAPABILITY)) {
       await expect(source.has(TENANT, SCHOOL, ACTOR, capability)).resolves.toBe(
         false,

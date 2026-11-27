@@ -23,6 +23,9 @@ describe('US-93.3 / FR-005 / FR-006 guard inventory and mutation records', () =>
   });
 
   it('FR-005 every anchor names an existing spec file and test', () => {
+    expect(Array.from(SAAS_LIFECYCLE_GUARD_INVENTORY).length).toBeGreaterThan(
+      0,
+    );
     for (const g of SAAS_LIFECYCLE_GUARD_INVENTORY) {
       for (const anchor of g.anchors) {
         const [file, name] = anchor.split(' :: ');

@@ -28,6 +28,7 @@ const FULL: JourneyEvidence = {
 
 describe('FR-007 release claims need exact journey and provider evidence', () => {
   it('a responsive portal alone supports no claim', () => {
+    expect(Array.from(ALUMNI_RELEASE_CLAIMS).length).toBeGreaterThan(0);
     for (const claim of ALUMNI_RELEASE_CLAIMS) {
       const d = evaluateReleaseClaim(claim, [], ['RESPONSIVE_PORTAL']);
       expect(d.supported).toBe(false);

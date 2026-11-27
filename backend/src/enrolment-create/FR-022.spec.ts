@@ -135,6 +135,7 @@ describe('FR-022 enrolment emits no side effect and refuses undecided applicatio
     const forbidden = new Set(
       Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat(),
     );
+    expect(Array.from(writes).length).toBeGreaterThan(0);
     for (const [delegate] of writes) {
       expect(forbidden.has(delegate)).toBe(false);
     }
@@ -144,6 +145,7 @@ describe('FR-022 enrolment emits no side effect and refuses undecided applicatio
     const forbidden = new Set(
       Object.values(ENROLMENT_FORBIDDEN_EFFECTS).flat(),
     );
+    expect(Array.from(ENROLMENT_WRITE_SURFACE).length).toBeGreaterThan(0);
     for (const [delegate] of ENROLMENT_WRITE_SURFACE) {
       expect(forbidden.has(delegate)).toBe(false);
     }

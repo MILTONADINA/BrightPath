@@ -179,6 +179,11 @@ describe('feature-16 employment transition gates', () => {
         'retirement',
         'death_closure',
       ] as const) {
+        expect(
+          Object.keys(staffExitDataFor(type, new Date())).filter(
+            (key) => !allowed.has(key),
+          ),
+        ).toEqual([]);
         for (const key of Object.keys(staffExitDataFor(type, new Date()))) {
           expect(allowed.has(key)).toBe(true);
         }

@@ -22,6 +22,7 @@ describe('FR-013 operation admission', () => {
     }) as never;
 
   it('names every operation with a catalogue id and grants none by default', () => {
+    expect(Object.values(OPS).length).toBeGreaterThan(0);
     for (const op of Object.values(OPS)) {
       expect(op).toMatch(/^academic-publication\./);
       expect(ACADEMIC_PUBLICATION_GRANTS[op]).toEqual([]);

@@ -221,6 +221,7 @@ describe('FR-004 audit metadata is opaque', () => {
           reasonClass: 'signature_invalid',
         }),
     ];
+    expect(Array.from(writers).length).toBeGreaterThan(0);
     for (const write of writers) {
       const { tx, create } = recordingTx();
       await write(tx);

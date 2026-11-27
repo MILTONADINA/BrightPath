@@ -32,6 +32,11 @@ describe('FR-011 / US-73.4 retained Edge Functions have a release ID and explici
   });
 
   it('a RETAINED function admits only the backend with a server-derived tenant gate', () => {
+    expect(
+      Array.from(
+        EDGE_FUNCTION_REGISTRY.filter((x) => x.retention === 'RETAINED'),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const r of EDGE_FUNCTION_REGISTRY.filter(
       (x) => x.retention === 'RETAINED',
     )) {

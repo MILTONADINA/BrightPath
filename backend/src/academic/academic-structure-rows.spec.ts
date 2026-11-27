@@ -279,6 +279,7 @@ describe('FR-002', () => {
 describe('FR-003', () => {
   it('a core-school parent id cannot activate registration, GPA, rank, progression or competency, even if its id is in the enabled set', () => {
     const parentId = 'parent-family-contract';
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
@@ -674,6 +675,7 @@ describe('US-02.3', () => {
       'core-school-assessment-policy',
       'core-school-assessment-definition',
     ]);
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(

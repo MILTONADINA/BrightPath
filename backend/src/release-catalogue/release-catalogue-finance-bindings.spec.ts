@@ -80,6 +80,7 @@ describe('E5 finance bindings in the typed release catalogue', () => {
   });
 
   it('FR-007 each finance entry carries its catalogue requirement row, never BP-RELEASE-TCB-001', () => {
+    expect(Array.from(FINANCE_BINDINGS).length).toBeGreaterThan(0);
     for (const row of FINANCE_BINDINGS) {
       const entry = BY_BINDING.get(row.binding)!;
       expect({
@@ -91,6 +92,7 @@ describe('E5 finance bindings in the typed release catalogue', () => {
   });
 
   it('BP-RELEASE-AC-005 each finance entry carries a non-empty acceptance-id shape', () => {
+    expect(Array.from(FINANCE_BINDINGS).length).toBeGreaterThan(0);
     for (const row of FINANCE_BINDINGS) {
       const entry = BY_BINDING.get(row.binding)!;
       expect(Array.isArray(entry.acceptance_ids)).toBe(true);
@@ -105,6 +107,7 @@ describe('E5 finance bindings in the typed release catalogue', () => {
 
   it('US-39.3 a listed finance operation is still denied until a manifest admits its exact id', () => {
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
+    expect(Array.from(FINANCE_BINDINGS).length).toBeGreaterThan(0);
     for (const row of FINANCE_BINDINGS) {
       expect(
         decideCatalogueGate({

@@ -79,6 +79,7 @@ function development(): void {
 function expectRefusedInProductionOnly(
   routes: ReadonlyArray<[Type<unknown>, string]>,
 ): void {
+  expect(routes.length).toBeGreaterThan(0);
   production();
   for (const [controller, name] of routes) {
     expect([`${controller.name}.${name}`, decide(controller, name)]).toEqual([

@@ -124,6 +124,9 @@ describe('FR-003 typed operation records only', () => {
 
 describe('FR-010 legacy generic sync routes are denied unless the profile enables them', () => {
   it('FR-010 every legacy handler maps to a legacy operation id', () => {
+    expect(Object.entries(LEGACY_GENERIC_SYNC_HANDLERS).length).toBeGreaterThan(
+      0,
+    );
     for (const [controller, handlers] of Object.entries(LEGACY_GENERIC_SYNC_HANDLERS)) {
       for (const handler of handlers) expect(legacyGenericSyncOperationId(controller, handler)).toMatch(/^legacy\.sync\./);
     }

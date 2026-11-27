@@ -30,6 +30,11 @@ describe('FR-027 named acceptance matrix with RED/GREEN mutation evidence', () =
   });
 
   it('every in-feature boundary points at an existing row spec', () => {
+    expect(
+      Array.from(
+        FINANCE_ACCEPTANCE_MATRIX.filter((x) => x.spec.endsWith('.spec.ts')),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const b of FINANCE_ACCEPTANCE_MATRIX.filter((x) =>
       x.spec.endsWith('.spec.ts'),
     )) {

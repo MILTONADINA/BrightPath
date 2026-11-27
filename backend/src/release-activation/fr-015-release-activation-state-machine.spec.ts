@@ -61,6 +61,7 @@ describe('FR-015 release activation state machine', () => {
   });
 
   it('allowed next states match the specified table exactly', () => {
+    expect(Array.from(RELEASE_ACTIVATION_STATES).length).toBeGreaterThan(0);
     for (const state of RELEASE_ACTIVATION_STATES) {
       expect([...allowedNextReleaseActivationStates(state)].sort()).toEqual(
         [...EXPECTED[state]].sort(),

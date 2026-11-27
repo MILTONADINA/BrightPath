@@ -55,6 +55,7 @@ describe('FR-010 legacy day-threshold auto-suspend is denied', () => {
   });
 
   it('FR-010 recovery, dispute, export and reconciliation stay in the allowlist', () => {
+    expect(Array.from(MINIMUM_RIGHTS_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of MINIMUM_RIGHTS_OPERATIONS) {
       expect(isRetainedDuringRestriction(op, null)).toBe(true);
     }

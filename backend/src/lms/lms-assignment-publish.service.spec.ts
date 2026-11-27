@@ -683,6 +683,9 @@ describe('BPB-LMS-ASSIGNMENT-MODEL D3 server primitives', () => {
     it('US-65.2: no mutable penalty or percentage can be introduced: no such input exists on an extension', async () => {
       const { extension, tables } = await published();
       await extension.extend('u-teacher', 'asg-d', extendBody(2), ADMIN_ROWS);
+      expect(
+        Array.from(tables.lms_assignment_policy_versions.rows).length,
+      ).toBeGreaterThan(0);
       for (const row of tables.lms_assignment_policy_versions.rows) {
         expect(Object.keys(row).join()).not.toMatch(/penalt|percent|deduct/);
       }

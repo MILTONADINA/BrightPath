@@ -31,6 +31,7 @@ describe('FR-016 / FR-017 pin policy and platform TLS trust', () => {
   });
 
   it('FR-016: no TLS observation is acceptable pin evidence', () => {
+    expect(Array.from(allObservations()).length).toBeGreaterThan(0);
     for (const o of allObservations()) expect(isAcceptablePinEvidence(o)).toBe(false);
   });
 

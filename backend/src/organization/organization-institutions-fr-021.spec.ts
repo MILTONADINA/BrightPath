@@ -15,6 +15,7 @@ import {
 
 describe('FR-021: pending applicability and unprofiled tiers are denied server-side', () => {
   it('the register snapshot keeps every owned row PENDING, so every setup operation is not activatable', () => {
+    expect(Array.from(ALL_SETUP_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of ALL_SETUP_OPERATIONS) {
       const v = evaluateInstitutionOperation({ operation: op, rowId: 'BP-BLUEPRINT-0496-001' }, DEFAULT_INSTITUTION_ACTIVATION_SOURCE);
       expect(v).toMatchObject({ allowed: false, refusal: 'row_not_activatable' });

@@ -188,6 +188,7 @@ describe('FR-005 / O-21-2 legacy route inventory (D5)', () => {
 
   it('the legacy controllers carry the O-21-2 marker next to each denial', () => {
     const files = new Set(LEGACY_ROUTES.map((r) => r.source));
+    expect(Array.from(files).length).toBeGreaterThan(0);
     for (const file of files) {
       const text = readFileSync(path.resolve(__dirname, file), 'utf8');
       expect(text).toContain('O-21-2');

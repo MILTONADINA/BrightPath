@@ -177,6 +177,9 @@ describe('FR-001 a family outcome requires an admitted atomic mapping', () => {
   it('BP-BLUEPRINT-0160-001 FR-001: direct invocation by route, job, export or SDK method is a typed denial for a fully labelled HOD/ADMIN/PRINCIPAL principal of a real department, and no Prisma write runs', () => {
     const prisma = writeSpies();
     const guard = new DepartmentFamilyOperationGuard(new Reflector());
+    expect(
+      Array.from(DEPARTMENT_FAMILY_CATALOGUE_INPUT).length,
+    ).toBeGreaterThan(0);
     for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
       const handler = function familyHandler() {
         prisma.create({ data: { operation: entry.catalogueOperationId } });

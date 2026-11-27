@@ -31,6 +31,7 @@ describe('FR-009 separately authorized network reporting', () => {
   afterEach(() => restore?.());
 
   it('denies every authority operation by default (OWNER-GRANT-001 undecided)', () => {
+    expect(Object.values(OPS).length).toBeGreaterThan(0);
     for (const op of Object.values(OPS)) {
       expect(INSTITUTION_AUTHORITY_GRANTS[op]).toHaveLength(0);
       expect(isAuthorityGranted(op, ['admin', 'org_admin', 'owner', 'principal'])).toBe(false);

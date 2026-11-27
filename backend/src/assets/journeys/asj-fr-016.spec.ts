@@ -78,6 +78,7 @@ describe('FR-016 asset and stock journeys are denied until a signed profile list
   });
 
   it('every journey handler answers the registered disabled response', () => {
+    expect(Array.from(JOURNEY_CONTROLLERS).length).toBeGreaterThan(0);
     for (const controller of JOURNEY_CONTROLLERS) {
       for (const { fn } of handlers(controller)) {
         try {
@@ -238,6 +239,7 @@ describe('FR-016 route inventory over asset, stores, maintenance and procurement
     // Journey report controllers are read-only; every other inventoried
     // controller has writers, so an empty enumeration means broken metadata.
     const writers = INVENTORIED.filter((c) => c !== AssetJourneyReportsController);
+    expect(Array.from(writers).length).toBeGreaterThan(0);
     for (const controller of writers) {
       expect([controller.name, mutatingHandlers(controller).length > 0]).toEqual([controller.name, true]);
     }
@@ -276,6 +278,7 @@ describe('FR-016 route inventory over asset, stores, maintenance and procurement
       [UpdateAssetDto, ASSET_PATCH_FORBIDDEN_FIELDS],
       [UpdateInventoryItemDto, INVENTORY_PATCH_FORBIDDEN_FIELDS],
     ];
+    expect(Array.from(pairs).length).toBeGreaterThan(0);
     for (const [dto, forbidden] of pairs) {
       const props = new Set(
         getMetadataStorage().getTargetValidationMetadatas(dto, '', false, false).map((m) => m.propertyName),

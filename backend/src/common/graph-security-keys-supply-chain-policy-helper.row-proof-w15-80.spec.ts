@@ -84,6 +84,7 @@ describe('feature 80 backend transport policy (native artifact evidence remains 
       'local_unsynced_data',
       'emergency_recovery',
     ];
+    expect(Array.from(CLIENT_CLAIM_KINDS).length).toBeGreaterThan(0);
     for (const kind of CLIENT_CLAIM_KINDS) {
       for (const branch of branches) {
         expect(claimAuthority(kind, { branch, success: true })).toEqual({

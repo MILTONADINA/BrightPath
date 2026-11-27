@@ -64,6 +64,7 @@ describe('FR-008 finance-collection applicability register', () => {
   });
 
   it('agrees with the FR-030 PENDING register for every row', () => {
+    expect(Array.from(rows).length).toBeGreaterThan(0);
     for (const id of rows) {
       expect([...financeCollectionPendingCriteria(id)].sort()).toEqual(
         [...FINANCE_COLLECTION_PENDING_CELLS[id]].sort(),
@@ -72,6 +73,7 @@ describe('FR-008 finance-collection applicability register', () => {
   });
 
   it('refuses activation of every row while a PENDING cell remains', () => {
+    expect(Array.from(rows).length).toBeGreaterThan(0);
     for (const id of rows) {
       const decision = financeCollectionApplicabilityDecision(id);
       expect(decision.activatable).toBe(false);

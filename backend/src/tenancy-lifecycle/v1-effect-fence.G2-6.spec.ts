@@ -422,6 +422,7 @@ describe('PREFLIGHT G2.6 the V1 effectful route set', () => {
 
 describe('PREFLIGHT G2.6 tenant restriction / suspension (BP-TENANT-RESTRICT-001 FR-023)', () => {
   it('every V1 effect route is admitted for an active, unrestricted tenant (control)', async () => {
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const r of routes) {
       const { prisma } = boundaryPrisma([]);
       const guard = new LifecycleBoundaryGuard(reflector, prisma);
@@ -432,6 +433,7 @@ describe('PREFLIGHT G2.6 tenant restriction / suspension (BP-TENANT-RESTRICT-001
   });
 
   it('every V1 effect route refuses a NEW effect under an in-force restriction and audits it without payload', async () => {
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const r of routes) {
       const { prisma, audits } = boundaryPrisma([IN_FORCE]);
       const guard = new LifecycleBoundaryGuard(reflector, prisma);
@@ -451,6 +453,7 @@ describe('PREFLIGHT G2.6 tenant restriction / suspension (BP-TENANT-RESTRICT-001
   });
 
   it('every V1 effect route refuses a NEW effect for a restricted or suspended tenant flag', async () => {
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const r of routes) {
       for (const [flag, code] of [
         ['restricted', ErrorCode.TENANT_RESTRICTED],
@@ -470,6 +473,7 @@ describe('PREFLIGHT G2.6 principal revocation (BP-REVOCATION-001 FR-003)', () =>
   it('every V1 effect route refuses the next request after a committed principal revocation', async () => {
     const db = makeTwoTenantDb();
     const generations = new AuthorityGenerationService(db.prisma);
+    expect(Array.from(routes).length).toBeGreaterThan(0);
     for (const r of routes) {
       const guard = new AuthorityGenerationGuard(reflector, generations);
       const req = () => ({ user: { sub: PRINCIPAL_A1, tenant_id: TENANT_A } });

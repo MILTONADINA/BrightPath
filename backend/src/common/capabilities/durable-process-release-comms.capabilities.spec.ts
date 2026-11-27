@@ -20,6 +20,7 @@ function codeOf(fn: () => void): unknown {
 
 describe('durable-process release/comms capabilities (deny by default)', () => {
   it('no role holds any capability while grants are empty', () => {
+    expect(Object.values(CAP).length).toBeGreaterThan(0);
     for (const cap of Object.values(CAP)) {
       expect(holdsDurableProcessCapability(cap, ['admin', 'super_admin'])).toBe(false);
       expect(holdsDurableProcessCapability(cap, undefined)).toBe(false);

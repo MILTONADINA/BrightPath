@@ -148,6 +148,9 @@ describe('US-07.1 separate encounter, medication and emergency authority', () =>
   });
 
   it('BP-CLINICAL-CARE-BOUNDARY-AC-001: no role holds a clinical capability by rank', () => {
+    expect(
+      Object.values(CLINICAL_ENCOUNTER_CAPABILITY_GRANTS).length,
+    ).toBeGreaterThan(0);
     for (const roles of Object.values(CLINICAL_ENCOUNTER_CAPABILITY_GRANTS)) {
       expect(roles).toHaveLength(0);
     }

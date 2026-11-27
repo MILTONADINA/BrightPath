@@ -48,6 +48,7 @@ const roundOnly: SecurityCapabilityGrantSource = {
 
 describe('security-ops FR-007 capability separation', () => {
   it.each(CONTROLLERS)('every %p route declares only capabilities of its own family', (controller, family) => {
+    expect(Array.from(routes(controller)).length).toBeGreaterThan(0);
     for (const { handler } of routes(controller)) {
       const required = Reflect.getMetadata(SECURITY_CAPABILITY_KEY, handler) as string[];
       expect(required?.length).toBeGreaterThan(0);
@@ -59,6 +60,7 @@ describe('security-ops FR-007 capability separation', () => {
 
   it('a round-only principal is denied every visitor, incident and work-order route', async () => {
     const guard = new SecurityOperationsCapabilityGuard(new Reflector(), roundOnly);
+    expect(Array.from(CONTROLLERS).length).toBeGreaterThan(0);
     for (const [controller, family] of CONTROLLERS) {
       for (const { handler } of routes(controller)) {
         const attempt = guard.canActivate(contextFor(handler));
@@ -70,6 +72,7 @@ describe('security-ops FR-007 capability separation', () => {
 
   it('denies every gated route when no grant source is bound (OWNER-GRANT-001)', async () => {
     const guard = new SecurityOperationsCapabilityGuard(new Reflector());
+    expect(Array.from(CONTROLLERS).length).toBeGreaterThan(0);
     for (const [controller] of CONTROLLERS) {
       for (const { handler } of routes(controller)) {
         await expect(guard.canActivate(contextFor(handler))).rejects.toMatchObject({ code: 'SECURITY.CAPABILITY.REQUIRED' });

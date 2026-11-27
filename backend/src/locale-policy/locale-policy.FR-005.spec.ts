@@ -33,6 +33,7 @@ function run(op: string | undefined): unknown {
 
 describe('FR-005 no reachable success path without profile admission', () => {
   it('admits no operation of this feature', () => {
+    expect(Array.from(LOCALE_POLICY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LOCALE_POLICY_OPERATIONS)
       expect(operationAdmitted(op.id)).toBe(false);
   });

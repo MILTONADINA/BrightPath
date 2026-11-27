@@ -456,6 +456,7 @@ describe('FR-002', () => {
       ...FIXTURE_CRITERIA,
       'success path',
     ]);
+    expect(Array.from(run().values()).length).toBeGreaterThan(0);
     for (const v of run().values()) {
       for (const r of v.reasons) expect(named.has(r.subject)).toBe(true);
     }

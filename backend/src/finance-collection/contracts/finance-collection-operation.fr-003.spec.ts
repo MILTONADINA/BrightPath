@@ -76,6 +76,9 @@ describe('FR-003 operation catalogue', () => {
 
   it('marks every routed contract IMPLEMENTED and every unrouted one SPECIFIED', () => {
     const routed = new Set(mutations.map((r) => financeRouteKey(r.method, r.path)));
+    expect(
+      Array.from(FINANCE_COLLECTION_OPERATION_CATALOGUE).length,
+    ).toBeGreaterThan(0);
     for (const c of FINANCE_COLLECTION_OPERATION_CATALOGUE) {
       const key = financeRouteKey(c.method, c.path);
       expect({ key, status: c.status }).toEqual({
@@ -93,6 +96,9 @@ describe('FR-003 operation catalogue', () => {
   });
 
   it('declares a closed cardinality and a complete binding for every operation', () => {
+    expect(
+      Array.from(FINANCE_COLLECTION_OPERATION_CATALOGUE).length,
+    ).toBeGreaterThan(0);
     for (const c of FINANCE_COLLECTION_OPERATION_CATALOGUE) {
       expect(['NONE', 'ZERO_OR_ONE', 'EFFECT_GRAPH']).toContain(c.cardinality.kind);
       if (c.cardinality.kind === 'EFFECT_GRAPH') {
@@ -134,6 +140,7 @@ describe('FR-003 operation catalogue', () => {
 
   it('matches each session contract to the requirement row its handler declares', () => {
     const reflector = new Reflector();
+    expect(Array.from(mutations).length).toBeGreaterThan(0);
     for (const r of mutations) {
       const c = findFinanceOperationContract(r.method, r.path);
       if (!c || c.binding.scope !== 'PRINCIPAL_CAPABILITY_SCHOOLS') continue;

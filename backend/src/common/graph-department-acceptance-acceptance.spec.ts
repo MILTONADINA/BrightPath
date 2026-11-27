@@ -209,6 +209,9 @@ describe('department acceptance acceptance', () => {
   });
 
   it('removing any required category from evidence re-opens exactly that category', () => {
+    expect(
+      Array.from(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).length,
+    ).toBeGreaterThan(0);
     for (const category of DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES) {
       const [v] = assertDepartmentAcceptance(
         [rowFor(REQ.complete)],

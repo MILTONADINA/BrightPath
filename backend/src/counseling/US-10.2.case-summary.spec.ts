@@ -163,6 +163,7 @@ describe('US-10.2 case summary read', () => {
         harness({ vanishes: true }),
       ].map(({ service }) => refusal(service.readSummary(counsellor, CASE_ID))),
     );
+    expect(Array.from(bodies).length).toBeGreaterThan(0);
     for (const body of bodies) {
       expect(body).toEqual({
         statusCode: 404,

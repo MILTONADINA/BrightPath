@@ -474,6 +474,7 @@ describe('resolvePayerObligationItems read path', () => {
       { tenantId: T, organizationIds: [ORG], parties: [ME], at: AT },
       ON,
     );
+    expect(Object.values(writes).length).toBeGreaterThan(0);
     for (const model of Object.values(writes)) {
       for (const fn of Object.values(model)) expect(fn).not.toHaveBeenCalled();
     }

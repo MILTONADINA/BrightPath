@@ -74,7 +74,14 @@ if [ "${1:-}" = "--selftest" ]; then
 fi
 
 MIN_SPEC_FILES=800
-MIN_BLOCKS=2400
+# Blindness floor, kept JUST under the measured count. The ratchet drives the
+# count DOWN as swallow blocks gain real assertions, so this floor must follow
+# it down only with proof: 2026-11-26 the corpus measured 2491 at fa097efd15 and
+# 2384 at aaaea6e353, with zero assertion-free blocks added in between (legacy
+# route retirements and assertion sweeps, e.g. 826ff60bd9, e093b87fd3,
+# 385a8727ca, eac791429c), and the detector selftest still catches every
+# planted shape. Re-derive the same way; never set it above the live count.
+MIN_BLOCKS=2300
 COUNT=$(python3 "$DETECTOR" backend/src "$MIN_SPEC_FILES" "$MIN_BLOCKS") || exit 1
 
 case "$COUNT" in

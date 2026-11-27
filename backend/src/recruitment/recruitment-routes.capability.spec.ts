@@ -114,6 +114,7 @@ describe('BPA-RECRUITMENT routes are capability-gated and deny by default (OWNER
       userRoles: ['admin'],
     };
 
+    expect(Array.from(CONTROLLERS).length).toBeGreaterThan(0);
     for (const controller of CONTROLLERS) {
       for (const { handler } of routesOf(controller)) {
         const context = new ExecutionContextHost(

@@ -50,6 +50,7 @@ describe('FR-012 boot/meta routes carry an explicit class and boot rule', () => 
   });
 
   it('FR-012 only manifest-independent boot rules are served without a manifest; the rest need admission', () => {
+    expect(Array.from(RELEASE_CATALOGUE_ENTRIES).length).toBeGreaterThan(0);
     for (const e of RELEASE_CATALOGUE_ENTRIES) {
       const verdict = decideCatalogueGate({ binding: e.binding, index, admitted: new Set() });
       const independent =

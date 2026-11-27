@@ -62,6 +62,7 @@ describe('FR-006: per-operation journey admission (BP-OFFLINE-JOURNEY-ADMISSION-
   });
 
   it('FR-006: every catalogue operation has its own admitted journey descriptor', () => {
+    expect(Array.from(SYNC_OPERATION_IDS).length).toBeGreaterThan(0);
     for (const operationId of SYNC_OPERATION_IDS) {
       const descriptor = SYNC_OPERATION_JOURNEYS[operationId];
       expect(descriptor.journey_id).toBe(operationId);

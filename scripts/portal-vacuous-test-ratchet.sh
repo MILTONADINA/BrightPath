@@ -613,6 +613,80 @@ def tautological(code, src, h, scope):
         return False
 
 
+# 2026-11-26: `try { act(); throw new Error('not refused'); } catch (e) {
+# expect(e.code).toBe('X'); }` proves its catch runs: the try's LAST statement
+# throws unconditionally (`throw`, or jest's `fail(...)`, which throws either
+# way), so either act() threw or the sentinel did, and the
+# assertion then fails on the sentinel. Only that exact shape is exempt, and not
+# when every catch assertion is one a sentinel Error also satisfies
+# (toBeDefined/toBeTruthy/not.toBeNull/not.toBeUndefined/toBeInstanceOf(Error)).
+SENTINEL_WEAK = re.compile(
+    r'expect\s*\(\s*[A-Za-z_$][\w$]*\s*\)\s*\.\s*(?:'
+    r'toBeDefined\s*\(\s*\)|toBeTruthy\s*\(\s*\)|'
+    r'not\s*\.\s*(?:toBeNull|toBeUndefined)\s*\(\s*\)|'
+    r'toBeInstanceOf\s*\(\s*Error\s*\))'
+)
+
+
+def _try_body_before(code, catch_at, lo):
+    k = catch_at - 1
+    while k >= lo and code[k].isspace():
+        k -= 1
+    if k < lo or code[k] != '}':
+        return None
+    depth = 0
+    j = k
+    while j >= lo:
+        if code[j] == '}':
+            depth += 1
+        elif code[j] == '{':
+            depth -= 1
+            if depth == 0:
+                break
+        j -= 1
+    if j < lo:
+        return None
+    t = j - 1
+    while t >= lo and code[t].isspace():
+        t -= 1
+    if t - 2 < lo or code[t - 2:t + 1] != 'try' or (
+            t - 3 >= lo and (code[t - 3].isalnum() or code[t - 3] in '_$.')):
+        return None
+    return j + 1, k
+
+
+def ends_in_throw(body):
+    """True when the last top-level statement of a block body is `throw`."""
+    depth = 0
+    last = 0
+    final = ''
+    for i, c in enumerate(body):
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0 and c == '}':
+                final = body[last:i + 1].strip() or final
+                last = i + 1
+        elif c == ';' and depth == 0:
+            final = body[last:i].strip() or final
+            last = i + 1
+    final = body[last:].strip() or final
+    return re.match(r'(?:throw(?![\w$])|fail\s*\()', final) is not None
+
+
+def catch_proven_to_run(code, catch_at, brace, close, lo):
+    span = _try_body_before(code, catch_at, lo)
+    if span is None:
+        return False
+    if not ends_in_throw(code[span[0]:span[1]]):
+        return False
+    asserts = [m.start() for m in ASSERTION.finditer(code, brace, close)]
+    if asserts and all(SENTINEL_WEAK.match(code, a) for a in asserts):
+        return False
+    return True
+
+
 def guarded_regions(code, lo, hi, scope=None):
     """Spans inside [lo,hi) where an assertion may never execute.
 
@@ -639,6 +713,8 @@ def guarded_regions(code, lo, hi, scope=None):
         brace = m.end() - 1
         close = match_pair(code, brace, '{', '}')
         if close != -1 and close <= hi:
+            if catch_proven_to_run(code, m.start(), brace, close, lo):
+                continue
             regions.append((brace, close))
     for m in CTRL.finditer(code, lo, hi):
         kind = m.group(1)
@@ -687,10 +763,216 @@ def statement_end(code, i, hi):
     return end
 
 
-def analyze(src, stats=None):
+# ------------------------------------------------------ assertion helpers ----
+# 2026-11-26: a test that delegates to its own `expectDisabled(result, row)`
+# or `await expectCode(promise, 'X')` asserts exactly as much as one that
+# inlines the expect() calls, but only literal expect()/assert() was counted,
+# so 775 backend bodies were reported vacuous, most of them calling helpers
+# that do assert. A helper now counts, precisely and per file, only when its
+# OWN body provably throws on failure: it holds at least one real
+# (non-tautological) expect()/assert() or qualifying-helper call that no
+# if/loop/catch/iteration callback guards and no earlier `return` can skip.
+# Every same-named definition visible to the file must qualify. A look-alike
+# (`function expectSafe(x) { log(x); }`) or a helper whose only assertion is
+# conditional still leaves the calling body flagged. Helpers come from the
+# spec itself or from a relatively imported module (spec-helper, fixture).
+FUNC_DEF = re.compile(
+    r'(?<![\w$.])(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*(?:<[^(]*>)?\s*\('
+)
+ARROW_DEF = re.compile(
+    r'(?<![\w$.])(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]*)?=\s*'
+    r'(?:async\s+)?(?:<[^(]*>)?\s*\('
+)
+RELATIVE_NAMED_IMPORT = re.compile(
+    r'import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*[\x27\x22](\.{1,2}/[^\x27\x22]+)[\x27\x22]'
+)
+RETURN_TOKEN = re.compile(r'(?<![\w$.])return(?![\w$])')
+_HELPER_FILE_CACHE = {}
+_CALL_PATTERNS = {}
+
+
+# supertest: `request(app.getHttpServer()).post('/x').expect(404)` rejects when
+# the status differs, so `.expect(` on a chain rooted at request()/supertest()
+# is an assertion. Any other `.expect(` receiver is unknown and does not count.
+SUPERTEST_EXPECT = re.compile(r'\.\s*expect\s*\(')
+SUPERTEST_ROOT = re.compile(r'(?:request|supertest)\s*\(')
+
+
+def supertest_hits(code, lo, hi):
+    hits = []
+    for m in SUPERTEST_EXPECT.finditer(code, lo, hi):
+        if SUPERTEST_ROOT.match(receiver_text(code, m.start(), lo)):
+            hits.append(m.start())          # the '.', never read as expect(
+    return hits
+
+
+def helper_definitions(code):
+    """{name: [(body_lo, body_hi, concise)]} for named function definitions."""
+    defs = {}
+    for m in FUNC_DEF.finditer(code):
+        op = m.end() - 1
+        close = match_pair(code, op, '(', ')')
+        if close == -1:
+            continue
+        brace = code.find('{', close)
+        arrow = code.find('=>', close)
+        if brace == -1 or (arrow != -1 and arrow < brace):
+            continue
+        end = match_pair(code, brace, '{', '}')
+        if end != -1:
+            defs.setdefault(m.group(1), []).append((brace + 1, end, False))
+    for m in ARROW_DEF.finditer(code):
+        op = m.end() - 1
+        close = match_pair(code, op, '(', ')')
+        if close == -1:
+            continue
+        k = skip_ws(code, close + 1)
+        if code.startswith(':', k):          # return type annotation
+            arrow = code.find('=>', k)
+            if arrow == -1:
+                continue
+            k = arrow
+        if not code.startswith('=>', k):
+            continue
+        k = skip_ws(code, k + 2)
+        if k < len(code) and code[k] == '{':
+            end = match_pair(code, k, '{', '}')
+            if end != -1:
+                defs.setdefault(m.group(1), []).append((k + 1, end, False))
+        else:
+            end = statement_end(code, k, len(code))
+            defs.setdefault(m.group(1), []).append((k, end, True))
+    return defs
+
+
+def helper_call_sites(code, lo, hi, names):
+    """Offsets of calls to any helper in `names` inside [lo, hi)."""
+    if not names:
+        return []
+    key = frozenset(names)
+    pat = _CALL_PATTERNS.get(key)
+    if pat is None:
+        pat = _CALL_PATTERNS[key] = re.compile(
+            r'(?<![\w$.])(' + '|'.join(re.escape(n) for n in sorted(key)) + r')\s*\('
+        )
+    sites = []
+    for m in pat.finditer(code, lo, hi):
+        before = code[max(lo, m.start() - 12):m.start()]
+        if re.search(r'function\s*\*?\s*$', before):
+            continue                          # a definition, not a call
+        sites.append(m.start())
+    return sites
+
+
+def _helper_profile(code, src, span, candidates):
+    """(asserts directly, [helper names called]) over the hits that run.
+
+    Only hits outside every guarded region and, for a block body, before its
+    first `return` count: those are the ones that provably execute."""
+    lo, hi, concise = span
+    scope = src[lo:hi]
+    regions = guarded_regions(code, lo, hi, code[lo:hi])
+    limit = hi
+    returns = [] if concise else [m.start() for m in RETURN_TOKEN.finditer(code, lo, hi)]
+    if returns:
+        # A hit inside the first `return` statement's own expression runs as
+        # part of it (`return inWorld(async () => { expect(...) })`).
+        limit = statement_end(code, returns[0] + 6, hi)
+
+    def runs(h):
+        return h < limit and not any(a <= h < b for a, b in regions)
+
+    real = [
+        m.start() for m in ASSERTION.finditer(code, lo, hi)
+        if not tautological(code, src, m.start(), scope)
+    ] + supertest_hits(code, lo, hi)
+    direct = any(runs(h) for h in real)
+    if not direct and not concise and ends_in_throw(code[lo:hi]):
+        # `try { fn(); } catch (e) { expect(e)...; return; } throw new Error()`
+        # fails on both paths: no throw reaches the trailing sentinel, a throw
+        # reaches the assertions. Every early return must sit in a catch block
+        # after a real assertion there, or the shape proves nothing.
+        catches = []
+        for m in CATCH.finditer(code, lo, hi):
+            brace = m.end() - 1
+            close = match_pair(code, brace, '{', '}')
+            if close != -1 and close <= hi:
+                catches.append((brace, close))
+        direct = bool(real) and all(
+            any(a <= r < b and any(a <= h < r for h in real) for a, b in catches)
+            for r in returns
+        )
+    called = set()
+    for h in helper_call_sites(code, lo, hi, candidates):
+        if runs(h):
+            called.add(IDENT.match(code, h).group(0))
+    return direct, called
+
+
+def qualifying_helpers(code, src, defs, inherited=frozenset()):
+    """Names whose every definition provably throws on a failed assertion."""
+    known = set(inherited)
+    candidates = set(defs) | known
+    profiles = {
+        name: [_helper_profile(code, src, s, candidates) for s in spans]
+        for name, spans in defs.items()
+    }
+    changed = True
+    while changed:
+        changed = False
+        for name, spans in profiles.items():
+            if name in known:
+                continue
+            if all(direct or (called & known) for direct, called in spans):
+                known.add(name)
+                changed = True
+    return known
+
+
+def _resolve_relative(base_dir, spec):
+    root = os.path.normpath(os.path.join(base_dir, spec))
+    for cand in (root + '.ts', root + '.tsx', root, os.path.join(root, 'index.ts')):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
+def imported_helpers(src, path):
+    """Imported names bound to a qualifying helper in a relative module."""
+    found = set()
+    if not path:
+        return found
+    for m in RELATIVE_NAMED_IMPORT.finditer(src):
+        target = _resolve_relative(os.path.dirname(path), m.group(2))
+        if target is None:
+            continue
+        if target not in _HELPER_FILE_CACHE:
+            _HELPER_FILE_CACHE[target] = frozenset()   # break import cycles
+            try:
+                tsrc = open(target, encoding='utf-8', errors='replace').read()
+            except OSError:
+                continue
+            tcode = blank_noncode(tsrc)
+            _HELPER_FILE_CACHE[target] = frozenset(
+                qualifying_helpers(tcode, tsrc, helper_definitions(tcode))
+            )
+        exported = _HELPER_FILE_CACHE[target]
+        for part in m.group(1).split(','):
+            bits = part.replace('type ', ' ').split()
+            if len(bits) == 1 and bits[0] in exported:
+                found.add(bits[0])
+            elif len(bits) == 3 and bits[1] == 'as' and bits[0] in exported:
+                found.add(bits[2])
+    return found
+
+
+def analyze(src, stats=None, path=None):
     """[(line, kind)] for every vacuous it()/test() block in one file."""
     code = blank_noncode(src)
     out = []
+    local_defs = helper_definitions(code)
+    imported = imported_helpers(src, path) - set(local_defs)
+    helpers = qualifying_helpers(code, src, local_defs, frozenset(imported))
     # Everything OUTSIDE any it()/test() body: module-scope tables, shared
     # fixtures, beforeEach setup. A declaration there is genuinely visible to
     # every block; one inside ANOTHER block is not, and searching the whole
@@ -710,6 +992,8 @@ def analyze(src, stats=None):
         body = code[lo:hi]
         counted = ASSERTION_COUNT.search(body)
         hits = [m.start() for m in ASSERTION.finditer(code, lo, hi)]
+        hits = sorted(hits + helper_call_sites(code, lo, hi, helpers)
+                      + supertest_hits(code, lo, hi))
         line = code.count('\n', 0, name_at) + 1
         if not hits:
             if counted:
@@ -846,6 +1130,38 @@ SELFTEST_FLAG = [
      " expect(key.length < 32).toBe(true); });"),
     ("a literal regex with a brace remains lexed and is still constant",
      "it('re', () => { expect(/^[{]/.test('{')).toBe(true); });"),
+    ("catch after a sentinel throw that a sentinel also satisfies",
+     "it('t', () => { try { f(); throw new Error('no'); }"
+     " catch (e) { expect(e).toBeDefined(); } });"),
+    ("catch whose try throws only conditionally",
+     "it('t', () => { try { if (x) throw new Error('n'); f(); }"
+     " catch (e) { expect(e.code).toBe('X'); } });"),
+    ("sentinel helper that returns before asserting",
+     "function expectGone(fn) { try { fn(); } catch (e) { return; }"
+     " throw new Error('expected a refusal'); }\n"
+     "it('t', () => { expectGone(() => f()); });"),
+    ("expect() on a chain not rooted at supertest",
+     "it('t', async () => { await client.get('/x').expect(404); });"),
+    # Assertion helpers (2026-11-26): a call counts only when the helper's own
+    # body provably throws on a failed assertion.
+    ("look-alike helper that asserts nothing",
+     "function expectSafe(x) { log(x); }\nit('t', () => { expectSafe(f()); });"),
+    ("helper whose only assertion is conditional",
+     "function expectMaybe(x) { if (x) { expect(x).toBe(1); } }\n"
+     "it('t', () => { expectMaybe(f()); });"),
+    ("helper that can return before it asserts",
+     "function expectLate(x) { if (!x) return; expect(x).toBe(1); }\n"
+     "it('t', () => { expectLate(f()); });"),
+    ("helper whose only assertion is a tautology",
+     "function expectNothing() { expect(true).toBe(true); }\n"
+     "it('t', () => { run(); expectNothing(); });"),
+    ("real helper called only inside an unproven loop",
+     "function expectOne(x) { expect(x).toBe(1); }\n"
+     "it('t', () => { for (const r of rows) expectOne(r); });"),
+    ("one of two same-named helpers asserts nothing",
+     "describe('a', () => { function expectX(v) { expect(v).toBe(1); } });\n"
+     "describe('b', () => { function expectX(v) { log(v); }"
+     " it('t', () => { expectX(f()); }); });"),
 ]
 
 SELFTEST_CLEAN = [
@@ -909,7 +1225,58 @@ SELFTEST_CLEAN = [
      "it('types', () => { expectTypeOf(x).toEqualTypeOf<string>(); });"),
     ("template literal holding an interpolation is not a constant",
      "it('tpl', () => { expect(label).toBe(\x60a${n}\x60); });"),
+    ("local helper that asserts unconditionally",
+     "function expectDisabled(r) { expect(r).toMatchObject({ code: 'X' }); }\n"
+     "it('t', () => { expectDisabled(run()); });"),
+    ("async arrow helper awaiting a rejection assertion",
+     "const expectCode = async (p, c) => { await expect(p).rejects.toMatchObject({ code: c }); };\n"
+     "it('t', async () => { await expectCode(go(), 'X'); });"),
+    ("concise arrow helper",
+     "const expectOk = (r) => expect(r.ok).toBe(true);\nit('t', () => { expectOk(go()); });"),
+    ("helper that delegates to another qualifying helper",
+     "function expectA(x) { expect(x).toBe(1); }\nfunction expectB(x) { expectA(x); }\n"
+     "it('t', () => { expectB(f()); });"),
+    ("typed helper with a return annotation",
+     "async function expectRow(ac: string, row: string): Promise<void> {"
+     " expect(lookup(ac)).toBe(row); if (row === 'x') return other(); }\n"
+     "it('t', async () => { await expectRow('a', 'b'); });"),
+    ("catch after an unconditional sentinel throw provably runs",
+     "it('t', () => { try { f(); throw new Error('not refused'); }"
+     " catch (e) { expect(e.code).toBe('X'); } });"),
+    ("sentinel helper: catch asserts, no throw reaches the trailing throw",
+     "function expectDenied(fn) { try { fn(); } catch (e) { expect(e.code).toBe('X');"
+     " return; } throw new Error('expected a denial'); }\n"
+     "it('t', () => { expectDenied(() => f()); });"),
+    ("helper returning a callback runner whose body asserts",
+     "function scenario(d) { return inWorld(async (w) => { expect(await d(w)).toBe(1); }); }\n"
+     "it('t', () => scenario(driver));"),
+    ("supertest status expectation",
+     "it('t', async () => { await request(app.getHttpServer()).post('/x').send({ a: 1 }).expect(404); });"),
+    ("catch after fail() provably runs",
+     "it('t', async () => { try { await go(); fail('expected throw'); }"
+     " catch (e) { expect(e.code).toBe('X'); } });"),
 ]
+
+
+def imported_helper_selftest():
+    """A relatively imported helper counts only if its body asserts."""
+    import tempfile
+    bad = []
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, 'fixture.spec-helper.ts'), 'w') as fh:
+            fh.write("export async function expectCode(p, c) {"
+                     " await expect(p).rejects.toMatchObject({ code: c }); }\n"
+                     "export function expectQuiet(p) { return p; }\n")
+        spec = os.path.join(d, 'x.spec.ts')
+        real = ("import { expectCode as code } from './fixture.spec-helper';\n"
+                "it('t', async () => { await code(go(), 'X'); });")
+        fake = ("import { expectQuiet } from './fixture.spec-helper';\n"
+                "it('t', () => { expectQuiet(go()); });")
+        if analyze(real, None, spec):
+            bad.append('expected CLEAN, got flagged: imported asserting helper')
+        if len(analyze(fake, None, spec)) != 1:
+            bad.append('expected FLAG, got clean: imported look-alike helper')
+    return bad
 
 
 def selftest():
@@ -921,9 +1288,10 @@ def selftest():
         found = analyze(src)
         if found:
             bad.append('expected CLEAN, got ' + found[0][1] + ': ' + label)
+    bad.extend(imported_helper_selftest())
     for b in bad:
         print('  ' + b)
-    print('selftest cases: %d flag / %d clean, failures: %d'
+    print('selftest cases: %d flag / %d clean + 2 imported-helper, failures: %d'
           % (len(SELFTEST_FLAG), len(SELFTEST_CLEAN), len(bad)))
     return 1 if bad else 0
 
@@ -940,7 +1308,7 @@ def main():
             src = open(p, encoding='utf-8', errors='replace').read()
         except OSError:
             continue
-        for line, kind in analyze(src, stats):
+        for line, kind in analyze(src, stats, p):
             total += 1
             rows.append('%s:%d %s' % (p, line, kind))
     if MODE == 'list':

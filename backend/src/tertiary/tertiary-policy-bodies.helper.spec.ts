@@ -24,6 +24,7 @@ describe('policyBodyValid', () => {
   it.each([null, undefined, 'x', 5, [], [{}]])(
     'refuses a non-object body %p for every kind',
     (value) => {
+      expect(Array.from(KINDS).length).toBeGreaterThan(0);
       for (const kind of KINDS) expect(policyBodyValid(kind, value)).toBe(false);
     },
   );

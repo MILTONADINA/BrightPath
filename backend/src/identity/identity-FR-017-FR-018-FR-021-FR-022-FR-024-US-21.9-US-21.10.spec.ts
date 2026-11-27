@@ -33,6 +33,7 @@ function rel(over: Partial<RelationshipFacts>): RelationshipFacts {
 describe('purpose-bound relationship projections', () => {
   it('each purpose owns a disjoint projection set', () => {
     const seen = new Map<string, string>();
+    expect(Array.from(RELATIONSHIP_PURPOSES).length).toBeGreaterThan(0);
     for (const purpose of RELATIONSHIP_PURPOSES) {
       for (const projection of PURPOSE_PROJECTIONS[purpose]) {
         expect(seen.has(projection)).toBe(false);

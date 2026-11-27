@@ -38,6 +38,7 @@ describe('isCronOperationAdmitted', () => {
     expect(isCronOperationAdmitted('file-purge', {})).toBe(false);
   });
   it('admits every catalogued operation in an explicit development runtime', () => {
+    expect(Array.from(CRON_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of CRON_OPERATIONS)
       expect(isCronOperationAdmitted(op, DEV)).toBe(true);
   });

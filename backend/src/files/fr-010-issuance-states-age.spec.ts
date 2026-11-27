@@ -42,6 +42,7 @@ describe('FR-010 generation, verification and issuance are distinct observable s
   });
 
   it('BP-BLUEPRINT-0405-001 FR-010 ISSUED and CONFLICT are terminal; corrections are new rows', () => {
+    expect(Array.from(ISSUANCE_STATES).length).toBeGreaterThan(0);
     for (const to of ISSUANCE_STATES) {
       expect(canTransitionIssuance('ISSUED', to)).toBe(false);
       expect(canTransitionIssuance('CONFLICT', to)).toBe(false);

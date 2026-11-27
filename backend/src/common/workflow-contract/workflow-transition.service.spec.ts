@@ -68,6 +68,9 @@ describe('WorkflowTransitionService', () => {
   });
 
   it('OWNER-GRANT-001 is undecided: no role holds any feature 94 capability', () => {
+    expect(Array.from(WORKFLOW_CONTRACT_CAPABILITIES).length).toBeGreaterThan(
+      0,
+    );
     for (const capability of WORKFLOW_CONTRACT_CAPABILITIES) {
       expect(
         workflowContractCapabilityGranted(capability, ['owner', 'admin', '*']),

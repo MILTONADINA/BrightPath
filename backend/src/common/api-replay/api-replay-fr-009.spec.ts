@@ -26,6 +26,7 @@ describe('FR-009 every operation declares a typed replay semantic', () => {
   });
 
   it('BP-BLUEPRINT-0392-001 FR-009 a different digest is a conflict and an indeterminate row is reconciled for every semantic', () => {
+    expect(Array.from(REPLAY_SEMANTICS).length).toBeGreaterThan(0);
     for (const s of REPLAY_SEMANTICS) {
       expect(
         replayActionFor(s, { state: 'COMPLETED', digestMatches: false }),

@@ -42,6 +42,7 @@ describe('capability vocabularies', () => {
     });
 
     it('lists no duplicate id within any exported id array', () => {
+      expect(Object.entries(mod).length).toBeGreaterThan(0);
       for (const [name, value] of Object.entries(mod)) {
         if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
           expect({
@@ -56,6 +57,7 @@ describe('capability vocabularies', () => {
     });
 
     it('has no blank, padded, whitespace-containing or wildcard string ids in id vocabularies', () => {
+      expect(Object.entries(mod).length).toBeGreaterThan(0);
       for (const [name, value] of Object.entries(mod)) {
         if (!/^[A-Z][A-Z0-9_]*$/.test(name)) continue; // constants only
         if (typeof value === 'function') continue;

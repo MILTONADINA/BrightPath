@@ -50,6 +50,7 @@ function mutatingHandlers(controller: { prototype: object }): Array<{
 
 describe('FR-011 every mutating clinical route declares its effect cardinality', () => {
   it('FR-011 each clinical controller exposes at least one mutating route, so the scan is not vacuous', () => {
+    expect(Array.from(CONTROLLERS).length).toBeGreaterThan(0);
     for (const controller of CONTROLLERS) {
       expect(
         mutatingHandlers(controller as { prototype: object }).length,

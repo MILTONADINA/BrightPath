@@ -36,6 +36,7 @@ function run(domains: string[], user: object | undefined) {
 
 describe('BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 FR-016 no automated punitive inference', () => {
   it('BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 FR-016: every declared domain is admitted alone and nothing is audited', async () => {
+    expect(Array.from(SAFEGUARDING_DOMAINS).length).toBeGreaterThan(0);
     for (const domain of SAFEGUARDING_DOMAINS) {
       const { db, result } = run([domain], { tenant_id: TENANT });
       await expect(result).resolves.toBe(true);
@@ -44,6 +45,7 @@ describe('BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 FR-016 no automated punitive infer
   });
 
   it('BP-SAFEGUARDING-DOMAIN-BOUNDARY-001 FR-016: every pairing of two domains (transport, counselling, conduct included) is refused with the cross-domain code', async () => {
+    expect(Array.from(SAFEGUARDING_DOMAINS).length).toBeGreaterThan(0);
     for (const a of SAFEGUARDING_DOMAINS) {
       for (const b of SAFEGUARDING_DOMAINS) {
         if (a === b) continue;

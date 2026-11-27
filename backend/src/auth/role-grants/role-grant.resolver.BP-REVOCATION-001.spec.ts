@@ -63,6 +63,13 @@ describe('OWNER-GRANT-001 closed catalogue', () => {
 
   it('the @Roles rank map is never the grant source (gate [37])', () => {
     const dir = __dirname;
+    expect(
+      Array.from(
+        readdirSync(dir).filter(
+          (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const file of readdirSync(dir).filter(
       (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'),
     )) {

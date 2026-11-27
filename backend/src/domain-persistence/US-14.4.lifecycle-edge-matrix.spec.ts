@@ -111,6 +111,7 @@ describe('US-14.4 tenant lifecycle edge matrix', () => {
   });
 
   it('a single flag cannot erase pending recovery or audit', () => {
+    expect(Array.from(ERASURE_FLAGS).length).toBeGreaterThan(0);
     for (const flag of ERASURE_FLAGS) {
       expect(decideLifecycleEdge({ operation: 'restore', currentState: 'ARCHIVED', archivedFrom: 'CANCELED', body: { [flag]: true }, now: NOW })).toEqual({
         allowed: false,

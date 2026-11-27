@@ -418,6 +418,7 @@ describe('FR-011 (BP-BLUEPRINT-0450-TOKENIZE-001) card and credential canary', (
   });
 
   it('FR-011 a provider credential pasted as the account reference is refused and recorded nowhere', async () => {
+    expect(Array.from(SEPARATED_OPERATIONS).length).toBeGreaterThan(0);
     for (const operation of SEPARATED_OPERATIONS) {
       const { db, fixture, service } = setup();
       const dto = dtoFor(operation, { account_ref: CREDENTIAL_CANARY });

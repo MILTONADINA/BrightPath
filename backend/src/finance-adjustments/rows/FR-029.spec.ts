@@ -136,6 +136,10 @@ describe('FR-029 the seven refund writers have the specified disposition', () =>
   it('the two DISABLED writers answer 404 before any domain read', () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const guard = new LegacyFinanceWriterGuard();
+    expect(
+      Array.from(REFUND_ROWS.filter((r) => r.disposition === 'DISABLED'))
+        .length,
+    ).toBeGreaterThan(0);
     for (const row of REFUND_ROWS.filter((r) => r.disposition === 'DISABLED')) {
       expect(() =>
         guard.canActivate(context(row.controller, row.handler)),
@@ -155,6 +159,10 @@ describe('FR-029 the seven refund writers have the specified disposition', () =>
 
   it('the five DELEGATED writers reach their handler instead of the disabled answer', () => {
     const guard = new LegacyFinanceWriterGuard();
+    expect(
+      Array.from(REFUND_ROWS.filter((r) => r.disposition === 'DELEGATED'))
+        .length,
+    ).toBeGreaterThan(0);
     for (const row of REFUND_ROWS.filter(
       (r) => r.disposition === 'DELEGATED',
     )) {

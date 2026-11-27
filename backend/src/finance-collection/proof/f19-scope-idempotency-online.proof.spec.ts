@@ -171,6 +171,13 @@ describe('BP-GLOBAL-AC-003 FR-001 scope is derived from the principal and predic
 
 describe('BP-GLOBAL-AC-004 FR-003 every effectful mutation has a durable idempotency contract', () => {
   it('BP-GLOBAL-AC-004 FR-003 each implemented mutation declares a closed cardinality, a required idempotency key and an indeterminate unknown outcome', () => {
+    expect(
+      Array.from(
+        FINANCE_COLLECTION_OPERATION_CATALOGUE.filter(
+          (x) => x.status === 'IMPLEMENTED',
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
     for (const c of FINANCE_COLLECTION_OPERATION_CATALOGUE.filter(
       (x) => x.status === 'IMPLEMENTED',
     )) {

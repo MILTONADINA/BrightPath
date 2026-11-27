@@ -19,6 +19,7 @@ describe('US-76.3 inbound provider callbacks are a different contract', () => {
   it('the rejection is identity-opaque', () => {
     try {
       new InboundProviderCallbackSeparationGuard().canActivate(ctx(tenantSigned));
+      throw new Error('expected a rejection');
     } catch (err) {
       expect((err as UnauthorizedException).getResponse()).toEqual({ statusCode: 401, message: 'Unauthorized' });
     }

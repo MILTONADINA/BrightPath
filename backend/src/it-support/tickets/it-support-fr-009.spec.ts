@@ -25,6 +25,7 @@ describe('FR-009 ICT capability set is closed and separate', () => {
   });
 
   it('shares nothing with the excluded authorities or the integration triple', () => {
+    expect(Array.from(ICT_EXCLUDED_AUTHORITIES).length).toBeGreaterThan(0);
     for (const excluded of ICT_EXCLUDED_AUTHORITIES) expect(ALL_ICT_CAPABILITIES).not.toContain(excluded);
     for (const cap of ICT_SUPPORT_CAPABILITIES) expect(ICT_INTEGRATION_CAPABILITIES).not.toContain(cap);
   });

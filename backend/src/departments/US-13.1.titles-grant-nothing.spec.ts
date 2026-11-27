@@ -112,6 +112,9 @@ describe('US-13.1 department labels and titles never grant an operation', () => 
 
   it('US-13.1: a department named Health, Counselling or Security does not change any family decision', () => {
     for (const name of ['Health', 'Counselling', 'Security']) {
+      expect(
+        Array.from(DEPARTMENT_FAMILY_CATALOGUE_INPUT).length,
+      ).toBeGreaterThan(0);
       for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
         const denied = denialOf(() =>
           assertFamilyInvocationAdmitted('sdk', entry.catalogueOperationId, [], [

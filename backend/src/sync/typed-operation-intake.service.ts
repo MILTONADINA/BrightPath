@@ -3,8 +3,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
-import { profileFactFrom, readActiveProfileSnapshot } from '../release-control/release-profile-facts.helper';
-import { TypedOfflineOperationIntakeDto, TypedOfflineOperationResultDto } from './dto/typed-operation.dto';
+import {
+  profileFactFrom,
+  readActiveProfileSnapshot,
+} from '../release-control/release-profile-facts.helper';
+import {
+  TypedOfflineOperationIntakeDto,
+  TypedOfflineOperationResultDto,
+} from './dto/typed-operation.dto';
 import {
   TypedOperationRegistry,
   TypedOperationScope,
@@ -46,7 +52,10 @@ export class TypedOperationIntakeService {
     private readonly disableState: ReleaseDisableStateService,
   ) {}
 
-  async intake(dto: TypedOfflineOperationIntakeDto, caller: TypedIntakeCaller): Promise<TypedOfflineOperationResultDto> {
+  async intake(
+    dto: TypedOfflineOperationIntakeDto,
+    caller: TypedIntakeCaller,
+  ): Promise<TypedOfflineOperationResultDto> {
     const record = toTypedRecord(dto);
     assertBoundHeader(record, caller.idempotency_header);
     const handler = admittedHandler(this.registry, record);
@@ -61,25 +70,53 @@ export class TypedOperationIntakeService {
       entitlement_valid: handlerFacts.entitlement_valid,
       relationship_valid: handlerFacts.relationship_valid,
       provider_gate_open: handlerFacts.provider_gate_open,
-      profile_valid: profileFactFrom(snapshot, scope.tenant_id, record.catalogue_operation_id, disabled, now),
+      profile_valid: profileFactFrom(
+        snapshot,
+        scope.tenant_id,
+        record.catalogue_operation_id,
+        disabled,
+        now,
+      ),
       effect_initiated: handlerFacts.initiated_effect_id !== null,
     };
-    const verdict = typedEffectVerdict(handler, facts, handlerFacts.initiated_effect_id);
+    const verdict = typedEffectVerdict(
+      handler,
+      facts,
+      handlerFacts.initiated_effect_id,
+    );
     if (verdict.decision === 'DENY_BEFORE_EFFECT') {
-      this.logger.warn(`typed operation denied before effect: ${record.catalogue_operation_id} [${verdict.failed.join(',')}]`);
+      this.logger.warn(
+        `typed operation denied before effect: ${record.catalogue_operation_id} [${verdict.failed.join(',')}]`,
+      );
       if (verdict.failed.length === 1 && verdict.failed[0] === 'PROFILE') {
-        throw new DomainException(ErrorCode.RELEASE_OPERATION_DISABLED, DISABLED_MESSAGE);
+        throw new DomainException(
+          ErrorCode.RELEASE_OPERATION_DISABLED,
+          DISABLED_MESSAGE,
+        );
       }
-      throw new DomainException(ErrorCode.OPERATION_NOT_PERMITTED, 'The operation is no longer permitted.', {
-        failed: verdict.failed,
-      });
+      throw new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'The operation is no longer permitted.',
+        {
+          failed: verdict.failed,
+        },
+      );
     }
     if (verdict.decision === 'RECONCILE_EXISTING') {
-      return reconcile(handler, scope, record, verdict.effect_id, dto.reconcile_effect_id);
+      return reconcile(
+        handler,
+        scope,
+        record,
+        verdict.effect_id,
+        dto.reconcile_effect_id,
+      );
     }
     if (dto.reconcile_effect_id !== undefined) {
       // Nothing was initiated under this intent: there is nothing to reconcile.
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Effect not found.');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Effect not found.',
+      );
     }
     const effect = await handler.apply(scope, record);
     return result(record, 'APPLIED', effect.effect_id, effect.result);
@@ -90,15 +127,25 @@ export class TypedOperationIntakeService {
    * AND belong to that tenant (Prisma bypasses RLS, so both predicates are
    * explicit). A foreign or unknown school is 404 and reveals nothing.
    */
-  private async resolveScope(schoolId: string, caller: TypedIntakeCaller): Promise<TypedOperationScope> {
+  private async resolveScope(
+    schoolId: string,
+    caller: TypedIntakeCaller,
+  ): Promise<TypedOperationScope> {
     if (!schoolInRoleScope(caller.role_scope, schoolId)) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'School not found.');
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'School not found.',
+      );
     }
     const school = await this.prisma.organizations.findFirst({
       where: { id: schoolId, tenant_id: caller.tenant_id },
       select: { id: true },
     });
-    if (!school) throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'School not found.');
+    if (!school)
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'School not found.',
+      );
     return {
       tenant_id: caller.tenant_id,
       school_id: school.id,

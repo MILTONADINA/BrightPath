@@ -34,7 +34,9 @@ export interface SyncDatasetPreloadPage {
 }
 
 const emptyCollections = () =>
-  Object.fromEntries(SYNC_DATASET_COLLECTIONS.map((c) => [c, []])) as unknown as SyncDatasetPreloadPage['collections'];
+  Object.fromEntries(
+    SYNC_DATASET_COLLECTIONS.map((c) => [c, []]),
+  ) as unknown as SyncDatasetPreloadPage['collections'];
 
 /**
  * GET /sync/datasets/:datasetId/preload and lease renewal (US-57.1, FR-001,
@@ -57,15 +59,31 @@ export class SyncDatasetPreloadService {
     now: Date,
   ): Promise<SyncDatasetPreloadPage> {
     assertPreloadDatasetAdmitted(req.datasetId);
-    return preloadPage(this.prisma, this.cursors, this.leases, emptyCollections, req, now);
+    return preloadPage(
+      this.prisma,
+      this.cursors,
+      this.leases,
+      emptyCollections,
+      req,
+      now,
+    );
   }
 
   /** POST /sync/leases/:leaseId/renew: online-only, server clock, monotonic. */
   async renewLease(
-    leaseId: string, principalId: string, tenantId: string, schoolId: string, now: Date,
+    leaseId: string,
+    principalId: string,
+    tenantId: string,
+    schoolId: string,
+    now: Date,
   ): Promise<PreloadLeaseSummary> {
     assertPreloadDatasetAdmitted(PRELOAD_DATASET_ID);
-    const version = await resolveSchoolRelationship(this.prisma, tenantId, principalId, schoolId);
+    const version = await resolveSchoolRelationship(
+      this.prisma,
+      tenantId,
+      principalId,
+      schoolId,
+    );
     return this.leases.renew(
       leaseId,
       { principalId, tenantId, schoolId, datasetId: PRELOAD_DATASET_ID },

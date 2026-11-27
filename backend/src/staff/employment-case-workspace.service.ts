@@ -5,8 +5,7 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
-import type { Tx } from './employment-appeal.helper';
-import { evaluateCaseRole, requireCurrentCaseRole } from './employment-case-role.guard';
+import { requireCurrentCaseRole } from './employment-case-role.guard';
 import {
   caseNotFound,
   EMPLOYMENT_CASE_ROLES,
@@ -16,9 +15,9 @@ import {
   callerStaffRows,
   caseScopeForRoleHolder,
   caseStates,
-  investigationForSubject,
   loadWorkspace,
 } from './employment-case-workspace.helper';
+import { evidenceAccess } from './employment-case-evidence-access.helper';
 import { EmploymentCaseWorkspacePageQueryDto } from './dto/employment-case-workspace.dto';
 
 const DEFAULT_LIMIT = 25;
@@ -65,7 +64,7 @@ export class EmploymentCaseWorkspaceService {
   ) {
     const limit = query.limit ?? DEFAULT_LIMIT;
     return this.prisma.$transaction(async (tx) => {
-      const access = await this.evidenceAccess(tx, tenantId, caseId, actorUserId);
+      const access = await evidenceAccess(tx, tenantId, caseId, actorUserId);
       if (!access) caseNotFound();
       if (!access.investigationId) return toCursorPage([], limit, 0);
       const where = {
@@ -137,43 +136,5 @@ export class EmploymentCaseWorkspaceService {
         meta: page.meta,
       };
     });
-  }
-
-  private async evidenceAccess(
-    tx: Tx,
-    tenantId: string,
-    caseId: string,
-    actorUserId: string,
-  ): Promise<{
-    organizationId: string;
-    investigationId: string | null;
-    subjectOnly: boolean;
-  } | null> {
-    const scope = await caseScopeForRoleHolder(tx, tenantId, caseId, actorUserId);
-    if (scope) {
-      const role = await evaluateCaseRole(tx, scope, caseId, actorUserId, EMPLOYMENT_CASE_ROLES);
-      if (role.status === 'current') {
-        const investigation = await tx.employment_investigations.findFirst({
-          where: {
-            tenant_id: tenantId,
-            organization_id: scope.organizationId,
-            complaint_id: caseId,
-          },
-          select: { id: true },
-        });
-        return {
-          organizationId: scope.organizationId,
-          investigationId: investigation?.id ?? null,
-          subjectOnly: false,
-        };
-      }
-    }
-    const subject = await investigationForSubject(tx, tenantId, caseId, actorUserId);
-    if (!subject) return null;
-    return {
-      organizationId: subject.organization_id,
-      investigationId: subject.id,
-      subjectOnly: true,
-    };
   }
 }

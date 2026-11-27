@@ -1,7 +1,8 @@
 # Feature 09 row proofs: FR-022, FR-023, FR-025 (2026-11-27)
 
 All three rows remain NOT_PROVEN after independent verification; see the FR-023
-section.
+section. Round 2 (below) proved the reconciliation obligation of FR-023; the
+restriction obligation stays unproven, so FR-023 stays NOT_PROVEN.
 
 Branch `feature/comms-row-proofs-20261127`. Decision: delegated CTO decision of
 2026-11-27 (owner delegation 2026-11-25), reported to the owner. It allows
@@ -44,6 +45,84 @@ no id:
   outbox row by hand. `comm-outbox-enqueue.helper.ts` never writes that column,
   so no row reaching the worker through real enqueue can carry a message and the
   gate cannot fire in production today.
+
+### Round 2 (2026-11-27): reconciliation proven, restriction still open
+
+Reconciliation, now exercised in the same test (step 3), through the real
+`CommOutboxService`, `CommOutboxWorkerService`, `recheckOutboxRow`,
+`reclaimExpiredLeases`, `CommProviderCallbackService`, `applyVerifiedProviderStatus`,
+`decideProviderStatus` and `SandboxHmacStatusVerifier`. Doubles: the in-memory
+database, the SMS adapter and the HMAC test secret (the provider boundary).
+
+What the spec requires of the path. Edge cases: "Response lost after provider
+acceptance, malformed proxy response, process death after possible effect: same
+indeterminate operation; no blind resend; authenticated status resolves it."
+Failure modes: "Authenticated status resolves the same account, recipient and
+template operation; no blind resend." The gate recheck is owed "before the effect"
+(FR-023) and "before any retry effect" (`BP-BLUEPRINT-0301-R02-AC-001`).
+Reconciliation makes no provider call (`CommProviderCallbackService`: "this service
+never sends, so it can never resend"). So no gate is rechecked when an
+indeterminate row is reconciled, because no effect follows. A gate that refuses
+by then cannot recall bytes that may already have gone. It also cannot cause a
+resend, because the resolved row is final (accepted or failed) and is never
+claimed again. Nobody receives anything they would not have received before.
+
+The test asserts:
+- A provider timeout leaves both rows `indeterminate` (`PROVIDER_OUTCOME_UNKNOWN`)
+  with the provider and account recorded. A second drain does not resend.
+- Gates turn refusing after the possible effect: A's relationship is revoked and
+  B blocks the sender. A wrongly signed status throws
+  `COMM_PROVIDER_CALLBACK_UNVERIFIED` and A stays indeterminate.
+- Signed statuses of the same account, carrying the echoed `effect_id`, resolve A
+  to `accepted` (`RESOLVED_BY_AUTHENTICATED_STATUS`, provider reference and
+  acceptance evidence recorded) and B to `failed` with its reservation released.
+  A later drain makes no provider call.
+- Process death after the effect marker: A is `dispatching` with its provider call
+  in flight when the clock passes its lease. The next worker moves it to
+  `indeterminate` (`LEASE_EXPIRED_AFTER_EFFECT_MARKER`) and does not resend. The
+  dead worker's late "accepted" answer loses the generation CAS, so A stays
+  indeterminate. A block turned on meanwhile causes no resend. Only the signed
+  status resolves A to `accepted`. There are two provider calls in total, one per
+  recipient.
+
+The fake outbox now gives each row a distinct `effect_id`, matching the database
+default `gen_random_uuid()`. Before, every fake row had an undefined `effect_id`,
+so an echoed-effect-id lookup matched both rows and reported
+`OPERATION_MATCH_AMBIGUOUS`.
+
+Mutation proofs (command: `cd backend && NODE_PATH=... npx jest
+src/communication/outbox/fr-023-gate-recheck.spec.ts --maxWorkers=3`). Each file was
+restored from a saved copy:
+- M1, indeterminate + accepted no longer resolved (`decideProviderStatus` returns
+  a record): `Tests:       1 failed, 1 total` (Expected `applied`, Received
+  `recorded`). Restored: `Tests:       1 passed, 1 total`.
+- M2, signature check skipped in `SandboxHmacStatusVerifier`:
+  `Tests:       1 failed, 1 total` ("Received promise resolved instead of
+  rejected"). Restored: `Tests:       1 passed, 1 total`.
+- M3, generation/state CAS dropped from `finishOutboxRow`, so a stale worker may
+  complete: `Tests:       1 failed, 1 total` (Expected "indeterminate", Received
+  "accepted"). Restored: `Tests:       1 passed, 1 total`.
+
+Restriction: stays NOT_PROVEN (spec decision). The task asked whether a
+conversation delivery must carry its message id through the outbox. The spec's
+outbox row definition is "| `comm_outbox` / `comm_jobs` | `effect_id`,
+`catalogue_operation_id`, `generation`, `lease_expires_at` | CAS completion |"
+(feature-09, Data Model Requirements). It names no message id. The migration
+that added the column (`20261110124551_09_comm_moderation_enforcement_evidence_expiry.sql`)
+says: "Nullable: existing rows and non-conversation sends carry none." The only
+enqueue path, `POST /communication/outbox` (`CommOutboxService.enqueue` to
+`enqueueOutboxTx`), is a non-conversation SMS batch: a caller-sanitised raw `body`
+and `learner_refs` with no message reference. No production code writes a
+conversation message to `comm_outbox`. So the current enqueue has no message id
+to write, and the spec does not require one on the outbox row. Delivering a
+conversation message through the outbox would need a new input (the spec's
+`DispatchDto {message_ref, ...}` of `POST /communication/dispatches`, not built).
+That is a public-interface change and was not made. Conversations carry no
+school id, so the message could not be held to the outbox's school predicate
+either. Until that dispatch exists, the restriction gate (`message`-scope only)
+cannot apply to any row reaching the worker through real enqueue, and the test
+reaches it only through a hand-set `message_id`. FR-023 therefore stays
+NOT_PROVEN with that reason. No enqueue code, migration or recipient set changed.
 
 The builder's analysis below is kept as the record of what the test does cover.
 The verifier re-ran the three mutations (block gate skipped, claim column

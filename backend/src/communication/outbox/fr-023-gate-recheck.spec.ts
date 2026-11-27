@@ -12,10 +12,19 @@ import {
   SCHOOL,
   TENANT,
   USER_A,
+  USER_B,
   buildFake,
   type Fake,
   type Row,
 } from './comm-outbox-fake.spec-helper';
+import {
+  ACCOUNT,
+  PROVIDER,
+  callbackService,
+  deliver,
+  statusBody,
+  withProviderStatusTables,
+} from '../provider-callback/comm-provider-status-fake.spec-helper';
 
 /**
  * features/feature-09 FR-023 (BP-COMMS-PROVIDER-CHANNEL-001; acceptance
@@ -48,8 +57,13 @@ const accepting = () => {
   }));
 };
 
+// The adapter sends from one named provider account (FR-013 account provenance), so an
+// indeterminate row names the account whose authenticated status alone resolves it.
 const worker = (fake: Fake, a: SmsProviderAdapter) =>
-  new CommOutboxWorkerService(fake.prisma as never, { current: () => a });
+  new CommOutboxWorkerService(fake.prisma as never, {
+    current: () => a,
+    accountRef: () => ACCOUNT,
+  });
 
 async function accepted(): Promise<Fake> {
   const fake = buildFake();
@@ -143,11 +157,12 @@ const quietNow = (): Row => {
 };
 
 describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
-  // Verifier 2026-11-27: two row obligations are not proven here. Reconciliation
-  // (an indeterminate row resolved by an authenticated provider status of the same
-  // operation) is never exercised, and the restriction gate is reached only through
-  // a hand-set outbox message_id, because enqueue never fills that column.
-  it('NOT_PROVEN: BP-BLUEPRINT-0301-R02-AC-001 FR-023 (reconciliation of an indeterminate row is not exercised; the restriction gate is reached only on a hand-set message_id that enqueue never writes): acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
+  // Round 2 (2026-11-27): reconciliation is now exercised (step 3). The restriction
+  // gate stays unproven: it applies only to a row carrying a conversation message, and
+  // no production path enqueues such a row (the only enqueue is a raw-body SMS batch;
+  // see docs/evidence/comms-row-proofs-20261127.md), so it is reached here only
+  // through a hand-set outbox message_id.
+  it('NOT_PROVEN: BP-BLUEPRINT-0301-R02-AC-001 FR-023 (the restriction gate is reached only on a hand-set message_id: no production enqueue path delivers a conversation message through the outbox): acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, which only an authenticated provider status of the same operation reconciles, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
     // 1. Durable acceptance before dispatch: the outbox rows and the acceptance audit
     // fact are written in the one acceptance transaction; no provider is called.
     const fake = await accepted();
@@ -183,6 +198,7 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
     // 3. Operation-specific retry and reconciliation: an ambiguous provider outcome
     // stays indeterminate and a later drain never resends it.
     const ambiguous = await accepted();
+    withProviderStatusTables(ambiguous);
     const timeout = adapter(async () => {
       throw new Error('ETIMEDOUT');
     });
@@ -192,7 +208,142 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
     expect(row(ambiguous, LINK_A)).toMatchObject({
       state: 'indeterminate',
       suppression_reason: 'PROVIDER_OUTCOME_UNKNOWN',
+      provider: PROVIDER,
+      provider_account_ref: ACCOUNT,
     });
+
+    // Reconciliation is not an effect: the provider call already happened or not, so
+    // no gate can stop it any more and none is consulted. Gates turned refusing after
+    // the possible effect (A's relationship revoked, B blocks the sender) must not
+    // cause a resend and must not falsify the provider's own answer.
+    ambiguous.links.find((l) => l.id === LINK_A)!.state = 'revoked';
+    ambiguous.blocks.push({
+      tenant_id: TENANT,
+      state: 'active',
+      blocker_id: USER_B,
+      blockee_id: ACTOR,
+    });
+    const callbacks = callbackService(ambiguous);
+    const effectA = row(ambiguous, LINK_A).effect_id as string;
+    const effectB = row(ambiguous, LINK_B).effect_id as string;
+    // An unauthenticated status (wrong signature) resolves nothing.
+    await expect(
+      deliver(
+        callbacks,
+        statusBody({ event_ref: 'evt-forged', client_reference: effectA }),
+        Buffer.alloc(32, 9),
+      ),
+    ).rejects.toThrow('COMM_PROVIDER_CALLBACK_UNVERIFIED');
+    expect(row(ambiguous, LINK_A).state).toBe('indeterminate');
+    // The authenticated status of the same operation (same account, echoed effect id)
+    // resolves it: A was accepted by the provider, B was rejected.
+    await expect(
+      deliver(
+        callbacks,
+        statusBody({
+          event_ref: 'evt-a',
+          provider_reference: 'prov-late-a',
+          client_reference: effectA,
+          status: 'accepted',
+        }),
+      ),
+    ).resolves.toEqual({ outcome: 'applied' });
+    await expect(
+      deliver(
+        callbacks,
+        statusBody({
+          event_ref: 'evt-b',
+          provider_reference: 'prov-late-b',
+          client_reference: effectB,
+          status: 'rejected',
+        }),
+      ),
+    ).resolves.toEqual({ outcome: 'applied' });
+    expect(row(ambiguous, LINK_A)).toMatchObject({
+      state: 'accepted',
+      provider_reference: 'prov-late-a',
+      suppression_reason: 'RESOLVED_BY_AUTHENTICATED_STATUS',
+    });
+    expect(ambiguous.acceptances).toContainEqual(
+      expect.objectContaining({ provider_reference: 'prov-late-a' }),
+    );
+    expect(row(ambiguous, LINK_B)).toMatchObject({
+      state: 'failed',
+      suppression_reason: 'RESOLVED_BY_AUTHENTICATED_STATUS',
+    });
+    expect(row(ambiguous, LINK_B).released_at).toBeInstanceOf(Date);
+    // Resolved rows are final: no later drain sends either recipient anything.
+    const afterResolve = accepting();
+    await worker(ambiguous, afterResolve).drain();
+    expect(afterResolve.send).not.toHaveBeenCalled();
+    expect(timeout.send).toHaveBeenCalledTimes(2);
+
+    // Process death after the effect marker: the worker marked A dispatching and called
+    // the provider, then its lease ran out (the clock passed lease_expires_at). The next
+    // worker turns the row indeterminate instead of requeueing it, the dead worker's
+    // late answer cannot complete it (CAS on generation), and only the authenticated
+    // status resolves it, with no second provider call even though a gate now refuses.
+    const dying = await accepted();
+    withProviderStatusTables(dying);
+    let started: () => void = () => undefined;
+    const inFlight = new Promise<void>((resolve) => (started = resolve));
+    let answer: (v: {
+      accepted: boolean;
+      providerReference: string;
+    }) => void = () => undefined;
+    let calls = 0;
+    const hung = adapter(() => {
+      calls += 1;
+      if (calls > 1) {
+        return Promise.resolve({
+          accepted: true,
+          providerReference: `prov-live-${calls}`,
+        });
+      }
+      started();
+      return new Promise((resolve) => (answer = resolve));
+    });
+    const firstDrain = worker(dying, hung).drain();
+    await inFlight;
+    const marked = row(dying, LINK_A);
+    expect(marked).toMatchObject({ state: 'dispatching', provider: PROVIDER });
+    marked.lease_expires_at = new Date(Date.now() - 1000);
+    dying.blocks.push({
+      tenant_id: TENANT,
+      state: 'active',
+      blocker_id: USER_A,
+      blockee_id: ACTOR,
+    });
+    const nextWorker = accepting();
+    await worker(dying, nextWorker).drain();
+    expect(marked).toMatchObject({
+      state: 'indeterminate',
+      suppression_reason: 'LEASE_EXPIRED_AFTER_EFFECT_MARKER',
+    });
+    answer({ accepted: true, providerReference: 'prov-dead-a' });
+    await firstDrain;
+    expect(marked.state).toBe('indeterminate');
+    await worker(dying, nextWorker).drain();
+    expect(nextWorker.send).not.toHaveBeenCalled();
+    await expect(
+      deliver(
+        callbackService(dying),
+        statusBody({
+          event_ref: 'evt-dead-a',
+          provider_reference: 'prov-dead-a',
+          client_reference: marked.effect_id as string,
+          status: 'accepted',
+        }),
+      ),
+    ).resolves.toEqual({ outcome: 'applied' });
+    expect(marked).toMatchObject({
+      state: 'accepted',
+      provider_reference: 'prov-dead-a',
+      suppression_reason: 'RESOLVED_BY_AUTHENTICATED_STATUS',
+    });
+    // One provider call per recipient in total: A's in-flight call and B's live one.
+    expect(hung.send).toHaveBeenCalledTimes(2);
+    expect(nextWorker.send).not.toHaveBeenCalled();
 
     // 4. Every mutable gate the row lists, each turned refusing after acceptance.
     // Relationship: revoked while queued.

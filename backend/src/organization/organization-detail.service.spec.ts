@@ -278,31 +278,31 @@ describe('OrganizationDetailService', () => {
       ]);
     });
 
-    it('returns [] when the school is not in the caller tenant', async () => {
+    it('INV-TENANCY-013 refuses a school outside the caller tenant like a sibling school', async () => {
       mockPrisma.schools.findFirst.mockResolvedValue(null);
 
-      const result = await service.getSchoolParents(
+      const result = service.getSchoolParents(
         'user-1',
         'school-x',
         'tenant-1',
         tenantWideScope,
       );
 
-      expect(result).toEqual([]);
+      await expect(result).rejects.toThrow('not scoped to that school');
       expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
     });
 
-    it('returns [] when the school has no organization_id', async () => {
+    it('INV-TENANCY-013 refuses a school with no organization_id the same way', async () => {
       mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: null });
 
-      const result = await service.getSchoolParents(
+      const result = service.getSchoolParents(
         'user-1',
         'school-1',
         'tenant-1',
         tenantWideScope,
       );
 
-      expect(result).toEqual([]);
+      await expect(result).rejects.toThrow('not scoped to that school');
       expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
     });
 

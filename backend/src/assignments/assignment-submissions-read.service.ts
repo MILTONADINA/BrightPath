@@ -6,6 +6,7 @@ import {
   resolveCallerStudentId,
   resolveSubmissionTenant,
 } from './assignment-submission-access.helper';
+import { resolveStudentSubmissionsRead } from './assignment-student-submissions-scope.helper';
 import {
   exhaustAssignmentCursorPages,
   type FileRow,
@@ -139,22 +140,18 @@ export class AssignmentSubmissionsReadService {
     return this.mapRow(row, files.get(row.id) ?? [], graders);
   }
 
-  /** All of one student's submissions across assignments (tenant-scoped). */
+  /** All of one student's submissions; INV-TENANCY-013 403 outside scope. */
   async getForStudent(userId: string, studentId: string, roles: string[] = []) {
     const tenantId = await resolveSubmissionTenant(this.prisma, userId);
     if (!tenantId) return [];
-    const callerStudent = await resolveCallerStudentId(
-      this.prisma,
-      userId,
-      tenantId,
-    );
-    if (callerStudent && callerStudent !== studentId) return [];
+    const { callerStudentId: callerStudent, where } =
+      await resolveStudentSubmissionsRead(this.prisma, tenantId, userId, roles, studentId); // prettier-ignore
     const rows = await exhaustAssignmentCursorPages(
       (page) =>
         this.prisma.assignment_submissions.findMany({
           // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
           // INV-TRUTH-004: authorize only after every stable page is exhausted.
-          where: { tenant_id: tenantId, student_id: studentId },
+          where,
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           include: submissionInclude,
           ...page,

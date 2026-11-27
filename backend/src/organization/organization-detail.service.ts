@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  assertScopeCoversOrganization,
+  assertScopeCoversResolvedOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 export interface DetailedTenantConfig {
@@ -124,7 +124,7 @@ export class OrganizationDetailService {
 
   /**
    * Distinct guardians of students at a school. The school is resolved within
-   * the caller tenant first (cross-tenant ids yield `[]`), then students are
+   * the caller tenant first (cross-tenant, missing and sibling ids get one 403),
    * matched by the school's `organization_id` and de-duplicated by guardian.
    */
   async getSchoolParents(
@@ -143,17 +143,14 @@ export class OrganizationDetailService {
       where: { id: schoolId, tenant_id: tenantId },
       select: { organization_id: true },
     });
-    if (!school?.organization_id) return [];
-    assertScopeCoversOrganization(
-      organizationScope,
-      school.organization_id,
-      'that school',
-    );
+    // INV-TENANCY-013: missing, foreign-tenant and sibling ids refuse alike.
+    const organizationId = school?.organization_id;
+    assertScopeCoversResolvedOrganization(organizationScope, organizationId);
 
     const studentScope = {
       where: {
         tenant_id: tenantId,
-        organization_id: school.organization_id,
+        organization_id: organizationId,
         deleted_at: null,
       },
     };

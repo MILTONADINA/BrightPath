@@ -34,7 +34,15 @@
     "table-forms": [
       "fixture_ctas:POLICY_MISSING", "fixture_ctas:RLS_DISABLED", "fixture_ctas:SCOPE_INVALID",
       "fixture_part:POLICY_MISSING", "fixture_part:RLS_DISABLED",
-      "fixture_typed:POLICY_MISSING", "fixture_typed:RLS_DISABLED", "fixture_typed:SCOPE_INVALID"
+      "fixture_typed:POLICY_MISSING", "fixture_typed:RLS_DISABLED", "fixture_typed:SCOPE_INVALID",
+      "fixture_ctas_with:POLICY_MISSING", "fixture_ctas_with:RLS_DISABLED", "fixture_ctas_with:SCOPE_INVALID",
+      "fixture_ctas_using:POLICY_MISSING", "fixture_ctas_using:RLS_DISABLED", "fixture_ctas_using:SCOPE_INVALID",
+      "fixture_select_into:POLICY_MISSING", "fixture_select_into:RLS_DISABLED", "fixture_select_into:SCOPE_INVALID"
+    ],
+    "history-trigger-disabled": [
+      "fixture_audit_events:HISTORY_NOT_APPEND_ONLY",
+      "fixture_grade_entries:HISTORY_NOT_APPEND_ONLY",
+      "fixture_invoices:HISTORY_NOT_APPEND_ONLY"
     ],
     "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"],
     "identity-class": [

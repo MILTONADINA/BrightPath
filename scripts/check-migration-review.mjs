@@ -618,6 +618,15 @@ export function replay(files) {
     if (/\bno\s+force\s+row\s+level\s+security\b/i.test(action)) {
       weakenings.push({ file: currentFile, table: t.name, detail: 'ALTER TABLE ... NO FORCE ROW LEVEL SECURITY' });
     }
+    // DISABLE TRIGGER (and ENABLE REPLICA, which fires only under session_replication_role = replica) leaves a
+    // guard in the catalogue that no longer runs: it guards nothing. ENABLE [ALWAYS] TRIGGER restores it.
+    for (const tg of action.matchAll(new RegExp(`\\b(disable|enable(?:\\s+(?:always|replica))?)\\s+trigger\\s+(${IDENT})`, 'gi'))) {
+      const off = /^disable|replica$/i.test(tg[1].replace(/\s+/g, ' '));
+      const which = unquote(tg[2]);
+      for (const [name, trig] of t.triggers) {
+        if (/^(?:all|user)$/i.test(tg[2]) || name === which) trig.disabled = off;
+      }
+    }
     if (adds) {
       for (const add of action.matchAll(new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
         t.columns.add(unquote(add[1]));
@@ -688,7 +697,8 @@ export function replay(files) {
       }
       // Panel finding 8: CREATE TABLE ... AS, ... OF <type> and ... PARTITION OF <parent> have no column list.
       // A partition takes its parent's columns and keys; the other forms are reviewed with an unknown column set.
-      if ((m = s.match(new RegExp(`^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s+(as|partition\\s+of|of)\\s+(${QNAME})?`, 'i')))) {
+      // USING <method>, WITH (<storage parameters>), WITHOUT OIDS and TABLESPACE may precede AS.
+      if ((m = s.match(new RegExp(`^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s+(?:using\\s+${IDENT}\\s+)?(?:with\\s*\\([^)]*\\)\\s*|without\\s+oids\\s+)?(?:tablespace\\s+${IDENT}\\s+)?(as|partition\\s+of|of)\\s+(${QNAME})?`, 'i')))) {
         const q = qualified(m[1]);
         if (q.schema !== 'public') continue;
         if (tables.has(q.name) && /if\s+not\s+exists/i.test(s)) continue;
@@ -703,6 +713,24 @@ export function replay(files) {
           if (parent.columnsUnknown) t.columnsUnknown = parent.columnsUnknown;
         } else t.columnsUnknown = `CREATE TABLE ... ${form.toUpperCase()}`;
         tables.set(q.name, t);
+        continue;
+      }
+      // A top-level SELECT ... INTO [UNLOGGED] [TABLE] <name> creates a table exactly like CREATE TABLE ... AS
+      // (a WITH ... INSERT/MERGE INTO writes rows into an existing table and creates nothing).
+      if (/^(?:with|select)\b/i.test(s)) {
+        const text = blankLiterals(s);
+        const into = /\b(?:insert|merge)\s+into\b/.test(text) ? null
+          : text.match(new RegExp(`\\binto\\s+(temporary\\s+|temp\\s+)?(?:unlogged\\s+)?(?:table\\s+)?(${QNAME})`, 'i'));
+        if (into && !into[1]) {
+          const q = qualified(into[2]);
+          if (q.schema === 'public' && !tables.has(q.name)) {
+            const t = newTable(q.name, file.name);
+            const decl = header.classes[q.name];
+            if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
+            t.columnsUnknown = 'SELECT ... INTO';
+            tables.set(q.name, t);
+          }
+        }
         continue;
       }
       if ((m = s.match(new RegExp(`^drop\\s+table\\s+(?:if\\s+exists\\s+)?([\\s\\S]+?)(?:\\s+(?:cascade|restrict))?$`, 'i')))) {
@@ -804,7 +832,7 @@ function hasIndexLeading(t, cols) {
 export function isAppendOnly(t, functions) {
   const covered = new Set();
   for (const trig of t.triggers.values()) {
-    if (trig.timing !== 'before' || !trig.fn || functions.get(trig.fn) !== true) continue;
+    if (trig.timing !== 'before' || trig.disabled || !trig.fn || functions.get(trig.fn) !== true) continue;
     for (const e of trig.events) covered.add(e);
   }
   return covered.has('update') && covered.has('delete');

@@ -14,6 +14,7 @@ part 'current_user_roles_response_dto.g.dart';
 /// Properties:
 /// * [roles] - Effective role names
 /// * [authorityVersion] - Opaque version of role, profile-scope, and student/family authority
+/// * [grantSchools] - ADR-006 / BP-ACCOUNT-MULTITENANT-001: distinct leaf school organization ids at which this user holds a current (active, unrevoked, unexpired) school role grant in the session tenant; never a group root. May be empty; empty for an impersonated request.
 @BuiltValue()
 abstract class CurrentUserRolesResponseDto
     implements
@@ -25,6 +26,10 @@ abstract class CurrentUserRolesResponseDto
   /// Opaque version of role, profile-scope, and student/family authority
   @BuiltValueField(wireName: r'authorityVersion')
   String get authorityVersion;
+
+  /// ADR-006 / BP-ACCOUNT-MULTITENANT-001: distinct leaf school organization ids at which this user holds a current (active, unrevoked, unexpired) school role grant in the session tenant; never a group root. May be empty; empty for an impersonated request.
+  @BuiltValueField(wireName: r'grant_schools')
+  BuiltList<String> get grantSchools;
 
   CurrentUserRolesResponseDto._();
 
@@ -66,6 +71,11 @@ class _$CurrentUserRolesResponseDtoSerializer
       object.authorityVersion,
       specifiedType: const FullType(String),
     );
+    yield r'grant_schools';
+    yield serializers.serialize(
+      object.grantSchools,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
   }
 
   @override
@@ -106,6 +116,13 @@ class _$CurrentUserRolesResponseDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.authorityVersion = valueDes;
+          break;
+        case r'grant_schools':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.grantSchools.replace(valueDes);
           break;
         default:
           unhandled.add(key);

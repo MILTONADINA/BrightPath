@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import '../../../core/offline/intent/intent_test_support.dart'
-    show FakeSealer, FakeTransport, gateAll;
+    show AdmittingCaptureLease, FakeSealer, FakeTransport, gateAll;
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_secure_storage.dart';
 
@@ -193,6 +193,7 @@ ProviderContainer _container({
       // Corrections of existing grades are typed intents (feature 57).
       appDatabaseProvider.overrideWithValue(database),
       intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentCaptureLeaseProvider.overrideWithValue(AdmittingCaptureLease()),
       intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
       intentTransportProvider.overrideWithValue(
         FakeTransport(

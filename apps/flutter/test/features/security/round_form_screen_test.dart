@@ -18,7 +18,7 @@ import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../core/offline/intent/intent_test_support.dart'
-    show FakeSealer, FakeTransport, gateAll;
+    show AdmittingCaptureLease, FakeSealer, FakeTransport, gateAll;
 import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
@@ -98,6 +98,7 @@ Widget _buildForm({
       // A patrol round is ONE typed intent (feature 57).
       if (db != null) appDatabaseProvider.overrideWithValue(db),
       intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentCaptureLeaseProvider.overrideWithValue(AdmittingCaptureLease()),
       intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
       if (transport != null) intentTransportProvider.overrideWithValue(transport),
     ],

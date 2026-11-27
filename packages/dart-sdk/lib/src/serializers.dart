@@ -1639,6 +1639,7 @@ import 'package:brightpath_api/src/model/finance_refunds_controller_find_all_ref
 import 'package:brightpath_api/src/model/finance_reports_controller_report_by_term200_response.dart';
 import 'package:brightpath_api/src/model/finance_stats_response_dto.dart';
 import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_financial_summary200_response.dart';
+import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_unpaid_invoices200_response.dart';
 import 'package:brightpath_api/src/model/finance_student_summary_dto.dart';
 import 'package:brightpath_api/src/model/finance_students_controller_statement200_response.dart';
 import 'package:brightpath_api/src/model/finance_subscriptions_controller_invoices200_response.dart';
@@ -2359,6 +2360,7 @@ import 'package:brightpath_api/src/model/mpesa_settings_dto.dart';
 import 'package:brightpath_api/src/model/mrr_analytics_response_dto.dart';
 import 'package:brightpath_api/src/model/native_bind_dto.dart';
 import 'package:brightpath_api/src/model/native_bind_response_dto.dart';
+import 'package:brightpath_api/src/model/native_capture_lease_dto.dart';
 import 'package:brightpath_api/src/model/native_logout_dto.dart';
 import 'package:brightpath_api/src/model/native_offline_journeys_controller_register200_response.dart';
 import 'package:brightpath_api/src/model/native_offline_journeys_controller_registry200_response.dart';
@@ -3323,6 +3325,7 @@ import 'package:brightpath_api/src/model/student_list_item_response_dto.dart';
 import 'package:brightpath_api/src/model/student_list_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/student_list_response_dto.dart';
 import 'package:brightpath_api/src/model/student_list_section_ref_dto.dart';
+import 'package:brightpath_api/src/model/student_outstanding_invoice_response_dto.dart';
 import 'package:brightpath_api/src/model/student_record_owner_response_dto.dart';
 import 'package:brightpath_api/src/model/student_record_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_invoice_response_dto.dart';
@@ -5840,6 +5843,7 @@ part 'serializers.g.dart';
   FinanceReportsControllerReportByTerm200Response,
   FinanceStatsResponseDto,
   FinanceStudentFinanceControllerGetStudentFinancialSummary200Response,
+  FinanceStudentFinanceControllerGetStudentUnpaidInvoices200Response,
   FinanceStudentSummaryDto,
   FinanceStudentsControllerStatement200Response,
   FinanceSubscriptionsControllerInvoices200Response,
@@ -6560,6 +6564,7 @@ part 'serializers.g.dart';
   MrrAnalyticsResponseDto,
   NativeBindDto,
   NativeBindResponseDto,
+  NativeCaptureLeaseDto,
   NativeLogoutDto,
   NativeOfflineJourneysControllerRegister200Response,
   NativeOfflineJourneysControllerRegistry200Response,
@@ -7524,6 +7529,7 @@ part 'serializers.g.dart';
   StudentListMetaResponseDto,
   StudentListResponseDto,
   StudentListSectionRefDto,
+  StudentOutstandingInvoiceResponseDto,
   StudentRecordOwnerResponseDto,
   StudentRecordPageMetaDto,
   StudentStatementInvoiceResponseDto,

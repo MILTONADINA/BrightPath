@@ -8,6 +8,10 @@ import {
   NativeOnlineProviderRevoker,
   type NativeProviderSessionRevoker,
 } from './native-provider-revocation-helper';
+import {
+  issueNativeCaptureLease,
+  nativeLeaseSchool,
+} from './native-capture-lease.helper';
 
 type Scope = {
   userId: string;
@@ -44,9 +48,11 @@ export class NativeSessionService {
     private readonly db: Pick<PrismaService, '$transaction'>,
     private readonly online: NativeOnlineProviderRevoker,
     private readonly deferred: NativeProviderSessionRevoker = new DisabledNativeProviderSessionRevoker(),
+    /** ADR-012 O3 profile evidence; 0 (no approved length) issues no active lease. */
+    private readonly captureLeaseMs = 0,
   ) {}
 
-  async bind(scope: Scope, expiresAt: Date) {
+  async bind(scope: Scope, expiresAt: Date, generation?: string) {
     const capability = issueNativeCapability(scope);
     return this.db.$transaction(async (tx) => {
       await this.lock(tx, scope);
@@ -79,7 +85,15 @@ export class NativeSessionService {
           AND native_session_revocations.user_id = ${scope.userId}::uuid
           AND native_session_revocations.provider_session_id = ${scope.providerSessionId}
           AND native_session_revocations.consumed_at IS NULL`;
-      return { sessionId, revocationCapability: capability };
+      // Issued only after the session passed the terminal-session check above.
+      const captureLease = issueNativeCaptureLease({
+        scope,
+        schoolId: await nativeLeaseSchool(tx, scope),
+        generation,
+        leaseMs: this.captureLeaseMs,
+        now: new Date(),
+      });
+      return { sessionId, revocationCapability: capability, captureLease };
     });
   }
 

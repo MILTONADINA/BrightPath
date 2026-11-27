@@ -39,7 +39,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/security/screens/round_save_service.dart';
 
 import '../../core/offline/intent/intent_test_support.dart'
-    show FakeSealer, FakeTransport, gateAll;
+    show AdmittingCaptureLease, FakeSealer, FakeTransport, gateAll;
 import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
@@ -139,6 +139,7 @@ Future<
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
       appDatabaseProvider.overrideWithValue(db),
       intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentCaptureLeaseProvider.overrideWithValue(AdmittingCaptureLease()),
       intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
       intentTransportProvider.overrideWithValue(transport),
     ],

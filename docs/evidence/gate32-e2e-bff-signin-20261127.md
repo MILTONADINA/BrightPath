@@ -286,3 +286,124 @@ describes the "full 104-test Chromium inventory" (already stale before this
 change at 106). It is left for the spec owner, because that document is read by the
 `scripts/masterpiece` control plane, and this part did not re-seal the corpus.
 
+## Part 3: the last two failures and two follow-ups
+
+Lanes: `apps/portal/**`, `scripts/**`, `docs/**`. No backend change. Commits:
+`ef9755d2e9` (item 1), `ffe787ebca` (item 2), `01801e04e1` (item 3), plus this
+evidence commit. Runs used the same scratch runner as Part 2: gate [32]'s block
+copied unchanged, with the JSON report kept, the Playwright output saved and
+`--workers=2` passed.
+
+### 1. `multi-role-dashboard`: anonymous `/parent/home` and `/student/home`
+
+The specification decides this. Feature 13
+(`features/feature-13-department-policy.md`, Security table, row "Enumeration
+of family operations") says:
+
+> Absent routes answer like unknown routes (`404`).
+
+A release build leaves every `/parent/*` and `/student/*` route out of
+FIRST_SCHOOL_PORTAL_V1 (`src/routes/release-profile-routes.ts`). So in that build
+an anonymous visitor must get the same not-found page as any unknown path
+(`navigation.spec.ts` `404 page renders for invalid routes`), with no redirect
+to sign-in.
+
+The suite runs in two build modes. `playwright.config.ts` serves the
+`vite build` output (mode `production`) when `E2E_SERVE_BUILD` or
+`E2E_REQUIRE_SERVICE_WORKER` is `true`; gates [32] and [40] use this mode.
+Otherwise it runs the Vite dev server (mode `development`), where the routes
+are mounted. The test now takes the answer per route from
+`portalRouteInBuild(route, mode)`, the same function the route tables use:
+
+- **Route absent from the build:** the `404` heading and `Page not found` are
+  visible. The path is still the typed route after network idle, so there is no
+  redirect to sign-in, and there is no sign-in form.
+- **Route mounted:** the path becomes `/auth`. This is stricter than the old
+  "path is not the route" check. The BFF session status was asked at least
+  once. The poll waits up to 15 s, the same as the not-found branch, because a
+  dev server compiles each lazy route chunk on first request. With the
+  default 5 s, three dev-mode runs failed while the page still showed
+  `Loading BrightPath…`.
+- **Both modes:** no heading of that role's screen (`parent dashboard`,
+  `student home|welcome back,`, and so on) and zero identity-provider requests.
+  The learner greeting is `Welcome back, <name>!`. The comma keeps it apart
+  from the sign-in page's own `Welcome back` heading. A first run with a bare
+  `welcome back` matched the sign-in page on the three mounted routes.
+
+The test titles (`… redirects gracefully`) are unchanged, so the 140 manifest
+identities still hold. No `skip` or `fixme` was added.
+
+`release-profile-routes.ts` uses `import.meta.env.MODE`. The e2e TypeScript
+program now loads it, so the file declares `/// <reference types="vite/client" />`.
+Without that, `tsc -p tsconfig.e2e.json` failed with `TS2339: Property 'env'
+does not exist on type 'ImportMeta'`.
+
+| Run of `multi-role-dashboard.spec.ts` | Unauthenticated tests |
+| --- | --- |
+| production build, gate [32] env | 5 expected, 0 unexpected |
+| Vite dev server (`development`) | 5 expected, 0 unexpected |
+
+### 2. `StepUpDialog` asks for the current password
+
+`#step-up-password` now passes `autoCompleteMode="current-password"`. A
+step-up prompt re-enters the existing password, so a password manager must
+fill the saved one and must not offer to generate one.
+`src/tests/components/web-session/StepUpDialog.autocomplete.test.tsx` checks
+four things: the attribute; that the dialog has no `new-password` field; that
+the mode survives the reveal toggle; and that the typed password reaches
+`elevateBffSession` unchanged. The forms test now expects `current-password`
+for the dialog. Mutation run: with the prop removed, 4 tests fail. Restored,
+they pass.
+
+`eslint --max-warnings=0` already failed on `StepUpDialog.tsx` at HEAD, with
+`react-refresh/only-export-components` on `STEP_UP_PURPOSE_LABELS`. That
+constant moved to `step-up-purpose-labels.ts`. Its two importers changed with
+it: `web-session/index.ts` and `inv-authz-044-platform-elevation-purposes.test.ts`.
+
+`reachability.py --check` (run by gate [48] in `scripts/ci-local-gates.sh`) was already stale on this branch.
+9889f8d42f had not recorded `src/lib/auth/public-route-paths.ts`. The manifest
+was regenerated with `python3 scripts/masterpiece/reachability.py --write`. Two
+paths were added, that file and the new labels module.
+
+Every use of `PasswordInput`, and its mode:
+
+| Form | Field(s) | Mode | Why |
+| --- | --- | --- | --- |
+| `pages/Auth.tsx` (sign-in) | `#password` | `current-password` | signs in with the existing password |
+| `web-session/StepUpDialog.tsx` | `#step-up-password` | `current-password` | re-enters the existing password to elevate |
+| `web-session/LinkCompletionForm.tsx` (recovery, setup) | both fields | `new-password` | sets a new password from an emailed link |
+| `pages/ResetPassword.tsx` | `#new-password` | `new-password` | sets the replacement password |
+| `auth/ChangePasswordPrompt.tsx` | `#new-password`, `#confirm-password` | `new-password` | forced change: both fields are the new password; the form has no "current password" field |
+| `auth/signup/SignupForm.tsx` | both fields | `new-password` | creates the account's first password |
+| `pages/SchoolAdminSignup.tsx` | password | `new-password` | creates the account's first password |
+| `pages/SchoolAdminSignupPersonalInfo.tsx` | password | `new-password` | creates the account's first password |
+| `pages/NewSignupPasswordStep.tsx` | both fields | `new-password` | creates the account's first password |
+
+If a change-password form adds a "current password" field, that field takes
+`current-password`. The forms test fails if a new source file renders
+`PasswordInput` without being listed.
+
+### 3. INV-VERIFY-008's "104-test" inventory
+
+The number in the clause described the suite. It was not a pin. The pin is the
+`EXPECTED_E2E_TESTS` rows of `scripts/portal-e2e-manifest.mjs`, 140 since
+9889f8d42f. `scripts/r122-verification-wiring.test.mjs` requires exactly 140
+(`'the exact portal E2E manifest must bind all 140 tests'`). No script reads the
+number from the clause. The clause now says 140 and names where the pin lives.
+`node scripts/check-spec-traceability.mjs` still exits 1 on unrelated clauses,
+and its full output is byte-identical before and after the edit.
+
+### Result
+
+| Run | Playwright stats | Verifier line |
+| --- | --- | --- |
+| Part 2 | expected 72, skipped 66, unexpected 2 | `FAIL: portal E2E report: expected-pass total is 72` |
+| Part 3 | expected 74, skipped 66, unexpected 0, flaky 0 | `PASS: portal E2E report binds 140 tests in 32 files (74 local passes, 66 explicit NOT VERIFIED skips; security 14/7)` |
+
+Also run: `PASS (9/9, floor 9)` and `PASS (19/19, floor 19)` for the two
+`node_test_floor` checks; `playwright test --list` `Total: 140 tests in 32
+files` in both modes; `tsc -p tsconfig.e2e.json` exit 0; portal typecheck
+`PASS`; `r122-verification-wiring.test.mjs` 46/46.
+
+The portal ESLint config ignores `e2e/**`, so ESLint does not cover the e2e
+spec. `tsc -p tsconfig.e2e.json` is the static check for it.

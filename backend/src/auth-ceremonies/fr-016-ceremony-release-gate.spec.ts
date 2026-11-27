@@ -75,6 +75,7 @@ describe('FR-016 per-ceremony release gate', () => {
       ApplicationIntakeController,
       OAuthCeremonyController,
     ];
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
     for (const c of controllers) {
       for (const name of Object.getOwnPropertyNames(c.prototype)) {
         if (name === 'constructor' || name === 'snapshot') continue;
@@ -98,6 +99,7 @@ describe('FR-016 per-ceremony release gate', () => {
     const saved = { ...process.env };
     Object.assign(process.env, ON);
     try {
+      expect(Array.from(disabled).length).toBeGreaterThan(0);
       for (const [c, h] of disabled) {
         expect(() => guard.canActivate(ctx(c, h))).toThrow(
           expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),

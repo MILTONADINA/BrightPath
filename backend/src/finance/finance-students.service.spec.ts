@@ -987,6 +987,7 @@ describe('FinanceStudentsService', () => {
           totalOutstanding: (invoiced - paid).toFixed(2),
         };
       });
+      expect(Array.from(results).length).toBeGreaterThan(0);
       for (const res of results) {
         expect(res.data.invoices.map((row) => row.id)).toEqual(
           rows.map((row) => row.id),

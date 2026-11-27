@@ -1,0 +1,302 @@
+[
+  {
+    "ledger_reason_index": 0,
+    "finding_id": "academic-0",
+    "regression_test": "backend/src/academic/course-materials-storage-key.spec.ts",
+    "pinned_hash_in_state": "3b712c27740630e98f1ec0498ef759bb5cd0150cd2966d1f91bb61e78f82b1f8",
+    "current_hash": "d4b4e256fc507b9e66ef53937bb38bfc7234d5937160a267aedd81a046f03a55",
+    "fix_commit": "90a2333707",
+    "fix_location_today": "backend/src/academic/course-materials.service.ts:59",
+    "test_changes_since_close": "fixture-only: LMS publication_state, course_id and new prisma mocks for d78a97de30 (BPB-LMS-CONTENT); no assertion removed",
+    "expect_calls_at_close": 8,
+    "expect_calls_now": 8,
+    "mutation": {
+      "file": "backend/src/academic/course-materials.service.ts",
+      "change": "`if (dto.file_path !== undefined && dto.file_path !== null) {` -> `if (false) {`"
+    },
+    "fail_line": "Tests:       1 failed, 3 passed, 4 total",
+    "pass_lines": [
+      "Tests:       4 passed, 4 total",
+      "Tests:       4 passed, 4 total",
+      "Tests:       4 passed, 4 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/academic/course-materials-storage-key.spec.ts at 90a2333707. Revert fails: \u25cf CourseMaterialsService storage key (INV-STORAGE-003) \u203a refuses a client file_path and persists no row. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 1,
+    "finding_id": "assessments-0",
+    "regression_test": "backend/src/assessments/assessment-status-atomicity.spec.ts",
+    "pinned_hash_in_state": "b51984a46c482ca797b90fde2dfb060e5d44e090452350e285e5a9b0949fa45c",
+    "current_hash": "69d50773f830b829f6c6c6a18e893407af378547f95689f607eb6bd654ffb328",
+    "fix_commit": "04170c5cb6",
+    "fix_location_today": "backend/src/assessments/assessments-grades.service.ts:147",
+    "test_changes_since_close": "fixture-only: max_marks -> max_marks_exact (FR-006, d45a4178f4); the status/max assertion now reads max_marks_exact",
+    "expect_calls_at_close": 6,
+    "expect_calls_now": 6,
+    "mutation": {
+      "file": "backend/src/assessments/assessments-grades.service.ts",
+      "change": "insert a separate pre-CAS `this.prisma.assessments.updateMany({ where: { id, tenant_id: tenantId }, data: statusPatch })` before updateAssessmentWithGradeFloor"
+    },
+    "fail_line": "Tests:       1 failed, 1 passed, 2 total",
+    "pass_lines": [
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/assessments/assessment-status-atomicity.spec.ts at 0ca5c3917b. Revert fails: \u25cf assessment update() status and field edits are one atomic write \u203a c1r4 (status->verified + total_marks below grades): a rejected request must not leave the new status committed. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 2,
+    "finding_id": "assessments-6",
+    "regression_test": "backend/src/assessments/assessment-create-collision.spec.ts",
+    "pinned_hash_in_state": "467152b0dd256c817aff7a789b9306ec68f476b2226cf022b466146b4dd780a5",
+    "current_hash": "cfadf7bdc085ac004c692d16067af0ae0e5ae4cc5aa6233a09bb320e91a83a9c",
+    "fix_commit": "9d662a1170",
+    "fix_location_today": "backend/src/assessments/assessment-tenant-guard.ts:371",
+    "test_changes_since_close": "fixture-only: prior row stores max_marks_exact as Prisma.Decimal (FR-006, 1294f36db7); no assertion changed",
+    "expect_calls_at_close": 4,
+    "expect_calls_now": 4,
+    "mutation": {
+      "file": "backend/src/assessments/assessment-tenant-guard.ts",
+      "change": "`if (prior)` before assertReplayMatchesPriorAssessment -> `if (false)` (replay returns the prior row unchecked)"
+    },
+    "fail_line": "Tests:       1 failed, 1 passed, 2 total",
+    "pass_lines": [
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/assessments/assessment-create-collision.spec.ts at 9d662a1170. Revert fails: \u25cf create natural-key collision with an unequal payload \u203a rejects with a typed conflict instead of returning the prior row. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 3,
+    "finding_id": "attendance-0",
+    "regression_test": "backend/src/attendance/attendance-register-update.spec.ts",
+    "pinned_hash_in_state": "fb2474b4a2b94b6b0ca9cda612b001b64802880410595a3bc3c8bf86551f8a42",
+    "current_hash": "429a33a11ed47bc8f20cf9c26202ef024b08377bdbfa81ba45ab05f322f8e847",
+    "fix_commit": "e1c18bc043",
+    "fix_location_today": "backend/src/attendance/attendance-records.service.ts:132",
+    "test_changes_since_close": "fixture-only: register findFirst stamped organization_id org-1 (FR-016, 1c94556148); no assertion changed",
+    "expect_calls_at_close": 4,
+    "expect_calls_now": 4,
+    "mutation": {
+      "file": "backend/src/attendance/attendance-records.service.ts",
+      "change": "delete `if (result.count > 0) await auditRegisterApproval(...)` from the updateRecord transaction"
+    },
+    "fail_line": "Tests:       2 failed, 1 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/attendance/attendance-register-update.spec.ts at c0897c8848. Revert fails: \u25cf AttendanceRecordsService.updateRecord \u2014 repro (convergence attendance) \u203a approving a register writes an audit row for the official record (INV-VERIFY-068 official-record); \u25cf AttendanceRecordsService.updateRecord \u2014 repro (convergence attendance) \u203a a failed approval audit insert fails the approval (INV-SEC-010 fail closed). Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 4,
+    "finding_id": "attendance-1",
+    "regression_test": "backend/src/attendance/attendance-register-update.spec.ts",
+    "pinned_hash_in_state": "fb2474b4a2b94b6b0ca9cda612b001b64802880410595a3bc3c8bf86551f8a42",
+    "current_hash": "429a33a11ed47bc8f20cf9c26202ef024b08377bdbfa81ba45ab05f322f8e847",
+    "fix_commit": "e1c18bc043",
+    "fix_location_today": "backend/src/attendance/attendance-records.service.ts:119",
+    "test_changes_since_close": "fixture-only: register findFirst stamped organization_id org-1 (FR-016, 1c94556148); no assertion changed",
+    "expect_calls_at_close": 4,
+    "expect_calls_now": 4,
+    "mutation": {
+      "file": "backend/src/attendance/attendance-records.service.ts",
+      "change": "delete `if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(...)` from the updateRecord transaction"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/attendance/attendance-register-update.spec.ts at c0897c8848. Revert fails: \u25cf AttendanceRecordsService.updateRecord \u2014 repro (convergence attendance) \u203a moving a register date earlier than an entry student enrolment is rejected (INV-TIME-004). Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 5,
+    "finding_id": "attendance-2",
+    "regression_test": "backend/src/attendance/attendance-direct-entry-race.spec.ts",
+    "pinned_hash_in_state": "8d14f8740b8b17eee948bb3002acc2752f59bae514cb565dcd565ce2bc65be13",
+    "current_hash": "c57ed891d839a0d7d147d46f6b7660c540a59364b52fac0357c151ef252208e6",
+    "fix_commit": "e1c18bc043",
+    "fix_location_today": "backend/src/attendance/attendance-records.service.ts:56",
+    "test_changes_since_close": "fixture-only: register row carries organization_id org-1 (FR-016, 1c94556148); no assertion changed",
+    "expect_calls_at_close": 5,
+    "expect_calls_now": 5,
+    "mutation": {
+      "file": "backend/src/attendance/attendance-records.service.ts",
+      "change": "move `assertCanMarkEntries` out of runAttendanceSerializableTransaction (called on this.prisma before the transaction)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/attendance/attendance-direct-entry-race.spec.ts at c0897c8848. Revert fails: \u25cf AttendanceRecordsService.upsertEntry \u2014 assignment race repro (convergence attendance) \u203a a teacher unassigned before the write transaction commits must not write (INV-CONC-001). Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 6,
+    "finding_id": "attendance-3",
+    "regression_test": "backend/src/attendance/attendance-read-contract.spec.ts",
+    "pinned_hash_in_state": "da7da4f233dd7eb436781ab2175ebed0bb1812e6d2381393a75b0ae1e1da4868",
+    "current_hash": "705e6d416649f38853608eaac6c0ef0e5582ac4fb4572f2200257c41764ea3a3",
+    "fix_commit": "155f9291f6",
+    "fix_location_today": "backend/src/attendance/attendance-session-read.helper.ts:53",
+    "test_changes_since_close": "fixture-only: register rows carry organization_id org-1 (FR-016, 1c94556148); no assertion changed",
+    "expect_calls_at_close": 7,
+    "expect_calls_now": 7,
+    "mutation": {
+      "file": "backend/src/attendance/attendance-session-read.helper.ts",
+      "change": "`take: take + 1,` -> `take: take,` (no look-ahead row, so no continuation)"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/attendance/attendance-read-contract.spec.ts at 155f9291f6. Revert fails: \u25cf listAttendanceSessions \u2014 bounded page with explicit continuation (INV-TRUTH-004 / INV-TRUTH-022) \u203a a register list larger than one page exposes that more rows exist. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 7,
+    "finding_id": "attendance-4",
+    "regression_test": "backend/src/attendance/attendance-read-contract.spec.ts",
+    "pinned_hash_in_state": "da7da4f233dd7eb436781ab2175ebed0bb1812e6d2381393a75b0ae1e1da4868",
+    "current_hash": "705e6d416649f38853608eaac6c0ef0e5582ac4fb4572f2200257c41764ea3a3",
+    "fix_commit": "155f9291f6",
+    "fix_location_today": "backend/src/attendance/attendance-entry-transaction.helper.ts:120",
+    "test_changes_since_close": "fixture-only: register rows carry organization_id org-1 (FR-016, 1c94556148); no assertion changed",
+    "expect_calls_at_close": 7,
+    "expect_calls_now": 7,
+    "mutation": {
+      "file": "backend/src/attendance/attendance-entry-transaction.helper.ts",
+      "change": "`return [...updated, ...upserted];` -> follow-up `tx.attendance_entries.findMany({ ..., take: 500 })` over the record x student cross product"
+    },
+    "fail_line": "Tests:       1 failed, 2 passed, 3 total",
+    "pass_lines": [
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total",
+      "Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/attendance/attendance-read-contract.spec.ts at 155f9291f6. Revert fails: \u25cf upsertAttendanceEntriesInTransaction \u2014 response completeness (INV-TRUTH-004) \u203a the bulk response returns every requested (record, student) pair. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 8,
+    "finding_id": "attendance-6",
+    "regression_test": "backend/src/attendance/attendance-record-version.helper.spec.ts",
+    "pinned_hash_in_state": "b9f5b0d99e4b2a38fdce3555a7d5e272624f18a2c38d54e48433e1eef8414e67",
+    "current_hash": "b68cbf798828162ad6df1c335e77066558c20a26154e4f3203f735a9d3b20a93",
+    "fix_commit": "46ccd83275",
+    "fix_location_today": "backend/src/attendance/attendance-record-version.helper.ts:44",
+    "test_changes_since_close": "fixture-only: organization_id leaf added to row/where and advanceAttendanceRecordVersions call (FR-016, 1c94556148); no assertion changed",
+    "expect_calls_at_close": 5,
+    "expect_calls_now": 5,
+    "mutation": {
+      "file": "backend/src/attendance/attendance-record-version.helper.ts",
+      "change": "`updated_at: atTimestampVersion(record.updated_at),` -> `updated_at: record.updated_at,`"
+    },
+    "fail_line": "Tests:       1 failed, 1 passed, 2 total",
+    "pass_lines": [
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total",
+      "Tests:       2 passed, 2 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/attendance/attendance-record-version.helper.spec.ts at 46ccd83275. Revert fails: \u25cf attendance aggregate version advancement \u203a advances updated_at monotonically using the observed version as a CAS. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 9,
+    "finding_id": "auth-0",
+    "regression_test": "backend/src/common/runtime-environment.fail-closed.spec.ts",
+    "pinned_hash_in_state": "b73ca9ac86c46e561d36bf9ead7de1ef3733210279b76295f9a0d9bcfee4b539",
+    "current_hash": "f36dcfb64bcdcf86512b3a8f6d93d00eba658ba912724612e32abd85ffbce8b4",
+    "fix_commit": "b6def18b8b",
+    "fix_location_today": "backend/src/auth/auth-dev.controller.ts:44",
+    "test_changes_since_close": "fixture-only: verification helper mock follows FR-015 delivery gate and SystemEmailCodeCustody (38d184dc34, 026ae75996); no assertion changed",
+    "expect_calls_at_close": 9,
+    "expect_calls_now": 9,
+    "mutation": {
+      "file": "backend/src/auth/auth-dev.controller.ts",
+      "change": "`if (!isExplicitDevelopmentOrTest(env)) {` -> `if (env === 'production') {` (NODE_ENV-alone gate)"
+    },
+    "fail_line": "Tests:       1 failed, 12 passed, 13 total",
+    "pass_lines": [
+      "Tests:       13 passed, 13 total",
+      "Tests:       13 passed, 13 total",
+      "Tests:       13 passed, 13 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/common/runtime-environment.fail-closed.spec.ts at b6def18b8b. Revert fails: \u25cf an unset NODE_ENV fails closed (INV-SEC-057) \u203a refuses the dev self-assign-role route and writes no role. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 10,
+    "finding_id": "auth-3",
+    "regression_test": "backend/src/auth/impersonation-lifecycle-authority.spec.ts",
+    "pinned_hash_in_state": "4f8d22d264b304daf1849611c564ca1a5ac6ffe14435aaf2e2d76a91d639f00b",
+    "current_hash": "9a8979ac4080521501ca4426f0f43cf52685f0d47cab7e988a0c7f3cc2da4f55",
+    "fix_commit": "54c38b4f1d",
+    "fix_location_today": "backend/src/auth/impersonation-authority.helper.ts:63",
+    "test_changes_since_close": "fixture-only: active session row carries expires_at (Feature 82 FR-011, 73d268338d); no assertion changed",
+    "expect_calls_at_close": 12,
+    "expect_calls_now": 12,
+    "mutation": {
+      "file": "backend/src/auth/impersonation-authority.helper.ts",
+      "change": "`if (UNAVAILABLE_TARGET_STATUSES.includes(targetProfile.status ?? '')) {` -> `if (false) {`"
+    },
+    "fail_line": "Tests:       4 failed, 7 passed, 11 total",
+    "pass_lines": [
+      "Tests:       11 passed, 11 total",
+      "Tests:       11 passed, 11 total",
+      "Tests:       11 passed, 11 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "Pinned body matches backend/src/auth/impersonation-lifecycle-authority.spec.ts at fba395b76f. Revert fails: \u25cf impersonation start refuses a locked or disabled target (INV-SEC-012) \u203a start refuses a target whose account is locked; \u25cf impersonation start refuses a locked or disabled target (INV-SEC-012) \u203a start refuses a target whose account is suspended; \u25cf impersonation start refuses a locked or disabled target (INV-SEC-012) \u203a start refuses a target whose account is archived; \u25cf impersonation start refuses a locked or disabled target (INV-SEC-012) \u203a start refuses a target whose account is disabled. Restored production file with git show HEAD:path; git diff clean."
+  },
+  {
+    "ledger_reason_index": 11,
+    "finding_id": "auth-4",
+    "regression_test": "backend/src/auth/impersonation-context.helper.spec.ts",
+    "pinned_hash_in_state": "acc1aa6c7a4104b6d5929671dc547ef2c6e56b3aaa20a321e404426d35f39c3a",
+    "current_hash": "be45f784dc0941fc9fca88b6ac2fe2be93f3aa11e4c59f8b4e120cae40d1a81b",
+    "fix_commit": "54c38b4f1d",
+    "fix_location_today": "backend/src/auth/impersonation-context.helper.ts:126",
+    "test_changes_since_close": "Feature 82 added expires_at fixture and US-82.5 expiry cases (73d268338d, 17cccdd983); this job added auth-4 actor re-check and locked-target cases (bf7c28a333)",
+    "expect_calls_at_close": 12,
+    "expect_calls_now": 21,
+    "mutation": {
+      "file": "backend/src/auth/impersonation-context.helper.ts",
+      "change": "`await assertActorStillAuthorized(` -> `if (false) await assertActorStillAuthorized(`"
+    },
+    "fail_line": "Tests:       3 failed, 7 passed, 10 total",
+    "pass_lines": [
+      "Tests:       10 passed, 10 total",
+      "Tests:       10 passed, 10 total",
+      "Tests:       10 passed, 10 total"
+    ],
+    "test_commit": "bf7c28a333",
+    "verdict": "STRENGTHENED_THEN_OK",
+    "notes": "Before strengthening the spec did not prove the finding: with assertActorStillAuthorized disabled it ran 'Tests:       6 passed, 6 total'. The PR #477 proof for this mutation ran against src/auth/impersonation as a whole, not this pinned spec. Added auth-4 cases (actor holds no role, demoted to teacher, reassigned to another school; locked target with a covering admin row). Revert fails: \u25cf auth-4 an impersonation session never outlives the admin role or an unlocked target \u203a INV-SEC-059 refuses an effective request once the actor holds no role row any more, and audits nothing; \u25cf auth-4 an impersonation session never outlives the admin role or an unlocked target \u203a INV-SEC-059 refuses an effective request once the actor was demoted to teacher, and audits nothing; \u25cf auth-4 an impersonation session never outlives the admin role or an unlocked target \u203a INV-SEC-059 refuses an effective request once the actor was reassigned to another school, and audits nothing. Second mutation, dropping 'locked' from UNAVAILABLE_TARGET_STATUSES (impersonation-authority.helper.ts:24): 'Tests:       1 failed, 9 passed, 10 total'. Pass lines below are from the committed spec content."
+  }
+]

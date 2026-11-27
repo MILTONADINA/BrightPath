@@ -34,6 +34,9 @@ describe('FR-004 auth DTO authority fields are derived or declared', () => {
 
   it('FR-004 every declaration names a live DTO property and a principal check', () => {
     const live = new Set(properties.map((property) => property.id));
+    expect(
+      Object.entries(AUTHORITY_FIELD_DECLARATION_EXCEPTIONS).length,
+    ).toBeGreaterThan(0);
     for (const [id, declaration] of Object.entries(
       AUTHORITY_FIELD_DECLARATION_EXCEPTIONS,
     )) {

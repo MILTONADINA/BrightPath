@@ -16,6 +16,7 @@ describe('reservedTenantSettingsKeys', () => {
   });
 
   it('every registered reserved key is detected', () => {
+    expect(Array.from(RESERVED_TENANT_SETTINGS_KEYS).length).toBeGreaterThan(0);
     for (const key of RESERVED_TENANT_SETTINGS_KEYS) expect(reservedTenantSettingsKeys({ [key]: 1 })).toEqual([key]);
   });
 

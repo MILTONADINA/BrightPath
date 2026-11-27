@@ -106,10 +106,6 @@ const ALLOWED = new Map([
     'calls the role-assignment ceiling when listing invitational roles',
   ],
   [
-    'apps/portal/src/components/staff/AddStaffDialog.tsx',
-    'calls the role-assignment ceiling when listing staff roles',
-  ],
-  [
     'apps/portal/src/lib/constants/roles.ts',
     'defines the hierarchy and the assignment ceiling built on it',
   ],

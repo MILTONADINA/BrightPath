@@ -28,6 +28,9 @@ describe('FR-009 inbound provider webhooks are not the tenant webhook feature', 
   });
 
   it('FR-009 BP-BLUEPRINT-0461-001: no inbound endpoint lists a tenant webhook secret among its provider secrets', () => {
+    expect(
+      Array.from(INBOUND_PROVIDER_CALLBACK_ENDPOINTS).length,
+    ).toBeGreaterThan(0);
     for (const e of INBOUND_PROVIDER_CALLBACK_ENDPOINTS) {
       for (const s of e.providerSecrets)
         expect(s).not.toMatch(/whsec|WEBHOOK_SIGNING/i);

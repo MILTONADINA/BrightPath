@@ -109,6 +109,7 @@ const expectNothingGranted = (result: CanonicalControlsResult) => {
 describe('canonical controls policy helper (BP-PILOT-OUTCOME-001)', () => {
   it('keeps the pilot outcome hypothesis unapproved and claim-free while any measurement field is TBD', () => {
     // SC-001: every one of the nine fields, one at a time.
+    expect(Array.from(PROTOCOL_FIELDS).length).toBeGreaterThan(0);
     for (const fieldId of PROTOCOL_FIELDS) {
       const input = complete();
       input.fields = PROTOCOL_FIELDS.map((id) =>
@@ -230,6 +231,7 @@ describe('canonical controls policy helper (BP-PILOT-OUTCOME-001)', () => {
   });
 
   it('treats fabricated or silently lost acknowledged state as zero tolerance', () => {
+    expect(Array.from(ZERO_TOLERANCE_STATES).length).toBeGreaterThan(0);
     for (const state of ZERO_TOLERANCE_STATES) {
       const input = complete();
       const study = passingStudy();
@@ -669,6 +671,7 @@ describe('feature 97 row coverage (FR-002..FR-012, US-97.1, US-97.2, US-97.4, US
   });
 
   it('BP-PILOT-OUTCOME-001 FR-010: rejects every forbidden selector key by name', () => {
+    expect(Array.from(FORBIDDEN_SELECTOR_KEYS).length).toBeGreaterThan(0);
     for (const key of FORBIDDEN_SELECTOR_KEYS) {
       expect(
         evaluateCanonicalControlsPolicy({ ...complete(), [key]: true }),

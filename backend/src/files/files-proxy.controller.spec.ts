@@ -130,6 +130,7 @@ describe('FR-010 proxy read: GET /files/:id/content', () => {
       undefined,
       h.sink,
     );
+    expect(Array.from(h.findFirst.mock.calls).length).toBeGreaterThan(0);
     for (const [args] of h.findFirst.mock.calls as unknown as [{ where: Record<string, unknown> }][]) {
       expect(args.where).toMatchObject({ id: FILE_ID, tenant_id: TENANT_A, deleted_at: null });
       expect(JSON.stringify(args.where)).toContain(SCHOOL_A1);

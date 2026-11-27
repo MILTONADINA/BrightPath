@@ -104,6 +104,7 @@ describe('BP-EMPLOYMENT-DATA-PURPOSE-001 staff data is purpose-partitioned', () 
 
   it('denies every partition capability by default, including to admin-labelled callers', () => {
     const guard = new EmploymentCapabilityGuard(new Reflector());
+    expect(Array.from(STAFF_DATA_PARTITIONS).length).toBeGreaterThan(0);
     for (const partition of STAFF_DATA_PARTITIONS) {
       const ctx = contextFor(
         { operation: 'employment.partition.read', capability: PARTITION_CAPABILITY },

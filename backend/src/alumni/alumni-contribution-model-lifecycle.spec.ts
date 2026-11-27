@@ -83,6 +83,7 @@ describe('graph-alumni-contribution-model lifecycle (FR-001)', () => {
   });
 
   it('FR-001 an offer projects to no settlement, custody or completion in any family', () => {
+    expect(Array.from(CONTRIBUTION_FAMILIES).length).toBeGreaterThan(0);
     for (const family of CONTRIBUTION_FAMILIES) {
       expect(projectOffer(family)).toEqual({
         state: 'OFFERED',

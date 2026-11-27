@@ -1,0 +1,302 @@
+[
+  {
+    "ledger_reason_index": 24,
+    "finding_id": "grades-7",
+    "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+    "pinned_hash_in_state": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
+    "current_hash": "8c19e84ab4f5016fb4f33240d143fcf81a9bb4761090cd5e08818439aa25b127",
+    "fix_commit": "4e2d4365e6 (PR #467, merge c74cc18875)",
+    "fix_location_today": "backend/src/grades/grades-bulk-upsert-row.helper.ts:79",
+    "test_changes_since_close": "fixture-only: +lockAssessmentsForGradeWrites mock export (FR-006, e483b508ac) and +class_sections fake model (FR-016, ec68aa9e7f); no assertion changed",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 15,
+    "mutation": {
+      "file": "backend/src/grades/grades-bulk-upsert-row.helper.ts",
+      "change": "removed `tenant_id: dto.tenant_id,` from the tx.grades.upsert where clause"
+    },
+    "fail_line": "[L116 mutant] Tests:       1 failed, 5 passed, 6 total",
+    "pass_lines": [
+      "[L116 pass1] Tests:       6 passed, 6 total",
+      "[L116 pass2] Tests:       6 passed, 6 total",
+      "[L116 pass3] Tests:       6 passed, 6 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[116]; test body at CLOSE matches the pinned hash at commit bf46b154b6; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 25,
+    "finding_id": "grades-8",
+    "regression_test": "backend/src/grades/grades-upsert-audit.spec.ts",
+    "pinned_hash_in_state": "2c7766ae03f4e51494db694f4e4daf74804e89d51af590f06f2c7073255743dd",
+    "current_hash": "44320e8bf3ffd90f2af0d2cc115fc0f93fa9babcc44d22ade1ce8d69c9744c4a",
+    "fix_commit": "bf46b154b6 (PR #512, merge 9bc82d9496)",
+    "fix_location_today": "backend/src/grades/grade-upsert-one.helper.ts:92",
+    "test_changes_since_close": "fixture-only: +lockAssessmentsForGradeWrites mock export (FR-006, e483b508ac); no assertion changed",
+    "expect_calls_at_close": 10,
+    "expect_calls_now": 10,
+    "mutation": {
+      "file": "backend/src/grades/grade-upsert-one.helper.ts",
+      "change": "update branch returns `action: 'CREATE'` instead of 'UPDATE'"
+    },
+    "fail_line": "[L117 mutant] Tests:       1 failed, 8 passed, 9 total",
+    "pass_lines": [
+      "[L117 pass1] Tests:       9 passed, 9 total",
+      "[L117 pass2] Tests:       9 passed, 9 total",
+      "[L117 pass3] Tests:       9 passed, 9 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[117]; test body at CLOSE matches the pinned hash at commit bf46b154b6; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 26,
+    "finding_id": "grades-10",
+    "regression_test": "backend/src/grades/grades-capped-lists.spec.ts",
+    "pinned_hash_in_state": "ffc08f485733c8aad9b49d5de8cd19fb5139274b5bdf9a885b00863ad4f60588",
+    "current_hash": "b2ddcff4dea7140c5ff8e0e492e0d9ceff5887915df90d8fb8f77702c3a870d5",
+    "fix_commit": "014b88deef (PR #487)",
+    "fix_location_today": "backend/src/grades/grades-assessments.service.ts:87",
+    "test_changes_since_close": "fixture-only: +grading_systems.findFirst fake in the enrollments test (FR-002, e483b508ac); no assertion changed",
+    "expect_calls_at_close": 14,
+    "expect_calls_now": 14,
+    "mutation": {
+      "file": "backend/src/grades/grades-assessments.service.ts",
+      "change": "removed `...cursorArgs,` from findAllAssessments findMany (cursor never applied)"
+    },
+    "fail_line": "[L119 mutant] Tests:       1 failed, 3 passed, 4 total",
+    "pass_lines": [
+      "[L119 pass1] Tests:       4 passed, 4 total",
+      "[L119 pass2] Tests:       4 passed, 4 total",
+      "[L119 pass3] Tests:       4 passed, 4 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[119]; test body at CLOSE matches the pinned hash at commit 3e672f3845; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 27,
+    "finding_id": "grades-11",
+    "regression_test": "backend/src/grades/grades-capped-lists.spec.ts",
+    "pinned_hash_in_state": "ffc08f485733c8aad9b49d5de8cd19fb5139274b5bdf9a885b00863ad4f60588",
+    "current_hash": "b2ddcff4dea7140c5ff8e0e492e0d9ceff5887915df90d8fb8f77702c3a870d5",
+    "fix_commit": "014b88deef (PR #487)",
+    "fix_location_today": "backend/src/grades/grades-assessment-result-read.helper.ts:47",
+    "test_changes_since_close": "fixture-only: +grading_systems.findFirst fake in the enrollments test (FR-002, e483b508ac); no assertion changed",
+    "expect_calls_at_close": 14,
+    "expect_calls_now": 14,
+    "mutation": {
+      "file": "backend/src/grades/grades-assessment-result-read.helper.ts",
+      "change": "removed `...cursorArgs,` from getReadableAssessmentGrades findMany (cursor never applied)"
+    },
+    "fail_line": "[L120 mutant] Tests:       1 failed, 3 passed, 4 total",
+    "pass_lines": [
+      "[L120 pass1] Tests:       4 passed, 4 total",
+      "[L120 pass2] Tests:       4 passed, 4 total",
+      "[L120 pass3] Tests:       4 passed, 4 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[120]; test body at CLOSE matches the pinned hash at commit 3e672f3845; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 28,
+    "finding_id": "grades-17",
+    "regression_test": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+    "pinned_hash_in_state": "6d1ce577d2294c622a005025e8c86f951e69022cc2d303634b247ac0fbbdd0d2",
+    "current_hash": "9660087a6c6737e1b2691f224914878284d77bdd5a757763b4dbd22a9c4731a1",
+    "fix_commit": "52121a6e6f (PR #466, merge 6cd18ab6c8)",
+    "fix_location_today": "backend/src/grades/grade-upsert-one.helper.ts:82",
+    "test_changes_since_close": "fixture-only: +lockAssessmentsForGradeWrites mock export (FR-006, e483b508ac); no assertion changed",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 15,
+    "mutation": {
+      "file": "backend/src/grades/grade-upsert-one.helper.ts",
+      "change": "removed `letter_grade:` and `points:` recompute lines from the update branch data"
+    },
+    "fail_line": "[L126 mutant] Tests:       2 failed, 5 passed, 7 total",
+    "pass_lines": [
+      "[L126 pass1] Tests:       7 passed, 7 total",
+      "[L126 pass2] Tests:       7 passed, 7 total",
+      "[L126 pass3] Tests:       7 passed, 7 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[126]; test body at CLOSE matches the pinned hash at commit 52121a6e6f; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 29,
+    "finding_id": "grades-18",
+    "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+    "pinned_hash_in_state": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
+    "current_hash": "8c19e84ab4f5016fb4f33240d143fcf81a9bb4761090cd5e08818439aa25b127",
+    "fix_commit": "4e2d4365e6 (PR #467, merge c74cc18875)",
+    "fix_location_today": "backend/src/grades/grades-bulk-upsert-row.helper.ts:103",
+    "test_changes_since_close": "fixture-only: +lockAssessmentsForGradeWrites mock export (FR-006, e483b508ac) and +class_sections fake model (FR-016, ec68aa9e7f); no assertion changed",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 15,
+    "mutation": {
+      "file": "backend/src/grades/grades-bulk-upsert-row.helper.ts",
+      "change": "removed `letter_grade: letter,` and `points,` from the upsert update block"
+    },
+    "fail_line": "[L127 mutant] Tests:       2 failed, 4 passed, 6 total",
+    "pass_lines": [
+      "[L127 pass1] Tests:       6 passed, 6 total",
+      "[L127 pass2] Tests:       6 passed, 6 total",
+      "[L127 pass3] Tests:       6 passed, 6 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[127]; test body at CLOSE matches the pinned hash at commit bf46b154b6; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 30,
+    "finding_id": "grades-19",
+    "regression_test": "backend/src/grades/grade-upsert-one.helper.spec.ts",
+    "pinned_hash_in_state": "6d1ce577d2294c622a005025e8c86f951e69022cc2d303634b247ac0fbbdd0d2",
+    "current_hash": "9660087a6c6737e1b2691f224914878284d77bdd5a757763b4dbd22a9c4731a1",
+    "fix_commit": "52121a6e6f (PR #466, merge 6cd18ab6c8)",
+    "fix_location_today": "backend/src/grades/grade-upsert-one.helper.ts:88",
+    "test_changes_since_close": "fixture-only: +lockAssessmentsForGradeWrites mock export (FR-006, e483b508ac); no assertion changed",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 15,
+    "mutation": {
+      "file": "backend/src/grades/grade-upsert-one.helper.ts",
+      "change": "removed `verified_by: null,` and `verified_at: null,` from the update branch data"
+    },
+    "fail_line": "[L128 mutant] Tests:       1 failed, 6 passed, 7 total",
+    "pass_lines": [
+      "[L128 pass1] Tests:       7 passed, 7 total",
+      "[L128 pass2] Tests:       7 passed, 7 total",
+      "[L128 pass3] Tests:       7 passed, 7 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[128]; test body at CLOSE matches the pinned hash at commit 52121a6e6f; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 31,
+    "finding_id": "grades-20",
+    "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+    "pinned_hash_in_state": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
+    "current_hash": "8c19e84ab4f5016fb4f33240d143fcf81a9bb4761090cd5e08818439aa25b127",
+    "fix_commit": "4e2d4365e6 (PR #467, merge c74cc18875)",
+    "fix_location_today": "backend/src/grades/grades-bulk-upsert-row.helper.ts:113",
+    "test_changes_since_close": "fixture-only: +lockAssessmentsForGradeWrites mock export (FR-006, e483b508ac) and +class_sections fake model (FR-016, ec68aa9e7f); no assertion changed",
+    "expect_calls_at_close": 15,
+    "expect_calls_now": 15,
+    "mutation": {
+      "file": "backend/src/grades/grades-bulk-upsert-row.helper.ts",
+      "change": "removed `verified_by: null,` and `verified_at: null,` from the upsert update block"
+    },
+    "fail_line": "[L129 mutant] Tests:       1 failed, 5 passed, 6 total",
+    "pass_lines": [
+      "[L129 pass1] Tests:       6 passed, 6 total",
+      "[L129 pass2] Tests:       6 passed, 6 total",
+      "[L129 pass3] Tests:       6 passed, 6 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[129]; test body at CLOSE matches the pinned hash at commit bf46b154b6; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 32,
+    "finding_id": "onboarding-0",
+    "regression_test": "backend/src/onboarding/invitations-list-school-scope.spec.ts",
+    "pinned_hash_in_state": "e1e37ff9df13ff327073936ace09fad4f9fc68add1682efc7ed7fe6c3cf7f549",
+    "current_hash": "64e2e7559feec27a315bdc144337db56ad32b83592bc438b421a271d2cb22605",
+    "fix_commit": "1eabb5ab61 (PR #461, merge 607b841a2c)",
+    "fix_location_today": "backend/src/onboarding/invitations-management.service.ts:72",
+    "test_changes_since_close": "fixture-only: +updated_at on the two invitation fixture rows (feature 96 CAS version, beda9f28bf); no assertion changed",
+    "expect_calls_at_close": 1,
+    "expect_calls_now": 1,
+    "mutation": {
+      "file": "backend/src/onboarding/invitations-management.service.ts",
+      "change": "removed `...requiredOrganizationRecordScopeWhere(scope),` from the list() where"
+    },
+    "fail_line": "[L131 mutant] Tests:       1 failed, 1 total",
+    "pass_lines": [
+      "[L131 pass1] Tests:       1 passed, 1 total",
+      "[L131 pass2] Tests:       1 passed, 1 total",
+      "[L131 pass3] Tests:       1 passed, 1 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[131]; test body at CLOSE matches the pinned hash at commit c43bdd12d8; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 33,
+    "finding_id": "onboarding-2",
+    "regression_test": "backend/src/onboarding/invitations-list-pagination.spec.ts",
+    "pinned_hash_in_state": "344f5acf21350aeecde82e1c46c6790921205a77600daa72ebabb1383ffa16ff",
+    "current_hash": "2abfeb68c9e38cc367275b5e7588d23607755f23dface71873ccdac394e4a888",
+    "fix_commit": "c43bdd12d8 (PR #484, merge 3b566ed886)",
+    "fix_location_today": "backend/src/onboarding/invitations-list-page.helper.ts:39",
+    "test_changes_since_close": "fixture-only: +updated_at on generated invitation rows (feature 96 CAS version, beda9f28bf); no assertion changed",
+    "expect_calls_at_close": 11,
+    "expect_calls_now": 11,
+    "mutation": {
+      "file": "backend/src/onboarding/invitations-list-page.helper.ts",
+      "change": "`return toIdCursorPage(versioned, limit, total);` -> `return versioned;` (bare rows)"
+    },
+    "fail_line": "[L133 mutant] Tests:       3 failed, 3 total",
+    "pass_lines": [
+      "[L133 pass1] Tests:       3 passed, 3 total",
+      "[L133 pass2] Tests:       3 passed, 3 total",
+      "[L133 pass3] Tests:       3 passed, 3 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[133]; test body at CLOSE matches the pinned hash at commit c43bdd12d8; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 34,
+    "finding_id": "onboarding-4",
+    "regression_test": "backend/src/onboarding/onboarding.controller.spec.ts",
+    "pinned_hash_in_state": "b68d7da2bc9d983f2cd47bb2672f7e80f5cd997f23565c8992fda8b1c3f84df5",
+    "current_hash": "ae608df4b7ef8e6ff9990b99c6295f3e0797ffee61a730a5f8a538c49670ddf2",
+    "fix_commit": "c43bdd12d8 (PR #484, merge 3b566ed886)",
+    "fix_location_today": "backend/src/onboarding/onboarding.controller.ts:143",
+    "test_changes_since_close": "10 tests/8 expect() for the legacy plaintext-token invitation routes removed and 5 denial tests added when feature 21 retired those routes (5ee7b8c8a3, 32616a3787); the getProfileStatus INV-TRUTH-001 test is byte-identical",
+    "expect_calls_at_close": 34,
+    "expect_calls_now": 26,
+    "mutation": {
+      "file": "backend/src/onboarding/onboarding.controller.ts",
+      "change": "wrapped the getProfileStatus findUnique in try/catch returning {tenant_id:null, school_id:null}"
+    },
+    "fail_line": "[L135 mutant] Tests:       1 failed, 19 passed, 20 total",
+    "pass_lines": [
+      "[L135 pass1] Tests:       20 passed, 20 total",
+      "[L135 pass2] Tests:       20 passed, 20 total",
+      "[L135 pass3] Tests:       20 passed, 20 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[135]; test body at CLOSE matches the pinned hash at commit 655388de8b; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  },
+  {
+    "ledger_reason_index": 35,
+    "finding_id": "onboarding-7",
+    "regression_test": "backend/src/onboarding/onboarding-invitation-inviter-ceiling.spec.ts",
+    "pinned_hash_in_state": "6f20581b3d9f45af5fcfe26e67a9e3e0ee6f3b060e325a9d620321fabffa1b7e",
+    "current_hash": "6ba4d1861162a5ebc6b7b0a4cf6f030527f936b3a95095dd6d9e57db738850a2",
+    "fix_commit": "f8b3e0b136 (PR #514, merge 21823c7ca8)",
+    "fix_location_today": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts:99",
+    "test_changes_since_close": "refusal body now asserts the generic INVITATION_INVALID_MESSAGE instead of INVITER_NO_LONGER_AUTHORIZED (feature 96 FR-009, f2221f9fa3) plus +1 expect that the cause is not leaked; the no-owner-grant assertion is unchanged",
+    "expect_calls_at_close": 4,
+    "expect_calls_now": 5,
+    "mutation": {
+      "file": "backend/src/onboarding/onboarding-invitation-acceptance.service.ts",
+      "change": "removed the `await assertInviterStillCanGrant(tx, invitation, acceptedRole, organizationId);` call"
+    },
+    "fail_line": "[L138 mutant] Tests:       1 failed, 1 passed, 2 total",
+    "pass_lines": [
+      "[L138 pass1] Tests:       2 passed, 2 total",
+      "[L138 pass2] Tests:       2 passed, 2 total",
+      "[L138 pass3] Tests:       2 passed, 2 total"
+    ],
+    "test_commit": null,
+    "verdict": "REPIN_OK",
+    "notes": "ledger[138]; test body at CLOSE matches the pinned hash at commit 655388de8b; mutation run against HEAD d069a2e2a2, production file restored with git show HEAD:path (git diff clean) before three fresh-process passes; no test edit needed."
+  }
+]

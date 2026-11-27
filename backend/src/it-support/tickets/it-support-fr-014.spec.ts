@@ -26,6 +26,7 @@ describe('FR-014 deny-by-default ICT authority', () => {
   it.each([
     ['TECHNICIAN'], ['technician'], ['ADMIN'], ['PRINCIPAL'], ['super_admin'], ['*'], ['ict.*'], ['ict.ticket.*'], ['rank:9'],
   ])('role label or wildcard %s grants no ICT capability', (label) => {
+    expect(Array.from(ALL_ICT_CAPABILITIES).length).toBeGreaterThan(0);
     for (const cap of ALL_ICT_CAPABILITIES) {
       const scope = resolveIctCapabilityScope([{ capability: label, organization_id: 'leaf', tenant_wide: true }], cap);
       expect(scope).toMatchObject({ tenantWide: false, organizationIds: [] });

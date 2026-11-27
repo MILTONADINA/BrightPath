@@ -82,6 +82,7 @@ describe('transport controllers document the client errors their handlers throw'
     ),
   )('%s.%s documents %j', (_controller, name, statuses, proto) => {
     const codes = documented(proto, name);
+    expect(Array.from(statuses).length).toBeGreaterThan(0);
     for (const status of statuses) expect(codes).toContain(status);
   });
 

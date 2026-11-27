@@ -45,6 +45,7 @@ describe('FR-001 acquisition proceeds through separate recorded stages', () => {
   });
 
   it('exposes no ordering or payment operation in the journey catalogue', () => {
+    expect(Array.from(ASSET_JOURNEY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of ASSET_JOURNEY_OPERATIONS) {
       expect(op).not.toMatch(/order\.(create|place)|payment|settle/);
     }

@@ -73,6 +73,7 @@ describe('FR-008 BP-GLOBAL-AC-013 employment applicability gate', () => {
   });
 
   it('PENDING cells block every mapped operation, and the guard refuses with 404 even when a profile admits it', () => {
+    expect(Array.from(VOCABULARY).length).toBeGreaterThan(0);
     for (const operation of VOCABULARY) {
       expect(activationBlocked(operation)).toBe(true);
       const { guard, context } = guardFor(operation, [operation]);

@@ -56,6 +56,7 @@ describe('FR-023 enrolment applicability and evidence', () => {
   });
 
   it('keeps every tertiary reuse case OPEN with its blocking reason', () => {
+    expect(Array.from(ENROLMENT_TERTIARY_REUSE_OPEN).length).toBeGreaterThan(0);
     for (const row of ENROLMENT_TERTIARY_REUSE_OPEN) {
       expect(row.applicability).toBe('OPEN');
       expect(row.open_reason).toBeTruthy();

@@ -131,6 +131,7 @@ describe('FR-002 every feature-19 request DTO', () => {
   it.each(requestDtos.map((d) => [d.name, d.cls] as const))(
     '%s refuses a value outside every closed vocabulary',
     async (_name, cls) => {
+      expect(Array.from(byProperty(cls)).length).toBeGreaterThan(0);
       for (const [prop, ms] of byProperty(cls)) {
         const isIn = find(ms, 'isIn');
         if (!isIn) continue;
@@ -146,6 +147,7 @@ describe('FR-002 every feature-19 request DTO', () => {
   it.each(requestDtos.map((d) => [d.name, d.cls] as const))(
     '%s refuses an oversized string',
     async (_name, cls) => {
+      expect(Array.from(byProperty(cls)).length).toBeGreaterThan(0);
       for (const [prop, ms] of byProperty(cls)) {
         const maxLength = find(ms, 'maxLength');
         if (!maxLength) continue;
@@ -166,6 +168,7 @@ describe('FR-002 every feature-19 request DTO', () => {
   );
 
   it('refuses money as a float or with the wrong scale wherever an exact amount is taken', async () => {
+    expect(Array.from(requestDtos).length).toBeGreaterThan(0);
     for (const { name, cls } of requestDtos) {
       for (const [prop, ms] of byProperty(cls)) {
         if (prop !== 'amount' || !find(ms, 'matches')) continue;

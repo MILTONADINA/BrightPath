@@ -18,6 +18,7 @@ const allContracts = new Set<string>(CORE_SCHOOL_OUTCOMES.map(contractFor));
 
 describe('FR-003 core-school parent boundary', () => {
   it('FR-003: a core-school parent id cannot activate any outcome, even when every outcome contract is enabled', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
@@ -33,6 +34,7 @@ describe('FR-003 core-school parent boundary', () => {
   });
 
   it('FR-003: positive control - an outcome activates only through its own enabled atomic contract', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
@@ -48,6 +50,7 @@ describe('FR-003 core-school parent boundary', () => {
   });
 
   it('FR-003: an enabled contract of another outcome does not activate this outcome', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       for (const other of CORE_SCHOOL_OUTCOMES) {
         if (other === outcome) continue;
@@ -66,6 +69,7 @@ describe('FR-003 core-school parent boundary', () => {
   });
 
   it('FR-003: an unregistered contract id is refused even when others are enabled', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(
@@ -81,6 +85,7 @@ describe('FR-003 core-school parent boundary', () => {
   });
 
   it('FR-003: a request with no contract id is refused, even with an empty enabled set', () => {
+    expect(Array.from(CORE_SCHOOL_OUTCOMES).length).toBeGreaterThan(0);
     for (const outcome of CORE_SCHOOL_OUTCOMES) {
       expect(
         evaluateCoreSchoolOutcome(

@@ -68,6 +68,7 @@ describe('feature 61 FR-003 institution-level admission', () => {
 
   it('BP-BLUEPRINT-0766-001 FR-003: under the unsigned profile no institution route has a reachable success path', () => {
     const admitted = admittedLevelsOf(UNSIGNED_EMPTY_RELEASE_PROFILE);
+    expect(Array.from(institutionRoutes()).length).toBeGreaterThan(0);
     for (const r of institutionRoutes()) {
       expect(isLevelAdmitted(resolveInstitutionLevel(r.path), admitted)).toBe(
         false,

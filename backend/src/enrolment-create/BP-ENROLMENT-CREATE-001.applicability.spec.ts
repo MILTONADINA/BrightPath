@@ -36,6 +36,9 @@ describe('BP-ENROLMENT-CREATE-001 FR-023 applicability matrix', () => {
   });
 
   it('accepts NOT_APPLICABLE only with a decision receipt reference', () => {
+    expect(Array.from(ENROLMENT_APPLICABILITY_MATRIX).length).toBeGreaterThan(
+      0,
+    );
     for (const row of ENROLMENT_APPLICABILITY_MATRIX) {
       if (row.applicability === 'NOT_APPLICABLE') {
         expect(row.decision_ref).toBeTruthy();
@@ -44,6 +47,9 @@ describe('BP-ENROLMENT-CREATE-001 FR-023 applicability matrix', () => {
   });
 
   it('gives every OPEN case the reason that blocks it', () => {
+    expect(Array.from(ENROLMENT_APPLICABILITY_MATRIX).length).toBeGreaterThan(
+      0,
+    );
     for (const row of ENROLMENT_APPLICABILITY_MATRIX) {
       if (row.applicability === 'OPEN') {
         expect(row.open_reason).toBeTruthy();
@@ -52,6 +58,9 @@ describe('BP-ENROLMENT-CREATE-001 FR-023 applicability matrix', () => {
   });
 
   it('points every APPLIES case at a test title that exists in the named spec file', () => {
+    expect(Array.from(ENROLMENT_APPLICABILITY_MATRIX).length).toBeGreaterThan(
+      0,
+    );
     for (const row of ENROLMENT_APPLICABILITY_MATRIX) {
       if (row.applicability !== 'APPLIES') continue;
       const source = readFileSync(

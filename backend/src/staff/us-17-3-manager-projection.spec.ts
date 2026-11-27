@@ -73,6 +73,9 @@ describe('US-17.3 manager projection over the live staff module', () => {
     '%s holds no forbidden partition by default',
     (role) => {
       const held = heldPartitions([role]);
+      expect(Array.from(MANAGER_FORBIDDEN_PARTITIONS).length).toBeGreaterThan(
+        0,
+      );
       for (const partition of MANAGER_FORBIDDEN_PARTITIONS) {
         expect(held.has(partition)).toBe(false);
       }

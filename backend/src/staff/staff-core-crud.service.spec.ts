@@ -551,6 +551,9 @@ describe('StaffCoreCrudService', () => {
       await service.getStats('t-1');
 
       // Every count() call must carry the deleted_at: null base filter.
+      expect(Array.from(prisma.staff.count.mock.calls).length).toBeGreaterThan(
+        0,
+      );
       for (const call of prisma.staff.count.mock.calls) {
         expect(call[0].where).toMatchObject({
           tenant_id: 't-1',

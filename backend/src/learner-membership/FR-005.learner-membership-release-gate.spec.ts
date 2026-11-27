@@ -100,6 +100,7 @@ describe('FR-005 release-profile gate for learner membership', () => {
   it('marks every feature-22 route handler with an operation id', () => {
     for (const controller of [ProgressionDecisionsController, ProgressionBatchesController, TransfersController]) {
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter((name) => name !== 'constructor');
+      expect(Array.from(handlers).length).toBeGreaterThan(0);
       for (const name of handlers) {
         const handler = (controller.prototype as unknown as Record<string, () => unknown>)[name];
         expect(Reflect.getMetadata(LEARNER_MEMBERSHIP_OPERATION_KEY, handler)).toBeDefined();

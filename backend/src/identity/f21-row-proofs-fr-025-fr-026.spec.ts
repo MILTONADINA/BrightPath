@@ -512,6 +512,7 @@ describe('FR-026 every invitee-observable refusal is one indistinguishable answe
   });
 
   it('FR-026: the reason class is recorded only in the internal redacted audit label', async () => {
+    expect(Array.from(INVITATION_REFUSAL_REASONS).length).toBeGreaterThan(0);
     for (const reason of INVITATION_REFUSAL_REASONS) {
       const { d } = await outward(reason);
       if (reason === 'unknown_token') {

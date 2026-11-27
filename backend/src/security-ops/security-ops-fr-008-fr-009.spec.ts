@@ -62,6 +62,7 @@ describe('security-ops FR-009 not an emergency control', () => {
   });
 
   it('FR-009: no operation is named or documented as an emergency control', () => {
+    expect(Array.from(summaries()).length).toBeGreaterThan(0);
     for (const summary of summaries()) {
       expect(summary).not.toMatch(/emergency|evacuat|lockdown|access control/i);
     }

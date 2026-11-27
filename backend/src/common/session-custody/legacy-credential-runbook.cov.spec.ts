@@ -30,6 +30,7 @@ describe('parseRunbookArgs coverage gaps', () => {
       { error: new SyntaxError('bad'), text: 'CUSTODY.INPUT.INVALID', file: '{' },
       { error: 12, text: 'refused: Error' },
     ];
+    expect(Array.from(cases).length).toBeGreaterThan(0);
     for (const item of cases) {
       const err: string[] = [];
       const code = await runRunbookCli(['inventory', '--operator', OP], {

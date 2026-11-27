@@ -185,6 +185,7 @@ describe('FR-026 refusal timing (D5)', () => {
 
   it('every refusal reason does the same lookup work, with no early return before it', async () => {
     const profile: Record<string, unknown> = {};
+    expect(Array.from(INVITATION_REFUSAL_REASONS).length).toBeGreaterThan(0);
     for (const reason of INVITATION_REFUSAL_REASONS) {
       const s = scenario(reason);
       const { deps, calls } = mockedDeps(s, 0);

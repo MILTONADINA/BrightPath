@@ -149,6 +149,7 @@ describe('FR-007 US-11.3 release recovery decision helpers', () => {
 
   describe('BP-RELEASE-AC-010: A compromise/game-day exercise proves detection, emergency', () => {
     it('every listed failure has a frozen record that enables nothing', () => {
+      expect(Array.from(RELEASE_FAILURE_KINDS).length).toBeGreaterThan(0);
       for (const failure of RELEASE_FAILURE_KINDS) {
         const record = RELEASE_FAILURE_CATALOGUE[failure];
         expect(Object.isFrozen(record)).toBe(true);

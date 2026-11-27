@@ -71,6 +71,7 @@ describe('US-93.1 / FR-001 / FR-002 release operation admission', () => {
   });
 
   it('FR-002 the active profile admits nothing while no signed profile exists', () => {
+    expect(Array.from(RELEASE_OPERATION_CATALOGUE).length).toBeGreaterThan(0);
     for (const b of RELEASE_OPERATION_CATALOGUE) {
       expect(
         admitOperation(b.catalogue_operation_id, ACTIVE_RELEASE_PROFILE)

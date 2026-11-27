@@ -173,6 +173,7 @@ describe('FR-001 FR-007 every library mutation declares exactly one vocabulary c
         Reflect.getMetadata(LIBRARY_CAPABILITY_KEY, handler),
       ),
     );
+    expect(Array.from(LIBRARY_CAPABILITIES).length).toBeGreaterThan(0);
     for (const capability of LIBRARY_CAPABILITIES) {
       expect(used).toContain(capability);
     }

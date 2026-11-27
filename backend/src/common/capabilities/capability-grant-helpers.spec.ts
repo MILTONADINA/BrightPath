@@ -593,6 +593,9 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
   });
 
   it('web-native credentials, tertiary attendance, workflow contract, api observability', () => {
+    expect(
+      Array.from(ids(webNative.WEB_NATIVE_CREDENTIAL_OPERATIONS)).length,
+    ).toBeGreaterThan(0);
     for (const op of ids(webNative.WEB_NATIVE_CREDENTIAL_OPERATIONS)) {
       expect(webNative.hasWebNativeCredentialGrant([], op as never)).toBe(
         false,

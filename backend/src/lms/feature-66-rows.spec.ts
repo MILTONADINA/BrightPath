@@ -48,6 +48,7 @@ const profileRow = (capability: string) => ({
 
 describe('feature 66 FR-001 / FR-002 capability separation', () => {
   it('BP-BLUEPRINT-0625-001 FR-001: enabling one operation leaves each of the other operations denied with the registered 404', async () => {
+    expect(Array.from(LMS_CAPABILITIES).length).toBeGreaterThan(0);
     for (const enabledCapability of LMS_CAPABILITIES) {
       const guard = guardFor([profileRow(enabledCapability)]);
       for (const asked of LMS_CAPABILITIES) {

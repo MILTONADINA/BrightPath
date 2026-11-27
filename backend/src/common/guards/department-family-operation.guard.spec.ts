@@ -110,6 +110,9 @@ describe('DepartmentFamilyOperationGuard (Feature 13 FR-001 / FR-004)', () => {
 
   it('denies every NOT_LISTED family operation on every surface', () => {
     for (const surface of ['route', 'job', 'export', 'sdk'] as const) {
+      expect(
+        Array.from(DEPARTMENT_FAMILY_CATALOGUE_INPUT).length,
+      ).toBeGreaterThan(0);
       for (const entry of DEPARTMENT_FAMILY_CATALOGUE_INPUT) {
         expect(() =>
           assertFamilyInvocationAdmitted(

@@ -177,6 +177,7 @@ describe('BP-PROGRESSION-REENTER-001 FR-016 re-entry transition', () => {
         ErrorCode.PROGRESSION_CAPACITY_EXCEEDED,
       ],
     ];
+    expect(Array.from(cases).length).toBeGreaterThan(0);
     for (const [label, breakIt, code] of cases) {
       const world = buildLearnerMembershipWorld();
       const { learnerId, priorMembershipId } = withdrawnLearner(world);

@@ -43,6 +43,7 @@ describe('FR-006 online-only feature', () => {
 
   it('[BP-GLOBAL-AC-005 FR-006] no locale-policy operation is a legacy generic sync or offline-pack route', () => {
     const syncIds = Object.values(LEGACY_GENERIC_SYNC_OPERATION_IDS);
+    expect(Array.from(LOCALE_POLICY_OPERATIONS).length).toBeGreaterThan(0);
     for (const op of LOCALE_POLICY_OPERATIONS) {
       expect(syncIds).not.toContain(op.id);
     }

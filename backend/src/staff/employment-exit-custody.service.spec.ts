@@ -76,6 +76,7 @@ describe('US-16.6 exit custody, wage rights and effective-date boundary', () => 
   });
 
   it('opens each kind as its own resumable item on the effective exit', async () => {
+    expect(Array.from(EXIT_CUSTODY_ITEM_KINDS).length).toBeGreaterThan(0);
     for (const kind of EXIT_CUSTODY_ITEM_KINDS) {
       const { service, tx } = build();
       await service.open(

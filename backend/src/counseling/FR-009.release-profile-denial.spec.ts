@@ -79,6 +79,7 @@ describe('FR-009: the release profile denies every compiled-but-not-enabled coun
   });
 
   it('every counseling controller declares an operation id and runs CounselingProfileGuard right after authentication, before any authority guard', () => {
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
     for (const controller of controllers) {
       const guards = (Reflect.getMetadata(GUARDS_METADATA, controller) ??
         []) as unknown[];

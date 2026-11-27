@@ -53,6 +53,7 @@ describe('BPA-SESSION-CUSTODY FR-004 versioned configuration, no compiled defaul
 
   it('FR-004: a missing variable reads as unset with a null value, never a default', () => {
     const eff = readEffectiveSecurityParameters({});
+    expect(Array.from(SECURITY_PARAMETER_KEYS).length).toBeGreaterThan(0);
     for (const key of SECURITY_PARAMETER_KEYS) {
       expect(eff[key]).toEqual({ value: null, origin: 'unset' });
     }

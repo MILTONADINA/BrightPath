@@ -17,6 +17,9 @@ describe('FR-030 finance-collection PENDING register', () => {
   });
 
   it('blocks activation of every row while a PENDING cell remains', () => {
+    expect(
+      Object.keys(FINANCE_COLLECTION_PENDING_CELLS).length,
+    ).toBeGreaterThan(0);
     for (const row of Object.keys(FINANCE_COLLECTION_PENDING_CELLS)) {
       expect(FINANCE_COLLECTION_PENDING_CELLS[row].length).toBeGreaterThan(0);
       expect(financeCollectionRowActivatable(row)).toBe(false);

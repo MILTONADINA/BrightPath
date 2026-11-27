@@ -82,6 +82,7 @@ describe('FR-007: legacy counseling routes need a capability, not a role', () =>
       new Reflector(),
       new CounselingCapabilityService(),
     );
+    expect(Array.from(LEGACY).length).toBeGreaterThan(0);
     for (const controller of LEGACY) {
       for (const [, fn] of handlers(controller)) {
         const { context } = contextFor(controller, fn, USER);

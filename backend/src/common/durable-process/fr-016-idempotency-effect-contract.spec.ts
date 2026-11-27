@@ -143,6 +143,9 @@ describe('FR-016 durable idempotency/effect contract', () => {
       FileScanResultController: FileScanResultController as unknown as Ctor,
       FilesCleanupController: FilesCleanupController as unknown as Ctor,
     };
+    expect(
+      Array.from(DURABLE_PROCESS_CONTRACT_EXCLUSIONS).length,
+    ).toBeGreaterThan(0);
     for (const ex of DURABLE_PROCESS_CONTRACT_EXCLUSIONS) {
       const fn = excluded[ex.controller].prototype[ex.handler] as object;
       expect(typeof fn).toBe('function');
@@ -152,6 +155,9 @@ describe('FR-016 durable idempotency/effect contract', () => {
   });
 
   it('declares no external effect without the pre-attempt path', () => {
+    expect(
+      Object.values(DURABLE_PROCESS_EXTERNAL_EFFECTS).length,
+    ).toBeGreaterThan(0);
     for (const effect of Object.values(DURABLE_PROCESS_EXTERNAL_EFFECTS)) {
       if (effect.kind === 'NONE') expect(effect.reason.length).toBeGreaterThan(10);
       else expect(effect.operation).toMatch(/\S/);

@@ -241,6 +241,7 @@ import { refusalOf as f81Refusal } from './testing/privacy-incident-refusal';
 
 describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
   it('BP-INCIDENT-MANAGE-AC-001 Clock origin, scope, evidence, deadline, recipients, provider, recovery and exercise fail independently', async () => {
+    expect(Array.from(F81_ITEMS).length).toBeGreaterThan(0);
     for (const left of F81_ITEMS) {
       const w = await f81World();
       await w.toCorrection([left]);

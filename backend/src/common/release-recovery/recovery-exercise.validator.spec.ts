@@ -100,6 +100,7 @@ describe('validateProfileRecoveryExercise', () => {
   });
   describe('phases', () => {
     it('each of the seven must be present', () => {
+      expect(Array.from(RECOVERY_EXERCISE_PHASES).length).toBeGreaterThan(0);
       for (const phase of RECOVERY_EXERCISE_PHASES) {
         expect(errors((e) => delete e.phases[phase])).toEqual([
           `PHASE_MISSING:${phase}`,

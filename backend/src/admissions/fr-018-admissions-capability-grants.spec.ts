@@ -122,6 +122,7 @@ describe('BP-ADMISSION-SCHOOL-SCOPE capability grants (FR-018, OWNER-GRANT-001)'
     }).compile();
     const scope = moduleRef.get(AdmissionsSchoolScope);
 
+    expect(Array.from(ADMISSIONS_CAPABILITIES).length).toBeGreaterThan(0);
     for (const capability of ADMISSIONS_CAPABILITIES) {
       const error = await denial(
         scope.assert(TENANT, ACTOR, SCHOOL, capability, 'Not found.'),

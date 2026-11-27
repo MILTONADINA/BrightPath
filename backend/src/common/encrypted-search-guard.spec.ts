@@ -111,6 +111,9 @@ describe('encrypted-search guard (FR-006)', () => {
     process.env.ENCRYPTION_KEY = 'e'.repeat(40);
     try {
       const svc = new EncryptionService();
+      expect(Array.from(DATA_CLASS_ENCRYPTION_POLICIES).length).toBeGreaterThan(
+        0,
+      );
       for (const p of DATA_CLASS_ENCRYPTION_POLICIES)
         expectRefused(() => svc.searchEncryptedField(p.data_class, 'EQUALITY', 'x', blindRing()));
     } finally {

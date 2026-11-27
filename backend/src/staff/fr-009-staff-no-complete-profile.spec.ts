@@ -27,6 +27,7 @@ describe('FR-009 no complete staff profile from the live staff module', () => {
     'the directory projection spans no %s partition column',
     (_partition, columns) => {
       const select = STAFF_DIRECTORY_SELECT as Record<string, unknown>;
+      expect(Array.from(columns).length).toBeGreaterThan(0);
       for (const column of columns) expect(select[column]).toBeUndefined();
     },
   );

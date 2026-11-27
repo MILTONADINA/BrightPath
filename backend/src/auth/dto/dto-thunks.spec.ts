@@ -46,6 +46,7 @@ describe('DTO decorator thunks resolve and the DTOs transform/validate without t
       }
     });
     it(`${file}: class-transformer type thunks and validation predicates run`, () => {
+      expect(Array.from(classes).length).toBeGreaterThan(0);
       for (const [, cls] of classes) {
         const sample: Record<string, unknown> = {};
         for (const prop of propsOf(cls)) sample[prop] = [{}];

@@ -78,7 +78,9 @@ describe('FR-025 ceremony configuration', () => {
         ...VALID,
         BFF_CEREMONY_CLAIM_ATTEMPTS: 'secret-ish',
       });
+      throw new Error('expected a refusal');
     } catch (error) {
+      expect(error).toBeInstanceOf(IdentityCeremonyConfigError);
       expect(String((error as Error).message)).not.toContain('secret-ish');
     }
   });

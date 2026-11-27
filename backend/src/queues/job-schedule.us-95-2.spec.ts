@@ -116,6 +116,7 @@ describe('US-95.2 versioned schedule timezone, misfire, fairness and disable pol
       runInFlight: false,
       maxFires: 50,
     });
+    expect(Array.from(planned).length).toBeGreaterThan(0);
     for (const p of planned) {
       const expected = p.fire.nominal_at < v4.effective_at ? 3 : 4;
       expect(p.version.version).toBe(expected);

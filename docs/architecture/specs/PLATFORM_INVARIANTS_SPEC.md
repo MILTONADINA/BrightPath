@@ -10005,10 +10005,13 @@ last `.next` directory on disk unless verification rebuilt it first.
 
 **Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
 gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
-origin, runs the full 104-test Chromium inventory with zero retries, and
+origin, runs the full 140-test Chromium inventory with zero retries, and
 validates every exact identity, outcome category, and allowed skip annotation
 through `scripts/portal-e2e-manifest.mjs`,
-`scripts/verify-portal-security-report.mjs`, and their mutation suite. Gate
+`scripts/verify-portal-security-report.mjs`, and their mutation suite. The
+test count is pinned by the `EXPECTED_E2E_TESTS` rows of
+`scripts/portal-e2e-manifest.mjs`, which
+`scripts/r122-verification-wiring.test.mjs` requires to number exactly 140. Gate
 `[40]` independently owns the PWA-enabled offline case.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification

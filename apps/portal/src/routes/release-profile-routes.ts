@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Feature 13 FR-003 (LB-06-F15, decision O-13-1): the version-controlled
  * release state of portal routes whose backend operations are absent from the

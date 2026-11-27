@@ -110,7 +110,7 @@ d3() {
   note "== D3 nothing travels (uninstall/reinstall, backup eligibility)"
   fresh
   phase d1-login
-  note "host: allowBackup flag: $("${ADB[@]}" shell dumpsys package "$PKG" | grep -o 'ALLOW_BACKUP' | head -1 || true) (empty means backup disallowed)"
+  note "host: allowBackup flag count: $("${ADB[@]}" shell dumpsys package "$PKG" | grep -c 'ALLOW_BACKUP') (0 means backup disallowed)"
   note "host: bmgr backupnow: $("${ADB[@]}" shell bmgr backupnow "$PKG" 2>&1 | tr '\n' ' ' | tr -d '\r')"
   "${ADB[@]}" uninstall "$PKG" >/dev/null 2>&1 && note "host: adb uninstall $PKG (data kept? no: -k not used)"
   phase d3-after-reinstall

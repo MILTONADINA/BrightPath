@@ -8,6 +8,7 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -18,6 +19,8 @@ class _FakeAuth extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
@@ -30,7 +33,6 @@ Widget _buildBody({
   int studentCount = 30,
   void Function(int, int)? onSaved,
   bool useSafeArea = false,
-  bool useAllPresentLabel = false,
 }) {
   final fakeStorage = FakeSecureStorage();
   final db = AppDatabase(NativeDatabase.memory());
@@ -38,6 +40,9 @@ Widget _buildBody({
   return ProviderScope(
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
+      syncQueueProvider.overrideWithValue(
+        SyncQueueManager(storage: fakeStorage),
+      ),
       studentsDaoProvider.overrideWithValue(db.studentsDao),
       attendanceDaoProvider.overrideWithValue(db.attendanceDao),
       authProvider.overrideWith(_FakeAuth.new),
@@ -54,7 +59,6 @@ Widget _buildBody({
           studentCount: studentCount,
           onSaved: onSaved,
           useSafeArea: useSafeArea,
-          useAllPresentLabel: useAllPresentLabel,
         ),
       ),
     ),
@@ -112,11 +116,10 @@ void main() {
       expect(find.text('Failed to load students'), findsOneWidget);
     });
 
-    testWidgets('useAllPresentLabel parameter accepted without throwing',
-        (tester) async {
-      await tester.pumpWidget(_buildBody(useAllPresentLabel: true));
+    testWidgets('renders no All Present label (FR-012)', (tester) async {
+      await tester.pumpWidget(_buildBody());
       await tester.pumpAndSettle(const Duration(seconds: 5));
-      expect(find.text('Failed to load students'), findsOneWidget);
+      expect(find.textContaining('All Present'), findsNothing);
     });
 
     testWidgets('custom className accepted without throwing', (tester) async {

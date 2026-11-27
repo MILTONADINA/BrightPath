@@ -23,14 +23,14 @@ const TOAST_COOLDOWN = 2000; // 2 seconds between toasts
  */
 export function RBACRoute({ children, path }: RBACRouteProps) {
   const { user, isLoading } = useAuth();
-  const { canAccessRoute, getHomeRoute } = useCapabilities();
+  const { canAccessRoute, getHomeRoute, isCapabilityLoading } = useCapabilities();
   const location = useLocation();
   const navigate = useNavigate();
   const hasCheckedPath = useRef<string>("");
 
   useEffect(() => {
     // Only check once per path after loading complete
-    if (!isLoading && user && hasCheckedPath.current !== path) {
+    if (!isLoading && !isCapabilityLoading && user && hasCheckedPath.current !== path) {
       hasCheckedPath.current = path;
 
       if (!canAccessRoute(path)) {
@@ -39,9 +39,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
 
         // Log unauthorized access attempt
         if (user.id) {
-          try {
-            logUnauthorizedAccess(user.id, path, "access");
-          } catch (error) {
+          const reportLogFailure = (error: unknown) => {
             // Silently handle logging errors
             import("@/lib/production-logger")
               .then(({ prodConsole }) => {
@@ -51,6 +49,11 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
                 );
               })
               .catch(() => {});
+          };
+          try {
+            Promise.resolve(logUnauthorizedAccess(user.id, path, "access")).catch(reportLogFailure);
+          } catch (error) {
+            reportLogFailure(error);
           }
         }
 
@@ -72,7 +75,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
         }
 
         try {
-          navigate(homeRoute, { replace: true });
+          void navigate(homeRoute, { replace: true }); // navigate never rejects; sync throws handled by the surrounding try/catch
         } catch (error) {
           // Silently handle navigation errors to prevent console errors
           import("@/lib/production-logger")
@@ -83,9 +86,9 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
         }
       }
     }
-  }, [isLoading, user, path, canAccessRoute, getHomeRoute, navigate]);
+  }, [isLoading, isCapabilityLoading, user, path, canAccessRoute, getHomeRoute, navigate]);
 
-  if (isLoading) {
+  if (isLoading || isCapabilityLoading) {
     return (
       <LoadingSpinner
         size="lg"
@@ -115,7 +118,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
           </Box>
           <Box
             component="button"
-            onClick={() => navigate(homeRoute, { replace: true })}
+            onClick={() => void navigate(homeRoute, { replace: true })}
             sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', transition: 'color 150ms, background-color 150ms', px: 3, py: 1, borderRadius: '6px', '&:hover': { bgcolor: 'primary.dark' }, border: 'none', cursor: 'pointer' }}
           >
             Go to Dashboard

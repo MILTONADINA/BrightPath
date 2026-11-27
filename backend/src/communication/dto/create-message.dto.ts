@@ -15,8 +15,9 @@ export class CommunicationCreateMessageDto {
   @MaxLength(500)
   subject!: string;
 
-  @ApiProperty({ description: 'Message body content' })
+  @ApiProperty({ description: 'Message body content', maxLength: 10000 })
   @IsString()
+  @MaxLength(10000)
   body!: string;
 
   // R10-10-sib: MessagesService.create fans this array straight into

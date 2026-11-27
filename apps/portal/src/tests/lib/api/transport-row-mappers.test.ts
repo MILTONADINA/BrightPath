@@ -28,6 +28,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import { backendApi } from '@/lib/api/backendApi';
+import type { RouteStop } from '@/lib/api/transport/routes';
 import {
   fetchVehicles,
   fetchVehicle,
@@ -76,7 +77,7 @@ describe('mapVehicleRow', () => {
   });
 
   it('preserves every other column instead of widening the row away', () => {
-    const row = mapVehicleRow(wireVehicle({ current_mileage: 84_000 }));
+    const row = mapVehicleRow({ ...wireVehicle(), current_mileage: 84_000 });
     expect(row.make).toBe('Toyota');
     expect(row.model).toBe('Coaster');
     expect(row.capacity).toBe(33);
@@ -239,23 +240,28 @@ describe('toVehicleWritePayload', () => {
   });
 });
 
+const routeStop = (id: string, stop_name: string, stop_order: number): RouteStop => ({
+  id,
+  route_id: 'r1',
+  stop_name,
+  stop_order,
+  created_at: '2026-01-01T00:00:00.000Z',
+});
+
 describe('mapRouteRow', () => {
   it('exposes route_stops as stops for RouteStopsDialog', () => {
     const row = mapRouteRow({
       id: 'r1',
-      route_stops: [
-        { id: 's1', stop_name: 'Westlands', stop_order: 1 },
-        { id: 's2', stop_name: 'Sarit', stop_order: 2 },
-      ],
-    } as never);
+      route_stops: [routeStop('s1', 'Westlands', 1), routeStop('s2', 'Sarit', 2)],
+    });
     expect(row.stops.map((s) => s.stop_name)).toEqual(['Westlands', 'Sarit']);
   });
 
   it('keeps route_stops so TransportDashboard "Total Stops" does not go to zero', () => {
     const row = mapRouteRow({
       id: 'r1',
-      route_stops: [{ id: 's1' }],
-    } as never);
+      route_stops: [routeStop('s1', 'Westlands', 1)],
+    });
     expect(row.route_stops).toHaveLength(1);
   });
 
@@ -296,7 +302,7 @@ describe('transport fetchers apply the mappers', () => {
     });
     const [vehicle] = await fetchVehiclesDueService();
     expect(mockGet).toHaveBeenCalledWith('/transport/vehicles', {
-      params: { serviceDue: 'true' },
+      params: { serviceDue: 'true', page: '1', limit: '100' },
     });
     expect(vehicle.service_due).toBe(true);
     expect(vehicle.next_service_date).toBe('2026-07-01T00:00:00.000Z');
@@ -317,7 +323,10 @@ describe('transport fetchers apply the mappers', () => {
 
   it('fetchTransportRoutes exposes stops on every route and keeps route_stops', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'r1', route_stops: [{ id: 's1' }, { id: 's2' }] }],
+      data: {
+        data: [{ id: 'r1', route_stops: [{ id: 's1' }, { id: 's2' }] }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const [route] = await fetchTransportRoutes();
     expect(route.stops).toHaveLength(2);

@@ -1,7 +1,4 @@
 import { useState, useEffect } from 'react';
-// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
-import { offlineQueue } from '@/lib/offline/queue-manager';
-import { prodConsole } from "@/lib/production-logger";
 
 interface NetworkConnection extends EventTarget {
     effectiveType?: string;
@@ -16,11 +13,12 @@ interface NavigatorWithConnection extends Navigator {
 }
 
 /**
- * Hook to track online/offline status
+ * Hook to track online/offline status. The portal is online-only (LB-18,
+ * FIRST_SCHOOL_PORTAL_V1 section 6): this reports connectivity only. It never
+ * queues or replays requests.
  */
 export function useNetworkStatus() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [pendingRequests, setPendingRequests] = useState(0);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -29,80 +27,13 @@ export function useNetworkStatus() {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    // Update pending count
-    const updatePendingCount = async () => {
-      const count = await offlineQueue.getPendingCount();
-      setPendingRequests(count);
-    };
-
-    updatePendingCount();
-    const interval = setInterval(updatePendingCount, 5000);
-
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      clearInterval(interval);
     };
   }, []);
 
-  return { isOnline, pendingRequests };
-}
-
-/**
- * Hook to make offline-capable requests
- */
-export function useOfflineRequest() {
-  const { isOnline } = useNetworkStatus();
-
-  return async <T = unknown>(
-    url: string,
-    options?: RequestInit
-  ): Promise<T | null> => {
-    if (isOnline) {
-      // Online - make request directly
-      try {
-        const response = await fetch(url, options);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
-      } catch (error) {
-        prodConsole.error('Request failed:', error);
-        // Queue for retry
-        await offlineQueue.addRequest(url, options);
-        return null;
-      }
-    } else {
-      // Offline - queue request
-      await offlineQueue.addRequest(url, options);
-      
-      // Try to return cached data if available
-      const cached = await offlineQueue.getCachedData<T>(url);
-      return cached;
-    }
-  };
-}
-
-/**
- * Hook to cache data with TTL
- */
-export function useCachedData<T = unknown>(key: string, ttlSeconds: number = 3600) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const loadCached = async () => {
-      const cached = await offlineQueue.getCachedData<T>(key);
-      setData(cached);
-      setLoading(false);
-    };
-    loadCached();
-  }, [key]);
-
-  const updateCache = async (newData: T) => {
-    await offlineQueue.cacheData(key, newData, ttlSeconds);
-    setData(newData);
-  };
-
-  return { data, loading, updateCache };
+  return { isOnline };
 }
 
 /**
@@ -114,7 +45,7 @@ export function useNetworkQuality() {
   useEffect(() => {
     const nav = navigator as NavigatorWithConnection;
     const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
-    
+
     if (!connection) return;
 
     const updateQuality = () => {

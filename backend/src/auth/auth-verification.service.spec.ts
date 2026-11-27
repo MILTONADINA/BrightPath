@@ -1,4 +1,13 @@
 import { AuthVerificationService } from './auth-verification.service';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
+
+// INV-SEC-062: codes are stored as an HMAC under ENCRYPTION_KEY.
+process.env.ENCRYPTION_KEY = 'auth-verification-spec-key';
+
+/** Minted challenge ids are real UUIDs: they anchor the system email effect. */
+const CHALLENGE = '11111111-1111-4111-8111-111111111111';
+const ATTACKER_CHALLENGE = '99999999-9999-4999-8999-999999999999';
 
 type PrismaMock = {
   verification_codes: {
@@ -13,13 +22,14 @@ describe('AuthVerificationService', () => {
   let prisma: PrismaMock;
   let rateLimit: { check: jest.Mock };
   let email: { sendEmail: jest.Mock };
+  let custody: SystemEmailCodeCustody;
   let service: AuthVerificationService;
 
   beforeEach(() => {
     prisma = {
       verification_codes: {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
-        create: jest.fn().mockResolvedValue({ id: 'v1' }),
+        create: jest.fn().mockResolvedValue({ id: CHALLENGE }),
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue({ id: 'v1' }),
       },
@@ -32,10 +42,12 @@ describe('AuthVerificationService', () => {
       }),
     };
     email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
+    custody = new SystemEmailCodeCustody();
     service = new AuthVerificationService(
       prisma as never,
       rateLimit as never,
       email as never,
+      custody,
     );
   });
 
@@ -43,16 +55,57 @@ describe('AuthVerificationService', () => {
     await service.generate('a@b.com');
     expect(email.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'a@b.com' }),
+      {
+        kind: 'system',
+        purpose: 'SIGNUP_VERIFICATION_CODE',
+        issuanceId: CHALLENGE,
+      },
     );
-    // the emailed body carries the minted code
+    // The emailed body carries the plaintext code; the store holds only its digest.
     const created = prisma.verification_codes.create.mock.calls[0][0].data.code;
-    expect(email.sendEmail.mock.calls[0][0].html).toContain(created);
+    const emailed = email.sendEmail.mock.calls[0][0].html.match(/\b(\d{6})\b/);
+    expect(emailed).not.toBeNull();
+    expect(created).toBe(hashOnboardingOtpCode(emailed![1]));
+    expect(created).not.toBe(emailed![1]);
+  });
+
+  it('holds the code only for the delivery call and sends under the challenge id', async () => {
+    const res = await service.generate('a@b.com');
+
+    expect(res.success).toBe(true);
+    // Released as soon as the send returned: nothing outlives the request.
+    expect(custody.take(CHALLENGE)).toBeNull();
+    const [options, context] = email.sendEmail.mock.calls[0];
+    expect(options.to).toBe('a@b.com');
+    expect(options.text).toContain(res.code ?? '');
+    expect(context).toEqual({
+      kind: 'system',
+      purpose: 'SIGNUP_VERIFICATION_CODE',
+      issuanceId: CHALLENGE,
+    });
+  });
+
+  it('reports no delivery and no handle when the boundary denies the code', async () => {
+    email.sendEmail.mockResolvedValue({
+      success: false,
+      error: 'EMAIL_EFFECT_DENIED',
+    });
+
+    const res = await service.generate('a@b.com');
+
+    expect(res).toEqual({
+      success: false,
+      error: 'delivery_unavailable',
+      message: 'Verification code could not be sent',
+    });
+    expect(res).not.toHaveProperty('challengeId');
+    expect(res).not.toHaveProperty('code');
   });
 
   it('verify does NOT auto-succeed on a verified record with the wrong code', async () => {
     prisma.verification_codes.findFirst.mockResolvedValueOnce({
       id: 'v1',
-      code: '123456',
+      code: hashOnboardingOtpCode('123456'),
       verified: true,
       expires_at: new Date(Date.now() + 60000),
     });
@@ -64,7 +117,7 @@ describe('AuthVerificationService', () => {
   it('verify is idempotent for a verified record WITH the correct code', async () => {
     prisma.verification_codes.findFirst.mockResolvedValueOnce({
       id: 'v1',
-      code: '123456',
+      code: hashOnboardingOtpCode('123456'),
       verified: true,
       expires_at: new Date(Date.now() + 60000),
     });
@@ -80,21 +133,21 @@ describe('AuthVerificationService', () => {
       expect(prisma.verification_codes.deleteMany).not.toHaveBeenCalled();
       const created = prisma.verification_codes.create.mock.calls[0][0];
       expect(created.data.identifier).toBe('email-verify:user@example.com');
-      expect(created.data.code).toMatch(/^\d{6}$/);
+      expect(created.data.code).toMatch(/^[0-9a-f]{64}$/);
       expect(created.data.expires_at).toBeInstanceOf(Date);
       expect(created.select).toEqual({ id: true });
     });
 
     it('keeps an existing active challenge and returns a new opaque id', async () => {
       prisma.verification_codes.create.mockResolvedValue({
-        id: 'attacker-challenge',
+        id: ATTACKER_CHALLENGE,
       });
 
       const res = await service.generate('victim@example.com');
 
       expect(prisma.verification_codes.deleteMany).not.toHaveBeenCalled();
       expect(res).toEqual(
-        expect.objectContaining({ challengeId: 'attacker-challenge' }),
+        expect.objectContaining({ challengeId: ATTACKER_CHALLENGE }),
       );
     });
   });
@@ -127,8 +180,37 @@ describe('AuthVerificationService', () => {
       });
       const res = await service.resend('a@b.com', 'v1');
       expect(res.success).toBe(true);
-      expect(res.challengeId).toBe('v1');
+      expect(res.challengeId).toBe(CHALLENGE);
       expect(prisma.verification_codes.create).toHaveBeenCalled();
+    });
+
+    // Carries the positive delivery the retired edge function
+    // send-verification-email used to prove ("preservation: a genuine
+    // unexpired code is still emailed"): the resend is delivered exactly once,
+    // through the system boundary, keyed to the freshly minted challenge.
+    it('resend emails a fresh code through the system boundary under the new challenge id', async () => {
+      prisma.verification_codes.findFirst.mockResolvedValue({
+        id: 'v1',
+        created_at: new Date(Date.now() - 120000),
+      });
+
+      const res = await service.resend('a@b.com', 'v1');
+
+      expect(res.success).toBe(true);
+      expect(res.challengeId).toBe(CHALLENGE);
+      expect(email.sendEmail).toHaveBeenCalledTimes(1);
+      const [options, context] = email.sendEmail.mock.calls[0];
+      expect(options.to).toBe('a@b.com');
+      expect(context).toEqual({
+        kind: 'system',
+        purpose: 'SIGNUP_VERIFICATION_CODE',
+        issuanceId: CHALLENGE,
+      });
+      const emailed = options.html.match(/\b(\d{6})\b/);
+      expect(emailed).not.toBeNull();
+      const stored = prisma.verification_codes.create.mock.calls[0][0].data.code;
+      expect(stored).toBe(hashOnboardingOtpCode(emailed![1]));
+      expect(custody.take(CHALLENGE)).toBeNull();
     });
 
     it('mints when the recent row has no created_at timestamp', async () => {
@@ -155,7 +237,7 @@ describe('AuthVerificationService', () => {
     it('is idempotent when the challenge is already verified', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: true,
       });
@@ -167,7 +249,7 @@ describe('AuthVerificationService', () => {
     it('returns code_expired when the challenge has lapsed', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: past(),
         verified: false,
       });
@@ -179,7 +261,7 @@ describe('AuthVerificationService', () => {
     it('returns max_attempts_exceeded when the lockout trips', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });
@@ -197,7 +279,7 @@ describe('AuthVerificationService', () => {
     it('returns invalid_code with attempts_remaining on a wrong code', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });
@@ -211,7 +293,7 @@ describe('AuthVerificationService', () => {
     it('marks the challenge verified on a correct code', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'v1',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });
@@ -226,7 +308,7 @@ describe('AuthVerificationService', () => {
     it('scopes lookup and attempt lockout to the opaque challenge id', async () => {
       prisma.verification_codes.findFirst.mockResolvedValue({
         id: 'victim-challenge',
-        code: '123456',
+        code: hashOnboardingOtpCode('123456'),
         expires_at: future(),
         verified: false,
       });

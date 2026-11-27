@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TimetableService } from './timetable.service';
@@ -27,24 +29,23 @@ import {
   CheckConflictDto,
   CheckSlotConflictsDto,
   AvailableSlotsQueryDto,
-  AssignTeacherDto,
 } from './dto/timetable.dto';
-
-/**
- * Timetable Entries Controller
- * Handles schedules, conflicts, and availability checks.
- */
+import {
+  TIMETABLE_READ_ROLES,
+  TIMETABLE_WRITE_ROLES,
+} from './timetable-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 @ApiTags('Timetables')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableEntriesController {
   constructor(private readonly timetableService: TimetableService) {}
-
-  // ========== SCHEDULE VIEWS ==========
-
   @Get('teacher/:teacherId/schedule')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: "Get a teacher's weekly schedule from the active timetable",
   })
@@ -55,12 +56,13 @@ export class TimetableEntriesController {
   ) {
     return this.timetableService.getTeacherSchedule(
       teacherId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
   @Get('class/:classSectionId/schedule')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...TIMETABLE_READ_ROLES, UserRole.STUDENT)
   @ApiOperation({
     summary: "Get a class section's weekly schedule from the active timetable",
   })
@@ -71,27 +73,28 @@ export class TimetableEntriesController {
   ) {
     return this.timetableService.getClassSchedule(
       classSectionId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
-  // ========== CONFLICTS & AVAILABILITY ==========
-
   @Post('check-conflict')
-  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: 'Check if a proposed time slot conflicts with existing entries',
   })
   checkConflict(@Body() dto: CheckConflictDto, @Req() req: Request) {
-    return this.timetableService.checkConflicts(req.user?.tenant_id ?? '', dto);
+    return this.timetableService.checkConflicts(
+      requireTenantId(req.user?.tenant_id),
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Post('check-slot-conflicts')
-  // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary:
       'Check slot conflicts (returns string array of conflict descriptions)',
@@ -100,20 +103,24 @@ export class TimetableEntriesController {
     @Body() dto: CheckSlotConflictsDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const result = await this.timetableService.checkConflicts(tenantId, {
-      classSectionId: dto.class_section_id,
-      teacherId: dto.teacher_id,
-      dayOfWeek: dto.day_of_week,
-      startTime: dto.start_time,
-      endTime: dto.end_time,
-      excludeEntryId: dto.excludeEntryId,
-    });
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const result = await this.timetableService.checkConflicts(
+      tenantId,
+      {
+        classSectionId: dto.class_section_id,
+        teacherId: dto.teacher_id,
+        dayOfWeek: dto.day_of_week,
+        startTime: dto.start_time,
+        endTime: dto.end_time,
+        excludeEntryId: dto.excludeEntryId,
+      },
+      requireActorId(req.user?.sub),
+    );
     return result.hasConflict ? ['Time slot conflict detected'] : [];
   }
 
   @Get('available-slots')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({
     summary: 'Get available time slots for a class and teacher on a given day',
   })
@@ -122,16 +129,9 @@ export class TimetableEntriesController {
     @Req() req: Request,
   ) {
     return this.timetableService.getAvailableSlots(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query,
+      requireActorId(req.user?.sub),
     );
-  }
-
-  @Post('assign-teacher')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Assign a teacher to a subject and class' })
-  @ApiResponse({ status: 201, description: 'Teacher assigned' })
-  assignTeacher(@Body() dto: AssignTeacherDto, @Req() req: Request) {
-    return this.timetableService.assignTeacher(req.user?.tenant_id ?? '', dto);
   }
 }

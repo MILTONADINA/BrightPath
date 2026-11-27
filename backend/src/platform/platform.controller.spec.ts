@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformController } from './platform.controller';
 import { PlatformPoliciesController } from './platform-policies.controller';
@@ -10,6 +11,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('PlatformController', () => {
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
   // Policy endpoints moved to PlatformPoliciesController (god-files split);
   // merged below so the existing controller.<policyMethod>() tests pass.
   let controller: PlatformController & PlatformPoliciesController;
@@ -123,7 +128,7 @@ describe('PlatformController', () => {
 
   describe('getPlatformRevenue', () => {
     it('should pass startDate and endDate to service', async () => {
-      const revenue = { total: 50000 };
+      const revenue = { revenue: '50000.00', currency: 'KES' };
       mockPlatformService.getPlatformRevenue.mockResolvedValue(revenue);
       const result = await controller.getPlatformRevenue(
         '2026-01-01',
@@ -139,9 +144,11 @@ describe('PlatformController', () => {
 
   describe('getPlatformMetrics', () => {
     it('should return platform metrics', async () => {
-      mockPlatformService.getPlatformMetrics.mockResolvedValue({ mrr: 10000 });
+      mockPlatformService.getPlatformMetrics.mockResolvedValue({
+        mrr: '10000.00',
+      });
       const result = await controller.getPlatformMetrics();
-      expect(result).toEqual({ mrr: 10000 });
+      expect(result).toEqual({ mrr: '10000.00' });
     });
   });
 
@@ -165,7 +172,10 @@ describe('PlatformController', () => {
     it('passes tenant_id from request user and webhook id to the service', async () => {
       const outcome = { ok: true, status: 200, latencyMs: 42 };
       mockWebhookTest.testWebhook.mockResolvedValue(outcome);
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope,
+      } as any;
       const result = await controller.testWebhook('wh-1', req);
       expect(result).toEqual(outcome);
       expect(mockWebhookTest.testWebhook).toHaveBeenCalledWith(
@@ -174,14 +184,14 @@ describe('PlatformController', () => {
       );
     });
 
-    it('defaults tenant_id to empty string when missing', async () => {
+    it('uses the global namespace when tenant_id is missing', async () => {
       mockWebhookTest.testWebhook.mockResolvedValue({
         ok: false,
         latencyMs: 1,
       });
       const req = { user: {} } as any;
       await controller.testWebhook('wh-2', req);
-      expect(mockWebhookTest.testWebhook).toHaveBeenCalledWith('', 'wh-2');
+      expect(mockWebhookTest.testWebhook).toHaveBeenCalledWith(null, 'wh-2');
     });
   });
 
@@ -189,17 +199,25 @@ describe('PlatformController', () => {
     it('should pass tenant_id from request user', async () => {
       const policies = [{ id: 'pol-1' }];
       mockPlatformService.getPolicies.mockResolvedValue(policies);
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope,
+      } as any;
       const result = await controller.getPolicies(req);
       expect(result).toEqual(policies);
-      expect(mockPlatformService.getPolicies).toHaveBeenCalledWith('tenant-1');
+      expect(mockPlatformService.getPolicies).toHaveBeenCalledWith(
+        'tenant-1',
+        organizationScope,
+      );
     });
 
-    it('should default to empty string when tenant_id missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockPlatformService.getPolicies.mockResolvedValue([]);
       const req = { user: {} } as any;
-      await controller.getPolicies(req);
-      expect(mockPlatformService.getPolicies).toHaveBeenCalledWith('');
+      await expect(async () =>
+        controller.getPolicies(req),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPlatformService.getPolicies).not.toHaveBeenCalled();
     });
   });
 
@@ -207,23 +225,27 @@ describe('PlatformController', () => {
     it('should pass tenantId, userId, and dto to service', async () => {
       const dto = { title: 'Policy 1' };
       mockPlatformService.createPolicy.mockResolvedValue({ id: 'pol-1' });
-      const req = { user: { tenant_id: 'tenant-1', sub: 'user-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1', sub: 'user-1' },
+        organizationScope,
+      } as any;
       const result = await controller.createPolicy(dto as any, req);
       expect(result).toEqual({ id: 'pol-1' });
       expect(mockPlatformService.createPolicy).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
         dto,
+        organizationScope,
       );
     });
 
-    it('should default to empty strings when user fields missing', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       mockPlatformService.createPolicy.mockResolvedValue({ id: 'pol-2' });
       const req = { user: {} } as any;
-      await controller.createPolicy({ title: 'P' } as any, req);
-      expect(mockPlatformService.createPolicy).toHaveBeenCalledWith('', '', {
-        title: 'P',
-      });
+      await expect(async () =>
+        controller.createPolicy({ title: 'P' }, req),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPlatformService.createPolicy).not.toHaveBeenCalled();
     });
   });
 
@@ -233,7 +255,10 @@ describe('PlatformController', () => {
         id: 'pol-1',
         title: 'Updated',
       });
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope,
+      } as any;
       const result = await controller.updatePolicy(
         'pol-1',
         { title: 'Updated' } as any,
@@ -244,6 +269,7 @@ describe('PlatformController', () => {
         'pol-1',
         'tenant-1',
         { title: 'Updated' },
+        organizationScope,
       );
     });
   });
@@ -251,12 +277,16 @@ describe('PlatformController', () => {
   describe('deletePolicy', () => {
     it('should delete a policy by id, scoped to the caller tenant', async () => {
       mockPlatformService.deletePolicy.mockResolvedValue({ success: true });
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope,
+      } as any;
       const result = await controller.deletePolicy('pol-1', req);
       expect(result).toEqual({ success: true });
       expect(mockPlatformService.deletePolicy).toHaveBeenCalledWith(
         'pol-1',
         'tenant-1',
+        organizationScope,
       );
     });
   });
@@ -302,10 +332,10 @@ describe('PlatformController', () => {
       );
     });
 
-    it('getSettingsValue defaults tenant_id to empty string when missing', async () => {
+    it('getSettingsValue uses global scope when tenant_id is missing', async () => {
       mockSettingsJson.getValue.mockResolvedValue(null);
       await controller.getSettingsValue('contracts', { user: {} } as any);
-      expect(mockSettingsJson.getValue).toHaveBeenCalledWith('', 'contracts');
+      expect(mockSettingsJson.getValue).toHaveBeenCalledWith(null, 'contracts');
     });
 
     it('saveSettingsValue persists the dto value for the tenant', async () => {
@@ -318,6 +348,20 @@ describe('PlatformController', () => {
         'tenant-1',
         'contracts',
         [{ id: 'c1' }],
+      );
+    });
+
+    it('saveSettingsValue preserves a canonical null-tenant platform admin', async () => {
+      mockSettingsJson.setValue.mockResolvedValue({ success: true });
+
+      await controller.saveSettingsValue('backup_history', { value: [] }, {
+        user: { tenant_id: null },
+      } as any);
+
+      expect(mockSettingsJson.setValue).toHaveBeenCalledWith(
+        null,
+        'backup_history',
+        [],
       );
     });
   });

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { updateMyProfile } from "@/lib/api/profile";
 import { updateMyOnboardingState } from "@/lib/api/onboarding";
@@ -48,7 +48,7 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
     watch,
     formState: { errors },
   } = useForm<ProfileForm>({
-    resolver: zodResolver(profileSchema),
+    resolver: zodFormResolver(profileSchema),
     defaultValues: {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       locale: "en-US",
@@ -98,7 +98,7 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
         <CardDescription>Tell us a bit about yourself</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="fullName">Full Name *</Label>
             <Input

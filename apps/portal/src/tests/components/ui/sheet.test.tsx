@@ -1,8 +1,8 @@
 /**
  * Tests for Sheet (Drawer) UI component
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import { lightTheme } from '@/theme/muiTheme';
@@ -27,27 +27,21 @@ describe('Sheet components', () => {
 
   const renderWithTheme = (ui: React.ReactElement) => {
     return render(
-      React.createElement(MuiThemeProvider, { theme: lightTheme }, ui),
+      <MuiThemeProvider theme={lightTheme}>{ui}</MuiThemeProvider>,
     );
   };
 
   describe('Sheet (provider)', () => {
     it('renders children', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement('div', { 'data-testid': 'child' }, 'Hello'),
-        ),
+        <Sheet><div data-testid="child">Hello</div></Sheet>,
       );
       expect(screen.getByTestId('child')).toBeTruthy();
     });
 
     it('starts with defaultOpen=false by default', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'content' }, 'Content'),
-          ),
-        ),
+        <Sheet><SheetContent><div data-testid="content">Content</div></SheetContent></Sheet>,
       );
       // Drawer should not be visible when closed
       expect(screen.queryByTestId('content')).toBeNull();
@@ -55,11 +49,7 @@ describe('Sheet components', () => {
 
     it('accepts controlled open prop', () => {
       renderWithTheme(
-        React.createElement(Sheet, { open: true },
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'content' }, 'Content'),
-          ),
-        ),
+        <Sheet open><SheetContent><div data-testid="content">Content</div></SheetContent></Sheet>,
       );
       expect(screen.getByTestId('content')).toBeTruthy();
     });
@@ -67,14 +57,7 @@ describe('Sheet components', () => {
     it('calls onOpenChange callback', () => {
       const onOpenChange = vi.fn();
       renderWithTheme(
-        React.createElement(Sheet, { onOpenChange },
-          React.createElement(SheetTrigger, null,
-            React.createElement('span', null, 'Open'),
-          ),
-          React.createElement(SheetContent, null,
-            React.createElement('div', null, 'Content'),
-          ),
-        ),
+        <Sheet onOpenChange={onOpenChange}><SheetTrigger><span>Open</span></SheetTrigger><SheetContent><div>Content</div></SheetContent></Sheet>,
       );
       fireEvent.click(screen.getByText('Open'));
       expect(onOpenChange).toHaveBeenCalledWith(true);
@@ -84,14 +67,7 @@ describe('Sheet components', () => {
   describe('SheetTrigger', () => {
     it('opens sheet on click', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, null,
-            React.createElement('span', null, 'Open Sheet'),
-          ),
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'content' }, 'Content'),
-          ),
-        ),
+        <Sheet><SheetTrigger><span>Open Sheet</span></SheetTrigger><SheetContent><div data-testid="content">Content</div></SheetContent></Sheet>,
       );
       fireEvent.click(screen.getByText('Open Sheet'));
       expect(screen.getByTestId('content')).toBeTruthy();
@@ -99,12 +75,7 @@ describe('Sheet components', () => {
 
     it('supports keyboard activation with Enter key', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, null, 'Open Sheet'),
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'content' }, 'Content'),
-          ),
-        ),
+        <Sheet><SheetTrigger>Open Sheet</SheetTrigger><SheetContent><div data-testid="content">Content</div></SheetContent></Sheet>,
       );
       fireEvent.keyDown(screen.getByText('Open Sheet'), { key: 'Enter' });
       expect(screen.getByTestId('content')).toBeTruthy();
@@ -112,12 +83,7 @@ describe('Sheet components', () => {
 
     it('supports keyboard activation with Space key', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, null, 'Open Sheet'),
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'content' }, 'Content'),
-          ),
-        ),
+        <Sheet><SheetTrigger>Open Sheet</SheetTrigger><SheetContent><div data-testid="content">Content</div></SheetContent></Sheet>,
       );
       fireEvent.keyDown(screen.getByText('Open Sheet'), { key: ' ' });
       expect(screen.getByTestId('content')).toBeTruthy();
@@ -126,14 +92,7 @@ describe('Sheet components', () => {
     it('supports asChild with cloneElement', () => {
       const childOnClick = vi.fn();
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, { asChild: true },
-            React.createElement('button', { onClick: childOnClick }, 'Custom Button'),
-          ),
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'content' }, 'Content'),
-          ),
-        ),
+        <Sheet><SheetTrigger asChild><button onClick={childOnClick}>Custom Button</button></SheetTrigger><SheetContent><div data-testid="content">Content</div></SheetContent></Sheet>,
       );
       fireEvent.click(screen.getByText('Custom Button'));
       expect(childOnClick).toHaveBeenCalled();
@@ -142,18 +101,14 @@ describe('Sheet components', () => {
 
     it('renders with className', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, { className: 'custom-class' }, 'Trigger'),
-        ),
+        <Sheet><SheetTrigger className="custom-class">Trigger</SheetTrigger></Sheet>,
       );
       expect(screen.getByText('Trigger').className).toContain('custom-class');
     });
 
     it('has correct role and tabIndex for accessibility', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, null, 'Trigger'),
-        ),
+        <Sheet><SheetTrigger>Trigger</SheetTrigger></Sheet>,
       );
       const trigger = screen.getByText('Trigger');
       expect(trigger.getAttribute('role')).toBe('button');
@@ -164,22 +119,14 @@ describe('Sheet components', () => {
   describe('SheetContent', () => {
     it('renders with right anchor by default', () => {
       renderWithTheme(
-        React.createElement(Sheet, { open: true },
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'inner' }, 'Inner'),
-          ),
-        ),
+        <Sheet open><SheetContent><div data-testid="inner">Inner</div></SheetContent></Sheet>,
       );
       expect(screen.getByTestId('inner')).toBeTruthy();
     });
 
     it('renders close button', () => {
       renderWithTheme(
-        React.createElement(Sheet, { open: true },
-          React.createElement(SheetContent, null,
-            React.createElement('div', null, 'Content'),
-          ),
-        ),
+        <Sheet open><SheetContent><div>Content</div></SheetContent></Sheet>,
       );
       expect(screen.getByLabelText('close')).toBeTruthy();
     });
@@ -187,11 +134,7 @@ describe('Sheet components', () => {
     it('closes on close button click', () => {
       const onOpenChange = vi.fn();
       renderWithTheme(
-        React.createElement(Sheet, { open: true, onOpenChange },
-          React.createElement(SheetContent, null,
-            React.createElement('div', null, 'Content'),
-          ),
-        ),
+        <Sheet open onOpenChange={onOpenChange}><SheetContent><div>Content</div></SheetContent></Sheet>,
       );
       fireEvent.click(screen.getByLabelText('close'));
       expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -199,22 +142,14 @@ describe('Sheet components', () => {
 
     it('renders with custom side prop', () => {
       renderWithTheme(
-        React.createElement(Sheet, { open: true },
-          React.createElement(SheetContent, { side: 'left' },
-            React.createElement('div', { 'data-testid': 'left-content' }, 'Left'),
-          ),
-        ),
+        <Sheet open><SheetContent side="left"><div data-testid="left-content">Left</div></SheetContent></Sheet>,
       );
       expect(screen.getByTestId('left-content')).toBeTruthy();
     });
 
     it('applies className', () => {
       renderWithTheme(
-        React.createElement(Sheet, { open: true },
-          React.createElement(SheetContent, { className: 'my-class' },
-            React.createElement('div', { 'data-testid': 'classed' }, 'Classed'),
-          ),
-        ),
+        <Sheet open><SheetContent className="my-class"><div data-testid="classed">Classed</div></SheetContent></Sheet>,
       );
       expect(screen.getByTestId('classed').parentElement?.className).toContain('my-class');
     });
@@ -223,18 +158,14 @@ describe('Sheet components', () => {
   describe('SheetHeader', () => {
     it('renders children', () => {
       renderWithTheme(
-        React.createElement(SheetHeader, null,
-          React.createElement('span', null, 'Header Content'),
-        ),
+        <SheetHeader><span>Header Content</span></SheetHeader>,
       );
       expect(screen.getByText('Header Content')).toBeTruthy();
     });
 
     it('applies className', () => {
       const { container } = renderWithTheme(
-        React.createElement(SheetHeader, { className: 'header-class' },
-          React.createElement('span', null, 'H'),
-        ),
+        <SheetHeader className="header-class"><span>H</span></SheetHeader>,
       );
       expect(container.querySelector('.header-class')).toBeTruthy();
     });
@@ -243,7 +174,7 @@ describe('Sheet components', () => {
   describe('SheetTitle', () => {
     it('renders as h6 typography', () => {
       renderWithTheme(
-        React.createElement(SheetTitle, null, 'My Title'),
+        <SheetTitle>My Title</SheetTitle>,
       );
       expect(screen.getByText('My Title')).toBeTruthy();
     });
@@ -252,7 +183,7 @@ describe('Sheet components', () => {
   describe('SheetDescription', () => {
     it('renders description text', () => {
       renderWithTheme(
-        React.createElement(SheetDescription, null, 'Some description'),
+        <SheetDescription>Some description</SheetDescription>,
       );
       expect(screen.getByText('Some description')).toBeTruthy();
     });
@@ -261,10 +192,7 @@ describe('Sheet components', () => {
   describe('SheetFooter', () => {
     it('renders footer children', () => {
       renderWithTheme(
-        React.createElement(SheetFooter, null,
-          React.createElement('button', null, 'Save'),
-          React.createElement('button', null, 'Cancel'),
-        ),
+        <SheetFooter><button>Save</button><button>Cancel</button></SheetFooter>,
       );
       expect(screen.getByText('Save')).toBeTruthy();
       expect(screen.getByText('Cancel')).toBeTruthy();
@@ -275,11 +203,7 @@ describe('Sheet components', () => {
     it('calls setOpen(false) when clicked without custom onClick', () => {
       const onOpenChange = vi.fn();
       renderWithTheme(
-        React.createElement(Sheet, { open: true, onOpenChange },
-          React.createElement(SheetContent, null,
-            React.createElement(SheetClose, null),
-          ),
-        ),
+        <Sheet open onOpenChange={onOpenChange}><SheetContent><SheetClose /></SheetContent></Sheet>,
       );
       // There are two close buttons (one from SheetContent, one from SheetClose)
       const closeButtons = screen.getAllByLabelText('close');
@@ -291,11 +215,7 @@ describe('Sheet components', () => {
     it('calls custom onClick when provided', () => {
       const customClick = vi.fn();
       renderWithTheme(
-        React.createElement(Sheet, { open: true },
-          React.createElement(SheetContent, null,
-            React.createElement(SheetClose, { onClick: customClick }),
-          ),
-        ),
+        <Sheet open><SheetContent><SheetClose onClick={customClick} /></SheetContent></Sheet>,
       );
       const closeButtons = screen.getAllByLabelText('close');
       fireEvent.click(closeButtons[closeButtons.length - 1]);
@@ -306,18 +226,14 @@ describe('Sheet components', () => {
   describe('SheetBody', () => {
     it('renders body content', () => {
       renderWithTheme(
-        React.createElement(SheetBody, null,
-          React.createElement('p', null, 'Body text'),
-        ),
+        <SheetBody><p>Body text</p></SheetBody>,
       );
       expect(screen.getByText('Body text')).toBeTruthy();
     });
 
     it('applies className', () => {
       const { container } = renderWithTheme(
-        React.createElement(SheetBody, { className: 'body-cls' },
-          React.createElement('p', null, 'Body'),
-        ),
+        <SheetBody className="body-cls"><p>Body</p></SheetBody>,
       );
       expect(container.querySelector('.body-cls')).toBeTruthy();
     });
@@ -332,12 +248,7 @@ describe('Sheet components', () => {
   describe('uncontrolled mode', () => {
     it('opens and closes with internal state', () => {
       renderWithTheme(
-        React.createElement(Sheet, null,
-          React.createElement(SheetTrigger, null, 'Open'),
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'uc-content' }, 'Uncontrolled'),
-          ),
-        ),
+        <Sheet><SheetTrigger>Open</SheetTrigger><SheetContent><div data-testid="uc-content">Uncontrolled</div></SheetContent></Sheet>,
       );
       expect(screen.queryByTestId('uc-content')).toBeNull();
       fireEvent.click(screen.getByText('Open'));
@@ -346,11 +257,7 @@ describe('Sheet components', () => {
 
     it('starts open with defaultOpen=true', () => {
       renderWithTheme(
-        React.createElement(Sheet, { defaultOpen: true },
-          React.createElement(SheetContent, null,
-            React.createElement('div', { 'data-testid': 'default-open' }, 'Default'),
-          ),
-        ),
+        <Sheet defaultOpen><SheetContent><div data-testid="default-open">Default</div></SheetContent></Sheet>,
       );
       expect(screen.getByTestId('default-open')).toBeTruthy();
     });

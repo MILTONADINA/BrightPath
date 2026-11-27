@@ -6,7 +6,7 @@ import {
 } from "@/lib/api/classes-import";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
-import { exportAOAToExcel } from "@/lib/excel-utils";
+import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
 import { validateRow, parseCSV, parseExcel } from "./classesImportParsers";
@@ -26,49 +26,55 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
   const { toast } = useToast();
 
   const downloadTemplate = async (format: "csv" | "xlsx" = "csv") => {
-    const data = [
-      ["name", "program", "capacity", "academic_year", "class_teacher_email"],
-      ["Form 1A", "Form 1", 40, "2024", "alice.j@example.com"],
-      ["Form 2B", "Form 2", 38, "2024", "bob.w@example.com"],
-      ["Form 3C", "Form 3", 35, "2024", ""],
-    ];
+    try {
+      const data = [
+        ["name", "program", "capacity", "academic_year", "class_teacher_email"],
+        ["Form 1A", "Form 1", 40, "2024", "alice.j@example.com"],
+        ["Form 2B", "Form 2", 38, "2024", "bob.w@example.com"],
+        ["Form 3C", "Form 3", 35, "2024", ""],
+      ];
 
-    if (format === "xlsx") {
-      const ExcelJS = await import("exceljs");
-      const workbook = new ExcelJS.Workbook();
-      const ws = workbook.addWorksheet("Classes");
+      if (format === "xlsx") {
+        const ExcelJS = await import("exceljs");
+        const workbook = new ExcelJS.Workbook();
+        const ws = workbook.addWorksheet("Classes");
 
-      ws.addRow(data[0]);
-      data.slice(1).forEach(row => ws.addRow(row));
+        ws.addRow(data[0]);
+        data.slice(1).forEach(row => ws.addRow(row));
 
-      try {
-        const { profile } = await getClassImportContext();
-        const programs = await getProgramsForClassImport(profile.tenant_id);
+        try {
+          const { profile } = await getClassImportContext();
+          const programs = await getProgramsForClassImport(
+            profile.organization_id ?? profile.school_id,
+          );
 
-        if (programs && programs.length > 0) {
-          const programNames = programs.map(p => p.name).join(",");
-          if (programNames.length < 250) {
-            for (let i = 2; i <= 100; i++) {
-              ws.getCell(`B${i}`).dataValidation = {
-                type: "list",
-                allowBlank: false,
-                formulae: [`"${programNames}"`],
-                showErrorMessage: true,
-                errorTitle: "Invalid Program",
-                error: "Select from available programs"
-              };
+          if (programs && programs.length > 0) {
+            const programNames = programs.map(p => p.name).join(",");
+            if (programNames.length < 250) {
+              for (let i = 2; i <= 100; i++) {
+                ws.getCell(`B${i}`).dataValidation = {
+                  type: "list",
+                  allowBlank: false,
+                  formulae: [`"${programNames}"`],
+                  showErrorMessage: true,
+                  errorTitle: "Invalid Program",
+                  error: "Select from available programs"
+                };
+              }
             }
           }
+        } catch (error) {
+          prodConsole.warn("Could not add program dropdown:", error);
         }
-      } catch (error) {
-        prodConsole.warn("Could not add program dropdown:", error);
-      }
 
-      await exportAOAToExcel(data, "classes_template", "Classes");
-    } else {
-      const csv = data.map((row) => row.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      downloadBlob(blob, "classes_template.csv");
+        await downloadWorkbook(workbook, "classes_template.xlsx");
+      } else {
+        const csv = data.map((row) => row.join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv" });
+        downloadBlob(blob, "classes_template.csv");
+      }
+    } catch (error: unknown) {
+      toast({ title: "Download failed", description: error instanceof Error ? error.message : "Failed to download template", variant: "destructive" });
     }
   };
 

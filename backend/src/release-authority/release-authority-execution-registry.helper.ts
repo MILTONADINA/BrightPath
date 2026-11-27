@@ -1,0 +1,227 @@
+/**
+ * ADR-007 §§6-7 (RELEASE-AUTH-AC-006) stage two: the installed
+ * execution-boundary registry. Its definitions come from the typed release
+ * catalogue and the handlers actually compiled into this process, never from a
+ * request field, header or payload. A handler that is not declared here, an
+ * operation class this build cannot model, and a request whose authenticated
+ * scope/channel cannot be resolved all keep refusing.
+ */
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+import {
+  snapshotVerdict,
+  type RequestAuthorizationSnapshot,
+} from '../auth/authorization-snapshot.helper';
+import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
+import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
+import {
+  type ActorOrganizationScope,
+  scopeCoversOrganization,
+} from '../common/organization-scope.helper';
+import {
+  handlerBindings,
+  type DiscoveredController,
+} from '../release-catalogue/release-catalogue-binding.helper';
+import type {
+  ExecutionBoundaryDefinition,
+  ExecutionBoundaryRegistry,
+  ExecutionIdentity,
+} from './release-authority-execution-boundary.helper';
+import type { ReleaseAuthorityBootSource } from './release-authority-gate.helper';
+import type { TaggedProfileScope } from './release-authority.types';
+
+/**
+ * Only business HTTP operations are modelled by this installed adapter. Public,
+ * pre-principal, callback, byte, job and control-plane classes need adapters
+ * that are not installed here, so they stay undeclared and refuse.
+ */
+const HTTP_OPERATION_CLASSES: ReadonlySet<CatalogueEntry['operation_class']> =
+  new Set(['BUSINESS_HTTP']);
+
+/** Catalogue scope kinds this boundary can represent without widening. */
+function scopeKindOf(entry: CatalogueEntry): TaggedProfileScope['kind'] | null {
+  switch (entry.scope_kind) {
+    case 'TENANT':
+      return 'TENANT';
+    case 'TENANT_SCHOOL':
+    case 'TENANT_SCHOOL_RESOURCE':
+      return 'SCHOOL';
+    default:
+      return null;
+  }
+}
+
+/**
+ * The one installed surface/channel label pair. It describes the same-origin
+ * portal BFF path (ADR-005); a signed manifest must name the identical pair or
+ * selection denies. No other channel has an installed surface vocabulary, so
+ * the resolver refuses it rather than inventing one.
+ */
+const INSTALLED_SURFACE_CHANNELS: Readonly<
+  Record<'BFF_SESSION' | 'BEARER', ExecutionIdentity['surface_channel'] | null>
+> = Object.freeze({
+  BFF_SESSION: Object.freeze({ surface: 'PORTAL', channel: 'web-production' }),
+  BEARER: null,
+});
+
+interface AttestedRequest {
+  user?: unknown;
+  /** RolesGuard's target snapshot, when that guard ran: a check, never a scope source. */
+  authorizationSnapshot?: RequestAuthorizationSnapshot;
+  /** The route guard's resolved school scope, when one ran: must cover the leaf. */
+  organizationScope?: ActorOrganizationScope;
+}
+
+/** The operation id every gate decision uses for one compiled HTTP binding. */
+export function executionOperationId(binding: string): string {
+  return `backend:${binding}`;
+}
+
+/**
+ * Resolve the identity of one already-authenticated HTTP request from the
+ * request's single live authorization snapshot (attached after the route's
+ * roles guard admitted it). Tenant claims, headers and payload never supply a
+ * scope; the snapshot's own tenant and live grants do. A request naming no
+ * unambiguous authorized school leaf, or carrying no installed channel, is
+ * unresolved and therefore refuses.
+ */
+function resolveAttestedHttpIdentity(
+  scopeKind: TaggedProfileScope['kind'],
+  input: object,
+): ExecutionIdentity | null {
+  const request = input as AttestedRequest;
+  if (!request.user) return null;
+  // ADR-006/ADR-007 §6, INV-AUTHZ-043: scope comes only from the
+  // authentication-boundary snapshot the global MfaPolicyGuard attached for
+  // this principal. Params, query, body and headers never select it.
+  const principal = readSnapshot(request);
+  if (!principal || !principal.userActive || !principal.tenantActive) {
+    return null;
+  }
+  if (principal.revoked) return null;
+  const tenantId = principal.tenantId;
+  if (!tenantId) return null;
+  const roles = request.authorizationSnapshot;
+  if (roles && roles.authority.tenantId !== tenantId) return null;
+  const channel = deriveCredentialChannel(request);
+  const surfaceChannel = channel ? INSTALLED_SURFACE_CHANNELS[channel] : null;
+  if (!surfaceChannel) return null;
+  const identity = {
+    surface_channel: { ...surfaceChannel },
+    authentication: 'USER',
+    checks: 'PERMITTED',
+  } as const;
+  if (scopeKind === 'TENANT') {
+    return { ...identity, scope: { kind: 'TENANT', tenant_id: tenantId } };
+  }
+  const leaf = principal.leafSchoolId;
+  if (!leaf) return null;
+  if (roles) {
+    // A named school may only confirm the leaf, never choose another one.
+    if (roles.target.namedOrganizationIds.some((id) => id !== leaf)) {
+      return null;
+    }
+    if (!snapshotVerdict(roles, leaf, roles.authority.takenAt).allowed) {
+      return null;
+    }
+  }
+  if (
+    request.organizationScope &&
+    !scopeCoversOrganization(request.organizationScope, leaf)
+  ) {
+    return null;
+  }
+  return {
+    ...identity,
+    scope: { kind: 'SCHOOL', tenant_id: tenantId, leaf_school_id: leaf },
+  };
+}
+
+function translateDependencies(
+  entry: CatalogueEntry,
+  operationIdOf: ReadonlyMap<string, string>,
+): string[] | null {
+  const translated: string[] = [];
+  for (const dependency of entry.dependencies) {
+    const operationId = operationIdOf.get(dependency);
+    if (!operationId) return null;
+    translated.push(operationId);
+  }
+  return new Set(translated).size === translated.length ? translated : null;
+}
+
+/**
+ * Build the installed registry for the running process. Every handler must
+ * resolve to exactly one compiled binding that exactly one declared catalogue
+ * entry names; anything ambiguous, unknown or unmappable is simply absent, so
+ * `resolveExecutionBoundary` keeps refusing it.
+ */
+type CompiledHandler = (...args: never[]) => unknown;
+
+export function buildExecutionRegistry(
+  entries: readonly CatalogueEntry[],
+  controllers: readonly DiscoveredController[],
+): ExecutionBoundaryRegistry {
+  const operationIdOf = new Map<string, string>();
+  const byBinding = new Map<string, CatalogueEntry[]>();
+  for (const entry of entries) {
+    operationIdOf.set(
+      entry.catalogue_operation_id,
+      executionOperationId(entry.binding),
+    );
+    if (!HTTP_OPERATION_CLASSES.has(entry.operation_class)) continue;
+    if (scopeKindOf(entry) === null) continue;
+    const existing = byBinding.get(entry.binding);
+    if (existing) existing.push(entry);
+    else byBinding.set(entry.binding, [entry]);
+  }
+  const definitions = new Map<CompiledHandler, ExecutionBoundaryDefinition>();
+  for (const controller of controllers) {
+    for (const handler of controller.handlers) {
+      if (typeof handler !== 'function') continue;
+      const bindings = handlerBindings(controller.metatype, handler);
+      if (bindings.length !== 1) continue;
+      const matches = byBinding.get(bindings[0]);
+      if (!matches || matches.length !== 1) continue;
+      const entry = matches[0];
+      const scopeKind = scopeKindOf(entry);
+      const dependencies = translateDependencies(entry, operationIdOf);
+      if (scopeKind === null || dependencies === null) continue;
+      definitions.set(handler as CompiledHandler, {
+        operation_id: executionOperationId(entry.binding),
+        kind: 'HTTP',
+        scope_kind: scopeKind,
+        authentication: 'USER',
+        dependencies,
+        resolve: (input: object) =>
+          Promise.resolve(resolveAttestedHttpIdentity(scopeKind, input)),
+      });
+    }
+  }
+  return { definitions };
+}
+
+/** What the boot path installs: the typed catalogue and this build's handlers. */
+export interface ExecutionRegistryWiring {
+  readonly entries: readonly CatalogueEntry[];
+  readonly controllers: () => readonly DiscoveredController[];
+}
+
+/**
+ * Lazily attach the registry to an installed boot source. Definitions are
+ * built on first use, after Nest has registered every controller, and are
+ * absent while the boot source is uninstalled: no boot authority, no
+ * executable declarations.
+ */
+export function installExecutionRegistry(
+  source: ReleaseAuthorityBootSource,
+  entries: readonly CatalogueEntry[],
+  controllers: () => readonly DiscoveredController[],
+): void {
+  if (source.policy_bytes === null) return;
+  let built: ExecutionBoundaryRegistry | null = null;
+  Object.defineProperty(source, 'execution', {
+    configurable: true,
+    enumerable: true,
+    get: () => (built ??= buildExecutionRegistry(entries, controllers())),
+  });
+}

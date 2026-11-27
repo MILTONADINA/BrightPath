@@ -2,40 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildAssessmentCoverage } from './grades-academic-reports.util';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
+import { gradeStaffSchoolWhere } from './grades-read-authorization.helper';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { buildProgramRequirements } from './grades-academic-reports-program.helper';
+import {
+  AssessmentCoverageRow,
+  GradeWithAssessmentRow,
+  ProgramRequirementRow,
+} from './grades-academic-reports.types';
 
-/** Shape consumed by apps/portal grades/reports.ts `AssessmentCoverage`. */
-export interface AssessmentCoverageRow {
-  subject_id: string;
-  subject_name: string;
-  total_assessments: number;
-  graded_count: number;
-  coverage_rate: number;
-}
-
-/** Shape consumed by apps/portal grades/reports.ts `ProgramRequirement`. */
-export interface ProgramRequirementRow {
-  id: string;
-  program_id: string;
-  program_name: string;
-  category: string;
-  min_credits: number;
-  required_courses: string[];
-  elective_courses: string[];
-}
-
-/** Shape consumed by apps/portal students/dashboard-extended `StudentGradeWithAssessment`. */
-export interface GradeWithAssessmentRow {
-  id: string;
-  score: number;
-  grade?: string;
-  subjects: { id: string; name: string; code?: string };
-  assessments: {
-    id: string;
-    name: string;
-    total_marks?: number;
-    date?: string;
-  } | null;
-}
+export type {
+  AssessmentCoverageRow,
+  GradeWithAssessmentRow,
+  ProgramRequirementRow,
+} from './grades-academic-reports.types';
 
 /**
  * Read models for the tertiary academic report surfaces: per-subject assessment
@@ -65,7 +45,25 @@ export class GradesAcademicReportsService {
   ): Promise<AssessmentCoverageRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    return buildAssessmentCoverage(this.prisma, tenantId, classId);
+    const organizationScope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      [
+        'teacher',
+        'admin',
+        'principal',
+        'hod',
+        'registrar',
+        'director_of_studies',
+      ],
+    );
+    return buildAssessmentCoverage(
+      this.prisma,
+      tenantId,
+      classId,
+      organizationScope,
+    );
   }
 
   /** Derives a requirement row per tenant program from program_courses. */
@@ -75,42 +73,7 @@ export class GradesAcademicReportsService {
   ): Promise<ProgramRequirementRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    // Best-effort filter: apply programId only when it is a real tenant program.
-    const filterId =
-      programId &&
-      (await this.prisma.programs.findFirst({
-        where: { id: programId, tenant_id: tenantId },
-        select: { id: true },
-      }))
-        ? programId
-        : undefined;
-    const programs = await this.prisma.programs.findMany({
-      where: { tenant_id: tenantId, ...(filterId ? { id: filterId } : {}) },
-      select: {
-        id: true,
-        program_name: true,
-        program_type: true,
-        credit_hours_required: true,
-        program_courses: {
-          select: { is_core: true, courses: { select: { course_code: true } } },
-          take: 500,
-        },
-      },
-      take: 500,
-    });
-    return programs.map((p) => ({
-      id: p.id,
-      program_id: p.id,
-      program_name: p.program_name,
-      category: p.program_type ?? 'General',
-      min_credits: p.credit_hours_required ?? 0,
-      required_courses: p.program_courses
-        .filter((pc) => pc.is_core)
-        .map((pc) => pc.courses.course_code),
-      elective_courses: p.program_courses
-        .filter((pc) => !pc.is_core)
-        .map((pc) => pc.courses.course_code),
-    }));
+    return buildProgramRequirements(this.prisma, userId, tenantId, programId);
   }
 
   /** A student's most recent graded assessments (subject + assessment detail). */
@@ -122,11 +85,17 @@ export class GradesAcademicReportsService {
   ): Promise<GradeWithAssessmentRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    // Staff reads are confined to the caller's school (INV-TENANCY-013); a
+    // guardian/student read is decided by its relationship at the route guard.
+    const schoolWhere = learnerOnly
+      ? {}
+      : await gradeStaffSchoolWhere(this.prisma, tenantId, userId);
     const grades = await this.prisma.grades.findMany({
       where: {
         deleted_at: null,
         tenant_id: tenantId,
         student_id: studentId,
+        ...schoolWhere,
         ...learnerGradeVisibilityWhere(learnerOnly),
       },
       select: {

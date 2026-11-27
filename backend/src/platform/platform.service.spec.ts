@@ -1,10 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { SlugClaimService } from './tenant-lifecycle/slug-claim.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
 import { AuditService } from '../audit/audit.service';
@@ -15,10 +16,44 @@ import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { legacySubscriptionUpsertRetired } from './platform-legacy-bypass.helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+
+/**
+ * Feature 42 FR-016 / FR-003: a principal role swap ends the source
+ * principal's tenant assurance (elevations, sessions, BFF probe) and bumps its
+ * authority generation inside the same transaction.
+ */
+function assuranceModels() {
+  return {
+    session_elevations: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    user_sessions: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      create: jest.fn(),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+}
+
+function assuranceRaw(inner: jest.Mock): jest.Mock {
+  return jest.fn((query: { strings?: readonly string[] }, ...rest: unknown[]) => {
+    const text = (query?.strings ?? []).join('?');
+    if (text.includes('authority_generations')) return Promise.resolve([{ generation: 1n }]);
+    if (text.includes('to_regclass') || text.includes('to_regprocedure')) {
+      return Promise.resolve([{ installed: false }]);
+    }
+    return inner(query, ...rest);
+  });
+}
 
 describe('PlatformService', () => {
   let service: PlatformService;
   let prisma: any;
+  const policyScope = {
+    tenantWide: false,
+    organizationIds: ['org-1'],
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -33,6 +68,10 @@ describe('PlatformService', () => {
           useValue: { getRate: jest.fn().mockResolvedValue({ rate: null }) },
         },
         PlatformTenantsService,
+        {
+          provide: SlugClaimService,
+          useValue: { reserveInTx: jest.fn(), transitionInTx: jest.fn() },
+        },
         PlatformBillingService,
         PlatformSystemService,
         PlatformAuditJobsService,
@@ -60,6 +99,12 @@ describe('PlatformService', () => {
             class_sections: { count: jest.fn() },
             plan_definitions: {
               findMany: jest.fn(),
+              findUnique: jest.fn(),
+              create: jest.fn(),
+              update: jest.fn(),
+            },
+            plan_catalog: {
+              findUnique: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
             },
@@ -72,6 +117,7 @@ describe('PlatformService', () => {
               update: jest.fn().mockResolvedValue({ id: 'ss-1' }),
             },
             $queryRaw: jest.fn(),
+            $transaction: jest.fn(),
           },
         },
         {
@@ -87,6 +133,9 @@ describe('PlatformService', () => {
 
     service = module.get<PlatformService>(PlatformService);
     prisma = module.get(PrismaService);
+    prisma.$transaction.mockImplementation((operation: (tx: any) => unknown) =>
+      operation(prisma),
+    );
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -109,7 +158,9 @@ describe('PlatformService', () => {
 
   describe('getPlatformRevenue', () => {
     it('should return the completed payment total WITH its currency', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 50000 }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '50000.00' },
+      ]);
 
       const result = await service.getPlatformRevenue(
         '2026-01-01',
@@ -119,16 +170,16 @@ describe('PlatformService', () => {
       // No longer a bare number: a cross-tenant money figure must say what
       // currency it is in (payments.currency is per-row, default KES).
       expect(result).toEqual({
-        revenue: 50000,
+        revenue: '50000.00',
         currency: 'KES',
-        byCurrency: [{ currency: 'KES', revenue: 50000 }],
+        byCurrency: [{ currency: 'KES', revenue: '50000.00' }],
         mixedCurrency: false,
         unconvertedCurrencies: [],
       });
       const sql = prisma.$queryRaw.mock.calls[0][0];
-      expect(sql.strings.join(' ')).toContain('GROUP BY p.currency');
-      expect(sql.strings.join(' ')).toContain("p.status = 'completed'");
-      expect(sql.strings.join(' ')).toContain('p.deleted_at IS NULL');
+      expect(sql.strings.join(' ')).toContain('GROUP BY sp.currency');
+      expect(sql.strings.join(' ')).toContain("sp.status = 'completed'");
+      expect(sql.strings.join(' ')).toContain('FROM subscription_payments sp');
     });
 
     it('should return 0 when no payments exist', async () => {
@@ -139,7 +190,7 @@ describe('PlatformService', () => {
         '2026-12-31',
       );
 
-      expect(result.revenue).toBe(0);
+      expect(result.revenue).toBe('0.00');
       expect(result.currency).toBe('KES');
     });
 
@@ -151,34 +202,42 @@ describe('PlatformService', () => {
     });
 
     it('defaults to a year-to-date range when dates are absent', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 42 }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '42.00' },
+      ]);
 
       const result = await service.getPlatformRevenue();
 
-      expect(result.revenue).toBe(42);
+      expect(result.revenue).toBe('42.00');
       const query = prisma.$queryRaw.mock.calls[0][0];
       const [gte, lte] = query.values.filter(
         (value: unknown): value is Date => value instanceof Date,
       );
       expect(gte).toBeInstanceOf(Date);
       expect(lte).toBeInstanceOf(Date);
-      expect(gte.getMonth()).toBe(0);
-      expect(gte.getDate()).toBe(1);
-      expect(gte.getFullYear()).toBe(new Date().getFullYear());
+      expect(gte.getUTCMonth()).toBe(0);
+      expect(gte.getUTCDate()).toBe(1);
+      expect(gte.getUTCFullYear()).toBe(new Date().getUTCFullYear());
       expect(gte.getTime()).toBeLessThanOrEqual(lte.getTime());
     });
   });
 
   describe('getTenants', () => {
-    it('should return all tenants ordered by name', async () => {
+    it('should return all tenants ordered by the stable creation tuple', async () => {
       const mockTenants = [{ id: 't1', name: 'Alpha School' }];
       prisma.tenants.findMany.mockResolvedValue(mockTenants);
+      prisma.tenants.count.mockResolvedValue(1);
 
       const result = await service.getTenants();
 
-      expect(result).toEqual(mockTenants);
+      expect(result).toEqual({
+        data: mockTenants,
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(prisma.tenants.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: { name: 'asc' } }),
+        expect.objectContaining({
+          orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        }),
       );
     });
   });
@@ -205,38 +264,37 @@ describe('PlatformService', () => {
       const mockLogs = [
         { id: 'log-1', action: 'login', created_at: new Date() },
       ];
-      prisma.$queryRaw.mockResolvedValue(mockLogs);
+      prisma.$queryRaw
+        .mockResolvedValueOnce(mockLogs)
+        .mockResolvedValueOnce([{ total: 1n }]);
 
       const result = await service.getSecurityAuditLogs(50);
 
-      expect(result).toEqual(mockLogs);
+      expect(result).toEqual({
+        // An unlabelled security_audit_events row fails safe to CLIENT_ASSERTED.
+        data: mockLogs.map((row) => ({
+          ...row,
+          assertion_class: 'CLIENT_ASSERTED',
+          evidence_label: 'CLIENT_ASSERTED',
+          client_asserted: true,
+        })),
+        meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
+      });
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
-    it('should fall back to ORM when raw query fails', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation does not exist'));
-      // Add audit_log_entries mock
-      prisma.audit_log_entries = {
-        findMany: jest.fn().mockResolvedValue([{ id: 'fallback-1' }]),
-      };
+    it('propagates a canonical query failure instead of changing data sources', async () => {
+      const outage = new Error('security audit query unavailable');
+      prisma.$queryRaw.mockRejectedValue(outage);
 
-      const result = await service.getSecurityAuditLogs(50);
-
-      expect(result).toEqual([{ id: 'fallback-1' }]);
-      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          take: 50,
-          orderBy: { created_at: 'desc' },
-        }),
-      );
+      await expect(service.getSecurityAuditLogs(50)).rejects.toBe(outage);
     });
 
-    it('should clamp limit to maximum 500', async () => {
+    it('should clamp limit to maximum 100', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
       await service.getSecurityAuditLogs(9999);
 
-      // The safe limit should be 500 (clamped)
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
@@ -259,12 +317,12 @@ describe('PlatformService', () => {
       expect(result).toEqual(mockFeed);
     });
 
-    it('should return empty array when query fails', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('table not found'));
+    it('should propagate a query failure instead of reporting an empty feed', async () => {
+      const outage = new Error('table not found');
+      prisma.$queryRaw.mockRejectedValue(outage);
 
-      const result = await service.getLiveActivityFeed();
-
-      expect(result).toEqual([]);
+      // INV-TRUTH-001: a database outage is not evidence that no activity exists.
+      await expect(service.getLiveActivityFeed()).rejects.toBe(outage);
     });
 
     it('should clamp limit between 1 and 500', async () => {
@@ -288,29 +346,24 @@ describe('PlatformService', () => {
           yearly_price: 100,
           created_at: new Date('2026-01-01'),
           updated_at: new Date('2026-01-01'),
+          plan_entitlements: [
+            {
+              plan_tier: 'basic',
+              feature_key: 'max_students',
+              is_enabled: true,
+              limit_value: 50,
+            },
+            {
+              plan_tier: 'basic',
+              feature_key: 'messaging',
+              is_enabled: true,
+              limit_value: null,
+            },
+          ],
         },
       ]);
       prisma.plan_entitlements = {
-        findMany: jest.fn().mockResolvedValue([
-          {
-            plan_tier: 'basic',
-            feature_key: 'max_students',
-            is_enabled: true,
-            limit_value: 50,
-          },
-          {
-            plan_tier: 'basic',
-            feature_key: 'messaging',
-            is_enabled: true,
-            limit_value: null,
-          },
-          {
-            plan_tier: 'pro',
-            feature_key: 'analytics',
-            is_enabled: true,
-            limit_value: null,
-          },
-        ]),
+        findMany: jest.fn().mockResolvedValue([]),
       };
 
       const result = await service.getAllPlans();
@@ -318,13 +371,18 @@ describe('PlatformService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe('Basic');
       expect(result[0].tier).toBe('basic');
-      expect(result[0].pricing.monthly).toBe(10);
-      expect(result[0].pricing.annual).toBe(100);
+      expect(result[0].pricing.monthly).toBe('10.00');
+      expect(result[0].pricing.annual).toBe('100.00');
       expect(result[0].features).toEqual({
         max_students: true,
         messaging: true,
       });
       expect(result[0].parameters).toEqual({ max_students: 50 });
+      expect(prisma.plan_definitions.findMany).toHaveBeenCalledWith({
+        orderBy: { monthly_price: 'asc' },
+        include: { plan_entitlements: true },
+      });
+      expect(prisma.plan_entitlements.findMany).not.toHaveBeenCalled();
     });
 
     it('should return empty array when no plans exist', async () => {
@@ -355,13 +413,18 @@ describe('PlatformService', () => {
         delete: jest.fn(),
       };
 
-      const result = await service.createPolicy('tenant-1', 'user-1', {
-        organization_id: 'org-1',
-        template_type: 'attendance',
-        name: 'Attendance Policy',
-        description: 'Must attend 80% of classes',
-        template_data: { min_attendance: 80 },
-      });
+      const result = await service.createPolicy(
+        'tenant-1',
+        'user-1',
+        {
+          organization_id: 'org-1',
+          template_type: 'attendance',
+          name: 'Attendance Policy',
+          description: 'Must attend 80% of classes',
+          template_data: { min_attendance: 80 },
+        },
+        policyScope,
+      );
 
       expect(result.id).toBe('pt-1');
       expect(prisma.policy_templates.create).toHaveBeenCalledWith({
@@ -385,6 +448,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
         }),
@@ -396,19 +460,27 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      const result = await service.updatePolicy('pt-1', 'tenant-1', {
-        name: 'New Name',
-        description: 'New desc',
-      });
+      const result = await service.updatePolicy(
+        'pt-1',
+        'tenant-1',
+        {
+          name: 'New Name',
+          description: 'New desc',
+        },
+        policyScope,
+      );
 
       expect(result).toEqual({ id: 'pt-1', policy_key: 'New Name' });
       // IDOR guard: lookup is scoped to the caller's org.
       expect(prisma.policy_templates.findFirst).toHaveBeenCalledWith({
-        where: { id: 'pt-1', organization_id: 'org-1' },
+        where: {
+          id: 'pt-1',
+          organizations: { is: { tenant_id: 'tenant-1' } },
+        },
       });
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pt-1' },
+          where: { id: 'pt-1', organization_id: 'org-1' },
           data: expect.objectContaining({ policy_key: 'New Name' }),
         }),
       );
@@ -424,9 +496,12 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      const result = await service.updatePolicy('nonexistent', 'tenant-1', {
-        name: 'X',
-      });
+      const result = await service.updatePolicy(
+        'nonexistent',
+        'tenant-1',
+        { name: 'X' },
+        policyScope,
+      );
 
       expect(result).toEqual({ error: 'Policy not found' });
       expect(prisma.policy_templates.update).not.toHaveBeenCalled();
@@ -437,6 +512,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Name',
           policy_value: {
             name: 'Name',
@@ -450,9 +526,12 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', 'tenant-1', {
-        template_data: { new_field: 'added' },
-      });
+      await service.updatePolicy(
+        'pt-1',
+        'tenant-1',
+        { template_data: { new_field: 'added' } },
+        policyScope,
+      );
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -475,12 +554,16 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn(),
-        findFirst: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
         create: jest.fn(),
         update: jest.fn(),
       };
 
-      const result = await service.deletePolicy('pt-1', 'tenant-1');
+      const result = await service.deletePolicy(
+        'pt-1',
+        'tenant-1',
+        policyScope,
+      );
 
       expect(result).toEqual({ success: true });
       expect(prisma.policy_templates.deleteMany).toHaveBeenCalledWith({
@@ -488,20 +571,22 @@ describe('PlatformService', () => {
       });
     });
 
-    it('should return not-found when deleting a policy outside the caller org', async () => {
+    it('should reject deleting a policy outside the caller org', async () => {
       prisma.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
       };
       prisma.policy_templates = {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn(),
-        findFirst: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-2' }),
         create: jest.fn(),
         update: jest.fn(),
       };
 
-      const result = await service.deletePolicy('nonexistent', 'tenant-1');
-      expect(result).toEqual({ error: 'Policy not found' });
+      await expect(
+        service.deletePolicy('foreign', 'tenant-1', policyScope),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.policy_templates.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -518,7 +603,7 @@ describe('PlatformService', () => {
       // fixture must preserve that interleaving.
       prisma.$queryRaw
         .mockResolvedValueOnce([{ estimate: 500 }])
-        .mockResolvedValueOnce([{ currency: 'KES', revenue: 120000 }])
+        .mockResolvedValueOnce([{ currency: 'KES', revenue: '120000.00' }])
         .mockResolvedValueOnce([{ estimate: 300 }])
         .mockResolvedValueOnce([{ estimate: 50 }]);
 
@@ -528,11 +613,11 @@ describe('PlatformService', () => {
       expect(result.active_tenants).toBe(8);
       expect(result.total_students).toBe(300);
       expect(result.total_staff).toBe(50);
-      expect(result.total_revenue).toBe(120000);
+      expect(result.total_revenue).toBe('120000.00');
       expect(result.total_revenue_currency).toBe('KES');
       // MRR = ($5,000 + $3,000) = $8,000 from active subscriptions; ARR = MRR*12.
-      expect(result.mrr).toBe(8000);
-      expect(result.arr).toBe(96000);
+      expect(result.mrr).toBe('8000.00');
+      expect(result.arr).toBe('96000.00');
     });
 
     it('should derive MRR from active subscriptions, NOT year-to-date revenue/12', async () => {
@@ -544,16 +629,16 @@ describe('PlatformService', () => {
       ]);
       prisma.$queryRaw
         .mockResolvedValueOnce([{ estimate: 0 }])
-        .mockResolvedValueOnce([{ currency: 'KES', revenue: 1200000 }])
+        .mockResolvedValueOnce([{ currency: 'KES', revenue: '1200000.00' }])
         .mockResolvedValue([{ estimate: 0 }]);
 
       const result = await service.getPlatformMetrics();
 
       // Locking assertion: mrr must be the active-subscription MRR ($1,000),
       // never revenue/12 ($100,000).
-      expect(result.mrr).toBe(1000);
-      expect(result.mrr).not.toBe(result.total_revenue / 12);
-      expect(result.arr).toBe(12000);
+      expect(result.mrr).toBe('1000.00');
+      expect(result.mrr).not.toBe('100000.00');
+      expect(result.arr).toBe('12000.00');
       expect(result.arr).not.toBe(result.total_revenue);
     });
 
@@ -570,8 +655,8 @@ describe('PlatformService', () => {
 
       const result = await service.getPlatformMetrics();
 
-      expect(result.total_revenue).toBe(0);
-      expect(result.mrr).toBe(0);
+      expect(result.total_revenue).toBe('0.00');
+      expect(result.mrr).toBe('0.00');
     });
   });
 
@@ -623,34 +708,117 @@ describe('PlatformService', () => {
   // upsertSubscriptionPlan
   // =========================================================================
   describe('upsertSubscriptionPlan', () => {
-    it('updates the same plan_definitions catalog returned by getAllPlans', async () => {
+    it('updates the assignable plan_catalog row returned by the GET endpoint', async () => {
+      const catalogId = '11111111-1111-4111-8111-111111111111';
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        id: catalogId,
+        name: 'pro',
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        id: '22222222-2222-4222-8222-222222222222',
+        tier: 'pro',
+      });
+      prisma.plan_catalog.update.mockResolvedValue({ id: catalogId });
+      prisma.plan_definitions.update.mockResolvedValue({ id: 'definition-id' });
+
+      const result = await service.upsertSubscriptionPlan({
+        id: catalogId,
+        name: 'Professional',
+        tier: 'pro',
+        monthly_price: '50.00',
+        yearly_price: '500.00',
+      });
+
+      expect(result).toEqual({ success: true, id: catalogId });
+      expect(prisma.plan_catalog.update).toHaveBeenCalledWith({
+        where: { id: catalogId },
+        data: {
+          display_name: 'Professional',
+          monthly_price_cents: 5000,
+        },
+      });
+    });
+
+    it('creates an assignable plan_catalog row and its pricing projection atomically', async () => {
+      const catalogId = '33333333-3333-4333-8333-333333333333';
+      prisma.plan_catalog.create.mockResolvedValue({ id: catalogId });
+      prisma.plan_definitions.create.mockResolvedValue({ id: 'definition-id' });
+
+      const result = await service.upsertSubscriptionPlan({
+        name: 'Starter',
+        tier: 'starter',
+        monthly_price: '15.00',
+        yearly_price: '150.00',
+      });
+
+      expect(result).toEqual({ success: true, id: catalogId });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.plan_catalog.create).toHaveBeenCalledWith({
+        data: {
+          name: 'starter',
+          display_name: 'Starter',
+          monthly_price_cents: 1500,
+          features: {},
+        },
+        select: { id: true },
+      });
+      expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
+        data: {
+          name: 'Starter',
+          tier: 'starter',
+          monthly_price: '15.00',
+          yearly_price: '150.00',
+        },
+      });
+    });
+
+    it('updates the legacy pricing projection alongside the assignable catalog', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        name: 'pro',
+        monthly_price_cents: 5000,
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        id: 'definition-1',
+        tier: 'pro',
+      });
       prisma.plan_definitions.update.mockResolvedValue({ id: 'plan-1' });
 
       const result = await service.upsertSubscriptionPlan({
         id: 'plan-1',
         name: 'Pro',
         tier: 'pro',
-        monthly_price: 50,
-        yearly_price: 500,
+        monthly_price: '50.00',
+        yearly_price: '500.00',
         features: { messaging: true },
       });
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({ success: true, id: 'plan-1' });
       expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
-        where: { id: 'plan-1' },
+        where: { id: 'definition-1' },
         data: {
           name: 'Pro',
           tier: 'pro',
-          monthly_price: 50,
-          yearly_price: 500,
+          monthly_price: '50.00',
+          yearly_price: '500.00',
+          features: { messaging: true },
+        },
+      });
+      expect(prisma.plan_catalog.update).toHaveBeenCalledWith({
+        where: { id: 'plan-1' },
+        data: {
+          display_name: 'Pro',
+          monthly_price_cents: 5000,
+          features: { messaging: true },
         },
       });
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('creates in the same plan_definitions catalog returned by getAllPlans', async () => {
+    it('creates the legacy pricing projection alongside the assignable catalog', async () => {
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
+      prisma.plan_catalog.create.mockResolvedValue({ id: 'catalog-2' });
       prisma.plan_definitions.create.mockResolvedValue({ id: 'plan-2' });
 
       const result = await service.upsertSubscriptionPlan({
@@ -658,40 +826,49 @@ describe('PlatformService', () => {
         tier: 'basic',
       });
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({ success: true, id: 'catalog-2' });
       expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
         data: {
           name: 'Starter',
           tier: 'basic',
-          monthly_price: 0,
-          yearly_price: 0,
+          monthly_price: '0',
+          yearly_price: '0',
         },
       });
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     it('does not zero an omitted annual price during a monthly-only update', async () => {
+      prisma.plan_catalog.findUnique.mockResolvedValue({
+        id: 'plan-1',
+        name: 'pro',
+        monthly_price_cents: 5000,
+      });
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        id: 'definition-1',
+        tier: 'pro',
+      });
       prisma.plan_definitions.update.mockResolvedValue({ id: 'plan-1' });
 
       await service.upsertSubscriptionPlan({
         id: 'plan-1',
         name: 'Pro',
         tier: 'pro',
-        monthly_price: 75,
+        monthly_price: '75.00',
       });
 
       expect(prisma.plan_definitions.update).toHaveBeenCalledWith({
-        where: { id: 'plan-1' },
+        where: { id: 'definition-1' },
         data: {
           name: 'Pro',
           tier: 'pro',
-          monthly_price: 75,
+          monthly_price: '75.00',
         },
       });
     });
 
     it('should return failure when query throws', async () => {
-      prisma.plan_definitions.update.mockRejectedValue(new Error('db down'));
+      prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
 
       const result = await service.upsertSubscriptionPlan({
         id: 'plan-1',
@@ -711,25 +888,33 @@ describe('PlatformService', () => {
     it('should return tickets filtered by status', async () => {
       prisma.$queryRaw.mockResolvedValue([{ id: 'st1', status: 'open' }]);
 
-      const result = await service.getSupportTickets('open');
+      const result = await service.getSupportTickets({ status: 'open' });
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
     });
 
     it('should return all tickets when no status filter', async () => {
       prisma.$queryRaw.mockResolvedValue([{ id: 'st1' }, { id: 'st2' }]);
 
-      const result = await service.getSupportTickets();
+      const result = await service.getSupportTickets({});
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
     });
 
-    it('should return empty array on error', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('table missing'));
+    // Regression: a query failure must PROPAGATE. This used to warn-and-return
+    // [], which rendered as "0 open / 0 in progress / 0 resolved" on the
+    // operator dashboard and bypassed its <ErrorState/> branch — an outage was
+    // indistinguishable from an empty support queue. support_tickets is in the
+    // baseline DDL, so a throw here is a real failure, not a missing table.
+    it('should propagate the error instead of faking an empty queue', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('connection reset'));
 
-      const result = await service.getSupportTickets();
-
-      expect(result).toEqual([]);
+      await expect(service.getSupportTickets({})).rejects.toThrow(
+        'connection reset',
+      );
+      await expect(
+        service.getSupportTickets({ status: 'open' }),
+      ).rejects.toThrow('connection reset');
     });
   });
 
@@ -790,12 +975,12 @@ describe('PlatformService', () => {
       expect(result).toHaveLength(1);
     });
 
-    it('should return empty array on error', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('no table'));
+    it('should propagate a query failure instead of reporting no scheduled jobs', async () => {
+      const outage = new Error('no table');
+      prisma.$queryRaw.mockRejectedValue(outage);
 
-      const result = await service.getScheduledJobs();
-
-      expect(result).toEqual([]);
+      // INV-TRUTH-001: a database outage is not evidence that no jobs exist.
+      await expect(service.getScheduledJobs()).rejects.toBe(outage);
     });
   });
 
@@ -811,8 +996,18 @@ describe('PlatformService', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('should return failure on error', async () => {
-      prisma.$executeRaw = jest.fn().mockRejectedValue(new Error('no table'));
+    // R113-05: the soft-fail envelope is now reserved for a genuinely absent
+    // relation. A blanket catch is what let a phantom `is_active` column
+    // masquerade as "table not available" on every call for the life of this
+    // endpoint, so the error has to look like 42P01 to earn the 200.
+    it('should return failure when the relation itself is absent', async () => {
+      prisma.$executeRaw = jest
+        .fn()
+        .mockRejectedValue(
+          new Error(
+            'db error: ERROR: relation "scheduled_jobs" does not exist',
+          ),
+        );
 
       const result = await service.updateScheduledJob('j1', {
         is_active: false,
@@ -917,6 +1112,7 @@ describe('PlatformService', () => {
             },
           },
         ]),
+        count: jest.fn().mockResolvedValue(1),
         findUnique: jest.fn(),
       };
       prisma.profiles.findMany = jest.fn().mockResolvedValue([
@@ -924,12 +1120,18 @@ describe('PlatformService', () => {
         { id: 'p2', full_name: 'New Principal', email: 'to@test.com' },
       ]);
 
-      const result = await service.getTransferRequests();
+      const result = await service.getTransferRequests({} as any);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].tenant_name).toBe('School A');
-      expect(result[0].from_principal.full_name).toBe('Old Principal');
-      expect(result[0].to_principal.full_name).toBe('New Principal');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].tenant_name).toBe('School A');
+      expect(result.data[0].from_principal.full_name).toBe('Old Principal');
+      expect(result.data[0].to_principal.full_name).toBe('New Principal');
+      expect(result.meta).toEqual({
+        total: 1,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      });
     });
   });
 
@@ -948,7 +1150,11 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
         create: jest.fn(),
         // source user holds a principal role by default; reject test overrides
-        findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'role-1',
+          role: 'principal',
+          organization_id: null,
+        }),
       };
       prisma.$transaction = jest.fn((cb: any) => cb(prisma));
       prisma.$executeRaw = jest.fn().mockResolvedValue(1);
@@ -958,7 +1164,7 @@ describe('PlatformService', () => {
       prisma.principal_transfer_requests.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.reviewTransferRequest('bad', 'approve', 'user-1'),
+        service.reviewTransferRequest('bad', 't1', 'approve', 'user-1'),
       ).rejects.toThrow('Transfer request not found');
     });
 
@@ -969,7 +1175,7 @@ describe('PlatformService', () => {
       });
 
       await expect(
-        service.reviewTransferRequest('tr1', 'approve', 'user-1'),
+        service.reviewTransferRequest('tr1', 't1', 'approve', 'user-1'),
       ).rejects.toThrow('already been reviewed');
     });
 
@@ -983,15 +1189,16 @@ describe('PlatformService', () => {
       });
       prisma.user_roles.findFirst.mockResolvedValue(null);
       await expect(
-        service.reviewTransferRequest('tr1', 'approve', 'reviewer-1'),
+        service.reviewTransferRequest('tr1', 't1', 'approve', 'reviewer-1'),
       ).rejects.toThrow('Source user is not currently a principal');
       expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
 
     it('should approve transfer and swap roles', async () => {
-      prisma.$queryRaw = jest
-        .fn()
-        .mockResolvedValue([{ id: 'active-staff-member' }]);
+      Object.assign(prisma, assuranceModels());
+      prisma.$queryRaw = assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'active-staff-member' }]),
+      );
       prisma.principal_transfer_requests.findUnique.mockResolvedValue({
         id: 'tr1',
         status: 'pending',
@@ -1003,11 +1210,12 @@ describe('PlatformService', () => {
       prisma.principal_transfer_requests.updateMany.mockResolvedValue({
         count: 1,
       });
-      prisma.user_roles.deleteMany.mockResolvedValue({});
+      prisma.user_roles.deleteMany.mockResolvedValue({ count: 1 });
       prisma.user_roles.create.mockResolvedValue({});
 
       const result = await service.reviewTransferRequest(
         'tr1',
+        't1',
         'approve',
         'reviewer-1',
       );
@@ -1037,6 +1245,7 @@ describe('PlatformService', () => {
 
       const result = await service.reviewTransferRequest(
         'tr1',
+        't1',
         'reject',
         'reviewer-1',
       );
@@ -1067,137 +1276,46 @@ describe('PlatformService', () => {
     });
   });
 
-  describe('upsertTenantSubscription', () => {
-    beforeEach(() => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn(),
-        update: jest.fn(),
-        create: jest.fn(),
-      };
+  /**
+   * Feature 36 US-36.2 (FR-006, FR-007, FR-011, FR-012): the direct upsert that
+   * set any status and hard-coded a 30-day period/trial is retired. Terms now
+   * activate only through SubscriptionActivationService and a trial only
+   * through TenantTrialService; the facade keeps no write path at all.
+   */
+  describe('upsertTenantSubscription (retired)', () => {
+    it('the facade exposes no direct subscription upsert', () => {
+      const surface = service as unknown as Record<string, unknown>;
+      expect(surface.upsertTenantSubscription).toBeUndefined();
     });
 
-    it('should update existing subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        tenant_id: 't1',
+    it('the legacy route refusal is the typed 410 naming the catalogued operations', () => {
+      const error = legacySubscriptionUpsertRetired();
+      expect(error.code).toBe(ErrorCode.PLATFORM_LEGACY_OPERATION_RETIRED);
+      expect(error.getStatus()).toBe(410);
+      expect(error.getResponse()).toMatchObject({
+        details: {
+          replacements: [
+            'POST /platform/tenants/:tenantId/subscriptions',
+            'POST /platform/tenants/:tenantId/trials',
+          ],
+        },
       });
-      prisma.tenant_subscription.update.mockResolvedValue({
-        tenant_id: 't1',
-        plan_id: 'p2',
-      });
-
-      const result = await service.upsertTenantSubscription('t1', {
-        plan_id: 'p2',
-      });
-
-      expect(result.plan_id).toBe('p2');
-      expect(prisma.tenant_subscription.update).toHaveBeenCalled();
-    });
-
-    it('should create new subscription when none exists', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      prisma.tenant_subscription.create.mockResolvedValue({
-        tenant_id: 't1',
-        plan_id: 'p1',
-      });
-
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-      });
-
-      expect(prisma.tenant_subscription.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            tenant_id: 't1',
-            plan_id: 'p1',
-            status: 'active',
-          }),
-        }),
-      );
     });
   });
 
   // =========================================================================
-  // Redis-backed settings
+  // Read-only legacy API-key diagnostics
   // =========================================================================
-  describe('getMaintenanceConfig', () => {
-    let redis: any;
-
-    beforeEach(() => {
-      redis = (service as any).system.cache;
-    });
-
-    it('should return config from Redis', async () => {
-      redis.get.mockResolvedValue({ enabled: true, message: 'Down' });
-
-      const result = await service.getMaintenanceConfig();
-
-      expect(result).toEqual({ enabled: true, message: 'Down' });
-    });
-
-    it('should return default config when Redis returns null', async () => {
-      redis.get.mockResolvedValue(null);
-
-      const result = await service.getMaintenanceConfig();
-
-      expect(result).toEqual({
-        enabled: false,
-        message: 'System under maintenance',
-        allowed_ips: [],
-      });
-    });
-  });
-
-  describe('saveMaintenanceConfig', () => {
-    it('should save config to Redis', async () => {
+  describe('getApiKeys', () => {
+    it('should return API keys with the secret stripped (F1010)', async () => {
       const redis = (service as any).system.cache;
-      redis.set.mockResolvedValue(undefined);
-
-      const result = await service.saveMaintenanceConfig({ enabled: true });
-
-      expect(result).toEqual({ success: true });
-      expect(redis.set).toHaveBeenCalledWith('system:maintenance', {
-        enabled: true,
-      });
-    });
-  });
-
-  describe('getRateLimitConfigs / saveRateLimitConfigs', () => {
-    it('should return rate limit configs', async () => {
-      const redis = (service as any).system.cache;
-      redis.get.mockResolvedValue([{ endpoint: '/api', limit: 100 }]);
-
-      const result = await service.getRateLimitConfigs();
-
-      expect(result).toHaveLength(1);
-    });
-
-    it('should return empty array when null', async () => {
-      const redis = (service as any).system.cache;
-      redis.get.mockResolvedValue(null);
-
-      const result = await service.getRateLimitConfigs();
-
-      expect(result).toEqual([]);
-    });
-
-    it('should save rate limit configs', async () => {
-      const redis = (service as any).system.cache;
-      redis.set.mockResolvedValue(undefined);
-
-      const result = await service.saveRateLimitConfigs([{ endpoint: '/api' }]);
-
-      expect(result).toEqual({ success: true });
-    });
-  });
-
-  describe('getApiKeys / saveApiKeys', () => {
-    it('should return API keys', async () => {
-      const redis = (service as any).system.cache;
-      redis.get.mockResolvedValue([{ key: 'abc' }]);
+      // A plaintext `key` an earlier release persisted must never be re-served,
+      // and the record has to state that it authenticates nothing.
+      redis.get.mockResolvedValue([{ id: 'k1', key: 'abc' }]);
 
       const result = await service.getApiKeys();
 
-      expect(result).toEqual([{ key: 'abc' }]);
+      expect(result).toEqual([{ id: 'k1', authenticates_requests: false }]);
     });
 
     it('should return empty array when null', async () => {
@@ -1207,15 +1325,6 @@ describe('PlatformService', () => {
       const result = await service.getApiKeys();
 
       expect(result).toEqual([]);
-    });
-
-    it('should save API keys', async () => {
-      const redis = (service as any).system.cache;
-      redis.set.mockResolvedValue(undefined);
-
-      const result = await service.saveApiKeys([]);
-
-      expect(result).toEqual({ success: true });
     });
   });
 
@@ -1227,7 +1336,7 @@ describe('PlatformService', () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
         {
           id: 'p1',
-          amount: 5000,
+          amount: '5000.00',
           created_at: new Date(),
           tenant_id: 't1',
           tenants: { name: 'School A' },
@@ -1238,7 +1347,7 @@ describe('PlatformService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].issue_type).toBe('failed');
-      expect(result[0].amount).toBe(5000);
+      expect(result[0].amount).toBe('5000.00');
       expect(result[0].tenant_name).toBe('School A');
       // A NULL currency column is the KES default (schema.prisma model payments).
       expect(result[0].currency).toBe('KES');
@@ -1255,7 +1364,7 @@ describe('PlatformService', () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
         {
           id: 'p1',
-          amount: 500000,
+          amount: '500000.00',
           currency: 'NGN',
           created_at: new Date(),
           tenant_id: 't1',
@@ -1278,40 +1387,38 @@ describe('PlatformService', () => {
   // getQuotaBreaches
   // =========================================================================
   describe('getQuotaBreaches', () => {
-    it('should return quota breaches when the counter table exists', async () => {
-      prisma.$queryRaw
-        .mockResolvedValueOnce([{ regclass: 'quota_counters' }]) // to_regclass probe
-        .mockResolvedValueOnce([
-          {
-            tenant_id: 't1',
-            tenant_name: 'School A',
-            counter_key: 'students',
-            current_value: 150,
-            limit_value: 100,
-          },
-        ]);
+    // R113-18: this used to mock a to_regclass('public.quota_counters') probe
+    // in front of the breach query. quota_counters exists in no migration, so
+    // in production the probe returned NULL and the helper short-circuited to
+    // [] on every call — which the dashboard renders as a bold "0 tenants
+    // currently over limits". One query, against usage_counters, no probe.
+    it('should return quota breaches from the live counter table', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          tenant_id: 't1',
+          tenant_name: 'School A',
+          counter_key: 'students',
+          current_value: 150,
+          limit_value: 100,
+        },
+      ]);
 
       const result = await service.getQuotaBreaches();
 
       expect(result).toHaveLength(1);
-    });
-
-    it('should degrade to [] without querying when counter table is absent', async () => {
-      prisma.$queryRaw.mockResolvedValueOnce([{ regclass: null }]); // probe: not provisioned
-
-      const result = await service.getQuotaBreaches();
-
-      expect(result).toEqual([]);
-      // only the existence probe runs — no breach query, no logged error
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(sql).toContain('FROM usage_counters');
+      expect(sql).not.toContain('quota_counters');
+      expect(sql).not.toContain('to_regclass');
     });
 
-    it('should return empty array on error', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('no table'));
+    it('should propagate a query failure instead of faking zero breaches', async () => {
+      prisma.$queryRaw.mockRejectedValue(new Error('connection reset'));
 
-      const result = await service.getQuotaBreaches();
-
-      expect(result).toEqual([]);
+      await expect(service.getQuotaBreaches()).rejects.toThrow(
+        'connection reset',
+      );
     });
   });
 
@@ -1331,17 +1438,17 @@ describe('PlatformService', () => {
         delete: jest.fn(),
       };
 
-      const result = await service.getPolicies('tenant-1');
+      const result = await service.getPolicies('tenant-1', policyScope);
 
       expect(result).toHaveLength(1);
     });
 
-    it('should return empty when no org found', async () => {
-      prisma.organizations = {
-        findFirst: jest.fn().mockResolvedValue(null),
+    it('should return empty when no scoped policy is found', async () => {
+      prisma.policy_templates = {
+        findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.getPolicies('tenant-1');
+      const result = await service.getPolicies('tenant-1', policyScope);
 
       expect(result).toEqual([]);
     });
@@ -1353,9 +1460,8 @@ describe('PlatformService', () => {
     });
   });
 
-  describe('audit log failure (line 448)', () => {
-    it('should warn but not throw when audit log insert fails', async () => {
-      // reviewTransferRequest — test audit log failure in approve path
+  describe('assurance-end failure during an approve', () => {
+    it('fails closed: a session-revocation failure aborts the role swap (feature 42 FR-016)', async () => {
       prisma.principal_transfer_requests = {
         findUnique: jest.fn().mockResolvedValue({
           id: 'tr1',
@@ -1369,30 +1475,32 @@ describe('PlatformService', () => {
         findMany: jest.fn(),
       };
       prisma.user_roles = {
-        deleteMany: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn().mockResolvedValue({}),
-        findFirst: jest.fn().mockResolvedValue({ id: 'role-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'role-1',
+          role: 'principal',
+          organization_id: null,
+        }),
       };
-      prisma.$queryRaw = jest
-        .fn()
-        .mockResolvedValue([{ id: 'active-staff-member' }]);
+      Object.assign(prisma, assuranceModels());
+      prisma.$queryRaw = assuranceRaw(
+        jest.fn().mockResolvedValue([{ id: 'active-staff-member' }]),
+      );
       prisma.$transaction = jest.fn((cb: any) =>
         cb({
           ...prisma,
           $executeRaw: jest
             .fn()
-            .mockRejectedValue(new Error('Audit table missing')),
+            .mockRejectedValue(new Error('session lock unavailable')),
         }),
       );
 
-      const result = await service.reviewTransferRequest(
-        'tr1',
-        'approve',
-        'reviewer-1',
-      );
-      // Line 447: catch (e) { this.logger.warn(...) } — caught, not rethrown
-      expect(result.success).toBe(true);
-      expect(result.status).toBe('approved');
+      await expect(
+        service.reviewTransferRequest('tr1', 't1', 'approve', 'reviewer-1'),
+      ).rejects.toThrow('session lock unavailable');
+      // The grant to the target never happens after the failed revocation.
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
   });
 
@@ -1419,16 +1527,17 @@ describe('PlatformService', () => {
             users_principal_transfer_requests_to_principal_idTousers: null,
           },
         ]),
+        count: jest.fn().mockResolvedValue(1),
         findUnique: jest.fn(),
       };
       prisma.profiles.findMany = jest.fn().mockResolvedValue([]); // No profiles found
 
-      const result = await service.getTransferRequests();
+      const result = await service.getTransferRequests({} as any);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].tenant_name).toBe('Unknown');
-      expect(result[0].from_principal.full_name).toBe('Unknown');
-      expect(result[0].to_principal.full_name).toBe('Unknown');
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].tenant_name).toBe('Unknown');
+      expect(result.data[0].from_principal.full_name).toBe('Unknown');
+      expect(result.data[0].to_principal.full_name).toBe('Unknown');
     });
   });
 
@@ -1437,6 +1546,7 @@ describe('PlatformService', () => {
   // =========================================================================
   describe('upsertSubscriptionPlan — default values', () => {
     it('should use defaults when monthly_price and yearly_price are missing', async () => {
+      prisma.plan_catalog.create.mockResolvedValue({ id: 'catalog-minimal' });
       prisma.plan_definitions.create.mockResolvedValue({ id: 'plan-minimal' });
 
       const result = await service.upsertSubscriptionPlan({
@@ -1444,13 +1554,13 @@ describe('PlatformService', () => {
         tier: 'minimal',
       });
 
-      expect(result).toEqual({ success: true });
+      expect(result).toEqual({ success: true, id: 'catalog-minimal' });
       expect(prisma.plan_definitions.create).toHaveBeenCalledWith({
         data: {
           name: 'Minimal',
           tier: 'minimal',
-          monthly_price: 0,
-          yearly_price: 0,
+          monthly_price: '0',
+          yearly_price: '0',
         },
       });
     });
@@ -1492,7 +1602,7 @@ describe('PlatformService', () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
         {
           id: 'p1',
-          amount: 100,
+          amount: '100.00',
           created_at: new Date(),
           tenant_id: 't1',
           tenants: null,
@@ -1516,6 +1626,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Name',
           policy_value: null,
         }),
@@ -1525,7 +1636,12 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', 'tenant-1', { name: 'New Name' });
+      await service.updatePolicy(
+        'pt-1',
+        'tenant-1',
+        { name: 'New Name' },
+        policyScope,
+      );
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1544,6 +1660,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
         }),
@@ -1553,7 +1670,7 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', 'tenant-1', {});
+      await service.updatePolicy('pt-1', 'tenant-1', {}, policyScope);
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1566,104 +1683,6 @@ describe('PlatformService', () => {
           }),
         }),
       );
-    });
-  });
-
-  // =========================================================================
-  // Branch coverage: upsertTenantSubscription — with status
-  // =========================================================================
-  describe('upsertTenantSubscription — with status', () => {
-    it('should use provided status for existing subscription', async () => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
-        update: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: 't1', status: 'cancelled' }),
-        create: jest.fn(),
-      };
-
-      const result = await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'cancelled',
-      });
-
-      expect(result.status).toBe('cancelled');
-    });
-
-    it('should use provided status for new subscription', async () => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn().mockResolvedValue(null),
-        update: jest.fn(),
-        create: jest
-          .fn()
-          .mockResolvedValue({ tenant_id: 't1', status: 'trial' }),
-      };
-
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trial',
-      });
-
-      expect(prisma.tenant_subscription.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ status: 'trial' }),
-        }),
-      );
-    });
-  });
-
-  // =========================================================================
-  // R25-C: a trial/trialing subscription MUST carry trial_ends_at, or the
-  // lifecycle cron (exits trial only via trial_ends_at < now) can never expire
-  // it — the tenant would keep free paid-tier access forever.
-  // =========================================================================
-  describe('upsertTenantSubscription — trial_ends_at wedge fix', () => {
-    beforeEach(() => {
-      prisma.tenant_subscription = {
-        findUnique: jest.fn(),
-        update: jest.fn().mockResolvedValue({}),
-        create: jest.fn().mockResolvedValue({}),
-      };
-    });
-
-    it('sets trial_ends_at + current_period_end when creating a trial', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trial',
-      });
-      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeInstanceOf(Date);
-      expect(data.current_period_end).toBeInstanceOf(Date);
-    });
-
-    it('treats trialing like trial (both carry trial_ends_at)', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trialing',
-      });
-      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeInstanceOf(Date);
-    });
-
-    it('leaves trial_ends_at null for a non-trial (active) subscription', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
-      await service.upsertTenantSubscription('t1', { plan_id: 'p1' });
-      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeNull();
-    });
-
-    it('sets trial_ends_at when flipping an existing subscription to trial', async () => {
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        tenant_id: 't1',
-      });
-      await service.upsertTenantSubscription('t1', {
-        plan_id: 'p1',
-        status: 'trial',
-      });
-      const data = prisma.tenant_subscription.update.mock.calls[0][0].data;
-      expect(data.trial_ends_at).toBeInstanceOf(Date);
     });
   });
 
@@ -1714,18 +1733,6 @@ describe('PlatformService', () => {
   it('getLiveActivityFeed — branch edge cases', async () => {
     try {
       await service.getLiveActivityFeed();
-    } catch (_) {}
-  });
-
-  it('getMaintenanceConfig — branch edge cases', async () => {
-    try {
-      await service.getMaintenanceConfig();
-    } catch (_) {}
-  });
-
-  it('getRateLimitConfigs — branch edge cases', async () => {
-    try {
-      await service.getRateLimitConfigs();
     } catch (_) {}
   });
 
@@ -1919,18 +1926,24 @@ describe('PlatformService', () => {
   describe('updatePolicy — null name fallback', () => {
     it('should use existing policy name when data.name is null', async () => {
       try {
+        prisma.organizations = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+        };
         prisma.policy_templates = {
           findFirst: jest.fn().mockResolvedValue({
             id: 'pt1',
+            organization_id: 'org-1',
             policy_key: 'key1',
             policy_value: { name: 'Existing', description: 'Desc' },
           }),
           update: jest.fn().mockResolvedValue({}),
         };
-        await service.updatePolicy('pt1', {
-          name: null,
-          description: null,
-        } as any);
+        await service.updatePolicy(
+          'pt1',
+          'tenant-1',
+          { name: null, description: null } as any,
+          policyScope,
+        );
       } catch (_) {}
     });
   });
@@ -1939,19 +1952,27 @@ describe('PlatformService', () => {
   describe('updatePolicy — null name and description', () => {
     it('should fall back to existing policy name when data.name is null', async () => {
       try {
-        prisma.policy_templates.findFirst.mockResolvedValue({
-          id: 'pol-1',
-          policy_key: 'old-key',
-          policy_value: { name: 'Old Name', description: 'Old Desc' },
-        });
-        prisma.policy_templates.update.mockResolvedValue({
-          id: 'pol-1',
-          policy_key: 'old-key',
-        });
-        await service.updatePolicy('pol-1', {
-          name: null,
-          description: null,
-        } as any);
+        prisma.organizations = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+        };
+        prisma.policy_templates = {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pol-1',
+            organization_id: 'org-1',
+            policy_key: 'old-key',
+            policy_value: { name: 'Old Name', description: 'Old Desc' },
+          }),
+          update: jest.fn().mockResolvedValue({
+            id: 'pol-1',
+            policy_key: 'old-key',
+          }),
+        };
+        await service.updatePolicy(
+          'pol-1',
+          'tenant-1',
+          { name: null, description: null } as any,
+          policyScope,
+        );
       } catch (_) {
         /* guard */
       }

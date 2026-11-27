@@ -1,11 +1,11 @@
+import { transportRequest } from '../../test/fixtures/transport-request';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { TransportDriversController } from './transport-drivers.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
 
 describe('TransportDriversController', () => {
   let controller: TransportDriversController;
@@ -21,9 +21,9 @@ describe('TransportDriversController', () => {
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -69,26 +69,32 @@ describe('TransportDriversController', () => {
     it('should call service with tenant_id merged into data', () => {
       const data = { name: 'John', license_number: 'DL123' } as any;
       controller.createDriver(data, mockReq());
-      expect(mockTransportService.createDriver).toHaveBeenCalledWith({
-        ...data,
-        tenant_id: 'tenant-1',
-      });
+      expect(mockTransportService.createDriver).toHaveBeenCalledWith(
+        { ...data, tenant_id: 'tenant-1' },
+        'user-1',
+      );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+    it('should refuse 403 when tenant_id is empty', () => {
+      const req = transportRequest({ user: { tenant_id: '', sub: 'u1' } });
       expect(() => controller.createDriver({} as any, req)).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
   });
 
   describe('findAllDrivers', () => {
     it('should call service with tenant_id and filters', () => {
-      controller.findAllDrivers(mockReq(), 'active', 'John');
+      controller.findAllDrivers(mockReq(), {
+        status: 'active',
+        search: 'John',
+        page: 2,
+        limit: 25,
+      });
       expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
         'tenant-1',
-        { status: 'active', search: 'John' },
+        'user-1',
+        { status: 'active', search: 'John', page: 2, limit: 25 },
       );
     });
 
@@ -96,7 +102,8 @@ describe('TransportDriversController', () => {
       controller.findAllDrivers(mockReq());
       expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, search: undefined },
+        'user-1',
+        { status: undefined, search: undefined, page: 1, limit: 50 },
       );
     });
   });
@@ -107,6 +114,7 @@ describe('TransportDriversController', () => {
       expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
         'd1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -119,6 +127,7 @@ describe('TransportDriversController', () => {
         'd1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
   });
@@ -129,44 +138,47 @@ describe('TransportDriversController', () => {
       expect(mockTransportService.deleteDriver).toHaveBeenCalledWith(
         'd1',
         'tenant-1',
+        'user-1',
       );
     });
   });
 
   // ========== Branch coverage ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () => transportRequest({ user: { sub: 'u1' } });
 
-    it('createDriver with missing tenant_id should throw', () => {
+    it('createDriver with missing tenant_id is a 403', () => {
       expect(() => controller.createDriver({} as any, reqNoTenant())).toThrow(
-        BadRequestException,
+        ForbiddenException,
       );
     });
-    it('findAllDrivers with missing tenant_id', () => {
-      controller.findAllDrivers(reqNoTenant());
-      expect(mockTransportService.findAllDrivers).toHaveBeenCalledWith('', {
-        status: undefined,
-        search: undefined,
-      });
-    });
-    it('findDriver with missing tenant_id', () => {
-      controller.findDriver('d1', reqNoTenant());
-      expect(mockTransportService.findDriverById).toHaveBeenCalledWith(
-        'd1',
-        '',
+    it('findAllDrivers with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.findAllDrivers(reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.findAllDrivers).not.toHaveBeenCalled();
     });
-    it('updateDriver with missing tenant_id', () => {
-      controller.updateDriver('d1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateDriver).toHaveBeenCalledWith(
-        'd1',
-        '',
-        {},
+    it('findDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.findDriver('d1', reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.findDriverById).not.toHaveBeenCalled();
     });
-    it('deleteDriver with missing tenant_id', () => {
-      controller.deleteDriver('d1', reqNoTenant());
-      expect(mockTransportService.deleteDriver).toHaveBeenCalledWith('d1', '');
+    it('updateDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.updateDriver('d1', {}, reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
+      expect(mockTransportService.updateDriver).not.toHaveBeenCalled();
+    });
+    it('deleteDriver with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.deleteDriver('d1', reqNoTenant())).toThrow(
+        ForbiddenException,
+      );
+      expect(mockTransportService.deleteDriver).not.toHaveBeenCalled();
     });
   });
 

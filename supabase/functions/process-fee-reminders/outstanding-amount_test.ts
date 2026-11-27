@@ -30,14 +30,14 @@ const nullBalanceDebtor = {
 };
 
 Deno.test("reminder outstanding derives total - COALESCE(amount_paid, 0), never stored balance", () => {
-  assertEquals(invoiceOutstandingAmount(nullBalanceDebtor), 750.25);
+  assertEquals(invoiceOutstandingAmount(nullBalanceDebtor), "750.25");
   assertEquals(
     invoiceOutstandingAmount({
       total_amount: "1000.50",
       amount_paid: null,
       balance: null,
     }),
-    1000.5,
+    "1000.50",
   );
   assertEquals(
     invoiceOutstandingAmount({
@@ -45,7 +45,7 @@ Deno.test("reminder outstanding derives total - COALESCE(amount_paid, 0), never 
       amount_paid: "250.25",
       balance: "999999.99",
     }),
-    750.25,
+    "750.25",
   );
 });
 

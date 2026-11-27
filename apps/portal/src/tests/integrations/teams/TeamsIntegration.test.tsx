@@ -1,34 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-// backendApi returns a connected integration so the "connected" view (with the
-// Sync button) renders.
-const backendGet = vi.fn().mockResolvedValue({ data: { access_token: 'tok-1' } });
+// Feature 73 US-73.2 / FR-005: the Teams surface reads only the backend's
+// secret-free projection and never calls Microsoft Graph from the browser.
+const backendGet = vi.fn();
+const backendPost = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: { get: (...a: unknown[]) => backendGet(...a) },
+  backendApi: {
+    get: (...a: unknown[]) => backendGet(...a),
+    post: (...a: unknown[]) => backendPost(...a),
+  },
 }));
-
-const toastFn = vi.fn();
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastFn }) }));
-
-vi.mock('@/theme/motion', () => ({ spin: 'spin' }));
-
-// Lightweight UI mocks so we can interact with the real Button onClick.
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children }: any) => <div>{children}</div>,
-  CardContent: ({ children }: any) => <div>{children}</div>,
-  CardDescription: ({ children }: any) => <div>{children}</div>,
-  CardHeader: ({ children }: any) => <div>{children}</div>,
-  CardTitle: ({ children }: any) => <div>{children}</div>,
-}));
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>{children}</button>
-  ),
-}));
-vi.mock('@/components/ui/badge', () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
 
 import { TeamsIntegration } from '@/integrations/teams/TeamsIntegration';
 
@@ -37,38 +21,36 @@ const wrap = (ui: React.ReactElement) => {
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
 };
 
-describe('TeamsIntegration', () => {
+describe('TeamsIntegration (FR-005 backend-owned custody)', () => {
   beforeEach(() => {
-    backendGet.mockClear().mockResolvedValue({ data: { access_token: 'tok-1' } });
-    toastFn.mockClear();
-    // Microsoft Graph joinedTeams fetch
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ value: [] }),
-    }));
+    backendGet.mockReset();
+    backendPost.mockReset();
+    vi.stubGlobal('fetch', vi.fn());
   });
 
-  // R8-25: the "Sync Teams & Members" button used to be a dead empty-onClick
-  // no-op. It must now perform a real sync (re-pull the joined-teams list) and
-  // report the outcome via toast.
-  it('Sync button performs a real refetch and reports the outcome (not a no-op)', async () => {
+  it('shows a candidate with no connect control and never calls a provider API', async () => {
+    // Even a legacy projection carrying a token must not lead to a Graph call.
+    backendGet.mockResolvedValue({ data: { id: 'i1', provider: 'microsoft_teams', access_token: 'tok-1' } });
     wrap(<TeamsIntegration />);
 
-    const syncBtn = await screen.findByRole('button', { name: /sync teams & members/i });
+    expect(await screen.findByText('Candidate (no approved contract)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /connect/i })).toBeNull();
+    expect(backendGet).toHaveBeenCalledWith('/integrations/provider/microsoft_teams');
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(backendPost).not.toHaveBeenCalled();
+  });
 
-    // Graph was hit once for the initial team list; clear so we can prove the
-    // click triggers a real second pull.
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    (global.fetch as ReturnType<typeof vi.fn>).mockClear();
+  it('offers connect only for a backend-admitted status and starts through the backend', async () => {
+    backendGet.mockResolvedValue({ data: { id: 'i1', provider: 'microsoft_teams', custody_status: 'SANDBOX' } });
+    wrap(<TeamsIntegration />);
 
-    fireEvent.click(syncBtn);
+    expect(await screen.findByRole('button', { name: /connect/i })).toBeTruthy();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
-      'https://graph.microsoft.com/v1.0/me/joinedTeams',
-      expect.any(Object),
-    ));
-    await waitFor(() => expect(toastFn).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Teams synced' }),
-    ));
+  it('renders an error with retry when the status cannot be read', async () => {
+    backendGet.mockRejectedValue(new Error('down'));
+    wrap(<TeamsIntegration />);
+    expect(await screen.findByRole('button', { name: /retry/i })).toBeTruthy();
   });
 });

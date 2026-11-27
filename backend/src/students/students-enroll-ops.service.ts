@@ -1,7 +1,6 @@
 import {
   Injectable,
   ForbiddenException,
-  NotFoundException,
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
@@ -15,6 +14,12 @@ import {
 } from './enrollment-status';
 import { normalizeAdmissionNumber } from './student-admission-number.helper';
 import { runStudentSerializableTransaction } from './student-transaction.helper';
+import { StudentsMutationsService } from './students-mutations.service';
+import { buildLegacyStudentCreateDto } from './legacy-student-import.helper';
+import { resolveLegacyImportProfile } from './legacy-student-import-scope.helper';
+import { lockLiveStudentForAssignment } from './live-student-assignment.helper';
+import { resolveSchoolScopedClassPlacement } from './student-school-placement.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * Students Enroll-Ops Service
@@ -25,7 +30,10 @@ import { runStudentSerializableTransaction } from './student-transaction.helper'
  */
 @Injectable()
 export class StudentsEnrollOpsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mutations: StudentsMutationsService,
+  ) {}
 
   private async resolveContext(userId: string) {
     const profile = await this.prisma.profiles.findUnique({
@@ -51,16 +59,17 @@ export class StudentsEnrollOpsService {
    * lookup) so identity stays consistent with the auth/profile layer.
    */
   async importRecord(dto: ImportStudentRecordDto, userId: string) {
-    const { tenantId, organizationId } = await this.resolveContext(userId);
+    const { tenantId } = await this.resolveContext(userId);
     const admissionNumber = normalizeAdmissionNumber(dto.admission_number);
 
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: dto.profile_id, tenant_id: tenantId },
-      select: { full_name: true },
-    });
-    if (!profile) {
-      throw new NotFoundException('Profile not found for this tenant');
-    }
+    // INV-TENANCY-002 / INV-TENANCY-024: scoped to the caller's schools and
+    // requires a student role row, so a sibling-school or staff profile fails.
+    const profile = await resolveLegacyImportProfile(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.profile_id,
+    );
     const existingStudent = await this.prisma.students.findFirst({
       where: {
         profile_id: dto.profile_id,
@@ -76,38 +85,37 @@ export class StudentsEnrollOpsService {
       throw new ConflictException('Profile is already linked to a student');
     }
 
-    const nameParts = (profile.full_name ?? '').trim().split(/\s+/);
-    const firstName = nameParts[0] || 'Student';
-    const lastName =
-      nameParts.length > 1 ? nameParts.slice(1).join(' ') : admissionNumber;
-
-    const enrollmentDate = dto.admission_date
-      ? new Date(dto.admission_date)
-      : new Date(await resolveTenantLocalDate(this.prisma, tenantId));
-    return this.prisma.students.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        profile_id: dto.profile_id,
-        admission_number: admissionNumber,
-        first_name: firstName,
-        last_name: lastName,
-        date_of_birth: new Date('2000-01-01'),
-        gender: 'unspecified',
-        // enrollment_date is @db.Date: default to the tenant's calendar day,
-        // not the server's UTC date (wrong after local midnight in UTC+ zones).
-        enrollment_date: enrollmentDate,
-        // 'enrolled' → 'active' (canonical attending value; active-count readers
-        // match only 'active', so a raw 'enrolled' would drop the student).
-        current_status:
-          dto.status === 'enrolled' ? 'active' : (dto.status ?? 'active'),
-        guardian_name: dto.guardian_name ?? null,
-        guardian_phone: dto.guardian_phone ?? null,
-        guardian_email: dto.guardian_email ?? null,
-        guardian_relationship: dto.guardian_relationship ?? null,
-        notes: dto.medical_info ?? null,
-      },
-    });
+    const enrollmentDate =
+      dto.admission_date ??
+      (await resolveTenantLocalDate(this.prisma, tenantId));
+    const createDto = buildLegacyStudentCreateDto(
+      dto,
+      profile.full_name,
+      admissionNumber,
+      enrollmentDate,
+    );
+    try {
+      return await this.mutations.create(createDto, userId, {
+        profileId: dto.profile_id,
+        currentStatus: dto.status === 'enrolled' ? 'active' : dto.status,
+        organizationId: profile.organization_id ?? undefined,
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') {
+        const winner = await this.prisma.students.findFirst({
+          where: {
+            profile_id: dto.profile_id,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        if (winner) {
+          throw new ConflictException('Profile is already linked to a student');
+        }
+      }
+      throw error;
+    }
   }
 
   /**
@@ -115,29 +123,21 @@ export class StudentsEnrollOpsService {
    * Resolves the class's current section + grade level, then upserts an active
    * enrollment row, withdrawing any other active enrollment first.
    */
-  async assignToClass(profileId: string, classId: string, userId: string) {
+  async assignToClass(
+    profileId: string,
+    classId: string,
+    userId: string,
+    scope: ActorOrganizationScope,
+  ) {
     const { tenantId } = await this.resolveContext(userId);
-
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) {
-      throw new NotFoundException('Student not found for profile');
-    }
-
-    const classRow = await this.prisma.classes.findFirst({
-      where: { id: classId, tenant_id: tenantId },
-      select: { grade_level_id: true, academic_year_id: true },
-    });
-    if (!classRow) {
-      throw new NotFoundException('Class not found');
-    }
-
-    const section = await this.prisma.class_sections.findFirst({
-      where: { tenant_id: tenantId, class_id: classId },
-      select: { id: true },
-    });
+    const { student, classRow, section } =
+      await resolveSchoolScopedClassPlacement(
+        this.prisma,
+        tenantId,
+        profileId,
+        classId,
+        scope,
+      );
     if (!section) {
       throw new BadRequestException('Class has no section to enrol into');
     }
@@ -152,6 +152,7 @@ export class StudentsEnrollOpsService {
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
     return runStudentSerializableTransaction(this.prisma, async (tx) => {
+      await lockLiveStudentForAssignment(tx, tenantId, student.id);
       const existingTarget = await tx.student_enrollments.findFirst({
         where: {
           student_id: student.id,

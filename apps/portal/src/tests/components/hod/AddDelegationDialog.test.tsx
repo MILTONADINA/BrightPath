@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -28,10 +28,11 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('date-fns', () => ({
-  format: (date: Date, fmt: string) => date.toISOString().split('T')[0],
+  format: (date: Date) => date.toISOString().split('T')[0],
 }));
 
 vi.mock('@/lib/api/hod', () => ({
+  HOD_DELEGATION_PERMISSIONS: ['verify_grades'],
   fetchDepartmentStaffForDelegation: vi.fn().mockResolvedValue([
     { user_id: 'staff1', profiles: { full_name: 'Jane Doe', email: 'jane@school.edu' } },
     { user_id: 'staff2', profiles: { full_name: 'John Smith', email: 'john@school.edu' } },
@@ -77,7 +78,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ onSelect, selected }: any) => (
+  Calendar: ({ onSelect }: any) => (
     <div data-testid="calendar">
       <button onClick={() => onSelect(new Date('2026-06-01'))}>Select Date</button>
     </div>
@@ -86,7 +87,7 @@ vi.mock('@/components/ui/calendar', () => ({
 
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) => <div>{children}</div>,
-  PopoverTrigger: ({ children, asChild }: any) => <div>{children}</div>,
+  PopoverTrigger: ({ children }: any) => <div>{children}</div>,
   PopoverContent: ({ children }: any) => <div data-testid="popover-content">{children}</div>,
 }));
 
@@ -184,5 +185,23 @@ describe('AddDelegationDialog', () => {
     );
     expect(screen.getByText(/notes/i)).toBeDefined();
     expect(screen.getByPlaceholderText(/while I'm on medical leave/i)).toBeDefined();
+  });
+
+  it('exposes only the canonical permission that has a live backend guard', async () => {
+    const { AddDelegationDialog } = await import('@/components/hod/AddDelegationDialog');
+    render(<Wrapper><AddDelegationDialog open onOpenChange={vi.fn()} departmentId="dept1" /></Wrapper>);
+    expect(screen.getByRole('option', { name: 'Verify Grades' })).toBeInTheDocument();
+    expect(screen.queryByText(/manage assessments|view reports|approve grades|manage curriculum/i)).toBeNull();
+  });
+
+  it('distinguishes a staff lookup failure and retries it', async () => {
+    const api = await import('@/lib/api/hod');
+    vi.mocked(api.fetchDepartmentStaffForDelegation).mockRejectedValueOnce(new Error('staff unavailable'));
+    const { AddDelegationDialog } = await import('@/components/hod/AddDelegationDialog');
+    render(<Wrapper><AddDelegationDialog open onOpenChange={vi.fn()} departmentId="dept1" /></Wrapper>);
+    expect(await screen.findByText('Department staff unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No eligible staff found')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
+    await waitFor(() => expect(api.fetchDepartmentStaffForDelegation).toHaveBeenCalledTimes(2));
   });
 });

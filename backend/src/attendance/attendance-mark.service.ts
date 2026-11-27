@@ -1,16 +1,34 @@
 import {
   Injectable,
   Logger,
-  ForbiddenException,
   Inject,
   forwardRef,
+  ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { Prisma } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
-import { AttendanceBulkService } from './attendance-bulk.service';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import {
+  ATTENDANCE_CLASS_SCOPE_UNRESOLVED,
+  ATTENDANCE_SCHOOL_SCOPE_DENIED,
+  resolveAttendanceClassOrganizationFromSnapshot,
+} from './attendance-class-ownership.helper';
+import {
+  consumeAttendanceMarkAuthorization,
+  type AttendanceMarkAuthorization,
+} from './attendance-mark-authorization.helper';
+import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
+import { commitBulkAttendance } from './attendance-mark-transaction.helper';
+import {
+  assertAttendanceBulkMarkingApproved,
+  isAttendanceBulkMarkingApproved,
+} from './attendance-bulk-policy.helper';
+import { isAttendanceGuardianAbsenceNoticeApproved } from './attendance-guardian-notice-policy.helper';
+import {
+  GUARDIAN_PATH_PROJECTION,
+  narrowGuardianRecipientPairs,
+} from '../identity/learner-relationship-path-narrowing.helper';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -19,76 +37,61 @@ export class AttendanceMarkService {
   constructor(
     private prisma: PrismaService,
     private notificationService: NotificationService,
-    private bulk: AttendanceBulkService,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
   ) {}
 
   async markBulkAttendance(
-    userId: string,
+    authorization: AttendanceMarkAuthorization,
     classId: string,
     date: Date,
     studentIds: string[],
     status: string,
-    roles?: string[],
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
+    const snapshot = consumeAttendanceMarkAuthorization(authorization);
+    const { userId, tenantId, authorizedRoleRows } = snapshot;
+
+    // BP-ATTENDANCE-BULK-001: refused before any read or write unless the school
+    // approved bulk marking (403 with a typed reason).
+    assertAttendanceBulkMarkingApproved(isAttendanceBulkMarkingApproved());
+
+    // R113-37: the real "no future day" bound. The DTO validator can only
+    // sanity-check the shape against UTC (it has no tenant, so no timezone);
+    // this rejects anything past the TENANT's own calendar day before a single
+    // row is written or a single guardian absence alert fans out.
+    await assertNotFutureTenantDay(this.prisma, tenantId, date);
 
     // Object-level authz: a plain teacher may only mark a class assigned to them.
-    await assertCanMarkClass(
+    // A class outside the caller's school scope (or outside the tenant) answers
+    // 404, not 403, so another school's class identifiers are not confirmed.
+    const organizationId = await resolveAttendanceClassOrganizationFromSnapshot(
       this.prisma,
       userId,
       classId,
-      user.tenant_id,
-      roles,
-    );
-
-    await this.bulk.validateStudentEnrollments(
-      studentIds,
-      classId,
-      user.tenant_id,
-    );
-
-    // R8-27: upsert on the @@unique([tenant_id, class_id, date]) key instead of
-    // read-then-create. Daily attendance is the high-frequency native-app
-    // workflow and offline sync can replay the same class+date from several
-    // devices; a plain find-then-create both-read-null and the losing create()
-    // threw P2002 -> 500. The upsert reuses the existing record on a concurrent
-    // submit, so a duplicate replay is idempotent rather than a hard failure.
-    const record = await this.prisma.attendance_records.upsert({
-      where: {
-        tenant_id_class_id_date: {
-          tenant_id: user.tenant_id,
-          class_id: classId,
-          date,
-        },
-      },
-      create: {
-        tenant_id: user.tenant_id,
-        class_id: classId,
-        date,
-        marked_by: userId,
-        marked_at: new Date(),
-        status: 'completed',
-      },
-      update: {},
+      tenantId,
+      authorizedRoleRows,
+    ).catch((error: unknown) => {
+      if (
+        error instanceof ForbiddenException &&
+        (error.message === ATTENDANCE_CLASS_SCOPE_UNRESOLVED ||
+          error.message === ATTENDANCE_SCHOOL_SCOPE_DENIED)
+      ) {
+        throw new NotFoundException('Class not found');
+      }
+      throw error;
     });
 
-    const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
-      studentIds.map((studentId) => ({
-        tenant_id: user.tenant_id!,
-        attendance_record_id: record.id,
-        student_id: studentId,
+    const { record, results, newlyAbsentStudentIds } =
+      await commitBulkAttendance(this.prisma, {
+        authorization: snapshot,
+        classId,
+        organizationId,
+        date,
+        studentIds,
         status,
-      }));
-    const results = await this.bulk.bulkUpsertEntries(entries, user.tenant_id);
+      });
 
     this.auditService.log({
-      tenantId: user.tenant_id,
+      tenantId,
       userId,
       action: 'CREATE',
       resourceType: 'BulkAttendance',
@@ -100,12 +103,17 @@ export class AttendanceMarkService {
         status,
       },
     });
-
-    if (status === 'absent') {
+    // FR-002 / LB-08: no approved guardian absence notice exists, so an absent
+    // mark sends nothing (deny by default; see the notice policy helper).
+    if (
+      isAttendanceGuardianAbsenceNoticeApproved() &&
+      newlyAbsentStudentIds.length > 0
+    ) {
       void this.notifyGuardiansOfAbsence(
-        studentIds,
-        user.tenant_id,
+        newlyAbsentStudentIds,
+        tenantId,
         date,
+        organizationId,
       ).catch((e) =>
         this.logger.warn(`Failed to notify absent students: ${String(e)}`),
       );
@@ -126,16 +134,36 @@ export class AttendanceMarkService {
     studentIds: string[],
     tenantId: string,
     date: Date,
+    organizationId: string,
   ): Promise<void> {
-    const links = await this.prisma.student_guardians.findMany({
+    const allLinks = await this.prisma.student_guardians.findMany({
+      // INV-TRUTH-004: absence fan-out must resolve every guardian link before
+      // per-recipient de-duplication; a cap silently skipped later families.
       where: { tenant_id: tenantId, student_id: { in: studentIds } },
       select: {
         student_id: true,
         guardians: { select: { user_id: true } },
         students: { select: { first_name: true, last_name: true } },
       },
-      take: 1000,
+      // prisma-scan-allow-unbounded: bounded to the already-validated absent
+      // student id set; every link is required for complete guardian fan-out.
     });
+    // FR-012/FR-017: identity.relationships ON keeps only guardian users with a
+    // live guardian-purpose relationship for THAT absent learner; OFF: as-is.
+    const links = await narrowGuardianRecipientPairs(
+      this.prisma,
+      tenantId,
+      [organizationId],
+      // INV-TENANCY-012: a guardian link with no linked account cannot be
+      // delivered (the caller de-dupes on a real user id); drop it instead of
+      // coercing '' through the narrowing helper.
+      allLinks.flatMap((l) =>
+        l.guardians?.user_id
+          ? [{ ...l, userId: l.guardians.user_id, learnerId: l.student_id }]
+          : [],
+      ),
+      GUARDIAN_PATH_PROJECTION,
+    );
 
     // Per recipient, collect the absent student names so the "your child"
     // wording is correct, and dedupe so a guardian of several absentees gets a

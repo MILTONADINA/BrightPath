@@ -1,11 +1,9 @@
 /** Principal Grade Release Page — Final "Publish" step for academic reports */
 import { useState } from "react";
 import { onActivate } from "@/lib/a11y/activate";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
-import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -14,33 +12,47 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { computeReleaseStats } from "./gradeReleaseUtils";
+import { GradeReleaseChecklist } from "./GradeReleaseChecklist";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 const GradeRelease = () => {
   const { profile } = useAuth();
+  const { locale } = useTenantConfig();
   const queryClient = useQueryClient();
   const [selectedAssessments, setSelectedAssessments] = useState<Set<string>>(new Set());
+  // R121-35 / INV-TIME-001: current-term selection is a tenant calendar-day decision.
+  const today = tenantToday(locale.timezone);
 
   // Get current term
-  const { data: currentTerm } = useQuery({
-    queryKey: ["current-term", profile?.tenant_id],
+  const { data: currentTerm, error: termError, refetch: refetchTerm } = useQuery({
+    queryKey: ["current-term", profile?.tenant_id, today],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-      return principalPortalService.getCurrentTerm(profile.tenant_id);
+      return principalPortalService.getCurrentTerm(profile.tenant_id, today);
     },
     enabled: !!profile?.tenant_id,
   });
 
-  // Fetch all assessments for current term
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+  // Fetch EVERY assessment for the current term. getTermAssessmentsForRelease
+  // walks the paginated endpoint to completion and throws if the server ever
+  // omits its page metadata, so a partial term surfaces as a failed query
+  // instead of a short list that looks complete.
+  const {
+    data: assessments,
+    isLoading: assessmentsLoading,
+    error: assessmentsError,
+    refetch: refetchAssessments,
+  } = useQuery({
     queryKey: ["term-assessments-release", currentTerm?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id || !currentTerm?.id) return [];
@@ -50,7 +62,7 @@ const GradeRelease = () => {
   });
 
   // Get grade entry statistics per assessment
-  const { data: gradeStats } = useQuery({
+  const { data: gradeStats, error: gradeStatsError, refetch: refetchGradeStats } = useQuery({
     queryKey: ["grade-stats", currentTerm?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id || !currentTerm?.id) return [];
@@ -60,7 +72,7 @@ const GradeRelease = () => {
   });
 
   // Get total students for reference
-  const { data: totalStudents } = useQuery({
+  const { data: totalStudents, error: studentsError, refetch: refetchStudents } = useQuery({
     queryKey: ["total-students", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return 0;
@@ -76,7 +88,7 @@ const GradeRelease = () => {
       return principalPortalService.publishAssessments(profile.tenant_id, assessmentIds);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
+      void queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });
       setSelectedAssessments(new Set());
       toast.success("Grades released successfully");
     },
@@ -118,6 +130,12 @@ const GradeRelease = () => {
     );
   }
 
+  // INV-TRUTH-001: every read below feeds release totals/checklist figures. A
+  // rejected term, assessment, grade-stat, or student-count read must win over
+  // the legitimate null/empty/zero branches.
+  const readError = termError ?? assessmentsError ?? gradeStatsError ?? studentsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load grade release data" retry={() => { void refetchTerm(); void refetchAssessments(); void refetchGradeStats(); void refetchStudents(); }} />;
+
   // Calculate statistics
   const { publishedCount, unpublishedCount, totalCount, progressPercent } = computeReleaseStats(assessments);
 
@@ -152,7 +170,7 @@ const GradeRelease = () => {
                 <div>
                   <Box component="p" sx={{ fontWeight: 500 }}>{currentTerm.name}</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {format(new Date(currentTerm.start_date), "MMM d")} - {format(new Date(currentTerm.end_date), "MMM d, yyyy")}
+                    {formatDbDate(currentTerm.start_date, "MMM d")} - {formatDbDate(currentTerm.end_date, "MMM d, yyyy")}
                   </Box>
                 </div>
               </Box>
@@ -165,59 +183,13 @@ const GradeRelease = () => {
       )}
 
       {/* Readiness Checklist */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Release Readiness Checklist</CardTitle>
-          <CardDescription>Prerequisites should be satisfied before release</CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Current Term Set</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              {currentTerm ? (
-                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> Complete</>
-              ) : (
-                <><ErrorIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> Not Set</>
-              )}
-            </Badge>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Assessments Created</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              {totalCount > 0 ? (
-                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> {totalCount} assessments</>
-              ) : (
-                <><ErrorIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> None</>
-              )}
-            </Badge>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Grades Entered</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              {(gradeStats?.length || 0) > 0 ? (
-                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> In Progress</>
-              ) : (
-                <><AccessTimeIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> Pending</>
-              )}
-            </Badge>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box component="span" sx={{ fontSize: '0.875rem' }}>Active Students</Box>
-            <Badge variant="outline" sx={{ gap: 0.5 }}>
-              <PeopleIcon sx={{ height: 12, width: 12 }} /> {totalStudents || 0} students
-            </Badge>
-          </Box>
-
-          {/* Progress Bar */}
-          <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Release Progress</Box>
-              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{progressPercent.toFixed(0)}%</Box>
-            </Box>
-            <Progress value={progressPercent} sx={{ height: 8 }} />
-          </Box>
-        </CardContent>
-      </Card>
+      <GradeReleaseChecklist
+        currentTerm={currentTerm ?? null}
+        totalCount={totalCount}
+        gradeStatsLength={gradeStats?.length || 0}
+        totalStudents={totalStudents || 0}
+        progressPercent={progressPercent}
+      />
 
       {/* Assessment List */}
       <Card>
@@ -281,7 +253,7 @@ const GradeRelease = () => {
                         {assessment.due_date && (
                           <>
                             <span>•</span>
-                            <span>Due: {format(new Date(assessment.due_date), "MMM d")}</span>
+                            <span>Due: {formatDbDate(assessment.due_date, "MMM d")}</span>
                           </>
                         )}
                       </Box>

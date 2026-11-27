@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,9 +10,15 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 (globalThis as any).Bed = () => null;
 
 const { createWelfareMutate } = vi.hoisted(() => ({ createWelfareMutate: vi.fn() }));
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Matron data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useMatron', () => ({
   useMatronStats: () => ({
+    ...reads,
     data: { dormitories: 4, students: 280, welfareIssues: 3, incidents: 1 },
     isLoading: false,
   }),
@@ -20,6 +26,7 @@ vi.mock('@/hooks/useMatron', () => ({
   // _count.bed_allocations occupancy count (canonical status 'occupied').
   // There is NO boarding_allocations array / 'active' status (R25-10).
   useMatronDormitories: () => ({
+    ...reads,
     data: [
       {
         id: 'dorm1',
@@ -33,6 +40,7 @@ vi.mock('@/hooks/useMatron', () => ({
     isLoading: false,
   }),
   useWelfareRecords: () => ({
+    ...reads,
     data: [
       {
         id: 'wr1',
@@ -46,6 +54,7 @@ vi.mock('@/hooks/useMatron', () => ({
     ],
   }),
   useBoardingStudents: () => ({
+    ...reads,
     data: [
       {
         id: 'st1',
@@ -69,7 +78,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  Tabs: ({ children, value }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
   TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
   TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
   TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
@@ -105,7 +114,7 @@ vi.mock('@/components/ui/dialog', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
   SelectContent: ({ children }: any) => <div>{children}</div>,
   SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
@@ -119,7 +128,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('MatronDashboard', () => {
+  it('renders an outage instead of zero boarding KPIs and empty welfare claims', () => {
+    reads.error = new Error('matron offline');
+    const { getByTestId, queryByText } = wrap(<MatronDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(5);
+    expect(queryByText('Dormitories')).toBeNull();
+    expect(queryByText('No welfare issues recorded')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MatronDashboard />);
     expect(container).toBeTruthy();
@@ -184,10 +208,20 @@ describe('MatronDashboard', () => {
     expect(getByText('Report Issue')).toBeTruthy();
   });
 
-  it('renders daily schedule items', () => {
-    const { getByText } = wrap(<MatronDashboard />);
-    expect(getByText('Wake Up Call')).toBeTruthy();
-    expect(getByText('Lights Out')).toBeTruthy();
+  // R121-06 sweep / INV-TRUTH-002: the Daily Schedule tab used to map a ten-row
+  // literal boarding routine ("06:00 Wake Up Call" … "22:00 Lights Out") that was
+  // identical for every tenant and read as this school's own timetable. There is no
+  // boarding-routine record anywhere in the platform, so the card must say nothing
+  // is configured rather than invent a day. This test previously asserted the
+  // fabricated rows were displayed; it now asserts they are gone and that the
+  // honest state is shown in their place.
+  it('states no boarding routine is configured instead of inventing one', () => {
+    const { getByText, queryByText, getByTestId } = wrap(<MatronDashboard />);
+    expect(getByTestId('daily-routine-unconfigured')).toBeTruthy();
+    expect(getByText('No boarding routine configured for this school.')).toBeTruthy();
+    expect(queryByText('Wake Up Call')).toBeNull();
+    expect(queryByText('Lights Out')).toBeNull();
+    expect(queryByText('Morning Prep & Hygiene')).toBeNull();
   });
 
   // form-field-mapping finding: the Report Issue dialog must NOT collect a

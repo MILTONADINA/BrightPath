@@ -5,7 +5,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { getUser, updateUser } from "@/lib/auth/authService";
 import { updateMyConsents } from "@/lib/api/profile";
@@ -44,13 +44,12 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
     const { toast } = useToast();
 
     const {
-        _register,
         handleSubmit,
         watch,
         setValue,
         formState: { errors },
     } = useForm<ConsentForm>({
-        resolver: zodResolver(consentSchema),
+        resolver: zodFormResolver(consentSchema),
         defaultValues: {
             termsAccepted: false,
             privacyAccepted: false,
@@ -119,7 +118,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {/* Terms and Conditions */}
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
@@ -143,6 +142,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                             component="a"
                                             href="/terms"
                                             target="_blank"
+                                            rel="noopener noreferrer"
                                             sx={{ color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}
                                         >
                                             Terms and Conditions
@@ -180,6 +180,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                             component="a"
                                             href="/privacy"
                                             target="_blank"
+                                            rel="noopener noreferrer"
                                             sx={{ color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}
                                         >
                                             Privacy Policy

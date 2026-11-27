@@ -72,7 +72,7 @@ describe('CreateAssignmentAttachments', () => {
         {...defaultProps}
         isEditMode={true}
         existingAssignment={{
-          files: [{ id: 'f1', file_name: 'worksheet.pdf', storage_path: 'path/to/file' }],
+          files: [{ id: 'f1', name: 'worksheet.pdf', url: 'path/to/file', type: 'application/pdf', size: 1024 }],
         }}
       />
     );

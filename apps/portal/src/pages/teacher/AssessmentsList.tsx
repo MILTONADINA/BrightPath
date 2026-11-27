@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 export interface Assessment {
   id: string;
@@ -35,7 +36,7 @@ export interface Assessment {
   total_marks?: number;
   max_marks?: number;
   date?: string;
-  due_date?: string;
+  due_date?: string | null;
   status?: string;
   is_published?: boolean;
   workflow_status?: string;
@@ -43,12 +44,12 @@ export interface Assessment {
   course_id?: string;
   subject_id?: string;
   class_id?: string;
-  term_id?: string;
-  created_at: string;
+  term_id?: string | null;
+  created_at?: string;
   subjects?: { id: string; name: string; code: string } | null;
   courses?: { id: string; name: string; code: string } | null;
   classes?: { id: string; name: string } | null;
-  terms?: { id: string; name: string } | null;
+  terms?: { id?: string; name: string } | null;
   _count?: { grades: number };
 }
 
@@ -147,7 +148,11 @@ export function AssessmentsList({
                       </Box>
                       <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
-                        {format(new Date(assessment.due_date || assessment.date || assessment.created_at), "MMM d, yyyy")}
+                        {assessment.due_date || assessment.date
+                          ? formatDbDate(assessment.due_date || assessment.date, "MMM d, yyyy")
+                          : assessment.created_at
+                            ? format(new Date(assessment.created_at), "MMM d, yyyy")
+                            : "—"}
                       </Box>
                       <Box component="span">Max: {assessment.max_marks || assessment.total_marks} marks</Box>
                     </Box>
@@ -156,7 +161,7 @@ export function AssessmentsList({
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => navigate(`/teacher/grade-entry?assessment=${assessment.id}`)}
+                      onClick={() => { void navigate(`/teacher/grade-entry?assessment=${assessment.id}`); }}
                     >
                       <BarChartIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Grade

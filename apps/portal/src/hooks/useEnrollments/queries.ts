@@ -7,7 +7,7 @@ import * as enrollmentsApi from "@/lib/api/enrollments";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Enrollment } from "@/lib/api/enrollments";
 
-export interface EnrollmentWithDetails extends Enrollment {
+export interface EnrollmentWithDetails extends Omit<Enrollment, 'class_sections' | 'students'> {
   class_sections: {
     id: string;
     name: string;
@@ -49,6 +49,10 @@ export function useStudentEnrollments(studentId: string) {
  * All enrollments for the caller's tenant (GET /enrollments, tenant-scoped).
  * For admin/overview surfaces — do NOT pass profile.id to the per-student hook,
  * which filters by students.id and returns nothing for an admin's profile id.
+ *
+ * Walks every server page: the dashboard counts these rows into its
+ * Total/Active/Completed/Withdrawn cards, and a single default page (limit 25)
+ * made those cards report the page size instead of the tenant's real figures.
  */
 export function useAllEnrollments() {
   const { profile } = useAuth();
@@ -57,7 +61,7 @@ export function useAllEnrollments() {
     queryKey: ["enrollments", "all", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const data = await enrollmentsApi.fetchEnrollments();
+      const data = await enrollmentsApi.fetchAllTenantEnrollments();
       return data as unknown as EnrollmentWithDetails[];
     },
     enabled: !!profile?.tenant_id,

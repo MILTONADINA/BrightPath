@@ -1,0 +1,174 @@
+{
+ "feature": "BPB-API-REPLAY",
+ "tasks": {
+  "PRODUCT-D1-BPB-API-REPLAY": [
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-002",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-003",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0392-001",
+    "acceptance": "BP-BLUEPRINT-0392-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0393-001",
+    "acceptance": "BP-BLUEPRINT-0393-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-API-REPLAY": [
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-policy-helper.spec.ts::BPB-API-REPLAY policy input BP-BLUEPRINT-0391-AC-001 declares an idempotency record shape with catalogue id, intent id, digest version and retention floor"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-policy-helper.spec.ts::BPB-API-REPLAY policy input BP-BLUEPRINT-0391-FRESH002-AC-001 distinguishes kill-before-commit from kill-after-commit recovery states"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-policy-helper.spec.ts::BPB-API-REPLAY policy input BP-BLUEPRINT-0391-FRESH002-AC-002 requires reserved headroom and audit before an external effect and an effect-time recheck"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-policy-helper.spec.ts::BPB-API-REPLAY policy input BP-BLUEPRINT-0391-FRESH002-AC-003 rejects a retention policy not strictly longer than the configured replay window and invents no duration"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0392-001",
+    "acceptance": "BP-BLUEPRINT-0392-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-policy-helper.spec.ts::BPB-API-REPLAY policy input BP-BLUEPRINT-0392-AC-001 classifies each operation as create, replace, append, state transition, file transfer or provider effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0393-001",
+    "acceptance": "BP-BLUEPRINT-0393-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-policy-helper.spec.ts::BPB-API-REPLAY policy input BP-BLUEPRINT-0393-AC-001 publishes a per-operation client replay policy NEVER, AFTER_REFRESH, AFTER_DELAY or RECONCILE_BEFORE_RETRY"
+   }
+  ],
+  "PRODUCT-D3-BPB-API-REPLAY": [
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::IdempotencyInterceptor mutation with idempotency key replays only the exact actor/scope/body/query/params tuple"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::IdempotencyInterceptor mutation with idempotency key returns the cached response and skips the handler when already completed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-002",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::BPB-API-REPLAY primitive BP-BLUEPRINT-0391-FRESH002-AC-002 denies a new effect when the actor is revoked before the external-effect boundary and keeps the reserved intent reconcilable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-003",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::BPB-API-REPLAY primitive BP-BLUEPRINT-0391-FRESH002-AC-003 refuses cleanup at or before the configured replay window and keeps the semantic identity after permitted cleanup"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0392-001",
+    "acceptance": "BP-BLUEPRINT-0392-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPB-API-REPLAY primitive BP-BLUEPRINT-0392-AC-001 create, replace, append and provider effects each follow their declared replay policy over the same method"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0393-001",
+    "acceptance": "BP-BLUEPRINT-0393-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-generated-contract.integration.spec.ts::BPB-API-REPLAY primitive BP-BLUEPRINT-0393-AC-001 publishes the generated per-operation replay policy and answers timeout-after-effect with a reconciliation identity"
+   }
+  ],
+  "PRODUCT-D4-BPB-API-REPLAY": [
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::BPB-API-REPLAY journey BP-BLUEPRINT-0391-AC-001 two instances racing the same intent through the sync endpoint observe one durable result"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-upsert.service.spec.ts::BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-001 retry on a second instance after commit returns the sole existing result"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-002",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-002 a profile disabled after authorization denies the new effect but admits narrow reconciliation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-003",
+    "anchor": "JEST-CASE backend/src/sync/sync.controller.spec.ts::BPB-API-REPLAY journey BP-BLUEPRINT-0391-FRESH002-AC-003 an old request replayed after permitted cleanup cannot silently create a new effect"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0392-001",
+    "acceptance": "BP-BLUEPRINT-0392-AC-001",
+    "anchor": "JEST-CASE backend/src/sync/sync-clinic-replay.spec.ts::clinic create replay safety keeps a newer medical correction when the response-lost CREATE replays"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0393-001",
+    "acceptance": "BP-BLUEPRINT-0393-AC-001",
+    "anchor": "JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::BPB-API-REPLAY journey BP-BLUEPRINT-0393-AC-001 a timeout after a possible effect maps to an indeterminate reconciliation identity and never to a generic gateway failure or a resend instruction"
+   }
+  ],
+  "PRODUCT-D5-BPB-API-REPLAY": [
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-acceptance.spec.ts::BPB-API-REPLAY acceptance BP-BLUEPRINT-0391-AC-001 1000 seeded same-key races yield one effect and typed conflicts for differing payloads"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-acceptance.spec.ts::BPB-API-REPLAY acceptance BP-BLUEPRINT-0391-FRESH002-AC-001 kill before commit leaves no partial state and kill after commit returns the original result"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-002",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-acceptance.spec.ts::BPB-API-REPLAY acceptance BP-BLUEPRINT-0391-FRESH002-AC-002 lost response then revocation admits only authenticated reconciliation and never a replacement initiation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0391-001",
+    "acceptance": "BP-BLUEPRINT-0391-FRESH002-AC-003",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-acceptance.spec.ts::BPB-API-REPLAY acceptance BP-BLUEPRINT-0391-FRESH002-AC-003 retention and restore are measured against the admitted replay window configuration"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0392-001",
+    "acceptance": "BP-BLUEPRINT-0392-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-acceptance.spec.ts::BPB-API-REPLAY acceptance BP-BLUEPRINT-0392-AC-001 no method-wide POST retry exists and each class follows its own policy"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0393-001",
+    "acceptance": "BP-BLUEPRINT-0393-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-api-replay-acceptance.spec.ts::BPB-API-REPLAY acceptance BP-BLUEPRINT-0393-AC-001 401 after commit and timeout before acknowledgement are resolved only per the generated policy"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-API-REPLAY": [
+   "backend/src/common/graph-api-replay-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPB-API-REPLAY": [
+   "backend/src/common/graph-api-replay-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

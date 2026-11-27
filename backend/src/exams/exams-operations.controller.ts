@@ -17,6 +17,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { Request } from 'express';
@@ -28,9 +30,13 @@ import {
   GeneratePdfReportDto,
   ExamReportStatsQueryDto,
 } from './dto/exams.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { ApiAssessmentReadUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsOperationsController {
@@ -43,7 +49,7 @@ export class ExamsOperationsController {
   @ApiOperation({ summary: 'Assign an invigilator to an exam' })
   @ApiResponse({ status: 201, description: 'Invigilator assigned' })
   assignInvigilator(@Body() dto: AssignInvigilatorDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.examsService.assignInvigilator({ ...dto, tenant_id: tenantId });
   }
 
@@ -64,7 +70,7 @@ export class ExamsOperationsController {
   ) {
     return this.examsService.getInvigilatorAssignments(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
@@ -81,13 +87,14 @@ export class ExamsOperationsController {
     return this.examsService.getStaffSchedule(
       staffId,
       examSessionId,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
     );
   }
 
   // ============ REPORTS ============
 
   @Get('reports/stats')
+  @ApiAssessmentReadUnavailable()
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -101,7 +108,7 @@ export class ExamsOperationsController {
     @Query() query: ExamReportStatsQueryDto,
   ) {
     return this.examsService.getExamReportStats(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       query.term_id,
       query.class_id,
       query.subject_id,
@@ -117,7 +124,7 @@ export class ExamsOperationsController {
   @ApiResponse({ status: 200, description: 'PDF report generated' })
   generatePdfReport(@Req() req: Request, @Body() dto: GeneratePdfReportDto) {
     return this.examsService.generatePdfReport(
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto.term_id,
       dto.class_id,
       dto.course_id,

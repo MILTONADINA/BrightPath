@@ -1,4 +1,4 @@
-import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
@@ -6,10 +6,8 @@ import {
   Min,
   Max,
   IsIn,
-  IsArray,
-  ArrayMaxSize,
-  IsDateString,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -53,34 +51,18 @@ export class ListIncidentsDto {
   limit?: number;
 }
 
-/** Body for creating a tenant API key. */
-export class CreateApiKeyDto {
-  @ApiProperty({ description: 'Human-readable name for the key' })
-  @IsString()
-  @MaxLength(255)
-  name!: string;
+/** Stable keyset page for a complete tenant API-key inventory. */
+export class ListApiKeysDto {
+  @ApiPropertyOptional({ description: 'Last API-key UUID from the prior page' })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
 
-  @ApiProperty({ description: 'Permission scopes', type: [String] })
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsString({ each: true })
-  @MaxLength(100, { each: true })
-  permissions!: string[];
-
-  @ApiPropertyOptional({ description: 'Requests-per-hour rate limit' })
+  @ApiPropertyOptional({ description: 'Page size (1–100)', default: 50 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  rate_limit?: number;
-
-  @ApiPropertyOptional({ description: 'ISO expiry timestamp' })
-  @IsOptional()
-  // R62-03: @IsDateString (not @IsString) — the service does
-  // `new Date(input.expires_at)` and persists it to the api_keys.expires_at
-  // DateTime column, so a non-date string would write an Invalid Date and make
-  // Prisma throw an unhandled 500 instead of a clean 400. Mirrors the sibling
-  // clinic/immunization/security-ops ISO-timestamp DTOs.
-  @IsDateString()
-  expires_at?: string;
+  @Max(100)
+  limit?: number;
 }

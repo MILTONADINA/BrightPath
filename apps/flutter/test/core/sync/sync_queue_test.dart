@@ -74,21 +74,27 @@ void main() {
       expect(SyncQueueManager.maxQueueSize, 500);
     });
 
-    test('enqueue evicts exhausted-retry operations when at capacity', () async {
-      // Fill queue to max with operations that have exhausted retries
+    test('enqueue retains exhausted-retry operations when at capacity',
+        () async {
+      // Failed entries remain user-visible and recoverable; hitting capacity
+      // must reject the new write instead of silently deleting evidence.
       for (var i = 0; i < SyncQueueManager.maxQueueSize; i++) {
         final op = _makeOp(id: 'old-$i');
         op.status = SyncStatus.failed;
         op.retries = SyncQueueManager.maxRetries;
         await manager.enqueue(op);
       }
+      expect(manager.all, hasLength(SyncQueueManager.maxQueueSize));
 
-      // Now enqueue a new operation -- should evict the exhausted ones
-      await manager.enqueue(_makeOp(id: 'new-op'));
+      await expectLater(
+        manager.enqueue(_makeOp(id: 'new-op')),
+        throwsStateError,
+      );
 
-      // The new operation should be present
-      final allPending = manager.pending;
-      expect(allPending.any((op) => op.id == 'new-op'), isTrue);
+      expect(manager.all, hasLength(SyncQueueManager.maxQueueSize));
+      expect(manager.all.any((op) => op.id == 'new-op'), isFalse);
+      expect(manager.all.any((op) => op.id == 'old-0'), isTrue);
+      expect(manager.all.any((op) => op.id == 'old-499'), isTrue);
     });
 
     test('max retries constant is 5', () {
@@ -168,12 +174,12 @@ void main() {
       expect(restored.tenantId, 't-99');
       expect(restored.type, SyncOperationType.create);
       expect(restored.status, SyncStatus.pending);
-      expect(restored.conflictStrategy, ConflictStrategy.lastWriteWins);
+      expect(restored.conflictStrategy, ConflictStrategy.manual);
     });
 
-    test('default conflict strategy is lastWriteWins', () {
+    test('default conflict strategy is manual', () {
       final op = _makeOp();
-      expect(op.conflictStrategy, ConflictStrategy.lastWriteWins);
+      expect(op.conflictStrategy, ConflictStrategy.manual);
     });
   });
 }

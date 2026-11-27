@@ -16,6 +16,8 @@
 //      branches (online success, savedOffline, failure) plus the
 //      `!context.mounted` early-return guard.
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,7 @@ Future<
       apiClientProvider.overrideWithValue(api),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
       authProvider.overrideWith(
         () => FakeAuthNotifier(
           fakeTenantId: tenantId,
@@ -119,6 +122,7 @@ void main() {
         final body = ctx.api.posts.single.data as Map<String, dynamic>;
         expect(body['student_id'], kStudentUuid);
         expect(body['complaint'], 'Headache');
+        expect(body['intent_id'], matches(RegExp(r'^[0-9a-f-]{36}$')));
         // tenant_id + attended_by are server-derived — never sent.
         expect(body.containsKey('tenant_id'), isFalse);
         expect(body.containsKey('attended_by'), isFalse);
@@ -259,7 +263,8 @@ void main() {
       );
     });
 
-    testWidgets('failure shows the error message branch', (tester) async {
+    testWidgets('failure hides raw details and shows safe recovery guidance',
+        (tester) async {
       await pumpAndShow(
         tester,
         const ClinicVisitSaveResult(
@@ -268,10 +273,9 @@ void main() {
         ),
       );
 
-      expect(
-        find.text('Failed to save visit: Server exploded'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Check the details and try again'),
+          findsOneWidget,);
+      expect(find.textContaining('Server exploded'), findsNothing);
     });
 
     testWidgets('does nothing when the context is unmounted', (tester) async {

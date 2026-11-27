@@ -2,18 +2,21 @@
  * Tests for BroadcastCenter page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   Link: (p: any) => <a {...p} />,
 }));
 
+const reads = vi.hoisted(() => ({ logsError: null as Error | null, templatesError: null as Error | null, refetchLogs: vi.fn(), refetchTemplates: vi.fn() }));
+
 vi.mock('@/hooks/useBroadcastLogs', () => ({
   useBroadcastLogs: () => ({
     logs: [],
     isLoading: false,
+    error: reads.logsError,
+    refetch: reads.refetchLogs,
     createBroadcast: vi.fn(),
   }),
 }));
@@ -21,14 +24,21 @@ vi.mock('@/hooks/useBroadcastLogs', () => ({
 vi.mock('@/hooks/useCommunicationTemplates', () => ({
   useCommunicationTemplates: () => ({
     templates: [],
+    isLoading: false,
+    error: reads.templatesError,
+    refetch: reads.refetchTemplates,
   }),
 }));
+
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button onClick={retry}>Retry broadcasts</button> }));
 
 import BroadcastCenter from '@/pages/BroadcastCenter';
 
 describe('BroadcastCenter page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    reads.logsError = null;
+    reads.templatesError = null;
   });
 
   it('renders without crash', () => {
@@ -73,5 +83,14 @@ describe('BroadcastCenter page', () => {
   it('shows Send Broadcast button', () => {
     render(<BroadcastCenter />);
     expect(screen.getByText('Send Broadcast')).toBeInTheDocument();
+  });
+
+  it.each(['logsError', 'templatesError'] as const)('blocks false broadcast UI and retries both reads when %s occurs', (failedRead) => {
+    reads[failedRead] = new Error('broadcast data unavailable');
+    render(<BroadcastCenter />);
+    expect(screen.queryByText('New Broadcast')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry broadcasts' }));
+    expect(reads.refetchLogs).toHaveBeenCalledOnce();
+    expect(reads.refetchTemplates).toHaveBeenCalledOnce();
   });
 });

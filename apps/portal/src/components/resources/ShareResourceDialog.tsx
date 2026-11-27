@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import Box from "@mui/material/Box";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSharedResources } from "@/hooks/useSharedResources";
 import { useAuth } from "@/contexts/AuthContext";
-import { uploadFile } from "@/lib/api/storage";
+import { uploadThroughReservation } from "@/lib/api/file-reservation";
 import { toast } from "sonner";
 
 const RESOURCE_TYPES = [
@@ -52,7 +52,7 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
   const [uploading, setUploading] = useState(false);
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodFormResolver(schema),
     defaultValues: { title: "", resource_type: "course_material", description: "", tags: "", is_published: false },
   });
 
@@ -64,15 +64,18 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
 
   const onSubmit = async (data: FormData) => {
     const tags = (data.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
-    let filePaths: string[] | undefined;
+    // Feature 26 FR-012: the server-issued reservation selects the object; the
+    // resource keeps only the non-authorizing file id, never a path or URL.
+    let fileIds: string[] | undefined;
 
     if (file) {
       try {
         setUploading(true);
-        const tenantPrefix = profile?.tenant_id ?? "shared";
-        const path = `${tenantPrefix}/${Date.now()}_${file.name}`;
-        const result = await uploadFile(file, "shared-resources", path);
-        filePaths = [result.path];
+        const uploaded = await uploadThroughReservation(file, {
+          category: "document",
+          organizationId: profile?.organization_id ?? undefined,
+        });
+        fileIds = [uploaded.id];
       } catch {
         toast.error("Failed to upload file");
         setUploading(false);
@@ -87,7 +90,7 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
         resource_type: data.resource_type,
         title: data.title,
         description: data.description || null,
-        file_paths: filePaths,
+        ...(fileIds ? { content: { file_ids: fileIds } } : {}),
         tags,
         is_published: data.is_published,
       },
@@ -108,7 +111,7 @@ export function ShareResourceDialog({ open, onOpenChange }: ShareResourceDialogP
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="title"

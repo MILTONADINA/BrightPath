@@ -629,6 +629,7 @@ describe('Messages contract integration', () => {
       expect(mockService.listConversations).toHaveBeenCalledWith(
         USER_A,
         TENANT_A,
+        { after: undefined, limit: undefined },
       );
     });
   });

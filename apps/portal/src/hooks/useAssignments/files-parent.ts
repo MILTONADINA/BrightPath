@@ -20,14 +20,13 @@ export function useUploadAssignmentFile() {
 
       await requirePermission(profile.id, "update", "assignments", assignmentId);
 
-      // Real backend presigned-URL flow (POST /files/upload-url → PUT → POST
-      // /files/confirm). The confirm step associates the file with the parent
-      // assignment via entityType/entityId — no dead /storage/upload or
-      // /files/record route is involved.
+      const organizationId = profile.organization_id ?? profile.school_id;
+      if (!organizationId) throw new Error("Not authenticated");
       const result = await assignmentsApi.uploadFileToStorage(
         file,
         "assignment",
         assignmentId,
+        organizationId,
       );
 
       await logAuditEvent({
@@ -39,7 +38,7 @@ export function useUploadAssignmentFile() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["assignment", variables.assignmentId] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment", variables.assignmentId] });
       toast.success("File uploaded");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -56,12 +55,13 @@ export function useUploadSubmissionFile() {
 
       await requirePermission(profile.id, "update", "assignment_submissions", submissionId);
 
-      // Real backend presigned-URL flow; the confirm step associates the file
-      // with the parent submission via entityType/entityId.
+      const organizationId = profile.organization_id ?? profile.school_id;
+      if (!organizationId) throw new Error("Not authenticated");
       const result = await assignmentsApi.uploadFileToStorage(
         file,
         "submission",
         submissionId,
+        organizationId,
       );
 
       await logAuditEvent({
@@ -73,8 +73,8 @@ export function useUploadSubmissionFile() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["submission", variables.submissionId] });
-      queryClient.invalidateQueries({ queryKey: ["student-submission"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission", variables.submissionId] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission"] });
       toast.success("File uploaded");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -103,9 +103,9 @@ export function useDeleteFile() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assignment"] });
-      queryClient.invalidateQueries({ queryKey: ["submission"] });
-      queryClient.invalidateQueries({ queryKey: ["student-submission"] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission"] });
       toast.success("File deleted");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },

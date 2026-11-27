@@ -32,6 +32,7 @@ const READ_ROLES = [
   UserRole.PRINCIPAL,
   UserRole.HOD,
   UserRole.REGISTRAR,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.PARENT,
   UserRole.STUDENT,
 ] as const;
@@ -53,6 +54,13 @@ const WRITE_ROLES = [
 export class GradesAcademicStandingController {
   constructor(private readonly service: GradesAcademicStandingService) {}
 
+  @Get('me/gpa')
+  @Roles(UserRole.STUDENT)
+  @ApiOperation({ summary: "The authenticated student's stored GPA records" })
+  myGpaRecords(@Req() req: AuthenticatedRequest) {
+    return this.service.myGpaRecords(req.user.sub);
+  }
+
   @Get('students/:studentId/gpa')
   @Roles(...READ_ROLES)
   @UseGuards(ParentChildGuard)
@@ -60,9 +68,13 @@ export class GradesAcademicStandingController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   gpaRecords(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    return this.service.gpaRecords(req.user.sub, studentId);
+    return this.service.gpaRecords(
+      req.user.sub,
+      studentId,
+      isLearnerOnly(req.authorizedRoles ?? req.userRoles),
+    );
   }
 
   @Get('students/:studentId/gpa/current')
@@ -72,9 +84,13 @@ export class GradesAcademicStandingController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   currentGpa(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    return this.service.currentGpa(req.user.sub, studentId);
+    return this.service.currentGpa(
+      req.user.sub,
+      studentId,
+      isLearnerOnly(req.authorizedRoles ?? req.userRoles),
+    );
   }
 
   @Post('students/:studentId/gpa/calculate')
@@ -99,7 +115,7 @@ export class GradesAcademicStandingController {
     @Query() query: TermFilterQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.service.performance(
         req.user.sub,
         studentId,

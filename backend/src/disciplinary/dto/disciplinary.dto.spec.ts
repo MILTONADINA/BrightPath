@@ -4,8 +4,14 @@ import {
   CreateHearingDto,
   UpdateHearingDto,
   DisciplinaryCreateIncidentDto,
+  UpdateIncidentDto,
   CreateActionDto,
+  UpdateActionDto,
+  RecordHearingOutcomeDto,
   CreateSanctionDto,
+  UpdateSanctionDto,
+  CreateCounselingSessionDto,
+  UpdateCounselingSessionDto,
 } from './disciplinary.dto';
 
 const STUDENT = '11111111-1111-4111-8111-111111111111';
@@ -130,10 +136,10 @@ describe('disciplinary free-text @MaxLength bounds', () => {
     expect(await propsWithErrors(dto)).toContain('description');
   });
 
-  it('rejects an over-length incident_type (>100)', async () => {
+  it('rejects an over-length incident_type (>50)', async () => {
     const dto = plainToInstance(DisciplinaryCreateIncidentDto, {
       ...incidentBase,
-      incident_type: 'a'.repeat(101),
+      incident_type: 'a'.repeat(51),
     });
     expect(await propsWithErrors(dto)).toContain('incident_type');
   });
@@ -166,4 +172,76 @@ describe('disciplinary free-text @MaxLength bounds', () => {
     });
     expect(await propsWithErrors(dto)).toContain('conditions');
   });
+});
+
+type DtoConstructor = new () => object;
+
+// INV-CONTRACT-007 / INV-VERIFY-013: these are all the DTO writers for the
+// disciplinary classifier columns that are VARCHAR(50) in the applied schema.
+// Feature 60 FR-003 removed the incident status, hearing decision and sanction
+// status writers; NON_WRITERS below proves they stay removed.
+const CLASSIFIER_WRITERS: ReadonlyArray<
+  readonly [string, DtoConstructor, string]
+> = [
+  ['create incident type', DisciplinaryCreateIncidentDto, 'incident_type'],
+  ['create incident severity', DisciplinaryCreateIncidentDto, 'severity'],
+  ['update incident type', UpdateIncidentDto, 'incident_type'],
+  ['update incident severity', UpdateIncidentDto, 'severity'],
+  ['create action type', CreateActionDto, 'action_type'],
+  ['update action type', UpdateActionDto, 'action_type'],
+  ['record hearing decision', RecordHearingOutcomeDto, 'decision'],
+  ['create sanction type', CreateSanctionDto, 'sanction_type'],
+  ['update sanction type', UpdateSanctionDto, 'sanction_type'],
+  ['create counseling type', CreateCounselingSessionDto, 'session_type'],
+  ['create counseling status', CreateCounselingSessionDto, 'status'],
+  ['update counseling type', UpdateCounselingSessionDto, 'session_type'],
+  ['update counseling status', UpdateCounselingSessionDto, 'status'],
+];
+
+describe('disciplinary VARCHAR(50) classifier contracts', () => {
+  it.each(CLASSIFIER_WRITERS)(
+    '%s accepts 50 characters and rejects 51',
+    async (_label, Dto, field) => {
+      const errorsFor = async (length: number) =>
+        (
+          await validate(
+            plainToInstance(Dto, {
+              [field]: 'x'.repeat(length),
+            }),
+          )
+        ).filter((error) => error.property === field);
+
+      expect(await errorsFor(50)).toHaveLength(0);
+      expect((await errorsFor(51))[0]?.constraints).toHaveProperty('maxLength');
+    },
+  );
+});
+
+// Feature 60 FR-003: case meaning (incident status, hearing decision, sanction
+// status) moves only through the recorded outcome / decision operations. These
+// former writers are no longer DTO properties, so the global whitelist +
+// forbidNonWhitelisted pipe rejects a client that sends any of them.
+const NON_WRITERS: ReadonlyArray<readonly [string, DtoConstructor, string]> = [
+  ['update incident status', UpdateIncidentDto, 'status'],
+  ['create hearing decision', CreateHearingDto, 'decision'],
+  ['update hearing decision', UpdateHearingDto, 'decision'],
+  ['create sanction status', CreateSanctionDto, 'status'],
+  ['update sanction status', UpdateSanctionDto, 'status'],
+];
+
+describe('FR-003 retired status/finding writers', () => {
+  it.each(NON_WRITERS)(
+    '%s is refused by the whitelist pipe',
+    async (_label, Dto, field) => {
+      const errors = (
+        await validate(plainToInstance(Dto, { [field]: 'x' }), {
+          whitelist: true,
+          forbidNonWhitelisted: true,
+        })
+      ).filter((error) => error.property === field);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('whitelistValidation');
+    },
+  );
 });

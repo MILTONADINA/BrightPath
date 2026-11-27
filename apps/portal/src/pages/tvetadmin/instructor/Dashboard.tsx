@@ -17,19 +17,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
 
 export default function InstructorDashboard() {
-  const { user, tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("units");
 
   // Use hooks instead of inline queries
-  const { data: myUnits, isLoading: unitsLoading } = useTVETInstructorUnits(tenantId, user?.id);
-  const { data: pendingAssessments, } = useTVETPendingAssessments(tenantId, user?.id);
-  const { data: pendingLogbooks, } = useInstructorPendingLogbooks(tenantId);
-  const { data: traineeCount, } = useInstructorTraineeCount(tenantId, user?.id);
+  const { data: myUnits, isLoading: unitsLoading, error: unitsError, refetch: refetchUnits } = useTVETInstructorUnits(tenantId, user?.id);
+  const { data: pendingAssessments, error: assessmentsError, refetch: refetchAssessments } = useTVETPendingAssessments(tenantId, user?.id);
+  const { data: pendingLogbooks, error: logbooksError, refetch: refetchLogbooks } = useInstructorPendingLogbooks(tenantId);
+  const { data: traineeCount, error: traineesError, refetch: refetchTrainees } = useInstructorTraineeCount(tenantId, user?.id);
+
+  const readError = unitsError || assessmentsError || logbooksError || traineesError;
+  // INV-TRUTH-001: failed instructor reads are not zero units, trainees,
+  // pending assessments/logbooks, or a genuinely empty assignment list.
+  if (readError) return <ErrorState error={readError} title="Failed to load instructor dashboard"
+    retry={() => void Promise.all([refetchUnits(), refetchAssessments(), refetchLogbooks(), refetchTrainees()])} />;
 
   const statCards = [
     { label: "My Units", value: myUnits?.length || 0, icon: MenuBookIcon, color: "info.main" },
@@ -53,7 +65,7 @@ export default function InstructorDashboard() {
             <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Workshop Schedule
           </Button>
-          <Button onClick={() => navigate("/tvet/assessments")}>
+          <Button onClick={() => void navigate("/tvet/assessments")}>
             <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Assess Trainee
           </Button>
@@ -131,7 +143,7 @@ export default function InstructorDashboard() {
                       </Box>
                     </Box>
 
-                    <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/tvet/assessments")}>
+                    <Button variant="outline" sx={{ width: '100%' }} onClick={() => void navigate("/tvet/assessments")}>
                       <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       View Trainees
                     </Button>
@@ -164,15 +176,15 @@ export default function InstructorDashboard() {
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => navigate("/tvet/assessments")}>
+                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => void navigate("/tvet/assessments")}>
                     <AccessTimeIcon sx={{ height: 24, width: 24, mb: 1, color: 'warning.main' }} />
                     <span>Pending ({pendingAssessments || 0})</span>
                   </Button>
-                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => navigate("/tvet/assessments")}>
+                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => void navigate("/tvet/assessments")}>
                     <CheckCircleIcon sx={{ height: 24, width: 24, mb: 1, color: 'success.main' }} />
                     <span>Completed</span>
                   </Button>
-                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => navigate("/tvet/assessments")}>
+                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => void navigate("/tvet/assessments")}>
                     <CancelIcon sx={{ height: 24, width: 24, mb: 1, color: 'error.main' }} />
                     <span>Failed</span>
                   </Button>

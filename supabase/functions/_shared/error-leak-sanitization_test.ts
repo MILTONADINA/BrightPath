@@ -62,24 +62,28 @@ Deno.test("R75: bulk-create-users does not leak raw DB error text to the client"
 Deno.test("R75: bulk-create-users logs raw error detail server-side", async () => {
   const src = await read("bulk-create-users");
   // Each per-record DB/auth error's raw .message must be sent to console.error.
-  for (const v of [
-    "authError.message",
-    "profileInsertError.message",
-    "roleError.message",
-    "studentError.message",
-    // `teacherError` was deliberately removed: there is no `teachers` table in
-    // the schema, and a sibling test in this very suite ("bulk-create-users: no
-    // longer references a non-existent teachers table") asserts it stays gone.
-    // Requiring a log for a code path that must not exist made the two tests
-    // contradict each other — and since nothing in CI ran the Deno suite, this
-    // one simply stayed red rather than being reconciled.
-  ]) {
+  for (
+    const v of [
+      "profileInsertError.message",
+      "roleError.message",
+      // `teacherError` was deliberately removed: there is no `teachers` table in
+      // the schema, and a sibling test in this very suite ("bulk-create-users: no
+      // longer references a non-existent teachers table") asserts it stays gone.
+      // Requiring a log for a code path that must not exist made the two tests
+      // contradict each other — and since nothing in CI ran the Deno suite, this
+      // one simply stayed red rather than being reconciled.
+    ]
+  ) {
     const logged = new RegExp(
       `console\\.error\\([^;]*${v.replace(".", "\\.")}`,
       "s",
     ).test(src);
     assert(logged, `bulk-create-users must console.error(${v}) server-side`);
   }
+  assert(
+    /console\.error\([\s\S]*?redactPii\(error\)/.test(src),
+    "thrown Auth/canonical failures must be logged through redactPii(error)",
+  );
 });
 
 Deno.test("R75: bulk-create-users surfaces a generic per-record client message", async () => {
@@ -101,7 +105,10 @@ Deno.test("R75: bulk-create-users surfaces a generic per-record client message",
 Deno.test("R75: create-invitation does not return the raw provider body to the client", async () => {
   const src = await read("create-invitation");
   if (src.includes("retiredEdgeResponse")) {
-    assert(!src.includes("sendResult"), "retired path must expose no provider result");
+    assert(
+      !src.includes("sendResult"),
+      "retired path must expose no provider result",
+    );
     return;
   }
   // The 200-body field must not be the raw sendResult.error (which embeds the

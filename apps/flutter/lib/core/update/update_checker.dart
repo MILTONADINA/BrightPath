@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../api/api_client.dart';
+import 'update_check_evidence.dart';
 import 'update_checker_cache.dart';
 import 'update_types.dart';
 
 // Re-export domain types + the cache interface so callers importing
 // update_checker.dart keep seeing UpdateStatus, UpdateCheckState,
-// VersionCheckResult, and UpdateCheckerCache.
+// VersionCheckResult, UpdateCheckerCache and VersionCheckUnavailable.
+export 'update_check_evidence.dart' show VersionCheckUnavailable;
 export 'update_checker_cache.dart' show UpdateCheckerCache;
 export 'update_types.dart'
     show UpdateStatus, UpdateCheckState, VersionCheckResult;
@@ -16,7 +18,9 @@ export 'update_types.dart'
 // DI typedefs — let tests inject fakes without touching platform channels.
 typedef VersionProvider = Future<String> Function();
 typedef VersionCheckFetch = Future<Map<String, dynamic>?> Function(
-    String platform, String currentVersion,);
+  String platform,
+  String currentVersion,
+);
 typedef PlatformLabel = String Function();
 
 // ---------------------------------------------------------------------------
@@ -34,7 +38,8 @@ class UpdateChecker {
   /// Production constructor: wires in package_info_plus, SharedPreferences,
   /// and an [ApiClient] from Riverpod.
   UpdateChecker(ApiClient api)
-      : _versionProvider = (() async => (await PackageInfo.fromPlatform()).version),
+      : _versionProvider =
+            (() async => (await PackageInfo.fromPlatform()).version),
         _cache = SharedPreferencesUpdateCheckerCache(),
         _fetch = ((platform, currentVersion) async {
           final response = await api.get<Map<String, dynamic>>(
@@ -92,8 +97,11 @@ class UpdateChecker {
   ///
   /// - Caches the last result and skips the network call if we checked less
   ///   than [_checkInterval] ago.
-  /// - On network failure: returns [UpdateStatus.upToDate] so the app does
-  ///   not block users when the server is unreachable.
+  /// - On network failure: falls back to the last cached answer, however old.
+  ///   With no cached answer at all the outcome is UNKNOWN and raises
+  ///   [VersionCheckUnavailable] — it is never reported as
+  ///   [UpdateStatus.upToDate], which is the same value a current build
+  ///   produces and therefore silently disabled the force-update gate.
   Future<UpdateCheckState> check() async {
     final version = await _versionProvider();
     // Strip build-number suffix (e.g. "1.2.3+42" → "1.2.3")
@@ -104,17 +112,9 @@ class UpdateChecker {
     if (lastCheckedMs != null) {
       final lastChecked = DateTime.fromMillisecondsSinceEpoch(lastCheckedMs);
       if (DateTime.now().difference(lastChecked) < _checkInterval) {
-        final cached = await _cache.readJson();
-        if (cached != null) {
-          try {
-            final result = VersionCheckResult.fromJson(
-              jsonDecode(cached) as Map<String, dynamic>,
-            );
-            return _evaluate(appVersion, result);
-          } catch (_) {
-            // Corrupt cache — fall through to network call.
-          }
-        }
+        // A corrupt cache reads as null and falls through to the network.
+        final result = await readCachedVersionCheck(_cache);
+        if (result != null) return _evaluate(appVersion, result);
       }
     }
 
@@ -124,8 +124,9 @@ class UpdateChecker {
       final data = await _fetch(platform, appVersion);
 
       if (data == null) {
-        return UpdateCheckState(
-            status: UpdateStatus.upToDate, appVersion: appVersion,);
+        throw const VersionCheckUnavailable(
+          'version endpoint returned no version evidence',
+        );
       }
 
       final result = VersionCheckResult.fromJson(data);
@@ -144,8 +145,13 @@ class UpdateChecker {
       return _evaluate(appVersion, result);
     } catch (e) {
       debugPrint('[UpdateChecker] Version check failed (non-blocking): $e');
-      return UpdateCheckState(
-          status: UpdateStatus.upToDate, appVersion: appVersion,);
+      // The freshness window controls normal network traffic, not whether old
+      // evidence remains true during an outage. In particular, a previously
+      // observed minimum version must continue to force-update this build.
+      final cached = await readCachedVersionCheck(_cache);
+      if (cached != null) return _evaluate(appVersion, cached);
+      if (e is VersionCheckUnavailable) rethrow;
+      throw VersionCheckUnavailable(e);
     }
   }
 
@@ -176,16 +182,16 @@ class UpdateChecker {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Riverpod providers
-// ---------------------------------------------------------------------------
-
-final updateCheckerProvider = Provider<UpdateChecker>((ref) {
-  return UpdateChecker(ref.watch(apiClientProvider));
-});
+final updateCheckerProvider = Provider<UpdateChecker>(
+  (ref) => UpdateChecker(ref.watch(apiClientProvider)),
+);
 
 /// Resolved once on app start. The UI can watch this to conditionally show
 /// update dialogs before the main shell is shown.
-final updateCheckStateProvider = FutureProvider<UpdateCheckState>((ref) {
-  return ref.watch(updateCheckerProvider).check();
-});
+///
+/// UNKNOWN is terminal for this check; Riverpod must not retry it while the
+/// non-blocking gate waits in loading state.
+final updateCheckStateProvider = FutureProvider<UpdateCheckState>(
+  (ref) => ref.watch(updateCheckerProvider).check(),
+  retry: (_, __) => null,
+);

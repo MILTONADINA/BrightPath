@@ -19,8 +19,11 @@ type OpenApiDocument = {
     schemas?: Record<
       string,
       {
+        additionalProperties?: boolean;
+        items?: unknown;
         properties?: Record<string, unknown>;
         required?: string[];
+        type?: string;
       }
     >;
   };
@@ -107,6 +110,19 @@ describe('generated-client OpenAPI contract', () => {
       maxItems: 100,
       items: { $ref: '#/components/schemas/CreateGradeDto' },
     });
+  });
+
+  it('publishes bulk-import rows as arrays of free-form objects', () => {
+    for (const name of ['BulkImportRequestDto', 'CreateBulkImportJobDto']) {
+      expect(
+        document.components?.schemas?.[name]?.properties?.rows,
+      ).toMatchObject({
+        type: 'array',
+        minItems: 1,
+        maxItems: 500,
+        items: { type: 'object', additionalProperties: true },
+      });
+    }
   });
 
   it('publishes the real public contact payload instead of an empty object', () => {

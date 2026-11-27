@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('AdminController', () => {
   let controller: AdminController;
@@ -23,6 +24,7 @@ describe('AdminController', () => {
           useValue: {
             audit_logs: { findMany: jest.fn() },
             grades: { deleteMany: jest.fn() },
+            grade_revisions: { count: jest.fn().mockResolvedValue(0) },
             attendance_entries: { deleteMany: jest.fn() },
             invoices: { deleteMany: jest.fn() },
             $transaction: jest.fn(),
@@ -33,6 +35,9 @@ describe('AdminController', () => {
 
     controller = module.get<AdminController>(AdminController);
     prisma = module.get(PrismaService);
+    jest
+      .spyOn((controller as any).logger, 'error')
+      .mockImplementation(() => {});
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -44,7 +49,9 @@ describe('AdminController', () => {
 
       const result = await controller.getImportHistory(mockUser);
 
-      expect(result).toEqual(mockLogs);
+      expect(result).toEqual([
+        expect.objectContaining({ id: 'log1', action: 'student_import' }),
+      ]);
       expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ tenant_id: 'tenant-1' }),
@@ -52,61 +59,39 @@ describe('AdminController', () => {
       );
     });
 
-    it('should return empty array on error', async () => {
-      prisma.audit_logs.findMany.mockRejectedValue(new Error('DB error'));
+    it('propagates an import-history database failure instead of returning []', async () => {
+      const databaseFailure = new Error('DB error');
+      prisma.audit_logs.findMany.mockRejectedValue(databaseFailure);
 
-      const result = await controller.getImportHistory(mockUser);
-
-      expect(result).toEqual([]);
+      await expect(controller.getImportHistory(mockUser)).rejects.toBe(
+        databaseFailure,
+      );
+      expect((controller as any).logger.error).toHaveBeenCalledWith(
+        'getImportHistory failed',
+        'DB error',
+      );
     });
 
     it('should respect limit parameter', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([]);
 
-      await controller.getImportHistory(mockUser, '5');
+      await controller.getImportHistory(mockUser, { page: 1, limit: 5 });
 
       expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ take: 5 }),
       );
     });
 
-    it('should clamp an excessive limit to the 100 upper bound', async () => {
+    // Replaces the former silent-clamp tests (99999 -> 100, '0'/'-50' -> 1,
+    // 'abc' -> 10). Out-of-range or unparseable values are now a 400 at the
+    // DTO boundary: see dto/import-history-query.dto.spec.ts.
+    it('pages with the validated page as skip', async () => {
       prisma.audit_logs.findMany.mockResolvedValue([]);
 
-      await controller.getImportHistory(mockUser, '99999');
+      await controller.getImportHistory(mockUser, { page: 3, limit: 20 });
 
       expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 100 }),
-      );
-    });
-
-    it('should clamp a non-positive limit to the 1 lower bound', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, '0');
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 1 }),
-      );
-    });
-
-    it('should clamp a negative limit to the 1 lower bound', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, '-50');
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 1 }),
-      );
-    });
-
-    it('should fall back to the default of 10 when limit is unparseable', async () => {
-      prisma.audit_logs.findMany.mockResolvedValue([]);
-
-      await controller.getImportHistory(mockUser, 'abc');
-
-      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 10 }),
+        expect.objectContaining({ skip: 40, take: 20 }),
       );
     });
 
@@ -142,16 +127,35 @@ describe('AdminController', () => {
       expect(result.success).toBe(true);
       process.env.NODE_ENV = originalEnv;
     });
+
+    it('refuses the purge with GRADE_LOCKED when the tenant has append-only grade revisions', async () => {
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'test';
+      prisma.grade_revisions.count.mockResolvedValue(2);
+
+      await expect(controller.cleanupTestData(mockUser)).rejects.toMatchObject({
+        code: ErrorCode.GRADE_LOCKED,
+      });
+      expect(prisma.grade_revisions.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+      });
+      // Nothing is deleted: the ledger blocks the FK, so the purge must not start.
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.grades.deleteMany).not.toHaveBeenCalled();
+      process.env.NODE_ENV = originalEnv;
+    });
   });
 
   describe('getImportHistory - error handling', () => {
-    it('should return empty array on error', async () => {
+    it('preserves the original rejection for the global exception filter', async () => {
+      const databaseFailure = new Error('DB error');
       controller['prisma'].audit_logs = {
-        findMany: jest.fn().mockRejectedValue(new Error('DB error')),
+        findMany: jest.fn().mockRejectedValue(databaseFailure),
       };
       const user = { userId: 'u1', tenant_id: 't1' };
-      const result = await controller.getImportHistory(user);
-      expect(result).toEqual([]);
+      await expect(controller.getImportHistory(user)).rejects.toBe(
+        databaseFailure,
+      );
     });
   });
 
@@ -179,38 +183,37 @@ describe('AdminController', () => {
     } catch (_) {}
   });
 
-  it('getImportHistory — empty tenant_id returns [] without querying', async () => {
-    const result = await controller.getImportHistory({
-      userId: '',
-      tenant_id: '',
-    } as any);
-    expect(result).toEqual([]);
+  it('getImportHistory — empty tenant_id is refused with a 403 without querying', async () => {
+    await expect(
+      controller.getImportHistory({ userId: '', tenant_id: '' }),
+    ).rejects.toThrow(ForbiddenException);
     expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 
-  it('getImportHistory — missing tenant_id returns [] without querying', async () => {
-    const result = await controller.getImportHistory({ userId: 'u1' } as any);
-    expect(result).toEqual([]);
+  it('getImportHistory — missing tenant_id is refused with a 403 without querying', async () => {
+    await expect(controller.getImportHistory({ userId: 'u1' })).rejects.toThrow(
+      ForbiddenException,
+    );
     expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 
-  it('getImportHistory — custom limit string', async () => {
+  it('getImportHistory — custom limit', async () => {
     try {
       await Promise.resolve(
-        controller.getImportHistory(
-          { userId: 'u1', tenant_id: 't1' } as any,
-          '50',
-        ),
+        controller.getImportHistory({ userId: 'u1', tenant_id: 't1' } as any, {
+          page: 1,
+          limit: 50,
+        }),
       );
     } catch (_) {}
   });
 
-  it('getImportHistory — limit not a number', async () => {
+  it('getImportHistory — non-numeric limit (validated upstream by the DTO pipe)', async () => {
     try {
       await Promise.resolve(
         controller.getImportHistory(
           { userId: 'u1', tenant_id: 't1' } as any,
-          'abc',
+          { page: 1, limit: 'abc' } as any,
         ),
       );
     } catch (_) {}
@@ -241,11 +244,11 @@ describe('AdminController', () => {
           'string-error',
         );
       }
-      const result = await controller.getImportHistory({
+      const result = controller.getImportHistory({
         userId: 'u1',
         tenant_id: 't1',
       } as any);
-      expect(result).toEqual([]);
+      await expect(result).rejects.toBe('string-error');
     });
   });
 });

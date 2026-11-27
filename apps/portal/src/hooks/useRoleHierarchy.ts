@@ -1,53 +1,17 @@
-/**
- * Role Hierarchy Hook
- * Provides level-based role checking and inheritance
- */
+/** Capability-oriented helpers derived from the caller's concrete role rows. */
 
 import { useQuery } from "@tanstack/react-query";
 import * as staffApi from "@/lib/api/staff";
 import { useAuth } from "@/contexts/AuthContext";
 
-export type RoleLevel = {
-  role: string;
-  role_level: number;
-  display_name: string;
-  description: string | null;
-};
-
 // Re-export types from API
 export type { UserRole } from "@/lib/api/staff";
 
 export function useRoleHierarchy() {
-  const { user, profile } = useAuth();
-
-  // Get role hierarchy definitions from constants
-  const { data: roleHierarchy } = useQuery({
-    queryKey: ["role-hierarchy"],
-    queryFn: async () => {
-      // Use role hierarchy from constants instead of database table
-      const { ROLE_HIERARCHY } = await import("@/lib/rbac-constants");
-      return Object.entries(ROLE_HIERARCHY).map(([role, level]) => ({
-        role,
-        role_level: level,
-        description: `${role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())} Role`,
-      })) as RoleLevel[];
-    },
-    staleTime: 600000, // 10 minutes
-  });
-
-  // Get user's maximum role level
-  const { data: userMaxLevel, isLoading: isLoadingLevel } = useQuery({
-    queryKey: ["user-max-role-level", user?.id, profile?.school_id],
-    queryFn: async () => {
-      if (!user?.id || !profile?.school_id) return 0;
-      return staffApi.fetchUserMaxRoleLevel(user.id);
-    },
-    enabled: !!user?.id && !!profile?.school_id,
-    staleTime: 300000, // 5 minutes
-  });
+  const { user } = useAuth();
 
   // Get user's roles with their levels
-  const { data: userRoles } = useQuery({
+  const { data: userRoles, isLoading } = useQuery({
     queryKey: ["user-roles-with-levels", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
@@ -56,13 +20,6 @@ export function useRoleHierarchy() {
     enabled: !!user?.id,
     staleTime: 300000,
   });
-
-  /**
-   * Check if user has minimum role level
-   */
-  const hasMinLevel = (minLevel: number): boolean => {
-    return (userMaxLevel || 0) >= minLevel;
-  };
 
   /**
    * Check if user has specific role
@@ -89,44 +46,28 @@ export function useRoleHierarchy() {
     );
   };
 
-  /**
-   * Get required level for a role name
-   */
-  const getRoleLevel = (roleName: string): number => {
-    return roleHierarchy?.find((r) => r.role === roleName)?.role_level || 0;
-  };
-
-  /**
-   * Check if user can perform admin actions (level 80+)
-   */
+  /** Capability helpers use explicit route roles. A hierarchy level is only a
+   * ranking and must never widen authorization (INV-AUTHZ-001). */
   const canAdminister = (): boolean => {
-    return hasMinLevel(80);
+    return ['admin', 'school_admin', 'principal'].some(hasRole);
   };
 
-  /**
-   * Check if user can verify grades (level 60+)
-   */
+  /** May verify at either HOD or exam-officer workflow stage. */
   const canVerifyGrades = (): boolean => {
-    return hasMinLevel(60);
+    return ['hod', 'exam_officer', 'admin', 'school_admin', 'principal'].some(hasRole);
   };
 
-  /**
-   * Check if user can release grades (level 70+)
-   */
+  /** Mirrors the release route's ADMIN / PRINCIPAL policy. */
   const canReleaseGrades = (): boolean => {
-    return hasMinLevel(70);
+    return ['admin', 'school_admin', 'principal'].some(hasRole);
   };
 
   return {
-    roleHierarchy,
-    userMaxLevel: userMaxLevel || 0,
     userRoles: userRoles || [],
-    isLoading: isLoadingLevel,
-    hasMinLevel,
+    isLoading,
     hasRole,
     isHOD,
     isHODOfDepartment,
-    getRoleLevel,
     canAdminister,
     canVerifyGrades,
     canReleaseGrades,

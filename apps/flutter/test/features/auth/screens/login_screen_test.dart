@@ -4,9 +4,12 @@
 // Supabase and FlutterSecureStorage are platform-channel-dependent; we
 // override authProvider with a fake that records signIn calls.
 
+import 'dart:io' show SocketException;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/auth/screens/login_screen.dart';
 
@@ -36,7 +39,8 @@ class FakeAuthNotifier extends AuthNotifier {
   Future<void> resetPassword({required String email}) async {
     resetCalls.add(email);
     if (resetShouldThrow) {
-      throw Exception('network error');
+      // US-53.2: copy is chosen by failure TYPE/code, not message text.
+      throw const SocketException('network error');
     }
   }
 }
@@ -44,12 +48,8 @@ class FakeAuthNotifier extends AuthNotifier {
 Widget _buildLoginScreen({FakeAuthNotifier? notifier}) {
   final fake = notifier ?? FakeAuthNotifier();
   return ProviderScope(
-    overrides: [
-      authProvider.overrideWith(() => fake),
-    ],
-    child: const MaterialApp(
-      home: LoginScreen(),
-    ),
+    overrides: [authProvider.overrideWith(() => fake)],
+    child: const MaterialApp(home: LoginScreen()),
   );
 }
 
@@ -140,45 +140,41 @@ void main() {
       expect(notifier.signInCalls.first['password'], 'secret123');
     });
 
-    testWidgets('shows generic error when login throws unknown error',
+    for (final providerDetail in <String>[
+      'User not found',
+      'Account disabled',
+      'invalid login credentials',
+      'provider diagnostic 4817',
+    ]) {
+      testWidgets(
+        'renders the same opaque credential failure for $providerDetail',
         (tester) async {
-      final notifier = FakeAuthNotifier()
-        ..shouldThrow = true
-        ..throwMessage = 'Something unexpected';
+          final notifier = FakeAuthNotifier()
+            ..shouldThrow = true
+            ..throwMessage = providerDetail;
 
-      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
+          await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'user@example.com',
+          await tester.enterText(
+            find.byType(TextFormField).first,
+            'user@example.com',
+          );
+          await tester.enterText(find.byType(TextFormField).last, 'wrongpass');
+          await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text(primaryAuthenticationFailureMessage),
+            findsOneWidget,
+          );
+          expect(find.text(providerDetail), findsNothing);
+        },
       );
-      await tester.enterText(find.byType(TextFormField).last, 'wrongpass');
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
-      await tester.pumpAndSettle();
+    }
 
-      expect(find.text('Login failed. Please try again.'), findsOneWidget);
-    });
-
-    testWidgets('shows invalid credentials error message', (tester) async {
-      final notifier = FakeAuthNotifier()
-        ..shouldThrow = true
-        ..throwMessage = 'invalid login credentials';
-
-      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
-
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'user@example.com',
-      );
-      await tester.enterText(find.byType(TextFormField).last, 'wrong');
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Invalid email or password'), findsOneWidget);
-    });
-
-    testWidgets('forgot password requires email to be entered first',
-        (tester) async {
+    testWidgets('forgot password requires email to be entered first', (
+      tester,
+    ) async {
       final notifier = FakeAuthNotifier();
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
@@ -192,29 +188,32 @@ void main() {
       );
     });
 
-    testWidgets('forgot password sends reset and shows non-enumerating message',
-        (tester) async {
-      final notifier = FakeAuthNotifier();
-      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
+    testWidgets(
+      'forgot password sends reset and shows non-enumerating message',
+      (tester) async {
+        final notifier = FakeAuthNotifier();
+        await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'parent@school.ke',
-      );
-      await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'parent@school.ke',
+        );
+        await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
+        await tester.pumpAndSettle();
 
-      expect(notifier.resetCalls, ['parent@school.ke']);
-      expect(
-        find.text(
-          'If an account exists for that email, a reset link has been sent.',
-        ),
-        findsOneWidget,
-      );
-    });
+        expect(notifier.resetCalls, ['parent@school.ke']);
+        expect(
+          find.text(
+            'If an account exists for that email, a reset link has been sent.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('forgot password surfaces error when reset throws',
-        (tester) async {
+    testWidgets('forgot password surfaces error when reset throws', (
+      tester,
+    ) async {
       final notifier = FakeAuthNotifier()..resetShouldThrow = true;
       await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
 
@@ -231,8 +230,9 @@ void main() {
       );
     });
 
-    testWidgets('password toggle shows visibility_off icon initially',
-        (tester) async {
+    testWidgets('password toggle shows visibility_off icon initially', (
+      tester,
+    ) async {
       await tester.pumpWidget(_buildLoginScreen());
 
       // Initially obscured — shows visibility_off icon

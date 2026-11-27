@@ -220,6 +220,17 @@ vercel rollback [previous-deployment]
 
 ## Edge Function Rollback
 
+No production profile is currently approved. Never restore a pre-containment
+Edge revision: that would turn rollback into an authorization bypass. In the
+no-profile state, recovery is a roll-forward of the reviewed containment bytes
+across the reconciled live inventory, followed by non-effectful proof that each
+hosted endpoint returns `503 EDGE_RELEASE_AUTHORITY_UNAVAILABLE`. Follow
+`docs/OWNER_ACTIONS.md`; do not exercise a real callback or provider action.
+
+The generic procedure below applies only after ADR-007 is accepted and the
+approved profile's signed recovery contract identifies the exact recoverable
+artifact and operation scope:
+
 ```bash
 # 1. Check function version history
 git log -- supabase/functions/[function-name]/

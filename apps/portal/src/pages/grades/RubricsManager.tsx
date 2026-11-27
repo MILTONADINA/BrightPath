@@ -5,7 +5,6 @@
 
 import GradeIcon from "@mui/icons-material/Grade";
 import { ErrorState } from "@/components/shared/ErrorState";
-import ChecklistIcon from "@mui/icons-material/Checklist";
 import TemplateIcon from "@mui/icons-material/Description";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -13,17 +12,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { useRubrics, useUpdateRubric } from "@/hooks/useRubrics";
-import { RUBRIC_ACTIVE_TOGGLE_AVAILABLE } from "@/lib/api/rubrics";
+import { useRubrics } from "@/hooks/useRubrics";
 
 import Box from "@mui/material/Box";
 import Tooltip from "@mui/material/Tooltip";
 
-interface Rubric { id: string; name: string; description?: string; max_points: number; is_active: boolean; is_template: boolean; created_at?: string; }
-
 export default function RubricsManager() {
   const { data: rubrics, isLoading, error, } = useRubrics();
-  const updateRubric = useUpdateRubric();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -40,28 +35,22 @@ export default function RubricsManager() {
       />
     );
   }
-  const typedRubrics = (rubrics || []) as Rubric[];
-  const active = typedRubrics.filter(r => r.is_active);
+  // grading_rubrics has no is_active column yet (RUBRIC_ACTIVE_TOGGLE_AVAILABLE
+  // in lib/api/rubrics stays false), so this page shows no active state or count.
+  const typedRubrics = rubrics || [];
   const templates = typedRubrics.filter(r => r.is_template);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grading Rubrics" description="Create and manage scoring rubrics" />
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Rubrics</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedRubrics.length}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
-            <ChecklistIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{active.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -93,15 +82,11 @@ export default function RubricsManager() {
                     <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{rubric.max_points}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{rubric.is_template ? <Badge variant="outline">Template</Badge> : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      {RUBRIC_ACTIVE_TOGGLE_AVAILABLE ? (
-                        <Switch checked={rubric.is_active} onCheckedChange={(checked) => updateRubric.mutate({ id: rubric.id, is_active: checked })} />
-                      ) : (
-                        <Tooltip title="Activating rubrics is coming soon">
-                          <Box component="span" sx={{ display: 'inline-flex' }}>
-                            <Switch checked={rubric.is_active} disabled aria-label="Toggle rubric active (coming soon)" />
-                          </Box>
-                        </Tooltip>
-                      )}
+                      <Tooltip title="Activating rubrics is coming soon">
+                        <Box component="span" sx={{ display: 'inline-flex' }}>
+                          <Switch disabled aria-label="Toggle rubric active (coming soon)" />
+                        </Box>
+                      </Tooltip>
                     </TableCell>
                   </TableRow>
                 ))}

@@ -38,7 +38,7 @@ export interface ActivityStats { totalActivities: number; activeActivities: numb
 // ACTIVITIES
 // ============================================================================
 
-type CreateActivityInput = Omit<Activity, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'coordinator' | 'participant_count'>;
+export type CreateActivityInput = Omit<Activity, 'id' | 'tenant_id' | 'status' | 'created_at' | 'updated_at' | 'coordinator' | 'participant_count'>;
 
 export async function fetchActivities(type?: ActivityType, status?: ActivityStatus, search?: string): Promise<Activity[]> {
   // The /activities controller is paginated ({ data: [], meta }) while other
@@ -127,6 +127,6 @@ export async function recordSessionAttendance(sessionId: string, attendees: Arra
 // ============================================================================
 
 export async function getActivityStats(): Promise<ActivityStats> {
-  const { data } = await backendApi.get<ActivityStats>('/activities/stats');
+  const { data } = await backendApi.get<ActivityStats>('/activities/stats/overview');
   return data;
 }

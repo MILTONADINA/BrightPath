@@ -7,10 +7,13 @@ services:
     container_name: brightpath-grafana
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      # Loopback only (SEC-F7/F17): reach the UI through an SSH tunnel or an authenticating proxy, never 0.0.0.0.
+      - "127.0.0.1:3000:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-changeme}
+      # No default (SEC-F7): compose refuses to start without an explicit password. deploy.sh generates one.
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD (run deploy.sh or put a strong value in .env)}
+      - GF_USERS_ALLOW_SIGN_UP=false
       - GF_INSTALL_PLUGINS=grafana-piechart-panel
       - GF_SERVER_ROOT_URL=https://monitoring.brightpath.education
       - GF_SMTP_ENABLED=true
@@ -32,7 +35,9 @@ services:
     container_name: brightpath-loki
     restart: unless-stopped
     ports:
-      - "3100:3100"
+      # Loopback only (SEC-F17): Loki has no authentication (auth_enabled is tenancy, not a credential), and it
+      # holds the logs of every container on the host. Promtail and Grafana reach it on the monitoring network.
+      - "127.0.0.1:3100:3100"
     command: -config.file=/etc/loki/loki-config.yaml
     volumes:
       - ./loki-config.yaml:/etc/loki/loki-config.yaml
@@ -62,7 +67,7 @@ services:
     container_name: brightpath-prometheus
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     command:
       - '--config.file=/etc/prometheus/prometheus.yaml'
       - '--storage.tsdb.path=/prometheus'
@@ -79,7 +84,7 @@ services:
     container_name: brightpath-node-exporter
     restart: unless-stopped
     ports:
-      - "9100:9100"
+      - "127.0.0.1:9100:9100"
     command:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'

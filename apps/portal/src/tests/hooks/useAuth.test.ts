@@ -1,9 +1,19 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { AuthError, type Session } from '@supabase/supabase-js';
+import { supabase } from '@/lib/auth/supabase-client';
+import { makeUser } from './authContextMock';
+
+const testUser = makeUser({ id: 'user1', email: 'test@example.com' });
+const testSession: Session = {
+  access_token: 'token123',
+  refresh_token: 'refresh123',
+  expires_in: 3600,
+  token_type: 'bearer',
+  user: testUser,
+};
 
 // Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signUp: vi.fn(),
@@ -26,8 +36,8 @@ describe('useAuth Context', () => {
   describe('Authentication Methods', () => {
     it('should sign up new user successfully', async () => {
       const mockAuthData = {
-        user: { id: 'user1', email: 'test@example.com' },
-        session: { access_token: 'token123' },
+        user: testUser,
+        session: testSession,
       };
 
       vi.mocked(supabase.auth.signUp).mockResolvedValue({
@@ -43,6 +53,10 @@ describe('useAuth Context', () => {
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: null,
         error: null,
+        success: true,
+        count: null,
+        status: 200,
+        statusText: 'OK',
       });
 
       // Test would require rendering AuthProvider
@@ -53,8 +67,8 @@ describe('useAuth Context', () => {
     it('should sign in existing user successfully', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: {
-          user: { id: 'user1', email: 'test@example.com' },
-          session: { access_token: 'token123' },
+          user: testUser,
+          session: testSession,
         },
         error: null,
       });
@@ -66,7 +80,7 @@ describe('useAuth Context', () => {
     it('should handle sign in errors', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: { user: null, session: null },
-        error: { message: 'Invalid credentials' },
+        error: new AuthError('Invalid credentials', 400, 'invalid_credentials'),
       });
 
       // Test demonstrates error handling expectation

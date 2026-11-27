@@ -20,9 +20,17 @@ import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
 import { useNavigate } from "react-router-dom";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function SubscriptionSettings() {
-  const { subscription, entitlements, isLoading } = useEntitlements();
+  const {
+    subscription,
+    entitlements,
+    isLoading,
+    error,
+    isKnown,
+    refetch,
+  } = useEntitlements();
   const { currentUsage } = useUsageTracking();
   const { hasRole } = useAuth();
   const navigate = useNavigate();
@@ -30,7 +38,7 @@ export default function SubscriptionSettings() {
   // Resolve a per-feature limit from the tenant's real entitlements.
   // Returns null when the feature carries no numeric limit (i.e. unlimited).
   const limitFor = (featureKey: string): number | null => {
-    const ent = (entitlements as Array<{ feature_key?: string; limit_value?: number | null }>).find(
+    const ent = entitlements.find(
       (e) => e.feature_key === featureKey,
     );
     const raw = ent?.limit_value;
@@ -43,11 +51,9 @@ export default function SubscriptionSettings() {
     sms_sent?: number;
     whatsapp_sent?: number;
     storage_gb?: number;
-    storage_used_mb?: number;
   };
   const messagesSent = (usage.sms_sent ?? 0) + (usage.whatsapp_sent ?? 0);
-  const storageGb =
-    usage.storage_gb ?? (usage.storage_used_mb != null ? usage.storage_used_mb / 1024 : 0);
+  const storageGb = usage.storage_gb ?? 0;
 
   const messagesLimit = limitFor("messages") ?? limitFor("sms");
   const storageLimit = limitFor("storage_gb") ?? limitFor("storage");
@@ -63,11 +69,22 @@ export default function SubscriptionSettings() {
     return "/finance/subscription-billing";
   };
 
-  const goToBilling = () => navigate(billingRoute());
-  const goToPlans = () => navigate("/platform/subscription-plans");
+  const goToBilling = () => { void navigate(billingRoute()); /* void: router navigation does not reject unhandled */ };
+  const goToPlans = () => { void navigate("/platform/subscription-plans"); /* void: router navigation does not reject unhandled */ };
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Loading subscription..." />;
+  }
+
+  if (error || isKnown === false) {
+    return (
+      <ErrorState
+        error={error ?? new Error("Subscription state is not available")}
+        title="Subscription unavailable"
+        message="BrightPath could not verify this tenant's plan and feature entitlements."
+        retry={() => void refetch()}
+      />
+    );
   }
 
   const getStatusBadge = (status: string) => {
@@ -84,7 +101,7 @@ export default function SubscriptionSettings() {
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription & Billing</Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription &amp; Billing</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage your subscription plan and view usage
         </Box>
@@ -95,7 +112,7 @@ export default function SubscriptionSettings() {
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertTitle>Trial Period</AlertTitle>
           <AlertDescription>
-            Your trial ends on {format(new Date(subscription.trial_ends_at), "PPP")}. 
+            Your trial ends on {format(new Date(subscription.trial_ends_at), "PPP")}.
             Upgrade now to continue using all features.
           </AlertDescription>
         </Alert>
@@ -124,12 +141,12 @@ export default function SubscriptionSettings() {
                     </Box>
                   </Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {format(new Date(subscription.current_period_start), "PP")} - 
-                    {format(new Date(subscription.current_period_end), "PP")}
+                    {subscription.current_period_start ? format(new Date(subscription.current_period_start), "PP") : "—"} -
+                    {subscription.current_period_end ? format(new Date(subscription.current_period_end), "PP") : "—"}
                   </Box>
                 </Box>
 
-                {subscription.cancel_at_period_end && (
+                {subscription.cancel_at_period_end && subscription.current_period_end && (
                   <Alert variant="destructive">
                     <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertTitle>Cancellation Scheduled</AlertTitle>
@@ -177,7 +194,7 @@ export default function SubscriptionSettings() {
           <CardContent>
             {entitlements.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {entitlements.map((entitlement: unknown) => (
+                {entitlements.map((entitlement) => (
                   <Box key={entitlement.feature_key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box component="span" sx={{ fontSize: '0.875rem' }}>{entitlement.feature_key.replace(/_/g, " ")}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

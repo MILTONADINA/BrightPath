@@ -8,43 +8,54 @@ import PeopleIcon from "@mui/icons-material/People";
 
 import PlaceIcon from "@mui/icons-material/Place";
 import SchoolIcon from "@mui/icons-material/School";
-import SearchIcon from "@mui/icons-material/Search";
-import WorkIcon from "@mui/icons-material/Work";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { format } from "date-fns";
-import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations, useCreateAlumniEvent } from "@/hooks/useAlumni";
-import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
+import { CreateAlumniEventDialog } from "@/pages/alumni/AlumniDialogs";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { useAlumniStats, useAlumniEvents } from "@/hooks/useAlumni";
+import { useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
+import type { AlumniEvent } from "@/lib/api/alumni";
+import { LegacyClaimsPanel } from "@/pages/alumni/contributions/LegacyClaimsPanel";
+import { ledgerTotalText, unprovedText } from "@/pages/alumni/contributions/LedgerDonationTotal";
+import { AlumniDirectorySearch } from "@/pages/alumni/directory/AlumniDirectorySearch";
 
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { AlumniOutcomeTilesSection } from "@/pages/alumni/outcomes/AlumniOutcomeTilesSection";
 
 export default function AlumniDashboard() {
   const [activeTab, setActiveTab] = useState("directory");
-  const [searchTerm, setSearchTerm] = useState("");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
-  const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "", type: "reunion" });
 
-  const { data: stats, isLoading, } = useAlumniStats();
-  const { data: alumni, isLoading: alumniLoading, } = useAlumniDirectory(searchTerm);
-  const { data: events, } = useAlumniEvents();
-  const { data: donations, } = useAlumniDonations();
-  const createEventMutation = useCreateAlumniEvent();
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useAlumniStats();
+  const { data: events, error: eventsError, refetch: refetchEvents } = useAlumniEvents();
+  // Feature 44 (US-44.3, SC-003): totals only from finance-ledger settlements.
+  // A denied or failed totals read (capability not granted) is shown on its own
+  // tile, never as zero and never as a whole-page failure.
+  const { data: donationStats, error: donationsError } = useAlumniDonationStats();
+  // INV-TRUTH-001: rejected alumni reads are not zero alumni/donations and do
+  // not prove that the event, directory, or donation histories are empty.
+  const readError = statsError || eventsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchEvents()])} />;
 
-  const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "", type: "reunion" }); } }); };
-  const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
 
+  // Per-currency totals from the finance ledger, never summed across
+  // currencies; typed legacy amounts are not counted (reported as unproved).
+  const unproved = unprovedText(donationStats);
+
+  // Feature 49 FR-002: these are administrative record counts, labelled
+  // "Records" (never "Outcomes"), and an absent count is "Not reported",
+  // never a zero placeholder.
+  const recordCount = (n: number | null | undefined): number | string =>
+    typeof n === "number" && Number.isFinite(n) ? n : "Not reported";
   const statCards = [
-    { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "info.main" },
-    { label: "Graduation Classes", value: stats?.graduationYearBreakdown?.length || 0, icon: CalendarTodayIcon, color: "success.main" },
-    { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "secondary.main" },
-    { label: "Total Donations", value: formatCurrency(stats?.totalContributionAmount || 0), icon: FavoriteIcon, color: "error.main" },
+    { label: "Alumni records", value: recordCount(stats?.totalAlumni), icon: SchoolIcon, color: "info.main" },
+    { label: "Graduation class records", value: recordCount(stats?.graduationYearBreakdown?.length), icon: CalendarTodayIcon, color: "success.main" },
+    { label: "Upcoming event records", value: recordCount(stats?.upcomingEvents), icon: PeopleIcon, color: "secondary.main" },
+    { label: "Donation records (total)", value: donationsError ? "Total unavailable" : ledgerTotalText(donationStats), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (
@@ -56,27 +67,29 @@ export default function AlumniDashboard() {
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : typeof stat.value === "number" ? stat.value : stat.value}</Box></CardContent></Card>))}</Box>
 
+      <AlumniOutcomeTilesSection />
+
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList><TabsTrigger value="directory">Directory</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="donations">Donations</TabsTrigger><TabsTrigger value="outreach">Outreach</TabsTrigger></TabsList>
 
+        {/* Feature 45 FR-001/FR-002/US-45.1: the legacy free-text GET /alumni
+            search is deprecated for directory use (404 RELEASE.OPERATION.DISABLED);
+            the directory is the grant-bound GET /alumni/directory operation. */}
         <TabsContent value="directory">
-          <Card><CardHeader><Box sx={{ display: 'flex', justifyContent: 'space-between' }}><div><CardTitle><SchoolIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Alumni Directory</CardTitle></div><Box sx={{ position: 'relative' }}><SearchIcon sx={{ position: 'absolute', left: 8, top: 10, fontSize: 16, color: 'text.secondary' }} /><Input placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} sx={{ pl: 4, width: 288 }} /></Box></Box></CardHeader>
-            <CardContent>{alumniLoading ? <p>Loading...</p> : alumni?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{alumni.map((alum: Alumni) => (<Box key={alum.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div>{/* full_name is nullable on the alumni table and no write path sets it,
-    so this used to be the only thing renderable — lib/api/alumni-mapper
-    now derives it from the joined student identity. */}
-<Box component="h4" sx={{ fontWeight: 500 }}>{alum.full_name || `Alumni #${alum.id.slice(0, 8)}`}</Box><Badge variant="outline">Class of {alum.graduation_year}</Badge>{alum.current_occupation && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><WorkIcon sx={{ display: 'inline', height: 12, width: 12, mr: 0.5 }} />{alum.current_occupation} at {alum.current_company}</Box>}</div><Button size="sm" variant="outline" disabled title="Alumni profiles coming soon" aria-label="View alumni profile (coming soon)">View</Button></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No alumni found</p></Box>}</CardContent>
+          <Card><CardHeader><CardTitle><SchoolIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Alumni Directory</CardTitle></CardHeader>
+            <CardContent><AlumniDirectorySearch embedded /></CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="events">
           <Card><CardHeader><CardTitle><CalendarTodayIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />Upcoming Events</CardTitle></CardHeader>
-            <CardContent>{events?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{events.map((event: AlumniEvent) => (<Box key={event.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{event.title}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{format(new Date(event.event_date), "PPP")}</Box>{event.location && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><PlaceIcon sx={{ display: 'inline', height: 12, width: 12 }} /> {event.location}</Box>}</div><Badge variant="secondary">{event.event_type}</Badge></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No events</p><Button sx={{ mt: 1 }} onClick={() => setIsEventDialogOpen(true)}>Create Event</Button></Box>}</CardContent>
+            <CardContent>{events?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{events.map((event: AlumniEvent) => (<Box key={event.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{event.title}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{formatDbDate(event.event_date, "PPP")}</Box>{event.location && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}><PlaceIcon sx={{ display: 'inline', height: 12, width: 12 }} /> {event.location}</Box>}</div></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No events</p><Button sx={{ mt: 1 }} onClick={() => setIsEventDialogOpen(true)}>Create Event</Button></Box>}</CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="donations">
-          <Card><CardHeader><CardTitle><FavoriteIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1, color: 'error.main' }} />Recent Donations</CardTitle></CardHeader>
-            <CardContent>{donations?.length ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{donations.map((d: AlumniDonation) => (<Box key={d.id} sx={{ display: 'flex', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><div><Box component="p" sx={{ fontWeight: 500 }}>{d.purpose || "General Fund"}</Box></div><Box component="p" sx={{ fontWeight: 700, color: 'success.main' }}>{formatCurrency(d.amount)}</Box></Box>))}</Box>) : <Box sx={{ textAlign: 'center', py: 4 }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No donations yet</p></Box>}</CardContent>
+          <Card><CardHeader><CardTitle><FavoriteIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1, color: 'error.main' }} />Unverified donation claims</CardTitle></CardHeader>
+            <CardContent>{unproved && <Box component="p" sx={{ mb: 2, fontSize: '0.875rem', color: 'text.secondary' }}>{unproved}</Box>}<LegacyClaimsPanel /></CardContent>
           </Card>
         </TabsContent>
 
@@ -87,17 +100,7 @@ export default function AlumniDashboard() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
-        <DialogContent><DialogHeader><DialogTitle>Create Alumni Event</DialogTitle></DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Input placeholder="Event title" value={newEvent.title} onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} />
-            <Select value={newEvent.type} onValueChange={(v) => setNewEvent({...newEvent, type: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="reunion">Reunion</SelectItem><SelectItem value="fundraising">Fundraiser</SelectItem><SelectItem value="networking">Networking</SelectItem></SelectContent></Select>
-            <Input type="date" required value={newEvent.date} onChange={(e) => setNewEvent({...newEvent, date: e.target.value})} />
-            <Input placeholder="Location" value={newEvent.location} onChange={(e) => setNewEvent({...newEvent, location: e.target.value})} />
-          </Box>
-          <DialogFooter><Button variant="outline" onClick={() => setIsEventDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createEventMutation.isPending || !newEvent.title || !newEvent.date}>{createEventMutation.isPending ? "Creating..." : "Create"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateAlumniEventDialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen} />
     </Box>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -52,7 +52,7 @@ export function EmailIntegration({
     handleSubmit,
     formState: { errors },
   } = useForm<EmailForm>({
-    resolver: zodResolver(emailSchema),
+    resolver: zodFormResolver(emailSchema),
     defaultValues: {
       smtpPort: "587",
       testSubject: "Test Email from School System",
@@ -176,7 +176,7 @@ export function EmailIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
             <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
@@ -274,7 +274,7 @@ export function EmailIntegration({
             testResult={testResult}
             isTesting={isTesting}
             isSaving={isSaving}
-            onTest={handleSubmit(onTest)}
+            onTest={() => { void handleSubmit(onTest)(); }}
           />
         </Box>
       </CardContent>

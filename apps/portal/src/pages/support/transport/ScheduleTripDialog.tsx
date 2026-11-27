@@ -61,7 +61,7 @@ export function ScheduleTripDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle</Box>
             <Select
               value={newTrip.vehicle_id}
               onValueChange={(value) => setNewTrip({ ...newTrip, vehicle_id: value })}
@@ -79,7 +79,7 @@ export function ScheduleTripDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Route</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Route</Box>
             <Select
               value={newTrip.route_id}
               onValueChange={(value) => setNewTrip({ ...newTrip, route_id: value })}
@@ -97,7 +97,7 @@ export function ScheduleTripDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</Box>
             <Input
               type="date"
               value={newTrip.trip_date}
@@ -106,13 +106,14 @@ export function ScheduleTripDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose</label>
-            <Textarea
-              value={newTrip.purpose}
-              onChange={(e) => setNewTrip({ ...newTrip, purpose: e.target.value })}
-              placeholder="Trip purpose..."
-              sx={{ mt: 0.5 }}
-            />
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose</Box>
+            <Box sx={{ mt: 0.5 }}>
+              <Textarea
+                value={newTrip.purpose}
+                onChange={(e) => setNewTrip({ ...newTrip, purpose: e.target.value })}
+                placeholder="Trip purpose..."
+              />
+            </Box>
           </div>
         </Box>
         <DialogFooter>

@@ -1,9 +1,9 @@
 // Edge Function: Process Fee Reminders
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 import {
   createClient,
   SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2";
+} from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
@@ -11,10 +11,11 @@ import {
   buildScheduledFeeReminderMessage,
   invoicesWithOutstandingAmount,
 } from "../_shared/fee-reminder-content.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 import {
   aggregateInvoiceStatus,
   type DeliveryOutcome,
-  deliveryOutcomeFromInvoke,
+  deliveryOutcomeWithUncertainty,
 } from "./delivery-result.ts";
 import { fetchAllReminderInvoiceCandidates } from "./invoice-pagination.ts";
 import {
@@ -23,265 +24,312 @@ import {
   releaseReminderClaim,
 } from "./reminder-claim.ts";
 import { feeReminderRunOutcome } from "./run-result.ts";
+import {
+  calendarDayInTimeZone,
+  resolveRuleDueDate,
+} from "./reminder-calendar.ts";
+import { fetchAllActiveReminderRules } from "./rule-pagination.ts";
+import {
+  fetchAllTenantTimeZoneRows,
+  requireTenantTimeZones,
+} from "./tenant-timezone-pagination.ts";
+import {
+  type FinanceMaterializationClient,
+  financeReminderPageLoader,
+} from "../_shared/finance-relation-materialization.ts";
+import {
+  isPendingSchemaUnavailable,
+  pendingSchemaUnavailablePayload,
+} from "../_shared/pending-schema.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
   dry_run?: boolean;
 }
 
-const handleProcessFeeReminders = async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", {
-      headers: corsHeaders(req.headers.get("origin")),
-    });
-  }
-
-  try {
-    // --- Cron secret check ---
-    // R73: constant-time compare (matches the sibling mpesa/airtel/mtn/whatsapp
-    // secret gates) — a `!==` short-circuits on the first mismatching byte and
-    // leaks per-byte match progress via response timing. Also fail closed when
-    // CRON_SECRET is unset (never accept an empty secret).
-    const cronSecret = req.headers.get("X-Cron-Secret") ?? "";
-    const expectedCronSecret = Deno.env.get("CRON_SECRET") ?? "";
-    if (
-      !expectedCronSecret || !timingSafeEqual(cronSecret, expectedCronSecret)
-    ) {
-      return new Response("Unauthorized", {
-        status: 401,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
+export function createProcessFeeRemindersHandler(
+  overrides: Partial<{ createClient: typeof createClient }> = {},
+) {
+  const makeClient = overrides.createClient ?? createClient;
+  return async (req: Request) => {
+    if (req.method === "OPTIONS") {
+      return new Response("ok", {
+        headers: corsHeaders(req.headers.get("origin")),
       });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    try {
+      // --- Cron secret check ---
+      // R73: constant-time compare (matches the sibling mpesa/airtel/mtn/whatsapp
+      // secret gates) — a `!==` short-circuits on the first mismatching byte and
+      // leaks per-byte match progress via response timing. Also fail closed when
+      // CRON_SECRET is unset (never accept an empty secret).
+      const cronSecret = req.headers.get("X-Cron-Secret") ?? "";
+      const expectedCronSecret = Deno.env.get("CRON_SECRET") ?? "";
+      if (
+        !expectedCronSecret || !timingSafeEqual(cronSecret, expectedCronSecret)
+      ) {
+        return new Response("Unauthorized", {
+          status: 401,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
 
-    const body: ProcessRequest = await req.json().catch(() => ({}));
-    const { tenant_id, dry_run = false } = body;
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const supabase = makeClient(supabaseUrl, supabaseServiceKey);
 
-    // Get active reminder rules
-    let query = supabase
-      .from("fee_reminder_rules")
-      .select("*")
-      .eq("is_active", true);
+      const body: ProcessRequest = await req.json().catch(() => ({}));
+      const { tenant_id, dry_run = false } = body;
 
-    if (tenant_id) {
-      query = query.eq("tenant_id", tenant_id);
-    }
-
-    const { data: rules, error: rulesError } = await query;
-
-    if (rulesError) {
-      throw new Error(`Failed to fetch rules: ${rulesError.message}`);
-    }
-
-    const results = {
-      processed: 0,
-      reminders_sent: 0,
-      reminders_failed: 0,
-      reminders_skipped: 0,
-      errors: [] as string[],
-    };
-
-    const today = new Date();
-
-    for (const rule of rules || []) {
-      try {
-        // Resolve the due_date this rule targets from the REAL schema columns
-        // (fee_reminder_rules has days_before_due / days_after_due — there are
-        // no trigger interval columns). A rule with neither set has no window
-        // and is skipped.
-        const targetDueDate = resolveRuleDueDate(rule, today);
-        if (!targetDueDate) {
-          results.processed++;
-          continue;
-        }
-
-        // Find unpaid invoices for this rule's due_date window. The canonical
-        // outstanding set is status IN ('pending','partial','overdue') (NOT
-        // 'draft'/'paid'; 'sent' is a fee_reminder_logs status, never an
-        // invoice status). The live database does NOT generate or maintain the
-        // nullable `balance` column, so filtering it with `balance > 0` silently
-        // drops real debtors whose stored value is NULL. Fetch the maintained
-        // ledger columns and apply total_amount - COALESCE(amount_paid, 0)
-        // below instead.
-        // Page in stable id order: PostgREST caps one response at max_rows=1000,
-        // and derived filtering must not let zero-debt rows consume that cap and
-        // hide a later real debtor. The helper uses 100-row pages and surfaces
-        // resolved `{ error }` values.
-        const invoiceRows = await fetchAllReminderInvoiceCandidates<
-          InvoiceWithStudent
-        >((from, to) =>
-          supabase
-            .from("invoices")
-            .select(
-              `
-              id,
-              tenant_id,
-              total_amount,
-              amount_paid,
-              currency,
-              due_date,
-              student_id,
-              student:students(
-                first_name,
-                last_name,
-                guardian_phone,
-                guardian_email,
-                profile:profiles(email, phone)
-              )
-            `,
-            )
-            .eq("tenant_id", rule.tenant_id)
-            .is("deleted_at", null)
-            .in("status", ["pending", "partial", "overdue"])
-            .eq("due_date", targetDueDate)
+      // A platform cron can span every tenant. Read until a short ordered page
+      // proves completeness; a single select is capped by PostgREST max_rows and
+      // would silently omit later tenants (INV-TRUTH-004).
+      const rules = await fetchAllActiveReminderRules<ReminderRule>(
+        (from, to) => {
+          let query = supabase
+            .from("fee_reminder_rules")
+            .select("*")
+            .eq("is_active", true)
             .order("id", { ascending: true })
-            .range(from, to)
-        );
-        const invoices = invoicesWithOutstandingAmount(invoiceRows || []);
+            .range(from, to);
+          if (tenant_id) query = query.eq("tenant_id", tenant_id);
+          return query;
+        },
+      );
 
-        const claimDate = today.toISOString().slice(0, 10);
+      // A due_date is a calendar day, not an instant. Resolve each rule tenant's
+      // authoritative IANA timezone once; a failed SELECT or missing tenant is an
+      // outage, never permission to silently use the function host's UTC day.
+      const tenantIds = [
+        ...new Set((rules ?? []).map((rule) => rule.tenant_id)),
+      ];
+      const tenantRows = await fetchAllTenantTimeZoneRows(
+        tenantIds,
+        (batchIds, from, to) =>
+          supabase
+            .from("tenants")
+            .select("id, timezone")
+            .in("id", batchIds)
+            .order("id", { ascending: true })
+            .range(from, to),
+      );
+      const tenantTimeZones = requireTenantTimeZones(tenantIds, tenantRows);
 
-        for (const invoice of invoices || []) {
-          if (dry_run) {
-            results.reminders_sent++;
+      const results = {
+        processed: 0,
+        reminders_sent: 0,
+        reminders_failed: 0,
+        reminders_skipped: 0,
+        errors: [] as string[],
+      };
+
+      const runInstant = new Date();
+
+      for (const rule of rules || []) {
+        try {
+          // Resolve the due_date this rule targets from the REAL schema columns
+          // (fee_reminder_rules has days_before_due / days_after_due — there are
+          // no trigger interval columns). A rule with neither set has no window
+          // and is skipped.
+          const timeZone = tenantTimeZones.get(rule.tenant_id);
+          if (!timeZone) {
+            throw new Error("Tenant timezone could not be resolved");
+          }
+          const tenantToday = calendarDayInTimeZone(runInstant, timeZone);
+          const targetDueDate = resolveRuleDueDate(rule, tenantToday);
+          if (!targetDueDate) {
+            results.processed++;
             continue;
           }
 
-          // Reserve BEFORE provider dispatch. The claim id is deterministic for
-          // this tenant/rule/invoice/day, so the existing primary key is an
-          // atomic lock: overlapping cron/manual runs cannot both send.
-          const channel = rule.reminder_type || "email";
-          const claim = await claimReminderDelivery(supabase, {
-            tenant_id: rule.tenant_id,
-            rule_id: rule.id,
-            invoice_id: invoice.id,
-            student_id: invoice.student_id,
-            channel,
-            claim_date: claimDate,
-          });
-          if (!claim.claimed) {
-            results.reminders_skipped++;
-            continue;
-          }
+          // Find unpaid invoices for this rule's due_date window. The canonical
+          // outstanding set is status IN ('pending','partial','overdue') (NOT
+          // 'draft'/'paid'; 'sent' is a fee_reminder_logs status, never an
+          // invoice status). The live database does NOT generate or maintain the
+          // nullable `balance` column, so filtering it with `balance > 0` silently
+          // drops real debtors whose stored value is NULL. Fetch the maintained
+          // ledger columns and apply total_amount - COALESCE(amount_paid, 0)
+          // below instead.
+          // Page in stable id order: PostgREST caps one response at max_rows=1000,
+          // and derived filtering must not let zero-debt rows consume that cap and
+          // hide a later real debtor. The helper uses 100-row pages and surfaces
+          // resolved `{ error }` values.
+          const invoiceRows = await fetchAllReminderInvoiceCandidates<
+            InvoiceWithStudent
+          >(financeReminderPageLoader(
+            supabase as unknown as FinanceMaterializationClient,
+            rule.tenant_id,
+            targetDueDate,
+          ));
+          const invoices = invoicesWithOutstandingAmount(invoiceRows || []);
 
-          // Send reminder via the configured channel, tracking the REAL
-          // outcome of each attempt. A channel that threw or whose provider
-          // reported failure must NOT be recorded as a delivered reminder
-          // (R5-21). The real column is `reminder_type` (a single string,
-          // 'email' | 'sms') — there is NO `channel` array on the rule.
-          const channels = [channel];
-          const outcomes: DeliveryOutcome[] = [];
-          for (const channel of channels) {
-            try {
-              outcomes.push(
-                await sendReminder(supabase, {
-                  channel,
-                  invoice,
-                  rule,
-                  tenant_id: rule.tenant_id,
-                }),
-              );
-            } catch (err) {
-              outcomes.push("failed");
+          const claimDate = tenantToday;
+
+          for (const invoice of invoices || []) {
+            if (dry_run) {
+              results.reminders_sent++;
+              continue;
+            }
+
+            // Reserve BEFORE provider dispatch. The claim id is deterministic for
+            // this tenant/rule/invoice/day, so the existing primary key is an
+            // atomic lock: overlapping cron/manual runs cannot both send.
+            const channel = rule.reminder_type || "email";
+            const claim = await claimReminderDelivery(supabase, {
+              tenant_id: rule.tenant_id,
+              rule_id: rule.id,
+              invoice_id: invoice.id,
+              student_id: invoice.student_id,
+              channel,
+              claim_date: claimDate,
+            });
+            if (!claim.claimed) {
+              results.reminders_skipped++;
+              continue;
+            }
+
+            // Send reminder via the configured channel, tracking the REAL
+            // outcome of each attempt. A channel that threw or whose provider
+            // reported failure must NOT be recorded as a delivered reminder
+            // (R5-21). The real column is `reminder_type` (a single string,
+            // 'email' | 'sms') — there is NO `channel` array on the rule.
+            const channels = [channel];
+            const outcomes: DeliveryOutcome[] = [];
+            for (const channel of channels) {
+              try {
+                outcomes.push(
+                  await sendReminder(supabase, {
+                    channel,
+                    invoice,
+                    rule,
+                    tenant_id: rule.tenant_id,
+                    idempotency_key: claim.delivery_key,
+                  }),
+                );
+              } catch (err) {
+                outcomes.push("failed");
+                results.errors.push(
+                  `Failed to send ${channel} for invoice ${invoice.id}: ${
+                    err instanceof Error ? err.message : String(err)
+                  }`,
+                );
+              }
+            }
+
+            // Finalize the atomic pre-send claim with the real provider outcome.
+            const { status, counts } = aggregateInvoiceStatus(outcomes);
+            if (counts) {
+              results.reminders_sent++;
+            } else if (status === "failed" || status === "uncertain") {
+              results.reminders_failed++;
               results.errors.push(
-                `Failed to send ${channel} for invoice ${invoice.id}: ${
-                  err instanceof Error ? err.message : String(err)
-                }`,
+                status === "uncertain"
+                  ? `Delivery outcome is uncertain for invoice ${invoice.id}; manual reconciliation is required`
+                  : `No channel delivered the reminder for invoice ${invoice.id}`,
+              );
+            } else {
+              results.reminders_skipped++;
+            }
+
+            if (status === "skipped") {
+              await releaseReminderClaim(
+                supabase,
+                claim.id,
+                rule.tenant_id,
+                claim.lease_token,
+              );
+            } else {
+              await finalizeReminderClaim(
+                supabase,
+                claim.id,
+                rule.tenant_id,
+                status,
+                claim.lease_token,
+                claim.delivery_key,
               );
             }
           }
 
-          // Finalize the atomic pre-send claim with the real provider outcome.
-          const { status, counts } = aggregateInvoiceStatus(outcomes);
-          if (counts) {
-            results.reminders_sent++;
-          } else if (status === "failed") {
-            results.reminders_failed++;
-            results.errors.push(
-              `No channel delivered the reminder for invoice ${invoice.id}`,
-            );
-          } else {
-            results.reminders_skipped++;
-          }
-
-          if (status === "skipped") {
-            await releaseReminderClaim(supabase, claim.id, rule.tenant_id);
-          } else {
-            await finalizeReminderClaim(
-              supabase,
-              claim.id,
-              rule.tenant_id,
-              status,
-            );
-          }
+          results.processed++;
+        } catch (err) {
+          if (isPendingSchemaUnavailable(err)) throw err;
+          results.errors.push(
+            `Rule ${rule.id} failed: ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          );
         }
+      }
 
-        results.processed++;
-      } catch (err) {
-        results.errors.push(
-          `Rule ${rule.id} failed: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
+      // NOTE: fee_reminder_rules has no run-timestamp column — do not write a
+      // phantom column. The run is recorded via the fee_reminder_logs rows
+      // inserted above and the response payload below; log a run marker only.
+      if (!dry_run && rules?.length) {
+        console.log(
+          `process-fee-reminders run: ${rules.length} rule(s), ` +
+            `${results.reminders_sent} sent, ${results.reminders_failed} failed`,
         );
       }
-    }
 
-    // NOTE: fee_reminder_rules has no run-timestamp column — do not write a
-    // phantom column. The run is recorded via the fee_reminder_logs rows
-    // inserted above and the response payload below; log a run marker only.
-    if (!dry_run && rules?.length) {
-      console.log(
-        `process-fee-reminders run: ${rules.length} rule(s), ` +
-          `${results.reminders_sent} sent, ${results.reminders_failed} failed`,
+      const runOutcome = feeReminderRunOutcome({
+        selectedRules: rules?.length ?? 0,
+        processedRules: results.processed,
+        remindersSent: results.reminders_sent,
+        remindersFailed: results.reminders_failed,
+        errors: results.errors.length,
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: runOutcome.success,
+          dry_run,
+          rules_processed: results.processed,
+          reminders_sent: results.reminders_sent,
+          reminders_failed: results.reminders_failed,
+          reminders_skipped: results.reminders_skipped,
+          errors: results.errors,
+        }),
+        {
+          status: runOutcome.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    } catch (error) {
+      if (isPendingSchemaUnavailable(error)) {
+        return new Response(
+          JSON.stringify(pendingSchemaUnavailablePayload(error)),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      console.error("Process fee reminders error:", error);
+      return new Response(
+        JSON.stringify({ error: "Processing failed" }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
+  };
+}
 
-    const runOutcome = feeReminderRunOutcome({
-      selectedRules: rules?.length ?? 0,
-      processedRules: results.processed,
-      remindersSent: results.reminders_sent,
-      remindersFailed: results.reminders_failed,
-      errors: results.errors.length,
-    });
-
-    return new Response(
-      JSON.stringify({
-        success: runOutcome.success,
-        dry_run,
-        rules_processed: results.processed,
-        reminders_sent: results.reminders_sent,
-        reminders_failed: results.reminders_failed,
-        reminders_skipped: results.reminders_skipped,
-        errors: results.errors,
-      }),
-      {
-        status: runOutcome.status,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      },
-    );
-  } catch (error) {
-    console.error("Process fee reminders error:", error);
-    return new Response(
-      JSON.stringify({ error: "Processing failed" }),
-      {
-        status: 500,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      },
-    );
-  }
-};
+export const handleProcessFeeReminders = createProcessFeeRemindersHandler();
 
 // Only bind the HTTP listener when run as the function entrypoint. Importing
 // helpers in tests must not bind 0.0.0.0:8000: sibling test
@@ -292,8 +340,8 @@ if (import.meta.main) {
 
 interface InvoiceWithStudent {
   id: string;
-  total_amount: number | string;
-  amount_paid?: number | string | null;
+  total_amount: DecimalMoneyString;
+  amount_paid?: DecimalMoneyString | null;
   currency?: string | null;
   due_date?: string | null;
   student_id: string;
@@ -315,24 +363,6 @@ interface ReminderRule {
   days_before_due?: number | null;
   days_after_due?: number | null;
   reminder_type?: string | null;
-}
-
-// Resolve the due_date (YYYY-MM-DD) a rule targets. A rule fires either N days
-// BEFORE the due date (days_before_due) or N days AFTER it (days_after_due).
-// days_before_due takes precedence if both are set. Returns null when neither
-// is configured (no window — nothing to send).
-function resolveRuleDueDate(rule: ReminderRule, today: Date): string | null {
-  const target = new Date(today);
-  if (rule.days_before_due != null) {
-    // Reminder due in N days: due_date === today + days_before_due.
-    target.setDate(target.getDate() + rule.days_before_due);
-  } else if (rule.days_after_due != null) {
-    // Overdue by N days: due_date === today - days_after_due.
-    target.setDate(target.getDate() - rule.days_after_due);
-  } else {
-    return null;
-  }
-  return target.toISOString().split("T")[0];
 }
 
 // Checked insert retained for direct/manual callers. Scheduled dispatch now
@@ -392,6 +422,7 @@ async function sendReminder(
     invoice: InvoiceWithStudent;
     rule: ReminderRule;
     tenant_id: string;
+    idempotency_key: string;
   },
 ): Promise<DeliveryOutcome> {
   const { channel, invoice, rule } = params;
@@ -422,8 +453,18 @@ async function sendReminder(
     if (!phone) return "skipped";
     const result = await supabase.functions.invoke("send-sms", {
       body: { phone_number: phone, message, tenant_id: params.tenant_id },
+      headers: { "x-idempotency-key": params.idempotency_key },
     });
-    return deliveryOutcomeFromInvoke(result);
+    return await deliveryOutcomeWithUncertainty(result);
+  } else if (channel === "whatsapp") {
+    const phone = invoice.student?.guardian_phone ??
+      invoice.student?.profile?.phone;
+    if (!phone) return "skipped";
+    const result = await supabase.functions.invoke("send-whatsapp", {
+      body: { tenant_id: params.tenant_id, to: phone, message },
+      headers: { "x-idempotency-key": params.idempotency_key },
+    });
+    return await deliveryOutcomeWithUncertainty(result);
   } else if (channel === "email") {
     // Prefer the guardian's email, fall back to the student's profile email.
     const email = invoice.student?.guardian_email ??
@@ -435,8 +476,9 @@ async function sendReminder(
         subject: "Fee Reminder",
         text: message,
       },
+      headers: { "x-idempotency-key": params.idempotency_key },
     });
-    return deliveryOutcomeFromInvoke(result);
+    return await deliveryOutcomeWithUncertainty(result);
   }
   return "skipped";
 }

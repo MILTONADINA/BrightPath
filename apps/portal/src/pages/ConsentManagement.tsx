@@ -15,10 +15,12 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { describeFormError } from "@/components/ux/ux-form-errors";
 
 const channelConfig: Record<
   MessageChannel,
-  { label: string; description: string; icon: React.ComponentType<{ className?: string }> }
+  { label: string; description: string; icon: typeof ChatIcon }
 > = {
   in_app: {
     label: "In-App Notifications",
@@ -47,7 +49,7 @@ export default function ConsentManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: consents, isLoading } = useQuery({
+  const { data: consents, isLoading, error, refetch } = useQuery({
     queryKey: ["consents", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
@@ -94,22 +96,26 @@ export default function ConsentManagement() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["consents"] });
       toast({
         title: "Preferences updated",
         description: "Your communication preferences have been saved",
       });
+      void queryClient.invalidateQueries({ queryKey: ["consents"] });
     },
     onError: async (error) => {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error updating consent:", error);
       toast({
-        title: "Error",
-        description: "Failed to update preferences. Please try again.",
+        // FR-016: plain, blame-free copy; the switch keeps its last saved state.
+        title: "Not saved",
+        description: describeFormError(error, []).summary,
         variant: "destructive",
       });
     },
   });
+
+  // INV-TRUTH-001: an unreadable consent record must not become editable opt-out defaults.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -127,7 +133,9 @@ export default function ConsentManagement() {
               Choose which channels you'd like to receive messages on
             </CardDescription>
           </CardHeader>
-          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {/* FR-011: autofill must never set a consent switch. */}
+          <CardContent>
+          <Box component="form" autoComplete="off" onSubmit={(e: React.FormEvent) => e.preventDefault()} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {isLoading ? (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading preferences...</Box>
             ) : (
@@ -155,6 +163,8 @@ export default function ConsentManagement() {
                     </Box>
                     <Switch
                       id={channel}
+                      name={`consent-${channel}`}
+                      aria-describedby={`${channel}-state`}
                       checked={consent?.consented ?? false}
                       onCheckedChange={(checked) =>
                         toggleMutation.mutate({
@@ -164,10 +174,14 @@ export default function ConsentManagement() {
                       }
                       disabled={toggleMutation.isPending}
                     />
+                    <Box component="span" id={`${channel}-state`} sx={{ fontSize: '0.875rem', minWidth: '2.5rem' }}>
+                      {consent?.consented ? "On" : "Off"}
+                    </Box>
                   </Box>
                 );
               })
             )}
+          </Box>
           </CardContent>
         </Card>
 

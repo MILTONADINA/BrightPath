@@ -37,6 +37,22 @@ export default tseslint.config(
       "no-console": ["error", { allow: ["warn", "error"] }],
       "jsx-a11y/control-has-associated-label": "error",
       "max-lines": ["error", { "max": 300, "skipBlankLines": true, "skipComments": true }],
+      // The locked @hookform/resolvers 4.x zodResolver detects a validation
+      // failure only by Zod 3's `error.errors`; under the installed Zod 4 it
+      // rethrows the ZodError, handleSubmit rejects and no <FormMessage />
+      // renders. Use the Zod 4 adapter instead.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@hookform/resolvers/zod",
+              message:
+                "zodResolver from @hookform/resolvers/zod does not recognise Zod 4 errors (forms show no validation messages). Use zodFormResolver from '@/lib/forms/zodFormResolver'.",
+            },
+          ],
+        },
+      ],
       // SECURITY (audit F-036): a VITE_-prefixed env var is compiled verbatim
       // into the public client bundle, so any *_KEY / *_SECRET / *_TOKEN read
       // from import.meta.env is an extractable, abusable provider credential.
@@ -125,6 +141,35 @@ export default tseslint.config(
     files: ["src/lib/monitoring.ts", "src/lib/production-logger.ts"],
     rules: {
       "no-console": "off",
+    },
+  },
+  // INV-TRUTH-027 / gate [59]: promises in portal production code must be
+  // awaited, returned, handled or explicitly voided (a reason comment is advisory). Type-aware,
+  // so it runs only on production src (tests are excluded) and resolves types
+  // through projectService. apps/portal/tsconfig.json is a solution file with
+  // `files: []`; the project that really includes src is tsconfig.app.json,
+  // which projectService reaches through the solution's `references`.
+  // Existing debt is held by scripts/portal-floating-promises-ratchet.mjs
+  // against apps/portal/.floating-promises-baseline.json (shrink-only).
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/**/*.test.{ts,tsx}",
+      "src/**/*.spec.{ts,tsx}",
+      "src/**/tests/**",
+      "src/**/__tests__/**",
+      "src/integrations/supabase/**",
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-floating-promises": ["error", { ignoreVoid: true }],
+      // Full strength: an async JSX handler's unhandled rejection is the same silent UI failure as a floating promise.
+      "@typescript-eslint/no-misused-promises": "error",
     },
   },
 );

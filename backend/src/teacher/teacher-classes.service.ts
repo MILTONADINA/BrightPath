@@ -1,10 +1,28 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantTimezone, startOfTenantLocalDay } from '../common/tenant-timezone.util'; // prettier-ignore
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { TeacherCaller } from './teacher-caller';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
+import {
+  loadEffectiveTeachingAssignments,
+  loadTeacherAudienceSectionIds,
+  teacherScopeForCapabilities,
+} from './teacher-effective-assignment.helper';
+import { findTeacherCurrentTerm } from './teacher-current-term.helper';
+
+const TEACHING_CAPABILITIES = [
+  'teacher',
+  'class_teacher',
+  'lecturer',
+  'professor',
+  'associate_professor',
+  'senior_lecturer',
+  'assistant_lecturer',
+  'tutorial_assistant',
+];
 
 @Injectable()
 export class TeacherClassesService {
@@ -16,7 +34,6 @@ export class TeacherClassesService {
       throw new NotFoundException('Teacher record not found for user');
     return staffId;
   }
-
   // Resolve the caller's staff id, or null when they teach nothing — lets
   // graceful endpoints (e.g. GET /teacher/subjects) return [] instead of 404.
   async getStaffIdOrNull(
@@ -33,29 +50,35 @@ export class TeacherClassesService {
   async getStaffRecord(userId: string, tenantId: string) {
     return this.prisma.staff.findFirst({
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
-      include: { profiles: true },
+      include: { profiles: { select: PROFILE_APPLIED_SELECT } },
     });
   }
 
-  async getTeacherClasses(userId: string, tenantId: string) {
-    const staffId = await this.getStaffId(userId, tenantId);
-    return this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: {
-        class_section_id: true,
-        subject_id: true,
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { name: true } },
-          },
-        },
-        subjects: { select: { id: true, name: true, code: true } },
-      },
-      distinct: ['class_section_id', 'subject_id'],
-      take: 100,
-    });
+  async getTeacherClasses(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    await this.getStaffId(userId, tenantId);
+    const scope = await teacherScopeForCapabilities(
+      this.prisma,
+      tenantId,
+      caller ?? { userId, roles: TEACHING_CAPABILITIES },
+      TEACHING_CAPABILITIES,
+    );
+    return (
+      await loadEffectiveTeachingAssignments(
+        this.prisma,
+        tenantId,
+        userId,
+        scope,
+      )
+    ).map((assignment) => ({
+      class_section_id: assignment.classSectionId,
+      subject_id: assignment.subjectId,
+      class_sections: assignment.classSection,
+      subjects: assignment.subject,
+    }));
   }
 
   async getTimetable(userId: string, tenantId: string, date?: string) {
@@ -82,37 +105,15 @@ export class TeacherClassesService {
     });
   }
 
-  async getMyClasses(userId: string, tenantId: string) {
-    const staffId = await this.getStaffId(userId, tenantId);
-    const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: {
-        class_section_id: true,
-        subject_id: true,
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { name: true } },
-            _count: {
-              select: {
-                student_enrollments: { where: { deleted_at: null } },
-              },
-            },
-          },
-        },
-        subjects: { select: { id: true, name: true } },
-      },
-      distinct: ['class_section_id', 'subject_id'],
-      take: 100,
-    });
+  async getMyClasses(userId: string, tenantId: string, caller?: TeacherCaller) {
+    const entries = await this.getTeacherClasses(userId, tenantId, caller);
     return entries.map((e) => ({
       class_id: e.class_section_id,
-      class_name: e.class_sections?.name,
+      class_name: e.class_sections.name,
       subject_id: e.subject_id,
-      subject_name: e.subjects?.name,
-      grade_level_name: e.class_sections?.grade_levels?.name,
-      student_count: e.class_sections?._count?.student_enrollments ?? 0,
+      subject_name: e.subjects.name,
+      grade_level_name: e.class_sections.grade_levels?.name,
+      student_count: e.class_sections._count.student_enrollments,
     }));
   }
 
@@ -137,32 +138,37 @@ export class TeacherClassesService {
     }));
   }
 
-  async getTeacherSubjects(userId: string, tenantId: string) {
-    // A user with no teacher/staff record simply has no subjects: return [] so
-    // the portal Subject[]/TeacherCourse[] contract is satisfied gracefully
-    // (rather than a 404 "Teacher record not found").
-    const staffId = await this.getStaffIdOrNull(userId, tenantId);
-    if (!staffId) return [];
-    const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, tenant_id: tenantId },
-      select: {
-        subject_id: true,
-        subjects: {
-          select: { id: true, name: true, code: true, category: true },
-        },
-      },
-      distinct: ['subject_id'],
-      take: 100,
-    });
+  async getTeacherSubjects(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    if (!(await this.getStaffIdOrNull(userId, tenantId))) return [];
+    const entries = await this.getTeacherClasses(userId, tenantId, caller);
+    const subjects = new Map(entries.map((e) => [e.subject_id, e.subjects]));
     // Shape satisfies both portal consumers: Subject ({id,name,code,category})
     // and TeacherCourse ({id,name,subject_id}).
-    return entries.map((e) => ({
-      id: e.subject_id,
-      name: e.subjects?.name ?? '',
-      code: e.subjects?.code ?? '',
-      category: e.subjects?.category ?? null,
-      subject_id: e.subject_id,
+    return [...subjects.entries()].map(([subjectId, subject]) => ({
+      id: subjectId,
+      name: subject.name,
+      code: subject.code,
+      category: subject.category,
+      subject_id: subjectId,
     }));
+  }
+
+  async getParentAudienceClassIds(
+    userId: string,
+    tenantId: string,
+    caller: TeacherCaller,
+  ): Promise<string[]> {
+    const scope = await teacherScopeForCapabilities(
+      this.prisma,
+      tenantId,
+      caller,
+      TEACHING_CAPABILITIES,
+    );
+    return loadTeacherAudienceSectionIds(this.prisma, tenantId, userId, scope);
   }
 
   async getClassEnrollments(
@@ -187,14 +193,6 @@ export class TeacherClassesService {
   }
 
   async getCurrentTerm(tenantId: string) {
-    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
-    return this.prisma.terms.findFirst({
-      where: {
-        tenant_id: tenantId,
-        start_date: { lte: startOfToday },
-        end_date: { gte: startOfToday },
-      },
-      orderBy: { start_date: 'desc' },
-    });
+    return findTeacherCurrentTerm(this.prisma, tenantId);
   }
 }

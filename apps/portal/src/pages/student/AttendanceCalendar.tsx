@@ -1,16 +1,16 @@
-import React from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { AttendanceRecord } from "@/lib/api/student-portal";
-import { format, isWeekend } from "date-fns";
+import type { StudentAttendanceWireRow } from "./StudentAttendance.records";
+import { format } from "date-fns";
 import Box from "@mui/material/Box";
-import { getStatusIcon } from "./AttendanceCalendar.helpers";
+import { attendanceStatusLabel, getStatusIcon } from "./AttendanceCalendar.helpers";
+import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 
 interface AttendanceCalendarProps {
   selectedMonth: Date;
   calendarDays: Date[];
-  attendanceRecords: AttendanceRecord[] | undefined;
+  attendanceRecords: StudentAttendanceWireRow[] | undefined;
 }
 
 export function AttendanceCalendar({
@@ -18,13 +18,8 @@ export function AttendanceCalendar({
   calendarDays,
   attendanceRecords,
 }: AttendanceCalendarProps) {
-  const getAttendanceForDate = (date: Date): AttendanceRecord | undefined => {
-    return attendanceRecords?.find(r => {
-      const recordDate = new Date(r.date);
-      return recordDate.getFullYear() === date.getFullYear() &&
-        recordDate.getMonth() === date.getMonth() &&
-        recordDate.getDate() === date.getDate();
-    });
+  const getAttendanceForDate = (date: Date): StudentAttendanceWireRow | undefined => {
+    return attendanceRecords?.find(r => dbDateLabel(r.date) === localDateLabel(date));
   };
 
   return (
@@ -56,8 +51,6 @@ export function AttendanceCalendar({
           {/* Calendar days */}
           {calendarDays.map((date) => {
             const attendance = getAttendanceForDate(date);
-            const _isWeekendDay = isWeekend(date);
-            const _isFuture = date > new Date();
 
             return (
               <div
@@ -72,7 +65,7 @@ export function AttendanceCalendar({
                     <Badge
                       variant="outline"
                     >
-                      {attendance.status}
+                      {attendanceStatusLabel(attendance.status)}
                     </Badge>
                   </Box>
                 )}
@@ -85,20 +78,24 @@ export function AttendanceCalendar({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
           <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Legend:</Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'green.500' }}/>
+            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'success.main' }}/>
             <Box component="span" sx={{ fontSize: '0.875rem' }}>Present</Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'red.500' }}/>
+            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'error.main' }}/>
             <Box component="span" sx={{ fontSize: '0.875rem' }}>Absent</Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'yellow.500' }}/>
+            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'warning.main' }}/>
             <Box component="span" sx={{ fontSize: '0.875rem' }}>Late</Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'blue.500' }}/>
+            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'info.main' }}/>
             <Box component="span" sx={{ fontSize: '0.875rem' }}>Excused</Box>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'warning.dark' }}/>
+            <Box component="span" sx={{ fontSize: '0.875rem' }}>Half day</Box>
           </Box>
         </Box>
       </CardContent>

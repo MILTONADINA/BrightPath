@@ -1,3 +1,5 @@
+import { CreateFeeStructureDto } from './financial-fee-structures.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinancialFeeStructuresController } from './financial-fee-structures.controller';
 import { FinancialService } from './financial.service';
@@ -44,7 +46,14 @@ describe('FinancialFeeStructuresController', () => {
   // so every handler MUST forward tenant_id, never sub.
   const USER_ID = '11111111-1111-4111-8111-111111111111';
   const TENANT_ID = '22222222-2222-4222-8222-222222222222';
-  const req: any = { user: { sub: USER_ID, tenant_id: TENANT_ID } };
+  const SCHOOL_SCOPE = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req: any = {
+    user: { sub: USER_ID, tenant_id: TENANT_ID },
+    organizationScope: SCHOOL_SCOPE,
+  };
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -60,6 +69,7 @@ describe('FinancialFeeStructuresController', () => {
       expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
         TENANT_ID,
         expect.any(Object),
+        SCHOOL_SCOPE,
       );
       // Regression: must NOT pass the user id as the tenant (P2003 FK 500).
       expect(mockFinancialService.createFeeStructure).not.toHaveBeenCalledWith(
@@ -69,17 +79,19 @@ describe('FinancialFeeStructuresController', () => {
       expect(result).toEqual({ id: 'fs1' });
     });
 
-    it('should fail closed with empty tenant when tenant_id is absent', async () => {
+    it('should refuse with 403 when tenant_id is absent', async () => {
       mockFinancialService.createFeeStructure.mockResolvedValue({});
       const reqNoTenant = { user: { sub: USER_ID } } as any;
-      await controller.createFeeStructure(reqNoTenant, {
-        name: 'Tuition',
-        amount: 5000,
-      } as any);
-      expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-      );
+      await expect(async () =>
+        controller.createFeeStructure(
+          reqNoTenant,
+          Object.assign(new CreateFeeStructureDto(), {
+            name: 'Tuition',
+            amount: 5000,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockFinancialService.createFeeStructure).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when user.sub is undefined', () => {
@@ -109,6 +121,7 @@ describe('FinancialFeeStructuresController', () => {
       await controller.findAllFeeStructures(req);
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalledWith(
         TENANT_ID,
+        SCHOOL_SCOPE,
       );
       expect(
         mockFinancialService.findAllFeeStructures,
@@ -133,6 +146,7 @@ describe('FinancialFeeStructuresController', () => {
         TENANT_ID,
         'fs1',
         expect.any(Object),
+        SCHOOL_SCOPE,
       );
       expect(mockFinancialService.updateFeeStructure).not.toHaveBeenCalledWith(
         USER_ID,
@@ -149,6 +163,7 @@ describe('FinancialFeeStructuresController', () => {
       expect(mockFinancialService.deleteFeeStructure).toHaveBeenCalledWith(
         TENANT_ID,
         'fs1',
+        SCHOOL_SCOPE,
       );
       expect(mockFinancialService.deleteFeeStructure).not.toHaveBeenCalledWith(
         USER_ID,

@@ -11,6 +11,7 @@ interface InvitationFunctionsClient {
 }
 
 interface PrincipalInvitation {
+  tenantId: string;
   email: string;
   token: string;
   schoolName: string;
@@ -38,8 +39,12 @@ export async function dispatchPrincipalInvitation(
     const { data, error } = await client.functions.invoke(
       "send-invitation-email",
       {
-        headers: { Authorization: `Bearer ${serviceKey}` },
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          "x-idempotency-key": `principal-invitation:${invitation.token}`,
+        },
         body: {
+          tenant_id: invitation.tenantId,
           email: invitation.email.toLowerCase(),
           invitation_url: `${frontendUrl}/accept-invitation?token=${
             encodeURIComponent(invitation.token)

@@ -71,6 +71,7 @@ export class GradesTeacherStatsService {
             status: { notIn: ['graded'] },
             students: {
               is: {
+                tenant_id: tenantId,
                 student_enrollments: {
                   some: {
                     class_section_id: { in: classIds },

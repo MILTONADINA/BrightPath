@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  fetchPlatformDashboardMetrics,
   fetchPlatformDashboardTenants,
   fetchPlatformPaymentIssues,
+  fetchQuotaBreaches,
+  fetchSystemHealth,
   type PlatformDashboardTenant,
 } from "@/lib/api/platform";
 
@@ -20,15 +21,10 @@ export interface TenantRow {
 export function usePlatformDashboardData() {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const {
-    data: platformMetrics,
-    isLoading: metricsLoading,
-    error: metricsError,
-  } = useQuery({
-    queryKey: ["platform-metrics"],
-    queryFn: () => fetchPlatformDashboardMetrics(),
-  });
-
+  // Feature 37 FR-002: the operator never receives school content, and
+  // GET /platform/dashboard/metrics is closed to every role because its
+  // revenue sums schools' fee payments. The dashboard is built only from
+  // control-plane reads (tenant registry, payment issues, quotas, health).
   const {
     data: tenantsList,
     isLoading: tenantsLoading,
@@ -49,28 +45,56 @@ export function usePlatformDashboardData() {
     },
   });
 
-  const { data: paymentIssues } = useQuery({
+  const {
+    data: paymentIssues,
+    isLoading: paymentIssuesLoading,
+    error: paymentIssuesError,
+    refetch: refetchPaymentIssues,
+  } = useQuery({
     queryKey: ["platform-payment-issues"],
     queryFn: () => fetchPlatformPaymentIssues(),
   });
 
-  const { data: quotaBreaches } = useQuery({
+  const {
+    data: quotaBreaches,
+    isLoading: quotaBreachesLoading,
+    error: quotaBreachesError,
+    refetch: refetchQuotaBreaches,
+  } = useQuery({
     queryKey: ["platform-quota-breaches"],
-    queryFn: async () => {
-      return [];
-    },
+    queryFn: fetchQuotaBreaches,
   });
 
-  const isLoading = metricsLoading || tenantsLoading;
-  const criticalError = metricsError || tenantsError;
+  const {
+    data: systemHealth,
+    isLoading: systemHealthLoading,
+    error: systemHealthError,
+    refetch: refetchSystemHealth,
+  } = useQuery({
+    queryKey: ["system-health"],
+    queryFn: fetchSystemHealth,
+    refetchInterval: 60_000,
+  });
+
+  const isLoading = tenantsLoading;
+  const criticalError = tenantsError;
 
   return {
     searchQuery,
     setSearchQuery,
-    platformMetrics,
     tenantsList,
     paymentIssues,
+    paymentIssuesLoading,
+    paymentIssuesError,
+    refetchPaymentIssues,
     quotaBreaches,
+    quotaBreachesLoading,
+    quotaBreachesError,
+    refetchQuotaBreaches,
+    systemHealth,
+    systemHealthLoading,
+    systemHealthError,
+    refetchSystemHealth,
     isLoading,
     criticalError,
   };

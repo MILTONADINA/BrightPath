@@ -3,9 +3,7 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
-  Delete,
   Query,
   UseGuards,
   Request,
@@ -19,130 +17,129 @@ import {
 } from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
-import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
-import { UpdateStudentDto } from './dto/update-student.dto';
+import {
+  ApiStudentCountOk,
+  ApiStudentDetailOk,
+  ApiStudentListOk,
+  ApiStudentStatsOk,
+} from './students-read-api.decorator';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
+import { StudentCountQueryDto } from './dto/students-read-queries.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import {
+  requestSchoolScope,
+  StudentSchoolScopeGuard,
+} from '../common/guards/school-scoped-resource.guards';
+import {
+  ApiBadRequestUnauthorized,
+  ApiConflictState,
+  ApiForbiddenRole,
+  ApiUnauthorized,
+} from '../common/decorators/api-student-scope-responses.decorator';
+import {
+  requiresWardenStudentIdentity,
+  studentsReader,
+} from './students-read.roles';
+import {
+  StudentListRead,
+  StudentStatsRead,
+} from './students-list-read.decorator';
+import type { StudentsListReadRequest } from './students-list-read.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
 @Controller('students')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class StudentsController {
   constructor(private readonly studentsService: StudentsService) {}
 
   @Post()
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a new student' })
   @ApiResponse({ status: 201, description: 'Student created successfully' })
   @ApiResponse({ status: 400, description: 'Invalid input data' })
-  create(
-    @Body() data: CreateStudentDto,
-    @Request() req: { user: { sub: string } },
-  ) {
+  @ApiUnauthorized()
+  @ApiConflictState()
+  create(@Body() data: CreateStudentDto, @Request() req: RoleScopedRequest) {
     return this.studentsService.create(data, req.user.sub);
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.TEACHER,
-    UserRole.FINANCE,
-    UserRole.NURSE,
-    UserRole.COUNSELOR,
-    UserRole.PRINCIPAL,
-  )
+  @StudentListRead()
   @ApiOperation({ summary: 'List all students with optional filters' })
-  @ApiResponse({ status: 200, description: 'Paginated list of students' })
+  @ApiStudentListOk()
+  @ApiBadRequestUnauthorized()
+  @ApiForbiddenRole()
   async findAll(
-    @Request() req: { user: { sub: string } },
+    @Request() req: StudentsListReadRequest,
     @Query() query: ListStudentsQueryDto,
   ) {
-    const { search, status, class_id } = query;
     const result = await this.studentsService.findAll({
       userId: req.user.sub,
-      search,
-      status,
-      classId: class_id,
+      tenantId: requireTenantId(req.user?.tenant_id),
+      search: query.search,
+      status: query.status,
+      classId: query.class_id,
       page: query.page ?? 1,
       limit: query.limit ?? 25,
+      organizationScope: requestSchoolScope(req),
+      authorizedRoleRows: req.authorizedRoleRows,
+      grantedSchoolIds: req.studentsListGrantSchools,
+      identityOnly: requiresWardenStudentIdentity(req.authorizedRoles),
     });
-    // F-043: return a single envelope (data = bare array, meta lifted to
-    // envelope level) instead of { data, meta } nested INSIDE the interceptor's
-    // data — the global ResponseInterceptor passes through any object that
-    // already has `success`, so this avoids the data.data double-nesting.
     return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @StudentStatsRead()
   @ApiOperation({ summary: 'Get student statistics' })
-  getStats(@Request() req: { user: { sub: string } }) {
-    return this.studentsService.getStats(req.user.sub);
+  @ApiStudentStatsOk()
+  @ApiUnauthorized()
+  @ApiForbiddenRole()
+  getStats(@Request() req: RoleScopedRequest) {
+    return this.studentsService.getStats(req.user.sub, studentsReader(req));
   }
 
-  // Declared BEFORE :id so the static 'count' segment isn't captured as an id.
   @Get('count')
+  @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
+  @ApiStudentCountOk()
+  @ApiBadRequestUnauthorized()
+  @ApiForbiddenRole()
   countStudents(
-    @Request() req: { user: { sub: string } },
-    @Query('enrollment_status') enrollmentStatus?: string,
+    @Request() req: RoleScopedRequest,
+    @Query() query: StudentCountQueryDto,
   ) {
-    return this.studentsService.countStudents(req.user.sub, enrollmentStatus);
+    return this.studentsService.countStudents(
+      req.user.sub,
+      studentsReader(req),
+      query.enrollment_status,
+    );
   }
 
   @Get(':id')
+  @UseGuards(RolesGuard, StudentSchoolScopeGuard, ParentChildGuard)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
-  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
-  @ApiResponse({ status: 200, description: 'Student details returned' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent not linked to this student',
-  })
+  @ApiStudentDetailOk()
+  @ApiBadRequestUnauthorized()
+  @ApiResponse({ status: 403, description: 'Parent not linked to student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.findOne(id, req.user.sub);
-  }
-
-  @Patch(':id')
-  // R79 RBAC: registrar/admin op — drop TEACHER (no teacher↔student binding).
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a student record' })
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateStudentDto,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.studentsService.update(id, data, req.user.sub);
-  }
-
-  @Patch(':id/status')
-  // R79 RBAC: status flip is a registrar op (cf. ADMIN-only enrollment lifecycle).
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update a student status' })
-  updateStatus(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateStudentStatusDto,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.studentsService.updateStatus(id, dto.status, req.user.sub);
-  }
-
-  @Delete(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Delete a student record' })
-  remove(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.studentsService.remove(id, req.user.sub);
+    return this.studentsService.findOne(id, req.user.sub, {
+      organizationScope: req.organizationScope,
+      authorizedRoles: req.authorizedRoles,
+      authorizedRoleRows: req.authorizedRoleRows,
+      tenantId: requireTenantId(req.user?.tenant_id),
+    });
   }
 }

@@ -19,6 +19,7 @@ import { useStudentStats } from "@/hooks/useStudentStats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchStudentSubjectPerformance } from "@/lib/api/parent";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface StudentProgressProps {
   studentId: string;
@@ -35,8 +36,8 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
 
   const overallAverage = studentStats?.averagePercentage || (subjectPerformance?.reduce((sum, s) => sum + s.average, 0) || 0) / (subjectPerformance?.length || 1);
   const overallGrade = overallAverage >= 80 ? "A" : overallAverage >= 70 ? "B" : overallAverage >= 60 ? "C" : "D";
-  const classPosition = studentStats?.classComparison?.position;
-  const totalStudents = studentStats?.classComparison?.totalStudents;
+  // FR-001 / US-01.1: no class position is read or shown — ranking needs its
+  // own accepted operation and none is accepted.
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -51,7 +52,7 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                 <Box sx={{ textAlign: 'center' }}>
                   <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>{overallAverage.toFixed(1)}%</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Average Score</Box>
@@ -59,12 +60,6 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                 <Box sx={{ textAlign: 'center' }}>
                   <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>{overallGrade}</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Overall Grade</Box>
-                </Box>
-                <Box sx={{ textAlign: 'center' }}>
-                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'warning.main' }}>
-                    {classPosition && totalStudents ? `${classPosition}/${totalStudents}` : "N/A"}
-                  </Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class Position</Box>
                 </Box>
               </Box>
               <Box sx={{ mt: 2 }}>
@@ -108,13 +103,12 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                     <TableHead>Term 3</TableHead>
                     <TableHead>Average</TableHead>
                     <TableHead>Grade</TableHead>
-                    <TableHead>Position</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {performanceLoading ? (
                     <TableRow>
-                      <TableCell colSpan={7}>
+                      <TableCell colSpan={6}>
                         <Skeleton sx={{ height: 32, width: '100%' }} />
                       </TableCell>
                     </TableRow>
@@ -163,16 +157,11 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                           {subject.grade}
                         </Badge>
                       </TableCell>
-                      <TableCell>
-                        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          N/A
-                        </Box>
-                      </TableCell>
                     </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={7} sx={{ textAlign: 'center', color: 'text.secondary' }}>
+                      <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'text.secondary' }}>
                         No grade data available
                       </TableCell>
                     </TableRow>
@@ -201,7 +190,7 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {new Date(assessment.date).toLocaleDateString()} • {assessment.courseName}
+                          {formatDbDate(assessment.date, "P")} • {assessment.courseName}
                         </Box>
                       </div>
                       <Box sx={{ textAlign: 'right' }}>

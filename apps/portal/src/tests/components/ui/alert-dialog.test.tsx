@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -22,47 +22,47 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AlertDialog', () => {
   it('renders AlertDialog without crashing', () => {
-    const { container } = wrap(<AlertDialog />);
+    const { container } = wrap(<AlertDialog><span>content</span></AlertDialog>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogTrigger without crashing', () => {
-    const { container } = wrap(<AlertDialogTrigger />);
+    const { container } = wrap(<AlertDialogTrigger><span>content</span></AlertDialogTrigger>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogContent without crashing', () => {
-    const { container } = wrap(<AlertDialogContent />);
+    const { container } = wrap(<AlertDialogContent><span>content</span></AlertDialogContent>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogHeader without crashing', () => {
-    const { container } = wrap(<AlertDialogHeader />);
+    const { container } = wrap(<AlertDialogHeader><span>content</span></AlertDialogHeader>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogTitle without crashing', () => {
-    const { container } = wrap(<AlertDialogTitle />);
+    const { container } = wrap(<AlertDialogTitle><span>content</span></AlertDialogTitle>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogDescription without crashing', () => {
-    const { container } = wrap(<AlertDialogDescription />);
+    const { container } = wrap(<AlertDialogDescription><span>content</span></AlertDialogDescription>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogFooter without crashing', () => {
-    const { container } = wrap(<AlertDialogFooter />);
+    const { container } = wrap(<AlertDialogFooter><span>content</span></AlertDialogFooter>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogAction without crashing', () => {
-    const { container } = wrap(<AlertDialogAction />);
+    const { container } = wrap(<AlertDialogAction><span>content</span></AlertDialogAction>);
     expect(container).toBeTruthy();
   });
 
   it('renders AlertDialogCancel without crashing', () => {
-    const { container } = wrap(<AlertDialogCancel />);
+    const { container } = wrap(<AlertDialogCancel><span>content</span></AlertDialogCancel>);
     expect(container).toBeTruthy();
   });
 });

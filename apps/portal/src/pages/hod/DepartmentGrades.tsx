@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { toast } from "sonner";
@@ -21,12 +22,12 @@ import Box from "@mui/material/Box";
 
 const DepartmentGrades = () => {
   const { profile } = useAuth();
-  const { data: department, isLoading: deptLoading } = useHODDepartment();
+  const { data: department, isLoading: deptLoading, error: deptError, refetch: refetchDepartment } = useHODDepartment();
   const queryClient = useQueryClient();
   const [selectedGrades, setSelectedGrades] = useState<Set<string>>(new Set());
 
   // Get pending grades for department courses
-  const { data: pendingGrades, isLoading: gradesLoading } = useQuery({
+  const { data: pendingGrades, isLoading: gradesLoading, error: gradesError, refetch: refetchGrades } = useQuery({
     queryKey: ["department-pending-grades", department?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id) return [];
@@ -49,7 +50,7 @@ const DepartmentGrades = () => {
       return verifyGradesApi(gradeIds);
     },
     onSuccess: (count) => {
-      queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });
+      void queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });
       toast.success(`${count} grade(s) verified successfully`);
       setSelectedGrades(new Set());
     },
@@ -57,14 +58,6 @@ const DepartmentGrades = () => {
       toast.error(`Verification failed: ${error.message}`);
     },
   });
-
-  const _handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedGrades(new Set(pendingGrades?.map(g => g.id) || []));
-    } else {
-      setSelectedGrades(new Set());
-    }
-  };
 
   const handleSelectGrade = (gradeId: string, checked: boolean) => {
     const newSelection = new Set(selectedGrades);
@@ -125,6 +118,13 @@ const DepartmentGrades = () => {
     );
   }
 
+  // INV-TRUTH-001 / INV-VERIFY-013: a failed GET /hod/department is not an
+  // unassigned HOD. Must precede the `!department` copy below, which otherwise
+  // renders "No department assigned" for every outage, to an assigned HOD.
+  if (deptError) {
+    return <ErrorState error={deptError} retry={() => { void refetchDepartment(); }} />;
+  }
+
   if (!department) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -162,12 +162,13 @@ const DepartmentGrades = () => {
         </Button>
       </Box>
 
-      {/* Summary Cards */}
-      <DepartmentGradesSummaryCards
+      {/* Summary Cards — suppressed on a failed read (INV-TRUTH-001): a zero
+          pending count is a claim about the department, not a rendered outage. */}
+      {!gradesError && <DepartmentGradesSummaryCards
         pendingCount={pendingGrades?.length || 0}
         selectedCount={selectedGrades.size}
         assessmentCount={Object.keys(gradesByAssessment || {}).length}
-      />
+      />}
 
       {/* Pending Grades */}
       {gradesLoading ? (
@@ -180,6 +181,11 @@ const DepartmentGrades = () => {
             </Box>
           </CardContent>
         </Card>
+      ) : gradesError ? (
+        // INV-TRUTH-001: a rejected pending-grades read must not render the
+        // all-clear alert below — "All department grades are up to date!" is a
+        // sign-off, and an outage is not evidence that nothing is pending.
+        <ErrorState error={gradesError} retry={() => { void refetchGrades(); }} />
       ) : !pendingGrades || pendingGrades.length === 0 ? (
         <Alert>
           <CheckCircleIcon sx={{ height: 16, width: 16 }} />

@@ -1,0 +1,191 @@
+import axios from 'axios';
+
+const INTENT_STATUSES = new Set([
+  'canceled',
+  'processing',
+  'requires_action',
+  'requires_capture',
+  'requires_confirmation',
+  'requires_payment_method',
+  'succeeded',
+]);
+
+export class DefinitiveStripeSubscriptionRejection extends Error {}
+export class UnknownStripeSubscriptionOutcome extends Error {}
+
+export type StripeSubscriptionTerms = {
+  secretKey: string;
+  livemode: boolean;
+  amountMinor: number; // justified: Stripe's provider-native safe integer, derived from exact ledger text.
+  currency: string;
+  tenantId: string;
+  invoiceId: string;
+  paymentId: string;
+};
+
+export type StripeSubscriptionIntent = {
+  id: string;
+  status: string;
+  clientSecret: string | null;
+};
+
+function exactMetadata(
+  value: unknown,
+  terms: StripeSubscriptionTerms,
+): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const metadata = value as Record<string, unknown>;
+  const keys = Object.keys(metadata).sort();
+  return (
+    keys.join(',') === 'invoice_id,subscription_payment_id,tenant_id' &&
+    metadata.tenant_id === terms.tenantId &&
+    metadata.invoice_id === terms.invoiceId &&
+    metadata.subscription_payment_id === terms.paymentId
+  );
+}
+
+function checkedIntent(
+  value: unknown,
+  terms: StripeSubscriptionTerms,
+  expectedId?: string,
+): StripeSubscriptionIntent | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const intent = value as Record<string, unknown>;
+  if (
+    typeof intent.id !== 'string' ||
+    !intent.id ||
+    (expectedId !== undefined && intent.id !== expectedId) ||
+    !Number.isSafeInteger(intent.amount) ||
+    intent.amount !== terms.amountMinor ||
+    intent.currency !== terms.currency.toLowerCase() ||
+    intent.livemode !== terms.livemode ||
+    typeof intent.status !== 'string' ||
+    !INTENT_STATUSES.has(intent.status) ||
+    !(
+      intent.client_secret === null ||
+      (typeof intent.client_secret === 'string' && intent.client_secret)
+    ) ||
+    !exactMetadata(intent.metadata, terms)
+  ) {
+    return null;
+  }
+  return {
+    id: intent.id,
+    status: intent.status,
+    clientSecret: intent.client_secret,
+  };
+}
+
+function definitiveRejection(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const value = error as Record<string, unknown>;
+  const response =
+    value.response && typeof value.response === 'object'
+      ? (value.response as Record<string, unknown>)
+      : {};
+  const data =
+    response.data &&
+    typeof response.data === 'object' &&
+    !Array.isArray(response.data)
+      ? (response.data as Record<string, unknown>)
+      : {};
+  const providerError =
+    data.error && typeof data.error === 'object' && !Array.isArray(data.error)
+      ? (data.error as Record<string, unknown>)
+      : data;
+  const fields = [
+    providerError.type,
+    providerError.code,
+    providerError.message,
+    providerError.param,
+  ];
+  if (fields.some((part) => part != null && typeof part !== 'string'))
+    return false;
+  const detail = fields
+    .filter((part): part is string => typeof part === 'string')
+    .map((part) => part.toLowerCase())
+    .join(' ');
+  if (detail.includes('idempotenc')) return false;
+  const status =
+    typeof response.status === 'number'
+      ? response.status
+      : typeof value.status === 'number'
+        ? value.status
+        : null;
+  const type =
+    typeof providerError.type === 'string'
+      ? providerError.type.toLowerCase()
+      : '';
+  return (
+    status !== null &&
+    status >= 400 &&
+    status < 500 &&
+    [
+      'authentication_error',
+      'invalid_request_error',
+      'permission_error',
+    ].includes(type)
+  );
+}
+
+export async function createStripeSubscriptionIntent(
+  terms: StripeSubscriptionTerms,
+  idempotencyKey: string,
+): Promise<StripeSubscriptionIntent> {
+  const body = new URLSearchParams({
+    amount: String(terms.amountMinor),
+    currency: terms.currency.toLowerCase(),
+    'metadata[tenant_id]': terms.tenantId,
+    'metadata[invoice_id]': terms.invoiceId,
+    'metadata[subscription_payment_id]': terms.paymentId,
+    'automatic_payment_methods[enabled]': 'true',
+  });
+  let data: unknown;
+  try {
+    const response = await axios.post(
+      'https://api.stripe.com/v1/payment_intents',
+      body.toString(),
+      {
+        headers: {
+          Authorization: `Bearer ${terms.secretKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Idempotency-Key': idempotencyKey,
+        },
+        timeout: 15000,
+      },
+    );
+    data = response.data;
+  } catch (error) {
+    if (definitiveRejection(error)) {
+      throw new DefinitiveStripeSubscriptionRejection();
+    }
+    throw new UnknownStripeSubscriptionOutcome();
+  }
+  const intent = checkedIntent(data, terms);
+  if (!intent || !intent.clientSecret) {
+    throw new UnknownStripeSubscriptionOutcome();
+  }
+  return intent;
+}
+
+export async function recoverStripeSubscriptionIntent(
+  terms: StripeSubscriptionTerms,
+  paymentIntentId: string,
+): Promise<StripeSubscriptionIntent> {
+  let data: unknown;
+  try {
+    const response = await axios.get(
+      `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+      {
+        headers: { Authorization: `Bearer ${terms.secretKey}` },
+        timeout: 15000,
+      },
+    );
+    data = response.data;
+  } catch {
+    throw new UnknownStripeSubscriptionOutcome();
+  }
+  const intent = checkedIntent(data, terms, paymentIntentId);
+  if (!intent) throw new UnknownStripeSubscriptionOutcome();
+  return intent;
+}

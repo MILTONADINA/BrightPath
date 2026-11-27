@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,13 +9,13 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockGet = vi.fn();
-vi.mock('@/lib/backend-api', () => ({
-  backendApi: { get: (...args: unknown[]) => mockGet(...args) }
+const getDashboardStatsMock = vi.fn();
+vi.mock('@/lib/api/analytics', () => ({
+  getDashboardStats: () => getDashboardStatsMock(),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -36,35 +36,67 @@ const wrap = (ui: React.ReactElement) => {
 
 describe('AnalyticsStats', () => {
   it('renders without crashing', () => {
-    mockGet.mockResolvedValue({ data: {} });
+    getDashboardStatsMock.mockResolvedValue({});
     const { container } = wrap(<AnalyticsStats />);
     expect(container).toBeTruthy();
   });
 
+  it('shows Not available, never 0%, when attendanceRate is withheld (INV-TENANCY-020)', async () => {
+    getDashboardStatsMock.mockResolvedValue({ totalStudents: 4, attendanceRate: null, passRate: 60 });
+    const { findByText, queryByText } = wrap(<AnalyticsStats />);
+    expect(await findByText('60%')).toBeTruthy(); // payload loaded
+    expect(queryByText('Not available')).toBeTruthy();
+    expect(queryByText('0%')).toBeNull();
+  });
+
   it('formats revenue from the backend payload without crashing', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        totalStudents: 100,
-        attendanceRate: 90,
-        collectionRate: 70,
-        passRate: 75,
-        revenue: 1234567,
-      },
+    getDashboardStatsMock.mockResolvedValue({
+      totalStudents: 100,
+      attendanceRate: 90,
+      collectionRate: 70,
+      passRate: 75,
+      revenue: '1234567.00',
+      currency: 'USD',
     });
     const { findByText } = wrap(<AnalyticsStats />);
-    expect(await findByText('$1,234,567')).toBeTruthy();
+    expect(await findByText('$ 1,234,567')).toBeTruthy();
     expect(await findByText('75%')).toBeTruthy();
     expect(await findByText('90%')).toBeTruthy();
+  });
+
+  it('reports unavailable instead of zeroed stat tiles when the read fails', async () => {
+    getDashboardStatsMock.mockRejectedValueOnce(new Error('analytics stats 500'));
+
+    wrap(<AnalyticsStats />);
+
+    await waitFor(() => expect(screen.getByText(/Statistics unavailable/)).toBeInTheDocument());
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('$0')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total Students')).not.toBeInTheDocument();
+  });
+
+  it('reports unavailable instead of zeroed stat tiles when the body is empty', async () => {
+    getDashboardStatsMock.mockRejectedValueOnce(
+      new Error('Analytics statistics unavailable'),
+    );
+
+    wrap(<AnalyticsStats />);
+
+    await waitFor(() => expect(screen.getByText(/Statistics unavailable/)).toBeInTheDocument());
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('$0')).not.toBeInTheDocument();
   });
 
   it('does not crash when the backend omits revenue/passRate (regression)', async () => {
     // The legacy backend payload had no revenue/passRate keys; the unguarded
     // `stats.revenue.toLocaleString()` used to throw a TypeError here.
-    mockGet.mockResolvedValue({
-      data: { totalStudents: 5, attendanceRate: 88, collectionRate: 50 },
+    getDashboardStatsMock.mockResolvedValue({
+      totalStudents: 5,
+      attendanceRate: 88,
+      collectionRate: 50,
     });
     const { findByText } = wrap(<AnalyticsStats />);
-    expect(await findByText('$0')).toBeTruthy();
+    expect(await findByText('Revenue unavailable')).toBeTruthy();
     expect(await findByText('0%')).toBeTruthy();
   });
 });

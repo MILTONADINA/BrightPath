@@ -84,7 +84,7 @@ const defaultConfig: PlanConfig = {
 
 const sampleFeatures = [
   { id: 'f1', key: 'attendance', name: 'Attendance Tracking', description: 'Track daily attendance', base_price: null },
-  { id: 'f2', key: 'grades', name: 'Grade Management', description: 'Manage student grades', base_price: 5000, dependencies: ['attendance'] },
+  { id: 'f2', key: 'grades', name: 'Grade Management', description: 'Manage student grades', base_price: '5000.00', dependencies: ['attendance'] },
 ];
 
 const sampleParameters = [
@@ -93,7 +93,7 @@ const sampleParameters = [
 ];
 
 const sampleAddons = [
-  { id: 'a1', key: 'sms_gateway', name: 'SMS Gateway', description: 'Send SMS notifications', price: 2000 },
+  { id: 'a1', key: 'sms_gateway', name: 'SMS Gateway', description: 'Send SMS notifications', price: '2000.00' },
 ];
 
 describe('OwnerPlanConfigPanel', () => {
@@ -201,7 +201,7 @@ describe('OwnerPlanConfigPanel', () => {
         addons={sampleAddons}
       />
     );
-    expect(screen.getByText('+KES 5,000')).toBeTruthy();
+    expect(screen.getByText('+5,000')).toBeTruthy();
   });
 
   it('renders parameter inputs', () => {
@@ -282,5 +282,42 @@ describe('OwnerPlanConfigPanel', () => {
       />
     );
     expect(container).toBeTruthy();
+  });
+
+  it('labels cadence and institution choices with the live pricing rules', () => {
+    wrap(
+      <OwnerPlanConfigPanel
+        config={defaultConfig}
+        setConfig={vi.fn()}
+        features={sampleFeatures}
+        parameters={sampleParameters}
+        addons={sampleAddons}
+        pricingRules={[
+          { rule_type: 'annual_prepay', config: { discount_pct: 9 } },
+          { rule_type: 'institution_multiplier', config: { university: 1.37 } },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Annual (9% discount)')).toBeTruthy();
+    expect(screen.getByText('University (x1.37)')).toBeTruthy();
+    expect(screen.queryByText('Annual (15% discount)')).toBeNull();
+  });
+
+  it('does not invent rates when no pricing rule supplies them', () => {
+    wrap(
+      <OwnerPlanConfigPanel
+        config={defaultConfig}
+        setConfig={vi.fn()}
+        features={sampleFeatures}
+        parameters={sampleParameters}
+        addons={sampleAddons}
+      />
+    );
+
+    expect(screen.getByText('Annual')).toBeTruthy();
+    expect(screen.getByText('University')).toBeTruthy();
+    expect(screen.queryByText(/15% discount/)).toBeNull();
+    expect(screen.queryByText(/x1\.20/)).toBeNull();
   });
 });

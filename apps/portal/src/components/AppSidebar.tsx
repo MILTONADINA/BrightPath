@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useLocation, NavLink } from "react-router-dom";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -14,6 +15,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import UploadIcon from "@mui/icons-material/Upload";
+import type { SvgIconComponent } from '@mui/icons-material';
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import {
@@ -32,7 +34,7 @@ import Box from "@mui/material/Box";
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: SvgIconComponent;
   isLogout?: boolean;
 }> => {
   return [
@@ -99,7 +101,6 @@ const getMenuItems = (): Array<{
 
     // Parent
     { title: "Parent Home", url: "/parent/home", icon: HomeIcon },
-    { title: "Child Grades", url: "/parent/child-grades", icon: MenuBookIcon },
     { title: "Child Attendance", url: "/parent/child-attendance", icon: HowToRegIcon },
     { title: "Fees & Payment", url: "/parent/child-fees", icon: CreditCardIcon },
     { title: "Messages", url: "/parent/messages", icon: ChatIcon },
@@ -153,7 +154,11 @@ export function AppSidebar() {
   });
 
   const handleLogout = async () => {
-    await signOut();
+    try {
+      await signOut();
+    } catch {
+      toast.error("Failed to sign out");
+    }
   };
 
   return (
@@ -189,7 +194,7 @@ export function AppSidebar() {
                         ...(active ? { bgcolor: 'action.selected', boxShadow: 1 } : { '&:hover': { bgcolor: 'action.hover' } }),
                         ...(item.isLogout ? { color: 'error.main', '&:hover': { color: 'error.main', bgcolor: 'error.light' } } : {}),
                       }}
-                      onClick={item.isLogout ? handleLogout : undefined}
+                      onClick={item.isLogout ? () => { void handleLogout(); } : undefined}
                     >
                       {item.isLogout ? (
                         <>
@@ -220,7 +225,7 @@ export function AppSidebar() {
         <>
           <Separator />
           <Box sx={{ p: 3.5, fontSize: '1.125rem', color: 'text.secondary', flexShrink: 0 }}>
-            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>SchoolHub</Box>
+            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>BrightPath</Box>
             <Box component="p" sx={{ mt: 1.5, fontSize: '1.125rem' }}>School Management System</Box>
           </Box>
         </>

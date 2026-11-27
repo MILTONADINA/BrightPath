@@ -9,6 +9,7 @@ const T = 'tenant-1';
 describe('InstitutionPrimaryHomeworkService', () => {
   let service: InstitutionPrimaryHomeworkService;
   let prisma: {
+    tenants: { findUnique: jest.Mock };
     profiles: { findUnique: jest.Mock };
     lms_assignments: { findMany: jest.Mock; create: jest.Mock };
     classes: { findFirst: jest.Mock };
@@ -21,6 +22,9 @@ describe('InstitutionPrimaryHomeworkService', () => {
 
   beforeEach(async () => {
     prisma = {
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       lms_assignments: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -94,38 +98,33 @@ describe('InstitutionPrimaryHomeworkService', () => {
     expect(res[1]).toMatchObject({ status: 'closed', max_points: null });
   });
 
-  it('listHomework filters by mapped status', async () => {
-    prisma.lms_assignments.findMany.mockResolvedValueOnce([
-      {
-        id: 'a1',
-        tenant_id: T,
-        class_id: null,
-        subject_id: null,
-        title: 't',
-        description: null,
-        due_date: future,
-        max_score: null,
-        created_by: 'x',
-        created_at: past,
-        updated_at: past,
-      },
-      {
-        id: 'a2',
-        tenant_id: T,
-        class_id: null,
-        subject_id: null,
-        title: 't',
-        description: null,
-        due_date: past,
-        max_score: null,
-        created_by: 'x',
-        created_at: past,
-        updated_at: past,
-      },
-    ]);
+  it('INV-TRUTH-004 filters homework status before applying the row cap', async () => {
+    const row = (id: string, due_date: Date) => ({
+      id,
+      tenant_id: T,
+      class_id: null,
+      subject_id: null,
+      title: 't',
+      description: null,
+      due_date,
+      max_score: null,
+      created_by: 'x',
+      created_at: past,
+      updated_at: past,
+    });
+    prisma.lms_assignments.findMany.mockImplementationOnce(async (args) =>
+      args.where.due_date?.lt
+        ? [row('closed-after-active-page', past)]
+        : Array.from({ length: 1000 }, (_, index) =>
+            row(`active-${index}`, future),
+          ),
+    );
     const res = await service.listHomework(U, undefined, 'closed');
     expect(res).toHaveLength(1);
-    expect(res[0].id).toBe('a2');
+    expect(res[0].id).toBe('closed-after-active-page');
+    expect(
+      prisma.lms_assignments.findMany.mock.calls[0][0].where.due_date.lt,
+    ).toBeInstanceOf(Date);
   });
 
   // ---- createHomework --------------------------------------------------
@@ -204,6 +203,36 @@ describe('InstitutionPrimaryHomeworkService', () => {
       status: 'active',
       max_points: 50,
     });
+  });
+
+  it('interprets offset-less homework due time in the tenant timezone', async () => {
+    prisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    prisma.lms_assignments.create.mockResolvedValueOnce({
+      id: 'new-2',
+      tenant_id: T,
+      class_id: 'c1',
+      subject_id: 's1',
+      title: 'Read',
+      description: null,
+      due_date: new Date('2026-09-01T14:00:00.000Z'),
+      max_score: null,
+      created_by: U,
+      created_at: past,
+      updated_at: past,
+    });
+
+    await service.createHomework(U, {
+      class_id: 'c1',
+      subject_id: 's1',
+      title: 'Read',
+      due_date: '2026-09-01T17:00',
+    });
+
+    expect(
+      prisma.lms_assignments.create.mock.calls[0][0].data.due_date,
+    ).toEqual(new Date('2026-09-01T14:00:00.000Z'));
   });
 
   it('createHomework defaults description to empty and due_date to null', async () => {

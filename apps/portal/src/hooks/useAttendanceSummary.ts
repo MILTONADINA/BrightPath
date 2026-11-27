@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
-import { useAuth } from "@/contexts/AuthContext";
-import { prodConsole } from "@/lib/production-logger";
-import type { AttendanceSummary } from "@/types/analytics";
+import { useQuery } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
+import { useAuth } from '@/contexts/AuthContext';
+import { useHasSchoolWideAttendanceRole } from '@/hooks/useSchoolWideAttendanceAccess';
+import type { AttendanceSummary } from '@/types/analytics';
 
 export const EMPTY_ATTENDANCE_SUMMARY: AttendanceSummary = {
   totalStudents: 0,
@@ -22,19 +22,16 @@ export const EMPTY_ATTENDANCE_SUMMARY: AttendanceSummary = {
  */
 export function useAttendanceSummary() {
   const { profile } = useAuth();
+  // School-wide figures: other roles never issue the request (INV-TENANCY-020).
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
 
   return useQuery<AttendanceSummary>({
-    queryKey: ["attendance-summary", profile?.tenant_id],
+    queryKey: ['attendance-summary', profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return EMPTY_ATTENDANCE_SUMMARY;
-      try {
-        const response = await backendApi.get("/analytics/attendance/summary");
-        return (response.data as AttendanceSummary) ?? EMPTY_ATTENDANCE_SUMMARY;
-      } catch (error) {
-        prodConsole.error("Failed to fetch attendance summary:", error);
-        return EMPTY_ATTENDANCE_SUMMARY;
-      }
+      const response = await backendApi.get('/analytics/attendance/summary');
+      return response.data as AttendanceSummary;
     },
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.tenant_id && hasSchoolWideRole,
   });
 }

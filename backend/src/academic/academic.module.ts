@@ -28,6 +28,15 @@ import { AcademicTimetableInitController } from './academic-timetable-init.contr
 import { AcademicTimetableInitService } from './academic-timetable-init.service';
 import { AcademicEnrollmentCreateController } from './academic-enrollment-create.controller';
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
+import { ProgramPagesController } from './program-pages.controller';
+import { ProgramPagesService } from './program-pages.service';
+import { AcademicStructureController } from './academic-structure.controller';
+import { AcademicAssessmentReadController } from './academic-assessment-read.controller';
+import { AcademicAssessmentPolicyController } from './academic-assessment-policy.controller';
+import { AssessmentPolicyVersionsService } from './assessment-policy-versions.service';
+import { AssessmentDefinitionBindingService } from './assessment-definition-binding.service';
+import { AcademicAssessmentAssignmentsController } from './academic-assessment-assignments.controller';
+import { AssessmentAssignmentsService } from './assessment-assignments.service';
 
 @Module({
   controllers: [
@@ -47,6 +56,11 @@ import { AcademicEnrollmentCreateService } from './academic-enrollment-create.se
     AcademicYearsCompatController,
     AcademicTimetableInitController,
     AcademicEnrollmentCreateController,
+    ProgramPagesController,
+    AcademicStructureController,
+    AcademicAssessmentReadController,
+    AcademicAssessmentPolicyController,
+    AcademicAssessmentAssignmentsController,
   ],
   providers: [
     AcademicTimetableInitService,
@@ -56,6 +70,10 @@ import { AcademicEnrollmentCreateService } from './academic-enrollment-create.se
     GradeLevelsService,
     CoursesService,
     ProgramsService,
+    ProgramPagesService,
+    AssessmentPolicyVersionsService,
+    AssessmentDefinitionBindingService,
+    AssessmentAssignmentsService,
     ResearchProjectsService,
     ProgramEnrollmentsService,
     CourseMaterialsService,

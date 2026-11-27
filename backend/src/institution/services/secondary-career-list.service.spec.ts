@@ -18,6 +18,12 @@ describe('SecondaryCareerListService (R5-14)', () => {
   const studentsCount = jest.fn();
   const mockPrisma = {
     profiles: { findUnique },
+    // SEC-F8: the route-authorizing staff row; tenant-wide keeps tenant reach.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+    },
     career_assessments: { findMany, count: careerCount },
     students: { count: studentsCount },
     tenants: {
@@ -54,6 +60,14 @@ describe('SecondaryCareerListService (R5-14)', () => {
         where: { tenant_id: 'tenant-1' },
         take: 200, // clamped
       }),
+    );
+  });
+
+  it('never forwards a non-finite internal limit to Prisma', async () => {
+    findMany.mockResolvedValue([]);
+    await service.listCareerAssessments('u1', Number.NaN);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100 }),
     );
   });
 
@@ -113,11 +127,12 @@ describe('SecondaryCareerListService (R5-14)', () => {
     expect(text).not.toMatch(/LIMIT/i);
   });
 
-  it('getCareerStats does not throw if the student count fails', async () => {
+  it('getCareerStats propagates a failed student count instead of reporting zero', async () => {
     careerCount.mockResolvedValue(0);
     queryRaw.mockResolvedValue([{ students_counseled: 0n }]);
-    studentsCount.mockRejectedValue(new Error('no grade model'));
-    const stats = await service.getCareerStats('u1');
-    expect(stats.totalForm4Students).toBe(0);
+    const databaseFailure = new Error('student count unavailable');
+    studentsCount.mockRejectedValue(databaseFailure);
+
+    await expect(service.getCareerStats('u1')).rejects.toBe(databaseFailure);
   });
 });

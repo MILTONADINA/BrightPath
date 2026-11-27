@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateUpgradeRequestDto,
@@ -20,7 +21,16 @@ import {
 export class BillingUpgradeRequestsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string> {
+  private async tenant(
+    userId: string,
+    trustedTenantId?: string,
+  ): Promise<string> {
+    if (trustedTenantId !== undefined) {
+      if (!trustedTenantId) {
+        throw new ForbiddenException('User not associated with a tenant');
+      }
+      return trustedTenantId;
+    }
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -38,8 +48,8 @@ export class BillingUpgradeRequestsService {
    * and folded into the { tenant, requested_template } shape the owner Requests
    * tab expects.
    */
-  async listForOwner(userId: string) {
-    const tenantId = await this.tenant(userId);
+  async listForOwner(userId: string, trustedTenantId?: string) {
+    const tenantId = await this.tenant(userId, trustedTenantId);
     const rows = await this.prisma.plan_upgrade_requests.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
@@ -88,32 +98,45 @@ export class BillingUpgradeRequestsService {
   }
 
   /** Tenant raises a pending upgrade request for their own tenant. */
-  async create(userId: string, dto: CreateUpgradeRequestDto) {
-    const tenantId = await this.tenant(userId);
+  async create(
+    userId: string,
+    dto: CreateUpgradeRequestDto,
+    trustedTenantId?: string,
+  ) {
+    const tenantId = await this.tenant(userId, trustedTenantId);
     // R91: idempotency BEFORE the create — a double-click / offline replay would
     // otherwise file a 2nd PENDING request for the same target plan that an
     // owner could approve twice. Dedup on the tenant-scoped natural key
     // (tenant + requested template + current plan) limited to pending. Tenant-
     // scoped because the Prisma DB role bypasses RLS. Return the prior row on hit.
-    const existing = await this.prisma.plan_upgrade_requests.findFirst({
-      where: {
-        tenant_id: tenantId,
-        status: 'pending',
-        requested_template_id: dto.requested_template_id ?? null,
-        current_plan_id: dto.current_plan_id ?? null,
+    const requestKey = `${tenantId}:${dto.requested_template_id ?? ''}:${dto.current_plan_id ?? ''}`;
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw(
+          Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${`plan-upgrade:${requestKey}`}, 0))`,
+        );
+        const existing = await tx.plan_upgrade_requests.findFirst({
+          where: {
+            tenant_id: tenantId,
+            status: 'pending',
+            requested_template_id: dto.requested_template_id ?? null,
+            current_plan_id: dto.current_plan_id ?? null,
+          },
+        });
+        if (existing) return existing;
+        return tx.plan_upgrade_requests.create({
+          data: {
+            tenant_id: tenantId,
+            requested_by: userId,
+            current_plan_id: dto.current_plan_id ?? null,
+            requested_template_id: dto.requested_template_id ?? null,
+            reason: dto.reason ?? null,
+            status: 'pending',
+          },
+        });
       },
-    });
-    if (existing) return existing;
-    return this.prisma.plan_upgrade_requests.create({
-      data: {
-        tenant_id: tenantId,
-        requested_by: userId,
-        current_plan_id: dto.current_plan_id ?? null,
-        requested_template_id: dto.requested_template_id ?? null,
-        reason: dto.reason ?? null,
-        status: 'pending',
-      },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   /** Owner approves/rejects a pending request inside their tenant. */
@@ -121,8 +144,9 @@ export class BillingUpgradeRequestsService {
     userId: string,
     requestId: string,
     dto: ReviewUpgradeRequestDto,
+    trustedTenantId?: string,
   ) {
-    const tenantId = await this.tenant(userId);
+    const tenantId = await this.tenant(userId, trustedTenantId);
     const existing = await this.prisma.plan_upgrade_requests.findFirst({
       where: { id: requestId, tenant_id: tenantId },
       select: { id: true },

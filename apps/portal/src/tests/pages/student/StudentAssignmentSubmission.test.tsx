@@ -27,6 +27,8 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 import { StudentAssignmentSubmission } from '@/pages/student/StudentAssignmentSubmission';
+import type { StudentAssignmentSubmissionProps } from '@/pages/student/StudentAssignmentSubmission.types';
+import type { StudentAssignmentView } from '@/pages/student/types';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -39,9 +41,15 @@ const dropzoneMock = {
   isDragActive: false,
 };
 
-const assignment = {
+const assignment: StudentAssignmentView = {
   id: 'a1',
   title: 'Test Assignment',
+  status: 'published',
+  assignment_type: 'homework',
+  due_date: '2026-12-01T00:00:00Z',
+  total_points: 100,
+  allow_late_submission: false,
+  allow_resubmission: true,
   require_text_entry: true,
   require_file_upload: false,
   allowed_file_types: ['pdf', 'docx'],
@@ -49,7 +57,7 @@ const assignment = {
   max_files: 3,
 };
 
-const baseProps = {
+const baseProps: StudentAssignmentSubmissionProps = {
   assignment,
   submission: null,
   canSubmit: true,
@@ -88,14 +96,15 @@ describe('StudentAssignmentSubmission', () => {
   });
 
   it('renders read-only view for submitted assignment', () => {
-    const props = {
+    const props: StudentAssignmentSubmissionProps = {
       ...baseProps,
       canSubmit: false,
       submission: {
+        id: 'sub1',
         status: 'submitted',
         submitted_at: new Date().toISOString(),
         is_late: false,
-        text_content: 'My answer here',
+        submission_text: 'My answer here',
         files: [],
       },
     };
@@ -103,15 +112,24 @@ describe('StudentAssignmentSubmission', () => {
     expect(getByText('Submitted Successfully')).toBeTruthy();
   });
 
-  it('shows submitted text content in read-only view', () => {
-    const props = {
+  /**
+   * The RESPONSE column is `submission_text`. `text_content` is the request
+   * DTO's name (save-draft.dto.ts / create-submission.dto.ts translate it on
+   * write) and never comes back — so this view rendered nothing, and the
+   * detail page's editor reloaded EMPTY and then saved that emptiness over the
+   * student's answer. The old fixture used the request name, which is why the
+   * mismatch was invisible here.
+   */
+  it('REGRESSION: shows submitted text from the WIRE column', () => {
+    const props: StudentAssignmentSubmissionProps = {
       ...baseProps,
       canSubmit: false,
       submission: {
+        id: 'sub1',
         status: 'submitted',
         submitted_at: new Date().toISOString(),
         is_late: false,
-        text_content: 'My brilliant answer',
+        submission_text: 'My brilliant answer',
         files: [],
       },
     };
@@ -119,8 +137,27 @@ describe('StudentAssignmentSubmission', () => {
     expect(getByText('My brilliant answer')).toBeTruthy();
   });
 
+  it('does not resurrect the request-only field name', () => {
+    // The name the endpoint never sends, carried on an otherwise valid row.
+    const legacyShapedSubmission = {
+      id: 'sub1',
+      status: 'submitted' as const,
+      submitted_at: new Date().toISOString(),
+      is_late: false,
+      text_content: 'should not render',
+      files: [],
+    };
+    const props: StudentAssignmentSubmissionProps = {
+      ...baseProps,
+      canSubmit: false,
+      submission: legacyShapedSubmission,
+    };
+    const { queryByText } = wrap(<StudentAssignmentSubmission {...props} />);
+    expect(queryByText('should not render')).toBeNull();
+  });
+
   it('renders nothing when not canSubmit and no submission', () => {
-    const props = { ...baseProps, canSubmit: false, submission: null };
+    const props: StudentAssignmentSubmissionProps = { ...baseProps, canSubmit: false, submission: null };
     const { container } = wrap(<StudentAssignmentSubmission {...props} />);
     // Component returns null — the wrapper renders but no card content
     expect(container.querySelector('[data-testid="card"]')).toBeNull();
@@ -128,7 +165,7 @@ describe('StudentAssignmentSubmission', () => {
 
   it('renders uploaded files list', () => {
     const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
-    const props = { ...baseProps, uploadedFiles: [file] };
+    const props: StudentAssignmentSubmissionProps = { ...baseProps, uploadedFiles: [file] };
     const { getByText } = wrap(<StudentAssignmentSubmission {...props} />);
     expect(getByText('test.pdf')).toBeTruthy();
   });

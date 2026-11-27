@@ -64,8 +64,20 @@ describe('api/assets', () => {
   it('fetchAssets calls GET /assets with filters', async () => {
     // F-043: backendApi interceptor unwraps the envelope → bare data array.
     mockGet.mockResolvedValue({ data: [{ id: 'ast1' }] });
-    const result = await fetchAssets({ status: 'available', limit: 10 });
-    expect(mockGet).toHaveBeenCalledWith('/assets', { params: { status: 'available', limit: 10 } });
+    const result = await fetchAssets({
+      category_id: 'cat-1',
+      status: 'available',
+      page: 2,
+      limit: 10,
+    });
+    expect(mockGet).toHaveBeenCalledWith('/assets', {
+      params: {
+        category_id: 'cat-1',
+        status: 'available',
+        page: 2,
+        limit: 10,
+      },
+    });
     expect(result.data).toHaveLength(1);
     expect(result.total).toBe(1);
   });

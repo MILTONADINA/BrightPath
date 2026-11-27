@@ -4,6 +4,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import SecurityIcon from "@mui/icons-material/Security";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +21,7 @@ export function UserMenu() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const getInitials = (name?: string) => {
+  const getInitials = (name?: string | null) => {
     if (!name) return "U";
     return name
       .split(" ")
@@ -31,8 +32,12 @@ export function UserMenu() {
   };
 
   const handleSignOut = async () => {
-    await signOut();
-    navigate("/auth");
+    try {
+      await signOut();
+      void navigate("/auth"); // navigate never rejects
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    }
   };
 
   return (
@@ -45,7 +50,7 @@ export function UserMenu() {
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
-        
+
         <DropdownMenuContent sx={{ width: 224 }} align="end">
           <DropdownMenuLabel>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -57,27 +62,27 @@ export function UserMenu() {
               </Box>
             </Box>
           </DropdownMenuLabel>
-          
+
           <DropdownMenuSeparator />
-          
-          <DropdownMenuItem onClick={() => navigate("/settings")}>
+
+          <DropdownMenuItem onClick={() => void navigate("/settings")}>
             <PersonIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Profile</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem onClick={() => navigate("/settings")}>
+          <DropdownMenuItem onClick={() => void navigate("/settings")}>
             <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Settings</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem onClick={() => navigate("/settings/security")}>
+          <DropdownMenuItem onClick={() => void navigate("/settings/security")}>
             <SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Security</span>
           </DropdownMenuItem>
-          
+
           <DropdownMenuSeparator />
-          
-          <DropdownMenuItem onClick={handleSignOut}>
+
+          <DropdownMenuItem onClick={() => { void handleSignOut(); }}>
             <LogoutIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Log out</span>
           </DropdownMenuItem>

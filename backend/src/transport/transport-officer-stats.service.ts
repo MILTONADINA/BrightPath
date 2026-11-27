@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { TransportContext } from './transport-core.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  authorizedTransportVehicleIds,
+  resolveTransportOrganizationScope,
+  transportOrganizationWhere,
+} from './transport-read-organization-scope.helper';
 
 /** Transport-officer dashboard headline counters (portal TransportOfficerStats). */
 export interface TransportOfficerStats {
@@ -19,24 +26,23 @@ export interface TransportOfficerStats {
 export class TransportOfficerStatsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Headline counters for the transport-officer dashboard. */
-  async officerStats(userId: string): Promise<TransportOfficerStats> {
-    const empty: TransportOfficerStats = {
-      totalVehicles: 0,
-      activeRoutes: 0,
-      todayTrips: 0,
-      needsService: 0,
-    };
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return empty;
+  async officerStats(actor: TransportContext): Promise<TransportOfficerStats> {
+    const { tenantId, userId } = actor;
+    const [scope, vehicleIds] = await Promise.all([
+      resolveTransportOrganizationScope(
+        this.prisma,
+        tenantId,
+        userId,
+        TRANSPORT_OPERATION_ROLES,
+      ),
+      authorizedTransportVehicleIds(
+        this.prisma,
+        tenantId,
+        userId,
+        TRANSPORT_OPERATION_ROLES,
+      ),
+    ]);
 
     // todayTrips must count the TENANT-LOCAL day (matching TransportTripsService
     // .today()) — a naive server-UTC boundary would count yesterday's/tomorrow's
@@ -49,19 +55,20 @@ export class TransportOfficerStatsService {
     const [totalVehicles, activeRoutes, needsService, todayTrips] =
       await Promise.all([
         this.prisma.transport_vehicles.count({
-          where: { tenant_id: tenantId },
+          where: { tenant_id: tenantId, ...transportOrganizationWhere(scope) }, // prettier-ignore
         }),
         this.prisma.transport_routes.count({
-          where: { tenant_id: tenantId, is_active: true },
+          where: { tenant_id: tenantId, is_active: true, ...transportOrganizationWhere(scope) }, // prettier-ignore
         }),
         this.prisma.transport_vehicles.count({
           // next_service_due is @db.Date: compare to tenant-local start-of-day
           // (dayStart), not a mid-day instant which is a wrong-day boundary.
-          where: { tenant_id: tenantId, next_service_due: { lte: dayStart } },
+          where: { tenant_id: tenantId, next_service_due: { lte: dayStart }, ...transportOrganizationWhere(scope) }, // prettier-ignore
         }),
         this.prisma.transport_trips.count({
           where: {
             tenant_id: tenantId,
+            vehicle_id: { in: vehicleIds },
             trip_date: { gte: dayStart, lt: dayEnd },
           },
         }),

@@ -16,17 +16,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentEnrollments, useStudentGPA, useTranscriptRequests } from "@/hooks/useCourseCredits";
+import type { TranscriptRequest } from "@/hooks/useCourseCredits";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 
 import Box from "@mui/material/Box";
 
 interface CourseEnrollment { id: string; enrollment_status?: string; letter_grade?: string; course?: { code?: string; name?: string; credit_hours?: number } }
-interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number; academic_standing?: string }
-interface TranscriptRequest { id: string; transcript_type?: string; status?: string; copies_requested?: number; fee_amount?: number }
+interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number }
 
 export default function CourseCreditsPage() {
-  const { user, error: authError } = useAuth(); // Renamed error to authError to avoid conflict
-  const { data: enrollments, isLoading: enrLoading, error: enrError } = useStudentEnrollments(user?.id);
+  const { user } = useAuth();
+  const { data: enrollments, isLoading: enrLoading, error: enrError, hasNextPage: enrHasNext, isFetchingNextPage: enrFetchingNext, fetchNextPage: enrFetchNext, total: enrTotal, complete: enrComplete } = useStudentEnrollments(user?.id);
   const { data: gpaRecords, isLoading: gpaLoading, error: gpaError } = useStudentGPA(user?.id);
   const { data: transcripts, isLoading: transcriptLoading, error: transcriptError } = useTranscriptRequests(user?.id);
 
@@ -37,10 +38,10 @@ export default function CourseCreditsPage() {
   }
 
   // Error state
-  if (authError || enrError || gpaError || transcriptError) {
+  if (enrError || gpaError || transcriptError) {
     return (
       <ErrorState
-        error={authError || enrError || gpaError || transcriptError}
+        error={enrError || gpaError || transcriptError}
         title="Failed to load"
         message="Please try again or contact support."
       />
@@ -48,7 +49,7 @@ export default function CourseCreditsPage() {
   }
   const typedEnrollments = (enrollments || []) as CourseEnrollment[];
   const typedGPA = (gpaRecords || []) as GPARecord[];
-  const typedTranscripts = (transcripts || []) as TranscriptRequest[];
+  const typedTranscripts: TranscriptRequest[] = transcripts || [];
   const completed = typedEnrollments.filter(e => e.enrollment_status === "completed");
   const totalCredits = completed.reduce((s, e) => s + (e.course?.credit_hours || 0), 0);
   const cumulativeGPA = typedGPA.find(g => g.gpa_type === "cumulative");
@@ -73,7 +74,7 @@ export default function CourseCreditsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Credits Earned</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalCredits}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{enrComplete === false ? '—' : totalCredits}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -96,13 +97,13 @@ export default function CourseCreditsPage() {
 
         <TabsContent value="enrollments">
           <Card>
-            <CardHeader><CardTitle>Course Enrollments</CardTitle><CardDescription>{typedEnrollments.length} courses</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Course Enrollments</CardTitle><CardDescription>{enrTotal ?? typedEnrollments.length} courses</CardDescription></CardHeader>
             <CardContent>
               {typedEnrollments.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Course</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead><TableHead sx={{ textAlign: 'center' }}>Grade</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedEnrollments.slice(0, 15).map((e) => (
+                    {typedEnrollments.map((e) => (
                       <TableRow key={e.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{e.course?.code || "-"}</TableCell>
                         <TableCell>{e.course?.name || "-"}</TableCell>
@@ -120,6 +121,11 @@ export default function CourseCreditsPage() {
                   description="Student is not enrolled in any courses."
                 />
               )}
+              {enrHasNext && (
+                <Button variant="outline" sx={{ mt: 2 }} disabled={enrFetchingNext} onClick={() => void enrFetchNext()}>
+                  Load more
+                </Button>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -130,7 +136,7 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedGPA.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>GPA</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead><TableHead sx={{ textAlign: 'center' }}>Standing</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>GPA</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedGPA.map((g) => (
                       <TableRow key={g.id}>
@@ -138,7 +144,6 @@ export default function CourseCreditsPage() {
                         <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{g.gpa?.toFixed(2) || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{g.credits_earned || 0}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{g.credits_attempted || 0}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Badge sx={{ textTransform: 'capitalize' }}>{g.academic_standing?.replace("_", " ") || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -160,13 +165,14 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedTranscripts.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Copies</TableHead><TableHead sx={{ textAlign: 'center' }}>Fee</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+                  {/* INV-MONEY-001/INV-VERIFY-013: the real TranscriptRequest
+                      contract carries neither copies nor a fee/currency. The
+                      old columns manufactured one copy and a literal $0. */}
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedTranscripts.map((t) => (
                       <TableRow key={t.id}>
                         <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{t.transcript_type || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{t.copies_requested || 1}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>${t.fee_amount || 0}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={transcriptStatusColors[t.status || ""]}>{t.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}

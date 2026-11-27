@@ -2,37 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../../l10n/l10n_context.dart';
 import '../money_format.dart';
+import '../../domain/mpesa_payment_confirmation.dart';
+import '../../domain/mpesa_payment_rules.dart';
+import '../../domain/mpesa_phone.dart';
 import '../../domain/payment_model.dart';
 import '../providers/payment_provider.dart';
+import 'mpesa_validation_l10n.dart';
+import 'mpesa_phone_field.dart';
 
-/// M-Pesa STK Push initiation — parent enters phone number and confirms
 class PaymentInitiateScreen extends ConsumerStatefulWidget {
   final Invoice invoice;
-
   const PaymentInitiateScreen({super.key, required this.invoice});
-
   @override
-  ConsumerState<PaymentInitiateScreen> createState() => _PaymentInitiateScreenState();
+  ConsumerState<PaymentInitiateScreen> createState() =>
+      _PaymentInitiateScreenState();
 }
 
 class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
   final _phoneController = TextEditingController();
+  final _amountController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  static final _phoneRegex = RegExp(r'^254[0-9]{9}$');
-  // Per-invoice currency (see money_format.dart) — was hardcoded 'KES'.
   NumberFormat get _currencyFormat => feeMoneyFormat(widget.invoice.currency);
-
   @override
   void initState() {
     super.initState();
-    // Pre-fill with 254 prefix
     _phoneController.text = '254';
+    _amountController.text = defaultMpesaAmount(widget.invoice).toString();
   }
 
   @override
   void dispose() {
     _phoneController.dispose();
+    _amountController.dispose();
     super.dispose();
   }
 
@@ -40,39 +43,75 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final mpesaState = ref.watch(mpesaFlowProvider);
-
-    // Navigate to pending screen when STK Push is initiated
     ref.listen(mpesaFlowProvider, (prev, next) {
-      if (next.status == MpesaFlowStatus.waitingForCallback) {
-        context.go('/payments/pending', extra: widget.invoice);
+      final requestedAmount = int.tryParse(_amountController.text.trim());
+      if (next.status == MpesaFlowStatus.waitingForCallback &&
+          next.paymentId != null &&
+          next.checkoutRequestId != null &&
+          requestedAmount != null) {
+        context.go(
+          '/payments/pending',
+          extra: MpesaPaymentAttempt(
+            invoice: widget.invoice,
+            paymentId: next.paymentId!,
+            checkoutRequestId: next.checkoutRequestId!,
+            requestedAmountMinor: requestedAmount,
+          ),
+        );
       }
     });
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Pay via M-Pesa')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
+      appBar: AppBar(title: Text(context.l10n.payViaMpesa)),
+      body: SafeArea(
         child: Form(
           key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
-              // Amount display
               Card(
                 color: theme.colorScheme.primaryContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
-                      Text('Amount to Pay', style: theme.textTheme.bodyMedium),
-                      const SizedBox(height: 4),
                       Text(
-                        _currencyFormat.format(widget.invoice.balance),
-                        style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
+                        context.l10n.amountToPay,
+                        style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Invoice: ${widget.invoice.invoiceNumber}',
+                        context.l10n.outstandingAmount(
+                          formatFeeMoneyScale2(
+                            widget.invoice.currency,
+                            widget.invoice.balanceScale2,
+                          ),
+                        ),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 4),
+                      TextFormField(
+                        controller: _amountController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.wholeKesAmount,
+                          helperText: context.l10n.partialPaymentHint,
+                        ),
+                        validator: (value) => localizedMpesaAmountError(
+                          context,
+                          value,
+                          widget.invoice,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.l10n.invoiceLabel(
+                          widget.invoice.invoiceNumber,
+                        ),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -80,27 +119,8 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-
-              // Phone number input
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'M-Pesa Phone Number',
-                  hintText: '254712345678',
-                  prefixIcon: Icon(Icons.phone),
-                  helperText: 'Format: 254XXXXXXXXX (Kenya)',
-                ),
-                validator: (value) {
-                  if (value == null || !_phoneRegex.hasMatch(value)) {
-                    return 'Enter a valid Kenyan phone number (254XXXXXXXXX)';
-                  }
-                  return null;
-                },
-              ),
+              MpesaPhoneField(controller: _phoneController),
               const SizedBox(height: 16),
-
-              // Error display
               if (mpesaState.error != null)
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -110,35 +130,52 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(mpesaState.error!, style: TextStyle(color: Colors.red.shade800))),
+                      Expanded(
+                        child: Text(
+                          context.l10n.paymentCouldNotComplete,
+                          style: TextStyle(color: Colors.red.shade800),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-
-              const Spacer(),
-
-              // Pay button
+              const SizedBox(height: 32),
               FilledButton.icon(
                 onPressed: mpesaState.status == MpesaFlowStatus.initiating
                     ? null
                     : () {
                         if (_formKey.currentState!.validate()) {
+                          final phone = normalizeKenyanMpesaPhone(
+                            _phoneController.text,
+                          )!;
                           ref.read(mpesaFlowProvider.notifier).initiate(
                                 invoiceId: widget.invoice.id,
-                                phoneNumber: _phoneController.text.trim(),
-                                amount: widget.invoice.balance,
+                                phoneNumber: phone,
+                                amount: int.parse(_amountController.text),
                               );
                         }
                       },
                 icon: mpesaState.status == MpesaFlowStatus.initiating
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : const Icon(Icons.send),
                 label: Text(
                   mpesaState.status == MpesaFlowStatus.initiating
-                      ? 'Sending to your phone...'
-                      : 'Pay ${_currencyFormat.format(widget.invoice.balance)} via M-Pesa',
+                      ? context.l10n.sendingToPhone
+                      : context.l10n.payAmountViaMpesa(
+                          _currencyFormat.format(
+                            int.tryParse(_amountController.text) ?? 0,
+                          ),
+                        ),
                 ),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(double.infinity, 56),
@@ -146,8 +183,9 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'You will receive an M-Pesa prompt on your phone. Enter your PIN to complete the payment.',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                context.l10n.mpesaPromptInstruction,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
             ],

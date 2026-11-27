@@ -1,0 +1,39 @@
+import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { FeePolicyListQueryDto } from './dto/fee-policy.dto';
+import { feePolicyReadScopeWhere } from './fee-policy-scope.helper';
+
+/** Tenant- and scope-predicated keyset page of fee policy rows (max 100 per page). */
+export async function listFeePolicyPage(
+  prisma: PrismaService,
+  query: FeePolicyListQueryDto,
+  scope: ActorOrganizationScope | undefined,
+  tenantId: string,
+) {
+  const limit = Math.min(Math.max(1, Number(query.limit) || 25), 100); // justified: page size, not money.
+  const cursor = decodeCreatedAtCursor(query.after);
+  const where: Prisma.fee_policy_versionsWhereInput = {
+    tenant_id: tenantId,
+    ...(query.academic_year_id
+      ? { academic_year_id: query.academic_year_id }
+      : {}),
+    ...(query.status ? { status: query.status } : {}),
+    ...feePolicyReadScopeWhere(scope),
+  };
+  const [rows, total] = await prisma.$transaction([
+    prisma.fee_policy_versions.findMany({
+      where,
+      take: limit + 1,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...createdAtCursorArgs(cursor),
+    }),
+    prisma.fee_policy_versions.count({ where }),
+  ]);
+  return toCursorPage(rows, limit, total);
+}

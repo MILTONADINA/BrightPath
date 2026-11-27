@@ -22,8 +22,9 @@ import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
 import { CreateDepartmentDto, UpdateDepartmentDto } from './dto/department.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const BROAD_ROLES = [
   UserRole.ADMIN,
@@ -51,8 +52,10 @@ export class UniversityDepartmentsController {
     description: 'Departments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDepartments(@Req() req: Request) {
-    return this.universityService.getDepartments(req.user?.tenant_id ?? '');
+  async getDepartments(@Req() req: RoleScopedRequest) {
+    return this.universityService.getDepartments(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('departments/:id')
@@ -62,11 +65,11 @@ export class UniversityDepartmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Department not found' })
   async getDepartmentById(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.universityService.getDepartmentById(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
       id,
     );
   }
@@ -78,11 +81,11 @@ export class UniversityDepartmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   async createDepartment(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Body() data: CreateDepartmentDto,
   ) {
     return this.universityService.createDepartment(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
       data,
     );
   }
@@ -95,12 +98,12 @@ export class UniversityDepartmentsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Department not found' })
   async updateDepartment(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateDepartmentDto,
   ) {
     return this.universityService.updateDepartment(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
       id,
       data,
     );
@@ -115,11 +118,11 @@ export class UniversityDepartmentsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Department not found' })
   async deleteDepartment(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.universityService.deleteDepartment(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
       id,
     );
   }

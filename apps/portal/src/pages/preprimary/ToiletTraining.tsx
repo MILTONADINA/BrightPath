@@ -17,8 +17,11 @@ import { Input } from '@/components/ui/input';
 
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { fetchToiletTrainingLogs, recordToiletTrainingLog } from '@/lib/api/institution';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -33,25 +36,24 @@ function fmtTime(t?: string | null): string {
 
 const ToiletTraining: React.FC = () => {
   const { profile } = useAuth();
+  const { locale, isLoading: localeLoading } = useTenantConfig();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [selectedChild, setSelectedChild] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [selectedDate, setSelectedDate] = useState('');
+  React.useEffect(() => { if (!localeLoading && !selectedDate) setSelectedDate(tenantToday(locale.timezone)); }, [locale.timezone, localeLoading, selectedDate]);
 
-  // Use existing hook instead of inline query
   // useStudents returns the Student[] array directly (not a { students } envelope).
-  const { data: studentsData } = useStudents({ status: 'active' });
+  const { data: studentsData, error: studentsError, refetch: refetchStudents } = useStudents({ status: 'active' });
   const children = studentsData || [];
 
-  // Fetch toilet training logs
-  const { data: logs, isLoading } = useQuery({
+  const { data: logs, isLoading, error: logsError, refetch: refetchLogs } = useQuery({
     queryKey: ['toilet-training-logs', tenantId, selectedChild, selectedDate],
     // Backend resolves the tenant from the JWT — these helpers take no tenantId.
     queryFn: () => fetchToiletTrainingLogs(selectedChild, selectedDate, selectedDate),
     enabled: !!selectedChild
   });
 
-  // Record log mutation
   const recordLogMutation = useMutation({
     mutationFn: (input: {
       student_id: string;
@@ -64,14 +66,13 @@ const ToiletTraining: React.FC = () => {
     }) => recordToiletTrainingLog(input),
     onSuccess: () => {
       toast.success('Toilet training log recorded');
-      queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });
+      void queryClient.invalidateQueries({ queryKey: ['toilet-training-logs'] });
     },
     onError: () => {
       toast.error('Failed to record log');
     }
   });
 
-  // Quick log handler
   const handleQuickLog = (eventType: 'potty_attempt' | 'success' | 'accident', initiatedBy: 'child' | 'caregiver') => {
     if (!selectedChild || !profile?.id) return;
 
@@ -88,7 +89,6 @@ const ToiletTraining: React.FC = () => {
     });
   };
 
-  // Calculate stats
   const stats = {
     totalAttempts: logs?.filter(l => l.event_type === 'potty_attempt').length || 0,
     successes: logs?.filter(l => l.event_type === 'success').length || 0,
@@ -96,9 +96,13 @@ const ToiletTraining: React.FC = () => {
     childInitiated: logs?.filter(l => l.initiated_by === 'child').length || 0
   };
 
-  const successRate = stats.totalAttempts + stats.successes > 0 
+  const successRate = stats.totalAttempts + stats.successes > 0
     ? Math.round((stats.successes / (stats.totalAttempts + stats.successes)) * 100)
     : 0;
+
+  const readError = studentsError || logsError;
+  // INV-TRUTH-001: a failed roster/log read cannot become zero attempts or accidents.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchStudents(); if (selectedChild) void refetchLogs(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -136,9 +140,9 @@ const ToiletTraining: React.FC = () => {
             </Box>
             <Box sx={{ width: '200px' }}>
               <Label>Date</Label>
-              <Input 
-                type="date" 
-                value={selectedDate} 
+              <Input
+                type="date"
+                value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
               />
             </Box>
@@ -244,7 +248,7 @@ const ToiletTraining: React.FC = () => {
                 <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Today's Log
               </CardTitle>
-              <CardDescription>{format(new Date(selectedDate), 'EEEE, MMMM d, yyyy')}</CardDescription>
+              <CardDescription>{formatDbDate(selectedDate, 'EEEE, MMMM d, yyyy')}</CardDescription>
             </CardHeader>
             <CardContent>
               {isLoading ? (

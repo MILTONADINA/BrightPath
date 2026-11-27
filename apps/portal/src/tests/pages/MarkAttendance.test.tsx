@@ -1,100 +1,193 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, render, waitFor, fireEvent } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { AttendanceTable, Enrollment } from '@/pages/MarkAttendanceTable';
+import type { useConfiguredAttendanceSession } from '@/pages/useConfiguredAttendanceSession';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+type Configured = ReturnType<typeof useConfiguredAttendanceSession>;
+const fixture = vi.hoisted(() => ({
+  classId: undefined as string | undefined,
+  enrollments: [] as Enrollment[],
+  enrollmentsError: null as Error | null,
+  configured: null as Configured | null,
+  tableProps: null as ComponentProps<typeof AttendanceTable> | null,
+  bulkApproved: false,
+  isOnline: true,
+  submit: vi.fn(),
+  loadSession: vi.fn(),
 }));
 
+vi.mock('@/pages/attendance-bulk-mark', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/pages/attendance-bulk-mark')>()),
+  isAttendanceBulkMarkingApproved: () => fixture.bulkApproved,
+}));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Accra' }, isLoading: false }),
+}));
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useParams: () => ({ classId: fixture.classId }),
+  useSearchParams: () => [new URLSearchParams('date=2026-08-10&session=morning'), vi.fn()],
+}));
+vi.mock('@/pages/useConfiguredAttendanceSession', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/pages/useConfiguredAttendanceSession')>()),
+  useConfiguredAttendanceSession: (...args: unknown[]) => {
+    fixture.loadSession(...args);
+    return fixture.configured;
+  },
+}));
 vi.mock('@/hooks/useEnrollments', () => ({
-  useClassEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClassEnrollments: () => ({
+    data: fixture.enrollmentsError ? undefined : fixture.enrollments,
+    isLoading: false,
+    error: fixture.enrollmentsError,
+    refetch: vi.fn(),
+  }),
 }));
-
-// Capture the options MarkAttendance passes into useAttendanceConflicts so we
-// can assert the REAL offline queue is wired (regression for R4-01: a no-op
-// queueOperation stub silently discarded offline attendance).
-const capturedConflictOptions: { current: any } = { current: null };
-vi.mock('@/hooks/useAttendanceConflicts', () => ({
-  useAttendanceConflicts: (opts: any) => {
-    capturedConflictOptions.current = opts;
-    return { data: [], isLoading: false, error: null, conflictDialogOpen: false, conflictData: null, handleSave: vi.fn(), handleConflictResolution: vi.fn(), setConflictDialogOpen: vi.fn(), setSessionId: vi.fn() };
-  }
+vi.mock('@/hooks/useOffline', () => ({
+  useNetworkStatus: () => ({ isOnline: fixture.isOnline }),
 }));
-
-// Real offline-sync hook is mocked so we can verify MarkAttendance forwards its
-// queueOperation (not a `void op` no-op) and avoid touching IndexedDB in jsdom.
-const realQueueOperation = vi.fn().mockResolvedValue('op-id-1');
-vi.mock('@/hooks/useOfflineSync', () => ({
-  useOfflineSync: () => ({ isOnline: false, queueOperation: realQueueOperation, pendingCount: 3 }),
-}));
-
 vi.mock('@/components/DashboardLayout', () => ({
-  DashboardLayout: ({ children, ...props }: any) => <div data-testid="dashboardlayout" {...props}>{children}</div>
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
-  AlertDescription: ({ children, ...props }: any) => <div data-testid="alertdescription" {...props}>{children}</div>
-}));
-
 vi.mock('@/components/attendance/ConflictResolutionDialog', () => ({
-  ConflictResolutionDialog: ({ children, ...props }: any) => <div data-testid="conflictresolutiondialog" {...props}>{children}</div>
+  ConflictResolutionDialog: () => null,
 }));
-
 vi.mock('@/pages/MarkAttendanceTable', () => ({
-  AttendanceTable: (props: any) => <div data-testid="AttendanceTable">{props.children || 'AttendanceTable'}</div>,
-  AttendanceStatsCards: (props: any) => <div data-testid="AttendanceStatsCards">{props.children || 'AttendanceStatsCards'}</div>
+  AttendanceTable: (props: ComponentProps<typeof AttendanceTable>) => {
+    fixture.tableProps = props;
+    return <div data-testid="AttendanceTable" />;
+  },
+  AttendanceStatsCards: () => <div />,
 }));
 
 import MarkAttendance from '@/pages/MarkAttendance';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+function wrap() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}><MemoryRouter><MarkAttendance /></MemoryRouter></QueryClientProvider>);
+}
+
+function setRoster(ids: string[]) {
+  fixture.enrollments = ids.map((student_id) => ({ student_id, class_sections: { name: 'Blue' } }));
+  fixture.configured!.roster = ids.map((learner_id) => ({ learner_id, status: 'UNMARKED' }));
+}
+
+const draft = () => fixture.tableProps!.attendance;
 
 describe('MarkAttendance', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<MarkAttendance />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fixture.classId = 'class-1';
+    fixture.enrollments = [];
+    fixture.enrollmentsError = null;
+    fixture.tableProps = null;
+    fixture.bulkApproved = false;
+    fixture.isOnline = true;
+    fixture.configured = {
+      state: 'ready',
+      session: {
+        id: 'session-1', organization_id: 'org-1', cohort_id: 'class-1',
+        session_date: '2026-08-10', configured_session_id: 'morning',
+        policy_version_id: 'policy-1', roster_version: 3, status: 'open',
+        opened_at: '2026-08-10T08:00:00Z',
+      },
+      roster: [], enabledStatuses: ['present', 'absent'], isSubmitting: false,
+      submit: fixture.submit, conflictData: null, resolveConflict: vi.fn(), dismissConflict: vi.fn(),
+    };
   });
 
-  // R4-01 regression: MarkAttendance must wire the REAL useOfflineSync queue
-  // into useAttendanceConflicts, not a discarding `(op) => { void op; }` stub.
-  it('wires the real offline queue into useAttendanceConflicts (not a no-op)', () => {
-    wrap(<MarkAttendance />);
-    expect(capturedConflictOptions.current).toBeTruthy();
-    // isOnline / pendingCount come straight from the real hook, not hardcoded.
-    expect(capturedConflictOptions.current.isOnline).toBe(false);
-    expect(capturedConflictOptions.current.pendingCount).toBe(3);
+  it('renders without crashing', () => {
+    fixture.classId = undefined;
+    expect(wrap().getByText(/Class ID is missing/)).toBeInTheDocument();
+  });
 
-    // Invoking the forwarded queueOperation must reach the real hook's
-    // queueOperation — the old stub swallowed the op and persisted nothing.
-    capturedConflictOptions.current.queueOperation({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
-    expect(realQueueOperation).toHaveBeenCalledWith({ type: 'create', table: 'attendance_records', data: [{ student_id: 's1' }] });
+  // LB-18: online-only capture disables save and sends no intent while offline.
+  it('blocks saving a complete register offline without queuing a submission', () => {
+    setRoster(['student-1']);
+    fixture.isOnline = false;
+    const { getByRole, getByText } = wrap();
+    act(() => fixture.tableProps!.onStatusChange('student-1', 'present'));
+    const save = getByRole('button', { name: 'Save Attendance' });
+    expect(draft()['student-1'].status).toBe('present');
+    expect(save).toBeDisabled();
+    expect(getByText(/Nothing is saved until you reconnect/)).toBeInTheDocument();
+    fireEvent.click(save);
+    expect(fixture.submit).not.toHaveBeenCalled();
+  });
+
+  it('renders a distinct roster-failure state instead of an empty class', () => {
+    fixture.enrollmentsError = new Error('Paginated response omitted authoritative page metadata');
+    const { getByRole, queryByText, getByText } = wrap();
+    expect(getByRole('alert')).toHaveTextContent(/roster could not be loaded/i);
+    expect(getByText(/Do not mark attendance from it/i)).toBeInTheDocument();
+    expect(getByRole('button', { name: /Retry loading roster/i })).toBeInTheDocument();
+    expect(queryByText(/No students enrolled in this class/i)).toBeNull();
+    expect(fixture.tableProps).toBeNull();
+  });
+
+  it('blocks the register when existing attendance cannot be read', () => {
+    setRoster(['student-1']);
+    fixture.configured!.state = 'error';
+    const { getByText, getByRole, queryByText } = wrap();
+    expect(getByText(/existing marks are unknown/i)).toBeInTheDocument();
+    expect(getByRole('button', { name: /Retry loading attendance/i })).toBeInTheDocument();
+    expect(queryByText(/Save Attendance/i)).toBeNull();
+    expect(fixture.tableProps).toBeNull();
+  });
+
+  it('hydrates every server roster learner as visibly unmarked, never present', async () => {
+    setRoster(['student-1', 'student-2']);
+    const { getByText, getByRole } = wrap();
+    await waitFor(() => expect(draft()).toEqual({
+      'student-1': { status: 'unmarked', remarks: '' },
+      'student-2': { status: 'unmarked', remarks: '' },
+    }));
+    expect(getByText(/2 students are not marked/i)).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Save Attendance' })).toBeDisabled();
+  });
+
+  it('uses the configured class/date session and retains deliberate marks on the same roster version', async () => {
+    setRoster(['student-1']);
+    const { rerender } = wrap();
+    expect(fixture.loadSession).toHaveBeenCalledWith('class-1', '2026-08-10', 'morning');
+    act(() => {
+      fixture.tableProps!.onStatusChange('student-1', 'absent');
+    });
+    act(() => fixture.tableProps!.onRemarksChange('student-1', 'medical appointment'));
+    // A refetch of the same canonical session must not discard local intent.
+    fixture.configured!.session = { ...fixture.configured!.session! };
+    fixture.configured!.roster = [{ learner_id: 'student-1', status: 'UNMARKED' }];
+    rerender(<QueryClientProvider client={new QueryClient()}><MemoryRouter><MarkAttendance /></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(draft()['student-1']).toEqual({ status: 'absent', remarks: 'medical appointment' }));
+  });
+
+  // BP-ATTENDANCE-BULK-001 / BP-ATTENDANCE-BULK-AC-001.
+  it('renders no bulk-marking control when the school has not approved it', () => {
+    setRoster(['student-1']);
+    const { queryByText } = wrap();
+    expect(queryByText(/unmarked learners/)).toBeNull();
+    expect(queryByText(/Mark All/i)).toBeNull();
+  });
+
+  it('when approved, marks only unmarked learners after confirmation and can undo before save', async () => {
+    fixture.bulkApproved = true;
+    setRoster(['student-1', 'student-2']);
+    const { getByText, getByRole, queryByRole, queryByText } = wrap();
+    act(() => fixture.tableProps!.onStatusChange('student-1', 'present'));
+    fireEvent.click(getByText('Mark the 1 unmarked learners absent'));
+    expect(draft()['student-2'].status).toBe('unmarked');
+    fireEvent.click(getByText('Confirm bulk mark'));
+    await waitFor(() => expect(queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(draft()['student-2'].status).toBe('absent'));
+    expect(draft()['student-1'].status).toBe('present');
+    expect(getByText(/Bulk-marked learners need review before you save/)).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Save Attendance' })).toBeDisabled();
+    fireEvent.click(getByText('Undo bulk mark'));
+    await waitFor(() => expect(draft()['student-2'].status).toBe('unmarked'));
+    expect(draft()['student-1'].status).toBe('present');
+    expect(queryByText(/Bulk-marked learners need review before you save/)).toBeNull();
   });
 });

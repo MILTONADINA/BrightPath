@@ -1,7 +1,7 @@
 /**
  * Principal Broadcast Page
  * Organization-wide messaging for announcements
- * 
+ *
  * Features:
  * - Send announcements to staff, students, or parents (via target_audience)
  * - Uses announcements table with proper schema
@@ -30,6 +30,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
@@ -47,7 +48,7 @@ const Broadcast = () => {
   const [targetAudience, setTargetAudience] = useState<string>("all");
 
   // Get recipient counts
-  const { data: recipientCounts } = useQuery({
+  const { data: recipientCounts, error: recipientCountsError, refetch: refetchRecipientCounts } = useQuery({
     queryKey: ["recipient-counts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { staff: 0, students: 0, parents: 0 };
@@ -57,7 +58,7 @@ const Broadcast = () => {
   });
 
   // Get recent announcements
-  const { data: recentAnnouncementsRaw, isLoading: announcementsLoading } = useQuery({
+  const { data: recentAnnouncementsRaw, isLoading: announcementsLoading, error: announcementsError, refetch: refetchAnnouncements } = useQuery({
     queryKey: ["recent-announcements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -93,7 +94,7 @@ const Broadcast = () => {
       return { targetAudience };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["recent-announcements"] });
+      void queryClient.invalidateQueries({ queryKey: ["recent-announcements"] });
       setTitle("");
       setContent("");
       setTargetAudience("all");
@@ -119,6 +120,11 @@ const Broadcast = () => {
     (recipientCounts?.staff || 0) +
     (recipientCounts?.students || 0) +
     (recipientCounts?.parents || 0);
+
+  // INV-TRUTH-001: recipient/history outages are not zero recipients or an
+  // empty announcement history. Error must render before either data branch.
+  const readError = recipientCountsError ?? announcementsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load broadcast data" retry={() => { void refetchRecipientCounts(); void refetchAnnouncements(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

@@ -1,0 +1,428 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import {
+  AcademicPeriodQueryDto,
+  CreateAcademicPeriodVersionDto,
+} from './dto/tertiary-academic-period.dto';
+import { TertiaryAcademicPeriodController } from './tertiary-academic-period.controller';
+import { UniversityAcademicPeriodService } from './university-academic-period.service';
+import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
+import { universityTestRequest } from './university-test-context.spec-helper';
+
+/*
+ * FR-002 / BP-BLUEPRINT-0504-001 / US-88.2: effective-dated academic period
+ * versions through the real controller and services. The in-memory Prisma
+ * double implements only the calls these paths make and rolls the state back
+ * when a transaction throws, so each refusal can be checked for zero writes.
+ */
+
+type Row = Record<string, unknown>;
+
+interface State {
+  organizations: Row[];
+  versions: Row[];
+  audit: Row[];
+}
+
+const TENANT = 'tenant-1';
+const SCHOOL = 'school-a';
+const PERIOD = '2026-main';
+
+function matches(row: Row, where: Record<string, unknown>): boolean {
+  return Object.entries(where).every(([key, cond]) => {
+    if (cond && typeof cond === 'object') {
+      const c = cond as Record<string, unknown>;
+      if ('lte' in c) return (row[key] as Date) <= (c.lte as Date);
+    }
+    return row[key] === cond;
+  });
+}
+
+function sorted(rows: Row[], orderBy?: Record<string, 'asc' | 'desc'>): Row[] {
+  if (!orderBy) return rows;
+  const [[key, dir]] = Object.entries(orderBy);
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = a[key] as number | Date;
+    const y = b[key] as number | Date;
+    return (x > y ? 1 : x < y ? -1 : 0) * sign;
+  });
+}
+
+function buildPrisma(state: State) {
+  const tx = {
+    organizations: {
+      findFirst: ({ where }: { where: Row }) =>
+        state.organizations.find((o) => matches(o, where)) ?? null,
+    },
+    tertiary_academic_period_versions: {
+      findFirst: ({ where, orderBy }: { where: Row; orderBy?: Row }) =>
+        sorted(
+          state.versions.filter((v) => matches(v, where)),
+          orderBy as Record<string, 'asc' | 'desc'> | undefined,
+        )[0] ?? null,
+      findMany: ({
+        where,
+        orderBy,
+        take,
+      }: {
+        where: Row;
+        orderBy?: Row;
+        take?: number;
+      }) =>
+        sorted(
+          state.versions.filter((v) => matches(v, where)),
+          orderBy as Record<string, 'asc' | 'desc'> | undefined,
+        ).slice(0, take ?? undefined),
+      create: ({ data }: { data: Row }) => {
+        const row = { id: `pv-${state.versions.length + 1}`, ...data };
+        state.versions.push(row);
+        return row;
+      },
+    },
+    audit_logs: {
+      create: ({ data }: { data: Row }) => {
+        state.audit.push({ ...data });
+        return data;
+      },
+    },
+  };
+  return {
+    tx,
+    tertiary_academic_period_versions: tx.tertiary_academic_period_versions,
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => {
+      const before = structuredClone(state);
+      try {
+        return await fn(tx);
+      } catch (error) {
+        Object.assign(state, before);
+        throw error;
+      }
+    },
+  };
+}
+
+const semesterBody = (overrides: Record<string, unknown> = {}) => ({
+  intent_id: 'period-1',
+  organization_id: SCHOOL,
+  period_key: PERIOD,
+  base_version: 0,
+  model: 'semester',
+  timezone: 'Africa/Lagos',
+  start_date: '2026-09-01',
+  end_date: '2026-12-10',
+  registration_start: '2026-08-10',
+  registration_end: '2026-08-28',
+  add_drop_end: '2026-09-20',
+  mid_break_start: '2026-10-12',
+  mid_break_end: '2026-10-16',
+  exam_start: '2026-12-14',
+  exam_end: '2026-12-18',
+  result_publication_date: '2026-12-22',
+  effective_from: '2026-09-01',
+  ...overrides,
+});
+
+const blockBody = (overrides: Record<string, unknown> = {}) => ({
+  intent_id: 'period-2',
+  organization_id: SCHOOL,
+  period_key: PERIOD,
+  base_version: 1,
+  model: 'block',
+  timezone: 'Africa/Lagos',
+  start_date: '2027-01-20',
+  end_date: '2027-03-10',
+  registration_start: '2027-01-02',
+  registration_end: '2027-01-12',
+  add_drop_end: '2027-01-25',
+  exam_start: '2027-03-12',
+  exam_end: '2027-03-16',
+  result_publication_date: '2027-03-20',
+  effective_from: '2027-01-15',
+  ...overrides,
+});
+
+describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () => {
+  let controller: TertiaryAcademicPeriodController;
+  let state: State;
+
+  beforeEach(async () => {
+    state = {
+      organizations: [{ id: SCHOOL, tenant_id: TENANT }],
+      versions: [],
+      audit: [],
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [TertiaryAcademicPeriodController],
+      providers: [
+        UniversityAcademicPeriodService,
+        UniversityAcademicPeriodReadService,
+        { provide: PrismaService, useValue: buildPrisma(state) },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(TertiaryAcademicPeriodController);
+  });
+
+  const request = (school: string | null = null) =>
+    universityTestRequest(TENANT, 'user-1', 'registrar', school);
+
+  const publish = (overrides: Record<string, unknown> = {}, req = request()) =>
+    controller.createVersion(
+      plainToInstance(CreateAcademicPeriodVersionDto, semesterBody(overrides)),
+      req,
+    );
+
+  const publishBlock = (overrides: Record<string, unknown> = {}) =>
+    controller.createVersion(
+      plainToInstance(CreateAcademicPeriodVersionDto, blockBody(overrides)),
+      request(),
+    );
+
+  const query = (on?: string, school = SCHOOL) =>
+    plainToInstance(AcademicPeriodQueryDto, { organization_id: school, on });
+
+  it('FR-002 publishes version 1 for the selected model with its timezone and intervals, and publishes no results', async () => {
+    const result = await publish();
+
+    expect(result).toEqual({
+      status: 'applied',
+      period_key: PERIOD,
+      organization_id: SCHOOL,
+      version: 1,
+      model: 'semester',
+      calendar: { calendarPublished: true, resultsPublished: false },
+    });
+    expect(state.versions).toHaveLength(1);
+    expect(state.versions[0]).toMatchObject({
+      version: 1,
+      model: 'semester',
+      timezone: 'Africa/Lagos',
+      mid_break_start: new Date('2026-10-12T00:00:00Z'),
+      effective_from: new Date('2026-09-01T00:00:00Z'),
+    });
+    expect(state.audit).toEqual([
+      expect.objectContaining({
+        action: 'tertiary.academic_period.version_published',
+        school_id: SCHOOL,
+      }),
+    ]);
+  });
+
+  it('FR-002 replays the same intent without a second version', async () => {
+    const first = await publish();
+    const snapshot = JSON.stringify(state);
+
+    const retry = await publish();
+
+    expect(retry).toEqual({ ...first, status: 'replayed' });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 keeps the semester version and switches to blocks from a later effective date', async () => {
+    await publish();
+    await publishBlock();
+
+    expect(state.versions.map((v) => v.version)).toEqual([1, 2]);
+    expect(state.versions[0].model).toBe('semester');
+    const before = await controller.effectiveOn(
+      PERIOD,
+      query('2026-12-01'),
+      request(),
+    );
+    const after = await controller.effectiveOn(
+      PERIOD,
+      query('2027-02-01'),
+      request(),
+    );
+    expect(before).toMatchObject({ version: 1, model: 'semester' });
+    expect(after).toMatchObject({
+      version: 2,
+      model: 'block',
+      effectiveFrom: '2027-01-15',
+    });
+    const history = await controller.listVersions(PERIOD, query(), request());
+    expect(history.map((v) => v.model)).toEqual(['semester', 'block']);
+  });
+
+  it('FR-002 refuses a missing model with no default and writes nothing', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(publish({ model: undefined })).rejects.toBeInstanceOf(
+      UnprocessableEntityException,
+    );
+    await expect(publish({ model: undefined })).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_MODEL_NOT_SELECTED' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses an invalid school timezone and writes nothing', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(publish({ timezone: 'Mars/Olympus' })).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_TIMEZONE_INVALID' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses a missing interval instead of inferring it', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(publish({ exam_end: undefined })).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_DATE_MISSING' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses intervals in an invalid order under the selected model', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(publish({ exam_end: '2026-12-13' })).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_INTERVAL_ORDER_INVALID' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses a mid-period break outside the term', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(
+      publish({ mid_break_end: '2027-01-01' }),
+    ).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_BREAK_OUTSIDE_TERM' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses a stale base version and preserves the prior version', async () => {
+    await publish();
+    const snapshot = JSON.stringify(state);
+
+    await expect(publishBlock({ base_version: 0 })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    await expect(publishBlock({ base_version: 0 })).rejects.toMatchObject({
+      response: { code: 'STALE_PERIOD_BASE' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses an effective date that is not after the prior version', async () => {
+    await publish();
+    const snapshot = JSON.stringify(state);
+
+    await expect(
+      publishBlock({ effective_from: '2026-09-01' }),
+    ).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_INTERVAL_ORDER_INVALID' },
+    });
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 refuses a school outside the caller scope', async () => {
+    const snapshot = JSON.stringify(state);
+
+    await expect(publish({}, request('school-other'))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(JSON.stringify(state)).toBe(snapshot);
+  });
+
+  it('FR-002 reports no version for a date before the first effective date', async () => {
+    await publish();
+
+    await expect(
+      controller.effectiveOn(PERIOD, query('2026-06-01'), request()),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('FR-002 DTO rejects a date that is not a calendar day', () => {
+    const dto = plainToInstance(
+      CreateAcademicPeriodVersionDto,
+      semesterBody({ start_date: '01/09/2026' }),
+    );
+    expect(validateSync(dto).map((e) => e.property)).toContain('start_date');
+  });
+});
+
+describe('US-88.2 academic periods are an effective-dated model (BP-BLUEPRINT-0504-AC-001)', () => {
+  let controller: TertiaryAcademicPeriodController;
+  let state: State;
+
+  beforeEach(async () => {
+    state = {
+      organizations: [{ id: SCHOOL, tenant_id: TENANT }],
+      versions: [],
+      audit: [],
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [TertiaryAcademicPeriodController],
+      providers: [
+        UniversityAcademicPeriodService,
+        UniversityAcademicPeriodReadService,
+        { provide: PrismaService, useValue: buildPrisma(state) },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(TertiaryAcademicPeriodController);
+  });
+
+  it('US-88.2 switching from semesters to blocks keeps history, infers no dates and publishes no results', async () => {
+    const req = universityTestRequest(TENANT, 'user-1', 'registrar');
+    const first = await controller.createVersion(
+      plainToInstance(CreateAcademicPeriodVersionDto, semesterBody()),
+      req,
+    );
+    const switched = await controller.createVersion(
+      plainToInstance(CreateAcademicPeriodVersionDto, blockBody()),
+      req,
+    );
+
+    expect(first.calendar).toEqual({
+      calendarPublished: true,
+      resultsPublished: false,
+    });
+    expect(switched).toMatchObject({ version: 2, model: 'block' });
+    expect(state.versions[0]).toMatchObject({ version: 1, model: 'semester' });
+    expect(state.versions[1]).toMatchObject({
+      version: 2,
+      model: 'block',
+      effective_from: new Date('2027-01-15T00:00:00Z'),
+      mid_break_start: null,
+      mid_break_end: null,
+    });
+    const blockWithoutDates = plainToInstance(
+      CreateAcademicPeriodVersionDto,
+      blockBody({
+        intent_id: 'period-3',
+        base_version: 2,
+        start_date: undefined,
+      }),
+    );
+    await expect(
+      controller.createVersion(blockWithoutDates, req),
+    ).rejects.toMatchObject({
+      response: { code: 'ACADEMIC_PERIOD_DATE_MISSING' },
+    });
+    expect(state.versions).toHaveLength(2);
+  });
+});

@@ -3,7 +3,13 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { unwrapPage } from '../pagination';
 import type { CreateBankAccountInput } from './types';
+import {
+  fetchAllPaymentTransactionRows,
+  type PaymentTransactionFilters,
+} from './gateway-transaction-pages';
+export type { PaymentTransaction } from './gateway-transaction-pages';
 
 // ============================================================================
 // PAYMENT GATEWAY SETTINGS
@@ -35,21 +41,17 @@ export interface StripeSettings {
 }
 
 export async function fetchMpesaSettings(): Promise<MpesaSettings | null> {
-  try {
-    const { data } = await backendApi.get<MpesaSettings>('/finance/settings/mpesa');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<MpesaSettings | null>(
+    '/finance/settings/mpesa',
+  );
+  return data;
 }
 
 export async function fetchStripeSettings(): Promise<StripeSettings | null> {
-  try {
-    const { data } = await backendApi.get<StripeSettings>('/finance/settings/stripe');
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<StripeSettings | null>(
+    '/finance/settings/stripe',
+  );
+  return data;
 }
 
 export async function upsertMpesaSettings(settings: MpesaSettings): Promise<void> {
@@ -123,43 +125,16 @@ export interface BankAccount {
   bank_name: string;
   bank_code?: string;
   is_primary: boolean;
-  balance?: number;
-  last_synced_at?: string;
-  created_at: string;
-}
-
-export interface BankTransaction {
-  id: string;
-  account_id: string;
-  type: 'credit' | 'debit';
-  amount: number;
-  description: string;
-  reference?: string;
-  balance_after: number;
-  transaction_date: string;
+  currency?: string;
+  balance?: null;
+  balance_available?: false;
+  balance_source?: 'unavailable';
+  last_synced_at?: null;
   created_at: string;
 }
 
 export async function fetchBankAccounts(): Promise<BankAccount[]> {
   const { data } = await backendApi.get<BankAccount[]>('/finance/bank-accounts');
-  return data;
-}
-
-export async function fetchBankTransactions(
-  accountId: string,
-  limit = 100
-): Promise<BankTransaction[]> {
-  const { data } = await backendApi.get<BankTransaction[]>(
-    `/finance/bank-accounts/${accountId}/transactions`,
-    { params: { limit } }
-  );
-  return data;
-}
-
-export async function syncBankAccount(accountId: string): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/finance/bank-accounts/${accountId}/sync`
-  );
   return data;
 }
 
@@ -182,25 +157,26 @@ export async function createBankAccountManual(
 export interface PaymentGateway {
   id: string;
   name: string;
+  /** Raw provider key (payment-gateway-list-page.helper.ts). */
+  provider: string;
   type: 'stripe' | 'mpesa' | 'paypal' | 'manual';
   is_configured: boolean;
   is_enabled: boolean;
+  is_active: boolean;
+  is_test_mode: boolean;
+  created_at: string | null;
   settings?: Record<string, unknown>;
 }
 
-export interface PaymentTransaction {
-  id: string;
-  gateway_id: string;
-  tenant_id: string;
-  amount: number;
-  currency: string;
-  status: 'pending' | 'completed' | 'failed' | 'refunded';
-  external_id?: string;
-  created_at: string;
-}
-
 export async function fetchPaymentGateways(): Promise<PaymentGateway[]> {
-  const { data } = await backendApi.get<PaymentGateway[]>('/finance/payment-gateways');
+  const { data, meta } = unwrapPage(
+    await backendApi.get<PaymentGateway[]>('/finance/payment-gateways'),
+  );
+  // INV-TRUTH-004: the server returns one bounded page; fail closed rather than
+  // render a partial gateway list as complete.
+  if (meta?.hasMore) {
+    throw new Error('Payment gateway list exceeds one page; refusing a partial list');
+  }
   return data;
 }
 
@@ -223,13 +199,9 @@ export async function togglePaymentGateway(
 }
 
 export async function fetchPaymentTransactions(
-  gatewayId?: string,
-  limit = 100
-): Promise<PaymentTransaction[]> {
-  const { data } = await backendApi.get<PaymentTransaction[]>('/finance/payment-transactions', {
-    params: { gatewayId, limit },
-  });
-  return data;
+  filters?: PaymentTransactionFilters,
+) {
+  return fetchAllPaymentTransactionRows(filters);
 }
 
 // ============================================================================
@@ -248,8 +220,10 @@ export interface Household {
 }
 
 export async function fetchHouseholds(): Promise<Household[]> {
-  const { data } = await backendApi.get<Household[]>('/finance/households');
-  return data;
+  const { fetchAllRows } = await import('../pagination');
+  return fetchAllRows<Household>((after) => backendApi.get('/finance/households', {
+    params: { limit: 100, after },
+  }), { resource: 'Household register' });
 }
 
 export async function createHousehold(

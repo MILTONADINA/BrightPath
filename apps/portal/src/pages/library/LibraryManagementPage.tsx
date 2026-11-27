@@ -15,16 +15,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibraryBooks, useLibraryBorrowings } from "@/hooks/useLibrary";
-import { format } from "date-fns";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 
-interface LibraryBook { id: string; title: string; author: string; category?: string; total_copies: number; available_copies: number; isbn?: string }
-interface LibraryBorrowing { id: string; book_id: string; borrowed_date: string; due_date: string; returned_date?: string | null; fine_amount?: number }
+interface LibraryBook { id: string; title: string; author: string; category?: string; copies_total: number; copies_available: number; isbn?: string }
+interface LibraryBorrowing { id: string; book_id: string; borrowed_date: string; due_date: string; returned_date?: string | null; fine_amount?: string }
 
 export default function LibraryManagementPage() {
   const { data: books, isLoading: booksLoading, error, } = useLibraryBooks();
   const { data: borrowings, isLoading: transLoading } = useLibraryBorrowings();
+  const { locale, formatCurrency } = useTenantConfig();
 
   const isLoading = booksLoading || transLoading;
 
@@ -45,9 +48,12 @@ export default function LibraryManagementPage() {
   }
   const typedBooks = (books || []) as LibraryBook[];
   const typedBorrowings = (borrowings || []) as LibraryBorrowing[];
-  const totalBooks = typedBooks.reduce((s, b) => s + b.total_copies, 0);
-  const availableBooks = typedBooks.reduce((s, b) => s + b.available_copies, 0);
-  const overdueTransactions = typedBorrowings.filter(t => !t.returned_date && new Date(t.due_date) < new Date());
+  const totalBooks = typedBooks.reduce((s, b) => s + b.copies_total, 0);
+  const availableBooks = typedBooks.reduce((s, b) => s + b.copies_available, 0);
+  // R121-35 / INV-TIME-001: due_date is a tenant calendar day, not a browser
+  // instant; the due day itself remains current until the tenant day advances.
+  const today = tenantToday(locale?.timezone);
+  const overdueTransactions = typedBorrowings.filter(t => !t.returned_date && isPastDueDay(t.due_date, today));
 
   // Status colors removed - using inline styles
 
@@ -102,8 +108,8 @@ export default function LibraryManagementPage() {
                         <TableCell sx={{ fontWeight: 500 }}>{b.title}</TableCell>
                         <TableCell>{b.author}</TableCell>
                         <TableCell><Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{b.category || "General"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{b.total_copies}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}><Box component="span" sx={{ color: b.available_copies === 0 ? 'error.main' : 'success.main', fontWeight: b.available_copies === 0 ? 700 : 400 }}>{b.available_copies}</Box></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{b.copies_total}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Box component="span" sx={{ color: b.copies_available === 0 ? 'error.main' : 'success.main', fontWeight: b.copies_available === 0 ? 700 : 400 }}>{b.copies_available}</Box></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -123,10 +129,10 @@ export default function LibraryManagementPage() {
                   <TableBody>
                     {typedBorrowings.slice(0, 15).map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell>{t.borrowed_date ? format(new Date(t.borrowed_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{t.due_date ? format(new Date(t.due_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell>{t.returned_date ? format(new Date(t.returned_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{t.fine_amount ? `$${t.fine_amount}` : "-"}</TableCell>
+                        <TableCell>{t.borrowed_date ? formatDbDate(t.borrowed_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.due_date ? formatDbDate(t.due_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.returned_date ? formatDbDate(t.returned_date, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{t.fine_amount ? formatCurrency(t.fine_amount) : "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

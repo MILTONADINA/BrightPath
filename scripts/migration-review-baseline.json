@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "Ratchet for scripts/check-migration-review.mjs (FR-007 / FR-015). Tables created by migrations named before reviewFrom are pre-existing and are not reviewed for FR-007; that file set is pinned by count and sha256 (names sorted, newline-joined, trailing newline), so a new migration cannot be back-dated under the cutoff. entries accept one {table, reason} finding with a written why (20+ chars); the list is shrink-only under ceiling and a stale entry fails. historyDebtCeiling pins the count of pre-existing FR-015 history tables that are neither append-only nor superseding; null means not yet pinned (the gate prints the debt and a NOTE). Pin it from `node scripts/check-migration-review.mjs --print-history-debt` in a reviewed diff, then lower it only.",
+  "reviewFrom": "20261110184417",
+  "preexisting": {
+    "count": 264,
+    "sha256": "d47df62cc150a761c18c7c903f7587d2293aefbea9430fe9a7c12fc33b963081"
+  },
+  "ceiling": 0,
+  "entries": [],
+  "historyDebtCeiling": null
+}

@@ -11,25 +11,37 @@ import {
   HttpStatus,
   UseGuards,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiOperation } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { platformSubscriptionSummary } from './platform-subscription-summary.helper';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
+import {
+  ApiTenantCreatedDocs,
+  PlanReaders,
+  PlatformAdminApi,
+  ApiDeleteTenantDocs,
+  ApiTenantUpdatedOkDocs,
+  PlatformTenantLifecycle,
+} from './platform-tenant-lifecycle.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { UpsertTenantSubscriptionDto } from './dto/upsert-tenant-subscription.dto';
 import { CreateTenantDto } from './dto/create-tenant.dto';
+import { UpdateTenantDto } from './dto/update-tenant.dto';
+import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
+import { requireActorId } from '../common/require-actor-id';
 import {
-  UpdateTenantDto,
-  UpsertSubscriptionPlanDto,
-} from './dto/update-tenant.dto';
-
-@ApiTags('Platform Admin')
-@ApiBearerAuth('supabase-jwt')
+  LEGACY_REPLACEMENTS,
+  legacyOperationRetired,
+} from './platform-legacy-bypass.helper';
+@PlatformAdminApi()
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformTenantsController {
@@ -38,19 +50,21 @@ export class PlatformTenantsController {
     private readonly tenantsService: PlatformTenantsService,
     private readonly tenantPrincipalService: PlatformTenantPrincipalService,
     private readonly tenantAnalyticsService: PlatformTenantAnalyticsService,
+    private readonly prisma: PrismaService,
   ) {}
-
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getTenants() {
-    return this.platformService.getTenants();
+  async getTenants(@Query() query: PlatformTenantsQueryDto) {
+    return this.platformService.getTenants(
+      query.limit ?? 100,
+      query.search,
+      query.after,
+    );
   }
-
-  // These static sub-paths MUST precede @Get('tenants/:id') (ParseUUIDPipe 400s literals).
   @Get('tenants/analytics-comparison')
   @ApiOperation({ summary: 'Cross-tenant analytics comparison' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getTenantAnalyticsComparison() {
     return this.tenantAnalyticsService.getTenantAnalyticsComparison();
   }
@@ -62,16 +76,19 @@ export class PlatformTenantsController {
   }
   @Post('tenants')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new tenant (platform admin)' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async createTenant(@Body() dto: CreateTenantDto) {
-    return this.tenantsService.createTenant(dto);
+  @ApiTenantCreatedDocs()
+  @PlatformTenantLifecycle()
+  async createTenant(@Req() req: Request, @Body() dto: CreateTenantDto) {
+    return this.tenantsService.createTenant(dto, requireActorId(req.user?.sub));
   }
   @Delete('tenants/:id')
-  @ApiOperation({ summary: 'Delete a tenant (platform admin)' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async deleteTenant(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tenantsService.deleteTenant(id);
+  @ApiDeleteTenantDocs()
+  @PlatformTenantLifecycle()
+  deleteTenant(@Param('id', ParseUUIDPipe) _id: string): never {
+    throw legacyOperationRetired('DELETE tenant (status decommission)', [
+      LEGACY_REPLACEMENTS.restrict,
+      'POST /platform/tenants/:tenantId/deletion-plans',
+    ]);
   }
   @Get('tenants/:id')
   @ApiOperation({ summary: 'Get tenant by ID' })
@@ -80,69 +97,53 @@ export class PlatformTenantsController {
     return this.platformService.getTenantById(id);
   }
   @Patch('tenants/:id')
-  @ApiOperation({ summary: 'Update a tenant' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiTenantUpdatedOkDocs()
+  @PlatformTenantLifecycle()
   async updateTenant(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTenantDto,
   ) {
-    return this.platformService.updateTenant(id, data, req.user?.sub);
+    return this.platformService.updateTenant(
+      id,
+      data,
+      requireActorId(req.user?.sub),
+    );
   }
   @Get('tenants/:id/analytics')
   @ApiOperation({ summary: 'Get analytics for a specific tenant' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getTenantAnalytics(@Param('id', ParseUUIDPipe) id: string) {
     return this.platformService.getTenantAnalytics(id);
   }
   @Get('tenants/:id/principal-user')
   @ApiOperation({ summary: "Resolve a tenant's principal user" })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   async getTenantPrincipalUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.tenantPrincipalService.getTenantPrincipalUser(id);
   }
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })
-  @Roles(
-    UserRole.SCHOOL_ADMIN,
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.PLATFORM_ADMIN,
-  )
+  @PlatformDocs.ApiPlatformPlansResponse()
+  @PlanReaders()
   async getAllPlans() {
     return this.platformService.getAllPlans();
   }
-  // Assignable plan_catalog rows (valid FK ids) — @Get('plans') templates P2003.
   @Get('subscription-plans')
   @ApiOperation({ summary: 'Get assignable subscription plans (plan_catalog)' })
+  @PlatformDocs.ApiPlatformSubscriptionPlanCatalogResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getSubscriptionPlans() {
     return this.tenantAnalyticsService.getSubscriptionPlanCatalog();
   }
-
-  @Post('subscription-plans')
-  @ApiOperation({ summary: 'Create or update a subscription plan' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
-    return this.platformService.upsertSubscriptionPlan(plan);
-  }
-
-  @Get('tenants/:tenantId/subscription')
-  @ApiOperation({ summary: 'Get subscription for a tenant' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async getTenantSubscription(
-    @Param('tenantId', ParseUUIDPipe) tenantId: string,
-  ) {
-    return this.platformService.getTenantSubscription(tenantId);
-  }
-
-  @Post('tenants/:tenantId/subscription')
-  @ApiOperation({ summary: 'Create or update tenant subscription' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async upsertTenantSubscription(
-    @Param('tenantId', ParseUUIDPipe) tenantId: string,
-    @Body() dto: UpsertTenantSubscriptionDto,
-  ) {
-    return this.platformService.upsertTenantSubscription(tenantId, dto);
+  @Get('subscriptions/summary')
+  @ApiOperation({
+    summary: 'Plan mix by tier and renewals due this month (platform-wide)',
+  })
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
+  getSubscriptionSummary() {
+    // The page that consumes this used to state its plan mix and renewal
+    // pipeline as JSX literals and issued no request at all.
+    return platformSubscriptionSummary(this.prisma);
   }
 }

@@ -22,6 +22,7 @@ import request = require('supertest');
 import { NotificationModule } from './notification.module';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -35,7 +36,15 @@ const prisma = {
     update: jest.fn(),
   },
   $executeRaw: jest.fn().mockResolvedValue(0),
+  notifications: {
+    updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+  },
+  profiles: {
+    findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+  },
 };
+
+const supabase = { getClient: jest.fn() };
 
 const setUser = {
   canActivate: (ctx: ExecutionContext) => {
@@ -54,7 +63,10 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
       // ConfigModule: NotificationPushService injects ConfigService (FCM config).
       // Push stays REAL — its unregisterDeviceToken is the handler under test —
       // and its onModuleInit no-ops gracefully with no FCM creds configured.
-      imports: [ConfigModule.forRoot({ isGlobal: true }), NotificationModule],
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+        NotificationModule,
+      ],
       providers: [
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: HttpExceptionFilter },
@@ -65,6 +77,13 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
       // forces the mock into every injection point.
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      // NotificationModule reaches SupabaseModule through EntitlementsModule.
+      // This route never consumes storage, but the real SupabaseService creates
+      // a client at app.init and correctly rejects the canonical verifier's
+      // masked credentials. Preserve the observable provider contract without
+      // admitting the developer's .env into this isolated router test.
+      .overrideProvider(SupabaseService)
+      .useValue(supabase)
       .overrideGuard(SupabaseGuard)
       .useValue(setUser)
       .overrideGuard(RolesGuard)
@@ -96,5 +115,21 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
     const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
     expect(sql.values).toContain('device_tokens_u1');
     expect(sql.values).toContain('fcm-token-abc');
+  });
+
+  it('DELETE /notifications/read-all reaches the literal handler before :id', async () => {
+    await request(app.getHttpServer())
+      .delete('/api/v1/notifications/read-all')
+      .expect(200);
+
+    expect(prisma.notifications.updateMany).toHaveBeenCalledWith({
+      where: {
+        recipient_id: 'u1',
+        tenant_id: 't1',
+        status: 'read',
+        deleted_at: null,
+      },
+      data: { deleted_at: expect.any(Date) },
+    });
   });
 });

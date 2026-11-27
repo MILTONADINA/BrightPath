@@ -18,13 +18,13 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/components/ui/skeleton', () => ({
-  Skeleton: ({ sx }: { sx?: object }) => <div data-testid="skeleton" />,
+  Skeleton: () => <div data-testid="skeleton" />,
 }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: { children: React.ReactNode }) => <div data-testid="card">{children}</div>,
   CardContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  CardHeader: ({ children, sx }: { children: React.ReactNode; sx?: object }) => <div data-testid="card-header">{children}</div>,
+  CardHeader: ({ children }: { children: React.ReactNode; sx?: object }) => <div data-testid="card-header">{children}</div>,
 }));
 
 import {

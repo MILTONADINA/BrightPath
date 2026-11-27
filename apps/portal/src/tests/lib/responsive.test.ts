@@ -2,7 +2,7 @@
  * Tests for lib/responsive.ts — pure utility constants and functions
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   breakpoints,
   touchTarget,
@@ -88,7 +88,6 @@ describe('isTouchDevice', () => {
     Object.defineProperty(window, 'ontouchstart', { configurable: true, value: () => {} });
     expect(isTouchDevice()).toBe(true);
     // cleanup
-    // @ts-expect-error intentional
     delete window.ontouchstart;
   });
 

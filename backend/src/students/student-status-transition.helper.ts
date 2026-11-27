@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import { releaseStudentMemberships } from './student-membership-release.helper';
+import { auditStudentRecordMutation } from './student-official-record-audit.helper';
 
 interface StudentLifecycleState {
   id: string;
@@ -22,7 +24,10 @@ async function compareAndSetStudentStatus(
   tx: Prisma.TransactionClient,
   existing: StudentLifecycleState,
   data: Prisma.studentsUpdateManyMutationInput,
+  actor: { userId: string | null; status: string },
 ) {
+  // Captured before the write: the audit must record the status it replaced.
+  const previousStatus = existing.current_status;
   const updated = await tx.students.updateMany({
     where: {
       id: existing.id,
@@ -51,6 +56,18 @@ async function compareAndSetStudentStatus(
       'Student status changed concurrently; retry the request',
     );
   }
+  // INV-TRUTH-036: the status change and its audit row commit or roll back together.
+  await auditStudentRecordMutation(tx, {
+    tenantId: existing.tenant_id,
+    actorUserId: actor.userId,
+    studentId: existing.id,
+    schoolId: student.organization_id,
+    action: 'UPDATE',
+    changes: {
+      status: actor.status,
+      previousStatus,
+    },
+  });
   return student;
 }
 
@@ -67,6 +84,7 @@ export async function transitionStudentStatus(
   prisma: PrismaService,
   existing: StudentLifecycleState,
   status: string,
+  actorUserId: string | null,
 ) {
   const currentStatus = status === 'enrolled' ? 'active' : status;
   const existingStatus =
@@ -90,10 +108,12 @@ export async function transitionStudentStatus(
   const now = new Date();
   if (!enrollmentStatus) {
     return prisma.$transaction((tx) =>
-      compareAndSetStudentStatus(tx, existing, {
-        current_status: currentStatus,
-        updated_at: now,
-      }),
+      compareAndSetStudentStatus(
+        tx,
+        existing,
+        { current_status: currentStatus, updated_at: now },
+        { userId: actorUserId, status: currentStatus },
+      ),
     );
   }
 
@@ -108,16 +128,21 @@ export async function transitionStudentStatus(
         ? (existing.graduation_date ?? localDay)
         : localDay;
   return prisma.$transaction(async (tx) => {
-    const student = await compareAndSetStudentStatus(tx, existing, {
-      current_status: currentStatus,
-      ...(currentStatus === 'withdrawn' && {
-        withdrawal_date: lifecycleDay,
-      }),
-      ...(currentStatus === 'graduated' && {
-        graduation_date: lifecycleDay,
-      }),
-      updated_at: now,
-    });
+    const student = await compareAndSetStudentStatus(
+      tx,
+      existing,
+      {
+        current_status: currentStatus,
+        ...(currentStatus === 'withdrawn' && {
+          withdrawal_date: lifecycleDay,
+        }),
+        ...(currentStatus === 'graduated' && {
+          graduation_date: lifecycleDay,
+        }),
+        updated_at: now,
+      },
+      { userId: actorUserId, status: currentStatus },
+    );
     await tx.student_enrollments.updateMany({
       where: {
         student_id: existing.id,
@@ -133,25 +158,14 @@ export async function transitionStudentStatus(
         updated_at: now,
       },
     });
-    await tx.bed_allocations.updateMany({
-      where: {
-        student_id: existing.id,
-        tenant_id: existing.tenant_id,
-        status: 'occupied',
-      },
-      data: {
-        status: 'vacated',
-        deallocation_date: lifecycleDay,
-        updated_at: now,
-      },
-    });
-    await tx.transport_assignments.updateMany({
-      where: {
-        student_id: existing.id,
-        tenant_id: existing.tenant_id,
-        is_active: true,
-      },
-      data: { is_active: false, end_date: lifecycleDay, updated_at: now },
+    // Shared with softDeleteStudentCascade — the two paths kept separate copies
+    // of this list and drifted, leaving the boarding-house allocation and the
+    // club roster released by neither.
+    await releaseStudentMemberships(tx, {
+      studentId: existing.id,
+      tenantId: existing.tenant_id,
+      day: lifecycleDay,
+      now,
     });
     return student;
   });

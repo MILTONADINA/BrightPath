@@ -14,12 +14,16 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BillingPaymentMethodsService } from './billing-payment-methods.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const PM_ROLES = [
   UserRole.ADMIN,
@@ -35,13 +39,19 @@ const PM_ROLES = [
  */
 @ApiTags('Billing')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('organization/billing/payment-methods')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingPaymentMethodsController {
   constructor(private readonly svc: BillingPaymentMethodsService) {}
 
-  private sub(req: Request): string {
-    return req.user?.sub ?? '';
+  private sub(req: RoleScopedRequest): string {
+    return requireActorId(req.user?.sub);
+  }
+
+  private tenant(req: RoleScopedRequest): string {
+    return requireTenantId(req.user?.tenant_id);
   }
 
   @Delete(':id')
@@ -49,8 +59,12 @@ export class BillingPaymentMethodsController {
   @Roles(...PM_ROLES)
   @ApiOperation({ summary: 'Remove a stored payment method' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  remove(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.svc.remove(this.sub(req), id);
+  remove(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.svc.remove(this.sub(req), id, this.tenant(req));
   }
 
   @Post(':id/set-default')
@@ -58,7 +72,11 @@ export class BillingPaymentMethodsController {
   @Roles(...PM_ROLES)
   @ApiOperation({ summary: 'Make a payment method the tenant default' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  setDefault(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.svc.setDefault(this.sub(req), id);
+  setDefault(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.svc.setDefault(this.sub(req), id, this.tenant(req));
   }
 }

@@ -1,16 +1,22 @@
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
+import { requestFixture } from '../../test/request-fixture';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OwnerController } from './owner.controller';
 import { OwnerSchoolsController } from './owner-schools.controller';
 import { OwnerAnalyticsController } from './owner-analytics.controller';
+import { OwnerOrganizationSchoolsController } from './owner-organization-schools.controller';
 import { OwnerService } from './owner.service';
 import { OwnerOrganizationService } from './owner-organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('OwnerController', () => {
   let controller: OwnerController;
   let schoolsController: OwnerSchoolsController;
   let analyticsController: OwnerAnalyticsController;
+  let organizationSchoolsController: OwnerOrganizationSchoolsController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -18,6 +24,7 @@ describe('OwnerController', () => {
         OwnerController,
         OwnerSchoolsController,
         OwnerAnalyticsController,
+        OwnerOrganizationSchoolsController,
       ],
       providers: [
         { provide: OwnerService, useValue: {} },
@@ -37,6 +44,10 @@ describe('OwnerController', () => {
     analyticsController = module.get<OwnerAnalyticsController>(
       OwnerAnalyticsController,
     );
+    organizationSchoolsController =
+      module.get<OwnerOrganizationSchoolsController>(
+        OwnerOrganizationSchoolsController,
+      );
   });
 
   it('should be defined', () => {
@@ -48,6 +59,7 @@ describe('OwnerController', () => {
   // =========================================================================
   const mockReq = (overrides?: Record<string, unknown>) =>
     ({
+      headers: { 'idempotency-key': 'operation-123456' },
       user: {
         tenant_id: 'tenant-1',
         sub: 'user-1',
@@ -115,16 +127,18 @@ describe('OwnerController', () => {
       expect(result.name).toBe('New Name');
     });
 
-    it('should fall back to empty tenant string when missing', async () => {
+    it('should refuse with 403 when the tenant is missing', async () => {
       getMockOrgService().updateOrganization = jest.fn().mockResolvedValue({});
 
-      await controller.updateOrganization('org-1', {} as any, noTenantReq());
+      await expect(async () =>
+        controller.updateOrganization(
+          'org-1',
+          new UpdateOrganizationDto(),
+          noTenantReq(),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
 
-      expect(getMockOrgService().updateOrganization).toHaveBeenCalledWith(
-        'org-1',
-        '',
-        {},
-      );
+      expect(getMockOrgService().updateOrganization).not.toHaveBeenCalled();
     });
   });
 
@@ -134,10 +148,11 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([{ id: 's1' }]);
 
-      const result = await controller.findOrganizationSchools(
-        'org-1',
-        mockReq(),
-      );
+      const result =
+        await organizationSchoolsController.findOrganizationSchools(
+          'org-1',
+          mockReq(),
+        );
 
       expect(
         getMockOwnerService().findOrganizationSchools,
@@ -153,7 +168,7 @@ describe('OwnerController', () => {
         .mockResolvedValue({ id: 's1' });
 
       const dto = { name: 'Test School' };
-      const result = await controller.createSchool(
+      const result = await organizationSchoolsController.createSchool(
         'org-1',
         dto as any,
         mockReq(),
@@ -163,8 +178,34 @@ describe('OwnerController', () => {
         'org-1',
         'tenant-1',
         dto,
+        'user-1',
+        'operation-123456',
       );
       expect(result.id).toBe('s1');
+    });
+  });
+
+  describe('findSchoolProvisioning', () => {
+    it('reconciles the stable create identity in the caller tenant', async () => {
+      getMockOwnerService().findSchoolProvisioning = jest
+        .fn()
+        .mockResolvedValue({ status: 'completed', school_id: 'school-1' });
+
+      await expect(
+        organizationSchoolsController.findSchoolProvisioning(
+          'org-1',
+          'operation-123456',
+          { name: 'Recovered school' },
+          mockReq(),
+        ),
+      ).resolves.toEqual({ status: 'completed', school_id: 'school-1' });
+      expect(getMockOwnerService().findSchoolProvisioning).toHaveBeenCalledWith(
+        'org-1',
+        'tenant-1',
+        'user-1',
+        'operation-123456',
+        { name: 'Recovered school' },
+      );
     });
   });
 
@@ -174,7 +215,7 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([]);
 
-      const result = await controller.getAvailablePrincipals(
+      const result = await organizationSchoolsController.getAvailablePrincipals(
         'org-1',
         mockReq(),
       );
@@ -420,25 +461,46 @@ describe('OwnerController', () => {
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
       );
     });
 
     it('should fallback to userId when sub is missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await controller.getOwnerContext({ user: { userId: 'uid-2' } } as any);
+      await controller.getOwnerContext(
+        requestFixture({
+          user: { userId: 'uid-2', tenant_id: 'tenant-1' },
+        }),
+      );
 
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid-2',
+        'tenant-1',
       );
     });
 
-    it('should use empty string when both sub and userId are missing', async () => {
+    it('should pass an undefined tenant so the service can use the profile tenant', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
 
-      await controller.getOwnerContext({ user: {} } as any);
+      await controller.getOwnerContext(
+        requestFixture({ user: { sub: 'user-1' } }),
+      );
 
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('');
+      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
+    });
+
+    it('should reject with 401 when both sub and userId are missing', async () => {
+      getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
+
+      await expect(async () =>
+        controller.getOwnerContext(requestFixture({ user: {} })),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
     });
   });
 
@@ -451,11 +513,14 @@ describe('OwnerController', () => {
         .fn()
         .mockResolvedValue([]);
 
-      await schoolsController.getDashboardSchools('test', mockReq());
+      await schoolsController.getDashboardSchools(
+        { search: 'test', organizationId: 'org-1' },
+        mockReq(),
+      );
 
       expect(
         (schoolsController['ownerService'] as any).getDashboardSchools,
-      ).toHaveBeenCalledWith('tenant-1', 'test');
+      ).toHaveBeenCalledWith('tenant-1', 'test', 'org-1', 'user-1');
     });
   });
 
@@ -490,10 +555,14 @@ describe('OwnerController', () => {
 
       expect(
         (analyticsController['ownerService'] as any).getAggregatedReport,
-      ).toHaveBeenCalledWith('tenant-1', {
-        start: '2024-01-01',
-        end: '2024-06-30',
-      });
+      ).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          start: '2024-01-01',
+          end: '2024-06-30',
+        },
+        'user-1',
+      );
     });
 
     it('should pass undefined dateRange without both params', async () => {
@@ -509,7 +578,7 @@ describe('OwnerController', () => {
 
       expect(
         (analyticsController['ownerService'] as any).getAggregatedReport,
-      ).toHaveBeenCalledWith('tenant-1', undefined);
+      ).toHaveBeenCalledWith('tenant-1', undefined, 'user-1');
     });
 
     it('should reject a malformed start date with 400', async () => {
@@ -541,11 +610,26 @@ describe('OwnerController', () => {
 
       expect(
         (analyticsController['ownerService'] as any).getSchoolComparison,
-      ).toHaveBeenCalledWith('tenant-1', {
-        start: '2024-01-01',
-        end: '2024-12-31',
-      });
+      ).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          start: '2024-01-01',
+          end: '2024-12-31',
+        },
+        'user-1',
+      );
     });
+
+    it.each(['getAggregatedReport', 'getSchoolComparison'] as const)(
+      '%s preserves the advertised ORG_ADMIN workflow',
+      (method) => {
+        const roles = Reflect.getMetadata(
+          ROLES_KEY,
+          OwnerAnalyticsController.prototype[method],
+        );
+        expect(roles).toEqual([UserRole.OWNER, UserRole.ORG_ADMIN]);
+      },
+    );
   });
 
   describe('getSharedResources', () => {
@@ -568,18 +652,22 @@ describe('OwnerController', () => {
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
 
   describe('branch: findOrganizations with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       getMockOwnerService().findOrganizations = jest.fn().mockResolvedValue([]);
-      await controller.findOrganizations(noTenantReq());
-      expect(getMockOwnerService().findOrganizations).toHaveBeenCalledWith('');
+      await expect(async () =>
+        controller.findOrganizations(noTenantReq()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(getMockOwnerService().findOrganizations).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: getNetworkStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       getMockOwnerService().getNetworkStats = jest.fn().mockResolvedValue({});
-      await controller.getNetworkStats(noTenantReq());
-      expect(getMockOwnerService().getNetworkStats).toHaveBeenCalledWith('');
+      await expect(async () =>
+        controller.getNetworkStats(noTenantReq()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(getMockOwnerService().getNetworkStats).not.toHaveBeenCalled();
     });
   });
 
@@ -589,21 +677,29 @@ describe('OwnerController', () => {
       await controller.getOwnerContext(mockReq());
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'user-1',
+        'tenant-1',
       );
     });
 
     it('should use userId when sub is undefined', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
-      await controller.getOwnerContext({ user: { userId: 'uid1' } } as any);
+      await controller.getOwnerContext(
+        requestFixture({
+          user: { userId: 'uid1', tenant_id: 'tenant-1' },
+        }),
+      );
       expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith(
         'uid1',
+        'tenant-1',
       );
     });
 
-    it('should use empty string when both sub and userId are undefined', async () => {
+    it('should reject with 401 when both sub and userId are missing', async () => {
       getMockOwnerService().getOwnerContext = jest.fn().mockResolvedValue({});
-      await controller.getOwnerContext({ user: {} } as any);
-      expect(getMockOwnerService().getOwnerContext).toHaveBeenCalledWith('');
+      await expect(async () =>
+        controller.getOwnerContext(requestFixture({ user: {} })),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(getMockOwnerService().getOwnerContext).not.toHaveBeenCalled();
     });
   });
 
@@ -620,17 +716,27 @@ describe('OwnerController', () => {
   });
   it('findOrganizationSchools null', async () => {
     try {
-      await controller.findOrganizationSchools('id1', {} as any);
+      await organizationSchoolsController.findOrganizationSchools(
+        'id1',
+        {} as any,
+      );
     } catch {}
   });
   it('createSchool null', async () => {
     try {
-      await controller.createSchool('id1', {} as any, {} as any);
+      await organizationSchoolsController.createSchool(
+        'id1',
+        {} as any,
+        {} as any,
+      );
     } catch {}
   });
   it('getAvailablePrincipals null', async () => {
     try {
-      await controller.getAvailablePrincipals('id1', {} as any);
+      await organizationSchoolsController.getAvailablePrincipals(
+        'id1',
+        {} as any,
+      );
     } catch {}
   });
   it('getNetworkStats null', async () => {
@@ -664,11 +770,11 @@ describe('OwnerController', () => {
   });
 
   // ===========================================================================
-  // Branch coverage: exercise the `req?.user?.tenant_id ?? ''` fallback path
+  // Branch coverage: exercise the missing-tenant refusal path
   // for every OwnerSchoolsController method that uses it (closes ~30 binary
   // expression branches in this file).
   // ===========================================================================
-  describe('OwnerSchoolsController — empty tenant fallback (?? "")', () => {
+  describe('OwnerSchoolsController — missing tenant is refused', () => {
     const noTenantReq = { user: {} } as any;
     const noUserReq = {} as any;
 
@@ -705,7 +811,7 @@ describe('OwnerController', () => {
     it('exercises every controller method with no tenant_id', async () => {
       // Iterate over every method on the controller's prototype and call
       // it with a no-tenant request. Each invocation hits the
-      // `req?.user?.tenant_id ?? ''` fallback (binary-expr arm=1).
+      // missing-tenant refusal (binary-expr arm=1).
       const methods = Object.getOwnPropertyNames(
         Object.getPrototypeOf(schoolsController),
       ).filter(

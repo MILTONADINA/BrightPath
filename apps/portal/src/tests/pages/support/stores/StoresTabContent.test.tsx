@@ -48,6 +48,14 @@ vi.mock('@/components/ui/input', () => ({
   Input: (props: any) => <input data-testid="input" {...props} />,
 }));
 
+vi.mock('@mui/material/Pagination', () => ({
+  default: ({ count, onChange }: { count: number; onChange: (event: React.MouseEvent, page: number) => void }) => (
+    <button aria-label="Go to page 2" disabled={count < 2} onClick={(event) => onChange(event, 2)}>
+      Go to page 2
+    </button>
+  ),
+}));
+
 import { StoresTabContent } from '@/pages/support/stores/StoresTabContent';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -63,6 +71,8 @@ const defaultProps = {
   searchTerm: '',
   setSearchTerm: vi.fn(),
   onProcessRequisition: vi.fn(),
+  inventoryMeta: { page: 1, limit: 50, total: 0, hasMore: false },
+  onInventoryPageChange: vi.fn(),
 };
 
 describe('StoresTabContent', () => {
@@ -86,24 +96,15 @@ describe('StoresTabContent', () => {
     expect(getByText('No transactions recorded')).toBeTruthy();
   });
 
-  it('disables report buttons when there is no data', () => {
-    const { getByText } = wrap(<StoresTabContent {...defaultProps} />);
-    expect((getByText('Stock Valuation').closest('button') as HTMLButtonElement).disabled).toBe(true);
-    expect((getByText('Movement Report').closest('button') as HTMLButtonElement).disabled).toBe(true);
-    expect((getByText('Reorder Report').closest('button') as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('wires report buttons to the exporters when data is present', () => {
-    const inventory = [{ id: 'i1', name: 'Pencil', current_quantity: 5, min_stock_level: 10, unit_cost: 2 }] as any;
-    const transactions = [{ id: 'tx1', type: 'stock_out', quantity: 4, created_at: '2026-01-01T00:00:00Z', store_item: { name: 'Pencil' } }] as any;
-    const { getByText } = wrap(
-      <StoresTabContent {...defaultProps} inventory={inventory} transactions={transactions} />
-    );
-    fireEvent.click(getByText('Stock Valuation'));
-    fireEvent.click(getByText('Movement Report'));
-    fireEvent.click(getByText('Reorder Report'));
-    expect(exportStockValuationReport).toHaveBeenCalledWith(inventory);
-    expect(exportMovementReport).toHaveBeenCalledWith(transactions);
-    expect(exportReorderReport).toHaveBeenCalledWith(inventory);
+  it('exposes page two when the authoritative total exceeds one page', () => {
+    const onInventoryPageChange = vi.fn();
+    const inventory = [{
+      id: 'i1', tenant_id: 't1', name: 'Item 1', sku: 'SKU-1', category: 'General',
+      current_quantity: '1.00', min_stock_level: null, max_stock_level: null,
+      unit_cost: null, is_active: true, created_at: '', updated_at: '',
+    }];
+    const { getByRole } = wrap(<StoresTabContent {...defaultProps} inventory={inventory} inventoryMeta={{ page: 1, limit: 50, total: 51, hasMore: true }} onInventoryPageChange={onInventoryPageChange} />);
+    fireEvent.click(getByRole('button', { name: /go to page 2/i }));
+    expect(onInventoryPageChange).toHaveBeenCalledWith(2);
   });
 });

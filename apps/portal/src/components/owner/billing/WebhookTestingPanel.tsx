@@ -128,7 +128,7 @@ export function WebhookTestingPanel() {
         </Box>
 
         {/* Test Button */}
-        <Button onClick={handleTestWebhook} disabled={testing} sx={{ width: '100%' }}>
+        <Button onClick={() => { void handleTestWebhook(); /* handleTestWebhook catches its own errors */ }} disabled={testing} sx={{ width: '100%' }}>
           <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {testing ? "Testing..." : "Test Webhook"}
         </Button>
@@ -179,9 +179,9 @@ export function WebhookTestingPanel() {
               ) : (
                 <Box sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   <Box sx={{ fontWeight: 500 }}>Error:</Box>
-                  <code sx={{ display: 'block', mt: 1, p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
+                  <Box component="code" sx={{ display: 'block', mt: 1, p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
                     {String(lastResult.error)}
-                  </code>
+                  </Box>
                 </Box>
               )}
 

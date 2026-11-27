@@ -1,0 +1,84 @@
+import { APP_ROLES } from './app-roles';
+
+/**
+ * Explicit role sets for student-record reads.
+ *
+ * A role LEVEL is a ranking, not a capability (scripts/check-role-rank-gates.mjs).
+ * These sets are the decision. A role string in neither set is unknown and
+ * fails closed: it is never learner-only and never school-wide.
+ */
+
+/**
+ * End-user roles: the roles whose ROLE_HIERARCHY level is >= 80 (parent 80,
+ * student 100). A session made only of these roles is learner-only.
+ */
+export const LEARNER_ROLES: ReadonlySet<string> = new Set([
+  APP_ROLES.PARENT,
+  APP_ROLES.STUDENT,
+]);
+
+/**
+ * Known staff roles that read students school-wide: known, not teacher-bound
+ * (teacher, class_teacher) and not learner. A teacher's read is a teaching
+ * relationship (INV-TENANCY-013), so teacher-bound roles are excluded here.
+ */
+export const SCHOOL_WIDE_STUDENT_READ_ROLES: ReadonlySet<string> = new Set([
+  APP_ROLES.VENDOR,
+  APP_ROLES.PLATFORM_ADMIN,
+  APP_ROLES.OWNER,
+  APP_ROLES.SCHOOL_OWNER,
+  APP_ROLES.ORG_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.DEPUTY_PRINCIPAL,
+  APP_ROLES.DEPUTY_ACADEMICS,
+  APP_ROLES.DIRECTOR_OF_STUDIES,
+  APP_ROLES.SENIOR_MASTER,
+  APP_ROLES.VICE_CHANCELLOR,
+  APP_ROLES.DEPUTY_VICE_CHANCELLOR,
+  APP_ROLES.REGISTRAR,
+  APP_ROLES.UNIVERSITY_BURSAR,
+  APP_ROLES.DEAN,
+  APP_ROLES.ASSOCIATE_DEAN,
+  APP_ROLES.TVET_PRINCIPAL,
+  APP_ROLES.TVET_DEPUTY,
+  APP_ROLES.TVET_REGISTRAR,
+  APP_ROLES.HOD,
+  APP_ROLES.HOD_TVET,
+  APP_ROLES.DEPARTMENT_CHAIR,
+  APP_ROLES.PROGRAM_COORDINATOR,
+  APP_ROLES.GAMES_MASTER,
+  APP_ROLES.DISCIPLINE_MASTER,
+  APP_ROLES.INDUSTRIAL_LIAISON,
+  APP_ROLES.ATTACHMENT_COORDINATOR,
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.BURSAR,
+  APP_ROLES.FINANCE,
+  APP_ROLES.EXAM_OFFICER,
+  APP_ROLES.PROFESSOR,
+  APP_ROLES.ASSOCIATE_PROFESSOR,
+  APP_ROLES.SENIOR_LECTURER,
+  APP_ROLES.LECTURER,
+  APP_ROLES.ASSISTANT_LECTURER,
+  APP_ROLES.TUTORIAL_ASSISTANT,
+  APP_ROLES.ACADEMIC_ADVISOR,
+  APP_ROLES.RESEARCH_ASSISTANT,
+  APP_ROLES.CHIEF_INSTRUCTOR,
+  APP_ROLES.INSTRUCTOR,
+  APP_ROLES.WORKSHOP_SUPERVISOR,
+  APP_ROLES.TECHNICIAN,
+  APP_ROLES.LIBRARIAN,
+  APP_ROLES.LAB_TECHNICIAN,
+  APP_ROLES.NURSE,
+  APP_ROLES.COUNSELOR,
+  APP_ROLES.MATRON,
+  APP_ROLES.PATRON,
+  APP_ROLES.WARDEN,
+  APP_ROLES.SECURITY,
+  APP_ROLES.DRIVER,
+  APP_ROLES.STORE_KEEPER,
+  APP_ROLES.TRANSPORT_OFFICER,
+  APP_ROLES.MAINTENANCE_OFFICER,
+  APP_ROLES.COOK,
+  APP_ROLES.CLEANER,
+]);

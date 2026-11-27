@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,11 +14,10 @@ part 'update_hearing_dto.g.dart';
 /// Properties:
 /// * [hearingDate] - Hearing date
 /// * [venue] - Hearing venue
-/// * [panelMembers] - Panel members
-/// * [decision] - Decision
-/// * [decisionRationale] - Decision rationale
+/// * [panelMembers] - Panel members (array of names/roles)
 @BuiltValue()
-abstract class UpdateHearingDto implements Built<UpdateHearingDto, UpdateHearingDtoBuilder> {
+abstract class UpdateHearingDto
+    implements Built<UpdateHearingDto, UpdateHearingDtoBuilder> {
   /// Hearing date
   @BuiltValueField(wireName: r'hearing_date')
   String? get hearingDate;
@@ -27,30 +26,25 @@ abstract class UpdateHearingDto implements Built<UpdateHearingDto, UpdateHearing
   @BuiltValueField(wireName: r'venue')
   String? get venue;
 
-  /// Panel members
+  /// Panel members (array of names/roles)
   @BuiltValueField(wireName: r'panel_members')
-  JsonObject? get panelMembers;
-
-  /// Decision
-  @BuiltValueField(wireName: r'decision')
-  String? get decision;
-
-  /// Decision rationale
-  @BuiltValueField(wireName: r'decision_rationale')
-  String? get decisionRationale;
+  BuiltList<String>? get panelMembers;
 
   UpdateHearingDto._();
 
-  factory UpdateHearingDto([void updates(UpdateHearingDtoBuilder b)]) = _$UpdateHearingDto;
+  factory UpdateHearingDto([void updates(UpdateHearingDtoBuilder b)]) =
+      _$UpdateHearingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateHearingDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateHearingDto> get serializer => _$UpdateHearingDtoSerializer();
+  static Serializer<UpdateHearingDto> get serializer =>
+      _$UpdateHearingDtoSerializer();
 }
 
-class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingDto> {
+class _$UpdateHearingDtoSerializer
+    implements PrimitiveSerializer<UpdateHearingDto> {
   @override
   final Iterable<Type> types = const [UpdateHearingDto, _$UpdateHearingDto];
 
@@ -80,21 +74,7 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
       yield r'panel_members';
       yield serializers.serialize(
         object.panelMembers,
-        specifiedType: const FullType(JsonObject),
-      );
-    }
-    if (object.decision != null) {
-      yield r'decision';
-      yield serializers.serialize(
-        object.decision,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.decisionRationale != null) {
-      yield r'decision_rationale';
-      yield serializers.serialize(
-        object.decisionRationale,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
       );
     }
   }
@@ -105,7 +85,11 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
     UpdateHearingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -137,23 +121,9 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
         case r'panel_members':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
-          result.panelMembers = valueDes;
-          break;
-        case r'decision':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.decision = valueDes;
-          break;
-        case r'decision_rationale':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.decisionRationale = valueDes;
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.panelMembers.replace(valueDes);
           break;
         default:
           unhandled.add(key);
@@ -183,4 +153,3 @@ class _$UpdateHearingDtoSerializer implements PrimitiveSerializer<UpdateHearingD
     return result.build();
   }
 }
-

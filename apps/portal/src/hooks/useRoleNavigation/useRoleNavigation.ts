@@ -13,6 +13,7 @@ import { addPlatformOwnerNavItems } from "./nav-platform-owner";
 import { addAdminNavItems } from "./nav-admin";
 import { addAcademicNavItems } from "./nav-academic";
 import { addSupportNavItems, addFallbackNavItem } from "./nav-support";
+import { selectHighestAuthorityRole } from "@/lib/rbac-constants";
 
 export function useRoleNavigation() {
   const { roles, profile } = useAuth();
@@ -20,47 +21,7 @@ export function useRoleNavigation() {
   const { subscription: _subscription } = useEntitlements(); // Reserved for plan-based nav filtering
 
   const primaryRole = useMemo(() => {
-    // Determine primary role based on hierarchy
-    const roleHierarchy: Record<string, number> = {
-      platform_admin: 100,
-      vendor: 100,
-      owner: 90,
-      org_admin: 85,
-      admin: 80,
-      principal: 70,
-      // University hierarchy
-      vice_chancellor: 95,
-      dean: 75,
-      department_chair: 65,
-      registrar: 60,
-      lecturer: 45,
-      // TVET hierarchy
-      tvet_principal: 95,
-      hod_tvet: 65,
-      industrial_liaison: 60,
-      tvet_instructor: 45,
-      workshop_supervisor: 55,
-      // Support roles
-      security_officer: 50,
-      exam_officer: 60,
-      hod: 60,
-      nurse: 50,
-      counselor: 50,
-      finance: 50,
-      teacher: 40,
-      parent: 20,
-      student: 10,
-    };
-
-    const highest = roles.reduce(
-      (max, r) => {
-        const level = roleHierarchy[r.role] || 0;
-        return level > max.level ? { role: r.role, level } : max;
-      },
-      { role: "", level: 0 }
-    );
-
-    return highest.role;
+    return selectHighestAuthorityRole(roles.map(({ role }) => role));
   }, [roles]);
 
   const navigationItems = useMemo(() => {

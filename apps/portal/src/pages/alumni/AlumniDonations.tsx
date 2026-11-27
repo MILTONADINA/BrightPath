@@ -1,126 +1,34 @@
 /**
- * Alumni Donations
- * Track and manage alumni donations
+ * Alumni Contributions (feature 44, BPB-ALUMNI-CONTRIBUTION-MODEL).
+ *
+ * Replaces the legacy free-typed donation table and its totals. Money, goods
+ * and service are three separate lifecycles (US-44.1): money counts only from
+ * an exact finance settlement (US-44.3), goods only once accepted under an
+ * approved valuation policy with evidenced custody (US-44.4), and service only
+ * with evidence. An offer is never shown as money, custody or completion, and
+ * this page shows no cross-family or cross-currency total. The donation
+ * report with its completeness line is a separate report page (spec IA).
  */
-
-import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
-import VolunteerActivismIcon from "@mui/icons-material/VolunteerActivism";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import GroupIcon from "@mui/icons-material/Group";
-
-import CircularProgress from "@mui/material/CircularProgress";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { useAlumniDonations, useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
-import { useAlumniStats } from "@/hooks/useAlumni";
-import { format } from "date-fns";
-
-import Box from "@mui/material/Box";
-
-interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
-interface DonationStats { totalDonations: number; totalAmount: number; byType?: Record<string, number>; }
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ContributionFamilyTabs } from './contributions/ContributionFamilyTabs';
+// Feature 48 FR-005/FR-006: capability-gated restricted-fund allocation entry.
+import AllocateFundEntry from './fund-allocation/AllocateFundEntry';
 
 export default function AlumniDonations() {
-  const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
-
-  const { data: donations, isLoading, error, } = useAlumniDonations({});
-  const { data: donationStats, } = useAlumniDonationStats(year);
-  // GET /alumni/stats/overview returns activeAlumni; /alumni/statistics does not.
-  const { data: alumniStats, } = useAlumniStats();
-
-  if (isLoading) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
-  }
-
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
-  const typedDonations = (donations || []) as unknown as Donation[];
-  const typedStats = (donationStats || { totalDonations: 0, totalAmount: 0 }) as DonationStats;
-  const activeAlumni = alumniStats?.activeAlumni ?? 0;
-
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Alumni Donations" description="Track and manage alumni donations" />
-
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Donations</CardTitle>
-            <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedStats.totalAmount?.toLocaleString() || 0}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Donation Count</CardTitle>
-            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalDonations || 0}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Donation</CardTitle>
-            <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${typedStats.totalDonations ? Math.round((typedStats.totalAmount || 0) / typedStats.totalDonations) : 0}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Alumni</CardTitle>
-            <GroupIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{activeAlumni}</Box></CardContent>
-        </Card>
-      </Box>
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Label>Filter by Year</Label>
-        <Select value={year?.toString() || "all"} onValueChange={(v) => setYear(v === "all" ? undefined : parseInt(v))}>
-          <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="All years" /></SelectTrigger>
-          <SelectContent><SelectItem value="all">All Years</SelectItem>{years.map(y => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}</SelectContent>
-        </Select>
-      </Box>
-
-      <Card>
-        <CardHeader><CardTitle>Recent Donations</CardTitle><CardDescription>{typedDonations.length} donations</CardDescription></CardHeader>
-        <CardContent>
-          {typedDonations.length > 0 ? (
-            <Table>
-              <TableHeader><TableRow><TableHead>Donor</TableHead><TableHead>Amount</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Thank You</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {typedDonations.map((don) => (
-                  <TableRow key={don.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{don.donor_name}</TableCell>
-                    {/* amount is @db.Decimal → a JSON string; Number()-coerce so
-                        toLocaleString actually groups thousands. */}
-                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{don.currency || "$"}{Number(don.amount ?? 0).toLocaleString()}</TableCell>
-                    <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
-                    <TableCell>{format(new Date(don.donation_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><VolunteerActivismIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No donations found</p></Box>)}
-        </CardContent>
-      </Card>
+      <PageHeader
+        title="Alumni Contributions"
+        description="Money, goods and service from alumni, each tracked on its own"
+      />
+      <Typography variant="body2" color="text.secondary">
+        Money is counted only from a finance settlement. Goods count once accepted and received into custody;
+        service counts once completed with evidence. An offer alone is never counted.
+      </Typography>
+      <AllocateFundEntry />
+      <ContributionFamilyTabs />
     </Box>
   );
 }

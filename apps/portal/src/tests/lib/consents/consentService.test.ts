@@ -36,10 +36,11 @@ describe('ConsentService', () => {
       expect(result).toBe(false);
     });
 
-    it('returns false when backend call throws', async () => {
+    it('surfaces a backend outage instead of fabricating an opt-out', async () => {
       mockGet.mockRejectedValueOnce(new Error('Network error'));
-      const result = await service.hasConsent('user-1', 'whatsapp');
-      expect(result).toBe(false);
+      await expect(service.hasConsent('user-1', 'whatsapp')).rejects.toThrow(
+        'Network error',
+      );
     });
 
     it('sends the channel as the consent type param (user derived from JWT)', async () => {
@@ -98,7 +99,7 @@ describe('ConsentService', () => {
 
   // ------------------------------------------------------------------ grantConsent
   describe('grantConsent', () => {
-    // Backend GrantConsentDto whitelists ONLY { type, version? }; user_id and
+    // Backend GrantConsentDto whitelists ONLY { type }; user_id and
     // tenant_id are derived server-side from the JWT. The channel is the consent
     // `type`. The old { user_id, tenant_id, channel, opted_in, source } payload
     // tripped forbidNonWhitelisted → 400.

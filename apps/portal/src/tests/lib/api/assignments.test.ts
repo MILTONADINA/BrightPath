@@ -70,7 +70,13 @@ describe('assignments API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'a1' }] });
       const result = await fetchTeacherAssignments({ courseId: 'c1', status: 'published' });
       expect(mockGet).toHaveBeenCalledWith('/assignments', {
-        params: { courseId: 'c1', classId: undefined, termId: undefined, status: 'published' },
+        params: {
+          courseId: 'c1',
+          classId: undefined,
+          termId: undefined,
+          status: 'published',
+          limit: 100,
+        },
       });
       expect(result).toHaveLength(1);
     });
@@ -79,18 +85,52 @@ describe('assignments API', () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchTeacherAssignments();
       expect(mockGet).toHaveBeenCalledWith('/assignments', {
-        params: { courseId: undefined, classId: undefined, termId: undefined, status: undefined },
+        params: {
+          courseId: undefined,
+          classId: undefined,
+          termId: undefined,
+          status: undefined,
+          limit: 100,
+        },
+      });
+    });
+
+    it('keeps an actionable assignment returned after the first page', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: [{ id: 'a1', title: 'Newest' }],
+          meta: { hasMore: true, nextCursor: 'assignment-page-2' },
+        })
+        .mockResolvedValueOnce({
+          data: [{ id: 'a101', title: 'Older and due', is_published: true }],
+          meta: { hasMore: false, nextCursor: null },
+        });
+
+      const result = await fetchTeacherAssignments({ status: 'published' });
+
+      expect(result.map((row) => row.id)).toEqual(['a1', 'a101']);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/assignments', {
+        params: {
+          courseId: undefined,
+          classId: undefined,
+          termId: undefined,
+          status: 'published',
+          limit: 100,
+          after: 'assignment-page-2',
+        },
       });
     });
 
     it('normalizes Prisma relation names and Decimal max_score for list consumers', async () => {
       mockGet.mockResolvedValue({
-        data: [{
-          id: 'a1',
-          max_score: '75.00',
-          courses: { id: 'c1', course_name: 'Mathematics', course_code: 'MTH101' },
-          classes: { id: 'cs1', name: 'Grade 5A' },
-        }],
+        data: [
+          {
+            id: 'a1',
+            max_score: '75.00',
+            courses: { id: 'c1', course_name: 'Mathematics', course_code: 'MTH101' },
+            classes: { id: 'cs1', name: 'Grade 5A' },
+          },
+        ],
       });
 
       const [assignment] = await fetchTeacherAssignments();
@@ -112,7 +152,15 @@ describe('assignments API', () => {
 
   describe('createAssignment', () => {
     it('should POST to /assignments', async () => {
-      const input = { title: 'HW1', assignment_type: 'homework' as const, course_id: 'c1', class_section_id: 'cs1', term_id: 't1', due_date: '2026-05-01', total_points: 100 };
+      const input = {
+        title: 'HW1',
+        assignment_type: 'homework' as const,
+        course_id: 'c1',
+        class_section_id: 'cs1',
+        term_id: 't1',
+        due_date: '2026-05-01',
+        total_points: 100,
+      };
       mockPost.mockResolvedValue({ data: { id: 'a1', ...input } });
       const result = await createAssignment(input);
       expect(mockPost).toHaveBeenCalledWith('/assignments', input);
@@ -130,11 +178,21 @@ describe('assignments API', () => {
   });
 
   describe('publishAssignment', () => {
-    it('should PATCH /assignments/:id/publish', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'a1', status: 'published' } });
-      const result = await publishAssignment('a1');
-      expect(mockPatch).toHaveBeenCalledWith('/assignments/a1/publish');
-      expect(result.status).toBe('published');
+    it('should POST an immutable version to /assignments/:id/publications with an intent', async () => {
+      mockPost.mockResolvedValue({
+        status: 201,
+        data: { publicationId: 'pub1', version: 1, audienceCount: 30 },
+      });
+      const result = await publishAssignment('a1', 0, 'intent-pub');
+      expect(mockPost).toHaveBeenCalledWith(
+        '/assignments/a1/publications',
+        { intent_id: 'intent-pub', version: 0 },
+        { headers: { 'Idempotency-Key': 'intent-pub' } },
+      );
+      expect(mockPatch).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 'a1', publicationId: 'pub1', version: 1, audienceCount: 30, replayed: false,
+      });
     });
   });
 
@@ -142,7 +200,8 @@ describe('assignments API', () => {
     it('should PATCH /assignments/:id/close', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'a1', status: 'closed' } });
       const result = await closeAssignment('a1');
-      expect(result.status).toBe('closed');
+      expect(mockPatch).toHaveBeenCalledWith('/assignments/a1/close');
+      expect(result).toEqual({ id: 'a1', status: 'closed' });
     });
   });
 
@@ -176,30 +235,109 @@ describe('assignments API', () => {
   });
 
   describe('submitAssignment', () => {
-    it('should POST to /assignments/:id/submit with the text/notes payload', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'sub1', status: 'submitted' } });
-      const result = await submitAssignment('a1', { text_content: 'Answer', submission_notes: 'Done' });
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', { text_content: 'Answer', submission_notes: 'Done' });
-      expect(result.status).toBe('submitted');
+    const draftView = {
+      attempt: { id: 'att1', attempt_no: 1, state: 'draft' },
+      version: { state: 'draft' },
+      receipt: null,
+      lateness: null,
+    };
+    const submitView = {
+      attempt: { id: 'att1', attempt_no: 1, state: 'submitted' },
+      version: { state: 'submitted' },
+      receipt: { received_at: '2026-11-17T00:00:00.000Z' },
+      lateness: null,
+    };
+
+    it('creates a draft then submits it on the lms routes with text and attempt_id', async () => {
+      mockPost
+        .mockResolvedValueOnce({ status: 201, data: draftView })
+        .mockResolvedValueOnce({ status: 201, data: submitView });
+      const result = await submitAssignment('a1', { text_content: 'Answer', intent_id: 'intent-att' });
+      const draftBody = mockPost.mock.calls[0][1] as { intent_id: string; text: string };
+      expect(mockPost).toHaveBeenNthCalledWith(
+        1,
+        '/lms/assignments/a1/attempts',
+        draftBody,
+        { headers: { 'Idempotency-Key': draftBody.intent_id } },
+      );
+      expect(draftBody.text).toBe('Answer');
+      expect(draftBody.intent_id).not.toBe('intent-att');
+      expect(draftBody).not.toHaveProperty('linkUrl');
+      expect(draftBody).not.toHaveProperty('fileIds');
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/lms/assignments/a1/submit',
+        { intent_id: 'intent-att', attempt_id: 'att1', text: 'Answer' },
+        { headers: { 'Idempotency-Key': 'intent-att' } },
+      );
+      expect(result.id).toBe('att1');
+      expect(result.state).toBe('submitted');
+      expect(result.submitted).toBe(true);
+      expect(result.receiptAt).toBe('2026-11-17T00:00:00.000Z');
+      expect(result.replayed).toBe(false);
+    });
+
+    it('shows a lost commit answer as INDETERMINATE, never submitted', async () => {
+      mockPost
+        .mockResolvedValueOnce({ status: 201, data: draftView })
+        .mockResolvedValueOnce({
+          status: 201,
+          data: {
+            attempt: { state: 'INDETERMINATE', intent_id: 'intent-att' },
+            version: null,
+            receipt: null,
+            lateness: null,
+          },
+        });
+      const result = await submitAssignment('a1', { text_content: 'Answer', intent_id: 'intent-att' });
+      expect(result).toMatchObject({ id: 'att1', state: 'INDETERMINATE', submitted: false, receiptAt: null });
+    });
+
+    it('refuses submission notes instead of silently dropping them', async () => {
+      await expect(
+        submitAssignment('a1', { text_content: 'Answer', submission_notes: 'Done' }),
+      ).rejects.toThrow('Submission notes are not part of a submission.');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('gradeSubmission', () => {
-    it('should POST to /assignments/submissions/:id/grade', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'sub1', score: 90 } });
-      const result = await gradeSubmission({ submission_id: 'sub1', score: 90, grade: 'A', feedback: 'Great work' });
-      expect(mockPost).toHaveBeenCalledWith('/assignments/submissions/sub1/grade', {
-        score: 90, grade: 'A', feedback: 'Great work', return_to_student: undefined,
+    it('should POST a versioned result to /assignments/submissions/:id/results', async () => {
+      mockPost.mockResolvedValue({
+        status: 201,
+        data: { resultId: 'res1', resultVersion: 1, state: 'SAVED' },
       });
-      expect(result.score).toBe(90);
+      const result = await gradeSubmission({
+        submission_id: 'sub1',
+        score: 90,
+        feedback: 'Great work',
+        intent_id: 'intent-res',
+      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/assignments/submissions/sub1/results',
+        { intent_id: 'intent-res', score: '90', feedback: 'Great work', action: 'SAVE', baseResultVersion: 0 },
+        { headers: { 'Idempotency-Key': 'intent-res' } },
+      );
+      expect(result.id).toBe('res1');
+      expect(result.resultVersion).toBe(1);
     });
   });
 
   describe('returnSubmission', () => {
-    it('should PATCH /assignments/submissions/:id/return', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'sub1' } });
-      await returnSubmission('sub1', 'Needs revision');
-      expect(mockPatch).toHaveBeenCalledWith('/assignments/submissions/sub1/return', { feedback: 'Needs revision' });
+    it('should record a RETURN result version (legacy PATCH .../return is retired)', async () => {
+      mockPost.mockResolvedValue({
+        status: 201,
+        data: { resultId: 'res2', resultVersion: 2, state: 'RETURNED' },
+      });
+      await returnSubmission('sub1', {
+        score: '70', feedback: 'Needs revision', baseResultVersion: 1, intent_id: 'intent-ret',
+      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/assignments/submissions/sub1/results',
+        { intent_id: 'intent-ret', score: '70', feedback: 'Needs revision', action: 'RETURN', baseResultVersion: 1 },
+        { headers: { 'Idempotency-Key': 'intent-ret' } },
+      );
+      expect(mockPatch).not.toHaveBeenCalled();
     });
   });
 
@@ -208,29 +346,22 @@ describe('assignments API', () => {
   // ============================
 
   describe('uploadAssignmentFile', () => {
-    it('should POST FormData to /assignments/:id/files', async () => {
+    it('refuses direct multipart upload before any request (FR-007)', async () => {
       const file = new File(['content'], 'test.pdf');
-      mockPost.mockResolvedValue({ data: { id: 'f1', file_name: 'test.pdf' } });
-      const result = await uploadAssignmentFile('a1', file);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/assignments/a1/files',
-        expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+      await expect(uploadAssignmentFile('a1', file)).rejects.toThrow(
+        'Direct assignment file upload is no longer available.',
       );
-      expect(result.file_name).toBe('test.pdf');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
   describe('uploadSubmissionFile', () => {
-    it('should POST FormData to /assignments/submissions/:id/files', async () => {
+    it('refuses direct multipart upload before any request (FR-007)', async () => {
       const file = new File(['content'], 'answer.pdf');
-      mockPost.mockResolvedValue({ data: { id: 'f1' } });
-      await uploadSubmissionFile('sub1', file);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/assignments/submissions/sub1/files',
-        expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } }
+      await expect(uploadSubmissionFile('sub1', file)).rejects.toThrow(
+        'Direct submission file upload is no longer available.',
       );
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -296,7 +427,15 @@ describe('assignments API', () => {
 
   describe('createAssignmentWithContext', () => {
     it('should delegate to createAssignment', async () => {
-      const input = { title: 'HW1', assignment_type: 'homework' as const, course_id: 'c1', class_section_id: 'cs1', term_id: 't1', due_date: '2026-05-01', total_points: 100 };
+      const input = {
+        title: 'HW1',
+        assignment_type: 'homework' as const,
+        course_id: 'c1',
+        class_section_id: 'cs1',
+        term_id: 't1',
+        due_date: '2026-05-01',
+        total_points: 100,
+      };
       mockPost.mockResolvedValue({ data: { id: 'a1' } });
       await createAssignmentWithContext('ten1', input);
       expect(mockPost).toHaveBeenCalledWith('/assignments', input);
@@ -323,16 +462,25 @@ describe('assignments API', () => {
   describe('gradeSubmissionRPC', () => {
     it('should delegate to gradeSubmission', async () => {
       mockPost.mockResolvedValue({ data: { id: 'sub1' } });
-      await gradeSubmissionRPC('ten1', { submission_id: 'sub1', score: 85 });
+      await gradeSubmissionRPC({ submission_id: 'sub1', score: 85 });
       expect(mockPost).toHaveBeenCalled();
     });
   });
 
   describe('returnSubmissionWithFeedback', () => {
-    it('should delegate to returnSubmission', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'sub1' } });
-      await returnSubmissionWithFeedback('ten1', 'sub1', 'Redo section 3');
-      expect(mockPatch).toHaveBeenCalledWith('/assignments/submissions/sub1/return', { feedback: 'Redo section 3' });
+    it('should delegate to returnSubmission (a RETURN result version)', async () => {
+      mockPost.mockResolvedValue({
+        status: 201,
+        data: { resultId: 'res3', resultVersion: 2, state: 'RETURNED' },
+      });
+      await returnSubmissionWithFeedback('sub1', {
+        score: '60', feedback: 'Redo section 3', baseResultVersion: 1, intent_id: 'intent-redo',
+      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/assignments/submissions/sub1/results',
+        { intent_id: 'intent-redo', score: '60', feedback: 'Redo section 3', action: 'RETURN', baseResultVersion: 1 },
+        { headers: { 'Idempotency-Key': 'intent-redo' } },
+      );
     });
   });
 
@@ -341,7 +489,9 @@ describe('assignments API', () => {
       mockGet.mockResolvedValue({ data: [] });
       // /assignments/student/:id never existed (404) — repointed to /assignments.
       await fetchStudentAssignmentsWithSubmissions('s1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments');
+      expect(mockGet).toHaveBeenCalledWith('/assignments', {
+        params: { limit: 100 },
+      });
     });
 
     it("joins the student's scoped submissions onto assignments as my_submission", async () => {
@@ -377,10 +527,16 @@ describe('assignments API', () => {
       expect(result?.id).toBe('sub1');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
+    it('returns null only for the legitimate not-submitted 404', async () => {
+      mockGet.mockRejectedValue({ response: { status: 404 } });
       const result = await fetchStudentSubmission('a1', 's1');
       expect(result).toBeNull();
+    });
+
+    it('propagates other read failures instead of rendering an authored draft as absent (INV-TRUTH-001)', async () => {
+      const failure = new Error('database unavailable');
+      mockGet.mockRejectedValue(failure);
+      await expect(fetchStudentSubmission('a1', 's1')).rejects.toBe(failure);
     });
   });
 
@@ -389,7 +545,10 @@ describe('assignments API', () => {
       mockPost.mockResolvedValue({ data: { id: 'sub1' } });
       await submitAssignmentRPC('ten1', 'a1', { text_content: 'Answer', submission_notes: 'Done' });
       // assignmentId comes through as the route param — never undefined.
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', { text_content: 'Answer', submission_notes: 'Done' });
+      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', {
+        text_content: 'Answer',
+        submission_notes: 'Done',
+      });
     });
   });
 
@@ -399,89 +558,80 @@ describe('assignments API', () => {
       // :id is the ASSIGNMENT id (mirrors submit) — the prior bug PATCHed
       // /submissions/[object Object]/draft against a non-existent backend route.
       await saveAssignmentDraft('a1', { text_content: 'Draft body', submission_notes: 'WIP' });
-      expect(mockPatch).toHaveBeenCalledWith('/assignments/a1/draft', { text_content: 'Draft body', submission_notes: 'WIP' });
+      expect(mockPatch).toHaveBeenCalledWith('/assignments/a1/draft', {
+        text_content: 'Draft body',
+        submission_notes: 'WIP',
+      });
     });
   });
 
-  describe('uploadFileToStorage (domain multipart persistence)', () => {
+  describe('uploadFileToStorage (reservation, capability PUT, confirm)', () => {
     let fetchSpy: ReturnType<typeof vi.spyOn>;
 
     beforeEach(() => {
       fetchSpy = vi
         .spyOn(globalThis, 'fetch')
-        .mockResolvedValue(
-          new Response(null, { status: 200, statusText: 'OK' }),
-        );
+        .mockResolvedValue(new Response(null, { status: 200, statusText: 'OK' }));
     });
 
     afterEach(() => {
       fetchSpy.mockRestore();
     });
 
-    it('routes assignment attachments through the assignment multipart endpoint', async () => {
+    function stubReservation(fileId: string) {
+      mockPost
+        .mockResolvedValueOnce({
+          data: {
+            reservationId: 'res-1',
+            uploadUrl: 'https://capability.example/put',
+            expiresAt: '2026-11-17T00:10:00.000Z',
+          },
+        })
+        .mockResolvedValueOnce({ data: { id: fileId, state: 'QUARANTINED' } });
+    }
+
+    it('reserves, PUTs bytes to the capability, and confirms an assignment file', async () => {
       const file = new File(['data'], 'doc.pdf', { type: 'application/pdf' });
-      mockPost.mockResolvedValue({
-        data: {
-          id: 'f1',
-          name: 'doc.pdf',
-          url: 'https://cdn.example.com/doc.pdf',
-          type: 'application/pdf',
-          size: 4,
-        },
+      stubReservation('f1');
+
+      const result = await uploadFileToStorage(file, 'assignment', 'a1', 'org-1');
+
+      expect(mockPost).toHaveBeenNthCalledWith(1, '/files/reservations', {
+        organization_id: 'org-1',
+        category: 'assignment',
+        file_name: 'doc.pdf',
+        mime_type: 'application/pdf',
+        size_bytes: 4,
+        intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       });
-
-      const result = await uploadFileToStorage(file, 'assignment', 'a1');
-
-      expect(mockPost).toHaveBeenCalledTimes(1);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/assignments/a1/files',
-        expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } },
+      expect(fetchSpy).toHaveBeenCalledWith('https://capability.example/put', expect.objectContaining({
+        method: 'PUT',
+        credentials: 'omit',
+      }));
+      expect(mockPost).toHaveBeenNthCalledWith(
+        2,
+        '/files/reservations/res-1/confirm',
+        { organization_id: 'org-1', intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+        { headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } },
       );
-      const formData = mockPost.mock.calls[0][1] as FormData;
-      expect((formData.get('file') as File).name).toBe('doc.pdf');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/upload-url');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/confirm');
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        id: 'f1',
-        url: 'https://cdn.example.com/doc.pdf',
-        fileName: 'doc.pdf',
-        fileSize: 4,
-      });
+      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/assignments/a1/files');
+      expect(result).toEqual({ id: 'f1', url: '', fileName: 'doc.pdf', fileSize: 4 });
+      expect(result.url).not.toContain('capability');
     });
 
-    it('routes submission attachments through the submission multipart endpoint', async () => {
+    it('uses the same reservation flow for a submission file', async () => {
       const file = new File(['x'], 'ans.pdf', { type: 'application/pdf' });
-      mockPost.mockResolvedValue({
-        data: {
-          id: 'f2',
-          name: 'ans.pdf',
-          url: 'https://cdn.example.com/ans.pdf',
-          type: 'application/pdf',
-          size: 1,
-        },
-      });
+      stubReservation('f2');
 
-      const result = await uploadFileToStorage(file, 'submission', 'sub1');
+      const result = await uploadFileToStorage(file, 'submission', 'sub1', 'org-1');
 
-      expect(mockPost).toHaveBeenCalledTimes(1);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/assignments/submissions/sub1/files',
-        expect.any(FormData),
-        { headers: { 'Content-Type': 'multipart/form-data' } },
-      );
-      const formData = mockPost.mock.calls[0][1] as FormData;
-      expect((formData.get('file') as File).name).toBe('ans.pdf');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/upload-url');
-      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/files/confirm');
-      expect(fetchSpy).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        id: 'f2',
-        url: 'https://cdn.example.com/ans.pdf',
-        fileName: 'ans.pdf',
-        fileSize: 1,
-      });
+      expect(mockPost.mock.calls.map(([path]) => path)).toEqual([
+        '/files/reservations',
+        '/files/reservations/res-1/confirm',
+      ]);
+      expect(mockPost.mock.calls.map(([path]) => path)).not.toContain('/assignments/submissions/sub1/files');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ id: 'f2', url: '', fileName: 'ans.pdf', fileSize: 1 });
     });
   });
 
@@ -499,17 +649,18 @@ describe('assignments API', () => {
     });
   });
 
-  describe('fetchParentChildAssignments (honest degrade)', () => {
-    // R28-03: the hook passed (childStudentId, tenantId) — 2 args — into a
-    // 1-arg fn, and the fn hit a non-existent /assignments/parent/:id/children
-    // route. There is no child-assignments endpoint, so it degrades to [] (empty
-    // state) and must NOT call a dead route.
-    it('returns an empty list without hitting any backend route', async () => {
+  describe('fetchParentChildAssignments', () => {
+    it('loads the linked child feed from the guarded backend route', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'assignment-1', max_score: '25.00' }],
+      });
       const result = await fetchParentChildAssignments('student-1');
-      expect(result).toEqual([]);
-      expect(mockGet).not.toHaveBeenCalledWith(
-        expect.stringContaining('/assignments/parent/'),
+      expect(mockGet).toHaveBeenCalledWith(
+        '/assignments/parent/student-1/children'
       );
+      expect(result).toEqual([
+        expect.objectContaining({ id: 'assignment-1', total_points: 25 }),
+      ]);
     });
   });
 
@@ -519,12 +670,8 @@ describe('assignments API', () => {
     // /assignments/:id/submissions/bulk-download backend route, so it now throws
     // a clear message instead of crashing or hitting a dead route.
     it('throws a clear "not available" error and calls no dead route', async () => {
-      await expect(bulkDownloadSubmissions('a1')).rejects.toThrow(
-        /not available/i,
-      );
-      expect(mockGet).not.toHaveBeenCalledWith(
-        expect.stringContaining('bulk-download'),
-      );
+      await expect(bulkDownloadSubmissions('a1')).rejects.toThrow(/not available/i);
+      expect(mockGet).not.toHaveBeenCalledWith(expect.stringContaining('bulk-download'));
     });
   });
 
@@ -542,7 +689,9 @@ describe('assignments API', () => {
 
   describe('createAssignmentReminders', () => {
     it('should POST to /assignments/:id/reminders', async () => {
-      const reminders = [{ reminder_type: 'before_due' as const, days_offset: 1, is_enabled: true }];
+      const reminders = [
+        { reminder_type: 'before_due' as const, days_offset: 1, is_enabled: true },
+      ];
       mockPost.mockResolvedValue({ data: [{ id: 'r1', ...reminders[0] }] });
       const result = await createAssignmentReminders('a1', reminders);
       expect(mockPost).toHaveBeenCalledWith('/assignments/a1/reminders', { reminders });

@@ -4,7 +4,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertClassInTenant } from './attendance-record-fk-guard';
-import { assertCanMarkClass } from './attendance-class-ownership.helper';
+import {
+  assertCanMarkClass,
+  resolveAuthorizedAttendanceClassOrganization,
+} from './attendance-class-ownership.helper';
+import {
+  assertAttendanceLeaf,
+  requireAttendanceClassLeaf,
+} from './attendance-leaf-scope.helper';
+import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 
 /**
  * POST /attendance/records — full authz + insert (extracted so the records
@@ -27,6 +35,18 @@ export async function createAttendanceRecord(
   });
   if (!user || !user.tenant_id)
     throw new ForbiddenException('User not found or no tenant associated');
+  // The `YYYY-MM-DD` the DTO guarantees, as the UTC-midnight instant that IS
+  // that calendar day. Parsed once here so the day guard below and the insert
+  // below cannot disagree about which day was actually submitted.
+  const recordDate = new Date(data.date);
+  // R113-37 (completion): the real "no future day" bound, previously wired into
+  // the BULK path only. @IsReasonableDate now admits UTC-today + 1 so a UTC+
+  // tenant's legitimate local today is not 400'd and dropped — which means the
+  // DTO alone lets a genuinely-future day reach THIS path too. Reject anything
+  // past the TENANT's own calendar day before the class is even resolved and
+  // long before a row is written; a record dated tomorrow is the container the
+  // entry writes (and their guardian absence alerts) later hang off.
+  await assertNotFutureTenantDay(prisma, user.tenant_id, recordDate);
   await assertClassInTenant(prisma, user.tenant_id, data.class_id);
   // Object-level authz — mirrors AttendanceMarkService.markBulkAttendance.
   await assertCanMarkClass(
@@ -36,12 +56,20 @@ export async function createAttendanceRecord(
     user.tenant_id,
     roles,
   );
+  // FR-016: the register is stamped with its class's school leaf (server
+  // derived; the DTO carries no organization_id).
+  const organizationId = await requireAttendanceClassLeaf(
+    prisma,
+    user.tenant_id,
+    data.class_id,
+  );
   return prisma.attendance_records.create({
     data: {
       class_id: data.class_id,
-      date: new Date(data.date as unknown as string),
+      date: recordDate,
       notes: data.notes,
       tenant_id: user.tenant_id,
+      organization_id: organizationId,
       marked_by: userId,
       marked_at: new Date(),
     },
@@ -106,9 +134,11 @@ export async function checkEntryRefsInTenant(
  * the referenced attendance_records and assert the caller may mark each (same
  * assertCanMarkClass gate; privileged roles bypass). userId is optional because
  * the internal mark path pre-asserts ownership and passes none — skip → no-op.
+ * FR-016: each register's own school leaf must equal the school the class
+ * authorization resolved; a register stamped with another school is refused.
  */
 export async function assertCanMarkEntries(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   entries: Prisma.attendance_entriesUncheckedCreateInput[],
   tenantId: string,
   userId?: string,
@@ -118,15 +148,26 @@ export async function assertCanMarkEntries(
   const recordIds = [...new Set(entries.map((e) => e.attendance_record_id))];
   const records = await prisma.attendance_records.findMany({
     where: { id: { in: recordIds }, tenant_id: tenantId },
-    select: { class_id: true },
+    select: { class_id: true, organization_id: true },
     take: recordIds.length,
   });
-  const classIds = [
-    ...new Set(
-      records.map((r) => r.class_id).filter((c): c is string => Boolean(c)),
-    ),
-  ];
-  for (const classId of classIds) {
-    await assertCanMarkClass(prisma, userId, classId, tenantId, roles);
+  const authorized = new Map<string, string | undefined>();
+  for (const record of records) {
+    if (!authorized.has(record.class_id)) {
+      authorized.set(
+        record.class_id,
+        await resolveAuthorizedAttendanceClassOrganization(
+          prisma,
+          userId,
+          record.class_id,
+          tenantId,
+          roles,
+        ),
+      );
+    }
+    assertAttendanceLeaf(
+      authorized.get(record.class_id),
+      record.organization_id,
+    );
   }
 }

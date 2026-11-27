@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Mock the supabase client (required by backendApi interceptor)
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
@@ -22,6 +22,7 @@ vi.mock('axios', () => {
     post: mockPost,
     put: mockPut,
     delete: mockDelete,
+    defaults: { withCredentials: false, headers: { common: {}, post: {} } },
     interceptors: {
       request: { use: vi.fn() },
       response: { use: vi.fn() },

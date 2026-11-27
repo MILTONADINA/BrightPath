@@ -1,14 +1,29 @@
 import { format } from "date-fns";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
+import {
+  clientExportSourceFor,
+  routeClientExportToServerJob,
+} from "@/lib/cohort-exports/client-export-gate";
 
 /**
  * Export data to Excel file (async version using ExcelJS)
+ *
+ * FR-008 choke point for the finance and grade exporters: with the cohort-export flag
+ * ON the browser never builds the file (server request or refusal) and this resolves
+ * false; it resolves true only when a file was built. Flag OFF: unchanged.
  */
 export async function exportToExcel<T extends Record<string, unknown>>(
   data: T[],
   fileName: string,
   sheetName: string = "Sheet1"
-) {
+): Promise<boolean> {
+  if (
+    cohortExportsBuildEnabled() &&
+    (await routeClientExportToServerJob(clientExportSourceFor(sheetName)))
+  ) {
+    return false;
+  }
   if (!data || data.length === 0) {
     throw new Error("No data to export");
   }
@@ -64,4 +79,5 @@ export async function exportToExcel<T extends Record<string, unknown>>(
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return true;
 }

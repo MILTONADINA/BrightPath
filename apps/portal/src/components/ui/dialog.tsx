@@ -3,8 +3,6 @@
  * Replaces shadcn/Radix UI dialog with MUI equivalents.
  * Exports the same names as the previous shadcn version for drop-in compatibility.
  */
-/* eslint-disable react-refresh/only-export-components */
-
 import * as React from "react";
 import MuiDialog from "@mui/material/Dialog";
 import MuiDialogTitle from "@mui/material/DialogTitle";
@@ -12,6 +10,7 @@ import MuiDialogTitle from "@mui/material/DialogTitle";
 import MuiDialogActions from "@mui/material/DialogActions";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { DialogContext } from "./dialog-context";
 
 export { DialogContext } from "./dialog-context";
@@ -113,6 +112,7 @@ export interface DialogContentProps {
   maxWidth?: "xs" | "sm" | "md" | "lg" | "xl" | false;
   /** MUI Dialog fullWidth */
   fullWidth?: boolean;
+  sx?: SxProps<Theme>;
 }
 
 export const DialogContent = ({
@@ -186,11 +186,13 @@ export const DialogFooter = ({ children, className, sx }: DialogFooterProps) => 
 export interface DialogTitleProps {
   children: React.ReactNode;
   className?: string;
+  id?: string;
   sx?: object;
 }
 
-export const DialogTitle = ({ children, className, sx }: DialogTitleProps) => (
+export const DialogTitle = ({ children, className, id, sx }: DialogTitleProps) => (
   <MuiDialogTitle
+    id={id}
     className={className}
     sx={{ p: 0, fontSize: "1.125rem", fontWeight: 600, lineHeight: 1.4, ...sx }}
   >
@@ -205,16 +207,21 @@ export const DialogTitle = ({ children, className, sx }: DialogTitleProps) => (
 export interface DialogDescriptionProps {
   children: React.ReactNode;
   className?: string;
+  id?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const DialogDescription = ({
   children,
   className,
+  id,
+  sx,
 }: DialogDescriptionProps) => (
   <Typography
     variant="body2"
+    id={id}
     className={className}
-    sx={{ color: "text.secondary", mt: 0.5 }}
+    sx={[{ color: "text.secondary", mt: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]}
   >
     {children}
   </Typography>

@@ -61,7 +61,7 @@ const mockStudent = {
   id: 'student1',
   admission_number: 'ADM001',
   admission_date: '2024-01-15',
-  status: 'active',
+  current_status: 'active',
   guardian_name: 'Jane Doe',
   guardian_phone: '+254700000002',
   guardian_email: 'jane@example.com',
@@ -76,7 +76,7 @@ const mockStudent = {
     address: '123 Main St, Nairobi',
     avatar_url: null,
   },
-  enrollments: [{ class_sections: { name: 'Form 1A' } }],
+  enrollments: [{ id: 'enr-1', class_id: 'cls-1', classes: { id: 'cls-1', name: 'Form 1A' } }],
 } as any;
 
 describe('StudentDetailDialog', () => {

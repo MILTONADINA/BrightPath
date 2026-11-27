@@ -9,7 +9,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -20,6 +26,7 @@ import {
   RevokeConsentDto,
   BatchCheckConsentsDto,
 } from './dto/consents.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -31,6 +38,8 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Consents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('consents')
 @UseGuards(SupabaseGuard, RolesGuard)
 // NOTE: @SkipRoles is applied per-handler below, NOT at the class level.
@@ -52,7 +61,11 @@ export class ConsentsController {
     @Request() req: AuthenticatedRequest,
     @Query('type') consentType: string,
   ) {
-    return this.consentsService.checkConsent(req.user.sub, consentType);
+    return this.consentsService.checkConsent(
+      req.user.sub,
+      requireTenantId(req.user.tenant_id),
+      consentType,
+    );
   }
 
   /**
@@ -67,9 +80,8 @@ export class ConsentsController {
   ) {
     return this.consentsService.grantConsent(
       req.user.sub,
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       data.type,
-      data.version,
     );
   }
 
@@ -87,8 +99,8 @@ export class ConsentsController {
     // with no active row INSERTs a revoked marker so the refusal is enforceable.
     return this.consentsService.revokeConsent(
       req.user.sub,
+      requireTenantId(req.user.tenant_id),
       data.type,
-      req.user.tenant_id,
     );
   }
 
@@ -101,13 +113,14 @@ export class ConsentsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(
-    @Request() _req: AuthenticatedRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() data: BatchCheckConsentsDto,
   ) {
     return this.consentsService.batchCheckConsents(
       data.userIds,
       data.type,
-      _req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
+      req.user.sub,
     );
   }
 }

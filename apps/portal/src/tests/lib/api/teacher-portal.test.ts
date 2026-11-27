@@ -50,22 +50,59 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getTeacherClasses', () => {
-    it('returns list of classes for a teacher', async () => {
-      const classes = [
-        { id: 'cls1', name: 'Form 1A', studentCount: 30, courses: [] },
-        { id: 'cls2', name: 'Form 2B', studentCount: 25, courses: [] },
-      ];
-      mockGet.mockResolvedValue({ data: classes });
+    /**
+     * The fixture below is the shape the ENDPOINT sends: raw
+     * `timetable_entries` rows, distinct on (class_section, subject). The old
+     * fixture was already class-shaped — `{ id, name, studentCount, courses }`
+     * — so the missing mapping was invisible here, while My Classes crashed on
+     * `classData.courses.map(...)` for any teacher with a timetable entry.
+     */
+    const timetableRows = [
+      {
+        class_section_id: 'sec-1',
+        subject_id: 'sub-math',
+        class_sections: { id: 'sec-1', name: 'Form 1A', grade_levels: { name: 'Form 1' } },
+        subjects: { id: 'sub-math', name: 'Mathematics', code: 'MATH' },
+      },
+      {
+        class_section_id: 'sec-2',
+        subject_id: 'sub-math',
+        class_sections: { id: 'sec-2', name: 'Form 2B', grade_levels: { name: 'Form 2' } },
+        subjects: { id: 'sub-math', name: 'Mathematics', code: 'MATH' },
+      },
+    ];
+
+    it('REGRESSION: maps timetable rows into the shape the page reads', async () => {
+      mockGet.mockResolvedValue({ data: timetableRows });
+      mockPost.mockResolvedValue({ data: { 'sec-1': 30, 'sec-2': 25 } });
+
       const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
+
       expect(mockGet).toHaveBeenCalledWith('/teacher/classes');
+      expect(mockPost).toHaveBeenCalledWith('/teacher/classes/student-count', {
+        classIds: ['sec-1', 'sec-2'],
+      });
       expect(result).toHaveLength(2);
       expect(result[0].name).toBe('Form 1A');
+      expect(result[0].studentCount).toBe(30);
+      // The exact expression that threw.
+      expect(result[0].courses.map((c) => c.code)).toEqual(['MATH']);
+    });
+
+    it('propagates a failed class-count read instead of inventing zero students', async () => {
+      mockGet.mockResolvedValue({ data: timetableRows });
+      mockPost.mockRejectedValue(new Error('boom'));
+      await expect(
+        teacherPortalService.getTeacherClasses('staff-1', 'tenant-1'),
+      ).rejects.toThrow('boom');
     });
 
     it('returns empty array when no classes', async () => {
       mockGet.mockResolvedValue({ data: [] });
       const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
       expect(result).toEqual([]);
+      // No section ids means no reason to ask for counts.
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -129,7 +166,13 @@ describe('teacherPortalService', () => {
   describe('getLMSStats', () => {
     it('maps the JWT-derived /teacher/lms/stats response into the LMSStats shape', async () => {
       mockGet.mockResolvedValue({
-        data: { assignments: 10, pendingSubmissions: 3, forumPosts: 2, materials: 15 },
+        data: {
+          assignments: 10,
+          pendingSubmissions: 3,
+          gradedSubmissions: 6,
+          forumPosts: 2,
+          materials: 15,
+        },
       });
       const result = await teacherPortalService.getLMSStats('user-1', 'tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/teacher/lms/stats');
@@ -137,7 +180,7 @@ describe('teacherPortalService', () => {
       expect(result.pendingSubmissions).toBe(3);
       expect(result.totalForums).toBe(2);
       expect(result.totalMaterials).toBe(15);
-      expect(result.gradedSubmissions).toBe(0);
+      expect(result.gradedSubmissions).toBe(6);
       expect(result.recentActivity).toBe(0);
     });
   });
@@ -148,7 +191,10 @@ describe('teacherPortalService', () => {
 
   describe('getGradesForAssessments', () => {
     it('returns grades when assessment IDs provided', async () => {
-      const grades = [{ score: 85, assessment_id: 'a1' }, { score: null, assessment_id: 'a2' }];
+      const grades = [
+        { score: 85, percentage: 85, assessment_id: 'a1' },
+        { score: null, percentage: null, assessment_id: 'a2' },
+      ];
       mockGet.mockResolvedValue({ data: grades });
       const result = await teacherPortalService.getGradesForAssessments(['a1', 'a2']);
       expect(mockGet).toHaveBeenCalledWith('/grades/by-assessments', {
@@ -266,7 +312,7 @@ describe('teacherPortalService', () => {
         { id: 't1', name: 'Term 1', is_current: true },
         { id: 't2', name: 'Term 2', is_current: false },
       ];
-      mockGet.mockResolvedValue({ data: terms });
+      mockGet.mockResolvedValue({ data: { data: terms } });
       const result = await teacherPortalService.getTerms('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/academic/terms');
       expect(result).toHaveLength(2);
@@ -300,7 +346,7 @@ describe('teacherPortalService', () => {
       const courses = [
         { id: 'co1', name: 'Mathematics', code: 'MTH101', classes: [{ id: 'c1', name: 'Form 1A' }] },
       ];
-      mockGet.mockResolvedValue({ data: courses });
+      mockGet.mockResolvedValue({ data: { data: courses } });
       const result = await teacherPortalService.getTeacherCourses('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/academic/courses');
       expect(result[0].code).toBe('MTH101');
@@ -326,12 +372,41 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getAssessments', () => {
-    it('returns basic assessments list', async () => {
-      const assessments = [{ id: 'a1', max_marks: 100 }, { id: 'a2', max_marks: 50 }];
-      mockGet.mockResolvedValue({ data: assessments });
-      const result = await teacherPortalService.getAssessments('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/assessments');
+    // The server ALWAYS answers with the cursor envelope (the controller passes
+    // a caller unconditionally, so findReadableAssessments runs). Returning
+    // `data` verbatim gave the caller an object whose `.length` is undefined.
+    it('unwraps the { success, data, meta } cursor envelope', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          success: true,
+          data: [{ id: 'a1', max_marks: 100 }, { id: 'a2', max_marks: 50 }],
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+      const result = await teacherPortalService.getAssessments({
+        classId: 'c1',
+        subjectId: 's1',
+      });
+      expect(result).toHaveLength(2);
       expect(result[0].max_marks).toBe(100);
+    });
+
+    it('scopes the query to the given class + subject', async () => {
+      mockGet.mockResolvedValue({ data: { data: [] } });
+      await teacherPortalService.getAssessments({ classId: 'c1', subjectId: 's1' });
+      expect(mockGet).toHaveBeenCalledWith('/assessments', {
+        params: { classId: 'c1', subjectId: 's1', limit: 100 },
+      });
+    });
+
+    it('omits absent filters and still tolerates a bare array', async () => {
+      const assessments = [{ id: 'a1', max_marks: 100 }];
+      mockGet.mockResolvedValue({ data: assessments });
+      const result = await teacherPortalService.getAssessments();
+      expect(mockGet).toHaveBeenCalledWith('/assessments', {
+        params: { limit: 100 },
+      });
+      expect(result).toEqual(assessments);
     });
   });
 

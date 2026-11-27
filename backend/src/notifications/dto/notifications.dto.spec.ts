@@ -42,6 +42,7 @@ describe('BulkNotificationItemDto', () => {
       message: 'World',
     });
     const errors = await validate(dto);
+    expect(dto).toBeInstanceOf(BulkNotificationItemDto);
     expect(errors).toHaveLength(0);
   });
 
@@ -72,10 +73,18 @@ describe('BulkNotificationItemDto', () => {
   });
 
   // === Branch coverage: optional property arms ===
-  it('validates with metadata provided (L62 arm=0)', () => {
-    const dto = new BulkNotificationItemDto();
-    (dto as any).metadata = { key: 'value' };
-    expect((dto as any).metadata).toBeDefined();
+  it('accepts object metadata on a valid bulk item', async () => {
+    const dto = plainToInstance(BulkNotificationItemDto, {
+      tenant_id: TENANT,
+      user_id: USER,
+      title: 'Metadata notification',
+      message: 'Body',
+      metadata: { key: 'value' },
+    });
+    const errors = await validate(dto);
+    expect(
+      errors.filter((error) => error.property === 'metadata'),
+    ).toHaveLength(0);
   });
 
   it('validates without metadata (L62 arm=1)', () => {
@@ -83,35 +92,29 @@ describe('BulkNotificationItemDto', () => {
     expect((dto as any).metadata).toBeUndefined();
   });
 
-  // Branch coverage: L62 arm=0/1 — metadata present/absent
-  it('should accept notification dto with metadata', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./notifications.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, {
+  it('validates the named bulk item DTO with metadata', async () => {
+    const dto = plainToInstance(BulkNotificationItemDto, {
+      tenant_id: TENANT,
+      user_id: USER,
       title: 'Test',
-      body: 'Test body',
+      message: 'Test body',
       metadata: { type: 'alert' },
     });
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
+    expect(dto).toBeInstanceOf(BulkNotificationItemDto);
+    expect(errors).toHaveLength(0);
   });
 
-  it('should accept notification dto without metadata', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./notifications.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, { title: 'Test', body: 'Test body' });
+  it('validates the named bulk item DTO without optional metadata', async () => {
+    const dto = plainToInstance(BulkNotificationItemDto, {
+      tenant_id: TENANT,
+      user_id: USER,
+      title: 'Test',
+      message: 'Test body',
+    });
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
+    expect(dto).toBeInstanceOf(BulkNotificationItemDto);
+    expect(errors).toHaveLength(0);
   });
 });
 

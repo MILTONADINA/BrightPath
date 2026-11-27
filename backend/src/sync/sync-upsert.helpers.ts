@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { PrismaService } from '../prisma/prisma.service';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -58,24 +58,34 @@ export function assertNoConflict(
   // No base version supplied ⇒ conflict detection is opt-in; client write wins.
   if (!serverUpdatedAt || !baseUpdatedAt) return;
   if (serverUpdatedAt.getTime() > new Date(baseUpdatedAt).getTime()) {
-    const { tenant_id: _t, ...safe } = serverRecord;
-    throw new DomainException(
-      ErrorCode.SYNC_CONFLICT,
-      'Record was modified by another client',
-      {
-        server_id: serverRecord.id,
-        server_updated_at: serverUpdatedAt.toISOString(),
-        server_record: safe,
-      },
-    );
+    throwSyncConflict(serverRecord);
   }
+}
+
+/** Return the standard sync conflict after an atomic compare-and-swap loses.
+ * The post-failure read is only for response content; the database predicate,
+ * not this helper, is what prevents the stale write. */
+export function throwSyncConflict(
+  serverRecord: Record<string, unknown>,
+): never {
+  const { tenant_id: _t, ...safe } = serverRecord;
+  const updatedAt = serverRecord.updated_at as Date;
+  throw new DomainException(
+    ErrorCode.SYNC_CONFLICT,
+    'Record was modified by another client',
+    {
+      server_id: serverRecord.id,
+      server_updated_at: updatedAt.toISOString(),
+      server_record: safe,
+    },
+  );
 }
 
 /** Confirm an FK belongs to the caller's tenant (cross-tenant write guard).
  *  Returns 400 SYNC_DEPENDENCY_MISSING (not 404) so existence in another tenant
  *  is never confirmed. */
 export async function assertOwnedInTenant(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   model:
     | 'classes'
     | 'students'
@@ -105,7 +115,7 @@ export async function assertOwnedInTenant(
  *  tenant. Without this an offline client could attach a grade to another
  *  tenant's subject / class-section / term (cross-tenant FK injection). */
 export async function assertGradeRefsOwned(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   dto: {
     student_id: string;
     assessment_id: string;
@@ -182,7 +192,7 @@ export async function assertGradeRefsOwned(
  * bypass. Throws ForbiddenException when the teacher is not assigned.
  */
 export async function assertSyncGradeAuthorized(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   dto: { class_section_id: string; subject_id: string },
   tenantId: string,
   userId: string | undefined,
@@ -230,7 +240,7 @@ export async function assertSyncGradeAuthorized(
  * the sync DELETE path (sync-delete-authz.service) already enforces.
  */
 export async function assertSyncGradeMutable(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   tenantId: string,
   subjectId: string,
   existingEnteredBy: string | null | undefined,

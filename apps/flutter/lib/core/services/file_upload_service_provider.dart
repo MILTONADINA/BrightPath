@@ -10,5 +10,7 @@ final fileUploadServiceProvider = Provider<FileUploadService>((ref) {
     // F-008: stamp queued offline uploads with the signed-in user.
     currentUserId: () => ref.read(authProvider).user?.id,
     currentTenantId: () => ref.read(authProvider).tenantId,
+    // Feature 27 FR-003: offline staging follows the active release boundary.
+    requireOfflineAdmission: ref.read(offlineQueueGateProvider).requireAdmitted,
   );
 });

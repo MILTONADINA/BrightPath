@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
-import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 'org-1', hasRole: () => true }),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: any) => <div>{children}</div>,
@@ -33,10 +37,13 @@ const courses = [
   { id: 'c1', name: 'Mathematics', code: 'MTH101', course_sections: [{ id: 'sec-1', section_number: 'A' }] },
 ];
 
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const renderTab = (ui: JSX.Element) => render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+
 describe('StaffAllocationTab', () => {
   it('assigns the selected section to the staff member', () => {
     const onAssign = vi.fn();
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = renderTab(
       <StaffAllocationTab staffMembers={staff as any} courses={courses as any} onAssign={onAssign} />,
     );
 
@@ -55,9 +62,11 @@ describe('StaffAllocationTab', () => {
 
   it('shows the empty state when there are no staff members', () => {
     const onAssign = vi.fn();
-    const { getByText } = render(
+    const { getByText } = renderTab(
       <StaffAllocationTab staffMembers={[]} courses={courses as any} onAssign={onAssign} />,
     );
     expect(getByText('No staff members in department')).toBeTruthy();
+    expect(getByText('Staff membership is managed from the university staff directory.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Add Staff Member');
   });
 });

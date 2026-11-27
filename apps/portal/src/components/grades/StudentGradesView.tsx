@@ -10,9 +10,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentStatsCard } from "./StudentStatsCard";
-import { exportStudentReport } from "@/lib/exportUtils";
-import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { useStudentGradeExport } from "@/hooks/useGradeExportActions";
+import { toStudentGradeRow, type StudentGradeRow } from "./studentGradeRows";
 
 export function StudentGradesView() {
   const { profile } = useAuth();
@@ -38,6 +38,14 @@ export function StudentGradesView() {
     enabled: !!studentData?.id,
   });
 
+  const releasedGrades = (grades || [])
+    .map(toStudentGradeRow)
+    .filter((g) => g.assessments?.status === "released");
+  const { handleExport, isExporting } = useStudentGradeExport(
+    profile?.full_name || "Student",
+    releasedGrades.map((g) => g.raw)
+  );
+
   if (studentLoading || gradesLoading) {
     return <LoadingSpinner />;
   }
@@ -62,29 +70,13 @@ export function StudentGradesView() {
     );
   }
 
-  const releasedGrades = (grades || []).filter(g => g?.assessments?.status === "released");
-
   // Group grades by term
   const gradesByTerm = releasedGrades.reduce((acc, grade) => {
     const termName = grade?.assessments?.terms?.name || "Unknown Term";
     if (!acc[termName]) acc[termName] = [];
     acc[termName].push(grade);
     return acc;
-  }, {} as Record<string, typeof releasedGrades>);
-
-  const handleExport = () => {
-    try {
-      if (releasedGrades.length === 0) {
-        toast.error("No grades to export");
-        return;
-      }
-      const studentName = profile?.full_name || "Student";
-      exportStudentReport(studentName, releasedGrades);
-      toast.success("Report exported successfully");
-    } catch {
-      toast.error("Failed to export report");
-    }
-  };
+  }, {} as Record<string, StudentGradeRow[]>);
 
   return (
     <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
@@ -101,12 +93,12 @@ export function StudentGradesView() {
             </Box>
             <Button
               variant="outline"
-              onClick={handleExport}
-              disabled={releasedGrades.length === 0}
+              onClick={() => { void handleExport(); /* handleExport catches its own errors */ }}
+              disabled={releasedGrades.length === 0 || isExporting}
 sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >
               <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
-              Export Report
+              {isExporting ? "Exporting..." : "Export Report"}
             </Button>
           </Box>
         </CardHeader>

@@ -4,25 +4,16 @@ import { PrismaService } from '../prisma/prisma.service';
 /**
  * Raw user_roles.role values that legitimately OWN a tenant, i.e. the roles the
  * signup path itself grants:
- *   - initialize_tenant_for_signup       -> 'admin'
- *     (supabase/migrations/20260529030000_fix_signup_rpc_user_roles_school_id.sql)
  *   - initialize_tenant_for_group_signup -> 'owner'
  *     (supabase/migrations/20260120000001_manual_rpc_fix.sql)
- *   - applyPostRpcConfiguration          -> 'school_admin' | 'owner'
- * plus their canonical aliases (see auth/app-roles.ts ROLE_ALIASES:
- * school_admin -> admin, school_owner -> owner).
+ * plus its canonical school_owner alias. School/admin roles do not own tenant
+ * governance and therefore cannot resume this endpoint from membership alone.
  *
  * A caller holding one of these is RESUMING their own signup, so the
  * initialize endpoint re-points them at the tenant they already own instead of
  * minting a second one.
  */
-export const TENANT_OWNING_ROLES = [
-  'owner',
-  'school_owner',
-  'school_admin',
-  'admin',
-  'org_admin',
-] as const;
+export const TENANT_OWNING_ROLES = ['owner', 'school_owner'] as const;
 
 export interface InitializationScope {
   /** Non-null => resume this tenant instead of calling the signup RPC. */

@@ -3,6 +3,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
+import { EmailService } from '../../src/communication/email/email.service';
+import { PrismaService } from '../../src/prisma/prisma.service';
 
 // Common API envelope for typing the supertest response body.
 interface ApiEnvelope<T = unknown> {
@@ -112,8 +114,12 @@ describe('Auth & Health (e2e)', () => {
   // ── Contact Form (Public) ──────────────────────────────
 
   describe('POST /contact', () => {
-    it('should accept a valid contact form submission', () => {
-      return request(app.getHttpServer())
+    it('should refuse a valid submission with the 410 paused envelope and store nothing', async () => {
+      const sendEmail = jest.spyOn(app.get(EmailService), 'sendEmail');
+      const queryRaw = jest.spyOn(app.get(PrismaService), '$queryRaw');
+      const executeRaw = jest.spyOn(app.get(PrismaService), '$executeRaw');
+
+      const res = await request(app.getHttpServer())
         .post('/contact')
         .send({
           name: 'E2E Test User',
@@ -122,11 +128,20 @@ describe('Auth & Health (e2e)', () => {
           country: 'KE',
           message: 'This is an E2E test message.',
         })
-        .expect(201)
-        .expect((res) => {
-          const body = res.body as ApiEnvelope;
-          expect(body.success).toBe(true);
-        });
+        .expect(410);
+
+      expect(res.body).toMatchObject({
+        success: false,
+        data: null,
+        error: { code: 'CONTACT_FORM_PAUSED' },
+      });
+      expect(sendEmail).not.toHaveBeenCalled();
+      const wroteSupportTickets = [
+        ...queryRaw.mock.calls,
+        ...executeRaw.mock.calls,
+      ].some(([sql]) => JSON.stringify(sql).includes('support_tickets'));
+      expect(wroteSupportTickets).toBe(false);
+      jest.restoreAllMocks();
     });
 
     it('should reject missing required fields', () => {

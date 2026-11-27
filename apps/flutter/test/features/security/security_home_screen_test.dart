@@ -2,7 +2,7 @@
 //   - greeting + static chrome render
 //   - empty providers → calm recent-activity empty state
 //   - populated providers → recent-activity rows
-//   - action taps navigate: Patrol Round → /security/round/new,
+//   - action taps navigate: Today's Rounds → /security/rounds,
 //     Log Incident → /security/incident/new, View all → /security/log,
 //     notifications icon → /messages
 //
@@ -20,7 +20,10 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/dashboard/screens/dashboard_scaffold.dart';
+import 'package:brightpath/features/security/data/security_api.dart';
 import 'package:brightpath/features/security/models/security_incident.dart';
 import 'package:brightpath/features/security/models/security_round.dart';
 import 'package:brightpath/features/security/providers/security_providers.dart';
@@ -30,15 +33,25 @@ import '../../core/offline/sync_service_test_helpers.dart';
 import '../../helpers/fake_secure_storage.dart';
 
 /// Fake AuthNotifier returning a fixed AuthState so build() never reaches
-/// Supabase.instance.
+/// Supabase.instance. The tenant timezone is part of the signed-in identity —
+/// `tenantClockProvider` reads it, and every school-day/greeting value on this
+/// screen is derived from it rather than from the device zone.
 class _FakeAuthNotifier extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
         roles: ['security_guard'],
         tenantId: 'tenant-1',
+        tenantTimezone: _tenantZone,
       );
 }
+
+const _tenantZone = 'Africa/Nairobi';
+
+/// 18:30 in Nairobi. Deliberately an instant whose greeting differs from the
+/// UTC bootstrap fallback ("Good afternoon" at 15:30Z) so the assertion below
+/// fails if the screen ever stops reading the tenant zone.
+final _fixedInstant = DateTime.utc(2026, 3, 4, 15, 30);
 
 const _rounds = [
   SecurityRound(id: 'r1', checkpoint: 'Main Gate'),
@@ -72,8 +85,8 @@ Future<void> _pumpHome(
         builder: (_, __) => const SecurityHomeScreen(),
       ),
       GoRoute(
-        path: '/security/round/new',
-        builder: (_, __) => const Scaffold(body: Text('round-form-stub')),
+        path: '/security/rounds',
+        builder: (_, __) => const Scaffold(body: Text('todays-rounds-stub')),
       ),
       GoRoute(
         path: '/security/incident/new',
@@ -93,9 +106,17 @@ Future<void> _pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        todayRoundsProvider.overrideWith((ref) async => rounds),
+        todayRoundsProvider.overrideWith(
+          (ref) async => TodayRoundsSummary(
+            rounds: rounds,
+            total: rounds.length,
+          ),
+        ),
         incidentsProvider.overrideWith((ref) async => incidents),
         authProvider.overrideWith(_FakeAuthNotifier.new),
+        tenantClockProvider.overrideWithValue(
+          TenantClock(_tenantZone, instant: () => _fixedInstant),
+        ),
         syncQueueProvider.overrideWithValue(queue),
         isOnlineProvider.overrideWithValue(true),
       ],
@@ -112,9 +133,13 @@ void main() {
       await _pumpHome(tester);
 
       expect(find.text('Security'), findsOneWidget);
-      expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
+      expect(find.text('Good evening'), findsOneWidget);
+      expect(
+        greetingFor(TenantClock(_tenantZone, instant: () => _fixedInstant).now),
+        'Good evening',
+      );
       expect(find.text('Campus security'), findsOneWidget);
-      expect(find.text('Patrol Round'), findsOneWidget);
+      expect(find.text("Today's Rounds"), findsOneWidget);
       expect(find.text('Log Incident'), findsOneWidget);
       expect(find.text('Recent Activity'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
@@ -143,14 +168,14 @@ void main() {
       );
     });
 
-    testWidgets('tapping Patrol Round navigates to /security/round/new',
+    testWidgets("tapping Today's Rounds navigates to /security/rounds",
         (tester) async {
       await _pumpHome(tester);
 
-      await tester.tap(find.text('Patrol Round'));
+      await tester.tap(find.text("Today's Rounds"));
       await tester.pumpAndSettle();
 
-      expect(find.text('round-form-stub'), findsOneWidget);
+      expect(find.text('todays-rounds-stub'), findsOneWidget);
     });
 
     testWidgets('tapping Log Incident navigates to /security/incident/new',
@@ -166,6 +191,9 @@ void main() {
     testWidgets('tapping View all navigates to /security/log', (tester) async {
       await _pumpHome(tester);
 
+      // The home now lists more actions, so the link is below the fold.
+      await tester.ensureVisible(find.text('View all'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('View all'));
       await tester.pumpAndSettle();
 

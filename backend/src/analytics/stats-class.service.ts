@@ -1,26 +1,64 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  createdAtCursorArgs,
+  type CreatedAtCursor,
+} from '../common/keyset-pagination.helper';
+import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 @Injectable()
 export class StatsClassService {
   constructor(private prisma: PrismaService) {}
 
-  async getClassComparisons(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const tenantId = profile?.tenant_id;
+  async getClassComparisons(userId: string, context?: AnalyticsAccessContext) {
+    const profile = context
+      ? null
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
+    const tenantId = context?.tenantId ?? profile?.tenant_id;
     if (!tenantId) return [];
+    const organizationIds = context?.organizationScope.organizationIds ?? [];
+    const organizationWhere = context
+      ? context.organizationScope.tenantWide
+        ? {}
+        : {
+            OR: [
+              { classes: { organization_id: { in: organizationIds } } },
+              { programs: { organization_id: { in: organizationIds } } },
+            ],
+          }
+      : {};
 
-    const sections = await this.prisma.class_sections.findMany({
-      // is_active:true — a soft-deleted class must not reappear as a row on the
-      // class-comparison leaderboard with its historical grades/enrollments.
-      where: { tenant_id: tenantId, is_active: true },
-      select: { id: true, name: true },
-      take: 100,
-    });
+    const sections: Array<{ id: string; name: string }> = [];
+    let sectionCursor: CreatedAtCursor | null = null;
+    for (;;) {
+      const page: Array<{ id: string; name: string }> =
+        await this.prisma.class_sections.findMany({
+          // INV-TRUTH-004: average score is computed after this read; exhaust the
+          // stable candidate set so a later page can still lead the ranking.
+          where: {
+            tenant_id: tenantId,
+            is_active: true,
+            ...organizationWhere,
+          },
+          select: { id: true, name: true },
+          orderBy: { id: 'asc' },
+          take: 100,
+          ...createdAtCursorArgs(sectionCursor),
+        });
+      assertMaterializationWithinLimit(
+        sections.length,
+        page.length,
+        'class-statistics comparison',
+      );
+      sections.push(...page);
+      if (page.length < 100) break;
+      sectionCursor = { id: page[page.length - 1].id };
+    }
 
     const sectionIds = sections.map((s) => s.id);
 
@@ -57,6 +95,9 @@ export class StatsClassService {
         where: {
           deleted_at: null,
           class_section_id: { in: sectionIds },
+          // INV-TENANCY-001: Prisma uses service_role, so even a scope-derived
+          // ID set does not replace the mandatory explicit tenant predicate.
+          tenant_id: tenantId,
           // Match BOTH 'active' (legacy prod rows) and 'enrolled' (canonical) — a
           // single literal undercounts, per the module-wide ENROLLED_STATUSES rule.
           status: { in: ENROLLED_STATUSES },

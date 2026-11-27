@@ -1,9 +1,12 @@
+import { ListAssessmentsQueryDto } from '../dto/list-assessments.dto';
+import { authenticatedRequestFixture } from '../../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AssessmentsListController } from './assessments-list.controller';
 import { GradesService } from '../grades.service';
 import { GradesAssessmentsListService } from '../grades-assessments-list.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AssessmentsListController', () => {
   let controller: AssessmentsListController;
@@ -57,36 +60,42 @@ describe('AssessmentsListController', () => {
         1,
         25,
         undefined,
+        { userId: 'u1', roles: [] },
       );
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
-    it('passes undefined search through and falls back to empty tenant', async () => {
-      listService.listForPortal.mockResolvedValue([]);
-      await controller.list({} as any, { user: { sub: 'u1' } } as any);
-      expect(listService.listForPortal).toHaveBeenCalledWith(
-        '',
-        undefined,
-        undefined,
-        1,
-        25,
-        undefined,
-      );
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.list(
+          new ListAssessmentsQueryDto(),
+          authenticatedRequestFixture({ user: { sub: 'u1' } }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.listForPortal).not.toHaveBeenCalled();
     });
   });
 
   describe('workflow', () => {
     it('delegates to workflowList with tenant', async () => {
       listService.workflowList.mockResolvedValue([{ id: 'a1' }]);
-      const result = await controller.workflow(req);
-      expect(listService.workflowList).toHaveBeenCalledWith('t1');
+      const result = await controller.workflow({}, req);
+      expect(listService.workflowList).toHaveBeenCalledWith(
+        't1',
+        {
+          userId: 'u1',
+          roles: [],
+        },
+        {},
+      );
       expect(result).toEqual([{ id: 'a1' }]);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      listService.workflowList.mockResolvedValue([]);
-      await controller.workflow({ user: {} } as any);
-      expect(listService.workflowList).toHaveBeenCalledWith('');
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.workflow({}, authenticatedRequestFixture({ user: {} })),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.workflowList).not.toHaveBeenCalled();
     });
   });
 
@@ -99,37 +108,43 @@ describe('AssessmentsListController', () => {
         inReview: 0,
       });
       const result = await controller.workflowStats(req);
-      expect(listService.workflowStats).toHaveBeenCalledWith('t1');
+      expect(listService.workflowStats).toHaveBeenCalledWith('t1', {
+        userId: 'u1',
+        roles: [],
+      });
       expect(result.total).toBe(1);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      listService.workflowStats.mockResolvedValue({
-        total: 0,
-        completed: 0,
-        pending: 0,
-        inReview: 0,
-      });
-      await controller.workflowStats({ user: {} } as any);
-      expect(listService.workflowStats).toHaveBeenCalledWith('');
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.workflowStats(authenticatedRequestFixture({ user: {} })),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.workflowStats).not.toHaveBeenCalled();
     });
   });
 
   describe('getGrades', () => {
     it('delegates to gradesService.getAssessmentGrades', async () => {
       gradesService.getAssessmentGrades.mockResolvedValue([{ id: 'g1' }]);
-      const result = await controller.getGrades('a1', req);
+      const result = await controller.getGrades('a1', {}, req);
       expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith(
         'a1',
         't1',
+        { userId: 'u1', roles: [] },
+        {},
       );
       expect(result).toHaveLength(1);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      gradesService.getAssessmentGrades.mockResolvedValue([]);
-      await controller.getGrades('a1', { user: {} } as any);
-      expect(gradesService.getAssessmentGrades).toHaveBeenCalledWith('a1', '');
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.getGrades(
+          'a1',
+          {},
+          authenticatedRequestFixture({ user: {} }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(gradesService.getAssessmentGrades).not.toHaveBeenCalled();
     });
   });
 
@@ -140,14 +155,16 @@ describe('AssessmentsListController', () => {
       expect(gradesService.getAssessmentScores).toHaveBeenCalledWith(
         'a1',
         't1',
+        { userId: 'u1', roles: [] },
       );
       expect(result).toEqual([{ score: 80 }]);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      gradesService.getAssessmentScores.mockResolvedValue([]);
-      await controller.getScores('a1', { user: {} } as any);
-      expect(gradesService.getAssessmentScores).toHaveBeenCalledWith('a1', '');
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.getScores('a1', authenticatedRequestFixture({ user: {} })),
+      ).rejects.toThrow(ForbiddenException);
+      expect(gradesService.getAssessmentScores).not.toHaveBeenCalled();
     });
   });
 });

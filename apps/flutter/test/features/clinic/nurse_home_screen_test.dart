@@ -16,6 +16,8 @@ import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/core/time/tenant_clock.dart';
+import 'package:brightpath/core/time/tenant_clock_provider.dart';
 import 'package:brightpath/features/clinic/data/student_directory_sync.dart';
 import 'package:brightpath/features/clinic/models/clinic_visit.dart';
 import 'package:brightpath/features/clinic/providers/clinic_providers.dart';
@@ -50,6 +52,7 @@ GoRouter _router() => GoRouter(
 Future<void> _pumpScreen(
   WidgetTester tester, {
   required Future<List<ClinicVisit>> Function() today,
+  TenantClock? tenantClock,
   bool settle = true,
 }) async {
   await tester.binding.setSurfaceSize(const Size(800, 1600));
@@ -68,6 +71,8 @@ Future<void> _pumpScreen(
         clinicStudentDirectoryPrimeProvider.overrideWith((ref) async {}),
         syncQueueProvider.overrideWithValue(queue),
         authProvider.overrideWith(FakeAuthNotifier.new),
+        if (tenantClock != null)
+          tenantClockProvider.overrideWithValue(tenantClock),
         todayClinicVisitsProvider.overrideWith((ref) => today()),
       ],
       child: MaterialApp.router(routerConfig: _router()),
@@ -103,6 +108,21 @@ void main() {
       );
       expect(find.text("Today's Visits"), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
+    });
+
+    testWidgets('greeting follows the tenant timezone, not the device timezone',
+        (tester) async {
+      await _pumpScreen(
+        tester,
+        today: () async => const [],
+        tenantClock: TenantClock(
+          'Africa/Nairobi',
+          instant: () => DateTime.parse('2026-08-21T15:30:00Z'),
+        ),
+      );
+
+      expect(find.text('Good evening'), findsOneWidget);
+      expect(find.text('Good morning'), findsNothing);
     });
   });
 
@@ -143,14 +163,16 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('error resolves to the empty state (safety net)',
+    testWidgets('error is visibly different from no visits today',
         (tester) async {
       await _pumpScreen(
         tester,
         today: () => Future<List<ClinicVisit>>.error(StateError('boom')),
       );
 
-      expect(find.text('No visits logged yet today.'), findsOneWidget);
+      expect(find.text('Error'), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('No visits logged yet today.'), findsNothing);
     });
   });
 

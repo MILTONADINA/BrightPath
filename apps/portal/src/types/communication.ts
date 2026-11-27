@@ -80,7 +80,7 @@ export interface MessageApproval {
 }
 
 export interface MessageApprovalWithDetails extends MessageApproval {
-  recipient_count: number;
+  recipient_count: number | null;
   message_preview: string;
   requested_by_profile?: {
     full_name: string;

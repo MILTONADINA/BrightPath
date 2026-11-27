@@ -1,9 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   ArrayMinSize,
   IsString,
-  IsOptional,
   IsUUID,
   IsArray,
   MaxLength,
@@ -16,12 +15,6 @@ export class GrantConsentDto {
   @IsString()
   @MaxLength(255)
   type!: string;
-
-  @ApiPropertyOptional({ description: 'Consent version', default: '1.0' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  version?: string;
 }
 
 export class RevokeConsentDto {

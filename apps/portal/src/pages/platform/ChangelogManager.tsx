@@ -25,8 +25,6 @@ import { format } from "date-fns";
 import {
   useChangelogEntries,
   useSaveChangelogEntry,
-  useDeleteChangelogEntry,
-  usePublishChangelogEntry,
   type ChangelogEntry,
 } from "@/hooks/usePlatformSettings";
 
@@ -39,21 +37,6 @@ export default function ChangelogManager() {
 
   const { data: entries, isLoading, error, } = useChangelogEntries();
   const saveMutation = useSaveChangelogEntry();
-  const deleteMutation = useDeleteChangelogEntry();
-  const publishMutation = usePublishChangelogEntry();
-
-  const handleNew = () => {
-    setEditing({
-      id: `cl-${Date.now()}`,
-      version: "",
-      title: "",
-      content: "",
-      type: "feature",
-      is_published: false,
-      created_at: new Date().toISOString(),
-    });
-    setDialogOpen(true);
-  };
 
   const getTypeColor = (type: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (type) {
@@ -91,13 +74,11 @@ export default function ChangelogManager() {
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Changelog</Box>
-            <Box component="p" sx={{ color: 'text.secondary' }}>
-              Publish release notes to tenants
-            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Read-only placeholder; durable changelog publishing is not available</Box>
           </div>
-          <Button onClick={handleNew}>
+          <Button disabled title="Unavailable until durable changelog CRUD is implemented">
             <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-            New Entry
+            Publishing unavailable
           </Button>
         </Box>
 
@@ -152,7 +133,7 @@ export default function ChangelogManager() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => publishMutation.mutate(entry.id)}
+                        disabled
                       >
                         <PublishIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Publish
@@ -162,7 +143,7 @@ export default function ChangelogManager() {
                       <IconButton
                         aria-label="Edit"
                         size="small"
-                        onClick={() => { setEditing(entry); setDialogOpen(true); }}
+                        disabled
                       >
                         <EditIcon fontSize="small" />
                       </IconButton>
@@ -171,7 +152,7 @@ export default function ChangelogManager() {
                       <IconButton
                         aria-label="Delete"
                         size="small"
-                        onClick={() => deleteMutation.mutate(entry.id)}
+                        disabled
                       >
                         <DeleteIcon fontSize="small" sx={{ color: 'error.main' }} />
                       </IconButton>
@@ -258,7 +239,7 @@ export default function ChangelogManager() {
                     });
                   }
                 }}
-                disabled={saveMutation.isPending}
+                disabled
               >
                 Save Entry
               </Button>

@@ -16,14 +16,17 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { GuardiansService } from './guardians.service';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
 import { UpdateGuardianLinkDto } from './dto/update-guardian-link.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Guardians Links Controller (split from GuardiansController)
@@ -31,6 +34,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Guardians')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('guardians')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GuardiansLinksController {
@@ -48,7 +53,7 @@ export class GuardiansLinksController {
   @ApiResponse({ status: 403, description: 'No tenant context' })
   linkToStudent(
     @Body() linkDto: LinkGuardianToStudentDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
@@ -57,7 +62,7 @@ export class GuardiansLinksController {
       );
     }
     linkDto.tenant_id = tenantId;
-    return this.guardiansService.linkToStudent(linkDto);
+    return this.guardiansService.linkToStudent(linkDto, req.organizationScope);
   }
 
   @Delete('link/:studentId/:guardianId')
@@ -69,27 +74,32 @@ export class GuardiansLinksController {
   unlinkFromStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Param('guardianId', ParseUUIDPipe) guardianId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.unlinkFromStudent(
       studentId,
       guardianId,
       tenantId,
+      req.organizationScope,
     );
   }
 
   @Get(':guardianId/students')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List students linked to a guardian (parent)' })
   @ApiResponse({ status: 200, description: 'Linked students returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findStudentsByGuardian(
     @Param('guardianId', ParseUUIDPipe) guardianId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.findStudentsByGuardian(guardianId, tenantId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.findStudentsByGuardian(
+      guardianId,
+      tenantId,
+      req.organizationScope,
+    );
   }
 
   @Delete('link/:linkId')
@@ -100,10 +110,14 @@ export class GuardiansLinksController {
   @ApiResponse({ status: 404, description: 'Link not found' })
   deleteLinkById(
     @Param('linkId', ParseUUIDPipe) linkId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.deleteLinkById(linkId, tenantId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.deleteLinkById(
+      linkId,
+      tenantId,
+      req.organizationScope,
+    );
   }
 
   @Patch('link/:linkId')
@@ -116,13 +130,14 @@ export class GuardiansLinksController {
   updateLink(
     @Param('linkId', ParseUUIDPipe) linkId: string,
     @Body() updateData: UpdateGuardianLinkDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.guardiansService.updateStudentGuardianLink(
       linkId,
       tenantId,
       updateData,
+      req.organizationScope,
     );
   }
 }

@@ -58,7 +58,11 @@ class RecordingApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     lastPostData = data;
     if (!postResponses.containsKey(path)) {
       throw Exception('No fake POST response for $path');
@@ -296,9 +300,32 @@ void main() {
       expect(c.displayName('current'), 'Staff');
     });
 
-    test('falls back to empty list when body has no list-shaped data',
+    test('a full server-cap page is explicitly marked possibly truncated',
         () async {
-      // body['data'] is a Map (not a List) and body is not a List → [].
+      final api = RecordingApiClient(
+        getResponses: {
+          '/messages/conversations': {
+            'data': [
+              for (var index = 0; index < conversationListServerCap; index++)
+                {
+                  'id': 'conv-$index',
+                  'type': 'direct',
+                  'participants': const <Object>[],
+                  'unreadCount': 0,
+                  'createdAt': _now,
+                },
+            ],
+          },
+        },
+      );
+
+      final page = await MessagesRepository(api).listConversationsPage();
+      expect(page.items, hasLength(conversationListServerCap));
+      expect(page.mayBeTruncated, isTrue);
+    });
+
+    test('rejects a malformed body instead of claiming the inbox is empty',
+        () async {
       final api = RecordingApiClient(
         getResponses: {
           '/messages/conversations': {
@@ -308,8 +335,16 @@ void main() {
       );
       final repo = MessagesRepository(api);
 
-      final convs = await repo.listConversations();
-      expect(convs, isEmpty);
+      await expectLater(
+        repo.listConversations(),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            'Conversations has no data list',
+          ),
+        ),
+      );
     });
 
     test('throws when body is null', () async {
@@ -323,6 +358,30 @@ void main() {
       final repo = MessagesRepository(api);
 
       expect(repo.listConversations, throwsA(isA<TypeError>()));
+    });
+  });
+
+  group('MessagesRepository.availableRecipients — strict response shape', () {
+    test('rejects malformed data instead of claiming nobody is available',
+        () async {
+      final api = RecordingApiClient(
+        getResponses: {
+          '/conversations/available-teachers': {
+            'data': <String, dynamic>{'unexpected': 'shape'},
+          },
+        },
+      );
+
+      await expectLater(
+        MessagesRepository(api).availableRecipients(),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            'Available recipients has no data list',
+          ),
+        ),
+      );
     });
   });
 

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
@@ -25,7 +25,7 @@ vi.mock('recharts', () => ({
 }));
 
 vi.mock('@/lib/chart-colors', () => ({
-  getChartColor: (key: string) => '#000000',
+  getChartColor: () => '#000000',
   CHART_COLORS: { info: '#000', success: '#000', unknown: '#000' },
 }));
 
@@ -49,23 +49,25 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockInvoices: BillingInvoice[] = [
+const mockInvoices: Array<BillingInvoice & { currency: string }> = [
   {
     id: 'inv1',
     tenant_id: 't1',
-    organization_id: 'o1',
-    plan_instance_id: 'pi1',
-    invoice_number: 'INV-001',
-    billing_period_start: '2024-01-01',
-    billing_period_end: '2024-01-31',
-    total_amount: 10000,
-    paid_amount: 8000,
+    amount: 8000,
+    currency: 'GHS',
     status: 'paid',
-    due_date: '2024-02-15',
-    paid_at: '2024-01-20',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
+    due_date: new Date().toISOString(),
+    paid_date: new Date().toISOString(),
+  } as unknown as BillingInvoice & { currency: string },
+  {
+    id: 'inv2',
+    tenant_id: 't1',
+    amount: 2000,
+    currency: 'GHS',
+    status: 'pending',
+    due_date: new Date().toISOString(),
+    paid_date: null,
+  } as unknown as BillingInvoice & { currency: string },
 ];
 
 describe('CollectionReportCard', () => {
@@ -102,6 +104,13 @@ describe('CollectionReportCard', () => {
   it('renders with invoice data', () => {
     const { container } = wrap(<CollectionReportCard invoices={mockInvoices} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders subscription aggregates in the invoice rows currency', () => {
+    const { getByText, queryByText } = wrap(<CollectionReportCard invoices={mockInvoices} />);
+    expect(getByText('GH₵ 10,000')).toBeTruthy();
+    expect(getByText('GH₵ 8,000')).toBeTruthy();
+    expect(queryByText(/KES 10,000/)).toBeNull();
   });
 
   it('renders the bar chart', () => {

@@ -1,0 +1,15 @@
+# Secrets and local state must never enter a build context.
+node_modules
+dist
+coverage
+logs
+.git
+.env
+.env.*
+*.local.json
+*.log
+error_log*.txt
+# Nested env files (for example test fixtures) are secrets too.
+**/.env
+**/.env.*
+**/*.local.json

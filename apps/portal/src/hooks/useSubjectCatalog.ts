@@ -12,19 +12,28 @@ import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 // Re-export types from API
-export type { Subject, SubjectWithUI, OptionGroup, CreateSubjectInput, CreateSubjectUIInput } from '@/lib/api/subjects';
+export type { Subject, SubjectWithUI, SubjectPage, OptionGroup, CreateSubjectInput, CreateSubjectUIInput } from '@/lib/api/subjects';
 
 // ============ SUBJECTS ============
 
 export const useSubjects = () => {
     const { profile } = useAuth();
-    
+
     return useQuery({
         queryKey: ['subjects', profile?.tenant_id],
         queryFn: async () => {
             if (!profile?.tenant_id) return [];
             return subjectsApi.fetchSubjects(profile.tenant_id);
         },
+        enabled: !!profile?.tenant_id,
+    });
+};
+
+export const useSubjectsPage = (page: number, category?: string) => {
+    const { profile } = useAuth();
+    return useQuery({
+        queryKey: ['subjects-page', profile?.tenant_id, page, category],
+        queryFn: () => subjectsApi.fetchSubjectsPage(page, category),
         enabled: !!profile?.tenant_id,
     });
 };
@@ -53,7 +62,7 @@ export const useCreateSubject = () => {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['subjects'] });
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject created successfully');
         },
         onError: (error: Error) => {
@@ -86,7 +95,7 @@ export const useUpdateSubject = () => {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['subjects'] });
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject updated successfully');
         },
         onError: (error: Error) => {
@@ -119,7 +128,7 @@ export const useDeleteSubject = () => {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['subjects'] });
+            void queryClient.invalidateQueries({ queryKey: ['subjects'] });
             toast.success('Subject deleted successfully');
         },
         onError: (error: Error) => {
@@ -133,7 +142,7 @@ export const useDeleteSubject = () => {
 
 export const useOptionGroups = () => {
     const { profile } = useAuth();
-    
+
     return useQuery({
         queryKey: ['subject-categories', profile?.tenant_id],
         queryFn: async () => {

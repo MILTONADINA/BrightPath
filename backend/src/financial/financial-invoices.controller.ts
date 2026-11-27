@@ -10,62 +10,29 @@ import {
   Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { resolveParentScope } from './financial-child-scope.helper';
-import {
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsDateString,
-  IsUUID,
-  IsIn,
-} from 'class-validator';
-import { PATCHABLE_INVOICE_STATUSES } from '../finance/invoice-status';
-import {
-  IsNonNegativeMoney,
-  IsPositiveMoney,
-} from './financial-money.decorator';
+import { CreateInvoiceDto, UpdateInvoiceDto } from './financial-invoice.dto';
+import { FinancialInvoiceListQueryDto } from './financial-list-query.dto';
+import { FinancialInvoicePageResponseDto } from './financial-ledger-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
-// R21-02: the contract is a single scalar `amount`. The service
-// (financial-fees.createInvoice → buildInvoiceCreateData) anchors
-// total_amount/balance on `amount` and DERIVES academic_year_id server-side
-// from the tenant's current academic year — the client never sends a NOT-NULL
-// FK that the whitelist pipe would strip (which previously 500'd every call),
-// and student_id is validated in-tenant before the create (R9-07 parity).
-export class CreateInvoiceDto {
-  @IsNotEmpty() @IsUUID() student_id!: string;
-  @IsNotEmpty() @IsPositiveMoney() amount!: number;
-  // @IsDateString → 400 on a non-date instead of an Invalid Date → Prisma 500.
-  @IsOptional() @IsDateString() due_date?: string;
-  @IsOptional() @IsString() description?: string;
-  @IsOptional() @IsUUID() fee_structure_id?: string;
-  // R71-03: optional client-supplied idempotency key (a UUID the
-  // client/offline-replay mints once per logical "create this invoice" intent).
-  // When present the service stamps the new row's PK with it and short-circuits
-  // a replay to the already-persisted row — so a retry / double-click / offline
-  // re-send can never double-bill the student. Absent it the service still falls
-  // back to a natural-key existence check (see buildInvoiceCreateData).
-  @IsOptional() @IsUUID() client_request_id?: string;
-}
-
-export class UpdateInvoiceDto {
-  // Client PATCH may set only operator-managed states. Payment-derived
-  // paid/partial and terminal cancelled/refunded states use dedicated flows.
-  @IsOptional() @IsIn(PATCHABLE_INVOICE_STATUSES) status?: string;
-  // R18-03: the invoices model column is `amount_paid` (Decimal) — NOT
-  // `paid_amount` (which lives only on the unrelated payment_installments
-  // model). The previous `paid_amount` field was whitelisted into the Prisma
-  // `data` and made the whole PATCH throw PrismaClientValidationError (unknown
-  // argument) → 500, so the bursar/admin invoice update never persisted.
-  @IsOptional() @IsNonNegativeMoney() amount_paid?: number;
-  @IsOptional() @IsString() notes?: string;
-}
+// Preserve the established import surface while keeping DTOs visible to gate
+// [42]'s *.dto.ts walker (INV-CONTRACT-007 / INV-VERIFY-001).
+export { CreateInvoiceDto, UpdateInvoiceDto } from './financial-invoice.dto';
 
 /**
  * Financial Invoices Controller
@@ -73,6 +40,8 @@ export class UpdateInvoiceDto {
  */
 @ApiTags('Financial')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialInvoicesController {
@@ -82,18 +51,20 @@ export class FinancialInvoicesController {
   @ApiOperation({ summary: 'Create an invoice' })
   @Roles('admin', 'bursar')
   createInvoice(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() body: CreateInvoiceDto,
   ) {
     return this.financialService.createInvoice(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
       body as unknown as Record<string, unknown>,
+      req.organizationScope,
     );
   }
 
   @Get('invoices')
-  @ApiOperation({ summary: 'List all invoices' })
+  @ApiOperation({ summary: 'List invoices' })
+  @ApiOkResponse({ type: FinancialInvoicePageResponseDto })
   // R63: 'student' is granted so a logged-in student can read their OWN fees
   // (the Flutter student "Pay fees" flow hit a hard 403 here). The service
   // family-scopes a non-staff caller via resolveParentScope → childStudentIds,
@@ -103,14 +74,14 @@ export class FinancialInvoicesController {
   @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   @UseGuards(ParentChildGuard)
   findAllInvoices(
-    @Request() req: AuthenticatedRequest,
-    @Query('studentId') studentId?: string,
-    @Query('status') status?: string,
+    @Request() req: RoleScopedRequest,
+    @Query() query: FinancialInvoiceListQueryDto,
   ) {
     return this.financialService.findAllInvoices(
-      req.user.tenant_id ?? '',
-      { studentId, status },
+      requireTenantId(req.user.tenant_id),
+      { ...query },
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 
@@ -122,13 +93,14 @@ export class FinancialInvoicesController {
   // for an invoice outside the caller's family, so this is not an IDOR oracle.
   @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   findOneInvoice(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.financialService.findOneInvoice(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 
@@ -136,14 +108,15 @@ export class FinancialInvoicesController {
   @ApiOperation({ summary: 'Update an invoice' })
   @Roles('admin', 'bursar')
   updateInvoice(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateInvoiceDto,
   ) {
     return this.financialService.updateInvoice(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       body as unknown as Record<string, unknown>,
+      req.organizationScope,
     );
   }
 }

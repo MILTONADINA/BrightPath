@@ -1,26 +1,36 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_bootstrap_replays.dart';
 import 'core/api/api_client.dart';
-import 'core/auth/secure_supabase_local_storage.dart';
+import 'core/auth/app_secure_storage.dart';
+import 'core/auth/install_marker.dart';
+import 'core/auth/native_custody_activation.dart';
+import 'core/auth/native_session_authority.dart';
+import 'core/auth/native_session_bootstrap.dart';
+import 'core/auth/supabase_build_config.dart';
 import 'core/auth/sync_session_fence.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/offline/sync_queue.dart';
-import 'core/offline/sync_service.dart';
 import 'core/offline/background_sync.dart';
 import 'core/performance/performance_monitor.dart';
+import 'offline/envelope_bootstrap.dart';
 
 // Keep the testing/public import surface after extracting standalone replays.
 export 'app_bootstrap_replays.dart'
-    show bootstrapMessageReplay, bootstrapUploadReplay;
+    show
+        bootstrapMessageReplay,
+        bootstrapStartupSyncService,
+        bootstrapUploadReplay;
 
 /// Critical initialization that must complete before the first frame is
 /// rendered. Keeps main.dart small by centralising the Supabase boot-up
 /// sequence.
 Future<void> initCritical() async {
   markSyncSessionFenceHydrating();
+  bootstrapOfflineEnvelopes(); // feature 39 FR-001: admitted envelopes only
   // Lock orientation to portrait on supported mobile targets — saves layout
   // recalculation cost on low-end devices.
   if (defaultTargetPlatform == TargetPlatform.android ||
@@ -32,28 +42,49 @@ Future<void> initCritical() async {
   }
 
   // Initialize Supabase (auth only — business data goes through NestJS backend)
-  const supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
+  validateSupabaseBuildConfig(
+    url: supabaseBuildUrl,
+    publishableKey: supabaseBuildPublishableKey,
   );
-  await Supabase.initialize(
-    url: supabaseUrl,
-    // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
-    // replacement (same value source — the project's publishable/anon key).
-    publishableKey:
-        const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
-    // Persist the session (incl. the long-lived refresh_token) in the
-    // hardware-backed keystore, not plaintext shared_prefs XML. The default
-    // SharedPreferencesLocalStorage leaves the refresh token readable on rooted
-    // devices / adb backups / FS-reading malware — a silent-takeover vector.
-    authOptions: FlutterAuthClientOptions(
-      localStorage: SecureSupabaseLocalStorage(
-        // Mirror supabase_flutter's default key so any pre-existing plaintext
-        // session is found and migrated into the keystore on first run.
-        persistSessionKey:
-            'sb-${Uri.parse(supabaseUrl).host.split('.').first}-auth-token',
-      ),
-    ),
+  // FR-022: the single native session authority owns the one secure adapter.
+  final sessionStorage = NativeSessionAuthority.instance.localStorage();
+  // ADR-012 section 3 (F9): a missing install marker means fresh install or
+  // reinstall. iOS Keychain items survive an uninstall, so every leftover
+  // entry (credential, identity, fence, quarantine, database key, revocation
+  // capability) is deleted BEFORE Auth is admitted. A purge that throws keeps
+  // the app unadmitted so the next launch retries instead of signing in over
+  // a previous principal's custody.
+  await admitAuthAfterReinstallPurge(
+    storage: appSecureStorage,
+    marker: SandboxInstallMarker(getApplicationSupportDirectory),
+    admitAuth: () async {
+      // Finish migration before the SDK constructs a client or reads
+      // credentials (INV-SEC-024) — also when the kill switch hands the SDK
+      // memory only. Its second initialize call is idempotent after this
+      // successful preflight.
+      await sessionStorage.initialize();
+      try {
+        await Supabase.initialize(
+          url: supabaseBuildUrl,
+          // F-056: anonKey is deprecated in supabase_flutter; publishableKey is
+          // the replacement (same value source — the project's publishable/anon
+          // key).
+          publishableKey: supabaseBuildPublishableKey,
+          // F4 / ADR-012 4.5: no approved custody profile -> SDK memory only.
+          // Backup and device-compromise properties still need device evidence.
+          authOptions: nativeAuthClientOptions(
+            activation: NativeCustodyActivation.current,
+            secureAdapter: sessionStorage,
+          ),
+        );
+      } catch (_) {
+        // SDK initialization marks its singleton initialized before storage
+        // reads. Retrying must not silently reuse a partially initialized
+        // client.
+        await Supabase.instance.dispose();
+        rethrow;
+      }
+    },
   );
 }
 
@@ -76,20 +107,14 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
   // instance that was already initialised and injected into ProviderScope.
   try {
     final api = ApiClient();
-    final syncService = SyncService(
+    // ADR-012 section 6 / F7: the startup foreground drain is fenced on the
+    // session generation, so a 30-second timer firing after a re-login never
+    // dispatches work captured under the earlier generation.
+    final syncService = bootstrapStartupSyncService(
       api: api,
       queue: syncQueue,
       currentUserId: currentUserId,
       currentTenantId: currentTenantId,
-      // Empty legacy ownership cannot be guessed safely on a shared device.
-      allowLegacyUnownedOperations: false,
-      // R6-02: wire the upload replay so a queued `file_uploads` op replays the
-      // real presigned protocol instead of null-crashing on `_uploadReplay!`
-      // and being burned to permanent `failed` by this foreground drain.
-      uploadReplay: bootstrapUploadReplay(api, syncQueue),
-      // Queued chat sends require their real POST /messages replay too; leaving
-      // this null burns an offline message to failed on the foreground timer.
-      messageReplay: bootstrapMessageReplay(api),
     );
     syncService.startPeriodicSync();
   } catch (e) {

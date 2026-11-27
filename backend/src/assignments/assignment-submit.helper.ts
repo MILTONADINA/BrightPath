@@ -5,9 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertLegacySubmitPath } from './assignment-model-path-fence.guard';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * A GRADED submission is final — block any edit (submit or draft-save) that
@@ -15,11 +17,16 @@ import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz
  * status so a 'returned' (sent-back-for-resubmission) row can clear its stale
  * grade on the way back to 'submitted'.
  */
-async function loadEditableStatus(
+async function loadEditableSubmission(
   prisma: PrismaService,
   assignmentId: string,
   studentId: string,
-): Promise<string | undefined> {
+): Promise<{
+  id: string;
+  status: string;
+  updated_at: Date;
+  graded_at: Date | null;
+} | null> {
   const existing = await prisma.assignment_submissions.findUnique({
     where: {
       assignment_id_student_id: {
@@ -27,14 +34,65 @@ async function loadEditableStatus(
         student_id: studentId,
       },
     },
-    select: { status: true },
+    select: { id: true, status: true, updated_at: true, graded_at: true },
   });
   if (existing?.status === 'graded') {
     throw new ConflictException(
       'This submission has already been graded and can no longer be edited',
     );
   }
-  return existing?.status;
+  return existing;
+}
+
+async function persistStudentSubmission(
+  prisma: PrismaService,
+  params: {
+    assignmentId: string;
+    studentId: string;
+    tenantId: string;
+    existing: Awaited<ReturnType<typeof loadEditableSubmission>>;
+    data: Record<string, unknown>;
+  },
+): Promise<unknown> {
+  const { assignmentId, studentId, tenantId, data } = params;
+  let existing = params.existing;
+  if (!existing) {
+    try {
+      return await prisma.assignment_submissions.create({
+        data: {
+          tenant_id: tenantId,
+          assignment_id: assignmentId,
+          student_id: studentId,
+          ...data,
+        } as never,
+      });
+    } catch (error) {
+      if ((error as { code?: string })?.code !== 'P2002') throw error;
+      existing = await loadEditableSubmission(prisma, assignmentId, studentId);
+      if (!existing) throw error;
+    }
+  }
+
+  const changed = await prisma.assignment_submissions.updateMany({
+    where: {
+      id: existing.id,
+      tenant_id: tenantId,
+      status: existing.status,
+      updated_at: atTimestampVersion(existing.updated_at),
+      graded_at: existing.graded_at,
+    },
+    data: data as never,
+  });
+  if (changed.count !== 1) {
+    throw new ConflictException(
+      'This submission changed while it was being edited; reload and try again',
+    );
+  }
+  const saved = await prisma.assignment_submissions.findUnique({
+    where: { id: existing.id },
+  });
+  if (!saved) throw new ConflictException('Submission no longer exists');
+  return saved;
 }
 
 /**
@@ -69,12 +127,13 @@ async function resolveStudentAndAssignment(
       class_id: true,
       due_date: true,
       is_published: true,
-      allow_late_submission: true,
+      anchor_kind: true,
     },
   });
   if (!assignment) {
     throw new NotFoundException('Assignment not found');
   }
+  assertLegacySubmitPath(assignment);
   if (!assignment.is_published) {
     throw new BadRequestException('This assignment is not open for submission');
   }
@@ -94,10 +153,10 @@ async function resolveStudentAndAssignment(
  *
  * The assignment must exist in-tenant and be published, and the student must be
  * enrolled in its class (all enforced by resolveStudentAndAssignment). Late
- * submissions are flagged 'late' vs 'submitted' against due_date and rejected
- * once the window has passed unless the assignment allows late work. The write
- * UPSERTs on the (assignment_id, student_id) natural key, so a double-submit
- * updates the existing row instead of duplicating it (idempotent).
+ * submissions are flagged 'late' vs 'submitted' against due_date and never
+ * refused (feature 64 FR-012). The write
+ * Creates on the natural key or compare-and-sets the sampled row, so a replay
+ * remains idempotent without allowing a concurrent grade to be overwritten.
  */
 export async function submitStudentAssignment(
   prisma: PrismaService,
@@ -116,17 +175,26 @@ export async function submitStudentAssignment(
   });
 
   const now = new Date();
+  // Feature 64 FR-012 / LB-07-VALUES: late work is never refused or penalised. It is
+  // recorded as the fact 'late'; allow_late_submission is not read (feature 65 rule).
   const isLate = assignment.due_date != null && now > assignment.due_date;
-  if (isLate && !assignment.allow_late_submission) {
-    throw new BadRequestException('This assignment is past its due date');
-  }
 
   // Grade-integrity lock: a graded row can't be edited; a returned row clears
   // its stale grade as it goes back to submitted for re-grading.
-  const prevStatus = await loadEditableStatus(prisma, assignmentId, studentId);
+  const existing = await loadEditableSubmission(
+    prisma,
+    assignmentId,
+    studentId,
+  );
   const clearGrade =
-    prevStatus === 'returned'
-      ? { score: null, feedback: null, graded_by: null, graded_at: null }
+    existing?.status === 'returned'
+      ? {
+          score: null,
+          letter_grade: null,
+          feedback: null,
+          graded_by: null,
+          graded_at: null,
+        }
       : {};
   const data = {
     submission_text: dto.text_content ?? null,
@@ -137,22 +205,12 @@ export async function submitStudentAssignment(
     updated_at: now,
     ...clearGrade,
   };
-  // Idempotent: upsert on the (assignment_id, student_id) unique key so a
-  // repeated submit updates the row in place rather than 409-ing or duping.
-  return prisma.assignment_submissions.upsert({
-    where: {
-      assignment_id_student_id: {
-        assignment_id: assignmentId,
-        student_id: studentId,
-      },
-    },
-    create: {
-      tenant_id: tenantId,
-      assignment_id: assignmentId,
-      student_id: studentId,
-      ...data,
-    },
-    update: data,
+  return persistStudentSubmission(prisma, {
+    assignmentId,
+    studentId,
+    tenantId,
+    existing,
+    data,
   });
 }
 
@@ -162,8 +220,8 @@ export async function submitStudentAssignment(
  * flip to 'submitted'. Same JWT-derived student + tenant + enrolled/published
  * checks as submit (via resolveStudentAndAssignment). No due-date gate: a
  * student may keep editing a draft past due until they actually submit. The
- * write UPSERTs on (assignment_id, student_id), so re-saving the draft updates
- * the existing row instead of duplicating it (idempotent).
+ * write creates on the natural key or compare-and-sets the sampled row, so a
+ * draft replay cannot overwrite a concurrent grade.
  */
 export async function saveStudentAssignmentDraft(
   prisma: PrismaService,
@@ -182,26 +240,48 @@ export async function saveStudentAssignmentDraft(
   });
 
   // Grade-integrity lock: never let a draft-save revert a graded submission.
-  await loadEditableStatus(prisma, assignmentId, studentId);
+  const existing = await loadEditableSubmission(
+    prisma,
+    assignmentId,
+    studentId,
+  );
+  const clearGrade =
+    existing?.status === 'returned'
+      ? {
+          score: null,
+          letter_grade: null,
+          feedback: null,
+          graded_by: null,
+          graded_at: null,
+        }
+      : {};
+  // A field the caller did not send is UNTOUCHED, not blanked.
+  //
+  // `dto.text_content ?? null` nulled the stored answer on any partial save —
+  // a notes-only autosave, or a client that had failed to load the draft in
+  // the first place (the portal read `text_content` off a response that only
+  // ever carries `submission_text`, so its editor started empty and the next
+  // Save Draft wrote that emptiness over the student's work). A draft save is
+  // a PATCH; only what was sent may change.
+  //
+  // An explicit empty string still clears the field: that is a deliberate
+  // "delete my answer", and it is distinguishable from `undefined`.
   const data = {
-    submission_text: dto.text_content ?? null,
-    submission_notes: dto.submission_notes ?? null,
+    ...(dto.text_content !== undefined
+      ? { submission_text: dto.text_content }
+      : {}),
+    ...(dto.submission_notes !== undefined
+      ? { submission_notes: dto.submission_notes }
+      : {}),
     status: 'draft',
     updated_at: new Date(),
+    ...clearGrade,
   };
-  return prisma.assignment_submissions.upsert({
-    where: {
-      assignment_id_student_id: {
-        assignment_id: assignmentId,
-        student_id: studentId,
-      },
-    },
-    create: {
-      tenant_id: tenantId,
-      assignment_id: assignmentId,
-      student_id: studentId,
-      ...data,
-    },
-    update: data,
+  return persistStudentSubmission(prisma, {
+    assignmentId,
+    studentId,
+    tenantId,
+    existing,
+    data,
   });
 }

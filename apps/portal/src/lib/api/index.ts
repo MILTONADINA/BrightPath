@@ -94,11 +94,14 @@ function createResource<
           params.ascending = options.ascending ?? true;
         }
 
-        const { data } = await backendApi.get<TModel[]>(resourcePath, {
+        const { data } = await backendApi.get<TModel[] | { data: TModel[] }>(resourcePath, {
           params,
         });
+        // Envelope routes (terms, courses) return { data, meta }; plain arrays
+        // are still accepted for every other resource.
+        const rows = Array.isArray(data) ? data : data.data;
         return {
-          data: data.map((item) => snakeToCamel(item) as TModel),
+          data: rows.map((item) => snakeToCamel(item) as TModel),
           error: null,
         };
       } catch (err) {
@@ -186,11 +189,12 @@ function createResource<
           params.ascending = options.ascending ?? true;
         }
 
-        const { data } = await backendApi.get<TModel[]>(resourcePath, {
+        const { data } = await backendApi.get<TModel[] | { data: TModel[] }>(resourcePath, {
           params,
         });
+        const rows = Array.isArray(data) ? data : data.data;
         return {
-          data: data.map((item) => snakeToCamel(item) as TModel),
+          data: rows.map((item) => snakeToCamel(item) as TModel),
           error: null,
         };
       } catch (err) {
@@ -230,6 +234,11 @@ export const api = {
 
   // Finance
   invoices: createResource<Invoice>('/finance/invoices'),
+  // `api.payments.create()` has no call site. It cannot carry the
+  // CreatePaymentDto contract either: createResource constrains TInsert to
+  // Partial<TModel>, and `amount` is a read-side number but an @IsExactMoney
+  // STRING on the wire. Record payments through
+  // `lib/api/financial/payments.ts` (recordPayment), which is typed correctly.
   payments: createResource<Payment>('/finance/payments'),
 
   // Raw access for custom queries via backendApi

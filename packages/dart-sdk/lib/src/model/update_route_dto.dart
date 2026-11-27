@@ -21,7 +21,8 @@ part 'update_route_dto.g.dart';
 /// * [capacity] - Capacity
 /// * [monthlyFee] - Monthly fee
 @BuiltValue()
-abstract class UpdateRouteDto implements Built<UpdateRouteDto, UpdateRouteDtoBuilder> {
+abstract class UpdateRouteDto
+    implements Built<UpdateRouteDto, UpdateRouteDtoBuilder> {
   /// Route name
   @BuiltValueField(wireName: r'route_name')
   String? get routeName;
@@ -52,24 +53,27 @@ abstract class UpdateRouteDto implements Built<UpdateRouteDto, UpdateRouteDtoBui
 
   /// Capacity
   @BuiltValueField(wireName: r'capacity')
-  num? get capacity;
+  int? get capacity;
 
   /// Monthly fee
   @BuiltValueField(wireName: r'monthly_fee')
-  num? get monthlyFee;
+  String? get monthlyFee;
 
   UpdateRouteDto._();
 
-  factory UpdateRouteDto([void updates(UpdateRouteDtoBuilder b)]) = _$UpdateRouteDto;
+  factory UpdateRouteDto([void updates(UpdateRouteDtoBuilder b)]) =
+      _$UpdateRouteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateRouteDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateRouteDto> get serializer => _$UpdateRouteDtoSerializer();
+  static Serializer<UpdateRouteDto> get serializer =>
+      _$UpdateRouteDtoSerializer();
 }
 
-class _$UpdateRouteDtoSerializer implements PrimitiveSerializer<UpdateRouteDto> {
+class _$UpdateRouteDtoSerializer
+    implements PrimitiveSerializer<UpdateRouteDto> {
   @override
   final Iterable<Type> types = const [UpdateRouteDto, _$UpdateRouteDto];
 
@@ -134,14 +138,14 @@ class _$UpdateRouteDtoSerializer implements PrimitiveSerializer<UpdateRouteDto> 
       yield r'capacity';
       yield serializers.serialize(
         object.capacity,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.monthlyFee != null) {
       yield r'monthly_fee';
       yield serializers.serialize(
         object.monthlyFee,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -152,7 +156,11 @@ class _$UpdateRouteDtoSerializer implements PrimitiveSerializer<UpdateRouteDto> 
     UpdateRouteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -219,15 +227,15 @@ class _$UpdateRouteDtoSerializer implements PrimitiveSerializer<UpdateRouteDto> 
         case r'capacity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.capacity = valueDes;
           break;
         case r'monthly_fee':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.monthlyFee = valueDes;
           break;
         default:
@@ -258,4 +266,3 @@ class _$UpdateRouteDtoSerializer implements PrimitiveSerializer<UpdateRouteDto> 
     return result.build();
   }
 }
-

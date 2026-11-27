@@ -26,7 +26,6 @@ import {
   fetchClassEnrollmentStats,
   createEnrollment,
   bulkEnroll,
-  withdrawEnrollment,
   transferEnrollment,
   promoteEnrollments,
   getEnrollmentStats,
@@ -46,7 +45,6 @@ import {
   batchWithdrawStudents,
   fetchSchoolIdByTenant,
   fetchBatchOperations,
-  createBatchOperation,
   cancelBatchOperation,
 } from '@/lib/api/enrollments';
 
@@ -102,26 +100,57 @@ describe('enrollments API', () => {
   it('fetchEnrollmentsByStudent calls correct endpoint', async () => {
     mockGet.mockResolvedValueOnce({ data: [] } as any);
     await fetchEnrollmentsByStudent('s1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1', {
+      params: { page: 1, limit: 100 },
+    });
   });
 
   it('fetchClassEnrollments defaults status to active', async () => {
     mockGet.mockResolvedValueOnce({ data: [] } as any);
     await fetchClassEnrollments('cs1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1', { params: { status: 'active' } });
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1', {
+      params: { status: 'active', page: 1, limit: 100 },
+    });
   });
 
   it('fetchStudentEnrollmentsWithDetails calls detailed endpoint', async () => {
     mockGet.mockResolvedValueOnce({ data: [{ id: 'e1' }] } as any);
     const result = await fetchStudentEnrollmentsWithDetails('s1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1/detailed');
+    expect(mockGet).toHaveBeenCalledWith('/enrollments/student/s1/detailed', {
+      params: { page: 1, limit: 100 },
+    });
     expect(result).toEqual([{ id: 'e1' }]);
   });
 
+  // The plain-array routes are page-windowed (max 100): a full page means
+  // "request page + 1", so a 130-row result is never cut off at 100.
+  it.each([
+    ['fetchEnrollmentsByStudent', () => fetchEnrollmentsByStudent('s1'), '/enrollments/student/s1'],
+    ['fetchClassEnrollments', () => fetchClassEnrollments('cs1'), '/enrollments/class/cs1'],
+    ['fetchStudentEnrollmentsWithDetails', () => fetchStudentEnrollmentsWithDetails('s1'), '/enrollments/student/s1/detailed'],
+  ])('%s reads every page, not just the first 100 rows', async (_name, call, url) => {
+    const full = Array.from({ length: 100 }, (_, i) => ({ id: `e${i}` }));
+    const tail = Array.from({ length: 30 }, (_, i) => ({ id: `t${i}` }));
+    mockGet.mockResolvedValueOnce({ data: full } as never).mockResolvedValueOnce({ data: tail } as never);
+    const result = await call();
+    expect(result).toHaveLength(130);
+    expect(mockGet).toHaveBeenCalledTimes(2);
+    expect(mockGet).toHaveBeenNthCalledWith(2, url, expect.objectContaining({
+      params: expect.objectContaining({ page: 2, limit: 100 }),
+    }));
+  });
+
+  // The roster now walks the PAGINATING /enrollments endpoint: the legacy
+  // /enrollments/class/:id/detailed handler capped at 100 rows with no
+  // completeness metadata and silently dropped the rest of the class.
   it('fetchClassEnrollmentsWithDetails defaults to enrolled', async () => {
-    mockGet.mockResolvedValueOnce({ data: [] } as any);
+    mockGet.mockResolvedValueOnce({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    } as any);
     await fetchClassEnrollmentsWithDetails('cs1', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/enrollments/class/cs1/detailed', { params: { status: 'enrolled' } });
+    expect(mockGet).toHaveBeenCalledWith('/enrollments', {
+      params: { classSectionId: 'cs1', status: 'enrolled', page: 1, limit: 100 },
+    });
   });
 
   it('fetchClassEnrollmentStats returns stats', async () => {
@@ -151,12 +180,6 @@ describe('enrollments API', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('withdrawEnrollment posts with reason', async () => {
-    mockPost.mockResolvedValueOnce({} as any);
-    await withdrawEnrollment('e1', 'Moving away');
-    expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/withdraw', { reason: 'Moving away' });
-  });
-
   it('transferEnrollment posts transfer data', async () => {
     mockPost.mockResolvedValueOnce({ data: { id: 'e2' } } as any);
     const result = await transferEnrollment('e1', 'cs2', 'g2');
@@ -182,23 +205,42 @@ describe('enrollments API', () => {
   // ========== Bulk Operations with Auth ==========
 
   it('bulkEnrollWithAuth posts to /enrollments/bulk-students with gradeLevelId', async () => {
-    // endpoint returns the created enrollments array; success = its length
-    mockPost.mockResolvedValueOnce({ data: [{ id: 'e1' }, { id: 'e2' }] } as any);
+    mockPost.mockResolvedValueOnce({
+      data: { enrolled: [{ id: 'e1' }, { id: 'e2' }], failed: [] },
+    } as any);
     const result = await bulkEnrollWithAuth(['s1', 's2'], 'cs1', 'gl1', 'ay1');
     expect(mockPost).toHaveBeenCalledWith('/enrollments/bulk-students', {
       studentIds: ['s1', 's2'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1',
     });
-    expect(result).toEqual({ success: 2, failed: 0 });
+    expect(result).toEqual({
+      success: 2,
+      failed: 0,
+      outcomes: [
+        { requestedId: 's1', status: 'succeeded' },
+        { requestedId: 's2', status: 'succeeded' },
+      ],
+    });
   });
 
   it('bulkPromoteWithAuth posts to /enrollments/batch-promote with toGradeLevelId', async () => {
-    // endpoint returns a bare array of per-item results
-    mockPost.mockResolvedValueOnce({ data: [{ success: true }, { success: false }] } as any);
+    mockPost.mockResolvedValueOnce({
+      data: [
+        { enrollmentId: 'e1', success: true },
+        { enrollmentId: 'e2', success: false, error: 'Capacity reached' },
+      ],
+    } as any);
     const result = await bulkPromoteWithAuth(['e1', 'e2'], 'cs2', 'gl2', 'ay2');
     expect(mockPost).toHaveBeenCalledWith('/enrollments/batch-promote', {
       enrollmentIds: ['e1', 'e2'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay2',
     });
-    expect(result).toEqual({ success: 1, failed: 1 });
+    expect(result).toEqual({
+      success: 1,
+      failed: 1,
+      outcomes: [
+        { requestedId: 'e1', status: 'succeeded' },
+        { requestedId: 'e2', status: 'failed', reason: 'Capacity reached' },
+      ],
+    });
   });
 
   // ========== Detailed CRUD ==========
@@ -315,12 +357,6 @@ describe('enrollments API', () => {
     mockGet.mockResolvedValueOnce({ data: [{ id: 'op1' }] } as any);
     const result = await fetchBatchOperations('enrollment', 'pending');
     expect(result).toHaveLength(1);
-  });
-
-  it('createBatchOperation creates operation', async () => {
-    mockPost.mockResolvedValueOnce({ data: { id: 'op1', type: 'enrollment' } } as any);
-    const result = await createBatchOperation('enrollment', [{ student_id: 's1' }]);
-    expect(result.type).toBe('enrollment');
   });
 
   it('cancelBatchOperation posts cancel', async () => {

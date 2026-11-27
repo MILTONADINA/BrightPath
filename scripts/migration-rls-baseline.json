@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "note": "Shrink-only. Each entry is an existing table with RLS enabled and no CREATE POLICY (deny-all to non-service roles). Fix by adding a policy or an explicit deny policy, then delete the entry and lower BASELINE_CEILING in scripts/check-migration-rls.mjs.",
+  "total": 0,
+  "entries": []
+}

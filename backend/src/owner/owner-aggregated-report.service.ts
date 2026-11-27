@@ -1,8 +1,21 @@
 import { Injectable } from '@nestjs/common';
+import { endOfDayExclusive } from '../common/date-query.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import { sameCurrencySql } from '../finance/finance-analytics-scope.helper';
+import { sameCurrencyWhere } from '../finance/reconciliation-currency';
+import {
+  analyticsMoneyDecimal,
+  exactCollectionRate,
+} from '../analytics/analytics-finance-scope.helper';
 import { utcMonthKey, utcMonthStart } from './month-bucket.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
+import {
+  ownerOrganizationSql,
+  ownerOrganizationWhere,
+  resolveOwnerAnalyticsScope,
+} from './owner-analytics-organization-scope.helper';
 
 interface MonthBucketRow {
   month: string;
@@ -22,24 +35,40 @@ export class OwnerAggregatedReportService {
   async getAggregatedReport(
     tenantId: string,
     dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
+    const scope = await resolveOwnerAnalyticsScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
+    const organizationWhere = ownerOrganizationWhere(scope);
+    const organizationSql = ownerOrganizationSql(scope);
     const startDate = dateRange?.start
       ? new Date(dateRange.start)
       : new Date(Date.now() - 180 * 24 * 60 * 60 * 1000);
-    const endDate = dateRange?.end ? new Date(dateRange.end) : new Date();
+    // EXCLUSIVE next-midnight, not `lte` the end date's own midnight: the
+    // latter excluded everything recorded DURING the end date, so a report for
+    // start=end=today returned zero however much was invoiced.
+    const endExclusive = dateRange?.end
+      ? endOfDayExclusive(dateRange.end)
+      : new Date();
 
     const [totalStudents, totalStaff, totalSchools] = await Promise.all([
       this.prisma.students.count({
         where: {
           tenant_id: tenantId,
+          ...organizationWhere,
           deleted_at: null,
           current_status: 'active',
         },
       }),
       this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
       }),
-      this.prisma.schools.count({ where: { tenant_id: tenantId } }),
+      this.prisma.schools.count({
+        where: { tenant_id: tenantId, ...organizationWhere },
+      }),
     ]);
 
     // R9-12-sib: the prior code summed invoices.findMany({take:500}) in JS, which
@@ -47,12 +76,23 @@ export class OwnerAggregatedReportService {
     // mid-size tenant easily exceeds that over a 180-day window) and counted
     // soft-deleted invoices. Replace with an unbounded, tenant+date-scoped
     // aggregate that excludes soft-deleted rows. amount_paid/total_amount are
-    // invoice-level settled fields (balance is generated as total - paid), while
+    // invoice-level settled fields (balance is maintained as total - paid), while
     // the shared obligation scope keeps non-collectible lifecycle rows out.
+    //
+    // INV-MONEY-003: `invoices.currency` is per ROW. Summing across
+    // denominations produced a scalar in NO currency at all (KES 300,000 +
+    // USD 10,000 published as 310,000) which the payload then stated with no
+    // unit, so no client could render it correctly. Narrow the aggregate to
+    // ONE denomination — the tenant's — and say which in the response, exactly
+    // as the sibling owner-analytics.service.ts already does. A NULL column
+    // matches no currency (feature 19 FR-009); sameCurrencyWhere is exact.
+    const currency = await resolveTenantCurrency(this.prisma, tenantId);
     const totalsAgg = await this.prisma.invoices.aggregate({
       where: {
         ...buildOwnerInvoiceWhere(tenantId),
-        created_at: { gte: startDate, lte: endDate },
+        ...organizationWhere,
+        ...sameCurrencyWhere(currency),
+        created_at: { gte: startDate, lt: endExclusive },
         // Real obligations only. Without this the aggregate counted `draft`
         // invoices (invoice-status.ts: "created, not yet issued to the payer" —
         // every invoice is BORN draft) and `cancelled` ones ("voided / written
@@ -64,8 +104,8 @@ export class OwnerAggregatedReportService {
       },
       _sum: { amount_paid: true, total_amount: true },
     });
-    const totalRevenue = Number(totalsAgg._sum.amount_paid ?? 0);
-    const totalInvoiced = Number(totalsAgg._sum.total_amount ?? 0);
+    const totalRevenue = analyticsMoneyDecimal(totalsAgg._sum.amount_paid);
+    const totalInvoiced = analyticsMoneyDecimal(totalsAgg._sum.total_amount);
 
     // UTC, not local: the SQL below buckets with date_trunc in the database's
     // timezone (UTC), so a local-midnight boundary selects the wrong window at
@@ -84,6 +124,7 @@ export class OwnerAggregatedReportService {
                COUNT(*)::int AS value
         FROM students
         WHERE tenant_id = ${tenantId}::uuid
+          ${organizationSql}
           AND deleted_at IS NULL
           AND enrollment_date >= ${sixMonthsAgo}
         GROUP BY 1
@@ -93,7 +134,9 @@ export class OwnerAggregatedReportService {
                COALESCE(SUM(amount_paid), 0) AS value
         FROM invoices
         WHERE tenant_id = ${tenantId}::uuid
+          ${organizationSql}
           AND deleted_at IS NULL
+          ${sameCurrencySql('invoices', currency)}
           AND created_at >= ${sixMonthsAgo}
         GROUP BY 1
       `),
@@ -103,13 +146,13 @@ export class OwnerAggregatedReportService {
     for (const r of enrollmentRows) {
       if (r.month) enrollmentsByMonth.set(r.month, Number(r.value ?? 0));
     }
-    const revenueByMonth = new Map<string, number>();
+    const revenueByMonth = new Map<string, Prisma.Decimal>();
     for (const r of revenueRows) {
-      if (r.month) revenueByMonth.set(r.month, Number(r.value ?? 0));
+      if (r.month) revenueByMonth.set(r.month, analyticsMoneyDecimal(r.value));
     }
 
     const enrollmentTrend: { month: string; count: number }[] = [];
-    const revenueTrend: { month: string; amount: number }[] = [];
+    const revenueTrend: { month: string; amount: string }[] = [];
     for (let i = 5; i >= 0; i--) {
       const monthKey = utcMonthKey(now, i);
       enrollmentTrend.push({
@@ -119,7 +162,9 @@ export class OwnerAggregatedReportService {
       revenueTrend.push({
         // Portal AggregatedReportData.revenue_trend keys on `amount`, not `revenue`.
         month: monthKey,
-        amount: revenueByMonth.get(monthKey) ?? 0,
+        amount: (revenueByMonth.get(monthKey) ?? new Prisma.Decimal(0)).toFixed(
+          2,
+        ),
       });
     }
 
@@ -130,9 +175,11 @@ export class OwnerAggregatedReportService {
       total_schools: totalSchools,
       total_students: totalStudents,
       total_staff: totalStaff,
-      total_revenue: totalRevenue,
-      avg_collection_rate:
-        totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0,
+      total_revenue: totalRevenue.toFixed(2),
+      // The denomination `total_revenue` / `revenue_trend[].amount` are in.
+      // Without it the figures are unrenderable (INV-MONEY-003).
+      currency,
+      avg_collection_rate: exactCollectionRate(totalRevenue, totalInvoiced),
       avg_attendance_rate: 0,
       avg_gpa: 0,
       enrollment_trend: enrollmentTrend,

@@ -15,11 +15,11 @@ import Typography from "@mui/material/Typography";
 
 /**
  * Setup Page for OAuth Users Without Profiles
- * 
+ *
  * Handles the case where a user signs in via OAuth (Google, Azure, etc.)
  * but doesn't have a profile/tenant yet. This is the landing page after
  * AuthCallback detects missing profile.
- * 
+ *
  * Fixes: BLOCKER-005, BLOCKER-006 from onboarding audit
  */
 export default function Setup() {
@@ -33,7 +33,7 @@ export default function Setup() {
         const checkUserStatus = async () => {
             if (!user) {
                 // No user logged in, redirect to auth
-                navigate("/auth", { replace: true });
+                void navigate("/auth", { replace: true });
                 return;
             }
 
@@ -43,14 +43,16 @@ export default function Setup() {
                     title: "Already Set Up",
                     description: "Your account is already configured. Redirecting...",
                 });
-                navigate("/dashboard", { replace: true });
+                void navigate("/dashboard", { replace: true });
                 return;
             }
 
             setLoading(false);
         };
 
-        checkUserStatus();
+        checkUserStatus().catch(() => {
+            setLoading(false);
+        });
     }, [user, profile, navigate, toast]);
 
     const handleSetupChoice = (choice: 'standalone' | 'group') => {
@@ -58,9 +60,9 @@ export default function Setup() {
 
         // Redirect to appropriate onboarding flow
         if (choice === 'standalone') {
-            navigate('/onboarding/standalone/school');
+            void navigate('/onboarding/standalone/school'); // navigate result is handled by the router
         } else {
-            navigate('/onboarding/group/organization');
+            void navigate('/onboarding/group/organization'); // navigate result is handled by the router
         }
     };
 

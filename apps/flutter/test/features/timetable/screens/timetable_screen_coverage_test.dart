@@ -4,13 +4,13 @@
 //
 // These exercise the branches the screen exposes through its
 // `timetableAsync.when(...)` and the private `_TimeSlotCard`:
-//   * loading state (CircularProgressIndicator)
+//   * loading state (TimetableLoadingSkeleton)
 //   * error state (icon + 'Failed to load timetable' + Retry FilledButton)
 //   * Retry tap -> ref.invalidate(timetableProvider) flips back to loading
 //   * data state with entries: grouping by the day-NAME day_of_week string,
 //     per-day sort by start_time, the populated tab vs the 'No classes
 //     scheduled' empty tab
-//   * _TimeSlotCard field branches: nested subjects.name vs 'Class' default,
+//   * _TimeSlotCard field branches: nested subjects.name vs 'Subject' default,
 //     nested staff.profiles.full_name teacher, teacher/room subtitle present
 //     vs absent, and the start_time substring(0,5) vs short-string branch
 //
@@ -37,7 +37,9 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/ux/bidi_identifier.dart';
 import 'package:brightpath/features/timetable/data/timetable_cache.dart';
+import 'package:brightpath/features/timetable/screens/timetable_loading_skeleton.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -50,18 +52,31 @@ import '../../../helpers/fake_secure_storage.dart';
 /// branch (`GET /timetables/entries`) — the branch the failing-API error tests
 /// drive. (The provider is now role-aware: students/parents resolve their own
 /// schedule and would not hit that endpoint.)
+/// The tenant timezone is part of the identity: `tenantClockProvider` reads it
+/// to decide which weekday tab the screen opens on, so it must be present here
+/// exactly as the real `/organization/config` hydration supplies it.
 class _StaffAuth extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
         roles: ['teacher'],
         tenantId: 'tenant-1',
+        tenantTimezone: 'Africa/Nairobi',
       );
 }
 
 /// Wraps [TimetableScreen] in a MaterialApp with the given provider overrides.
+///
+/// Every variant is a SIGNED-IN screen, so the staff identity is always
+/// installed: the screen opens on the tenant's current weekday via
+/// `tenantClockProvider`, which watches the authenticated identity's timezone.
+/// Leaving it out makes the real notifier reach `Supabase.instance`, which no
+/// widget test initialises, and every provider that touches it errors.
 Widget _app({required List<Override> overrides}) => ProviderScope(
-      overrides: overrides,
+      overrides: [
+        authProvider.overrideWith(() => _StaffAuth()),
+        ...overrides,
+      ],
       child: const MaterialApp(home: TimetableScreen()),
     );
 
@@ -81,7 +96,6 @@ Widget _appWithFailingApi() => _app(
         apiClientProvider.overrideWithValue(
           ApiClient(storage: FakeSecureStorage()),
         ),
-        authProvider.overrideWith(() => _StaffAuth()),
       ],
     );
 
@@ -95,7 +109,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Timetable'), findsOneWidget);
-      for (final day in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
+      for (final day in const [
+        'Mon',
+        'Tue',
+        'Wed',
+        'Thu',
+        'Fri',
+        'Sat',
+        'Sun',
+      ]) {
         expect(find.widgetWithText(Tab, day), findsOneWidget);
       }
       expect(find.byType(TabBar), findsOneWidget);
@@ -103,7 +125,7 @@ void main() {
   });
 
   group('TimetableScreen loading state', () {
-    testWidgets('shows a CircularProgressIndicator while the future is pending',
+    testWidgets('shows the loading skeleton while the future is pending',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 1200));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -129,7 +151,7 @@ void main() {
       // Pump a single frame only — the future is still pending.
       await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(TimetableLoadingSkeleton), findsOneWidget);
     });
   });
 
@@ -241,9 +263,11 @@ void main() {
       // start_time is truncated to HH:mm (substring 0,5).
       expect(find.text('08:00'), findsOneWidget);
       expect(find.text('10:30'), findsOneWidget);
-      // Subtitle combines teacher + room with a separator.
-      expect(find.text('Mr. Bello · R12'), findsOneWidget);
-      expect(find.text('Ms. Cole · R5'), findsOneWidget);
+      // US-89.6: the teacher and the (bidi-isolated) room are separate lines.
+      expect(find.text('Mr. Bello'), findsOneWidget);
+      expect(find.text(isolatedInline('R12')), findsOneWidget);
+      expect(find.text('Ms. Cole'), findsOneWidget);
+      expect(find.text(isolatedInline('R5')), findsOneWidget);
     });
   });
 
@@ -262,7 +286,7 @@ void main() {
             'start_time': '9:0',
             'subjects': {'name': 'Science'},
           },
-          // No subjects object (and no flat fallback) -> default label 'Class'.
+          // No subjects object (and no flat fallback) -> neutral label 'Subject'.
           // Only a room (no teacher / staff is null) -> '· Room A' branch.
           {
             'day_of_week': 'monday',
@@ -282,11 +306,11 @@ void main() {
       // nested subject name used.
       expect(find.text('Science'), findsOneWidget);
       // default label when neither nested subjects.name nor flat fallback present.
-      expect(find.text('Class'), findsOneWidget);
+      expect(find.text('Subject'), findsOneWidget);
       // short start_time printed verbatim (no substring crash).
       expect(find.text('9:0'), findsOneWidget);
-      // room-only subtitle (empty teacher, room present).
-      expect(find.text(' · Room A'), findsOneWidget);
+      // room-only card (empty teacher, room present): the room line alone.
+      expect(find.text(isolatedInline('Room A')), findsOneWidget);
     });
 
     testWidgets('entry with an unrecognised day_of_week is skipped (no crash)',

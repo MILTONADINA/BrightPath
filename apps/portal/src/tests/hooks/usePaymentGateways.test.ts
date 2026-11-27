@@ -88,6 +88,7 @@ describe('usePaymentGateways', () => {
 
       await act(async () => {
         result.current.configureGateway({
+          gatewayId: 'gw-mpesa',
           provider: 'mpesa',
           config: { shortcode: '174379' },
           is_test_mode: true,
@@ -96,11 +97,8 @@ describe('usePaymentGateways', () => {
 
       await waitFor(() => expect(mockConfigurePaymentGateway).toHaveBeenCalled());
 
-      expect(mockConfigurePaymentGateway).toHaveBeenCalledWith({
-        provider: 'mpesa',
-        config: { shortcode: '174379' },
-        is_test_mode: true,
-      });
+      // configurePaymentGateway(gatewayId, config) — provider/test-mode go to the audit log only.
+      expect(mockConfigurePaymentGateway).toHaveBeenCalledWith('gw-mpesa', { shortcode: '174379' });
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Gateway Configured' })
       );
@@ -113,7 +111,7 @@ describe('usePaymentGateways', () => {
       const { result } = renderHook(() => usePaymentGateways(), { wrapper });
 
       await act(async () => {
-        result.current.configureGateway({ provider: 'stripe', config: {} });
+        result.current.configureGateway({ gatewayId: 'gw-stripe', provider: 'stripe', config: {} });
       });
 
       await waitFor(() =>
@@ -126,7 +124,9 @@ describe('usePaymentGateways', () => {
 
   describe('toggleGateway mutation', () => {
     it('activates a gateway and shows success toast', async () => {
-      mockFetchPaymentGateways.mockResolvedValue([{ id: 'gw-1', provider: 'mpesa', is_active: false }]);
+      mockFetchPaymentGateways.mockResolvedValue([
+        { id: 'gw-1', provider: 'mpesa', is_active: false },
+      ]);
       mockTogglePaymentGateway.mockResolvedValue({ id: 'gw-1', is_active: true });
 
       const { result } = renderHook(() => usePaymentGateways(), { wrapper });
@@ -197,7 +197,11 @@ describe('usePaymentTransactions', () => {
       { id: 'txn-1', amount: 5000, status: 'completed' },
       { id: 'txn-2', amount: 3000, status: 'pending' },
     ];
-    mockFetchPaymentTransactions.mockResolvedValue(transactions);
+    mockFetchPaymentTransactions.mockResolvedValue({
+      transactions,
+      aggregates: [],
+      total: transactions.length,
+    });
 
     const { result } = renderHook(() => usePaymentTransactions(), { wrapper });
 
@@ -208,12 +212,15 @@ describe('usePaymentTransactions', () => {
   });
 
   it('fetches transactions with status filter', async () => {
-    mockFetchPaymentTransactions.mockResolvedValue([{ id: 'txn-1', status: 'completed' }]);
+    mockFetchPaymentTransactions.mockResolvedValue({
+      transactions: [{ id: 'txn-1', status: 'completed' }],
+      aggregates: [],
+      total: 1,
+    });
 
-    const { result } = renderHook(
-      () => usePaymentTransactions({ status: 'completed' }),
-      { wrapper }
-    );
+    const { result } = renderHook(() => usePaymentTransactions({ status: 'completed' }), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 

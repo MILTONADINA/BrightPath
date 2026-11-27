@@ -5,7 +5,10 @@ import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
+import { TranscriptReadinessController } from './transcript-readiness.controller';
+import { TranscriptReadinessService } from './transcript-readiness.service';
 
 describe('GradesGradingScaleController + Service', () => {
   let controller: GradesGradingScaleController;
@@ -40,7 +43,86 @@ describe('GradesGradingScaleController + Service', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+  const req = {
+    user: { tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as unknown as RoleScopedRequest;
+
+  describe('getEffectiveScale', () => {
+    // getScale() reads the `system_type: 'letter'` row; every letter the server
+    // WRITES comes from loadGradeRanges(), which reads `is_active + is_default`.
+    // Clients that letter an aggregate must read the same ladder the server
+    // stamps with, or one screen shows two grading systems.
+    it('returns the is_active+is_default row the server stamps letters with', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValueOnce({
+        grade_ranges: [
+          { grade: 'DIST', min_score: 80, max_score: 100, points: 5 },
+          { grade: 'PASS', min_score: 40, max_score: 79, points: 2 },
+        ],
+      });
+
+      const result = await controller.getEffectiveScale(req);
+
+      expect(mockPrisma.grading_systems.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_active: true, is_default: true },
+      });
+      expect(result).toEqual([
+        {
+          grade: 'DIST',
+          min_score: 80,
+          max_score: 100,
+          points: 5,
+          description: null,
+          is_active: true,
+        },
+        {
+          grade: 'PASS',
+          min_score: 40,
+          max_score: 79,
+          points: 2,
+          description: null,
+          is_active: true,
+        },
+      ]);
+    });
+
+    it('accepts the camelCase aliases legacy producers persist', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValueOnce({
+        grade_ranges: [{ letter: 'A', minScore: 90, maxScore: 100 }],
+      });
+
+      await expect(controller.getEffectiveScale(req)).resolves.toEqual([
+        {
+          grade: 'A',
+          min_score: 90,
+          max_score: 100,
+          points: 0,
+          description: null,
+          is_active: true,
+        },
+      ]);
+    });
+
+    // A band persisted before the flag existed has no is_active key. Treating
+    // that as inactive would erase the whole ladder for older tenants.
+    it('treats a missing is_active as active and honours an explicit false', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValueOnce({
+        grade_ranges: [
+          { grade: 'A', min_score: 90, max_score: 100 },
+          { grade: 'RETIRED', min_score: 0, max_score: 10, is_active: false },
+        ],
+      });
+
+      const result = await controller.getEffectiveScale(req);
+
+      expect(result.map((b) => b.is_active)).toEqual([true, false]);
+    });
+
+    it('returns [] when the tenant has no active grading system', async () => {
+      mockPrisma.grading_systems.findFirst.mockResolvedValue(null);
+      await expect(controller.getEffectiveScale(req)).resolves.toEqual([]);
+    });
+  });
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -67,6 +149,24 @@ describe('GradesGradingScaleController + Service', () => {
   });
 
   describe('upsertBand', () => {
+    it('denies school-scoped authority before persisting a tenant-global band', () => {
+      const scopedReq = {
+        user: { sub: 'u-1', tenant_id: 'tenant-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as unknown as RoleScopedRequest;
+
+      expect(() =>
+        controller.upsertBand(
+          { grade: 'A', min_score: 80, max_score: 100 },
+          scopedReq,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('merges a single band via ONE atomic UPDATE scoped to tenant (no read-modify-write)', async () => {
       // Existing row → the atomic UPDATE reports 1 row affected.
       mockPrisma.$executeRaw.mockResolvedValue(1);
@@ -179,5 +279,68 @@ describe('GradesGradingScaleController + Service', () => {
       });
       expect(grades).toEqual(expect.arrayContaining(['A', 'B']));
     });
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.1 (BP-BLUEPRINT-0579-001), through the routes: an
+ * unconfigured institution reads an empty grade scale from GET grading/scale and
+ * GET grading/scale/effective, and GET grades/transcript-readiness/:operation answers
+ * not_configured for grade mapping, GPA, the official transcript and the fee.
+ */
+describe('GradesGradingScaleController', () => {
+  const ANCHOR_TENANT = 'tenant-unconfigured';
+
+  function unconfiguredPrisma(): PrismaService {
+    const model = {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    };
+    return new Proxy({}, { get: () => model }) as unknown as PrismaService;
+  }
+
+  it('BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution', async () => {
+    const prisma = unconfiguredPrisma();
+    const scaleController = new GradesGradingScaleController(
+      new GradesGradingScaleService(prisma),
+    );
+    const readinessController = new TranscriptReadinessController(
+      new TranscriptReadinessService(prisma),
+    );
+    const req = {
+      user: { sub: 'registrar-1', tenant_id: ANCHOR_TENANT },
+    } as unknown as RoleScopedRequest;
+
+    await expect(scaleController.getScale(req)).resolves.toEqual([]);
+    await expect(scaleController.getEffectiveScale(req)).resolves.toEqual([]);
+
+    const answers = await Promise.all(
+      (['grade_mapping', 'gpa', 'official_transcript', 'fee'] as const).map(
+        (operation) =>
+          readinessController.check(
+            { operation } as never,
+            {} as never,
+            req,
+          ),
+      ),
+    );
+    for (const answer of answers) {
+      expect(answer.status).toBe('not_configured');
+    }
+    expect(answers[1]).toMatchObject({
+      operation: 'gpa',
+      missing: ['grading_scale', 'gpa_rule'],
+    });
+    expect(answers[2]).toMatchObject({
+      operation: 'official_transcript',
+      missing: expect.arrayContaining(['issuer_schema', 'disclosure_policy']),
+    });
+    expect(answers[3]).toMatchObject({
+      operation: 'fee',
+      missing: ['fee_schedule'],
+    });
+    // Nothing reported a scale maximum: no band, no points, no 4.0.
+    expect(JSON.stringify(answers)).not.toContain('4.0');
   });
 });

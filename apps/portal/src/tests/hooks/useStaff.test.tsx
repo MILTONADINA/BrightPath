@@ -13,15 +13,9 @@ vi.mock('@/lib/api/staff', () => ({
   fetchStaffById: vi.fn().mockResolvedValue({ id: 'staff1', first_name: 'John' }),
   createStaff: vi.fn().mockResolvedValue({ id: 'staff-new' }),
   updateStaff: vi.fn().mockResolvedValue({ id: 'staff1' }),
-  deleteStaff: vi.fn().mockResolvedValue(undefined),
   assignSubjectToStaff: vi.fn().mockResolvedValue({ id: 'assign1' }),
   removeSubjectAssignment: vi.fn().mockResolvedValue(undefined),
   fetchStaffAssignments: vi.fn().mockResolvedValue([{ id: 'a1' }]),
-  createLeaveRequest: vi.fn().mockResolvedValue({ id: 'lr1' }),
-  approveLeaveRequest: vi.fn().mockResolvedValue({ id: 'lr1' }),
-  rejectLeaveRequest: vi.fn().mockResolvedValue({ id: 'lr1' }),
-  fetchLeaveRequests: vi.fn().mockResolvedValue([{ id: 'lr1' }]),
-  getStaffLeaveBalance: vi.fn().mockResolvedValue({ annual: 10, sick: 5 }),
   getStaffStatistics: vi.fn().mockResolvedValue({ total: 50, active: 45 }),
   fetchDepartments: vi.fn().mockResolvedValue([{ id: 'd1', name: 'Science' }]),
   _type: undefined,
@@ -64,15 +58,9 @@ import {
   useStaffStats,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
   useAssignSubject,
   useRemoveSubjectAssignment,
   useStaffAssignments,
-  useCreateLeaveRequest,
-  useApproveLeaveRequest,
-  useRejectLeaveRequest,
-  useLeaveRequests,
-  useStaffLeaveBalance,
   useDepartments,
   useCreateDepartment,
   useUpdateDepartment,
@@ -85,21 +73,16 @@ import {
   fetchStaffById,
   createStaff,
   updateStaff,
-  deleteStaff,
   assignSubjectToStaff,
   removeSubjectAssignment,
   fetchStaffAssignments,
-  createLeaveRequest,
-  approveLeaveRequest,
-  rejectLeaveRequest,
-  fetchLeaveRequests,
-  getStaffLeaveBalance,
   getStaffStatistics,
   fetchDepartments,
 } from '@/lib/api/staff';
 
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { backendApi } from '@/lib/backend-api';
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
@@ -220,37 +203,6 @@ describe('useStaff Hooks', () => {
     });
   });
 
-  describe('useLeaveRequests', () => {
-    it('should fetch leave requests', async () => {
-      const wrapper = createWrapper();
-      const params = { status: 'pending' };
-      const { result } = renderHook(() => useLeaveRequests(params), { wrapper });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(fetchLeaveRequests).toHaveBeenCalledWith(params);
-    });
-  });
-
-  describe('useStaffLeaveBalance', () => {
-    it('should fetch leave balance', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useStaffLeaveBalance('s1', 2024), { wrapper });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(getStaffLeaveBalance).toHaveBeenCalledWith('s1', 2024);
-    });
-
-    it('should not fetch when staffId is empty', () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useStaffLeaveBalance('', 2024), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-
-    it('should not fetch when year is 0', () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useStaffLeaveBalance('s1', 0), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-  });
-
   describe('useDepartments', () => {
     it('should fetch departments using auth context', async () => {
       const wrapper = createWrapper();
@@ -276,7 +228,13 @@ describe('useStaff Hooks', () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateStaff(), { wrapper });
 
-      const input = { designation: 'Teacher', first_name: 'Test' } as Parameters<typeof createStaff>[0];
+      const input: Parameters<typeof createStaff>[0] = {
+        fullName: 'Test Teacher',
+        email: 'test.teacher@example.com',
+        role: 'teacher',
+        hireDate: '2026-01-05',
+        designation: 'Teacher',
+      };
       await act(async () => {
         await result.current.mutateAsync(input);
       });
@@ -296,31 +254,13 @@ describe('useStaff Hooks', () => {
       const { result } = renderHook(() => useUpdateStaff(), { wrapper });
 
       await act(async () => {
-        await result.current.mutateAsync({ id: 's1', data: { first_name: 'Updated' } });
+        await result.current.mutateAsync({ id: 's1', data: { designation: 'Updated' } });
       });
 
       expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'staff', 's1');
-      expect(updateStaff).toHaveBeenCalledWith('s1', { first_name: 'Updated' });
+      expect(updateStaff).toHaveBeenCalledWith('s1', { designation: 'Updated' });
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'staff.updated',
-        entityId: 's1',
-      }));
-    });
-  });
-
-  describe('useDeleteStaff', () => {
-    it('should delete staff with permission check and audit', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-
-      await act(async () => {
-        await result.current.mutateAsync('s1');
-      });
-
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'delete', 'staff', 's1');
-      expect(deleteStaff).toHaveBeenCalledWith('s1');
-      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'staff.deleted',
         entityId: 's1',
       }));
     });
@@ -362,60 +302,18 @@ describe('useStaff Hooks', () => {
     });
   });
 
-  describe('useCreateLeaveRequest', () => {
-    it('should create leave request with audit', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
-
-      const input = { leave_type: 'annual', start_date: '2024-01-01', end_date: '2024-01-05', reason: 'Vacation' };
-      await act(async () => {
-        await result.current.mutateAsync(input);
-      });
-
-      expect(createLeaveRequest).toHaveBeenCalledWith(input);
-      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'leave_request.created',
-      }));
-    });
-  });
-
-  describe('useApproveLeaveRequest', () => {
-    it('should approve leave request with permission and audit', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useApproveLeaveRequest(), { wrapper });
-
-      await act(async () => {
-        await result.current.mutateAsync('lr1');
-      });
-
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'leave_requests', 'lr1');
-      expect(approveLeaveRequest).toHaveBeenCalledWith('lr1', 'user1');
-      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'leave_request.approved',
-      }));
-    });
-  });
-
-  describe('useRejectLeaveRequest', () => {
-    it('should reject leave request with permission and audit', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useRejectLeaveRequest(), { wrapper });
-
-      await act(async () => {
-        await result.current.mutateAsync({ requestId: 'lr1', reason: 'Insufficient staff' });
-      });
-
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'leave_requests', 'lr1');
-      expect(rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'user1', 'Insufficient staff');
-      expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
-        action: 'leave_request.rejected',
-        details: { reason: 'Insufficient staff' },
-      }));
-    });
-  });
+  // The department mutations deliberately carry NO client-side requirePermission
+  // preflight (see src/tests/w002/departments.w002.test.tsx, which owns that
+  // boundary). POST /auth/permissions/check evaluates the RAW user_roles strings
+  // (backend/src/auth/permission-check.policy.ts: ADMIN_ROLES has no
+  // 'school_admin'), while DepartmentsController is guarded by
+  // @Roles(ADMIN, PRINCIPAL) behind a RolesGuard that NORMALIZES
+  // school_admin -> admin. A preflight here therefore denied locally — and never
+  // sent — a create the backend would have served. Authorization is enforced by
+  // the endpoint; these tests assert the delivery + audit trail instead.
 
   describe('useCreateDepartment', () => {
-    it('should create department with permission check and audit', async () => {
+    it('should create department via the guarded endpoint and audit', async () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateDepartment(), { wrapper });
 
@@ -423,16 +321,19 @@ describe('useStaff Hooks', () => {
         await result.current.mutateAsync({ name: 'Math Dept' });
       });
 
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'create', 'departments');
+      expect(vi.mocked(backendApi.post)).toHaveBeenCalledWith('/departments', { name: 'Math Dept' });
+      expect(requirePermission).not.toHaveBeenCalled();
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'department.created',
+        entityType: 'department',
+        entityId: 'dept1',
         details: { name: 'Math Dept' },
       }));
     });
   });
 
   describe('useUpdateDepartment', () => {
-    it('should update department with permission check and audit', async () => {
+    it('should update department via the guarded endpoint and audit', async () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useUpdateDepartment(), { wrapper });
 
@@ -440,10 +341,13 @@ describe('useStaff Hooks', () => {
         await result.current.mutateAsync({ id: 'd1', data: { name: 'Updated Dept' } });
       });
 
-      expect(requirePermission).toHaveBeenCalledWith('user1', 'update', 'departments', 'd1');
+      expect(vi.mocked(backendApi.patch)).toHaveBeenCalledWith('/departments/d1', { name: 'Updated Dept' });
+      expect(requirePermission).not.toHaveBeenCalled();
       expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
         action: 'department.updated',
+        entityType: 'department',
         entityId: 'd1',
+        details: { updates: ['name'] },
       }));
     });
   });
@@ -457,7 +361,13 @@ describe('useStaff Hooks', () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateStaff(), { wrapper });
 
-      const input = { designation: 'Principal', first_name: 'New' } as Parameters<typeof createStaff>[0];
+      const input: Parameters<typeof createStaff>[0] = {
+        fullName: 'New Principal',
+        email: 'new.principal@example.com',
+        role: 'principal',
+        hireDate: '2026-01-05',
+        designation: 'Principal',
+      };
       await act(async () => {
         await result.current.mutateAsync(input);
       });
@@ -465,15 +375,5 @@ describe('useStaff Hooks', () => {
       expect(createStaff).toHaveBeenCalledWith(input);
     });
 
-    it('useDeleteStaff should call deleteStaff API', async () => {
-      const wrapper = createWrapper();
-      const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-
-      await act(async () => {
-        await result.current.mutateAsync('staff-to-delete');
-      });
-
-      expect(deleteStaff).toHaveBeenCalledWith('staff-to-delete');
-    });
   });
 });

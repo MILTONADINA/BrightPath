@@ -29,7 +29,7 @@ export const MobileCard = React.memo(function MobileCard({
         ...(onClick && { cursor: 'pointer', '&:hover': { boxShadow: 4 } }),
       }}
       className={className}
-      onClick={onClick} role="button" tabIndex={0} onKeyDown={onActivate(() => onClick())}>
+      onClick={onClick} role="button" tabIndex={0} onKeyDown={onActivate(() => onClick?.())}>
       <CardHeader sx={{ pb: 1.5 }}>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '1rem' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

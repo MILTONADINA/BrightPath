@@ -8,6 +8,17 @@ import {
   CreateFeeReminderRuleDto,
   UpdateFeeReminderRuleDto,
 } from './dto/fee-reminder-rule.dto';
+import {
+  emptyFeeReminderRulesPage,
+  listFeeReminderRulesPage,
+  type FeeReminderRulesPageRequest,
+} from './fee-reminder-rules-page.helper';
+import {
+  feeReminderLogsBounded,
+  feeReminderLogsPage,
+} from './fee-reminder-logs-page.helper';
+import type { FeeReminderLogsQueryDto } from './dto/fee-reminder-logs-query.dto';
+import { feeReminderRuleEnabled } from './fee-reminder-rule-status.helper';
 
 type RuleRow = {
   id: string;
@@ -29,12 +40,7 @@ const days = (trigger: string, offset: number) =>
         days_after_due: null,
       };
 
-/**
- * Fee reminder rules CRUD + logs + stats. The portal rule shape
- * (trigger_type/days_offset/channels/is_enabled/message_template_id) maps to the
- * DB columns (days_before_due/days_after_due/reminder_type/is_active/template_id).
- * Tenant from the JWT.
- */
+/** Tenant-scoped fee reminder rule CRUD, logs, and stats. */
 @Injectable()
 export class FinanceFeeRemindersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -61,20 +67,20 @@ export class FinanceFeeRemindersService {
       days_offset: r.days_before_due ?? r.days_after_due ?? 0,
       message_template_id: r.template_id ?? undefined,
       channels: r.reminder_type ? [r.reminder_type] : [],
-      is_enabled: r.is_active ?? true,
+      is_enabled: feeReminderRuleEnabled(r.is_active),
       created_at: r.created_at,
     };
   }
 
-  async listRules(userId: string) {
+  async listRules(userId: string, page: FeeReminderRulesPageRequest = {}) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    const rows = await this.prisma.fee_reminder_rules.findMany({
-      where: { tenant_id: t },
-      take: 500,
-      orderBy: { created_at: 'desc' },
-    });
-    return rows.map((r) => this.ruleDto(r as RuleRow));
+    const limit = Math.min(Math.max(page.limit ?? 100, 1), 100);
+    if (!t) return emptyFeeReminderRulesPage(limit);
+    const result = await listFeeReminderRulesPage(this.prisma, t, page);
+    return {
+      ...result,
+      data: result.data.map((r) => this.ruleDto(r as RuleRow)),
+    };
   }
 
   async createRule(userId: string, dto: CreateFeeReminderRuleDto) {
@@ -87,7 +93,7 @@ export class FinanceFeeRemindersService {
         ...days(dto.trigger_type, dto.days_offset),
         reminder_type: dto.channels?.[0] ?? 'email',
         template_id: dto.message_template_id ?? null,
-        is_active: dto.is_enabled ?? true,
+        is_active: dto.is_enabled ?? false,
       },
     });
     return this.ruleDto(row);
@@ -136,23 +142,16 @@ export class FinanceFeeRemindersService {
     return { success: true };
   }
 
+  /** One cursor page of logs (INV-TRUTH-022); HTTP callers use this. */
+  async logsPage(userId: string, query: FeeReminderLogsQueryDto) {
+    return feeReminderLogsPage(this.prisma, await this.tenant(userId), query);
+  }
+
+  /** Bounded array of the newest logs; HTTP callers use logsPage. */
   async listLogs(userId: string, ruleId?: string, limit = 100) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    const rows = await this.prisma.fee_reminder_logs.findMany({
-      where: { tenant_id: t, ...(ruleId ? { rule_id: ruleId } : {}) },
-      take: Math.min(Math.max(limit, 1), 500),
-      orderBy: { sent_at: 'desc' },
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      rule_id: r.rule_id,
-      student_id: r.student_id,
-      sent_at: r.sent_at,
-      channel: r.channel,
-      status: r.status ?? 'pending',
-      error: undefined,
-    }));
+    return feeReminderLogsBounded(this.prisma, t, ruleId, limit);
   }
 
   async stats(userId: string) {
@@ -191,7 +190,7 @@ export class FinanceFeeRemindersService {
       // fraction delivered — queued rows aren't counted as attempts yet.
       delivery_rate:
         sent + failed
-          ? Math.round((delivered / (sent + failed)) * 10000) / 100
+          ? Math.round((delivered / (sent + failed)) * 10000) / 100 // justified: dimensionless delivery percentage over message counts.
           : 0,
     };
   }

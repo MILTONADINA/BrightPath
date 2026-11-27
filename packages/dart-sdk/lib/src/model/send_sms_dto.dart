@@ -13,16 +13,16 @@ part 'send_sms_dto.g.dart';
 /// SendSmsDto
 ///
 /// Properties:
-/// * [recipients] - List of SMS recipients
-/// * [message] - SMS message content
+/// * [recipients] - List of SMS recipients (max 100)
+/// * [message] - SMS message content (max 1600 chars)
 /// * [senderId] - Sender ID for the SMS
 @BuiltValue()
 abstract class SendSmsDto implements Built<SendSmsDto, SendSmsDtoBuilder> {
-  /// List of SMS recipients
+  /// List of SMS recipients (max 100)
   @BuiltValueField(wireName: r'recipients')
   BuiltList<SmsRecipientDto> get recipients;
 
-  /// SMS message content
+  /// SMS message content (max 1600 chars)
   @BuiltValueField(wireName: r'message')
   String get message;
 
@@ -78,7 +78,11 @@ class _$SendSmsDtoSerializer implements PrimitiveSerializer<SendSmsDto> {
     SendSmsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -96,7 +100,9 @@ class _$SendSmsDtoSerializer implements PrimitiveSerializer<SendSmsDto> {
         case r'recipients':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(SmsRecipientDto)]),
+            specifiedType: const FullType(BuiltList, [
+              FullType(SmsRecipientDto),
+            ]),
           ) as BuiltList<SmsRecipientDto>;
           result.recipients.replace(valueDes);
           break;
@@ -142,4 +148,3 @@ class _$SendSmsDtoSerializer implements PrimitiveSerializer<SendSmsDto> {
     return result.build();
   }
 }
-

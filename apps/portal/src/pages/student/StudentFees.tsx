@@ -17,14 +17,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { useAuth } from "@/contexts/AuthContext";
-// import { supabase } from "@/integrations/supabase/client"; // Removed
-import { formatCurrency } from "@/lib/utils";
-import { format } from "date-fns";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { aggregateStoredFeeLedger, formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { compareExactMoney } from "@/lib/exact-money";
 import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
 import { StudentPaymentHistory } from "./StudentPaymentHistory";
 
 import Box from "@mui/material/Box";
+import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 /*
 interface Invoice { ... } // Replaced by StudentInvoice
@@ -37,22 +38,16 @@ interface Payment { ... } // Leaving implicitly typed or using 'any' from servic
 
 const StudentFees = () => {
 
-  const { profile } = useAuth(); // Used for currency and tenant_id check indirectly
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useStudentProfile();
+  const { data: studentData, isLoading: studentLoading, error: studentError, refetch: retryStudent } = useStudentProfile();
 
   // Get invoices
   // Cast the hook result if needed, but the hook is typed to return StudentInvoice[] (compatible with UI usage?)
-  const { data: invoices, isLoading: invoicesLoading } = useStudentInvoices(studentData?.id);
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: retryInvoices } = useStudentInvoices(studentData?.id);
 
   // Get payments
-  const { data: payments, isLoading: paymentsLoading } = useStudentPayments(invoices);
-
-  // Calculate summary
-  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
-  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-  const totalOutstanding = totalInvoiced - totalPaid;
+  const { data: payments, isLoading: paymentsLoading, error: paymentsError, refetch: retryPayments } = useStudentPayments(invoices);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -97,6 +92,25 @@ const StudentFees = () => {
     );
   }
 
+  const failedRequest = studentError
+    ? { error: studentError, title: "Unable to load student profile", retry: retryStudent }
+    : invoicesError
+      ? { error: invoicesError, title: "Unable to load invoices", retry: retryInvoices }
+      : paymentsError
+        ? { error: paymentsError, title: "Unable to load payment history", retry: retryPayments }
+        : null;
+
+  if (failedRequest) {
+    return (
+      <ErrorState
+        error={failedRequest.error}
+        title={failedRequest.title}
+        message="Your fee totals and history are hidden because the account data is incomplete."
+        retry={() => void failedRequest.retry()}
+      />
+    );
+  }
+
   if (!studentData) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -114,6 +128,22 @@ const StudentFees = () => {
     );
   }
 
+  // VOIDED invoices are not debt. The feed carries every status (the endpoint
+  // passes `undefined` for status, so invoice-list-where.helper adds no
+  // predicate), and reducing over all of it counted cancelled, refunded and
+  // draft invoices into what the student owes.
+  const owing = (invoices ?? []).filter(
+    (inv) => !NON_OWING_INVOICE_STATUSES.has(String(inv.status ?? "").toLowerCase()),
+  );
+  const { totalInvoiced, totalPaid, totalOutstanding } = aggregateStoredFeeLedger(owing);
+  const hasOutstanding = compareExactMoney(totalOutstanding, "0.00") === 1;
+  // These tiles sum across EVERY owing invoice, so no single row's unit
+  // describes them. `owing[0].currency` stamped whichever invoice sorted first
+  // onto a cross-currency total — the feed is not currency-filtered anywhere on
+  // the path (invoice-list-where.helper adds only tenant_id + deleted_at), so a
+  // mixed set does reach this page. The resolver answers "mixed" instead.
+  const summaryCurrency = resolveFeeAggregateCurrency(owing);
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
@@ -130,7 +160,7 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(totalInvoiced, profile?.currency || "KES")}
+              {formatFeeAggregate(totalInvoiced, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -142,21 +172,27 @@ const StudentFees = () => {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {formatCurrency(totalPaid, profile?.currency || "KES")}
+              {formatFeeAggregate(totalPaid, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
 
-        <Card className={totalOutstanding > 0 ? "border-destructive" : ""}>
+        <Card sx={hasOutstanding ? { borderColor: 'error.main' } : undefined}>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding Balance</CardTitle>
             <CreditCardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${totalOutstanding > 0 ? "text-destructive" : "text-green-600"}`}>
-              {formatCurrency(totalOutstanding, profile?.currency || "KES")}
-            </div>
-            {totalOutstanding > 0 && (
+            <Box
+              sx={{
+                color: hasOutstanding ? 'error.main' : 'success.main',
+                fontSize: '1.5rem',
+                fontWeight: 700,
+              }}
+            >
+              {formatFeeAggregate(totalOutstanding, summaryCurrency)}
+            </Box>
+            {hasOutstanding && (
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Contact parent for payment</Box>
             )}
           </CardContent>
@@ -193,10 +229,6 @@ const StudentFees = () => {
               </TableHeader>
               <TableBody>
                 {invoices.map((invoice) => {
-                  const total = Number(invoice.total_amount || 0);
-                  const paid = Number(invoice.paid_amount || 0);
-                  const balance = total - paid;
-
                   return (
                     <TableRow key={invoice.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
@@ -212,16 +244,16 @@ const StudentFees = () => {
                         </Box>
                       </TableCell>
                       <TableCell>
-                        {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "—"}
+                        {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "—"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatCurrency(total, profile?.currency || "KES")}
+                        {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatCurrency(paid, profile?.currency || "KES")}
+                        {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                        {formatCurrency(balance, profile?.currency || "KES")}
+                        {formatStoredFeeBalance(invoice.total_amount, invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>
@@ -239,7 +271,15 @@ const StudentFees = () => {
       </Card>
 
       {/* Payment History */}
-      <StudentPaymentHistory payments={payments} currency={profile?.currency || "KES"} />
+      {/* Each payment row carries its own `payments.currency`; the list is not
+          one invoice-derived unit. Pass a fallback only for rows that omit it,
+          and only when the whole ledger is unambiguously one currency. */}
+      <StudentPaymentHistory
+        payments={payments}
+        fallbackCurrency={
+          summaryCurrency.kind === "single" ? summaryCurrency.currency : null
+        }
+      />
 
       {/* Info Notice */}
       <Alert>

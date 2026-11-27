@@ -3,10 +3,7 @@ import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import RemoveIcon from "@mui/icons-material/Remove";
 import SearchIcon from "@mui/icons-material/Search";
-import TrendingDownIcon from "@mui/icons-material/TrendingDown";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -26,6 +23,7 @@ import { useClassComparison } from "@/hooks/useAdvancedAnalytics";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { filterComparisons } from "./class-comparison-filter";
 import { useAuth } from "@/contexts/AuthContext";
 import type { ClassComparison } from "@/types/analytics";
 import {
@@ -33,13 +31,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ClassComparisonCard() {
-  const { data: classComparison, isLoading } = useClassComparison();
+  const { data: classComparison, isLoading, error, refetch } = useClassComparison();
   const { data: sections } = useClassSections();
   const { data: departments } = useDepartments();
   const { hasRole } = useAuth();
 
+  // Only "class" is reachable now (see getAvailableTypes); the union is kept so
+  // restoring the other groupings is a backend change plus one option, not a
+  // type rewrite.
   const [comparisonType, setComparisonType] = useState<"class" | "department" | "course">("class");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -47,21 +49,20 @@ export function ClassComparisonCard() {
 
   const isHOD = hasRole("hod");
   const isDean = hasRole("principal");
-  const isAdmin = hasRole("admin");
 
+  /**
+   * Only "By Class" is offered, because only class grouping exists.
+   *
+   * GET /analytics/class-comparisons takes no grouping parameter and
+   * StatsClassService.getClassComparisons groups by class section, full stop.
+   * The other two options changed nothing but the heading — a user who picked
+   * "By Department" got class rows under the words "Department Performance
+   * Comparison", i.e. data relabelled as something it is not. Restore them
+   * together with a backend that can honour them.
+   */
   const getAvailableTypes = () => {
-    const types = [];
-    if (isAdmin || isDean) {
-      types.push({ value: "class", label: "By Class" });
-      types.push({ value: "department", label: "By Department" });
-      types.push({ value: "course", label: "By Course" });
-    } else if (isHOD) {
-      types.push({ value: "class", label: "By Class (My Department)" });
-      types.push({ value: "course", label: "By Course (My Department)" });
-    } else {
-      types.push({ value: "class", label: "By Class" });
-    }
-    return types;
+    if (isHOD) return [{ value: "class", label: "By Class (My Department)" }];
+    return [{ value: "class", label: "By Class" }];
   };
 
   interface ComparisonItem { id: string; name: string; code: string; }
@@ -95,26 +96,23 @@ export function ClassComparisonCard() {
 
   const clearSelection = () => setSelectedItems([]);
 
-  const getFilteredComparison = (): ClassComparison[] => {
-    if (!classComparison || selectedItems.length === 0) return classComparison?.slice(0, 5) || [];
-    return classComparison.filter((cls) => {
-      return selectedItems.length === 0 || items.some(item => item.name === cls.class);
-    }).slice(0, 10);
-  };
+  const getFilteredComparison = (): ClassComparison[] =>
+    filterComparisons(classComparison, selectedItems);
 
   const displayData = getFilteredComparison();
 
   if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Class comparison unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   const topClasses = displayData;
-
-  const getTrendIcon = (trend: string) => {
-    switch (trend) {
-      case "up": return <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
-      case "down": return <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
-      default: return <RemoveIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
-    }
-  };
 
   const getRankBadge = (rank: number) => {
     if (rank === 1) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
@@ -229,22 +227,21 @@ export function ClassComparisonCard() {
           </Box>
         ) : (
           topClasses.map((cls, index) => (
-            <Box key={`class-${cls.class}-${index}`} sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5 }, pb: { xs: 3, sm: 2.5, md: 2 }, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
+            <Box key={cls.classId} sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5 }, pb: { xs: 3, sm: 2.5, md: 2 }, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, sm: 1.5 }, flex: 1, minWidth: 0 }}>
-                  <Box sx={{ flexShrink: 0 }}>{getRankBadge(cls.rank)}</Box>
+                  {/* The endpoint returns the list sorted by averageScore
+                      descending, so position IS the rank — there is no rank
+                      field on the wire, and reading one rendered a bare "#". */}
+                  <Box sx={{ flexShrink: 0 }}>{getRankBadge(index + 1)}</Box>
                   <Box sx={{ minWidth: 0 }}>
-                    <Box component="h4" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cls.class}</Box>
+                    <Box component="h4" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cls.className}</Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, mt: { xs: 1, sm: 0.75, md: 0.5 }, flexWrap: 'wrap' }}>
-                      {getTrendIcon(cls.trend)}
-                      <Box
-                        component="span"
-                        sx={{
-                          fontSize: { xs: '1rem', sm: '0.875rem' },
-                          color: cls.trend === "up" ? 'success.main' : cls.trend === "down" ? 'error.main' : 'text.secondary'
-                        }}
-                      >
-                        {cls.change > 0 ? "+" : ""}{cls.change}% from last term
+                      {/* No term-over-term trend exists on this endpoint. The
+                          card used to render an arrow and "+undefined% from
+                          last term" from fields that were never on the wire. */}
+                      <Box component="span" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
+                        {cls.studentCount} student{cls.studentCount === 1 ? "" : "s"} • {cls.totalGrades} grade{cls.totalGrades === 1 ? "" : "s"}
                       </Box>
                     </Box>
                   </Box>
@@ -265,17 +262,16 @@ export function ClassComparisonCard() {
                 </Box>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>
-                    <Box component="span" sx={{ color: 'text.secondary' }}>Attendance</Box>
-                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.attendance}%</Box>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Pass Rate</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.passRate}%</Box>
                   </Box>
-                  <Progress value={cls.attendance} sx={{ height: { md: 8 } }} />
+                  <Progress value={cls.passRate} sx={{ height: { md: 8 } }} />
                 </Box>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>
-                    <Box component="span" sx={{ color: 'text.secondary' }}>Behavior</Box>
-                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.behavior}%</Box>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Students</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.studentCount}</Box>
                   </Box>
-                  <Progress value={cls.behavior} sx={{ height: { md: 8 } }} />
                 </Box>
               </Box>
             </Box>

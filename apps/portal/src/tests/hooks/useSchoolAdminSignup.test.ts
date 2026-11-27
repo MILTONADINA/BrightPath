@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 
 // ---------- mocks ----------
 
@@ -35,7 +35,7 @@ vi.mock('@/hooks/useSetup', () => ({
   useInitializeGroupTenant: () => ({ mutateAsync: mockInitializeGroupTenant }),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signUp: vi.fn().mockResolvedValue({
@@ -69,13 +69,28 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { useSchoolAdminSignup } from '@/pages/hooks/useSchoolAdminSignup';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
+import { AUTH_OPERATION_DISABLED } from '@/lib/auth/authService';
+
+function submitEvent(): React.FormEvent {
+  const nativeEvent = new Event('submit', { cancelable: true });
+  return {
+    nativeEvent, currentTarget: document.createElement('form'), target: document.createElement('form'),
+    bubbles: false, cancelable: true, defaultPrevented: false, eventPhase: 0,
+    isTrusted: false, timeStamp: nativeEvent.timeStamp, type: 'submit',
+    preventDefault: () => nativeEvent.preventDefault(), stopPropagation: () => nativeEvent.stopPropagation(),
+    isDefaultPrevented: () => nativeEvent.defaultPrevented, isPropagationStopped: () => false, persist: () => {},
+  };
+}
 
 describe('useSchoolAdminSignup', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockSearchParamsValues = new URLSearchParams();
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: 'tok', user: { id: 'u1' } } }, error: null,
+    } as never);
   });
 
   afterEach(() => {
@@ -217,14 +232,14 @@ describe('useSchoolAdminSignup', () => {
       expect(result.success).toBe(true);
     });
 
-    it('handleSignup shows toast on validation failure', async () => {
+    it('handleSignup rejects empty input while self-service signup is disabled', async () => {
       vi.useRealTimers();
       const { result } = renderHook(() => useSchoolAdminSignup());
 
       // Default form data is all empty — validation will fail
       const fakeEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
       await act(async () => {
-        await result.current.handleSignup(fakeEvent);
+        await expect(result.current.handleSignup(fakeEvent)).rejects.toThrow(AUTH_OPERATION_DISABLED);
       });
 
       // isLoading should be back to false
@@ -235,7 +250,7 @@ describe('useSchoolAdminSignup', () => {
   });
 
   describe('handleSignup — standalone', () => {
-    it('should complete standalone signup flow', async () => {
+    it('refuses standalone signup without provisioning or navigation', async () => {
       const { result } = renderHook(() => useSchoolAdminSignup());
 
       act(() => {
@@ -252,25 +267,23 @@ describe('useSchoolAdminSignup', () => {
 
       const fakeEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
       await act(async () => {
-        await result.current.handleSignup(fakeEvent);
+        await expect(result.current.handleSignup(fakeEvent)).rejects.toThrow(AUTH_OPERATION_DISABLED);
         // advance timers for setTimeout toasts
         vi.advanceTimersByTime(100);
       });
 
-      expect(supabase.auth.signUp).toHaveBeenCalled();
-      expect(mockRecordConsents).toHaveBeenCalled();
-      expect(mockInitializeTenant).toHaveBeenCalledWith(expect.objectContaining({
-        p_school_name: 'Test Academy',
-        p_country_code: 'KE',
-        p_currency: 'KES',
-      }));
-      expect(mockRefreshUserData).toHaveBeenCalled();
-      expect(mockNavigate).toHaveBeenCalledWith('/admin/dashboard');
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
+      expect(mockRecordConsents).not.toHaveBeenCalled();
+      expect(mockInitializeTenant).not.toHaveBeenCalled();
+      expect(mockRefreshUserData).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(result.current.signupAvailable).toBe(false);
+      expect(result.current.errors).toEqual({ form: AUTH_OPERATION_DISABLED });
     });
   });
 
   describe('handleSignup — group', () => {
-    it('should use group tenant init for group setup type', async () => {
+    it('refuses group signup without provisioning', async () => {
       mockSearchParamsValues = new URLSearchParams('type=group');
       const { result } = renderHook(() => useSchoolAdminSignup());
 
@@ -288,18 +301,42 @@ describe('useSchoolAdminSignup', () => {
 
       const fakeEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
       await act(async () => {
-        await result.current.handleSignup(fakeEvent);
+        await expect(result.current.handleSignup(fakeEvent)).rejects.toThrow(AUTH_OPERATION_DISABLED);
         vi.advanceTimersByTime(100);
       });
 
-      expect(mockInitializeGroupTenant).toHaveBeenCalledWith(expect.objectContaining({
-        p_organization_name: 'Education Group',
-      }));
+      expect(mockInitializeGroupTenant).not.toHaveBeenCalled();
+      expect(result.current.signupAvailable).toBe(false);
+      expect(result.current.errors).toEqual({ form: AUTH_OPERATION_DISABLED });
     });
   });
 
   describe('handleSignup — error handling', () => {
-    it('should handle signup error from supabase', async () => {
+    it('does not read a provider session or provision when signup is disabled', async () => {
+      vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+        data: { session: null }, error: new Error('session unavailable'),
+      } as never);
+      const { result } = renderHook(() => useSchoolAdminSignup());
+      act(() => {
+        result.current.setFormData({
+          fullName: 'John Doe', email: 'john@test.com', password: 'StrongPass1!xx',
+          schoolName: 'School', schoolLevel: 'secondary', country: 'KE', acceptedTerms: true,
+        });
+      });
+
+      await act(async () => {
+        await expect(result.current.handleSignup(submitEvent())).rejects.toThrow(AUTH_OPERATION_DISABLED);
+        vi.advanceTimersByTime(1);
+      });
+
+      expect(mockInitializeTenant).not.toHaveBeenCalled();
+      expect(mockInitializeGroupTenant).not.toHaveBeenCalled();
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(result.current.errors).toEqual({ form: AUTH_OPERATION_DISABLED });
+    });
+
+    it('does not attempt provider signup even if the provider would reject', async () => {
       vi.mocked(supabase.auth.signUp).mockResolvedValueOnce({
         data: { user: null, session: null },
         error: { message: 'Email is invalid', status: 400 },
@@ -321,17 +358,15 @@ describe('useSchoolAdminSignup', () => {
 
       const fakeEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
       await act(async () => {
-        await result.current.handleSignup(fakeEvent);
+        await expect(result.current.handleSignup(fakeEvent)).rejects.toThrow(AUTH_OPERATION_DISABLED);
         vi.advanceTimersByTime(2000);
       });
 
-      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
-        title: 'Signup Failed',
-        variant: 'destructive',
-      }));
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(result.current.errors).toEqual({ form: AUTH_OPERATION_DISABLED });
     });
 
-    it('should handle already registered user with auto-login', async () => {
+    it('never auto-logs in an already registered user through disabled signup', async () => {
       vi.mocked(supabase.auth.signUp).mockResolvedValueOnce({
         data: { user: null, session: null },
         error: { message: 'User already registered', status: 422 },
@@ -358,43 +393,41 @@ describe('useSchoolAdminSignup', () => {
 
       const fakeEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
       await act(async () => {
-        await result.current.handleSignup(fakeEvent);
+        await expect(result.current.handleSignup(fakeEvent)).rejects.toThrow(AUTH_OPERATION_DISABLED);
         vi.advanceTimersByTime(2000);
       });
 
-      // Should attempt auto-login
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalled();
+      // Disabled signup must not fall back to browser provider auto-login.
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
+      expect(result.current.errors).toEqual({ form: AUTH_OPERATION_DISABLED });
     });
   });
 
   describe('handleSocialSignup', () => {
-    it('should call signInWithOAuth for google', async () => {
+    it('refuses Google OAuth without calling the provider', async () => {
       const { result } = renderHook(() => useSchoolAdminSignup());
 
       await act(async () => {
-        await result.current.handleSocialSignup('google');
+        await expect(result.current.handleSocialSignup('google')).rejects.toThrow(AUTH_OPERATION_DISABLED);
       });
 
-      expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
-        provider: 'google',
-        options: { redirectTo: expect.stringContaining('/auth/callback') },
-      });
+      expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
+      expect(result.current.socialSignupAvailable).toBe(false);
     });
 
-    it('should handle OAuth error', async () => {
+    it('refuses OAuth locally even if the provider would fail', async () => {
       vi.mocked(supabase.auth.signInWithOAuth).mockResolvedValueOnce({
         error: new Error('OAuth failed'),
       } as never);
 
       const { result } = renderHook(() => useSchoolAdminSignup());
       await act(async () => {
-        await result.current.handleSocialSignup('google');
+        await expect(result.current.handleSocialSignup('google')).rejects.toThrow(AUTH_OPERATION_DISABLED);
       });
 
-      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
-        title: 'Social Signup Failed',
-        variant: 'destructive',
-      }));
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
+      expect(result.current.socialSignupAvailable).toBe(false);
     });
   });
 });

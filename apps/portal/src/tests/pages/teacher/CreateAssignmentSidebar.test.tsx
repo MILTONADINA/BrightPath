@@ -9,6 +9,13 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
@@ -18,7 +25,7 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: (props: any) => <div data-testid="calendar" />
+  Calendar: () => <div data-testid="calendar" />
 }));
 
 vi.mock('@/components/ui/popover', () => ({
@@ -45,7 +52,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/pages/teacher/CreateAssignmentSubmissionSettings', () => ({
-  CreateAssignmentSubmissionSettings: (props: any) => <div data-testid="CreateAssignmentSubmissionSettings" />
+  CreateAssignmentSubmissionSettings: () => <div data-testid="CreateAssignmentSubmissionSettings" />
 }));
 
 vi.mock('date-fns', () => ({

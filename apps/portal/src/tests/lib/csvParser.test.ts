@@ -112,7 +112,9 @@ describe('csvParser', () => {
   // ==========================================================================
 
   describe('bulkImportStudents', () => {
-    const context = { userId: 'u-1', tenantId: 'tenant-1', schoolId: 'school-1' };
+    const context = {
+      userId: 'u-1', tenantId: 'tenant-1', schoolId: 'school-1', tenantDay: '2031-07-09',
+    };
 
     it('should import valid student rows', async () => {
       const data = [
@@ -252,7 +254,7 @@ describe('csvParser', () => {
 
     it('should throw on quota exceeded', async () => {
       const { checkQuotaAvailable } = await import('@/lib/entitlements/quotaService');
-      vi.mocked(checkQuotaAvailable).mockResolvedValueOnce({ allowed: false, reason: 'Bulk import limit' });
+      vi.mocked(checkQuotaAvailable).mockResolvedValueOnce({ allowed: false, unlimited: false, reason: 'Bulk import limit' });
 
       const data = [{ full_name: 'Alice', admission_number: 'ADM001', _rowNumber: 2 }];
 

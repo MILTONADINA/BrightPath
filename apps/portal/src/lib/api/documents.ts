@@ -8,49 +8,10 @@
 import { backendApi } from './backendApi';
 
 /**
- * The Document-Manager backend CRUD (controller, service, tables) is not yet
- * built — the only @Controller('documents') route in backend/src is
- * DELETE :id, so the read endpoints (GET /documents, GET /documents/folders)
- * 404. Reads therefore degrade gracefully: a 404 (feature unbuilt) returns an
- * empty result so the dashboard renders its honest empty state instead of a
- * hard "Failed to load" error screen (mirroring the sibling maintenance /
- * catering / stores dashboards). A real failure (5xx / network / 403) is
- * re-thrown so genuine errors still surface the error UI. Writes are gated
- * behind DOCUMENTS_WRITE_AVAILABLE so the Upload control is disabled honestly
- * until the backend lands. Flip the flag and drop the 404-swallow once the
- * routes ship.
+ * The Document-Manager write routes are live: upload-file, create, metadata
+ * update and delete all have authenticated backend controllers.
  */
-function is404(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as { response?: { status?: number } }).response?.status === 404
-  );
-}
-
-/**
- * GET that tolerates an unbuilt (404) read endpoint by returning a fallback,
- * but re-throws any real error (5xx / network / auth) so it still surfaces.
- */
-async function safeReadGet<T>(url: string, fallback: T, config?: object): Promise<T> {
-  try {
-    const { data } = config
-      ? await backendApi.get<T>(url, config)
-      : await backendApi.get<T>(url);
-    return (data ?? fallback) as T;
-  } catch (error) {
-    if (is404(error)) return fallback;
-    throw error;
-  }
-}
-
-/**
- * Whether the Document-Manager write backend (POST /documents,
- * POST /documents/upload-file) exists. Currently false — the backend only
- * implements DELETE :id — so the UI disables the Upload control rather than
- * firing a request that always 404s. Flip to true once the routes ship.
- */
-export const DOCUMENTS_WRITE_AVAILABLE = false;
+export const DOCUMENTS_WRITE_AVAILABLE = true;
 
 // ============================================
 // Types
@@ -71,7 +32,14 @@ export interface Document {
   tags?: string[];
   is_public: boolean;
   uploaded_by: string;
-  access_level: 'public' | 'staff' | 'specific_users' | 'owner_only';
+  access_level:
+    | 'public'
+    | 'staff'
+    | 'staff_only'
+    | 'specific_users'
+    | 'owner_only'
+    | 'confidential'
+    | 'admin_only';
   related_entity_type?: string | null;
   related_entity_id?: string | null;
   version: number;
@@ -101,6 +69,15 @@ export interface UploadDocumentInput {
   related_entity_type?: string;
   related_entity_id?: string;
   organization_id?: string;
+  /** Feature 79 FR-004: client transport only, never sent as a form field. */
+  transport?: UploadTransport;
+}
+
+export interface UploadTransport {
+  /** Upload progress, 0-100. */
+  onProgress?: (percent: number) => void;
+  /** Cancels the in-flight upload. */
+  signal?: AbortSignal;
 }
 
 export interface UpdateDocumentInput {
@@ -114,15 +91,22 @@ export interface UpdateDocumentInput {
 }
 
 export interface DocumentListParams {
-  organizationId?: string;
   documentType?: Document['document_type'];
-  folder?: string;
   relatedEntityType?: string;
   relatedEntityId?: string;
   search?: string;
-  tags?: string[];
+  page?: number;
   limit?: number;
-  offset?: number;
+}
+
+export interface DocumentListResponse {
+  items: Document[];
+  pageInfo: {
+    page: number;
+    limit: number;
+    total: number;
+    hasMore: boolean;
+  };
 }
 
 // ============================================
@@ -170,6 +154,11 @@ export async function uploadDocument(
 
   const { data } = await backendApi.post<Document>('/documents', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    signal: input.transport?.signal,
+    onUploadProgress: (event) => {
+      if (!input.transport?.onProgress || !event.total) return;
+      input.transport.onProgress(Math.min(100, Math.round((event.loaded * 100) / event.total)));
+    },
   });
   return data;
 }
@@ -177,10 +166,7 @@ export async function uploadDocument(
 /**
  * Update document metadata
  */
-export async function updateDocument(
-  id: string,
-  input: UpdateDocumentInput
-): Promise<Document> {
+export async function updateDocument(id: string, input: UpdateDocumentInput): Promise<Document> {
   const { data } = await backendApi.patch<Document>(`/documents/${id}`, input);
   return data;
 }
@@ -197,10 +183,27 @@ export async function deleteDocument(id: string, _userId?: string): Promise<void
  */
 export async function fetchDocuments(
   params: DocumentListParams = {}
-): Promise<Document[]> {
-  // Degrades to [] on a 404 (backend CRUD unbuilt) so the dashboard shows its
-  // empty state; a real 5xx/network error still propagates to the error UI.
-  return safeReadGet<Document[]>('/documents', [], { params });
+): Promise<DocumentListResponse> {
+  const { data } = await backendApi.get<DocumentListResponse>('/documents', {
+    params,
+  });
+  if (
+    !data ||
+    !Array.isArray(data.items) ||
+    typeof data.pageInfo !== 'object' ||
+    data.pageInfo === null ||
+    !Number.isInteger(data.pageInfo.page) ||
+    data.pageInfo.page < 1 ||
+    !Number.isInteger(data.pageInfo.limit) ||
+    data.pageInfo.limit < 1 ||
+    data.pageInfo.limit > 100 ||
+    !Number.isInteger(data.pageInfo.total) ||
+    data.pageInfo.total < 0 ||
+    typeof data.pageInfo.hasMore !== 'boolean'
+  ) {
+    throw new Error('Invalid document list response');
+  }
+  return data;
 }
 
 /**
@@ -214,11 +217,10 @@ export async function fetchDocumentById(id: string): Promise<Document> {
 /**
  * Log document access.
  *
- * GATED (audit wave C): the backend has no documents controller / audit table,
- * so this access-telemetry POST 404s and would surface as a console error on
- * every view/download. Access logging is best-effort telemetry — not a UX
- * blocker — so we no-op here until a documents audit table exists. The
- * parameters are kept to preserve the call-site contract.
+ * Compatibility no-op: there is no separate client POST contract. The live
+ * detail/download/delete backend operations record their own access events in
+ * `document_access_logs`, and GET /documents/:id/access-logs reads that ledger.
+ * Parameters remain to preserve existing call sites without double-logging.
  */
 export async function logDocumentAccess(
   _documentId: string,
@@ -226,17 +228,14 @@ export async function logDocumentAccess(
   _action: DocumentAccessLog['action'],
   _ipAddress?: string
 ): Promise<void> {
-  // Intentionally no network call: endpoint does not exist yet (see audit C).
+  // Server-side document operations own logging; avoid a duplicate event.
   return;
 }
 
 /**
  * Download document (tracks access)
  */
-export async function downloadDocument(
-  id: string,
-  _userId?: string
-): Promise<string> {
+export async function downloadDocument(id: string, _userId?: string): Promise<string> {
   const { data } = await backendApi.get<{ url: string }>(`/documents/${id}/download`);
   return data.url;
 }
@@ -244,24 +243,9 @@ export async function downloadDocument(
 /**
  * Get document access logs
  */
-export async function getDocumentAccessLogs(
-  documentId: string
-): Promise<DocumentAccessLog[]> {
+export async function getDocumentAccessLogs(documentId: string): Promise<DocumentAccessLog[]> {
   const { data } = await backendApi.get<DocumentAccessLog[]>(
     `/documents/${documentId}/access-logs`
   );
   return data;
-}
-
-/**
- * Get folders list
- */
-export async function getDocumentFolders(
-  organizationId?: string
-): Promise<string[]> {
-  // Degrades to [] on a 404 (backend CRUD unbuilt) so the folder filter renders
-  // empty; a real 5xx/network error still propagates to the error UI.
-  return safeReadGet<string[]>('/documents/folders', [], {
-    params: { organizationId },
-  });
 }

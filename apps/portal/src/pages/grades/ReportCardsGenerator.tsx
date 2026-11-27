@@ -94,7 +94,7 @@ export default function ReportCardsGenerator() {
               </Box>
               <Button onClick={handleGenerateSingle} disabled={!studentId || !termId || generateSingle.isPending}>
                 {generateSingle.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />}
-                Generate & Download
+                Generate &amp; Download
               </Button>
             </CardContent>
           </Card>

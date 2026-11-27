@@ -17,6 +17,9 @@ import { usePDFGeneration } from "@/hooks/usePDFGeneration";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { Box } from "@mui/material";
+import { ReportDatasetState } from "./ReportDatasetState";
+import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
 export function BulkReportGenerator() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -26,16 +29,28 @@ export function BulkReportGenerator() {
   const [includeAttendance, setIncludeAttendance] = useState(true);
   const [includeComments, setIncludeComments] = useState(true);
 
-  const { data: classes } = useClassSections();
-  const { data: terms } = useTerms();
+  const classesQuery = useClassSections();
+  const termsQuery = useTerms();
+  const classes = classesQuery.data ?? [];
+  const terms = termsQuery.data ?? [];
   const { generateBulkReportCards } = usePDFGeneration();
 
   const handleGenerate = async () => {
     if (!selectedClass || !selectedTerm) return;
 
     setIsGenerating(true);
-    await generateBulkReportCards(selectedClass, selectedTerm);
-    setIsGenerating(false);
+    try {
+      await generateBulkReportCards(selectedClass, selectedTerm, {
+        grades: includeGrades,
+        attendance: includeAttendance,
+        comments: includeComments,
+      });
+    } catch (error: unknown) {
+      prodConsole.error("[BulkReportGenerator] Failed to generate report cards:", error);
+      toast.error("Failed to generate report cards. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -54,12 +69,16 @@ export function BulkReportGenerator() {
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="class">Select Class</Label>
-            <Select value={selectedClass} onValueChange={setSelectedClass}>
+            <Select
+              value={selectedClass}
+              onValueChange={setSelectedClass}
+              disabled={classesQuery.isLoading || Boolean(classesQuery.error) || classes.length === 0}
+            >
               <SelectTrigger id="class">
                 <SelectValue placeholder="Choose a class" />
               </SelectTrigger>
               <SelectContent>
-                {classes?.map((cls: unknown) => (
+                {classes.map((cls) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
                   </SelectItem>
@@ -70,12 +89,16 @@ export function BulkReportGenerator() {
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="term">Select Term</Label>
-            <Select value={selectedTerm} onValueChange={setSelectedTerm}>
+            <Select
+              value={selectedTerm}
+              onValueChange={setSelectedTerm}
+              disabled={termsQuery.isLoading || Boolean(termsQuery.error) || terms.length === 0}
+            >
               <SelectTrigger id="term">
                 <SelectValue placeholder="Choose a term" />
               </SelectTrigger>
               <SelectContent>
-                {terms?.map((term) => (
+                {terms.map((term) => (
                   <SelectItem key={term.id} value={term.id}>
                     {term.name}
                   </SelectItem>
@@ -85,6 +108,26 @@ export function BulkReportGenerator() {
           </Box>
         </Box>
 
+        <ReportDatasetState
+          isLoading={classesQuery.isLoading || termsQuery.isLoading}
+          error={classesQuery.error || termsQuery.error}
+          isEmpty={
+            classesQuery.isSuccess && termsQuery.isSuccess &&
+            (classes.length === 0 || terms.length === 0)
+          }
+          loadingLabel="Loading bulk report selectors…"
+          errorTitle={classesQuery.error ? "Class sections unavailable" : "Terms unavailable"}
+          errorMessage={classesQuery.error
+            ? "Classes could not be loaded for bulk reports."
+            : "Terms could not be loaded for bulk reports."}
+          emptyMessage={classes.length === 0
+            ? "No class sections are available for bulk reports."
+            : "No terms are available for bulk reports."}
+          onRetry={() => {
+            void (classesQuery.error ? classesQuery.refetch() : termsQuery.refetch());
+          }}
+        />
+
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Label>Include in Reports</Label>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -92,38 +135,41 @@ export function BulkReportGenerator() {
               <Checkbox
                 id="grades"
                 checked={includeGrades}
-                onCheckedChange={(checked) => setIncludeGrades(checked as boolean)}
+                onCheckedChange={(checked) => setIncludeGrades(checked === true)}
               />
-              <label htmlFor="grades" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+              <Box component="label" htmlFor="grades" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Grades and Performance
-              </label>
+              </Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <Checkbox
                 id="attendance"
                 checked={includeAttendance}
-                onCheckedChange={(checked) => setIncludeAttendance(checked as boolean)}
+                onCheckedChange={(checked) => setIncludeAttendance(checked === true)}
               />
-              <label htmlFor="attendance" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+              <Box component="label" htmlFor="attendance" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Attendance Records
-              </label>
+              </Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <Checkbox
                 id="comments"
                 checked={includeComments}
-                onCheckedChange={(checked) => setIncludeComments(checked as boolean)}
+                onCheckedChange={(checked) => setIncludeComments(checked === true)}
               />
-              <label htmlFor="comments" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+              <Box component="label" htmlFor="comments" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                 Teacher Comments
-              </label>
+              </Box>
             </Box>
           </Box>
         </Box>
 
         <Button
-          onClick={handleGenerate}
-          disabled={!selectedClass || !selectedTerm || isGenerating}
+          onClick={() => { void handleGenerate(); }}
+          disabled={
+            !selectedClass || !selectedTerm || isGenerating ||
+            Boolean(classesQuery.error) || Boolean(termsQuery.error)
+          }
           sx={{ width: '100%' }}
           size="lg"
         >

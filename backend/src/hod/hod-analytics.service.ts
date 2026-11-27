@@ -9,17 +9,16 @@ import type {
   DepartmentAnalyticsCourse,
   DepartmentCoverageItem,
 } from './hod-analytics.types';
+import { requireHodAppliedSchema } from './hod-applied-schema.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 /**
  * HOD department analytics: courses (detailed + minimal) and assessment
  * coverage. Every query is tenant-scoped from the caller's profile; a plain HOD
  * is object-level confined to a department they head.
  *
- * Note on `subjects` vs `courses`: the `courses` table has no department FK, so
- * — like HodService.findDepartmentSubjects — "department courses" are the
- * tenant's `subjects` whose category equals the department name. That table has
- * no credit/level column, so DepartmentCourseDetailed.credits/level are omitted
- * gracefully.
+ * Subjects carry an authoritative department_id; category remains the
+ * independent core/elective/co-curricular classification.
  */
 @Injectable()
 export class HodAnalyticsService {
@@ -29,26 +28,30 @@ export class HodAnalyticsService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentCourseDetailed[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
-    const rows = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, category: d.name },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        description: true,
-        is_active: true,
-      },
-      orderBy: { name: 'asc' },
-      take: CAP,
-    });
+    const rows = await requireHodAppliedSchema('HOD course analytics', () =>
+      this.prisma.subjects.findMany({
+        where: { tenant_id: d.tenantId, department_id: departmentId },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          description: true,
+          is_active: true,
+        },
+        orderBy: { name: 'asc' },
+        take: CAP,
+      }),
+    );
     return rows.map((s) => ({
       id: s.id,
       code: s.code,
@@ -62,20 +65,24 @@ export class HodAnalyticsService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentAnalyticsCourse[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
-    const rows = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, category: d.name },
-      select: { id: true, name: true, code: true },
-      orderBy: { name: 'asc' },
-      take: CAP,
-    });
+    const rows = await requireHodAppliedSchema('HOD course analytics', () =>
+      this.prisma.subjects.findMany({
+        where: { tenant_id: d.tenantId, department_id: departmentId },
+        select: { id: true, name: true, code: true },
+        orderBy: { name: 'asc' },
+        take: CAP,
+      }),
+    );
     return rows.map((s) => ({ id: s.id, name: s.name, code: s.code }));
   }
 
@@ -83,19 +90,29 @@ export class HodAnalyticsService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentCoverageItem[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
-    const subs = await this.prisma.subjects.findMany({
-      where: { tenant_id: d.tenantId, category: d.name },
-      select: { id: true, code: true },
-      take: CAP,
-    });
+    const subs = await requireHodAppliedSchema('HOD assessment coverage', () =>
+      this.prisma.subjects.findMany({
+        // INV-TRUTH-004: qualify subjects before take:CAP.
+        where: {
+          tenant_id: d.tenantId,
+          department_id: departmentId,
+          // INV-CONTRACT-031: a relation filter bypasses the assessments proxy.
+          assessments: { some: { tenant_id: d.tenantId, deleted_at: null } },
+        },
+        select: { id: true, code: true },
+        take: CAP,
+      }),
+    );
     if (!subs.length) return [];
     const subIds = subs.map((s) => s.id);
     const base = { tenant_id: d.tenantId, subject_id: { in: subIds } };
@@ -122,19 +139,17 @@ export class HodAnalyticsService {
       completed.map((c) => [c.subject_id, c._count._all]),
     );
     const termName = term?.name;
-    return subs
-      .map((s) => {
-        const p = plannedBy.get(s.id) ?? 0;
-        const c = completedBy.get(s.id) ?? 0;
-        return {
-          subject_code: s.code,
-          planned_assessments: p,
-          completed_assessments: c,
-          coverage_percentage: p ? Math.round((c / p) * 10000) / 100 : 0,
-          term_name: termName,
-          terms: termName ? { name: termName } : undefined,
-        };
-      })
-      .filter((x) => x.planned_assessments > 0);
+    return subs.map((s) => {
+      const p = plannedBy.get(s.id) ?? 0;
+      const c = completedBy.get(s.id) ?? 0;
+      return {
+        subject_code: s.code,
+        planned_assessments: p,
+        completed_assessments: c,
+        coverage_percentage: p ? Math.round((c / p) * 10000) / 100 : 0,
+        term_name: termName,
+        terms: termName ? { name: termName } : undefined,
+      };
+    });
   }
 }

@@ -108,10 +108,8 @@ export interface ActivityAssessment {
 }
 
 export interface ActivityAssessmentStats {
-  total_assessments: number;
-  average_score: number;
-  completion_rate: number;
-  by_activity_type: Array<{ type: string; count: number; avg_score: number }>;
+  totalAssessments: number;
+  recentActivity: number;
   todayActivities: number;
   highEngagement: number;
 }
@@ -287,12 +285,9 @@ export async function createActivityAssessment(
   return data;
 }
 
-export async function getActivityAssessmentStats(
-  studentId?: string
-): Promise<ActivityAssessmentStats> {
+export async function getActivityAssessmentStats(): Promise<ActivityAssessmentStats> {
   const { data } = await backendApi.get<ActivityAssessmentStats>(
-    '/institution/pre-primary/activity-assessments/stats',
-    { params: studentId ? { studentId } : undefined }
+    '/institution/pre-primary/activity-assessments/stats'
   );
   return data;
 }

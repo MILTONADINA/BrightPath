@@ -133,6 +133,8 @@ describe('IntegrationsStep', () => {
               onNext: mockOnNext,
               onSkip: mockOnSkip,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),
@@ -183,9 +185,9 @@ describe('IntegrationsStep', () => {
     expect(screen.queryByText('Skip for Now')).toBeNull();
   });
 
-  it('shows "No integrations configured yet" initially', () => {
+  it('labels the initial status as session-only rather than stored truth', () => {
     renderComponent();
-    expect(screen.getByText('No integrations configured yet')).toBeTruthy();
+    expect(screen.getByText('No integrations configured in this session')).toBeTruthy();
   });
 
   it('updates count after completing an integration', () => {

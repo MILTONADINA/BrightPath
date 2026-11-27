@@ -10,9 +10,12 @@
 // FakeSecureStorage). The queue is backed by FakeSecureStorage too.
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -32,7 +35,10 @@ void main() {
         timestamp: 0, // far in the past → backoff elapsed
       );
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -47,7 +53,10 @@ void main() {
       final api = RecordingApiClient()..shouldThrow = true;
       final op = makeOp(id: 'op-net', retries: 0, timestamp: 0);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
@@ -69,7 +78,10 @@ void main() {
         timestamp: 0,
       );
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -88,7 +100,10 @@ void main() {
       final api = _GenericThrowingApiClient();
       final op = makeOp(id: 'op-generic', retries: 0, timestamp: 0);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -106,7 +121,10 @@ void main() {
         makeOp(id: 'u', type: SyncOperationType.update, table: 'grades'),
         makeOp(id: 'd', type: SyncOperationType.delete, table: 'timetable'),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -136,7 +154,10 @@ void main() {
         // retries=0 → always ready → processed
         makeOp(id: 'ready', retries: 0, timestamp: 0, table: 'attendance'),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -156,7 +177,10 @@ void main() {
     test('returns 0 immediately on a re-entrant call while syncing', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final first = service.processQueue();
       final second = service.processQueue(); // re-entrant → guarded
@@ -174,7 +198,10 @@ void main() {
       // 1s ago → well within the 30s backoff window for retries=1.
       final op = makeOp(id: 'op-1', retries: 1, timestamp: nowMs - 1000);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -189,7 +216,10 @@ void main() {
       // far from elapsed → skipped, proving the cap branch is taken.
       final op = makeOp(id: 'op-cap', retries: 9, timestamp: nowMs);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -236,10 +266,15 @@ void main() {
     test('syncServiceProvider builds a SyncService from overridden deps', () {
       final api = RecordingApiClient();
       final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
           apiClientProvider.overrideWithValue(api),
           syncQueueProvider.overrideWithValue(queue),
+          // syncServiceProvider wires the typed intent dispatcher, which
+          // needs the (in-memory) Drift database.
+          appDatabaseProvider.overrideWithValue(db),
         ],
       );
       addTearDown(container.dispose);
@@ -254,10 +289,15 @@ void main() {
         () {
       final api = RecordingApiClient();
       final queue = SyncQueueManager(storage: FakeSecureStorage());
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
           apiClientProvider.overrideWithValue(api),
           syncQueueProvider.overrideWithValue(queue),
+          // syncServiceProvider wires the typed intent dispatcher, which
+          // needs the (in-memory) Drift database.
+          appDatabaseProvider.overrideWithValue(db),
         ],
       );
 
@@ -280,7 +320,10 @@ void main() {
       );
       final queue = await makeQueue([failedOp]);
       // Drive the failure to flip it to failed status.
-      final failService = SyncService(api: api, queue: queue);
+      final failService = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
       await failService.processQueue();
 
       // Now add a conflicted op directly through the service path.
@@ -289,7 +332,10 @@ void main() {
         ..conflictStatusCode = 409;
       final conflictOp = makeOp(id: 'conf', retries: 0, timestamp: 0);
       await queue.enqueue(conflictOp);
-      final conflictService = SyncService(api: conflictApi, queue: queue);
+      final conflictService = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: conflictApi,
+          queue: queue,);
       await conflictService.processQueue();
 
       final container = ProviderContainer(
@@ -323,7 +369,10 @@ void main() {
     test('stopPeriodicSync is idempotent', () {
       final api = RecordingApiClient();
       final queue = SyncQueueManager(storage: FakeSecureStorage());
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       expect(service.stopPeriodicSync, returnsNormally);
       expect(service.stopPeriodicSync, returnsNormally);
@@ -338,7 +387,11 @@ class _GenericThrowingApiClient extends ApiClient {
   _GenericThrowingApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     throw StateError('boom (non-Dio)');
   }
 }

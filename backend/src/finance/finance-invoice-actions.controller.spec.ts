@@ -1,12 +1,21 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
-const reqNoSub = { user: {} } as unknown as Request;
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-1'],
+};
+const req = {
+  user: { sub: 'u-1' },
+  headers: {},
+  organizationScope,
+} as unknown as RoleScopedRequest;
+const reqNoSub = { user: {} } as unknown as RoleScopedRequest;
 
 describe('FinanceInvoiceActionsController', () => {
   let controller: FinanceInvoiceActionsController;
@@ -35,7 +44,11 @@ describe('FinanceInvoiceActionsController', () => {
 
   it('cancel delegates with the caller sub and id', async () => {
     const res = await controller.cancel(req, 'inv-1');
-    expect(svc.cancelInvoice).toHaveBeenCalledWith('u-1', 'inv-1');
+    expect(svc.cancelInvoice).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      organizationScope,
+    );
     expect(res).toEqual({ success: true });
   });
 
@@ -43,35 +56,69 @@ describe('FinanceInvoiceActionsController', () => {
     await controller.void(req, 'inv-1', {
       metadata: { voided_reason: 'duplicate' },
     });
-    expect(svc.voidInvoice).toHaveBeenCalledWith('u-1', 'inv-1', {
-      metadata: { voided_reason: 'duplicate' },
-    });
+    expect(svc.voidInvoice).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      { metadata: { voided_reason: 'duplicate' } },
+      organizationScope,
+    );
   });
 
   it('sendReminder delegates with the caller sub, id and dto', async () => {
     await controller.sendReminder(req, 'inv-1', { channel: 'email' });
-    expect(svc.sendReminder).toHaveBeenCalledWith('u-1', 'inv-1', {
-      channel: 'email',
-    });
+    expect(svc.sendReminder).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      { channel: 'email' },
+      undefined,
+      organizationScope,
+    );
+  });
+
+  it('forwards the outer request identity to the durable reminder claim', async () => {
+    const identifiedReq = {
+      user: { sub: 'u-1' },
+      headers: { 'x-idempotency-key': 'outer-request-tagged' },
+      organizationScope,
+    } as unknown as RoleScopedRequest;
+
+    await controller.sendReminder(identifiedReq, 'inv-1', { channel: 'sms' });
+
+    expect(svc.sendReminder).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      { channel: 'sms' },
+      'outer-request-tagged',
+      organizationScope,
+    );
   });
 
   it('verifyReceipt delegates with the caller sub, id and dto', async () => {
     await controller.verifyReceipt(req, 'pay-1', { status: 'verified' });
-    expect(svc.verifyReceipt).toHaveBeenCalledWith('u-1', 'pay-1', {
-      status: 'verified',
-    });
+    expect(svc.verifyReceipt).toHaveBeenCalledWith(
+      'u-1',
+      'pay-1',
+      { status: 'verified' },
+      organizationScope,
+    );
   });
 
-  it('falls back to an empty sub on every handler when the JWT has none', async () => {
-    await controller.cancel(reqNoSub, 'inv-1');
-    expect(svc.cancelInvoice).toHaveBeenCalledWith('', 'inv-1');
-    await controller.void(reqNoSub, 'inv-1', {});
-    expect(svc.voidInvoice).toHaveBeenCalledWith('', 'inv-1', {});
-    await controller.sendReminder(reqNoSub, 'inv-1', {});
-    expect(svc.sendReminder).toHaveBeenCalledWith('', 'inv-1', {});
-    await controller.verifyReceipt(reqNoSub, 'pay-1', { status: 'verified' });
-    expect(svc.verifyReceipt).toHaveBeenCalledWith('', 'pay-1', {
-      status: 'verified',
-    });
+  it('refuses with 401 when the JWT has no sub on every handler', async () => {
+    await expect(async () =>
+      controller.cancel(reqNoSub, 'inv-1'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.cancelInvoice).not.toHaveBeenCalled();
+    await expect(async () =>
+      controller.void(reqNoSub, 'inv-1', {}),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.voidInvoice).not.toHaveBeenCalled();
+    await expect(async () =>
+      controller.sendReminder(reqNoSub, 'inv-1', {}),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.sendReminder).not.toHaveBeenCalled();
+    await expect(async () =>
+      controller.verifyReceipt(reqNoSub, 'pay-1', { status: 'verified' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.verifyReceipt).not.toHaveBeenCalled();
   });
 });

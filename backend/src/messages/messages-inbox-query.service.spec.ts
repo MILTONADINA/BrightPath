@@ -7,7 +7,10 @@ describe('MessagesInboxQueryService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     message_recipients: { count: jest.Mock; findMany: jest.Mock };
+    comm_user_blocks: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
     messages: { findMany: jest.Mock; findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   const withTenant = () =>
@@ -18,8 +21,18 @@ describe('MessagesInboxQueryService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      message_recipients: { count: jest.fn(), findMany: jest.fn() },
-      messages: { findMany: jest.fn(), findFirst: jest.fn() },
+      // FR-001: the hidden-counterpart lookups read senders/recipients first;
+      // with no rows there is no counterpart to hide.
+      message_recipients: {
+        count: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      messages: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn() },
+      // FR-028 search re-check: no relationship-bound roles by default.
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      // FR-001 hidden counterparts: no active block in either direction.
+      comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -51,6 +64,8 @@ describe('MessagesInboxQueryService', () => {
           recipient_id: 'u-1',
           read_at: null,
           deleted_at: null,
+          // FR-001: hidden counterparts are excluded (none here).
+          messages: { sender_id: { notIn: [] } },
         },
       });
     });
@@ -175,7 +190,7 @@ describe('MessagesInboxQueryService', () => {
       expect(prisma.message_recipients.findMany).not.toHaveBeenCalled();
     });
 
-    it('maps delivered vs sent and falls back to created_at for sent_at', async () => {
+    it('maps read vs sent and falls back to created_at for sent_at (FR-014 BP-COMMS-READ-ACK-AC-001: read is not delivery)', async () => {
       withTenant();
       prisma.messages.findFirst.mockResolvedValue({
         id: 'm-1',
@@ -197,9 +212,10 @@ describe('MessagesInboxQueryService', () => {
           message_id: 'm-1',
           recipient_id: 'r-1',
           channel_type: 'in_app',
-          status: 'delivered',
+          status: 'read',
           sent_at: '2026-02-01T00:00:00.000Z',
-          delivered_at: '2026-02-02T00:00:00.000Z',
+          delivered_at: null,
+          read_at: '2026-02-02T00:00:00.000Z',
           error_message: null,
         },
         {
@@ -210,6 +226,7 @@ describe('MessagesInboxQueryService', () => {
           status: 'sent',
           sent_at: '2026-02-01T00:00:00.000Z',
           delivered_at: null,
+          read_at: null,
           error_message: null,
         },
       ]);

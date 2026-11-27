@@ -20,6 +20,7 @@ import { MessageDeliveryStatus } from "./MessageDeliveryStatus";
 import { format } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface BroadcastMessage {
   id: string;
@@ -32,24 +33,70 @@ interface BroadcastMessage {
   profiles?: { full_name?: string };
 }
 
+/** Narrow the untyped broadcast-log row to the fields this page renders. */
+function toBroadcastMessage(row: Record<string, unknown> | null): BroadcastMessage | null {
+  if (!row) return null;
+  const str = (value: unknown) => (typeof value === "string" ? value : undefined);
+  const profiles =
+    row.profiles && typeof row.profiles === "object"
+      ? { full_name: str((row.profiles as Record<string, unknown>).full_name) }
+      : undefined;
+  return {
+    id: str(row.id) ?? "",
+    message_preview: str(row.message_preview),
+    recipient_count: typeof row.recipient_count === "number" ? row.recipient_count : undefined,
+    status: str(row.status),
+    sent_at: str(row.sent_at),
+    created_at: str(row.created_at),
+    created_by: str(row.created_by),
+    profiles,
+  };
+}
+
 export function MessageDetailPage() {
   const { messageId } = useParams<{ messageId: string }>();
   const navigate = useNavigate();
 
   // Try fetching as internal message
-  const { data: internalMessage, isLoading: isInternalLoading } = useMessage(messageId);
+  const {
+    data: internalMessage,
+    isLoading: isInternalLoading,
+    error: internalError,
+    refetch: refetchInternal,
+  } = useMessage(messageId);
 
   // Fetch as broadcast log (fallback)
-  const { data: broadcastMessage, isLoading: isBroadcastLoading } = useQuery({
+  const {
+    data: broadcastMessage,
+    isLoading: isBroadcastLoading,
+    error: broadcastError,
+    refetch: refetchBroadcast,
+  } = useQuery({
     queryKey: ["message-detail-broadcast", messageId],
     queryFn: async () => {
       if (!messageId) throw new Error("Message ID required");
-      return fetchBroadcastLogById(messageId);
+      return toBroadcastMessage(await fetchBroadcastLogById(messageId));
     },
     enabled: !!messageId && !internalMessage,
   });
 
   const isLoading = isInternalLoading || (isBroadcastLoading && !internalMessage && !broadcastMessage);
+
+  if (!isLoading && internalError && broadcastError && !internalMessage && !broadcastMessage) {
+    return (
+      <DashboardLayout>
+        <ErrorState
+          error={internalError}
+          title="Message details unavailable"
+          message="We couldn't load this message or its broadcast record."
+          retry={() => {
+            void refetchInternal();
+            void refetchBroadcast();
+          }}
+        />
+      </DashboardLayout>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -93,7 +140,7 @@ export function MessageDetailPage() {
     // For broadcast messages, try to determine channel from status or message content
     const status = (broadcastMessage as { status?: string }).status?.toLowerCase() || "";
     const preview = (broadcastMessage as { message_preview?: string }).message_preview?.toLowerCase() || "";
-    
+
     // Check status for channel hints (e.g., "sms_sent", "email_delivered", "whatsapp_pending")
     if (status.includes("email") || preview.includes("email")) {
       channel = "email";
@@ -115,7 +162,7 @@ export function MessageDetailPage() {
             aria-label="Go back"
             onClick={() => {
               try {
-                navigate(-1);
+                void navigate(-1); // void: navigate does not reject
               } catch {
                 // Ignore navigation errors
               }

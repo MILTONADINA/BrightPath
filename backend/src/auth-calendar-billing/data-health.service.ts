@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * One row of the data-health report. The portal (lib/data-health.ts) matches
@@ -22,21 +23,32 @@ export class DataHealthService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async getDataHealth(tenantId: string | null): Promise<HealthCheckResult[]> {
+  async getDataHealth(
+    tenantId: string | null,
+    scope: ActorOrganizationScope = {
+      tenantWide: true,
+      organizationIds: [],
+    },
+  ): Promise<HealthCheckResult[]> {
     if (!tenantId) {
-      return this.checkIds().map((id) => ({ id, count: 0 }));
+      throw new BadRequestException('A target tenant is required');
     }
+    const organizations = scope.tenantWide ? undefined : scope.organizationIds;
     return Promise.all([
       this.safeCount('students-no-guardian', () =>
-        this.studentsNoGuardian(tenantId),
+        this.studentsNoGuardian(tenantId, organizations),
       ),
       this.safeCount('staff-no-department', () =>
-        this.staffNoDepartment(tenantId),
+        this.staffNoDepartment(tenantId, organizations),
       ),
-      this.safeCount('duplicate-emails', () => this.duplicateEmails(tenantId)),
-      this.safeCount('students-no-class', () => this.studentsNoClass(tenantId)),
+      this.safeCount('duplicate-emails', () =>
+        this.duplicateEmails(tenantId, organizations),
+      ),
+      this.safeCount('students-no-class', () =>
+        this.studentsNoClass(tenantId, organizations),
+      ),
       this.safeCount('incomplete-profiles', () =>
-        this.incompleteProfiles(tenantId),
+        this.incompleteProfiles(tenantId, organizations),
       ),
     ]);
   }
@@ -68,10 +80,14 @@ export class DataHealthService {
   }
 
   /** Active students with no linked guardian (neither a join row nor an inline email). */
-  private studentsNoGuardian(tenantId: string): Promise<number> {
+  private studentsNoGuardian(
+    tenantId: string,
+    organizations?: string[],
+  ): Promise<number> {
     return this.prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...(organizations ? { organization_id: { in: organizations } } : {}),
         deleted_at: null,
         student_guardians: { none: {} },
         OR: [{ guardian_email: null }, { guardian_email: '' }],
@@ -80,10 +96,14 @@ export class DataHealthService {
   }
 
   /** Staff with no department assigned. */
-  private staffNoDepartment(tenantId: string): Promise<number> {
+  private staffNoDepartment(
+    tenantId: string,
+    organizations?: string[],
+  ): Promise<number> {
     return this.prisma.staff.count({
       where: {
         tenant_id: tenantId,
+        ...(organizations ? { organization_id: { in: organizations } } : {}),
         deleted_at: null,
         OR: [{ department: null }, { department: '' }],
       },
@@ -91,10 +111,24 @@ export class DataHealthService {
   }
 
   /** Number of email addresses shared by more than one profile in the tenant. */
-  private async duplicateEmails(tenantId: string): Promise<number> {
+  private async duplicateEmails(
+    tenantId: string,
+    organizations?: string[],
+  ): Promise<number> {
     const groups = await this.prisma.profiles.groupBy({
       by: ['email'],
-      where: { tenant_id: tenantId, email: { not: null } },
+      where: {
+        tenant_id: tenantId,
+        email: { not: null },
+        ...(organizations
+          ? {
+              OR: [
+                { organization_id: { in: organizations } },
+                { school_id: { in: organizations } },
+              ],
+            }
+          : {}),
+      },
       _count: { email: true },
       having: { email: { _count: { gt: 1 } } },
     });
@@ -102,10 +136,14 @@ export class DataHealthService {
   }
 
   /** Active students with no course/class enrollment. */
-  private studentsNoClass(tenantId: string): Promise<number> {
+  private studentsNoClass(
+    tenantId: string,
+    organizations?: string[],
+  ): Promise<number> {
     return this.prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...(organizations ? { organization_id: { in: organizations } } : {}),
         deleted_at: null,
         current_status: 'active',
         course_enrollments: { none: {} },
@@ -114,17 +152,34 @@ export class DataHealthService {
   }
 
   /** Profiles missing essential contact info (email, phone or name). */
-  private incompleteProfiles(tenantId: string): Promise<number> {
+  private incompleteProfiles(
+    tenantId: string,
+    organizations?: string[],
+  ): Promise<number> {
     return this.prisma.profiles.count({
       where: {
         tenant_id: tenantId,
-        OR: [
-          { email: null },
-          { email: '' },
-          { phone: null },
-          { phone: '' },
-          { full_name: null },
-          { full_name: '' },
+        AND: [
+          ...(organizations
+            ? [
+                {
+                  OR: [
+                    { organization_id: { in: organizations } },
+                    { school_id: { in: organizations } },
+                  ],
+                },
+              ]
+            : []),
+          {
+            OR: [
+              { email: null },
+              { email: '' },
+              { phone: null },
+              { phone: '' },
+              { full_name: null },
+              { full_name: '' },
+            ],
+          },
         ],
       },
     });

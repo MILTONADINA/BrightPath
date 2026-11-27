@@ -1,7 +1,44 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { clampCreateAssessmentStatus } from './assessment-status-transition';
+import {
+  assertCallerCanMutateAssessment,
+  type AssessmentCaller,
+} from './assessment-ownership';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+import { assertReplayMatchesPriorAssessment } from './assessment-replay-identity.helper';
+import {
+  DEFAULT_MAX_MARKS,
+  maxMarksColumns,
+} from './assessment-max-marks.helper';
+
+export interface AssessmentNaturalKey {
+  tenantId: string;
+  name: string;
+  subject_id?: string | null;
+  class_section_id?: string | null;
+  term_id?: string | null;
+  excludeId?: string;
+}
+
+/** One lock namespace shared by assessment CREATE and natural-key UPDATE. */
+export async function lockAssessmentNaturalKey(
+  prisma: Pick<Prisma.TransactionClient, '$executeRaw'>,
+  key: AssessmentNaturalKey,
+): Promise<void> {
+  const lockKey = `assessment-natural-key:${[
+    key.tenantId,
+    key.name,
+    key.subject_id ?? '',
+    key.class_section_id ?? '',
+    key.term_id ?? '',
+  ].join('\u001f')}`;
+  await prisma.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
+  );
+}
 
 /**
  * Server-authoritative tenant enforcement for assessment writes.
@@ -36,6 +73,7 @@ export async function scopeAssessmentToCaller(
     class_section_id?: string | null;
     class_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
 ): Promise<{ tenantId: string; classSectionId: string | null | undefined }> {
   const profile = await prisma.profiles.findUnique({
@@ -71,8 +109,34 @@ export async function scopeAssessmentToCaller(
       select: { id: true },
     }),
   );
+  await assertRefOwned('course', refs.course_id, (id) =>
+    prisma.courses.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
 
   return { tenantId, classSectionId };
+}
+
+/** Tenant-scope and object-authorize either public assessment-create surface. */
+export async function authorizeAssessmentCreate(
+  prisma: PrismaService,
+  userId: string,
+  roles: string[] | undefined,
+  refs: Parameters<typeof scopeAssessmentToCaller>[2],
+): Promise<{ tenantId: string; classSectionId: string | null | undefined }> {
+  const scoped = await scopeAssessmentToCaller(prisma, userId, refs);
+  await assertCallerCanMutateAssessment(
+    prisma,
+    {
+      class_section_id: scoped.classSectionId ?? null,
+      subject_id: refs.subject_id ?? null,
+    },
+    scoped.tenantId,
+    roles === undefined ? undefined : { userId, roles },
+  );
+  return scoped;
 }
 
 /**
@@ -122,6 +186,7 @@ export async function assertAssessmentRefsInTenant(
     subject_id?: string | null;
     class_section_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
 ): Promise<void> {
   await assertRefOwned('subject', refs.subject_id, (id) =>
@@ -145,6 +210,54 @@ export async function assertAssessmentRefsInTenant(
       select: { id: true },
     }),
   );
+  await assertRefOwned('course', refs.course_id, (id) =>
+    prisma.courses.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
+}
+
+/**
+ * Authorize the final assessment target, not merely the row as it existed
+ * before PATCH. Omitted fields inherit from the current row; submitted section
+ * ids are tenant-checked and resolved to the parent classes.id before the
+ * ownership decision and before persistence.
+ */
+export async function authorizeAssessmentUpdate(
+  prisma: PrismaService,
+  tenantId: string,
+  current: { class_section_id: string | null; subject_id: string | null },
+  refs: {
+    subject_id?: string | null;
+    class_section_id?: string | null;
+    term_id?: string | null;
+    course_id?: string | null;
+  },
+  caller?: AssessmentCaller,
+): Promise<{ classSectionId: string | null | undefined }> {
+  await assertAssessmentRefsInTenant(prisma, tenantId, refs);
+  const classSectionId = await resolveSectionToClass(
+    prisma,
+    refs.class_section_id,
+    tenantId,
+  );
+  await assertCallerCanMutateAssessment(
+    prisma,
+    {
+      class_section_id:
+        refs.class_section_id === undefined
+          ? current.class_section_id
+          : (classSectionId ?? null),
+      subject_id:
+        refs.subject_id === undefined
+          ? current.subject_id
+          : (refs.subject_id ?? null),
+    },
+    tenantId,
+    caller,
+  );
+  return { classSectionId };
 }
 
 /**
@@ -154,24 +267,18 @@ export async function assertAssessmentRefsInTenant(
  * assessment on a client double-submit — the clients send no X-Idempotency-Key,
  * so the inert global IdempotencyInterceptor cannot cover it. Look up an existing
  * row by the natural key (tenant_id, name, subject_id, class_section_id, term_id)
- * and let the caller return it instead of inserting a duplicate. Nullable FKs are
- * matched as null so a same-named assessment with no subject/term still dedups.
- *
- * FOLLOWUP(owner migration): a partial unique index on that natural key makes
- * this atomic (closes the read-then-create TOCTOU under concurrent submits).
+ * and let the caller return it instead of inserting a duplicate. Nullable FKs
+ * are matched as null so a same-named assessment with no subject/term dedups.
+ * dedupeOrCreateAssessment serializes that key with a transaction-scoped
+ * Postgres advisory lock before calling this lookup.
  */
 export function findDuplicateAssessment(
-  prisma: PrismaService,
-  key: {
-    tenantId: string;
-    name: string;
-    subject_id?: string | null;
-    class_section_id?: string | null;
-    term_id?: string | null;
-  },
+  prisma: Pick<PrismaService, 'assessments'>,
+  key: AssessmentNaturalKey,
 ): Promise<{ id: string } | null> {
   return prisma.assessments.findFirst({
     where: {
+      ...(key.excludeId ? { id: { not: key.excludeId } } : {}),
       tenant_id: key.tenantId,
       name: key.name,
       subject_id: key.subject_id ?? null,
@@ -183,9 +290,28 @@ export function findDuplicateAssessment(
 }
 
 /**
- * Idempotent create for the grades/assessments path: returns the existing row
- * (via findDuplicateAssessment) on a double-submit, else inserts a new one. Kept
- * out of the service to stay under the 200-line service limit.
+ * FR-016 (INV-TENANCY-001, ADR-006): the school leaf of the assessment's parent
+ * class. assessments.class_section_id is a classes.id; that class's
+ * organization_id is the leaf. A missing class or a class without a leaf
+ * (legacy) yields null, never a wildcard.
+ */
+export async function resolveAssessmentOrganization(
+  prisma: PrismaService,
+  tenantId: string,
+  classId: string | null | undefined,
+): Promise<string | null> {
+  if (!classId) return null;
+  const klass = await prisma.classes.findFirst({
+    where: { id: classId, tenant_id: tenantId },
+    select: { organization_id: true },
+  });
+  return klass?.organization_id ?? null;
+}
+
+/**
+ * Atomic idempotent create shared by both public assessment-create paths.
+ * The advisory lock and lookup/insert live in one transaction, so overlapping
+ * requests cannot both observe a miss.
  */
 export async function dedupeOrCreateAssessment(
   prisma: PrismaService,
@@ -193,46 +319,86 @@ export async function dedupeOrCreateAssessment(
   classSectionId: string | null | undefined,
   data: {
     name: string;
+    description?: string | null;
     type?: string | null;
     weight?: number | null;
     max_marks?: number | null;
+    passing_marks?: number | null;
     due_date?: string | null;
+    date?: string | null;
     status?: string | null;
     subject_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
+  include?: Prisma.assessmentsInclude,
+  /** FR-016: the school leaf resolved from the parent class by the caller. */
+  organizationId?: string | null,
 ) {
-  const dup = await findDuplicateAssessment(prisma, {
+  const naturalKey = {
     tenantId,
     name: data.name,
     subject_id: data.subject_id,
     class_section_id: classSectionId,
     term_id: data.term_id,
-  });
-  if (dup) {
-    return prisma.assessments.findFirst({
-      where: { id: dup.id, tenant_id: tenantId },
+  };
+  const dueDate = data.due_date
+    ? await resolveTenantCalendarDateInput(prisma, tenantId, data.due_date)
+    : null;
+  const assessmentDate = data.date
+    ? await resolveTenantCalendarDateInput(prisma, tenantId, data.date)
+    : null;
+  const replayInput = {
+    type: data.type ?? 'exam',
+    weight: data.weight,
+    max_marks: data.max_marks ?? 100,
+    passing_marks: data.passing_marks,
+    due_date: dueDate,
+    date: assessmentDate,
+    description: data.description,
+    course_id: data.course_id,
+  };
+  return prisma.$transaction(async (tx) => {
+    await lockAssessmentNaturalKey(tx, naturalKey);
+    const dup = await findDuplicateAssessment(tx, naturalKey);
+    if (dup) {
+      // INV-CONC-008: the prior row is a replay only if it carries every input
+      // this request would have written; a different amount/date is a conflict.
+      const prior = await tx.assessments.findFirst({
+        where: { id: dup.id, tenant_id: tenantId },
+        ...(include ? { include } : {}),
+      });
+      if (prior)
+        assertReplayMatchesPriorAssessment(
+          { ...prior, max_marks: prior.max_marks_exact },
+          replayInput,
+        );
+      return prior;
+    }
+    return tx.assessments.create({
+      data: {
+        tenant_id: tenantId,
+        // FR-016 (ADR-006): the created assessment carries its class's school
+        // leaf so school-scoped reads and writes can predicate it.
+        organization_id: organizationId ?? null,
+        name: data.name,
+        description: data.description,
+        type: data.type ?? 'exam',
+        weight: data.weight,
+        ...maxMarksColumns(data.max_marks ?? DEFAULT_MAX_MARKS),
+        passing_marks: data.passing_marks,
+        due_date: dueDate,
+        date: assessmentDate,
+        status: clampCreateAssessmentStatus(data.status),
+        is_published: clampCreateAssessmentStatus(data.status) === 'published',
+        subject_id: data.subject_id,
+        course_id: data.course_id,
+        class_section_id: classSectionId,
+        term_id: data.term_id,
+        updated_at: new Date(),
+      },
+      ...(include ? { include } : {}),
     });
-  }
-  return prisma.assessments.create({
-    data: {
-      tenant_id: tenantId,
-      name: data.name,
-      type: data.type ?? 'exam',
-      weight: data.weight,
-      max_marks: data.max_marks ?? undefined,
-      due_date: data.due_date ? new Date(data.due_date) : null,
-      // Privilege-escalation guard (sibling parity with assessments.service):
-      // clamp the client status to a non-privileged initial state so a plain
-      // teacher cannot create directly into verified/released and bypass the
-      // role-gated HOD/exam-officer approval chain.
-      status: clampCreateAssessmentStatus(data.status),
-      is_published: clampCreateAssessmentStatus(data.status) === 'published',
-      subject_id: data.subject_id,
-      class_section_id: classSectionId,
-      term_id: data.term_id,
-      updated_at: new Date(),
-    },
   });
 }
 

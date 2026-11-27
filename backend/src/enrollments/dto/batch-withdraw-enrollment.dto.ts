@@ -2,6 +2,8 @@ import {
   IsArray,
   IsString,
   IsUUID,
+  IsNotEmpty,
+  MaxLength,
   ArrayNotEmpty,
   ArrayMaxSize,
 } from 'class-validator';
@@ -20,7 +22,9 @@ export class BatchWithdrawEnrollmentDto {
   @IsUUID('4', { each: true })
   enrollmentIds!: string[];
 
-  @ApiProperty({ description: 'Reason for withdrawal' })
+  @ApiProperty({ description: 'Reason for withdrawal', maxLength: 500 })
   @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
   reason!: string;
 }

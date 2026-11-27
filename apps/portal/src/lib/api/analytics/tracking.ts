@@ -1,4 +1,6 @@
 import { backendApi } from '../backendApi';
+import { fetchCompleteOwnerDirectory } from '../owner-directory-pages';
+import { decodeNetworkAnalytics } from './network-response';
 import type {
   NetworkAnalytics,
   OnboardingState,
@@ -14,14 +16,16 @@ import type {
 // ============================================
 
 export async function fetchPerformanceMetrics(tenantId?: string) {
-    const { data } = await backendApi.get('/analytics/performance/metrics', { params: { tenantId } });
-    return data;
+  const { data } = await backendApi.get('/analytics/performance/metrics', { params: { tenantId } });
+  return data;
 }
 
-export async function recordPerformanceMetric(_metric: Omit<PerformanceMetric, 'id' | 'created_at'>) {
-    // Client-side recording logging? Backend endpoint?
-    // Using logger or stub endpoint.
-    return { success: true };
+export async function recordPerformanceMetric(
+  _metric: Omit<PerformanceMetric, 'id' | 'created_at'>
+) {
+  // Client-side recording logging? Backend endpoint?
+  // Using logger or stub endpoint.
+  return { success: true };
 }
 
 // ============================================
@@ -29,17 +33,17 @@ export async function recordPerformanceMetric(_metric: Omit<PerformanceMetric, '
 // ============================================
 
 export async function fetchLatestUsageSnapshot(_tenantId: string): Promise<UsageSnapshot | null> {
-    // Stub
-    return null;
+  // Stub
+  return null;
 }
 
 export async function calculateRealTimeUsage(_tenantId: string): Promise<UsageData> {
-    const { data } = await backendApi.get<UsageData>('/analytics/usage/realtime');
-    return data;
+  const { data } = await backendApi.get<UsageData>('/analytics/usage/realtime');
+  return data;
 }
 
-export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | UsageSnapshot | null> {
-    return calculateRealTimeUsage(tenantId);
+export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | null> {
+  return calculateRealTimeUsage(tenantId);
 }
 
 // ============================================
@@ -48,15 +52,28 @@ export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | U
 // These functions might belong in 'useOnboarding...' hook but are here in analytics API.
 // Migrating to use backend.
 
-export async function fetchOnboardingState(_userId: string, persona: string): Promise<OnboardingState | null> {
-    // This endpoint returns the caller's actual persisted rows. The older
-    // organization GET may synthesize completion from tenant presence.
-    const { data } = await backendApi.get<OnboardingState[]>('/onboarding/state');
-    return Array.isArray(data) ? (data.find((state) => state.persona === persona) ?? null) : null;
+export async function fetchOnboardingState(
+  _userId: string,
+  persona: string
+): Promise<OnboardingState | null> {
+  // This endpoint returns the caller's actual persisted rows. The older
+  // organization GET may synthesize completion from tenant presence.
+  const { data } = await backendApi.get<{ data: OnboardingState[] }>('/onboarding/state');
+  const rows = data?.data;
+  return Array.isArray(rows) ? (rows.find((state) => state.persona === persona) ?? null) : null;
 }
 
 export async function createOnboardingState(
-  data: Omit<OnboardingState, 'id' | 'created_at'>
+  data: Pick<
+    OnboardingState,
+    | 'persona'
+    | 'current_step'
+    | 'total_steps'
+    | 'completed_steps'
+    | 'skipped_steps'
+    | 'correlation_id'
+    | 'metadata'
+  >
 ): Promise<OnboardingState> {
   // Only the DTO-whitelisted fields may be posted. The backend derives user_id
   // from the JWT and sets tenant_id/timestamps server-side; including
@@ -78,75 +95,78 @@ export async function createOnboardingState(
   return result;
 }
 
-export async function updateOnboardingState(_id: string, updates: Partial<OnboardingState>): Promise<void> {
-    const body: {
-      persona?: string;
-      current_step?: number;
-      completed_steps?: string[];
-      skipped_steps?: string[];
-      metadata?: Record<string, unknown>;
-    } = {};
-    if (updates.persona !== undefined) body.persona = updates.persona;
-    if (updates.current_step !== undefined && updates.current_step >= 1) body.current_step = updates.current_step;
-    if (updates.completed_steps !== undefined) body.completed_steps = updates.completed_steps.map(String);
-    if (updates.skipped_steps !== undefined) body.skipped_steps = updates.skipped_steps.map(String);
-    if (updates.metadata !== undefined) body.metadata = updates.metadata;
+export async function updateOnboardingState(
+  _id: string,
+  updates: Partial<OnboardingState>
+): Promise<void> {
+  const body: {
+    persona?: string;
+    current_step?: number;
+    completed_steps?: string[];
+    skipped_steps?: string[];
+    metadata?: Record<string, unknown>;
+  } = {};
+  if (updates.persona !== undefined) body.persona = updates.persona;
+  if (updates.current_step !== undefined && updates.current_step >= 1)
+    body.current_step = updates.current_step;
+  if (updates.completed_steps !== undefined)
+    body.completed_steps = updates.completed_steps.map(String);
+  if (updates.skipped_steps !== undefined) body.skipped_steps = updates.skipped_steps.map(String);
+  if (updates.metadata !== undefined) body.metadata = updates.metadata;
 
-    if (Object.keys(body).length > 0) {
-      await backendApi.patch('/organization/onboarding-state', body);
-    }
-    if (updates.completed_at) {
-      await backendApi.post('/organization/onboarding-complete');
-    }
+  if (Object.keys(body).length > 0) {
+    await backendApi.patch('/organization/onboarding-state', body);
+  }
+  if (updates.completed_at) {
+    await backendApi.post('/organization/onboarding-complete');
+  }
 }
 
-export async function getOnboardingStateViaEdgeFunction(_userId: string, _persona: string) {
-    return null;
+export async function getOnboardingStateViaEdgeFunction(_userId: string, _persona: string): Promise<OnboardingState | null> {
+  return null;
 }
 
 // ============================================
 // System Health Metrics
 // ============================================
 
-export async function fetchSystemHealthMetrics(
-    tenantId?: string,
-): Promise<SystemHealthMetric[]> {
-    const { data } = await backendApi.get('/analytics/system/health', { params: { tenantId } });
-    // Backend returns a snapshot object ({database, tableCount, timestamp}), not
-    // an array of metric rows. If it ever returns an array, pass it through;
-    // otherwise adapt the snapshot into the SystemHealthMetric[] shape the UI expects.
-    if (Array.isArray(data)) return data as SystemHealthMetric[];
-    const inner = (data as { data?: unknown })?.data;
-    if (Array.isArray(inner)) return inner as SystemHealthMetric[];
+export async function fetchSystemHealthMetrics(tenantId?: string): Promise<SystemHealthMetric[]> {
+  const { data } = await backendApi.get('/analytics/system/health', { params: { tenantId } });
+  // Backend returns a snapshot object ({database, tableCount, timestamp}), not
+  // an array of metric rows. If it ever returns an array, pass it through;
+  // otherwise adapt the snapshot into the SystemHealthMetric[] shape the UI expects.
+  if (Array.isArray(data)) return data as SystemHealthMetric[];
+  const inner = (data as { data?: unknown })?.data;
+  if (Array.isArray(inner)) return inner as SystemHealthMetric[];
 
-    const snapshot = (data ?? {}) as {
-        database?: string;
-        tableCount?: number;
-        timestamp?: string;
-    };
-    const recordedAt = snapshot.timestamp ?? new Date().toISOString();
-    const base = {
-        tenant_id: tenantId ?? '',
-        metadata: {},
-        recorded_at: recordedAt,
-        created_at: recordedAt,
-    };
-    return [
-        {
-            ...base,
-            id: 'database',
-            metric_type: 'database',
-            value: snapshot.database === 'connected' ? 1 : 0,
-            unit: snapshot.database ?? 'unknown',
-        },
-        {
-            ...base,
-            id: 'table_count',
-            metric_type: 'table_count',
-            value: Number(snapshot.tableCount) || 0,
-            unit: 'tables',
-        },
-    ];
+  const snapshot = (data ?? {}) as {
+    database?: string;
+    tableCount?: number;
+    timestamp?: string;
+  };
+  const recordedAt = snapshot.timestamp ?? new Date().toISOString();
+  const base = {
+    tenant_id: tenantId ?? '',
+    metadata: {},
+    recorded_at: recordedAt,
+    created_at: recordedAt,
+  };
+  return [
+    {
+      ...base,
+      id: 'database',
+      metric_type: 'database',
+      value: snapshot.database === 'connected' ? 1 : 0,
+      unit: snapshot.database ?? 'unknown',
+    },
+    {
+      ...base,
+      id: 'table_count',
+      metric_type: 'table_count',
+      value: Number(snapshot.tableCount) || 0,
+      unit: 'tables',
+    },
+  ];
 }
 
 // System health is a read-only, server-computed snapshot (database connection
@@ -158,15 +178,15 @@ export async function fetchSystemHealthMetrics(
 // ============================================
 
 export async function fetchValidationRules(): Promise<ValidationRules> {
-    const { data } = await backendApi.get<ValidationRules>('/analytics/validation-rules');
-    return data;
+  const { data } = await backendApi.get<ValidationRules>('/analytics/validation-rules');
+  return data;
 }
 
 export async function updateValidationRules(rules: ValidationRules, _tenantId: string) {
-    // PUT /analytics/validation-rules persists to system_settings, tenant-scoped
-    // server-side from the JWT. _tenantId is never sent (resolved on the server).
-    const { data } = await backendApi.put<ValidationRules>('/analytics/validation-rules', rules);
-    return data;
+  // PUT /analytics/validation-rules persists to system_settings, tenant-scoped
+  // server-side from the JWT. _tenantId is never sent (resolved on the server).
+  const { data } = await backendApi.put<ValidationRules>('/analytics/validation-rules', rules);
+  return data;
 }
 
 // ============================================
@@ -178,11 +198,10 @@ export async function fetchNetworkAnalytics(
   _startDate?: Date,
   _endDate?: Date
 ): Promise<NetworkAnalytics> {
-  const { data } = await backendApi.get<NetworkAnalytics>(
-    '/analytics/network/analytics',
-    { params: { organizationId } }
-  );
-  return data;
+  const { data } = await backendApi.get<unknown>('/analytics/network/analytics', {
+    params: { organizationId },
+  });
+  return decodeNetworkAnalytics(data);
 }
 
 interface OrgRow {
@@ -194,10 +213,7 @@ export async function fetchUserOrganizations(_userId?: string) {
   // Backend lists organizations for the owner's tenant via `/owner/organizations`.
   // Adapt each org row into the membership shape the dashboard expects
   // ({ organization_id, role, organizations: { id, name } }).
-  const { data } = await backendApi.get('/owner/organizations');
-  const rows: OrgRow[] = Array.isArray(data)
-    ? data
-    : ((data as { data?: OrgRow[] })?.data ?? []);
+  const rows = await fetchCompleteOwnerDirectory<OrgRow>('/owner/directory-pages/organizations');
   return rows.map((o) => ({
     id: o.id,
     role: 'owner',
@@ -216,10 +232,9 @@ interface SchoolRow {
 export async function fetchOrganizationTenants(organizationId: string) {
   // No dedicated analytics endpoint; the owner controller lists schools under an
   // organization. Adapt school rows into the tenant shape the dashboard renders.
-  const { data } = await backendApi.get(`/owner/organizations/${organizationId}/schools`);
-  const rows: SchoolRow[] = Array.isArray(data)
-    ? data
-    : ((data as { data?: SchoolRow[] })?.data ?? []);
+  const rows = await fetchCompleteOwnerDirectory<SchoolRow>(
+    `/owner/directory-pages/organizations/${organizationId}/schools`
+  );
   return rows.map((s) => ({
     id: s.id,
     name: s.name ?? '',
@@ -228,10 +243,8 @@ export async function fetchOrganizationTenants(organizationId: string) {
   }));
 }
 
-export async function fetchUserRoles(_userId?: string): Promise<string[]> {
-  const { data } = await backendApi.get<{ roles: string[] }>('/auth/roles');
-  return data.roles || [];
-}
+// Single-flight GET /auth/roles: concurrent readers in one authority epoch share one request.
+export { fetchUserRoles } from '@/lib/auth/user-data-reads';
 
 export async function fetchIncompleteOnboardingState(_userId?: string) {
   try {
@@ -248,7 +261,10 @@ export async function fetchIncompleteOnboardingState(_userId?: string) {
 // Completed Onboarding State
 // ============================================
 
-export async function fetchCompletedOnboardingState(_userId?: string, _tenantId?: string): Promise<boolean> {
+export async function fetchCompletedOnboardingState(
+  _userId?: string,
+  _tenantId?: string
+): Promise<boolean> {
   try {
     const { data } = await backendApi.get<OnboardingState>('/organization/onboarding-state');
     return !!data?.completed_at;
@@ -269,13 +285,9 @@ export interface AccessibilityPreferences {
   screen_reader_optimized: boolean;
 }
 
-export async function fetchAccessibilityPreferences(): Promise<AccessibilityPreferences | null> {
-  try {
-    const { data } = await backendApi.get<AccessibilityPreferences>('/users/accessibility');
-    return data;
-  } catch {
-    return null;
-  }
+export async function fetchAccessibilityPreferences(): Promise<AccessibilityPreferences> {
+  const { data } = await backendApi.get<AccessibilityPreferences>('/users/accessibility');
+  return data;
 }
 
 export async function upsertAccessibilityPreferences(

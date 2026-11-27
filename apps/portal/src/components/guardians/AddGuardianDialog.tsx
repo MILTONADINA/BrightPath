@@ -1,6 +1,5 @@
-import React from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 import {
     Dialog,
@@ -58,7 +57,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
     const updateGuardian = useUpdateGuardian();
 
     const form = useForm<GuardianFormData>({
-        resolver: zodResolver(guardianSchema),
+        resolver: zodFormResolver(guardianSchema),
         defaultValues: guardian || {
             preferred_language: 'en',
             preferred_contact_method: 'sms',
@@ -88,7 +87,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                     <DialogTitle>{guardian ? 'Edit Guardian' : 'Add New Guardian'}</DialogTitle>
                 </DialogHeader>
 
-                <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="title">Title</Label>

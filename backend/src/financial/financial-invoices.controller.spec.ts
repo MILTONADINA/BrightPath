@@ -24,10 +24,15 @@ describe('FinancialInvoicesController', () => {
   let controller: FinancialInvoicesController;
   let financial: Record<string, jest.Mock>;
 
+  const SCHOOL_SCOPE = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
   const req = (overrides: Record<string, unknown> = {}) =>
     ({
       user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
       userRoles: ['admin'],
+      organizationScope: SCHOOL_SCOPE,
     }) as any;
 
   beforeEach(async () => {
@@ -64,6 +69,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         body,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'inv-1' });
     });
@@ -81,6 +87,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         body,
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -131,12 +138,14 @@ describe('FinancialInvoicesController', () => {
       const studentReq = {
         user: { sub: 'stu-1', tenant_id: 'tenant-1' },
         userRoles: ['student'],
+        organizationScope: SCHOOL_SCOPE,
       } as any;
-      controller.findAllInvoices(studentReq);
+      controller.findAllInvoices(studentReq, {});
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
-        { studentId: undefined, status: undefined },
+        {},
         'stu-1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -144,20 +153,25 @@ describe('FinancialInvoicesController', () => {
   describe('findAllInvoices', () => {
     it('staff: passes filters with no parent scope', () => {
       financial.findAllInvoices.mockReturnValue([]);
-      controller.findAllInvoices(req(), 'stu-1', 'unpaid');
+      controller.findAllInvoices(req(), {
+        studentId: 'stu-1',
+        status: 'unpaid',
+      });
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
         { studentId: 'stu-1', status: 'unpaid' },
         undefined,
+        SCHOOL_SCOPE,
       );
     });
 
     it('staff: passes undefined filters when not provided', () => {
-      controller.findAllInvoices(req());
+      controller.findAllInvoices(req(), {});
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
-        { studentId: undefined, status: undefined },
+        {},
         undefined,
+        SCHOOL_SCOPE,
       );
     });
 
@@ -166,12 +180,14 @@ describe('FinancialInvoicesController', () => {
       const parentReq = {
         user: { sub: 'parent-1', tenant_id: 'tenant-1' },
         userRoles: ['parent'],
+        organizationScope: SCHOOL_SCOPE,
       } as any;
-      controller.findAllInvoices(parentReq);
+      controller.findAllInvoices(parentReq, {});
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
         { studentId: undefined, status: undefined },
         'parent-1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -184,6 +200,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'inv-1',
         undefined,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'inv-1' });
     });
@@ -195,12 +212,14 @@ describe('FinancialInvoicesController', () => {
       const parentReq = {
         user: { sub: 'parent-1', tenant_id: 'tenant-1' },
         userRoles: ['parent'],
+        organizationScope: SCHOOL_SCOPE,
       } as any;
       controller.findOneInvoice(parentReq, 'inv-1');
       expect(financial.findOneInvoice).toHaveBeenCalledWith(
         'tenant-1',
         'inv-1',
         'parent-1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -216,6 +235,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'inv-1',
         body,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'inv-1', status: 'paid' });
     });
@@ -305,19 +325,30 @@ describe('FinancialInvoicesController', () => {
     // `paid_amount` (the old, non-existent column) — assert the new field is
     // the one that survives onto the DTO instance.
     it('accepts amount_paid (the real invoices column)', async () => {
-      const dto = plainToInstance(UpdateInvoiceDto, { amount_paid: 5000 });
+      // R122: money crosses JSON as an exact decimal STRING (@IsExactMoney), so
+      // a transport parse can never round it through IEEE-754 before it reaches
+      // the @db.Decimal column.
+      const dto = plainToInstance(UpdateInvoiceDto, { amount_paid: '5000.00' });
       const errors = await validate(dto);
       expect(errors).toHaveLength(0);
-      expect(dto.amount_paid).toBe(5000);
+      expect(dto.amount_paid).toBe('5000.00');
       expect(dto).not.toHaveProperty('paid_amount');
+    });
+
+    it('rejects a numeric amount_paid (money is a decimal string)', async () => {
+      const errors = await validate(
+        plainToInstance(UpdateInvoiceDto, { amount_paid: 5000 }),
+      );
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('isExactMoney');
     });
 
     it('rejects a negative amount_paid', async () => {
       const errors = await validate(
-        plainToInstance(UpdateInvoiceDto, { amount_paid: -1 }),
+        plainToInstance(UpdateInvoiceDto, { amount_paid: '-1' }),
       );
       expect(errors).toHaveLength(1);
-      expect(errors[0].constraints).toHaveProperty('min');
+      expect(errors[0].constraints).toHaveProperty('isExactMoney');
     });
   });
 
@@ -342,7 +373,7 @@ describe('FinancialInvoicesController', () => {
       const body = (await pipe.transform(
         {
           student_id: '11111111-2222-4333-8444-555555555555',
-          amount: 5000,
+          amount: '5000.00',
           due_date: '2026-06-01',
           description: 'Term 2',
           fee_structure_id: '22222222-3333-4444-8555-666666666666',
@@ -351,7 +382,7 @@ describe('FinancialInvoicesController', () => {
       )) as Record<string, unknown>;
 
       // The monetary input the service must consume survives.
-      expect(body.amount).toBe(5000);
+      expect(body.amount).toBe('5000.00');
       expect(body.student_id).toBe('11111111-2222-4333-8444-555555555555');
       // The old service read these — none can ever arrive (proves the bug class).
       expect(body).not.toHaveProperty('items');
@@ -364,7 +395,7 @@ describe('FinancialInvoicesController', () => {
         pipe.transform(
           {
             student_id: '11111111-2222-4333-8444-555555555555',
-            amount: 5000,
+            amount: '5000.00',
             academic_year_id: '33333333-4444-4555-8666-777777777777', // undeclared
           },
           meta,
@@ -385,7 +416,7 @@ describe('FinancialInvoicesController', () => {
       const validated = (await pipe.transform(
         {
           student_id: '11111111-2222-4333-8444-555555555555',
-          amount: 5000,
+          amount: '5000.00',
         },
         meta,
       )) as Record<string, unknown>;
@@ -397,6 +428,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         validated,
+        SCHOOL_SCOPE,
       );
     });
   });

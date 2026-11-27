@@ -6,8 +6,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { RequestUploadUrlDto, ConfirmUploadDto, FileResponseDto } from './dto';
 import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { LEARNER_ROLES } from '../auth/role-sets';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { resolveIntentConfirmPath } from './files-intent-confirm.helper';
+import { quarantinedConfirmation, signedReadTarget } from './files-download.helper';
 
 /** Caller identity used to scope file reads for non-staff (PARENT/STUDENT). */
 export interface FileReadCaller {
@@ -34,13 +36,22 @@ export class FilesService {
 
   // ── Delegated to FilesUploadService ──
 
-  requestUploadUrl(dto: RequestUploadUrlDto, tenantId: string) {
-    return this.uploadService.requestUploadUrl(dto, tenantId);
+  requestUploadUrl(
+    dto: RequestUploadUrlDto,
+    tenantId: string,
+    userId: string,
+    roles: readonly string[] = [],
+  ) {
+    return this.uploadService.requestUploadUrl(dto, tenantId, userId, roles);
   }
 
   // ── Delegated to FilesStorageService ──
 
-  confirmUpload(
+  /**
+   * FR-012: the path comes from the reservation named by `intentId`.
+   * FR-008/FR-009: confirmation quarantines; it never reports USABLE.
+   */
+  async confirmUpload(
     dto: ConfirmUploadDto,
     tenantId: string,
     userId: string,
@@ -48,13 +59,23 @@ export class FilesService {
     mimeType: string,
     fileSize: number,
   ): Promise<FileResponseDto> {
-    return this.storageService.confirmUpload(
-      dto,
+    const resolved = await resolveIntentConfirmPath(this.prisma, {
       tenantId,
       userId,
-      filename,
-      mimeType,
-      fileSize,
+      intentId: dto.intentId,
+      category: dto.category,
+      clientPath: dto.path,
+      entityType: dto.entityType,
+    });
+    return quarantinedConfirmation(
+      await this.storageService.confirmUpload(
+        { ...dto, path: resolved.path, organizationId: resolved.organizationId },
+        tenantId,
+        userId,
+        filename,
+        mimeType,
+        fileSize,
+      ),
     );
   }
 
@@ -83,7 +104,7 @@ export class FilesService {
     // Ownership check (within-tenant horizontal IDOR): tenant scoping alone let
     // any PARENT/STUDENT enumerate UUIDs and read other families' files +
     // medical/counselor attachments + the stored Supabase URL. Mirrors messages
-    // findOne SEC-1. Staff roles (hierarchy level < 80) short-circuit; non-staff
+    // findOne SEC-1. Staff roles (any role outside LEARNER_ROLES) short-circuit; non-staff
     // callers may only read files they uploaded, or whose entity_id resolves to
     // their own / their child's student record. 404 (not 403) so the existence
     // of a file they cannot see is never confirmed.
@@ -106,26 +127,26 @@ export class FilesService {
       }
     }
 
-    // Only now — after tenant + ownership both pass — mint a short-lived signed
-    // URL so the (private) bucket bytes are gated by the same guard as the
-    // metadata. The stored record.url is intentionally empty; the permanent
-    // public link was removed so the bytes are never world-readable (SEC).
-    const signedUrl = await this.storageService.getSignedDownloadUrl(
-      record.path,
-      record.file_name,
-      record.category,
-    );
+    // Feature 73 FR-008/FR-010: only USABLE bytes are served. NULL marks a
+    // legacy row confirmed before the lifecycle existed (backfill pending).
+    if (record.lifecycle_state && record.lifecycle_state !== 'USABLE') {
+      throw new DomainException(ErrorCode.FILE_NOT_USABLE, 'This file is awaiting its safety check');
+    }
+    // Only now — after tenant, ownership and lifecycle pass — mint a short-lived
+    // signed URL from the promoted immutable copy (feature 54 FR-007 or feature
+    // 73 FR-009); the mutable staging path is never signed.
+    const target = signedReadTarget(record);
+    const signedUrl = target
+      ? await this.storageService.getSignedDownloadUrl(target.path, record.file_name, record.category, target.bucket)
+      : undefined;
 
     return this.storageService.toResponse(record, signedUrl);
   }
 
-  /** True when every role is an end-user role (PARENT 80 / STUDENT 100). */
+  /** True when every role is an end-user role (LEARNER_ROLES: PARENT, STUDENT). */
   private isNonStaff(roles: string[]): boolean {
     if (roles.length === 0) return false;
-    return roles.every((role) => {
-      const level = ROLE_HIERARCHY[role];
-      return level !== undefined && level >= 80;
-    });
+    return roles.every((role) => LEARNER_ROLES.has(role));
   }
 
   /**
@@ -133,6 +154,10 @@ export class FilesService {
    * Only student-scoped files can be linked to a PARENT/STUDENT identity via the
    * guardians/student_guardians chain (validateParentChildAccess: STUDENT
    * self-read, PARENT guardian link). Any other entity_type is denied.
+   * FR-012/FR-017: with identity.relationships ON that guardian link also
+   * needs a live guardian-purpose relationship for the learner, enforced
+   * inside validateParentChildAccess, so a revoked, expired or disputed
+   * relationship (or an emergency-contact-only party) cannot read documents.
    */
   private async callerOwnsEntity(
     entityType: string | null,

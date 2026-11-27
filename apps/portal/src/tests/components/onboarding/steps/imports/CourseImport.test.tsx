@@ -14,7 +14,6 @@ vi.mock('@/lib/api/course-import', () => ({
   getCourseImportContext: vi.fn().mockResolvedValue({ profile: { tenant_id: 't1', school_id: 's1' } }),
   checkDuplicateCourseCode: vi.fn().mockResolvedValue(null),
   getProgramByName: vi.fn().mockResolvedValue({ id: 'prog-1' }),
-  getDepartmentByName: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@/lib/backend-api', () => ({
@@ -38,7 +37,6 @@ const mockFileInputRef = { current: { click: vi.fn() } };
 const mockHandleFileUpload = vi.fn();
 const mockDownloadTemplate = vi.fn();
 const mockDownloadPrograms = vi.fn();
-const mockDownloadDepartments = vi.fn();
 
 let mockParsedData: unknown[] = [];
 
@@ -56,7 +54,6 @@ vi.mock('@/components/onboarding/steps/imports/hooks/useCourseTemplates', () => 
   useCourseTemplates: () => ({
     downloadTemplate: mockDownloadTemplate,
     downloadPrograms: mockDownloadPrograms,
-    downloadDepartments: mockDownloadDepartments,
   }),
 }));
 
@@ -172,10 +169,6 @@ describe('CourseImport', () => {
     expect(screen.getByText('Download Programs')).toBeTruthy();
   });
 
-  it('renders Download Departments button', () => {
-    renderComponent();
-    expect(screen.getByText('Download Departments')).toBeTruthy();
-  });
 
   it('renders Upload File button', () => {
     renderComponent();
@@ -200,11 +193,6 @@ describe('CourseImport', () => {
     expect(mockDownloadPrograms).toHaveBeenCalledOnce();
   });
 
-  it('calls downloadDepartments when Download Departments button clicked', () => {
-    renderComponent();
-    fireEvent.click(screen.getByText('Download Departments'));
-    expect(mockDownloadDepartments).toHaveBeenCalledOnce();
-  });
 
   it('renders hidden file input with correct accept types', () => {
     renderComponent();
@@ -224,7 +212,7 @@ describe('CourseImport', () => {
 
   it('POSTs the CreateCourseDto contract (course_code/course_name/credit_hours/level/program_id) without forbidden keys', async () => {
     mockParsedData = [
-      { row: 2, code: 'MATH101', name: 'Algebra', program: 'BSc Math', credits: 3 },
+      { row: 2, code: 'MATH101', name: 'Algebra', program: 'BSc Math', credits: 3, description: 'Foundations' },
     ];
     renderComponent();
 
@@ -236,6 +224,7 @@ describe('CourseImport', () => {
         {
           course_code: 'MATH101',
           course_name: 'Algebra',
+          description: 'Foundations',
           credit_hours: 3,
           level: 1,
           program_id: 'prog-1',

@@ -10,14 +10,20 @@ import { validateParentChildAccess } from '../../common/guards/parent-child.guar
 import {
   isParentOrStudentOnly,
   resolveRestrictedRoles as rolesFor,
-  assertOwnStudentScope,
   decisionStatus,
   decisionUpdatePatch,
 } from './secondary-university-idor-guard';
+import { assertStudentReachableByActor as assertReachable } from './student-school-access.helper';
 import {
   CreateUniversityApplicationDto,
   UpdateUniversityApplicationDto,
 } from '../dto/institution.dto';
+import { createOrReturnByClientId } from './client-idempotency.helper';
+import {
+  CAREER_STAFF_ROLES as STAFF,
+  resolveCareerStaffScope as staffScopeFor,
+  studentSchoolScopeWhere as staffSchoolWhere,
+} from './secondary-career-scope.helper';
 
 @Injectable()
 export class SecondaryUniversityService {
@@ -50,9 +56,14 @@ export class SecondaryUniversityService {
       );
     }
 
-    const where: Prisma.university_applicationsWhereInput = {
-      tenant_id: tenantId,
-    };
+    // SEC-F8 sibling: staff see only their own schools' applicants (ADR-006).
+    const where: Prisma.university_applicationsWhereInput =
+      isParentOrStudentOnly(roles)
+        ? { tenant_id: tenantId }
+        : staffSchoolWhere(
+            tenantId,
+            await staffScopeFor(this.prisma, tenantId, userId),
+          );
     if (studentId) where.student_id = studentId;
     if (status && status !== 'All') where.status = status;
 
@@ -94,56 +105,32 @@ export class SecondaryUniversityService {
     // student_id and create a university application in that peer's name (later
     // surfaced via getUniversityApplications include:{students:{profiles}}). A
     // parent/student-only caller may create only their own / their child's
-    // application; staff short-circuit. Mirrors updateUniversityApplication (R64).
+    // application; a staff caller only for a learner in its own school
+    // (SEC-F8-SIB, ADR-006). Mirrors updateUniversityApplication (R64).
     const roles = await rolesFor(this.prisma, userId, tenantId, rolesOverride);
-    await assertOwnStudentScope(
-      this.prisma,
-      userId,
-      data.student_id ?? userId,
-      roles,
-      tenantId,
-    );
+    await assertReachable(this.prisma, tenantId, userId, data.student_id ?? userId, STAFF, rolesOverride); // prettier-ignore
 
-    // R86-02: idempotency BEFORE the create — university_applications has no
-    // natural @@unique, so a retry/double-click/offline-replay would insert a
-    // duplicate application row (later surfaced/counted via getUniversityApplications).
-    // Dedup on the tenant-scoped natural key as STORED: (tenant_id, student_id,
-    // university_name, program_applied) — program_applied is fed by the DTO's
-    // `program_applied` (the field the portal sends) and falls back to the legacy
-    // `course` alias (default 'General'). Tenant-scoped because the Prisma DB
-    // role bypasses RLS. Mirrors jss-assessments.createAssessment.
     const resolvedStudentId = data.student_id ?? userId;
     const program = data.program_applied ?? data.course ?? 'General';
-    const existing = await this.prisma.university_applications.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: resolvedStudentId,
-        university_name: data.university_name,
-        program_applied: program,
-      },
-    });
-    if (existing) return existing;
-
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
 
-    return this.prisma.university_applications.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: resolvedStudentId,
-        university_name: data.university_name,
-        country: data.country ?? null,
+    return createOrReturnByClientId(
+      () => this.prisma.university_applications.create({ data: {
+        id: data.id, tenant_id: tenantId, student_id: resolvedStudentId,
+        university_name: data.university_name, country: data.country ?? null,
         program_applied: program,
-        application_date: data.application_date
-          ? new Date(data.application_date)
-          : null,
-        // Mass-assignment guard: `status` is the admissions DECISION field; a
-        // parent/student-only caller is forced to 'pending', only staff author it.
+        application_date: data.application_date ? new Date(data.application_date) : null,
+        // Only staff may author the admissions decision field.
         status: decisionStatus(roles, data.status),
         counselor_id: staff?.id ?? null,
-      },
-    });
+      } }), // prettier-ignore
+      () =>
+        this.prisma.university_applications.findFirst({
+          where: { id: data.id, tenant_id: tenantId },
+        }),
+    );
   }
 
   async updateUniversityApplication(
@@ -172,15 +159,9 @@ export class SecondaryUniversityService {
     // enumerate any in-tenant application id and overwrite its status/notes
     // (e.g. a peer's status → 'rejected', or counselor notes). A parent/student
     // -only caller may mutate only their own / their child's application; staff
-    // short-circuit. Mirrors the read-side guard above.
+    // only one of a learner in its own school (SEC-F8-SIB, ADR-006).
     const roles = await rolesFor(this.prisma, userId, tenantId, rolesOverride);
-    await assertOwnStudentScope(
-      this.prisma,
-      userId,
-      application.student_id,
-      roles,
-      tenantId,
-    );
+    await assertReachable(this.prisma, tenantId, userId, application.student_id, STAFF, rolesOverride); // prettier-ignore
 
     // Mass-assignment guard: parent/student-only callers may edit notes but NOT
     // the admissions decision `status` (only staff/counselors author it).

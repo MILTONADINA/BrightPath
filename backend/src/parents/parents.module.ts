@@ -7,11 +7,13 @@ import { ParentsChildrenService } from './parents-children.service';
 import { ParentsConsentsService } from './parents-consents.service';
 import { ParentsProfileService } from './parents-profile.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ParentsConsentBatchController } from './parents-consent-batch.controller';
 
 @Module({
   controllers: [
     ParentsController,
     ParentsConsentsController,
+    ParentsConsentBatchController,
     ParentsProfileController,
   ],
   providers: [

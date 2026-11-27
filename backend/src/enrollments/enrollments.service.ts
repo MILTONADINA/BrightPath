@@ -4,15 +4,11 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
-import { EnrollmentUpdateInput } from './enrollment-update-input';
-
-interface EnrollmentFilters {
-  classSectionId?: string;
-  academicYearId?: string;
-  status?: string;
-  page?: number;
-  limit?: number;
-}
+import type {
+  EnrollmentCreateInput,
+  EnrollmentFilters,
+} from './enrollment-filters';
+import type { StudentListReader } from '../common/student-list-scope.helper';
 
 @Injectable()
 export class EnrollmentsService {
@@ -25,55 +21,69 @@ export class EnrollmentsService {
   ) {}
 
   // ---- FETCH ENROLLMENTS ----
-  findAll(tenantId: string, filters?: EnrollmentFilters) {
-    return this.listsSvc.findAll(tenantId, filters);
+  findAll(
+    tenantId: string,
+    reader: StudentListReader,
+    filters?: EnrollmentFilters,
+  ) {
+    return this.listsSvc.findAll(tenantId, reader, filters);
   }
 
-  findByStudent(tenantId: string, studentId: string) {
-    return this.listsSvc.findByStudent(tenantId, studentId);
+  // INV-TENANCY-013: the second argument of these reads is `readScope`, the
+  // route's `studentReadScopeWhere(req)` (a school predicate; `{}` only for a
+  // guardian/self reader). It has no default - the signature is the delegate's.
+  findByStudent(...a: Parameters<EnrollmentsListsService['findByStudent']>) {
+    return this.listsSvc.findByStudent(...a);
   }
 
-  findByStudentDetailed(tenantId: string, studentId: string) {
-    return this.listsSvc.findByStudentDetailed(tenantId, studentId);
+  findByStudentDetailed(
+    ...a: Parameters<EnrollmentsListsService['findByStudentDetailed']>
+  ) {
+    return this.listsSvc.findByStudentDetailed(...a);
   }
 
-  findByClass(tenantId: string, classSectionId: string, status = 'enrolled') {
-    return this.listsSvc.findByClass(tenantId, classSectionId, status);
+  findByClass(...a: Parameters<EnrollmentsListsService['findByClass']>) {
+    return this.listsSvc.findByClass(...a);
   }
 
   findByClassDetailed(
-    tenantId: string,
-    classSectionId: string,
-    status = 'enrolled',
+    ...a: Parameters<EnrollmentsListsService['findByClassDetailed']>
   ) {
-    return this.listsSvc.findByClassDetailed(tenantId, classSectionId, status);
+    return this.listsSvc.findByClassDetailed(...a);
   }
 
-  getClassStats(tenantId: string, classSectionId: string) {
-    return this.querySvc.getClassStats(tenantId, classSectionId);
+  getClassStats(...a: Parameters<EnrollmentsQueryService['getClassStats']>) {
+    return this.querySvc.getClassStats(...a);
   }
 
-  getActiveCount(tenantId: string, classSectionId: string) {
-    return this.querySvc.getActiveCount(tenantId, classSectionId);
+  getActiveCount(...a: Parameters<EnrollmentsQueryService['getActiveCount']>) {
+    return this.querySvc.getActiveCount(...a);
   }
 
-  findOne(tenantId: string, id: string) {
-    return this.querySvc.findOne(tenantId, id);
+  findOne(...a: Parameters<EnrollmentsQueryService['findOne']>) {
+    return this.querySvc.findOne(...a);
   }
 
-  getStats(tenantId: string, academicYearId?: string) {
-    return this.querySvc.getStats(tenantId, academicYearId);
+  getStats(
+    tenantId: string,
+    reader: StudentListReader,
+    academicYearId?: string,
+  ) {
+    return this.querySvc.getStats(tenantId, reader, academicYearId);
   }
 
+  /** Read route: the student's school is part of the query. */
   checkExisting(
     tenantId: string,
+    reader: StudentListReader,
     studentId: string,
     classSectionId: string,
     academicYearId: string,
-    status = 'enrolled',
+    status?: string,
   ) {
-    return this.querySvc.checkExisting(
+    return this.querySvc.checkExistingInScope(
       tenantId,
+      reader,
       studentId,
       classSectionId,
       academicYearId,
@@ -81,68 +91,36 @@ export class EnrollmentsService {
     );
   }
 
-  // ============================================
-  // CRUD
-  // ============================================
-
-  create(data: {
-    student_id: string;
-    class_section_id: string;
-    grade_level_id: string;
-    academic_year_id: string;
-    tenant_id: string;
-    enrollment_date?: string;
-  }) {
-    return this.mutationsSvc.create(data);
+  create(data: EnrollmentCreateInput, actorId?: string | null) {
+    return this.mutationsSvc.create(data, actorId);
   }
 
-  update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
-    return this.mutationsSvc.update(tenantId, id, updates);
+  update(...a: Parameters<EnrollmentsMutationsService['update']>) {
+    return this.mutationsSvc.update(...a);
   }
 
-  delete(tenantId: string, id: string) {
-    return this.mutationsSvc.delete(tenantId, id);
+  delete(tenantId: string, id: string, actorId?: string | null) {
+    return this.mutationsSvc.delete(tenantId, id, actorId);
   }
 
-  // ============================================
-  // WITHDRAWAL / TRANSFER / COMPLETE
-  // ============================================
-
-  withdraw(tenantId: string, id: string, reason: string) {
-    return this.mutationsSvc.withdraw(tenantId, id, reason);
-  }
-
-  transfer(
+  withdraw(
     tenantId: string,
     id: string,
-    newClassSectionId: string,
-    newGradeLevelId?: string,
+    reason: string,
+    actorId?: string | null,
   ) {
-    return this.mutationsSvc.transfer(
-      tenantId,
-      id,
-      newClassSectionId,
-      newGradeLevelId,
-    );
+    return this.mutationsSvc.withdraw(tenantId, id, reason, actorId);
   }
 
-  complete(tenantId: string, id: string) {
-    return this.mutationsSvc.complete(tenantId, id);
+  transfer(...a: Parameters<EnrollmentsMutationsService['transfer']>) {
+    return this.mutationsSvc.transfer(...a);
   }
 
-  // ============================================
-  // BULK OPERATIONS
-  // ============================================
+  complete(tenantId: string, id: string, actorId?: string | null) {
+    return this.mutationsSvc.complete(tenantId, id, actorId);
+  }
 
-  bulkEnroll(
-    enrollments: {
-      student_id: string;
-      class_section_id: string;
-      grade_level_id: string;
-      academic_year_id: string;
-      tenant_id: string;
-    }[],
-  ) {
+  bulkEnroll(enrollments: Omit<EnrollmentCreateInput, 'enrollment_date'>[]) {
     return this.bulkSvc.bulkEnroll(enrollments);
   }
 
@@ -162,39 +140,15 @@ export class EnrollmentsService {
     );
   }
 
-  promote(
-    tenantId: string,
-    fromClassSectionId: string,
-    toClassSectionId: string,
-    toGradeLevelId: string,
-    academicYearId: string,
-  ) {
-    return this.promotionsSvc.promote(
-      tenantId,
-      fromClassSectionId,
-      toClassSectionId,
-      toGradeLevelId,
-      academicYearId,
-    );
+  promote(...a: Parameters<EnrollmentsPromotionsService['promote']>) {
+    return this.promotionsSvc.promote(...a);
   }
 
-  batchPromote(
-    tenantId: string,
-    enrollmentIds: string[],
-    toClassSectionId: string,
-    toGradeLevelId: string,
-    academicYearId: string,
-  ) {
-    return this.promotionsSvc.batchPromote(
-      tenantId,
-      enrollmentIds,
-      toClassSectionId,
-      toGradeLevelId,
-      academicYearId,
-    );
+  batchPromote(...a: Parameters<EnrollmentsPromotionsService['batchPromote']>) {
+    return this.promotionsSvc.batchPromote(...a);
   }
 
-  batchWithdraw(tenantId: string, enrollmentIds: string[], reason: string) {
-    return this.bulkSvc.batchWithdraw(tenantId, enrollmentIds, reason);
+  batchWithdraw(...a: Parameters<EnrollmentsBulkService['batchWithdraw']>) {
+    return this.bulkSvc.batchWithdraw(...a);
   }
 }

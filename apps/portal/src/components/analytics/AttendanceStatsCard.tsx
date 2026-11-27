@@ -9,6 +9,7 @@ import {
   fetchAttendanceBreakdown,
   type AttendanceBreakdownSlice,
 } from "@/lib/api/analytics";
+import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
 
 // Bar colour per attendance status, keyed off the backend status value so the
 // labels themselves come from the live aggregate.
@@ -19,10 +20,13 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export const AttendanceStatsCard = React.memo(function AttendanceStatsCard() {
+  // INV-TENANCY-020: the school breakdown is leadership-only; other roles never issue it.
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
   const { data, isLoading, isError } = useQuery({
     queryKey: ["analytics", "attendance-breakdown"],
     queryFn: fetchAttendanceBreakdown,
     staleTime: 60_000,
+    enabled: hasSchoolWideRole,
   });
 
   const slices: AttendanceBreakdownSlice[] = data?.slices ?? [];

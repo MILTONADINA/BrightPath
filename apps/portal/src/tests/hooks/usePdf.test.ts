@@ -44,7 +44,12 @@ vi.mock('sonner', () => ({
   }),
 }));
 
-import { useGenerateReceiptPDF, useSendReceiptEmail, useGenerateInvoicePDF, generateInvoiceHTML } from '@/hooks/usePdf';
+import {
+  useGenerateReceiptPDF,
+  useSendReceiptEmail,
+  useGenerateInvoicePDF,
+  generateInvoiceHTML,
+} from '@/hooks/usePdf';
 import { toast } from 'sonner';
 
 function createWrapper() {
@@ -72,35 +77,38 @@ describe('usePdf hooks', () => {
       result.current.mutate({ paymentId: 'p1' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(
-        'data:application/pdf;base64,receipt',
-        '_blank'
-      );
+      expect(window.open).toHaveBeenCalledWith('data:application/pdf;base64,receipt', '_blank', 'noopener,noreferrer');
       expect(toast.success).toHaveBeenCalledWith('Receipt PDF generated successfully');
     });
 
-    it('generates receipt and opens download URL', async () => {
-      mockGenerateReceiptPDF.mockResolvedValueOnce({ download_url: 'https://example.com/receipt.pdf' });
+    // These two used to feed the hook `{ download_url }` and `{ success: true }`
+    // — shapes generateReceiptPDF (typed `Promise<string>`) can never return.
+    // The module mock made them possible, so two unreachable branches read as
+    // covered while the hook ALSO passed a second argument to a one-argument
+    // function, silently dropping it.
+    it('calls the API with the payment id alone — there is no second argument', async () => {
+      mockGenerateReceiptPDF.mockResolvedValueOnce('https://example.com/receipt.pdf');
 
       const { result } = renderHook(() => useGenerateReceiptPDF(), { wrapper: createWrapper() });
 
       result.current.mutate({ paymentId: 'p1' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockGenerateReceiptPDF).toHaveBeenCalledWith('p1', undefined);
-      expect(window.open).toHaveBeenCalledWith('https://example.com/receipt.pdf', '_blank');
+      expect(mockGenerateReceiptPDF).toHaveBeenCalledWith('p1');
+      expect(window.open).toHaveBeenCalledWith('https://example.com/receipt.pdf', '_blank', 'noopener,noreferrer');
       expect(toast.success).toHaveBeenCalledWith('Receipt PDF generated successfully');
     });
 
-    it('shows success toast when result has success flag', async () => {
-      mockGenerateReceiptPDF.mockResolvedValueOnce({ success: true });
+    it('reports failure instead of a silent no-op when the API returns no URL', async () => {
+      mockGenerateReceiptPDF.mockResolvedValueOnce('');
 
       const { result } = renderHook(() => useGenerateReceiptPDF(), { wrapper: createWrapper() });
 
       result.current.mutate({ paymentId: 'p1' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(toast.success).toHaveBeenCalledWith('Receipt generated successfully');
+      expect(window.open).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith('Receipt PDF could not be generated');
     });
 
     it('shows error toast on failure', async () => {
@@ -169,7 +177,7 @@ describe('usePdf hooks', () => {
       created_at: '2025-01-01',
       due_date: '2025-02-01',
       students: { profiles: { full_name: 'Test Student' }, admission_number: 'STU001' },
-      invoice_items: [{ description: 'Tuition', amount: 5000 }],
+      invoiceItems: [{ description: 'Tuition', amount: 5000 }],
     };
 
     it('generates invoice PDF via edge and opens the returned URL string', async () => {
@@ -182,7 +190,7 @@ describe('usePdf hooks', () => {
       result.current.mutate('inv1');
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith('https://example.com/invoice.pdf', '_blank');
+      expect(window.open).toHaveBeenCalledWith('https://example.com/invoice.pdf', '_blank', 'noopener,noreferrer');
       expect(toast.success).toHaveBeenCalled();
     });
 
@@ -196,37 +204,33 @@ describe('usePdf hooks', () => {
       result.current.mutate('inv1');
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(dataUrl, '_blank');
+      expect(window.open).toHaveBeenCalledWith(dataUrl, '_blank', 'noopener,noreferrer');
     });
 
-    it('falls back to HTML when the edge function returns an empty URL', async () => {
+    it('reports failure when the edge function returns an empty URL', async () => {
       mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
       mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce('');
 
-      const mockUrl = 'blob:http://localhost/empty-url-fallback';
-      vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce(mockUrl);
-
       const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });
 
       result.current.mutate('inv1');
 
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(mockUrl, '_blank');
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(window.open).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('No PDF URL returned'));
     });
 
-    it('falls back to HTML when edge PDF fails', async () => {
+    it('reports failure when edge PDF generation fails', async () => {
       mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
       mockGenerateInvoicePDFViaEdge.mockRejectedValueOnce(new Error('Edge function failed'));
 
-      const mockUrl = 'blob:http://localhost/fallback';
-      vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce(mockUrl);
-
       const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });
 
       result.current.mutate('inv1');
 
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(mockUrl, '_blank');
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(window.open).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Edge function failed'));
     });
 
     it('shows error when fetch invoice fails', async () => {
@@ -255,9 +259,7 @@ describe('usePdf hooks', () => {
         profiles: { full_name: '<img src=x onerror=alert(document.cookie)>' },
         admission_number: '"><svg/onload=alert(2)>',
       },
-      invoice_items: [
-        { description: '<iframe src=javascript:alert(3)>', amount: 5000 },
-      ],
+      invoiceItems: [{ description: '<iframe src=javascript:alert(3)>', amount: 5000 }],
     };
 
     it('escapes the student name so no raw <img onerror> tag is emitted', () => {
@@ -282,6 +284,41 @@ describe('usePdf hooks', () => {
       const html = generateInvoiceHTML(xssInvoice);
       expect(html).not.toContain('<iframe src=javascript:alert(3)>');
       expect(html).toContain('&lt;iframe src=javascript:alert(3)&gt;');
+    });
+  });
+
+  // The fallback document printed `$` over every amount. invoices.currency is
+  // on the wire (the pdf-data endpoint returns the whole row) and defaults to
+  // KES, so a Kenyan school's KES 15,000 debt read as "$15,000" — the ~130x
+  // misstatement backend/src/finance/currency-default.ts was written about.
+  describe('generateInvoiceHTML labels amounts in the invoice currency', () => {
+    const invoice = (currency: string | null): any => ({
+      id: 'inv-1',
+      invoice_number: 'INV1',
+      currency,
+      total_amount: 15000,
+      amount_paid: 5000,
+      created_at: '2026-01-01',
+      invoiceItems: [{ description: 'Tuition', amount: 15000 }],
+      students: { profiles: { full_name: 'Ada' }, admission_number: 'A1' },
+    });
+
+    it('REGRESSION: never prints a dollar sign over a KES invoice', () => {
+      const html = generateInvoiceHTML(invoice('KES'));
+      expect(html).not.toContain('$15,000');
+      expect(html).toContain('KSh 15,000');
+      expect(html).toContain('KSh 5,000');
+      expect(html).toContain('KSh 10,000'); // balance
+    });
+
+    it('uses the row’s own unit for a non-KES invoice', () => {
+      const html = generateInvoiceHTML(invoice('NGN'));
+      expect(html).toContain('₦ 15,000');
+      expect(html).not.toContain('KSh');
+    });
+
+    it('treats a legacy null currency as the KES column default', () => {
+      expect(generateInvoiceHTML(invoice(null))).toContain('KSh 15,000');
     });
   });
 });

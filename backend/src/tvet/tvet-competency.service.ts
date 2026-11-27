@@ -1,12 +1,51 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { assertProgramInTenant } from './tvet-program-fk-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import {
+  readTvetCursor,
+  tvetCursorPage,
+  tvetPageLimit,
+  TvetPageQuery,
+} from './tvet-catalog-pagination.helper';
+import {
+  TvetUnitCaller,
+  assertTvetProgramForActor,
+  competencyUnitScopeWhere,
+} from './tvet-competency-scope.helper';
+import {
+  TVET_UNIT_READ_ROLES,
+  TVET_UNIT_WRITE_ROLES,
+} from './tvet-organization-scope.helper';
+
+/** FR-014 replacement for every legacy competency-unit edit or delete. */
+export const TVET_UNIT_VERSION_ROUTE =
+  'POST /tvet/competency-units/:unitKey/versions';
+
+/** Swagger operation doc shared by the two deprecated legacy unit routes. */
+export const LEGACY_UNIT_OPERATION_DOC = {
+  summary: 'Retired: competency units are versioned',
+  description: `Deprecated (FR-014). Always 409 COMPETENCY.UNIT_VERSION_CONFLICT before any read; use ${TVET_UNIT_VERSION_ROUTE}.`,
+  deprecated: true,
+};
+
+/**
+ * FR-014/FR-009: a competency-unit version is immutable. The legacy
+ * PATCH/DELETE /tvet/competency-units/:id refuse before any domain read or
+ * write; a change is a superseding unit version.
+ */
+export function legacyUnitInPlaceRefusal(
+  operation: 'update' | 'delete',
+): DomainException {
+  return new DomainException(
+    ErrorCode.COMPETENCY_UNIT_VERSION_CONFLICT,
+    'Competency units are never edited or deleted in place; create a superseding unit version instead',
+    { operation, replacement: TVET_UNIT_VERSION_ROUTE },
+  );
+}
 
 @Injectable()
 export class TvetCompetencyService {
@@ -14,22 +53,33 @@ export class TvetCompetencyService {
 
   async createCompetencyUnit(
     data: Prisma.competency_unitsUncheckedCreateInput,
+    caller?: TvetUnitCaller,
   ) {
-    // R19-01: `program_id` is a client-supplied FK. The DB role bypasses RLS,
-    // so the FK only requires the program to exist in SOME tenant — without
-    // this guard a tenant-A caller could plant a tenant-B program_id and then
-    // leak that program's full record via the `include: { programs: true }`
-    // reads below. Validate it belongs to the caller's tenant first (404 on
-    // a missing/foreign id).
     await assertProgramInTenant(this.prisma, data.tenant_id, data.program_id);
+    await assertTvetProgramForActor(
+      this.prisma,
+      data.tenant_id,
+      data.program_id,
+      caller,
+      TVET_UNIT_WRITE_ROLES,
+    );
     return this.prisma.competency_units.create({ data });
   }
 
   async findAllCompetencyUnits(
     tenantId: string,
-    filters?: { programId?: string; level?: string; search?: string },
+    filters?: {
+      programId?: string;
+      level?: string;
+      search?: string;
+    } & TvetPageQuery,
+    caller?: TvetUnitCaller,
   ) {
-    const where: Prisma.competency_unitsWhereInput = { tenant_id: tenantId };
+    const limit = tvetPageLimit(filters);
+    const where: Prisma.competency_unitsWhereInput = {
+      tenant_id: tenantId,
+      ...(await competencyUnitScopeWhere(this.prisma, tenantId, caller)),
+    };
     if (filters?.programId) where.program_id = filters.programId;
     if (filters?.level) {
       const lvl = Number.parseInt(filters.level, 10);
@@ -42,17 +92,41 @@ export class TvetCompetencyService {
         { description: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-    return this.prisma.competency_units.findMany({
+    const cursor = readTvetCursor(filters?.after, 'units');
+    if (cursor) {
+      where.AND = [{ OR: [
+        { level: { gt: cursor.level } },
+        { level: cursor.level, unit_code: { gt: cursor.unitCode } },
+        { level: cursor.level, unit_code: cursor.unitCode, id: { gt: cursor.id } },
+      ] }]; // prettier-ignore
+    }
+    const rows = await this.prisma.competency_units.findMany({
       where,
       include: { programs: true },
-      orderBy: [{ level: 'asc' }, { unit_code: 'asc' }],
-      take: 100,
+      orderBy: [{ level: 'asc' }, { unit_code: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
     });
+    return tvetCursorPage(rows, limit, 'units', (row) => ({
+      level: row.level,
+      unitCode: row.unit_code,
+      id: row.id,
+    }));
   }
 
-  async findCompetencyUnitById(id: string, tenantId: string) {
+  async findCompetencyUnitById(
+    id: string,
+    tenantId: string,
+    caller?: TvetUnitCaller,
+    capabilityRoles: readonly string[] = TVET_UNIT_READ_ROLES,
+  ) {
+    const organizationWhere = await competencyUnitScopeWhere(
+      this.prisma,
+      tenantId,
+      caller,
+      capabilityRoles,
+    );
     const unit = await this.prisma.competency_units.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...organizationWhere },
       include: {
         programs: true,
         competency_assessments: {
@@ -65,44 +139,22 @@ export class TvetCompetencyService {
     return unit;
   }
 
-  async updateCompetencyUnit(
-    id: string,
-    tenantId: string,
-    data: Prisma.competency_unitsUncheckedUpdateInput,
-  ) {
-    await this.findCompetencyUnitById(id, tenantId);
-    // R75-01: `program_id` is a client-supplied, mutable FK on this PATCH. The
-    // unit's own tenant is validated above, but re-pointing `program_id` is not
-    // — and the DB role bypasses RLS, so without this guard a tenant-A caller
-    // could re-point a unit it owns at a tenant-B program_id and leak that
-    // program's full record via the `include: { programs: true }` reads above.
-    // Mirror the create path: validate any provided program_id in-tenant first.
-    if (typeof data.program_id === 'string') {
-      await assertProgramInTenant(this.prisma, tenantId, data.program_id);
-    }
-    return this.prisma.competency_units.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+  /** FR-014: refused before any read; signature kept for the expand step. */
+  updateCompetencyUnit(
+    _id: string,
+    _tenantId: string,
+    _data: Prisma.competency_unitsUncheckedUpdateInput,
+    _caller?: TvetUnitCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyUnitInPlaceRefusal('update'));
   }
 
-  async deleteCompetencyUnit(id: string, tenantId: string) {
-    await this.findCompetencyUnitById(id, tenantId);
-    // R28-sib: competency_assessments.unit_id is onDelete: Cascade and
-    // competency_assessments has no deleted_at — it carries real student
-    // results (theory_result, practical_result, overall_result, assessor).
-    // A bare deleteMany on the unit would permanently hard-wipe every student's
-    // competency assessment for it, so block the delete when any exist.
-    const assessments = await this.prisma.competency_assessments.count({
-      where: { unit_id: id, tenant_id: tenantId },
-    });
-    if (assessments > 0) {
-      throw new ConflictException(
-        `Cannot delete competency unit: ${assessments} student assessment(s) reference it. Remove those first.`,
-      );
-    }
-    return this.prisma.competency_units.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+  /** FR-014: refused before any read; signature kept for the expand step. */
+  deleteCompetencyUnit(
+    _id: string,
+    _tenantId: string,
+    _caller?: TvetUnitCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyUnitInPlaceRefusal('delete'));
   }
 }

@@ -40,7 +40,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ onSelect, selected, mode, numberOfMonths, defaultMonth }: any) => (
+  Calendar: ({ onSelect, mode, numberOfMonths }: any) => (
     <div data-testid="calendar" data-mode={mode} data-months={numberOfMonths}>
       <button
         data-testid="select-range-btn"

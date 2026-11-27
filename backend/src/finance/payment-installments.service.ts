@@ -1,11 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { settlePaymentInstallment } from './payment-installment-settlement.helper';
-import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  emptyDetailedPlanPage,
+  listDetailedPlanPage,
+  type DetailedPlanPageRequest,
+} from './payment-plans-detailed-page.helper';
 
 export interface DetailedInstallment {
   id: string;
-  amount: number;
+  amount: string;
+  currency: string;
   due_date: string;
   status: string;
   paid_date: string | null;
@@ -13,7 +20,9 @@ export interface DetailedInstallment {
 
 export interface DetailedPlan {
   id: string;
-  total_amount: number;
+  total_amount: string;
+  /** INV-MONEY-001: installment amounts inherit the parent plan's per-row unit. */
+  currency: string;
   status: string;
   student: {
     first_name: string;
@@ -40,46 +49,14 @@ export class PaymentInstallmentsService {
   }
 
   /** Plans for the caller's tenant with their student + installment schedule. */
-  async findDetailedPlans(userId: string): Promise<DetailedPlan[]> {
+  async findDetailedPlans(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+    request: DetailedPlanPageRequest = {},
+  ) {
     const tenantId = await this.tenantOf(userId);
-    if (!tenantId) return [];
-    await reconcileCompletedPaymentPlans(this.prisma, tenantId);
-    const rows = await this.prisma.payment_plans.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
-      take: 200,
-      orderBy: { created_at: 'desc' },
-      include: {
-        students: {
-          select: {
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        payment_installments: {
-          where: { deleted_at: null },
-          orderBy: { installment_number: 'asc' },
-          take: 100,
-        },
-      },
-    });
-    return rows.map((p) => ({
-      id: p.id,
-      total_amount: Number(p.total_amount ?? 0),
-      status: p.status,
-      student: {
-        first_name: p.students?.first_name ?? 'Unknown',
-        last_name: p.students?.last_name ?? 'Student',
-        admission_number: p.students?.admission_number ?? 'N/A',
-      },
-      installments: p.payment_installments.map((i) => ({
-        id: i.id,
-        amount: Number(i.amount ?? 0),
-        due_date: i.due_date.toISOString(),
-        status: i.status,
-        paid_date: i.paid_date ? i.paid_date.toISOString() : null,
-      })),
-    }));
+    if (!tenantId) return emptyDetailedPlanPage(request);
+    return listDetailedPlanPage(this.prisma, tenantId, actorScope, request);
   }
 
   /**
@@ -93,6 +70,7 @@ export class PaymentInstallmentsService {
     userId: string,
     planId: string,
     installmentId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<DetailedInstallment> {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) {
@@ -103,11 +81,14 @@ export class PaymentInstallmentsService {
       tenantId,
       planId,
       installmentId,
+      userId,
+      actorScope,
     );
 
     return {
       id: updated.id,
-      amount: Number(updated.amount ?? 0),
+      amount: new Prisma.Decimal(updated.amount ?? 0).toFixed(2),
+      currency: updated.currency,
       due_date: updated.due_date.toISOString(),
       status: updated.status,
       paid_date: updated.paid_date ? updated.paid_date.toISOString() : null,

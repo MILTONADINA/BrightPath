@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const auth = vi.hoisted(() => ({ roles: [] as string[] }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -10,7 +12,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => false, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1' },
+    roles: auth.roles,
+    hasRole: (role: string) => auth.roles.includes(role),
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -28,6 +35,7 @@ vi.mock('@/hooks/queries/usePayments', () => ({
   useRefunds: vi.fn(() => ({ data: undefined, isLoading: false })),
   useApproveRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useRejectRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useConfirmRefund: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -60,7 +68,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { RefundsManager } from '@/components/payments/RefundsManager';
-import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
+import { useRefunds, useApproveRefund, useRejectRefund, useConfirmRefund } from '@/hooks/queries/usePayments';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -90,6 +98,13 @@ const mockRefunds = [
 ];
 
 describe('RefundsManager', () => {
+  afterEach(() => {
+    // Restore the module-factory default so a test that installs its own
+    // implementation cannot leak into the next one.
+    (useRefunds as any).mockImplementation(() => ({ data: undefined, isLoading: false }));
+    auth.roles = [];
+  });
+
   it('renders the card', () => {
     wrap(<RefundsManager />);
     expect(screen.getByTestId('card')).toBeTruthy();
@@ -102,7 +117,7 @@ describe('RefundsManager', () => {
 
   it('shows description text', () => {
     wrap(<RefundsManager />);
-    expect(screen.getByText('Process and track refund requests')).toBeTruthy();
+    expect(screen.getByText('Request, review and confirm ledger refunds')).toBeTruthy();
   });
 
   it('shows loading spinner when isLoading is true', () => {
@@ -117,10 +132,81 @@ describe('RefundsManager', () => {
     expect(screen.getByText('No refund requests')).toBeTruthy();
   });
 
-  it('shows empty state when data is undefined', () => {
-    vi.mocked(useRefunds).mockReturnValueOnce({ data: undefined, isLoading: false } as any);
+  it('does not claim the refund list is empty when no response has arrived', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as any);
     wrap(<RefundsManager />);
+    // Absent data is not proof of zero rows — it must not read as "no work".
+    expect(screen.queryByText('No refund requests')).toBeNull();
+    expect(screen.getByText('Loading refunds...')).toBeTruthy();
+  });
+
+  it('REGRESSION: renders a failed refund load as an error, never as "No refund requests"', () => {
+    const refetch = vi.fn();
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('Request failed with status code 500'),
+      refetch,
+    } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByText('Failed to load refund requests')).toBeTruthy();
+    expect(screen.getByText('Request failed with status code 500')).toBeTruthy();
+    expect(screen.queryByText('No refund requests')).toBeNull();
+  });
+
+  it('REGRESSION: offers a working retry when the refund load fails', () => {
+    const refetch = vi.fn();
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('Network Error'),
+      refetch,
+    } as any);
+    wrap(<RefundsManager />);
+
+    expect(refetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('PRESERVATION: a confirmed-empty successful page still renders the empty state', () => {
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: [],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as any);
+    wrap(<RefundsManager />);
+
     expect(screen.getByText('No refund requests')).toBeTruthy();
+    expect(screen.queryByText('Failed to load refund requests')).toBeNull();
+  });
+
+  it('PRESERVATION: a successful non-empty page still renders actionable refund rows', () => {
+    auth.roles = ['admin'];
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: mockRefunds,
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    } as any);
+    wrap(<RefundsManager />);
+
+    expect(mockRefunds.length).toBeGreaterThan(0);
+    expect(screen.getByText('Alice Mwangi')).toBeTruthy();
+    expect(screen.getByText('KSh 5,000')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(screen.queryByText('No refund requests')).toBeNull();
+    expect(screen.queryByText('Failed to load refund requests')).toBeNull();
   });
 
   it('renders refund rows when data is available', () => {
@@ -140,7 +226,7 @@ describe('RefundsManager', () => {
   it('renders amount with currency', () => {
     vi.mocked(useRefunds).mockReturnValueOnce({ data: mockRefunds, isLoading: false } as any);
     wrap(<RefundsManager />);
-    expect(screen.getByText('KES 5000.00')).toBeTruthy();
+    expect(screen.getByText('KSh 5,000')).toBeTruthy();
   });
 
   it('renders table headers', () => {
@@ -153,6 +239,7 @@ describe('RefundsManager', () => {
   });
 
   it('shows Approve and Reject buttons for pending refunds', () => {
+    auth.roles = ['principal'];
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
     wrap(<RefundsManager />);
     expect(screen.getByText('Approve')).toBeTruthy();
@@ -164,9 +251,40 @@ describe('RefundsManager', () => {
     wrap(<RefundsManager />);
     expect(screen.queryByText('Approve')).toBeNull();
     expect(screen.queryByText('Reject')).toBeNull();
+    expect(screen.queryByText('Confirm applied')).toBeNull();
+  });
+
+  it('lets finance confirm an already applied refund exactly once', () => {
+    const mockMutate = vi.fn();
+    auth.roles = ['finance'];
+    vi.mocked(useConfirmRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as never);
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByText('KSh 3,000')).toBeTruthy();
+    screen.getByRole('button', { name: 'Confirm applied' }).click();
+    expect(mockMutate).toHaveBeenCalledTimes(1);
+    expect(mockMutate).toHaveBeenCalledWith('ref-2');
+    // The action is a confirmation only; the screen says so.
+    expect(screen.getByText(/Confirms only a refund the ledger already applied/)).toBeTruthy();
+    auth.roles = [];
+  });
+
+  it('preserves pending approval actions without exposing the confirm action early', () => {
+    auth.roles = ['admin'];
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByText('KSh 5,000')).toBeTruthy();
+    expect(screen.getAllByRole('button').filter((button) =>
+      ['Approve', 'Reject'].includes(button.textContent ?? ''),
+    )).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Confirm applied' })).toBeNull();
+    auth.roles = [];
   });
 
   it('calls approveRefund.mutate when Approve is clicked', () => {
+    auth.roles = ['admin'];
     const mockMutate = vi.fn();
     vi.mocked(useApproveRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
@@ -176,6 +294,7 @@ describe('RefundsManager', () => {
   });
 
   it('calls rejectRefund.mutate when Reject is clicked', () => {
+    auth.roles = ['principal'];
     const mockMutate = vi.fn();
     vi.mocked(useRejectRefund).mockReturnValueOnce({ mutate: mockMutate, isPending: false } as any);
     vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
@@ -191,30 +310,44 @@ describe('RefundsManager', () => {
   });
 
   it('loads the next server page so refunds beyond the first 25 remain actionable', () => {
+    auth.roles = ['admin'];
+    const fetchNextPage = vi.fn();
     const firstPage = Array.from({ length: 25 }, (_, index) => ({
       ...mockRefunds[0],
       id: `recent-${index}`,
       student: { full_name: `Recent Student ${index}` },
     }));
-    const olderPendingRefund = {
-      ...mockRefunds[0],
-      id: 'older-pending',
-      student: { full_name: 'Older Pending Student' },
-    };
-
-    (useRefunds as any).mockImplementation(
-      (params?: { page: number; limit: number }) => ({
-        data: params?.page === 2 ? [olderPendingRefund] : firstPage,
-        isLoading: false,
-      }),
-    );
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: firstPage,
+      isLoading: false,
+      hasNextPage: true,
+      fetchNextPage,
+      isFetchingNextPage: false,
+    } as any);
 
     wrap(<RefundsManager />);
 
-    expect(useRefunds).toHaveBeenLastCalledWith({ page: 1, limit: 25 });
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(useRefunds).toHaveBeenLastCalledWith({ page: 2, limit: 25 });
-    expect(screen.getByText('Older Pending Student')).toBeTruthy();
-    expect(screen.getByText('Approve')).toBeTruthy();
+    expect(useRefunds).toHaveBeenLastCalledWith({ limit: 25 });
+    fireEvent.click(screen.getByRole('button', { name: 'Load older refunds' }));
+    expect(fetchNextPage).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Approve')).toHaveLength(25);
+  });
+
+  it('does not offer finance users an approval transition the backend rejects', () => {
+    auth.roles = ['finance'];
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[0]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.getByText(/Awaiting approval by an administrator or principal/)).toBeTruthy();
+  });
+
+  it('preserves finance authority to confirm an already applied refund', () => {
+    auth.roles = ['finance'];
+    vi.mocked(useRefunds).mockReturnValueOnce({ data: [mockRefunds[1]], isLoading: false } as any);
+    wrap(<RefundsManager />);
+
+    expect(screen.getByRole('button', { name: 'Confirm applied' })).toBeTruthy();
   });
 });

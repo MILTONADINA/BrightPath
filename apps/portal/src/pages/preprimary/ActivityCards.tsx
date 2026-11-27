@@ -4,7 +4,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import { type ActivityAssessment as ActivityAssessmentType } from '@/lib/api/institution';
 import Box from "@mui/material/Box";
 
@@ -17,7 +17,7 @@ const activityIconMap: Record<string, typeof AutoAwesomeIcon> = {
   language: TimelineIcon,
 };
 
-function getEngagementColor(level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
+function getEngagementColor(level: string | undefined): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
   switch (level) {
     case 'high': return 'success';
     case 'moderate': return 'warning';
@@ -66,12 +66,12 @@ export function ActivityCards({ assessments, isLoading }: ActivityCardsProps) {
               </Badge>
             </Box>
             <CardDescription>
-              {activity.student?.first_name} {activity.student?.last_name} • {format(new Date(activity.assessment_date), 'MMM d, yyyy')}
+              {activity.student?.first_name} {activity.student?.last_name} • {formatDbDate(activity.assessment_date, 'MMM d, yyyy')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {activity.skill_demonstrated?.length > 0 && (
+              {activity.skill_demonstrated && activity.skill_demonstrated.length > 0 && (
                 <div>
                   <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Skills Demonstrated</Box>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>

@@ -1,6 +1,6 @@
 /**
  * Preprimary/ECD Hooks
- * 
+ *
  * React Query hooks for early childhood development
  */
 
@@ -96,7 +96,7 @@ export function useRecordMilestoneProgress() {
         },
         onSuccess: () => {
             toast.success('Milestone progress recorded!');
-            queryClient.invalidateQueries({ queryKey: ['ecd-child-progress'] });
+            void queryClient.invalidateQueries({ queryKey: ['ecd-child-progress'] });
         },
         onError: () => {
             toast.error('Failed to record progress');
@@ -110,7 +110,9 @@ export function useDailyReportStats(tenantId: string | undefined, date: string) 
     return useQuery({
         queryKey: ['ecd-report-stats', tenantId, date],
         queryFn: () => fetchDailyReportStats(tenantId!, date),
-        enabled: !!tenantId,
+        // INV-TIME-001: an empty date means tenant config has not resolved; do
+        // not populate/cache a report under a guessed browser/default day.
+        enabled: !!tenantId && !!date,
     });
 }
 
@@ -141,4 +143,3 @@ export function useECDSchedule(date: string) {
         staleTime: 1000 * 60 * 5, // 5 minutes
     });
 }
-

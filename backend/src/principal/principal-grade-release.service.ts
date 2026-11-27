@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { maxMarksExactAtResponseEdge } from '../grades/grades-max-exact.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /** A term surfaced on the principal grade-release page. */
 export interface TermForRelease {
@@ -15,6 +17,8 @@ export interface AssessmentForRelease {
   name: string;
   type: string;
   max_marks: number;
+  /** FR-006: exact maximum as a decimal string (response-edge rounding boundary). */
+  max_marks_exact: string | null;
   due_date: Date | null;
   is_published: boolean;
   created_at: Date;
@@ -36,6 +40,15 @@ export interface GradeStatData {
 export class PrincipalGradeReleaseService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private requireScope(
+    scope: ActorOrganizationScope | undefined,
+  ): ActorOrganizationScope {
+    if (!scope || (!scope.tenantWide && scope.organizationIds.length === 0)) {
+      throw new ForbiddenException('Grade-release organization scope required');
+    }
+    return scope;
+  }
+
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -48,7 +61,11 @@ export class PrincipalGradeReleaseService {
    * The current term for release: prefers the flagged current term, else falls
    * back to the most recently started term so the page still populates.
    */
-  async currentTerm(userId: string): Promise<TermForRelease | null> {
+  async currentTerm(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ): Promise<TermForRelease | null> {
+    this.requireScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const select = {
@@ -73,16 +90,29 @@ export class PrincipalGradeReleaseService {
   async termAssessments(
     userId: string,
     termId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<AssessmentForRelease[]> {
+    const scope = this.requireScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const rows = await this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId, term_id: termId },
+      where: {
+        tenant_id: tenantId,
+        term_id: termId,
+        ...(scope.tenantWide
+          ? {}
+          : {
+              classes: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
+      },
       select: {
         id: true,
         name: true,
         type: true,
         max_marks: true,
+        max_marks_exact: true,
         due_date: true,
         is_published: true,
         created_at: true,
@@ -91,16 +121,43 @@ export class PrincipalGradeReleaseService {
       orderBy: { created_at: 'desc' },
       take: 1000,
     });
-    return rows.map((r) => ({ ...r, terms: r.terms ?? null }));
+    return rows.map((r) => ({
+      ...r,
+      max_marks_exact: maxMarksExactAtResponseEdge(r.max_marks_exact),
+      terms: r.terms ?? null,
+    }));
   }
 
   /** Entered-grade count per assessment for a term (tenant-scoped). */
-  async gradeStats(userId: string, termId: string): Promise<GradeStatData[]> {
+  async gradeStats(
+    userId: string,
+    termId: string,
+    actorScope?: ActorOrganizationScope,
+  ): Promise<GradeStatData[]> {
+    const scope = this.requireScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const rows = await this.prisma.grades.groupBy({
       by: ['assessment_id'],
-      where: { tenant_id: tenantId, term_id: termId, deleted_at: null },
+      where: {
+        tenant_id: tenantId,
+        term_id: termId,
+        deleted_at: null,
+        // INV-CONTRACT-031: a relation filter bypasses the assessments proxy,
+        // so the tombstone predicate must be explicit here.
+        assessments: {
+          is: {
+            deleted_at: null,
+            ...(scope.tenantWide
+              ? {}
+              : {
+                  classes: {
+                    is: { organization_id: { in: scope.organizationIds } },
+                  },
+                }),
+          },
+        },
+      },
       _count: { _all: true },
       orderBy: { assessment_id: 'asc' },
       take: 1000,
@@ -112,12 +169,19 @@ export class PrincipalGradeReleaseService {
   }
 
   /** Count of active students in the tenant. */
-  async activeStudentCount(userId: string): Promise<{ count: number }> {
+  async activeStudentCount(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ): Promise<{ count: number }> {
+    const scope = this.requireScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.students.count({
       where: {
         tenant_id: tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
         deleted_at: null,
         current_status: 'active',
       },

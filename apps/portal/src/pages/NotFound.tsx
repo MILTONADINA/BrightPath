@@ -3,7 +3,7 @@
  * Branded error page for routes that don't exist
  */
 
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import HomeIcon from "@mui/icons-material/Home";
 import SearchIcon from "@mui/icons-material/Search";
@@ -14,7 +14,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function NotFound() {
   const navigate = useNavigate();
-  const _location = useLocation();
   const { profile, hasRole } = useAuth();
 
   const getHomeRoute = () => {
@@ -57,11 +56,11 @@ export default function NotFound() {
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
-            <Button onClick={() => navigate(getHomeRoute())} sx={{ flex: 1 }}>
+            <Button onClick={() => void navigate(getHomeRoute())} sx={{ flex: 1 }}>
               <HomeIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go to Dashboard
             </Button>
-            <Button onClick={() => navigate(-1)} variant="outline" sx={{ flex: 1 }}>
+            <Button onClick={() => void navigate(-1)} variant="outline" sx={{ flex: 1 }}>
               <ArrowBackIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go Back
             </Button>

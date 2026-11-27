@@ -8,6 +8,16 @@ import { RefundsWorkflowService } from './refunds-workflow.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
+// FR-027 stale-approval headroom is proved in refund-approval-separation.fr-027.spec.ts.
+jest.mock('./refund-approval-headroom.helper', () => ({
+  assertRefundApprovalCurrent: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('RefundsWorkflowService', () => {
   let service: RefundsWorkflowService;
 
@@ -18,6 +28,7 @@ describe('RefundsWorkflowService', () => {
   // Transaction mock helper — the callback receives the same mock prisma
   const mockTx = {
     $queryRaw: jest.fn(),
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     refunds: {
       aggregate: jest.fn(),
       findFirst: jest.fn(),
@@ -44,15 +55,12 @@ describe('RefundsWorkflowService', () => {
     $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) =>
       cb(mockTx),
     ),
-    refunds: {
-      findFirst: jest.fn(),
-      update: jest.fn(),
-      updateMany: jest.fn(),
-    },
+    refunds: mockTx.refunds,
   };
 
   const mockAuditService = {
     log: jest.fn(),
+    logAwait: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
@@ -66,7 +74,14 @@ describe('RefundsWorkflowService', () => {
 
     service = module.get<RefundsWorkflowService>(RefundsWorkflowService);
     jest.clearAllMocks();
-    mockTx.$queryRaw.mockResolvedValue([{ id: 'locked-payment' }]);
+    mockTx.$queryRaw.mockImplementation(
+      async (query: { text?: string; sql?: string }) => {
+        const text = query.text ?? query.sql ?? '';
+        if (text.includes('FROM public.payment_allocations')) return [];
+        if (text.includes('AS poisoned')) return [{ poisoned: false }];
+        return [{ id: 'ref-1', payment_id: 'pay-1' }];
+      },
+    );
     mockTx.payments.findFirst.mockImplementation(async () => {
       const loadedRefund =
         await mockTx.refunds.findFirst.mock.results[0]?.value;
@@ -75,6 +90,7 @@ describe('RefundsWorkflowService', () => {
         amount: loadedRefund?.payments?.amount ?? 10000,
         status: loadedRefund?.payments?.status ?? 'completed',
         invoice_id: loadedRefund?.payments?.invoice_id ?? null,
+        payment_method: loadedRefund?.payments?.payment_method ?? 'cash',
         metadata: loadedRefund?.payments?.metadata ?? null,
       };
     });
@@ -95,9 +111,36 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('approve', () => {
+    it('treats a refund outside the authorizing school scope as not found', async () => {
+      mockPrisma.refunds.findFirst.mockResolvedValue(null);
+      const actorScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
+
+      await expect(
+        service.approve('school-b-refund', tenantId, approverId, actorScope),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.refunds.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'school-b-refund',
+            tenant_id: tenantId,
+            payments: expect.objectContaining({ is: expect.any(Object) }),
+          }),
+        }),
+      );
+      expect(mockPrisma.refunds.updateMany).not.toHaveBeenCalled();
+    });
+
     it('should approve a pending refund (compare-and-set) and audit log', async () => {
       mockPrisma.refunds.findFirst
-        .mockResolvedValueOnce({ id: 'ref-1', status: 'pending' }) // load
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        }) // load
         .mockResolvedValueOnce({ id: 'ref-1', status: 'approved' }); // re-read
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
@@ -105,27 +148,73 @@ describe('RefundsWorkflowService', () => {
 
       expect(result.status).toBe('approved');
       expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'pending',
+        }),
         data: expect.objectContaining({
           status: 'approved',
           approved_by: approverId,
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId,
-          userId: approverId,
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: approverId,
           action: 'UPDATE',
-          resourceType: 'Refund',
-          resourceId: 'ref-1',
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
+          changes: { action: 'approve', previousStatus: 'pending' },
+          status: 'success',
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
+    });
+
+    it('rolls the approval back when its audit row cannot be written', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'approved' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+
+      await expect(
+        service.approve('ref-1', tenantId, approverId),
+      ).rejects.toThrow('audit down');
+      expect(mockAuditService.log).not.toHaveBeenCalled();
+    });
+
+    it('rolls the rejection back when its audit row cannot be written', async () => {
+      mockPrisma.refunds.findFirst
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          reason: 'r',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        })
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
+      mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.audit_logs.create.mockRejectedValueOnce(new Error('audit down'));
+
+      await expect(
+        service.reject('ref-1', tenantId, approverId, 'no'),
+      ).rejects.toThrow('audit down');
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('throws 409 when a concurrent request already decided the refund', async () => {
       mockPrisma.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'pending',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 0 });
 
@@ -146,6 +235,8 @@ describe('RefundsWorkflowService', () => {
       mockPrisma.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'approved',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
 
       await expect(
@@ -165,6 +256,8 @@ describe('RefundsWorkflowService', () => {
           id: 'ref-1',
           status: 'pending',
           reason: 'Original reason',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
         })
         .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
@@ -178,21 +271,29 @@ describe('RefundsWorkflowService', () => {
 
       expect(result.status).toBe('rejected');
       expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'pending',
+        }),
         data: expect.objectContaining({
           status: 'rejected',
           approved_by: approverId,
           reason: 'Original reason | Rejection: Insufficient documentation',
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: tenantId,
+          user_id: approverId,
+          resource_type: 'Refund',
+          resource_id: 'ref-1',
           changes: expect.objectContaining({
             action: 'reject',
-            rejectionReason: 'Insufficient documentation',
           }),
         }),
-      );
+      });
+      expect(mockAuditService.log).not.toHaveBeenCalled();
     });
 
     it('should keep original reason when no rejection reason given', async () => {
@@ -201,6 +302,8 @@ describe('RefundsWorkflowService', () => {
           id: 'ref-1',
           status: 'pending',
           reason: 'Original reason',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
         })
         .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
@@ -208,7 +311,11 @@ describe('RefundsWorkflowService', () => {
       await service.reject('ref-1', tenantId, approverId);
 
       expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'pending',
+        }),
         data: expect.objectContaining({ reason: 'Original reason' }),
       });
     });
@@ -218,6 +325,8 @@ describe('RefundsWorkflowService', () => {
         id: 'ref-1',
         status: 'pending',
         reason: 'Original reason',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 0 });
 
@@ -238,6 +347,8 @@ describe('RefundsWorkflowService', () => {
       mockPrisma.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'processed',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
 
       await expect(
@@ -251,6 +362,24 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('process', () => {
+    it('rejects a legacy provider-backed row before any ledger mutation', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-stripe',
+        status: 'approved',
+        amount: '40.00',
+        payment_id: 'pay-stripe',
+        refund_method: 'stripe',
+        payments: { status: 'completed' },
+      });
+
+      await expect(
+        service.process('ref-stripe', tenantId, userId),
+      ).rejects.toThrow(/cannot be marked processed/i);
+      expect(mockTx.payments.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.refunds.updateMany).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
     beforeEach(() => {
       // Default: the atomic approved→processed claim succeeds (1 row).
       mockTx.refunds.updateMany.mockResolvedValue({ count: 1 });
@@ -274,17 +403,27 @@ describe('RefundsWorkflowService', () => {
 
       expect(result.status).toBe('processed');
       expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'approved' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'approved',
+          deleted_at: null,
+        }),
         data: expect.objectContaining({
           status: 'processed',
           processed_date: expect.any(Date),
         }),
       });
-      expect(mockAuditService.log).toHaveBeenCalledWith(
-        expect.objectContaining({
-          changes: expect.objectContaining({ action: 'process', amount: 5000 }),
+      expect(mockTx.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: 'UPDATE',
+          resource_type: 'Refund',
+          changes: expect.objectContaining({
+            action: 'process',
+            amount: '5000.00',
+          }),
         }),
-      );
+      });
     });
 
     it('throws and does not reverse the invoice when a concurrent request already processed it', async () => {
@@ -334,13 +473,13 @@ describe('RefundsWorkflowService', () => {
         where: {
           id: 'inv-1',
           tenant_id: tenantId,
-          amount_paid: { gte: 300 },
+          amount_paid: { gte: '300.00' },
         },
-        data: { amount_paid: { decrement: 300 } },
+        data: { amount_paid: { decrement: '300.00' } },
       });
       // 700 of 1000 -> partial, derived from the re-read (not the pre-read).
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
-        where: { id: 'inv-1', tenant_id: tenantId },
+        where: { id: 'inv-1', tenant_id: tenantId, deleted_at: null },
         data: expect.objectContaining({ status: 'partial' }),
       });
     });
@@ -363,7 +502,7 @@ describe('RefundsWorkflowService', () => {
       await service.process('ref-2', tenantId, userId);
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
-        where: { id: 'inv-2', tenant_id: tenantId },
+        where: { id: 'inv-2', tenant_id: tenantId, deleted_at: null },
         data: expect.objectContaining({ status: 'pending' }),
       });
     });
@@ -392,7 +531,7 @@ describe('RefundsWorkflowService', () => {
       await service.process('ref-5', tenantId, userId);
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
-        where: { id: 'inv-5', tenant_id: tenantId },
+        where: { id: 'inv-5', tenant_id: tenantId, deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
       // Never a stale partial/pending.
@@ -465,14 +604,24 @@ describe('RefundsWorkflowService', () => {
             status: 'completed',
             metadata: expect.objectContaining({
               provider: 'cash',
-              manual_refunded_amount: 250,
+              manual_refunded_amount: '250.00',
             }),
           }),
         }),
       );
-      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(1);
-      expect(mockTx.$queryRaw.mock.calls[0][0].join(' ')).toContain(
-        'FOR UPDATE',
+      expect(mockTx.$queryRaw).toHaveBeenCalledTimes(4);
+      const rawSql = (call: unknown[]) => {
+        const query = call[0] as {
+          sql?: string;
+          join?: (separator: string) => string;
+        };
+        return query.sql ?? query.join?.(' ') ?? '';
+      };
+      expect(rawSql(mockTx.$queryRaw.mock.calls[0])).toContain('FROM refunds');
+      expect(rawSql(mockTx.$queryRaw.mock.calls[1])).toContain('SELECT EXISTS');
+      expect(rawSql(mockTx.$queryRaw.mock.calls[2])).toContain('FROM payments');
+      expect(rawSql(mockTx.$queryRaw.mock.calls[3])).toContain(
+        'FROM public.payment_allocations',
       );
       expect(mockTx.refunds.aggregate).toHaveBeenCalledWith({
         _sum: { amount: true },
@@ -495,9 +644,17 @@ describe('RefundsWorkflowService', () => {
           amount: 1000,
           status: 'completed',
           invoice_id: 'inv-full',
+          payment_method: 'stripe',
           metadata: {
-            manual_refunded_amount: 200,
-            refunded_amount: 400,
+            manual_refund_version: 'v1',
+            manual_refund_representation: 'direct_v1',
+            manual_refunded_amount: '200.00',
+            manual_refund_allocations: [
+              { invoice_id: 'inv-full', amount: '200.00' },
+            ],
+            stripe_financial_version: 'v1',
+            refunded_amount: '400.00',
+            stripe_disputed_amount: '0.00',
           },
         },
       });
@@ -517,8 +674,8 @@ describe('RefundsWorkflowService', () => {
           data: expect.objectContaining({
             status: 'refunded',
             metadata: expect.objectContaining({
-              refunded_amount: 400,
-              manual_refunded_amount: 600,
+              refunded_amount: '400.00',
+              manual_refunded_amount: '600.00',
             }),
           }),
         }),
@@ -540,6 +697,7 @@ describe('RefundsWorkflowService', () => {
           status: 'completed',
           invoice_id: null,
           metadata: null,
+          student_id: 'student-1',
         },
       });
 
@@ -551,8 +709,8 @@ describe('RefundsWorkflowService', () => {
           tenant_id: tenantId,
           student_id: 'student-1',
           refund_id: 'ref-credit',
-          amount: 125.5,
-          remaining_balance: 125.5,
+          amount: '125.50',
+          remaining_balance: '125.50',
           currency: 'KES',
           reason: 'Retain funds as family credit',
           status: 'active',
@@ -576,6 +734,7 @@ describe('RefundsWorkflowService', () => {
           status: 'completed',
           invoice_id: 'inv-1',
           metadata: null,
+          student_id: 'student-1',
         },
       });
       mockTx.credit_notes.create.mockRejectedValue(new Error('write failed'));
@@ -619,8 +778,8 @@ describe('RefundsWorkflowService', () => {
         .map((c) => [c[0].where.id, c[0].data.amount_paid.decrement]);
       expect(targets).toEqual(
         expect.arrayContaining([
-          ['inv-A', 3000],
-          ['inv-B', 2000],
+          ['inv-A', '3000.00'],
+          ['inv-B', '2000.00'],
         ]),
       );
     });
@@ -656,8 +815,8 @@ describe('RefundsWorkflowService', () => {
           data: expect.objectContaining({
             metadata: expect.objectContaining({
               manual_refund_allocations: [
-                { invoice_id: 'inv-A', amount: 0.01 },
-                { invoice_id: 'inv-B', amount: 0.49 },
+                { invoice_id: 'inv-A', amount: '0.01' },
+                { invoice_id: 'inv-B', amount: '0.49' },
               ],
             }),
           }),
@@ -693,6 +852,8 @@ describe('RefundsWorkflowService', () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'pending',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
 
       await expect(service.process('ref-1', tenantId, userId)).rejects.toThrow(

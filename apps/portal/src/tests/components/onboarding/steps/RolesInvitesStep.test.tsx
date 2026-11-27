@@ -2,7 +2,7 @@
  * Tests for RolesInvitesStep component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -61,10 +61,10 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, variant, size }: {
-    children: React.ReactNode; onClick?: () => void; variant?: string; size?: string;
+  Button: ({ children, onClick, variant, size, disabled }: {
+    children: React.ReactNode; onClick?: () => void; variant?: string; size?: string; disabled?: boolean;
   }) =>
-    React.createElement('button', { onClick, 'data-variant': variant, 'data-size': size }, children),
+    React.createElement('button', { onClick, disabled, 'data-variant': variant, 'data-size': size }, children),
 }));
 
 vi.mock('@/components/ui/alert', () => ({
@@ -74,6 +74,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { RolesInvitesStep } from '@/components/onboarding/steps/RolesInvitesStep';
+import { getDepartments } from '@/lib/api/onboarding-reference';
 
 describe('RolesInvitesStep', () => {
   let queryClient: QueryClient;
@@ -82,6 +83,7 @@ describe('RolesInvitesStep', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getDepartments).mockResolvedValue([]);
     mockRoles = ['admin'];
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
@@ -106,6 +108,8 @@ describe('RolesInvitesStep', () => {
               onNext: mockOnNext,
               onSkip: mockOnSkip,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),
@@ -161,11 +165,25 @@ describe('RolesInvitesStep', () => {
     expect(screen.queryByText('Skip for Now')).toBeNull();
   });
 
-  it('opens InviteUserWizard when Add staff member is clicked', () => {
+  it('opens InviteUserWizard only after departments are authoritatively loaded', async () => {
     renderComponent();
     expect(screen.queryByTestId('invite-wizard')).toBeNull();
+    await waitFor(() => expect(screen.getByText('Add staff member')).not.toHaveProperty('disabled', true));
     fireEvent.click(screen.getByText('Add staff member'));
-    expect(screen.getByTestId('invite-wizard')).toBeTruthy();
+    expect(await screen.findByTestId('invite-wizard')).toBeTruthy();
+  });
+
+  it('fails closed with retry when department reference data rejects', async () => {
+    vi.mocked(getDepartments).mockRejectedValueOnce(new Error('directory offline'));
+    renderComponent();
+
+    expect(await screen.findByText(/Departments could not be loaded/)).toBeTruthy();
+    expect(screen.getByText('Add staff member')).toHaveProperty('disabled', true);
+    expect(screen.queryByTestId('invite-wizard')).toBeNull();
+
+    vi.mocked(getDepartments).mockResolvedValueOnce([{ id: 'd1', name: 'Science' }]);
+    fireEvent.click(screen.getByText('Retry departments'));
+    await waitFor(() => expect(screen.getByText('Add staff member')).not.toHaveProperty('disabled', true));
   });
 
   it('defers provisioning for organization owners until a supported owner endpoint exists', () => {

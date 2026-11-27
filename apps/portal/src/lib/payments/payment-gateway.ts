@@ -22,11 +22,11 @@ export interface PaymentGateway {
     /**
      * Refund a payment (if supported)
      */
-    refund?(transactionId: string, amount?: number): Promise<RefundResponse>;
+    refund?(transactionId: string, amount?: string): Promise<RefundResponse>;
 }
 
 export interface PaymentRequest {
-    amount: number;
+    amount: string;
     currency: string;
     phoneNumber?: string; // For mobile money
     email?: string; // For card payments
@@ -48,7 +48,7 @@ export interface PaymentResponse {
 export interface PaymentStatusResponse {
     transactionId: string;
     status: 'pending' | 'completed' | 'failed' | 'cancelled';
-    amount?: number;
+    amount?: string;
     currency?: string;
     paidAt?: Date;
     providerReference?: string;
@@ -58,8 +58,12 @@ export interface PaymentStatusResponse {
 export interface RefundResponse {
     success: boolean;
     refundId: string;
-    amount: number;
+    amount: string;
     status: 'pending' | 'completed' | 'failed';
+    /** Stable reason code, e.g. RELEASE.OPERATION.DISABLED. */
+    code?: string;
+    /** Clear message a screen can render; never a provider payload. */
+    message?: string;
 }
 
 /**

@@ -1,139 +1,38 @@
-/**
- * Tests for AuthContext — AuthProvider + useAuth hook
- *
- * Mocks Supabase client, backendApi, rate limiter, and security audit logger.
- * Uses renderHook with AuthProvider wrapper inside MemoryRouter.
- */
-
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
-import React from 'react';
+import { authorityProbeMounted,AuthoritySnapshotProbe,mockRateLimiterReset,queryClient,webSession,wrapper } from './AuthContext.fixtures';
+import { AuthProvider,useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/auth/supabase-client';
+import { FINANCE_AUTHORITY_CHANGED_EVENT } from '@/lib/finance-authority-cache';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
+import {
+QueryClientProvider
+} from '@tanstack/react-query';
+import { act,fireEvent,render,renderHook,screen,waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
-
-// ---------- mocks (must be before imports) ----------
-
-const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => mockNavigate };
-});
-
-vi.mock('@/integrations/supabase/client', () => {
-  const onAuthStateChangeCb: Array<(event: string, session: unknown) => void> = [];
-  return {
-    supabase: {
-      auth: {
-        signUp: vi.fn(),
-        signInWithPassword: vi.fn(),
-        signOut: vi.fn().mockResolvedValue({}),
-        getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
-        getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
-        refreshSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
-        signInWithOAuth: vi.fn(),
-        onAuthStateChange: vi.fn((_cb: (event: string, session: unknown) => void) => {
-          onAuthStateChangeCb.push(_cb);
-          return { data: { subscription: { unsubscribe: vi.fn() } } };
-        }),
-      },
-    },
-    __onAuthStateChangeCb: onAuthStateChangeCb,
-  };
-});
-
-vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: {
-    get: vi.fn().mockResolvedValue({ data: null }),
-    post: vi.fn().mockResolvedValue({ data: null }),
-  },
-}));
-
-vi.mock('@/lib/api/backend-api-client', () => ({
-  backendApi: {
-    get: vi.fn().mockResolvedValue({ data: null }),
-    post: vi.fn().mockResolvedValue({ data: null }),
-  },
-}));
-
-vi.mock('@/lib/rate-limiter', () => {
-  class MockRateLimiter {
-    isAllowed = vi.fn().mockResolvedValue({ allowed: true });
-    reset = vi.fn().mockResolvedValue(undefined);
-  }
-  return { RateLimiter: MockRateLimiter };
-});
-
-vi.mock('@/lib/production-logger', () => ({
-  prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
-}));
-
-vi.mock('@/lib/auth/securityAuditLogger', () => ({
-  logLoginSuccess: vi.fn(),
-  logLoginFailure: vi.fn(),
-  logLogout: vi.fn(),
-}));
-
-vi.mock('@/lib/csrf', () => ({
-  clearCSRFToken: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock('@/lib/posthog', () => ({
-  trackEvent: vi.fn(),
-}));
-
-const mockOfflineQueueClearAll = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock('@/lib/offline/offlineQueue', () => ({
-  offlineQueue: { clearAll: mockOfflineQueueClearAll },
-}));
-
-// R45: logout must ALSO flush the offline READ stores (students/grades/…), not
-// just the mutation queue, so a shared device leaves no prior-tenant PII at rest.
-const mockOfflineStorageClearAll = vi.hoisted(() =>
-  vi.fn().mockResolvedValue(undefined),
-);
-vi.mock('@/lib/offline/offlineStorage', () => ({
-  offlineStorage: { clearAll: mockOfflineStorageClearAll },
-  STORES: {},
-}));
-
-// Import after mocks
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
-import { backendApi } from '@/lib/api/backendApi';
-import { trackEvent } from '@/lib/posthog';
-
-// ---------- wrapper ----------
-
-// AuthProvider calls useQueryClient() (logout cache flush), so it must be
-// rendered inside a QueryClientProvider — same as the App.tsx tree.
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, gcTime: 0 } },
-});
-
-function wrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <MemoryRouter>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
-      </QueryClientProvider>
-    </MemoryRouter>
-  );
-}
-
-// ---------- tests ----------
-
+import { beforeEach,describe,expect,it,vi } from 'vitest';
 describe('AuthContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRateLimiterReset.mockResolvedValue(undefined);
+    queryClient.clear();
+    vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as never);
     // Reset getSession to return no session (unauthenticated default)
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
       data: { session: null },
       error: null,
     } as never);
+    webSession.listeners = [];
+    webSession.principal = null;
+    webSession.status.mockReset();
+    webSession.status.mockResolvedValue(null);
+    webSession.login.mockReset();
+    webSession.login.mockRejectedValue(new Error('denied'));
+    webSession.logout.mockReset();
+    webSession.logout.mockResolvedValue(undefined);
+    webSession.refresh.mockReset();
+    webSession.refresh.mockResolvedValue(null);
   });
+describe('useAuth outside provider', () => {
 
-  describe('useAuth outside provider', () => {
     it('should throw when used outside AuthProvider', () => {
       function UseAuthWithoutProvider() {
         useAuth();
@@ -146,9 +45,9 @@ describe('AuthContext', () => {
         'useAuth must be used within an AuthProvider',
       );
     });
-  });
+});
+describe('initial state', () => {
 
-  describe('initial state', () => {
     it('should start with null user, null session, and isLoading true then resolve', async () => {
       const { result } = renderHook(() => useAuth(), { wrapper });
 
@@ -159,314 +58,226 @@ describe('AuthContext', () => {
       expect(result.current.profile).toBeNull();
       expect(result.current.roles).toEqual([]);
     });
-  });
+});
+describe('authority transitions', () => {
 
-  describe('signIn', () => {
-    it('should sign in with email successfully', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1', email: 'a@b.com' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: 'u1' } },
-        error: null,
-      } as never);
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      let signInResult: { error: Error | null } | undefined;
-      await act(async () => {
-        signInResult = await result.current.signIn('a@b.com', 'Password1!');
+    it('remounts mounted query and mutation observers without old-authority data', async () => {
+      queryClient.setQueryData(['authority-snapshot-probe'], {
+        secret: 'old-query',
       });
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
 
-      expect(signInResult!.error).toBeNull();
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'a@b.com',
-        password: 'Password1!',
+      expect(screen.getByTestId('authority-query')).toHaveTextContent('old-query');
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+
+      act(() => window.dispatchEvent(new Event(FINANCE_AUTHORITY_CHANGED_EVENT)));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('authority-query')).toHaveTextContent('query-empty');
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'mutation-empty',
+        );
       });
-      // R16-05 regression: the SG-8 user_login funnel event fires on a
-      // successful sign-in (not as a dead, never-invoked helper).
-      expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
+      expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
     });
 
-    it('does NOT fire the user_login event on a failed sign-in', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Invalid credentials' },
-      } as never);
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signIn('a@b.com', 'wrong');
-      });
-
-      expect(trackEvent).not.toHaveBeenCalledWith('user_login', expect.anything());
-    });
-
-    it('should resolve username to email before sign in', async () => {
-      vi.mocked(backendApi.get).mockResolvedValueOnce({ data: { email: 'resolved@b.com' } } as never);
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: 'u1' } },
-        error: null,
-      } as never);
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signIn('myuser', 'Password1!');
-      });
-
-      expect(backendApi.get).toHaveBeenCalledWith('/auth/resolve-username/myuser');
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'resolved@b.com',
-        password: 'Password1!',
-      });
-    });
-
-    it('should return error on failed sign in', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Invalid credentials' },
-      } as never);
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      let signInResult: { error: Error | null } | undefined;
-      await act(async () => {
-        signInResult = await result.current.signIn('a@b.com', 'wrong');
-      });
-
-      expect(signInResult!.error).toBeInstanceOf(Error);
-      expect(signInResult!.error!.message).toBe('Invalid credentials');
-    });
-
-    it('should handle sign in with failed supabase call gracefully', async () => {
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Network failure' },
-      } as never);
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      let signInResult: { error: Error | null } | undefined;
-      await act(async () => {
-        signInResult = await result.current.signIn('a@b.com', 'pass');
-      });
-
-      expect(signInResult!.error).toBeInstanceOf(Error);
-      expect(signInResult!.error!.message).toBe('Network failure');
-    });
-  });
-
-  describe('signOut', () => {
-    it('should clear state and navigate to /', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signOut();
-      });
-
-      expect(supabase.auth.signOut).toHaveBeenCalled();
-      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
-    });
-
-    it('should clear the React Query cache on logout (FE-2 regression)', async () => {
-      const clearSpy = vi.spyOn(queryClient, 'clear');
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signOut();
-      });
-
-      expect(clearSpy).toHaveBeenCalled();
-      clearSpy.mockRestore();
-    });
-
-    it('should flush the offline queue on logout (FE-3 regression)', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signOut();
-      });
-
-      expect(mockOfflineQueueClearAll).toHaveBeenCalled();
-    });
-
-    it('should flush the offline READ stores on logout (R45 — data-at-rest)', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signOut();
-      });
-
-      expect(mockOfflineStorageClearAll).toHaveBeenCalled();
-    });
-
-    it('should remove per-user sessionStorage caches on logout (FE-5/FE-6 regression)', async () => {
-      sessionStorage.setItem('authContext_roles_u1', JSON.stringify({ roles: [{ role: 'admin' }], timestamp: Date.now() }));
-      sessionStorage.setItem('authContext_roles_u2', JSON.stringify({ roles: [{ role: 'teacher' }], timestamp: Date.now() }));
-      sessionStorage.setItem('analytics_session_id', 'session-abc');
-      sessionStorage.setItem('unrelated_key', 'keep-me');
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.signOut();
-      });
-
-      expect(sessionStorage.getItem('authContext_roles_u1')).toBeNull();
-      expect(sessionStorage.getItem('authContext_roles_u2')).toBeNull();
-      expect(sessionStorage.getItem('analytics_session_id')).toBeNull();
-      // Non-auth keys must survive logout untouched
-      expect(sessionStorage.getItem('unrelated_key')).toBe('keep-me');
-      sessionStorage.removeItem('unrelated_key');
-    });
-  });
-
-  describe('signUp', () => {
-    it('should sign up and initialize org on success', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
+    it('preserves mounted observers and draft state on same-user TOKEN_REFRESHED', async () => {
+      const unchangedAuthorityVersion = `v1:${'a'.repeat(64)}`;
+      sessionStorage.removeItem('authContext_roles_u1');
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
       vi.mocked(supabase.auth.getSession).mockResolvedValue({
-        data: { session: { access_token: 'tok', user: { id: 'u1' } } },
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'token-1',
+          },
+        },
         error: null,
       } as never);
-      vi.mocked(backendApi.post).mockResolvedValue({ data: {} } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => ({
+        ok: true,
+        json: async () =>
+          String(input).endsWith('/users/me/profile')
+            ? {
+                data: {
+                  id: 'u1',
+                  status: 'active',
+                  tenant_id: 'tenant-1',
+                  organization_id: 'organization-1',
+                },
+              }
+            : {
+                data: {
+                  roles: ['finance'],
+                  authorityVersion: unchangedAuthorityVersion,
+                },
+              },
+      } as Response));
 
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/auth/roles',
+          expect.objectContaining({
+            credentials: 'include',
+          }),
+        ),
+      );
 
-      let signUpResult: { error: Error | null } | undefined;
-      await act(async () => {
-        signUpResult = await result.current.signUp('a@b.com', 'Password1!', 'John Doe', {
-          schoolName: 'Test School',
-          countryCode: 'KE',
-          currency: 'KES',
-          schoolType: 'secondary',
+      act(() => {
+        queryClient.setQueryData(['authority-snapshot-probe'], {
+          secret: 'still-authorized-query',
         });
       });
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Authority draft' }), {
+        target: { value: 'unsaved fee correction' },
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+      const mountsBeforeRefresh = authorityProbeMounted.mock.calls.length;
 
-      expect(signUpResult!.error).toBeNull();
-      expect(supabase.auth.signUp).toHaveBeenCalled();
-      expect(backendApi.post).toHaveBeenCalledWith('/organization/initialize', expect.objectContaining({
-        schoolName: 'Test School',
-      }));
-      // R16-05 regression: the SG-8 user_signup funnel event fires on a
-      // successful sign-up (not as a dead, never-invoked helper).
-      expect(trackEvent).toHaveBeenCalledWith('user_signup', { method: 'password' });
+      act(() => {
+        webSession.listeners[webSession.listeners.length - 1]?.('REFRESHED', { userId: 'u1' });
+      });
+      await waitFor(() =>
+        expect(
+          fetchSpy.mock.calls.filter((call) => String(call[0]).includes('/auth/roles')).length,
+        ).toBeGreaterThanOrEqual(2),
+      );
+
+      expect(screen.getByTestId('authority-query')).toHaveTextContent(
+        'still-authorized-query',
+      );
+      expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+        'old-mutation',
+      );
+      expect(screen.getByRole('textbox', { name: 'Authority draft' })).toHaveValue(
+        'unsaved fee correction',
+      );
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeRefresh);
+      fetchSpy.mockRestore();
     });
 
-    it('does NOT fire the user_signup event when signup fails', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Signup failed' },
+    it('evicts old snapshots when the same role moves organizations remotely', async () => {
+      const organizationAVersion = `v1:${'a'.repeat(64)}`;
+      const organizationBVersion = `v1:${'b'.repeat(64)}`;
+      let currentAuthorityVersion = organizationAVersion;
+      sessionStorage.removeItem('authContext_roles_u1');
+      webSession.principal = { userId: 'u1' };
+      webSession.status.mockResolvedValue({ userId: 'u1' });
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'token-1',
+          },
+        },
+        error: null,
       } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => ({
+        ok: true,
+        json: async () =>
+          String(input).endsWith('/users/me/profile')
+            ? {
+                data: {
+                  id: 'u1',
+                  status: 'active',
+                  tenant_id: 'tenant-1',
+                  organization_id: 'unchanged-profile-organization',
+                },
+              }
+            : {
+                data: {
+                  // The public role name is intentionally unchanged; only the
+                  // opaque server version exposes ADMIN@A -> ADMIN@B.
+                  roles: ['admin'],
+                  authorityVersion: currentAuthorityVersion,
+                },
+              },
+      } as Response));
 
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/auth/roles',
+          expect.objectContaining({
+            credentials: 'include',
+          }),
+        ),
+      );
 
-      await act(async () => {
-        await result.current.signUp('a@b.com', 'p', 'John', {
-          schoolName: 'S', countryCode: 'KE', currency: 'KES', schoolType: 'secondary',
+      act(() => {
+        queryClient.setQueryData(['authority-snapshot-probe'], {
+          secret: 'organization-a-query',
         });
       });
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Authority draft' }), {
+        target: { value: 'organization A draft' },
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+      const mountsBeforeMove = authorityProbeMounted.mock.calls.length;
 
-      expect(trackEvent).not.toHaveBeenCalledWith('user_signup', expect.anything());
-    });
-
-    it('should return error when signup fails', async () => {
-      vi.mocked(supabase.auth.signUp).mockResolvedValue({
-        data: { user: null, session: null },
-        error: { message: 'Signup failed' },
-      } as never);
-
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      let signUpResult: { error: Error | null } | undefined;
-      await act(async () => {
-        signUpResult = await result.current.signUp('a@b.com', 'p', 'John', {
-          schoolName: 'S', countryCode: 'KE', currency: 'KES', schoolType: 'secondary',
-        });
+      currentAuthorityVersion = organizationBVersion;
+      act(() => {
+        webSession.listeners[webSession.listeners.length - 1]?.('REFRESHED', { userId: 'u1' });
       });
 
-      expect(signUpResult!.error).toBeInstanceOf(Error);
-      expect(signUpResult!.error!.message).toBe('Signup failed');
-    });
-  });
-
-  describe('refreshToken', () => {
-    it('should call supabase.auth.refreshSession', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        await result.current.refreshToken();
+      await waitFor(() => {
+        expect(screen.getByTestId('authority-query')).toHaveTextContent('query-empty');
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'mutation-empty',
+        );
+        expect(screen.getByRole('textbox', { name: 'Authority draft' })).toHaveValue('');
       });
-
-      expect(supabase.auth.refreshSession).toHaveBeenCalled();
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeMove + 1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({
+          credentials: 'include',
+        }),
+      );
+      fetchSpy.mockRestore();
     });
-  });
+});
 
-  describe('role/permission helpers', () => {
-    it('hasRole returns false when no roles', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.hasRole('admin')).toBe(false);
-    });
-
-    it('hasAnyRole returns false when no roles', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.hasAnyRole(['admin', 'owner'])).toBe(false);
-    });
-
-    it('getCurrentTenantId returns null when no profile', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.getCurrentTenantId()).toBeNull();
-    });
-
-    it('getCurrentSchoolId returns null when no profile', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.getCurrentSchoolId()).toBeNull();
-    });
-
-    it('getCurrentUserRoles returns empty array', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.getCurrentUserRoles()).toEqual([]);
-    });
-
-    it('getRoleHierarchy returns -Infinity when no roles', async () => {
-      const { result } = renderHook(() => useAuth(), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      // Math.max of empty array mapped gives -Infinity
-      expect(result.current.getRoleHierarchy()).toBe(-Infinity);
-    });
-  });
 });

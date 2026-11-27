@@ -1,19 +1,28 @@
-import { DEFAULT_CURRENCY } from './currency-default';
+import { exactCurrencyWhere, requireExplicitCurrency } from './currency-default';
 
 /**
- * Prisma `where` fragment that matches invoices in the SAME currency as a
- * payment — so a KES payment is never settled against a USD invoice (and vice
- * versa).
+ * Canonical currency of a reconciliation participant (payment or invoice).
  *
- * A NULL invoice currency means the schema default (KES), not USD: the column is
- * `currency String? @default("KES")`. Treating null as USD meant a KES payment
- * built `{ currency: 'KES' }` and could never match a legacy null-currency
- * invoice, while a USD payment matched those same rows and would have settled a
- * KES invoice against a USD payment.
+ * FR-009: a NULL or unsupported currency is UNRESOLVED and refused with
+ * FINANCE.CURRENCY.UNRESOLVED (422). It used to fold into KES, which let a KES
+ * payment settle any legacy row whose unit was never recorded.
+ */
+export function canonicalReconciliationCurrency(
+  currency: string | null | undefined,
+  context = 'reconciliation record',
+): string {
+  return requireExplicitCurrency(currency, context);
+}
+
+/**
+ * Prisma `where` fragment matching invoices in EXACTLY the payment's currency,
+ * so a KES payment is never settled against a USD invoice (and vice versa).
+ *
+ * A NULL invoice currency matches nothing: an unresolved debt cannot be settled
+ * until its unit is recorded. A payment with no currency is refused outright.
  */
 export function sameCurrencyWhere(currency: string | null | undefined) {
-  const cur = currency ?? DEFAULT_CURRENCY;
-  return cur === DEFAULT_CURRENCY
-    ? { OR: [{ currency: DEFAULT_CURRENCY }, { currency: null }] }
-    : { currency: cur };
+  return exactCurrencyWhere(
+    canonicalReconciliationCurrency(currency, 'payment'),
+  );
 }

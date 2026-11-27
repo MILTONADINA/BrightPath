@@ -1,3 +1,6 @@
+# auth_enabled only switches on multi-tenancy (X-Scope-OrgID); it is not a credential. Loki therefore has no
+# authentication and must never be reachable off-host: docker-compose.yaml publishes 3100 on 127.0.0.1 only
+# (SEC-F17). Remote access needs an authenticating reverse proxy in front of it.
 auth_enabled: false
 
 server:

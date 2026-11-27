@@ -15,7 +15,11 @@ class _ContextMismatchApiClient extends ApiClient {
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     final request = RequestOptions(path: path);
     throw DioException(
@@ -47,7 +51,11 @@ void main() {
         makeOp(id: 'op-2'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue();
 
       expect(api.calls, 1);
       expect(queue.pendingCount, 2);
@@ -63,7 +71,11 @@ void main() {
         makeOp(id: 'op-2'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue();
 
       expect(api.calls, 1);
       expect(queue.pendingCount, 2);
@@ -76,7 +88,11 @@ void main() {
       final api = _PlainForbiddenApiClient(request);
       final queue = await makeQueue([makeOp(id: 'op-1')]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue();
 
       expect(api.calls, 1);
       expect(queue.pendingCount, 1);
@@ -92,7 +108,11 @@ class _PlainForbiddenApiClient extends ApiClient {
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     throw DioException(
       requestOptions: request,

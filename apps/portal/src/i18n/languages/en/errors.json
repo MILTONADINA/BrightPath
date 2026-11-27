@@ -6,7 +6,7 @@
   "not_found": "The requested resource was not found.",
   "validation": "Please check your input and try again.",
   "server_error": "Server error. Please try again later.",
-  "offline": "You are currently offline. Changes will sync when you reconnect.",
+  "offline": "You are offline. Nothing is saved on this device.",
   "required_field": "This field is required",
   "invalid_email": "Please enter a valid email address",
   "invalid_phone": "Please enter a valid phone number",

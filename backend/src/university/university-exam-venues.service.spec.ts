@@ -1,12 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  NotFoundException,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 describe('UniversityExamVenuesService', () => {
   let service: UniversityExamVenuesService;
@@ -28,6 +25,7 @@ describe('UniversityExamVenuesService', () => {
 
   const USER = 'user-1';
   const TENANT = 'tenant-1';
+  const context = universityTestContext(TENANT, USER);
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -46,7 +44,7 @@ describe('UniversityExamVenuesService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_venues.findMany.mockResolvedValue([]);
 
-      await service.listVenues(USER);
+      await service.listVenues(context);
 
       expect(prisma.university_exam_venues.findMany).toHaveBeenCalledWith({
         where: { tenant_id: TENANT },
@@ -55,11 +53,10 @@ describe('UniversityExamVenuesService', () => {
       });
     });
 
-    it('throws BadRequest when caller has no tenant', async () => {
-      prisma.profiles.findUnique.mockResolvedValue(null);
-      await expect(service.listVenues(USER)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+    it('uses the guard tenant without re-reading the mutable profile', async () => {
+      prisma.university_exam_venues.findMany.mockResolvedValue([]);
+      await service.listVenues(context);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
   });
 
@@ -68,7 +65,7 @@ describe('UniversityExamVenuesService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_venues.create.mockResolvedValue({ id: 'v1' });
 
-      const result = await service.createVenue(USER, {
+      const result = await service.createVenue(context, {
         venue_name: 'Main Hall',
         capacity: 200,
       });
@@ -102,9 +99,26 @@ describe('UniversityExamVenuesService', () => {
         id: 'i1',
       });
 
-      const result = await service.assignInvigilator(USER, dto);
+      const result = await service.assignInvigilator(context, dto);
 
       expect(result).toEqual({ id: 'i1' });
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'st1', tenant_id: TENANT },
+        select: { id: true },
+      });
+      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 'st1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          employment_status: { in: ['active', 'probation', 'on_leave'] },
+          OR: [
+            { contract_end_date: null },
+            { contract_end_date: { gte: expect.any(Date) } },
+          ],
+        }),
+        select: { id: true },
+      });
       expect(prisma.university_exam_invigilators.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: TENANT,
@@ -112,6 +126,22 @@ describe('UniversityExamVenuesService', () => {
           staff_id: 'st1',
         }),
       });
+    });
+
+    it('FR-011: an assignment whose staff contract has ended is refused with no write', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.university_exam_timetable.findFirst.mockResolvedValue({
+        id: 'tt1',
+      });
+      prisma.staff.findFirst
+        .mockResolvedValueOnce({ id: 'st1' })
+        .mockResolvedValueOnce(null);
+
+      await expect(
+        service.assignInvigilator(context, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('rejects a duplicate assignment', async () => {
@@ -124,9 +154,9 @@ describe('UniversityExamVenuesService', () => {
         id: 'dup',
       });
 
-      await expect(service.assignInvigilator(USER, dto)).rejects.toBeInstanceOf(
-        ConflictException,
-      );
+      await expect(
+        service.assignInvigilator(context, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.university_exam_invigilators.create).not.toHaveBeenCalled();
     });
 
@@ -148,9 +178,9 @@ describe('UniversityExamVenuesService', () => {
         }),
       );
 
-      await expect(service.assignInvigilator(USER, dto)).rejects.toBeInstanceOf(
-        ConflictException,
-      );
+      await expect(
+        service.assignInvigilator(context, dto),
+      ).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.university_exam_invigilators.create).toHaveBeenCalled();
     });
 
@@ -164,16 +194,16 @@ describe('UniversityExamVenuesService', () => {
       const boom = new Error('db down');
       prisma.university_exam_invigilators.create.mockRejectedValue(boom);
 
-      await expect(service.assignInvigilator(USER, dto)).rejects.toBe(boom);
+      await expect(service.assignInvigilator(context, dto)).rejects.toBe(boom);
     });
 
     it('throws NotFound when the slot is in another tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.university_exam_timetable.findFirst.mockResolvedValue(null);
 
-      await expect(service.assignInvigilator(USER, dto)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.assignInvigilator(context, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.staff.findFirst).not.toHaveBeenCalled();
     });
 
@@ -184,9 +214,9 @@ describe('UniversityExamVenuesService', () => {
       });
       prisma.staff.findFirst.mockResolvedValue(null);
 
-      await expect(service.assignInvigilator(USER, dto)).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.assignInvigilator(context, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(
         prisma.university_exam_invigilators.findFirst,
       ).not.toHaveBeenCalled();
@@ -204,7 +234,7 @@ describe('UniversityExamVenuesService', () => {
         id: 'i2',
       });
 
-      const result = await service.assignInvigilator(USER, {
+      const result = await service.assignInvigilator(context, {
         ...dto,
         exam_venue_id: 'v1',
       });
@@ -227,7 +257,7 @@ describe('UniversityExamVenuesService', () => {
       prisma.university_exam_venues.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.assignInvigilator(USER, { ...dto, exam_venue_id: 'v9' }),
+        service.assignInvigilator(context, { ...dto, exam_venue_id: 'v9' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(
         prisma.university_exam_invigilators.findFirst,

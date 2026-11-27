@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeJsonbColumn } from '../common/jsonb-merge.util';
-import { CreateStudentDto } from './dto/create-student.dto';
+import type { ChildConsentSubject } from './child-consent-subject.types';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { Prisma } from '@prisma/client';
@@ -13,6 +13,7 @@ import {
 } from './child-consent-policy.types';
 
 type Tx = Prisma.TransactionClient;
+type PolicyReader = Pick<PrismaService, 'tenant_settings'>;
 
 // Types, defaults and clampInt live in child-consent-policy.types.ts (keeps this
 // service under the god-file line limit). Re-exported so existing imports of
@@ -28,8 +29,11 @@ export class ChildConsentPolicyService {
   constructor(private prisma: PrismaService) {}
 
   /** Resolve a tenant's policy, merged over safe defaults (never throws). */
-  async getPolicy(tenantId: string): Promise<ChildConsentPolicy> {
-    const row = await this.prisma.tenant_settings.findFirst({
+  async getPolicy(
+    tenantId: string,
+    reader: PolicyReader = this.prisma,
+  ): Promise<ChildConsentPolicy> {
+    const row = await reader.tenant_settings.findFirst({
       where: {
         tenant_id: tenantId,
         setting_category: CHILD_CONSENT_SETTING_CATEGORY,
@@ -94,7 +98,12 @@ export class ChildConsentPolicyService {
     return this.getPolicy(tenantId);
   }
 
-  /** Whole-years age at "now"; isMinor relative to the policy threshold. */
+  /**
+   * Whole-years age at "now"; isMinor relative to the policy threshold.
+   * INV-TIME-001: date_of_birth is a @db.Date stored at UTC midnight, so both
+   * the birth day and today are read with UTC getters. Host-local getters made
+   * the same date classify differently under a different server zone.
+   */
   assessMinor(
     dateOfBirth: string,
     policy: ChildConsentPolicy,
@@ -102,9 +111,9 @@ export class ChildConsentPolicyService {
     const dob = new Date(dateOfBirth);
     if (Number.isNaN(dob.getTime())) return { age: NaN, isMinor: false };
     const now = new Date();
-    let age = now.getFullYear() - dob.getFullYear();
-    const m = now.getMonth() - dob.getMonth();
-    if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+    let age = now.getUTCFullYear() - dob.getUTCFullYear();
+    const m = now.getUTCMonth() - dob.getUTCMonth();
+    if (m < 0 || (m === 0 && now.getUTCDate() < dob.getUTCDate())) age--;
     return { age, isMinor: age < policy.minorAgeThreshold };
   }
 
@@ -114,14 +123,15 @@ export class ChildConsentPolicyService {
    * record the consent basis after the student row exists.
    */
   enforceAtCreation(
-    data: CreateStudentDto,
+    data: ChildConsentSubject,
     policy: ChildConsentPolicy,
   ): { age: number; isMinor: boolean } {
     const assessment = this.assessMinor(data.date_of_birth, policy);
     if (!policy.enabled || !assessment.isMinor) return assessment;
 
+    // FR-016: a single-part guardian name is a name.
     const hasGuardianName = Boolean(
-      data.guardian_first_name && data.guardian_last_name,
+      data.guardian_first_name?.trim() || data.guardian_last_name?.trim(),
     );
     const hasGuardianContact = Boolean(
       data.guardian_email || data.guardian_phone,
@@ -167,20 +177,22 @@ export class ChildConsentPolicyService {
     },
   ): Promise<void> {
     const { tenantId, studentId, policy, age, recordedBy } = params;
+    const granted = policy.consentBasis === 'school_authorization';
     await tx.parental_consents.create({
       data: {
         tenant_id: tenantId,
         student_id: studentId,
         parent_id: null,
         consent_type: policy.consentBasis,
-        granted: true,
-        granted_at: new Date(),
+        granted,
+        granted_at: granted ? new Date() : null,
         notes: JSON.stringify({
           basis: policy.consentBasis,
           minor_age_threshold: policy.minorAgeThreshold,
           age_at_enrollment: age,
           recorded_by: recordedBy,
           source: 'student_creation',
+          status: granted ? 'granted' : 'pending_verification',
         }),
       },
     });

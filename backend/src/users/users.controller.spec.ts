@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from './users.controller';
 import { UsersPreferencesController } from './users-preferences.controller';
 import { UsersAdminController } from './users-admin.controller';
+import { UsersDeprovisionController } from './users-deprovision.controller';
 import { UsersService } from './users.service';
 import { UsersRolesService } from './users-roles.service';
 import { UsersLocalePreferencesService } from './users-locale-preferences.service';
@@ -9,7 +10,10 @@ import { UsersAccessibilityPreferencesService } from './users-accessibility-pref
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('UsersController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -32,7 +36,6 @@ describe('UsersController', () => {
 
   const mockUsersRolesService = {
     getUserRoles: jest.fn(),
-    getMaxRoleLevel: jest.fn(),
   };
 
   const mockLocaleService = {
@@ -51,6 +54,7 @@ describe('UsersController', () => {
         UsersController,
         UsersPreferencesController,
         UsersAdminController,
+        UsersDeprovisionController,
       ],
       providers: [
         {
@@ -83,6 +87,8 @@ describe('UsersController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(RecentReauthGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const base = module.get<UsersController>(UsersController);
@@ -90,6 +96,9 @@ describe('UsersController', () => {
       UsersPreferencesController,
     );
     const admin = module.get<UsersAdminController>(UsersAdminController);
+    const deprovision = module.get<UsersDeprovisionController>(
+      UsersDeprovisionController,
+    );
     controller = Object.assign(
       Object.create(null),
       base,
@@ -97,7 +106,7 @@ describe('UsersController', () => {
       admin,
     ) as any;
     // Bind methods from each sub-controller to their own instance for correct `this`
-    for (const ctrl of [base, preferences, admin]) {
+    for (const ctrl of [base, preferences, admin, deprovision]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -114,6 +123,10 @@ describe('UsersController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('does not publish a general-purpose maximum-role score endpoint', () => {
+    expect(controller).not.toHaveProperty('getMaxRoleLevel');
   });
 
   // The self-scoped me/* endpoints must skip the role gate (resolve the caller
@@ -228,6 +241,13 @@ describe('UsersController', () => {
   });
 
   describe('markPasswordChanged', () => {
+    // INV-SEC-058: the acknowledgement is valid only while a forced change is
+    // pending. These cases exercise that path, so the flag is pending here; the
+    // refusal when it is not pending is covered by users-password-changed.spec.ts.
+    beforeEach(() => {
+      mockUsersService.getMustChangePassword.mockResolvedValue(true);
+    });
+
     it('rejects an empty acknowledgement without clearing the flag', async () => {
       const mockSecurity = (controller as any).securityService;
 
@@ -242,13 +262,13 @@ describe('UsersController', () => {
 
     it('should validate password and terminate other sessions', async () => {
       const mockSecurity = (controller as any).securityService;
-      const result = await controller.markPasswordChanged(mockUser, {
-        newPassword: 'StrongP@ss1!',
-        currentSessionId: 'sess-1',
-      });
+      const result = await controller.markPasswordChanged(
+        { ...mockUser, sessionId: 'current-jwt-session' },
+        { newPassword: 'StrongP@ss1!' },
+      );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'sess-1');
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).toHaveBeenCalledWith('user-1', 'current-jwt-session');
       expect(mockUsersService.updateForcedPassword).toHaveBeenCalledWith(
         'user-1',
         'StrongP@ss1!',
@@ -259,7 +279,7 @@ describe('UsersController', () => {
       expect(
         mockUsersService.updateForcedPassword.mock.invocationCallOrder[0],
       ).toBeLessThan(
-        mockSecurity.executeTerminateAllOtherSessions.mock
+        mockSecurity.executeTerminateAllOtherSessionsByToken.mock
           .invocationCallOrder[0],
       );
       expect(result).toEqual({ success: true });
@@ -316,20 +336,20 @@ describe('UsersController', () => {
       expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
     });
 
-    it('uses the ID-keyed filter when the client supplies a row id', async () => {
+    it('cannot preserve a caller-selected same-user session row', async () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         {
           newPassword: 'StrongP@ss1!',
           currentSessionId: 'row-uuid-1',
-        },
+        } as any,
       );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
-      ).toHaveBeenCalledWith('user-1', 'row-uuid-1');
-      expect(
         mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
       ).not.toHaveBeenCalled();
     });
 
@@ -346,9 +366,13 @@ describe('UsersController', () => {
   describe('getProfilesWithRoles', () => {
     it('should call usersService.getProfilesWithRoles with tenant_id', async () => {
       mockUsersService.getProfilesWithRoles = jest.fn().mockResolvedValue([]);
-      const result = await controller.getProfilesWithRoles(mockUser);
+      const scope = { tenantWide: false, organizationIds: ['school-a'] };
+      const result = await controller.getProfilesWithRoles(mockUser, {
+        organizationScope: scope,
+      } as never);
       expect(mockUsersService.getProfilesWithRoles).toHaveBeenCalledWith(
         'tenant-1',
+        scope,
       );
       expect(result).toEqual([]);
     });
@@ -374,22 +398,6 @@ describe('UsersController', () => {
         'tenant-1',
       );
       expect(result).toEqual(roles);
-    });
-  });
-
-  describe('getMaxRoleLevel', () => {
-    it('delegates the self path id + caller tenant to the self-only service', async () => {
-      mockUsersRolesService.getMaxRoleLevel.mockResolvedValue({ maxLevel: 95 });
-      const result = await controller.getMaxRoleLevel('user-1', {
-        sub: 'user-1',
-        tenant_id: 'tenant-1',
-      } as any);
-      expect(mockUsersRolesService.getMaxRoleLevel).toHaveBeenCalledWith(
-        'user-1',
-        'user-1',
-        'tenant-1',
-      );
-      expect(result).toEqual({ maxLevel: 95 });
     });
   });
 
@@ -430,13 +438,22 @@ describe('UsersController', () => {
   });
 
   describe('create', () => {
-    it('should call usersService.create with tenant_id and data', () => {
-      mockUsersService.create.mockResolvedValue({ id: 'new-user' });
-      controller.create(mockUser, { full_name: 'New User' } as any);
-      expect(mockUsersService.create).toHaveBeenCalledWith(
-        'tenant-1',
-        expect.any(Object),
+    // F21 O-21-2 (DECIDED 2026-10-09): POST /users is a role-string account
+    // path, denied before any read or write; accounts are created only by
+    // accepting an identity invitation (FR-019).
+    it('refuses with RELEASE.OPERATION.DISABLED and never reaches the service', () => {
+      let refusal: unknown;
+      try {
+        controller.create();
+      } catch (error) {
+        refusal = error;
+      }
+      expect(refusal).toBeInstanceOf(DomainException);
+      expect((refusal as DomainException).code).toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
       );
+      expect((refusal as DomainException).getStatus()).toBe(404);
+      expect(mockUsersService.create).not.toHaveBeenCalled();
     });
   });
 
@@ -444,7 +461,11 @@ describe('UsersController', () => {
     it('should call usersService.findAll with tenant_id', () => {
       mockUsersService.findAll.mockResolvedValue([]);
       controller.findAll(mockUser);
-      expect(mockUsersService.findAll).toHaveBeenCalledWith('tenant-1');
+      expect(mockUsersService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        undefined,
+      );
     });
   });
 
@@ -455,6 +476,19 @@ describe('UsersController', () => {
       expect(mockUsersService.findOne).toHaveBeenCalledWith(
         'tenant-1',
         'user-2',
+        undefined,
+      );
+    });
+
+    it('threads the route-authorizing organization scope to the target read', () => {
+      const scope = { tenantWide: false, organizationIds: ['school-a'] };
+      controller.findOne(mockUser, 'user-2', {
+        organizationScope: scope,
+      } as any);
+      expect(mockUsersService.findOne).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-2',
+        scope,
       );
     });
   });
@@ -503,6 +537,7 @@ describe('UsersController', () => {
         'tenant-1',
         'user-2',
         expect.any(Object),
+        undefined,
       );
     });
   });
@@ -515,6 +550,7 @@ describe('UsersController', () => {
         'tenant-1',
         'user-2',
         'user-1',
+        undefined,
       );
     });
   });

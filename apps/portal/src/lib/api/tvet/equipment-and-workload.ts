@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 import type { CompetencyUnit } from './types-and-units';
 import type { Equipment } from './dashboard-and-extended';
 
@@ -23,10 +24,17 @@ export interface Placement {
 }
 
 export async function fetchPlacements(status?: string): Promise<Placement[]> {
-  const { data } = await backendApi.get<Placement[]>('/tvet/placements', {
-    params: status ? { status } : undefined,
-  });
-  return data;
+  return fetchAllRows<Placement>(
+    (after) =>
+      backendApi.get<Placement[]>('/tvet/placements', {
+        params: {
+          ...(status ? { status } : {}),
+          limit: 100,
+          ...(after ? { after } : {}),
+        },
+      }),
+    { maxRows: 10_000, resource: 'TVET placements' }
+  );
 }
 
 export interface CompetencyUnitWithAssignments extends CompetencyUnit {
@@ -39,10 +47,13 @@ export async function fetchCompetencyUnitsWithAssignments(): Promise<CompetencyU
   // The backend rejects unknown query params (forbidNonWhitelisted) and the
   // service ignores `include` anyway, so send no param — the list would
   // otherwise 400 and render empty. Assignment counts stay optional/undefined.
-  const { data } = await backendApi.get<CompetencyUnitWithAssignments[]>(
-    '/tvet/competency-units'
+  return fetchAllRows<CompetencyUnitWithAssignments>(
+    (after) =>
+      backendApi.get<CompetencyUnitWithAssignments[]>('/tvet/competency-units', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+    { maxRows: 10_000, resource: 'TVET competency units' }
   );
-  return data;
 }
 
 // ============================================================================

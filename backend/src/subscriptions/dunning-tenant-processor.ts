@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SubscriptionStatus } from './subscription.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
 import { resolveDunningStep, DunningLevel } from './dunning-ladder';
+import { denyLegacyAutoSuspend } from './lifecycle/saas-legacy-clock-retirement.helper';
 
 /**
  * Dependencies the per-tenant dunning step needs. Extracted from
@@ -15,6 +15,7 @@ export interface DunningTenantDeps {
   logger: Logger;
   sendDunningNotification: (
     tenantId: string,
+    episodeAt: Date,
     daysPastDue: number,
     level: DunningLevel,
     cfg: { emailEnabled: boolean; smsEnabled: boolean; inAppEnabled: boolean },
@@ -24,9 +25,10 @@ export interface DunningTenantDeps {
 }
 
 /**
- * Run one past-due tenant's dunning step: suspend on the ladder's suspend tier,
- * otherwise emit the tiered reminder. Throws on a transient DB fault; the caller
- * wraps this per-tenant so one tenant's error never aborts the whole sweep.
+ * Run one past-due tenant's dunning step: emit the tiered reminder. The
+ * ladder's suspend tier is denied (FR-010) and writes nothing. Throws on a
+ * transient DB fault; the caller wraps this per-tenant so one tenant's error
+ * never aborts the whole sweep.
  */
 export async function processDunningForTenant(
   deps: DunningTenantDeps,
@@ -34,7 +36,8 @@ export async function processDunningForTenant(
   now: Date,
 ): Promise<void> {
   if (!sub.current_period_end) return;
-  // Per-tenant config (platform defaults if unconfigured; never throws).
+  // Missing settings use platform defaults. Read failures propagate to the
+  // per-tenant catch so an outage cannot silently enable automation.
   const cfg = await deps.dunningSettings.getSettingsForCron(sub.tenant_id);
   if (!cfg.enabled) return;
   const daysPastDue = Math.floor(
@@ -44,13 +47,10 @@ export async function processDunningForTenant(
   const step = resolveDunningStep(daysPastDue, cfg);
   if (!step) return;
   if (step.kind === 'suspend') {
-    await deps.prisma.tenant_subscription.update({
-      where: { tenant_id: sub.tenant_id },
-      data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
-    });
-    deps.logger.warn(
-      `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
-    );
+    // FR-010 / BP-SAAS-SUSPEND-001: a day count alone never removes service.
+    // Deny by default: no status write and no "suspended" notice. Suspension
+    // needs an approved policy plus evidence through the lifecycle service.
+    denyLegacyAutoSuspend(deps.logger, sub.tenant_id, daysPastDue);
     return;
   }
   deps.logger.log(
@@ -58,6 +58,7 @@ export async function processDunningForTenant(
   );
   await deps.sendDunningNotification(
     sub.tenant_id,
+    sub.current_period_end,
     daysPastDue,
     step.level,
     cfg,

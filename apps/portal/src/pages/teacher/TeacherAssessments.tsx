@@ -10,8 +10,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
 import { toast } from "sonner";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import {
   useStaffRecord,
   useTeacherClassSubjects,
@@ -40,6 +41,7 @@ interface ClassSection {
 
 const TeacherAssessments = () => {
   const { user, profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -49,22 +51,22 @@ const TeacherAssessments = () => {
     name: "",
     assessment_type: "quiz",
     total_marks: 100,
-    date: format(new Date(), "yyyy-MM-dd"),
+    date: "",
     course_id: "",
     class_id: "",
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: staffRecord } = useStaffRecord(user?.id, profile?.tenant_id);
+  const { data: staffRecord } = useStaffRecord(user?.id, profile?.tenant_id ?? undefined);
   const { data: teacherCourses, isLoading: coursesLoading } = useTeacherClassSubjects(
     staffRecord?.id,
-    profile?.tenant_id
+    profile?.tenant_id ?? undefined
   );
   const { data: teacherClasses, isLoading: classesLoading } = useTeacherClassesFromTimetable(
     staffRecord?.id,
-    profile?.tenant_id
+    profile?.tenant_id ?? undefined
   );
-  const { data: currentTerm } = useCurrentTerm(profile?.tenant_id);
+  const { data: currentTerm } = useCurrentTerm(profile?.tenant_id ?? undefined);
   const { data: assessments, isLoading: assessmentsLoading } = useAssessmentsForManager();
 
   // Mutations using existing hooks
@@ -76,13 +78,19 @@ const TeacherAssessments = () => {
       name: "",
       assessment_type: "quiz",
       total_marks: 100,
-      date: format(new Date(), "yyyy-MM-dd"),
+      // INV-TIME-001: assessments.due_date is DATE, so defaults come from the tenant day.
+      date: tenantToday(locale.timezone),
       course_id: "",
       class_id: "",
     });
   }
 
-  const handleCreate = async () => {
+  const openCreateDialog = () => {
+    resetForm();
+    setCreateDialogOpen(true);
+  };
+
+  const handleCreate = () => {
     if (!formData.name || !formData.course_id || !formData.class_id) {
       toast.error("Please fill in all required fields");
       return;
@@ -107,7 +115,7 @@ const TeacherAssessments = () => {
   const filteredAssessments = useMemo(() => {
     if (!assessments) return [];
 
-    return (assessments as Assessment[]).filter((assessment) => {
+    return assessments.filter((assessment: Assessment) => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
         const nameMatch = (assessment.name || assessment.title || "").toLowerCase().includes(query);
@@ -145,7 +153,7 @@ const TeacherAssessments = () => {
           title="Assessments"
           description="Create and manage assessments for your courses"
         />
-        <Button onClick={() => setCreateDialogOpen(true)}>
+        <Button onClick={openCreateDialog} disabled={configLoading}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Assessment
         </Button>
@@ -153,8 +161,8 @@ const TeacherAssessments = () => {
 
       <TeacherAssessmentsStatCards
         totalAssessments={assessments?.length || 0}
-        draftCount={(assessments as Assessment[] | undefined)?.filter((a) => !a.is_published).length || 0}
-        publishedCount={(assessments as Assessment[] | undefined)?.filter((a) => a.is_published).length || 0}
+        draftCount={assessments?.filter((a) => !a.is_published).length || 0}
+        publishedCount={assessments?.filter((a) => a.is_published).length || 0}
         coursesCount={(teacherCourses as Course[] | undefined)?.length || 0}
       />
 
@@ -165,7 +173,7 @@ const TeacherAssessments = () => {
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         onDelete={(id) => deleteMutation.mutate(id)}
-        onCreateClick={() => setCreateDialogOpen(true)}
+        onCreateClick={openCreateDialog}
       />
 
       <CreateAssessmentDialog
@@ -173,8 +181,8 @@ const TeacherAssessments = () => {
         onOpenChange={setCreateDialogOpen}
         formData={formData}
         onFormDataChange={setFormData}
-        onSubmit={handleCreate}
-        isPending={createMutation.isPending}
+        onSubmit={() => handleCreate()}
+        isPending={createMutation.isPending || configLoading}
         courses={teacherCourses as Course[] | undefined}
         classes={teacherClasses as ClassSection[] | undefined}
       />

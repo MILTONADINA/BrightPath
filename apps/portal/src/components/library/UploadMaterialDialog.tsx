@@ -9,9 +9,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useUploadCourseMaterial } from "@/hooks/useCourseMaterials";
-import { useClassSections, useCourses, useTerms } from "@/hooks/useAcademicData";
+import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import {
+  MATERIAL_TYPE_KEYS,
+  MATERIAL_TYPE_LABELS,
+  isMaterialTypeKey,
+  type MaterialTypeKey,
+} from "./courseMaterialView";
 
 interface UploadMaterialDialogProps {
   open: boolean;
@@ -20,17 +27,19 @@ interface UploadMaterialDialogProps {
 
 export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialogProps) {
   const uploadMutation = useUploadCourseMaterial();
-  const { data: classes } = useClassSections();
-  const { data: courses } = useCourses();
-  const { data: terms } = useTerms();
+  const classesQuery = useClassSections();
+  const coursesQuery = useCourses();
+  const { data: classes } = classesQuery;
+  const { data: courses } = coursesQuery;
+  const lookupsLoading = classesQuery.isLoading || coursesQuery.isLoading;
+  const lookupError = classesQuery.error ?? coursesQuery.error;
 
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    category: "notes" as "notes" | "assignment" | "past_paper" | "reference" | "other",
+    category: "document" as MaterialTypeKey,
     course_id: "",
     class_id: "",
-    term_id: "",
     is_published: false,
   });
   const [file, setFile] = useState<File | null>(null);
@@ -53,44 +62,40 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!file) {
-      toast.error("Please select a file to upload");
-      return;
+    try {
+      if (!file) {
+        toast.error("Please select a file to upload");
+        return;
+      }
+      if (!formData.class_id) {
+        toast.error("Please select a class");
+        return;
+      }
+      await uploadMutation.mutateAsync({
+        file,
+        metadata: {
+          title: formData.title,
+          description: formData.description || null,
+          category: formData.category,
+          course_id: formData.course_id || null,
+          class_id: formData.class_id,
+          is_published: formData.is_published,
+        },
+      });
+      // Reset form
+      setFormData({
+        title: "",
+        description: "",
+        category: "document",
+        course_id: "",
+        class_id: "",
+        is_published: false,
+      });
+      setFile(null);
+      onOpenChange(false);
+    } catch {
+      // useUploadCourseMaterial onError already toasts the failure
     }
-
-    if (!formData.class_id) {
-      toast.error("Please select a class");
-      return;
-    }
-
-    await uploadMutation.mutateAsync({
-      file,
-      metadata: {
-        title: formData.title,
-        description: formData.description || null,
-        category: formData.category,
-        course_id: formData.course_id || null,
-        class_id: formData.class_id,
-        term_id: formData.term_id || null,
-        is_published: formData.is_published,
-        published_at: formData.is_published ? new Date().toISOString() : null,
-        uploaded_by: null, // Will be set by the hook
-      },
-    });
-
-    // Reset form
-    setFormData({
-      title: "",
-      description: "",
-      category: "notes",
-      course_id: "",
-      class_id: "",
-      term_id: "",
-      is_published: false,
-    });
-    setFile(null);
-    onOpenChange(false);
   };
 
   const getFileIcon = (fileName: string) => {
@@ -118,12 +123,11 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
         <DialogHeader>
           <DialogTitle>Upload Course Material</DialogTitle>
           <DialogDescription>
-            Upload notes, assignments, or other learning materials for students
+            Upload documents, media, or other learning materials for students
           </DialogDescription>
         </DialogHeader>
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {/* File Upload */}
+        <Box component="form" onSubmit={(e) => { void handleSubmit(e); /* handleSubmit swallows the rejection; useUploadCourseMaterial onError toasts it */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="file">File *</Label>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -136,8 +140,8 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               />
               {file && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                  <span>{getFileIcon(file.name)}</span>
-                  <span>{(file.size / 1024 / 1024).toFixed(2)} MB</span>
+                  <Box component="span">{getFileIcon(file.name)}</Box>
+                  <Box component="span">{(file.size / 1024 / 1024).toFixed(2)} MB</Box>
                 </Box>
               )}
             </Box>
@@ -146,7 +150,6 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             </Box>
           </Box>
 
-          {/* Title */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="title">Title *</Label>
             <Input
@@ -158,7 +161,6 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             />
           </Box>
 
-          {/* Description */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="description">Description</Label>
             <Textarea
@@ -176,17 +178,19 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               <Label>Category *</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value: "notes" | "assignment" | "past_paper" | "reference" | "other") => setFormData(prev => ({ ...prev, category: value }))}
+                onValueChange={(value) => {
+                  if (isMaterialTypeKey(value)) {
+                    setFormData((prev) => ({ ...prev, category: value }));
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="notes">📝 Notes</SelectItem>
-                  <SelectItem value="assignment">📋 Assignment</SelectItem>
-                  <SelectItem value="past_paper">📄 Past Paper</SelectItem>
-                  <SelectItem value="reference">📚 Reference</SelectItem>
-                  <SelectItem value="other">📎 Other</SelectItem>
+                  {MATERIAL_TYPE_KEYS.map((type) => (
+                    <SelectItem key={type} value={type}>{MATERIAL_TYPE_LABELS[type]}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Box>
@@ -202,6 +206,9 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
+                  {!lookupsLoading && !lookupError && classes?.length === 0 && (
+                    <SelectItem value="unavailable" disabled>No classes configured</SelectItem>
+                  )}
                   {Array.isArray(classes) && classes.map((cls) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
@@ -225,6 +232,9 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">None</SelectItem>
+                  {!lookupsLoading && !lookupError && courses?.length === 0 && (
+                    <SelectItem value="unavailable" disabled>No subjects configured</SelectItem>
+                  )}
                   {Array.isArray(courses) && courses.map((course) => (
                     <SelectItem key={course.id} value={course.id}>
                       {course.name}
@@ -234,27 +244,23 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               </Select>
             </Box>
 
-            {/* Term */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Term (Optional)</Label>
-              <Select
-                value={formData.term_id}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, term_id: value }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select term" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">None</SelectItem>
-                  {Array.isArray(terms) && terms.map((term) => (
-                    <SelectItem key={term.id} value={term.id}>
-                      {term.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <Box sx={{ display: 'flex', alignItems: 'end', color: 'text.secondary', fontSize: '0.875rem' }}>
+              Materials are assigned to a class; term assignment is not supported.
             </Box>
           </Box>
+
+          {lookupsLoading && (
+            <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CircularProgress size={18} /> Loading classes and subjects…
+            </Box>
+          )}
+          {lookupError && (
+            <ErrorState
+              error={lookupError}
+              title="Classes and subjects unavailable"
+              retry={() => { void classesQuery.refetch(); void coursesQuery.refetch(); }}
+            />
+          )}
 
           {/* Publish Immediately */}
           <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
@@ -272,7 +278,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={uploadMutation.isPending}>
+            <Button type="submit" disabled={uploadMutation.isPending || lookupsLoading || !!lookupError}>
               {uploadMutation.isPending ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

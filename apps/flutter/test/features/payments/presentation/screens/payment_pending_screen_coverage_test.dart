@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:brightpath/features/payments/domain/payment_model.dart';
+import 'package:brightpath/features/payments/domain/mpesa_payment_confirmation.dart';
 import 'package:brightpath/features/payments/presentation/providers/payment_provider.dart';
 import 'package:brightpath/features/payments/presentation/screens/payment_pending_screen.dart';
 
@@ -67,6 +68,23 @@ Invoice _invoice() => Invoice(
       dueDate: DateTime(2025, 12, 31),
     );
 
+MpesaPaymentAttempt _attempt() => MpesaPaymentAttempt(
+      invoice: _invoice(),
+      paymentId: 'pay-inflight',
+      checkoutRequestId: 'ws_CO_inflight',
+      requestedAmountMinor: 2000,
+    );
+
+const _confirmation = MpesaPaymentConfirmation(
+  paymentId: 'pay-inflight',
+  invoiceId: 'inv-1',
+  invoiceNumber: 'INV-001',
+  currency: 'KES',
+  receivedAmountMinor: 200000,
+  balanceMinor: 300000,
+  receiptNumber: 'QWE123XYZ',
+);
+
 /// Builds the screen behind a real GoRouter so the result-route navigation
 /// branch (context.go('/payments/result', ...)) actually resolves. The result
 /// route reports back the `success` flag, receipt number and error so the test
@@ -77,7 +95,7 @@ Widget _buildApp(_ControllableMpesaNotifier notifier) {
     routes: [
       GoRoute(
         path: '/pending',
-        builder: (ctx, state) => PaymentPendingScreen(invoice: _invoice()),
+        builder: (ctx, state) => PaymentPendingScreen(attempt: _attempt()),
       ),
       GoRoute(
         path: '/payments/result',
@@ -88,6 +106,9 @@ Widget _buildApp(_ControllableMpesaNotifier notifier) {
               children: [
                 Text('RESULT success=${extra['success']}'),
                 Text('RESULT receipt=${extra['receiptNumber']}'),
+                Text(
+                  'RESULT received=${(extra['confirmation'] as MpesaPaymentConfirmation?)?.receivedAmountMinor}',
+                ),
                 Text('RESULT error=${extra['error']}'),
               ],
             ),
@@ -145,6 +166,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Waiting for confirmation...'), findsOneWidget);
+      expect(find.textContaining('Received:'), findsNothing);
+      expect(find.text('Payment Received!'), findsNothing);
       expect(find.byIcon(Icons.phone_android), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
     });
@@ -158,8 +181,10 @@ void main() {
       );
       await _pumpScreen(tester, notifier);
 
-      expect(find.widgetWithText(OutlinedButton, 'Check Status'),
-          findsOneWidget,);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Check Status'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('hides Check Status when status is NOT waitingForCallback',
@@ -222,6 +247,7 @@ void main() {
         const MpesaFlowState(
           status: MpesaFlowStatus.completed,
           receiptNumber: 'QWE123XYZ',
+          confirmation: _confirmation,
         ),
       );
       await tester.pump();
@@ -231,6 +257,7 @@ void main() {
 
       expect(find.text('RESULT success=true'), findsOneWidget);
       expect(find.text('RESULT receipt=QWE123XYZ'), findsOneWidget);
+      expect(find.text('RESULT received=200000'), findsOneWidget);
       expect(find.text('RESULT error=null'), findsOneWidget);
       // The pending UI is gone after navigation.
       expect(find.text('Check your phone'), findsNothing);

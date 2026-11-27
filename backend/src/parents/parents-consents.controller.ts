@@ -7,34 +7,36 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { ParentsService } from './parents.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import type { AppRole } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { RespondToConsentDto } from './dto/respond-to-consent.dto';
 import { ParentGrantConsentDto } from './dto/grant-consent.dto';
-
-/** Roles that bypass the parent-owns-own-data check */
-const ADMIN_BYPASS_ROLES: readonly string[] = [
-  UserRole.PLATFORM_ADMIN,
-  UserRole.OWNER,
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-];
-
+import {
+  assertParentTargetOrganization,
+  resolveParentReadOrganizationIds,
+} from './parents-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 /**
  * Parents Consents Controller (split from ParentsController)
  */
 @ApiTags('Parents')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsConsentsController {
@@ -42,27 +44,6 @@ export class ParentsConsentsController {
     private readonly parentsService: ParentsService,
     private readonly prisma: PrismaService,
   ) {}
-
-  /**
-   * SECURITY (IDOR): the admin bypass MUST be evaluated against the caller's
-   * CURRENT-TENANT roles only. We consume the tenant-scoped `req.userRoles`
-   * RolesGuard attaches instead of re-querying user_roles unscoped — the
-   * latter let an admin role held in ANOTHER tenant trip the bypass and
-   * read/mutate any parentId's minor-consent records in the current tenant.
-   */
-  private validateParentAccess(
-    userId: string,
-    parentId: string,
-    tenantRoles: readonly AppRole[],
-  ): void {
-    const isAdmin = tenantRoles.some((r) => ADMIN_BYPASS_ROLES.includes(r));
-    if (isAdmin) return;
-
-    if (parentId !== userId) {
-      throw new ForbiddenException('Parents can only access their own data');
-    }
-  }
-
   @Get(':parentId/consents')
   @ApiOperation({ summary: 'Get parental consents' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
@@ -70,15 +51,19 @@ export class ParentsConsentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    this.validateParentAccess(
-      req.user?.sub ?? '',
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const organizationIds = await resolveParentReadOrganizationIds(
+      this.prisma,
+      requireActorId(req.user?.sub),
       parentId,
-      req.userRoles ?? [],
+      tenantId,
     );
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.parentsService.getParentalConsents(tenantId, parentId);
+    return this.parentsService.getParentalConsents(
+      tenantId,
+      parentId,
+      organizationIds,
+    );
   }
-
   @Post('consents/:consentId/respond')
   @ApiOperation({ summary: 'Respond to a consent request' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
@@ -87,23 +72,33 @@ export class ParentsConsentsController {
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: RespondToConsentDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const actorId = requireActorId(req.user?.sub);
     const consent = await this.prisma.parental_consents.findFirst({
       where: { id: consentId, tenant_id: tenantId },
-      select: { parent_id: true },
+      select: {
+        parent_id: true,
+        students: { select: { organization_id: true } },
+      },
     });
     if (!consent) {
       throw new NotFoundException('Consent record not found');
     }
-    this.validateParentAccess(
-      req.user?.sub ?? '',
+    const organizationIds = await resolveParentReadOrganizationIds(
+      this.prisma,
+      actorId,
       consent.parent_id ?? '',
-      req.userRoles ?? [],
+      tenantId,
+    );
+    assertParentTargetOrganization(
+      organizationIds,
+      consent.students.organization_id,
     );
     return this.parentsService.respondToConsent(
       tenantId,
       consentId,
       dto.response,
+      organizationIds,
     );
   }
 
@@ -114,13 +109,18 @@ export class ParentsConsentsController {
     @Req() req: AuthenticatedRequest,
     @Param('parentId', ParseUUIDPipe) parentId: string,
   ) {
-    this.validateParentAccess(
-      req.user?.sub ?? '',
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const organizationIds = await resolveParentReadOrganizationIds(
+      this.prisma,
+      requireActorId(req.user?.sub),
       parentId,
-      req.userRoles ?? [],
+      tenantId,
     );
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.parentsService.getConsentRecords(tenantId, parentId);
+    return this.parentsService.getConsentRecords(
+      tenantId,
+      parentId,
+      organizationIds,
+    );
   }
 
   @Post(':parentId/consents/grant')
@@ -131,18 +131,20 @@ export class ParentsConsentsController {
     @Param('parentId', ParseUUIDPipe) parentId: string,
     @Body() dto: ParentGrantConsentDto,
   ) {
-    this.validateParentAccess(
-      req.user?.sub ?? '',
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const organizationIds = await resolveParentReadOrganizationIds(
+      this.prisma,
+      requireActorId(req.user?.sub),
       parentId,
-      req.userRoles ?? [],
+      tenantId,
     );
-    const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.grantConsent(
       tenantId,
       parentId,
       dto.studentId,
       dto.consentType,
       dto.granted,
+      organizationIds,
     );
   }
 }

@@ -12,6 +12,7 @@ import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
 import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
+import { ErrorCode } from '../errors/error-codes';
 
 /**
  * Cached subscription status stored in the in-process cache or in-memory.
@@ -35,7 +36,7 @@ interface CachedSubscriptionStatus {
  *
  * Behaviour:
  * - `active` / `trial` → allow
- * - `past_due` → allow (dunning is handled by SubscriptionService cron)
+ * - `past_due` → allow only while a verified paid-period end is within grace
  * - `expired` / `cancelled` / `suspended` / missing → 402 Payment Required
  * - `@Public()` or `@SkipSubscription()` routes are always allowed
  *
@@ -118,16 +119,23 @@ export class SubscriptionGuard implements CanActivate {
     // cron may (by design or abuse) never mark them suspended. This makes the
     // guard, not the tenant's own dunning config, the true paywall.
     if (status === 'past_due') {
-      // No period info → don't lock out on missing data (fail-open only here).
-      if (!currentPeriodEnd) return true;
-      const daysPastDue =
-        (Date.now() - new Date(currentPeriodEnd).getTime()) / 86_400_000;
-      if (daysPastDue <= SubscriptionGuard.MAX_PAST_DUE_GRACE_DAYS) {
-        return true;
+      // Missing paid-period evidence can never prove that a delinquent tenant
+      // is inside grace. Otherwise pending -> past_due rows with no dates gain
+      // paid access indefinitely.
+      if (!currentPeriodEnd) {
+        this.logger.warn(
+          `Subscription past_due without current_period_end for tenant ${tenantId} — denying`,
+        );
+      } else {
+        const daysPastDue =
+          (Date.now() - new Date(currentPeriodEnd).getTime()) / 86_400_000;
+        if (daysPastDue <= SubscriptionGuard.MAX_PAST_DUE_GRACE_DAYS) {
+          return true;
+        }
+        this.logger.warn(
+          `Subscription past_due ${daysPastDue.toFixed(1)}d (> ${SubscriptionGuard.MAX_PAST_DUE_GRACE_DAYS}d grace) for tenant ${tenantId} — denying`,
+        );
       }
-      this.logger.warn(
-        `Subscription past_due ${daysPastDue.toFixed(1)}d (> ${SubscriptionGuard.MAX_PAST_DUE_GRACE_DAYS}d grace) for tenant ${tenantId} — denying`,
-      );
       // fall through to the 402 below.
     }
 
@@ -151,6 +159,9 @@ export class SubscriptionGuard implements CanActivate {
       {
         statusCode: HttpStatus.PAYMENT_REQUIRED,
         error: 'Payment Required',
+        // Stable machine code: the global HttpExceptionFilter forwards a string
+        // `code` from the response body into the { error: { code } } envelope.
+        code: ErrorCode.SUBSCRIPTION_INACTIVE,
         message:
           'Your subscription is not active. Please update your billing to continue.',
       },
@@ -185,11 +196,7 @@ export class SubscriptionGuard implements CanActivate {
 
     // Global-guard path: verify the bearer JWT and resolve the tenant from the
     // principal's profile. Never trusts a client-supplied tenant.
-    const authHeader = request.headers?.['authorization'];
-    return resolveAuthenticatedTenantId(
-      this.prisma,
-      typeof authHeader === 'string' ? authHeader : undefined,
-    );
+    return resolveAuthenticatedTenantId(this.prisma, request);
   }
 
   /**
@@ -202,9 +209,18 @@ export class SubscriptionGuard implements CanActivate {
   ): Promise<{ status: string; currentPeriodEnd: string | null }> {
     const cacheKey = `sub:status:${tenantId}`;
 
-    // Try cache first
+    // A cached status that can GRANT access is never authoritative. Billing
+    // writes are durable before cache invalidation and this guard can run in a
+    // different process, so reusing a positive snapshot creates a revocation
+    // window in which a suspended tenant keeps paid access. Negative snapshots
+    // may be reused because they cannot expand authority.
     const cached = await this.getCached(cacheKey);
-    if (cached)
+    if (
+      cached &&
+      !SubscriptionGuard.ALLOWED_STATUSES.has(cached.status) &&
+      cached.status !== 'past_due' &&
+      cached.status !== 'cancelled'
+    )
       return {
         status: cached.status,
         currentPeriodEnd: cached.currentPeriodEnd,

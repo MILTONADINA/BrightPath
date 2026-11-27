@@ -43,12 +43,11 @@ export async function updatePlatformSettingsArray<T extends { id: string }>(
   existingItems: T[],
   item: T,
 ): Promise<void> {
-  const idx = existingItems.findIndex((i) => i.id === item.id);
-  const next =
-    idx === -1
-      ? [...existingItems, item]
-      : existingItems.map((i) => (i.id === item.id ? item : i));
-  await savePlatformSettingsValue(key, next);
+  void existingItems;
+  await backendApi.put(
+    `/platform/settings/${encodeURIComponent(key)}/items/${encodeURIComponent(item.id)}`,
+    { item },
+  );
 }
 
 /** Remove an item (by id) from a stored array setting and persist the result. */
@@ -57,32 +56,10 @@ export async function deletePlatformSettingsArrayItem<T extends { id: string }>(
   existingItems: T[],
   itemId: string,
 ): Promise<void> {
-  const next = existingItems.filter((i) => i.id !== itemId);
-  await savePlatformSettingsValue(key, next);
-}
-
-/** Real outcome of a server-side webhook delivery probe. */
-export interface WebhookTestResult {
-  ok: boolean;
-  status?: number;
-  latencyMs: number;
-  error?: string;
-}
-
-/**
- * Send a real signed test payload to a configured webhook (by id) and return
- * its true HTTP status / latency / error. The backend performs the request
- * server-side behind an SSRF guard (https-only, blocks private/metadata IPs)
- * and persists last_status / last_triggered_at — the portal must NEVER fake a
- * "200 OK".
- */
-export async function testPlatformWebhook(
-  id: string,
-): Promise<WebhookTestResult> {
-  const { data } = await backendApi.post<WebhookTestResult>(
-    `/platform/webhooks/${encodeURIComponent(id)}/test`,
+  void existingItems;
+  await backendApi.delete(
+    `/platform/settings/${encodeURIComponent(key)}/items/${encodeURIComponent(itemId)}`,
   );
-  return data;
 }
 
 /** Real outcome of a server-side integration connection probe. */

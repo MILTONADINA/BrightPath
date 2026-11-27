@@ -5,6 +5,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
@@ -12,12 +13,12 @@ const PRINCIPAL_ROLES = [
   UserRole.TVET_PRINCIPAL,
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
-  UserRole.PLATFORM_ADMIN,
 ] as const;
 
 /** Principal approvals-page lists and recent dashboard communications. */
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalApprovalsListController {

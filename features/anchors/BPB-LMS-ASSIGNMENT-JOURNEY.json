@@ -1,0 +1,158 @@
+{
+ "feature": "BPB-LMS-ASSIGNMENT-JOURNEY",
+ "tasks": {
+  "PRODUCT-D1-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-FRESH019-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0654-001",
+    "acceptance": "BP-BLUEPRINT-0654-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0655-001",
+    "acceptance": "BP-BLUEPRINT-0655-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0656-001",
+    "acceptance": "BP-BLUEPRINT-0656-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-FRESH019-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0654-001",
+    "acceptance": "BP-BLUEPRINT-0654-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0655-001",
+    "acceptance": "BP-BLUEPRINT-0655-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0656-001",
+    "acceptance": "BP-BLUEPRINT-0656-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts::graph lms-assignment-journey policy BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty"
+   }
+  ],
+  "PRODUCT-D3-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignments.service.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-FRESH019-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignments.service.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0654-001",
+    "acceptance": "BP-BLUEPRINT-0654-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignment-submit.helper.spec.ts::BP-BLUEPRINT-0654-001 BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0655-001",
+    "acceptance": "BP-BLUEPRINT-0655-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignment-submissions.service.spec.ts::BP-BLUEPRINT-0655-001 BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0656-001",
+    "acceptance": "BP-BLUEPRINT-0656-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submit-policy.helper.spec.ts::BP-BLUEPRINT-0656-001 BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty"
+   }
+  ],
+  "PRODUCT-D4-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignments-admin.controller.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-FRESH019-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignments-admin.controller.spec.ts::BP-BLUEPRINT-0653-001 BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0654-001",
+    "acceptance": "BP-BLUEPRINT-0654-AC-001",
+    "anchor": "JEST-CASE backend/src/assignments/assignment-submissions.controller.spec.ts::BP-BLUEPRINT-0654-001 BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0655-001",
+    "acceptance": "BP-BLUEPRINT-0655-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx::AssignmentSubmissions BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0656-001",
+    "acceptance": "BP-BLUEPRINT-0656-AC-001",
+    "anchor": "JEST-CASE backend/src/lms/lms-submissions.controller.spec.ts::BP-BLUEPRINT-0656-001 BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty"
+   }
+  ],
+  "PRODUCT-D5-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0653-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0653-001",
+    "acceptance": "BP-BLUEPRINT-0653-FRESH019-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0653-FRESH019-AC-001: Publication is atomic and notification failure never changes it"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0654-001",
+    "acceptance": "BP-BLUEPRINT-0654-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0654-AC-001: Transfer or quarantine alone never reads as submitted"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0655-001",
+    "acceptance": "BP-BLUEPRINT-0655-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0655-AC-001: Result delivery, learner read and corrections stay separate"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0656-001",
+    "acceptance": "BP-BLUEPRINT-0656-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts::graph lms-assignment-journey acceptance BP-BLUEPRINT-0656-AC-001: Indeterminate delay routes to review instead of a penalty"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   "backend/src/common/graph-lms-assignment-journey-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   "apps/portal/src/pages/lms/AssignmentSubmissions.test.tsx"
+  ],
+  "PRODUCT-D5-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   "backend/src/common/graph-lms-assignment-journey-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPB-LMS-ASSIGNMENT-JOURNEY": [
+   "backend/src/assignments/lms-assignment-journey.controller.ts",
+   "backend/src/assignments/lms-assignment-journey.helper.ts",
+   "backend/src/assignments/dto/lms-assignment-journey.dto.ts"
+  ]
+ }
+}

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { GradeRange, loadGradeRanges } from './grades-scale.helper';
 
 export interface GradeScaleBand {
   grade: string;
@@ -38,6 +39,37 @@ export class GradesGradingScaleService {
     });
     const ranges = system?.grade_ranges;
     return Array.isArray(ranges) ? (ranges as unknown as GradeScaleBand[]) : [];
+  }
+
+  /**
+   * The bands the server ACTUALLY stamps letters with.
+   *
+   * getScale() reads the `system_type: 'letter'` row; every letter the backend
+   * writes comes from loadGradeRanges(), which reads the `is_active +
+   * is_default` row (falling back to any active one). On a tenant where those
+   * are different rows the two answers disagree, so a client that lettered an
+   * average from getScale() could contradict the letter stored on the very
+   * grades it was averaging. Clients that need to letter an aggregate read
+   * THIS, so there is one ladder on the screen.
+   *
+   * Read-only and JWT-tenant-scoped: it publishes the school's own band table,
+   * which already appears on every report card, so learners and guardians may
+   * read it.
+   */
+  async getEffectiveScale(tenantId: string): Promise<GradeScaleBand[]> {
+    const ranges = await loadGradeRanges(this.prisma, tenantId);
+    if (!ranges?.length) return [];
+    return ranges.map((r: GradeRange) => ({
+      grade: r.letter ?? r.grade ?? '',
+      min_score: r.minScore ?? r.min_score ?? 0,
+      max_score: r.maxScore ?? r.max_score ?? 100,
+      points: r.points ?? r.grade_points ?? 0,
+      description: null,
+      // Absent means active: bands persisted before the flag existed must not
+      // silently vanish from the ladder.
+      is_active:
+        (r as { is_active?: boolean }).is_active === false ? false : true,
+    }));
   }
 
   /** Upsert a single grade band into the scale, merging by grade label. */

@@ -8,7 +8,6 @@ import {
   ParseUUIDPipe,
   UseGuards,
   Req,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,113 +15,89 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { FilesStorageService } from '../files/files-storage.service';
-import { assertSafeTenantPath } from '../files/path-safety.helper';
-import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
-import { assertCourseMaterialOwner } from '../academic/course-material-ownership.helper';
+import { Roles } from '../auth/roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { LmsMaterialDraftEditDto } from './dto/lms-material-transition.dto';
+import { LmsMaterialDraftService } from './lms-material-draft.service';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
+import { MaterialDownloadQueryDto } from './dto/material-download-query.dto';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { LmsFilesDisabled, lmsFilesDisabledError } from './lms-files-off.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
- * LmsMaterialsWriteController — publish-toggle + signed-download operations on
+ * LmsMaterialsWriteController — draft edit + (files-off) download operations on
  * course materials. Split from LmsMaterialsController to keep each controller
  * within the 150-line ceiling. Tenant is always resolved from the JWT.
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsMaterialsWriteController {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly storage: FilesStorageService,
-  ) {}
-
-  /** Resolve a course material owned by the caller's tenant or throw 404. */
-  private async getOwnedMaterial(
-    materialId: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const material = await this.prisma.course_materials.findFirst({
-      where: { id: materialId, tenant_id: tenantId },
-    });
-    if (!material) {
-      throw new NotFoundException('Course material not found');
-    }
-    // Ownership is enforced only for MUTATIONS (publish toggle) — callers that
-    // read (download) pass no userId, so the check is skipped there.
-    assertCourseMaterialOwner(material.uploaded_by, userId, roles);
-    return material;
-  }
+  constructor(private readonly drafts: LmsMaterialDraftService) {}
 
   /**
-   * PATCH /api/v1/lms/materials/:id
-   * Toggle a course material's published state. course_materials has no
-   * dedicated is_published flag, so the boolean maps onto `visibility`
-   * (published → 'students_only', unpublished → 'draft'). Tenant-scoped.
+   * PATCH /api/v1/lms/materials/:id — edit a DRAFT (FR-009). Publication is the
+   * versioned review/publish/withdraw transition; a reviewed, published or withdrawn
+   * version is immutable and answers 409.
    */
   @Patch('materials/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Publish or unpublish a course material' })
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
+  @ApiOperation({
+    summary: 'Edit a draft material (published versions are immutable)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Material publish status updated' })
-  @ApiResponse({ status: 404, description: 'Course material not found' })
-  async setPublishStatus(
+  @ApiResponse({ status: 200, description: 'Draft updated' })
+  @ApiResponse({
+    status: 409,
+    description: 'LMS.MATERIAL.PUBLISHED_IMMUTABLE or version conflict',
+  })
+  editDraft(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateMaterialPublishDto,
-    @Req() req: AuthenticatedRequest,
+    @Body() dto: LmsMaterialDraftEditDto,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
-    return this.prisma.course_materials.update({
-      where: { id },
-      data: {
-        visibility: dto.isPublished ? 'students_only' : 'draft',
-        updated_at: new Date(),
+    return this.drafts.editDraft(
+      {
+        tenantId: requireTenantId(req.user?.tenant_id),
+        userId: requireActorId(req.user?.sub),
+        roleRows: req.authorizedRoleRows ?? [],
       },
-    });
+      id,
+      dto,
+    );
   }
 
   /**
-   * GET /api/v1/lms/materials/:id/download
-   * Mints a short-lived signed URL for a course material's stored file. The
-   * material is verified in-tenant first; the storage object key is taken from
-   * the material's own file_url (server-trusted) or the optional filePath
-   * query param, then hard-checked to belong to the caller's tenant before
-   * signing — never trusting an arbitrary client path.
+   * GET /api/v1/lms/materials/:id/download — disabled in release 1 (files off,
+   * FR-008/FR-009/US-66.5). LmsFilesOffGuard answers 404
+   * RELEASE.OPERATION.DISABLED before any material read or signing; the body
+   * denies again so no signed URL can ever be minted from this route.
    */
   @Get('materials/:id/download')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get a signed download URL for a course material' })
+  @LmsFilesDisabled()
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
+  @ApiOperation({ summary: 'Material file download (disabled: files off)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Signed download URL returned' })
-  @ApiResponse({ status: 404, description: 'Course material file not found' })
-  async getDownloadUrl(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
-    @Query('filePath') filePath?: string,
-  ): Promise<{ url: string }> {
-    const tenantId = req.user?.tenant_id ?? '';
-    const material = await this.getOwnedMaterial(id, tenantId);
-    const path = material.file_url || filePath;
-    if (!path) {
-      throw new NotFoundException('Course material has no stored file');
-    }
-    assertSafeTenantPath(path, tenantId);
-    const url = await this.storage.getSignedDownloadUrl(
-      path,
-      material.title,
-      'document',
-    );
-    if (!url) {
-      throw new NotFoundException('Course material file not found');
-    }
-    return { url };
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: material files are off in release 1; no success body' })
+  getDownloadUrl(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Req() _req: RoleScopedRequest,
+    @Query() _query?: MaterialDownloadQueryDto,
+  ): Promise<never> {
+    return Promise.reject(lmsFilesDisabledError());
   }
 }

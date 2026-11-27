@@ -9,7 +9,7 @@ on:
       - 'backend/**'
       - '.github/workflows/e2e-tests.yml'
   pull_request:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - 'backend/**'
       - '.github/workflows/e2e-tests.yml'
@@ -18,9 +18,25 @@ on:
 env:
   NODE_ENV: test
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   e2e-backend:
     name: Backend E2E Tests
+    # Secret-free (no repository secret reaches this job: the database is the
+    # postgres service container and every provider value is a test literal), but
+    # stays GitHub-hosted. `services:` containers and the seed step were never
+    # proven on a bp-local runner (colima bp-ci), and the seed step fails on the
+    # prisma/migrations-only schema (subjects.department_id), so a local run
+    # would only move that failure. CTO ruling R-CILA-1; see
+    # docs/ops/LOCAL_ACTIONS_RUNNER.md.
     runs-on: ubuntu-latest
 
     services:
@@ -40,27 +56,27 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://brightpath_test:brightpath_test_pw@localhost:5432/brightpath_test?schema=public
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://placeholder.supabase.co' }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-service-role-key' }}
-      SUPABASE_JWT_SECRET: ${{ secrets.SUPABASE_JWT_SECRET || 'super-secret-jwt-token-for-e2e-testing-only-min-32-chars' }}
-      ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY || 'e2e-test-encryption-key-32chars!' }}
+      SUPABASE_URL: https://placeholder.supabase.co
+      SUPABASE_ANON_KEY: placeholder-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+      SUPABASE_JWT_SECRET: super-secret-jwt-token-for-e2e-testing-only-min-32-chars
+      ENCRYPTION_KEY: 'e2e-test-encryption-key-32chars!'
       FRONTEND_URL: http://localhost:8080
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "24"
+          node-version: '24.21.0'
           cache: "npm"
           cache-dependency-path: backend/package-lock.json
 
       - name: Install backend dependencies
         working-directory: backend
-        run: npm ci
+        run: npm ci --workspaces=false --include-workspace-root=false
 
       - name: Generate Prisma client
         working-directory: backend
@@ -90,7 +106,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-test-results
           path: backend/test/e2e/

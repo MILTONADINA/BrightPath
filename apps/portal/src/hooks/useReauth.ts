@@ -3,9 +3,10 @@
  * Phase 1: Hook for managing re-auth requirements
  */
 
+import { prodConsole } from "@/lib/production-logger";
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { checkReauthRequired, performReauth, logSensitiveAction } from '@/lib/auth/reauth';
+import { checkReauthRequired, performReauth, logSensitiveAction, type ReauthElevation } from '@/lib/auth/reauth';
 
 interface UseReauthOptions {
   entityType: string;
@@ -31,7 +32,6 @@ export function useReauth(options: UseReauthOptions) {
       );
       setIsReauthRequired(required);
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error('Reauth check error:', error);
       setIsReauthRequired(true); // Fail safe
     } finally {
@@ -45,28 +45,29 @@ export function useReauth(options: UseReauthOptions) {
       return;
     }
 
-    checkReauth();
+    void checkReauth();
   }, [user, options.entityType, checkReauth]);
 
-  const reauth = async (password: string): Promise<{ success: boolean; error?: string }> => {
+  const reauth = async (
+    password: string,
+    elevation?: ReauthElevation,
+  ): Promise<{ success: boolean; error?: string }> => {
     if (!user) {
       return { success: false, error: 'Not authenticated' };
     }
 
     setIsReauthing(true);
     try {
-      const result = await performReauth(password);
+      const result = await performReauth(password, elevation);
 
       if (result.success) {
         setIsReauthRequired(false);
 
         // Log successful reauth
         await logSensitiveAction(
-          user.id,
           options.actionType || 'view',
           options.entityType,
-          options.entityId || null,
-          true
+          options.entityId || null
         );
       }
 

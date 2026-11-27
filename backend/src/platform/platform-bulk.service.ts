@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { setTenantFeatureFlag } from '../organization/tenant-settings-merge.helper';
+import { enqueueInTransaction } from '../queues/job-outbox.helper';
+import { QUEUE_NAMES } from '../queues/queue.constants';
+import { toUuidOrNull } from '../queues/pg-queue-enqueue.helper';
 import {
   chunkIds,
   collectAllRows,
@@ -96,35 +99,29 @@ export class PlatformBulkService {
 
     let recipients = 0;
     let queued = 0;
-    for (const [tenantId, list] of byTenant) {
-      if (!list.length) continue;
-      await this.enqueueBulkEmail(tenantId, list, subject, html);
-      recipients += list.length;
-      queued += 1;
-    }
+    // FR-001: a platform mass email has NO domain write to share a transaction
+    // with (it only reads rosters), so the outbox transaction here is the
+    // batch itself: every tenant's job commits together or none does, through
+    // the catalogued enqueueInTransaction path (never a raw job_queue insert).
+    await this.prisma.$transaction(async (tx) => {
+      for (const [tenantId, list] of byTenant) {
+        if (!list.length) continue;
+        await enqueueInTransaction(tx, {
+          queue: QUEUE_NAMES.EMAIL,
+          name: 'send-bulk-email',
+          payload: { recipients: list, subject, html, tenantId },
+          tenantId,
+          actorUserId: toUuidOrNull(actorId),
+          maxAttempts: 2,
+        });
+        recipients += list.length;
+        queued += 1;
+      }
+    });
     this.logger.log(
       `Bulk email by ${actorId ?? 'unknown'}: ${queued} job(s), ${recipients} recipient(s) across ${tenantIds.length} tenant(s)`,
     );
     return { tenantsTargeted: tenantIds.length, recipients, queued };
-  }
-
-  /** Enqueue a durable send-bulk-email job (mirrors PgQueueService.enqueue). */
-  private async enqueueBulkEmail(
-    tenantId: string,
-    recipients: Array<{ email: string; name?: string }>,
-    subject: string,
-    html: string,
-  ): Promise<void> {
-    await this.prisma.job_queue.create({
-      data: {
-        queue: 'email',
-        name: 'send-bulk-email',
-        payload: { recipients, subject, html, tenantId },
-        max_attempts: 2,
-        tenant_id: tenantId,
-      },
-      select: { id: true },
-    });
   }
 
   /** Set subscription_tier on each selected tenant. Returns the count updated. */

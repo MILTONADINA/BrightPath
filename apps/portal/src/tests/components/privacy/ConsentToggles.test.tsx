@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -60,10 +60,11 @@ vi.mock('date-fns', () => ({
 vi.mock('lucide-react', () => ({ default: () => <svg /> }));
 
 import { ConsentToggles } from '@/components/privacy/ConsentToggles';
+import type { Consent } from '@/lib/api/consent';
 
-const mockConsents = [
-  { id: 'c1', consent_type: 'marketing', granted: true, granted_at: '2025-01-01T00:00:00Z' },
-  { id: 'c2', consent_type: 'analytics', granted: false, granted_at: '' },
+const mockConsents: Consent[] = [
+  { id: 'c1', consent_type: 'marketing', granted: true, granted_at: '2025-01-01T00:00:00Z', legal_basis: 'consent', version: 1 },
+  { id: 'c2', consent_type: 'analytics', granted: false, granted_at: '', legal_basis: 'consent', version: 1 },
 ];
 
 const defaultProps = {

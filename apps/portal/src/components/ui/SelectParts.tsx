@@ -2,16 +2,15 @@
  * Select sub-components: Trigger, Content, Value, Item, Label, Separator, etc.
  */
 
-import * as React from "react";
-import MuiInputLabel from "@mui/material/InputLabel";
-import Divider from "@mui/material/Divider";
-import { SelectContext } from "./SelectContext";
+import * as React from 'react';
+import MuiInputLabel from '@mui/material/InputLabel';
+import Divider from '@mui/material/Divider';
+import type { SxProps, Theme } from '@mui/material/styles';
+import { SelectContext, type SelectItemDef } from './SelectContext';
 
 // ─── SelectGroup ──────────────────────────────────────────────────────────────
 
-export const SelectGroup = ({ children }: { children: React.ReactNode }) => (
-  <>{children}</>
-);
+export const SelectGroup = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 // ─── SelectValue ──────────────────────────────────────────────────────────────
 
@@ -37,22 +36,14 @@ interface SelectTriggerProps {
   children?: React.ReactNode;
   className?: string;
   id?: string;
-  "aria-label"?: string;
-  "aria-labelledby"?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const SelectTrigger = React.forwardRef<HTMLDivElement, SelectTriggerProps>(
-  (
-    {
-      children,
-      id,
-      "aria-label": ariaLabel,
-      "aria-labelledby": ariaLabelledBy,
-    },
-    _ref,
-  ) => {
-    const { setInputId, setAriaLabel, setLabelId } =
-      React.useContext(SelectContext);
+  ({ children, id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, sx }, _ref) => {
+    const { setInputId, setAriaLabel, setLabelId, setTriggerSx } = React.useContext(SelectContext);
 
     React.useEffect(() => {
       if (id) setInputId(id);
@@ -66,31 +57,60 @@ export const SelectTrigger = React.forwardRef<HTMLDivElement, SelectTriggerProps
       if (ariaLabelledBy) setLabelId(ariaLabelledBy);
     }, [ariaLabelledBy, setLabelId]);
 
+    React.useEffect(() => {
+      setTriggerSx(sx);
+      return () => setTriggerSx(undefined);
+    }, [setTriggerSx, sx]);
+
     return <>{children}</>;
-  },
+  }
 );
-SelectTrigger.displayName = "SelectTrigger";
+SelectTrigger.displayName = 'SelectTrigger';
 
 // ─── SelectContent ────────────────────────────────────────────────────────────
 
 interface SelectContentProps {
   children: React.ReactNode;
   className?: string;
-  position?: "popper" | "item-aligned";
+  /** Accepted for shadcn API parity, like `className`; the menu surface is rendered by the Select root. */
+  sx?: SxProps<Theme>;
+  position?: 'popper' | 'item-aligned';
 }
 
 export const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
   ({ children }) => {
+    const { replaceItems } = React.useContext(SelectContext);
+    React.useLayoutEffect(() => {
+      const ordered: SelectItemDef[] = [];
+      const visit = (nodes: React.ReactNode) =>
+        React.Children.forEach(nodes, (child) => {
+          if (!React.isValidElement(child)) return;
+          if (child.type === SelectItem) {
+            const props = child.props as SelectItemProps;
+            ordered.push({
+              value: props.value,
+              label: props.children,
+              disabled: props.disabled,
+              sx: props.sx,
+            });
+            return;
+          }
+          visit((child.props as { children?: React.ReactNode }).children);
+        });
+      visit(children);
+      replaceItems(ordered);
+    }, [children, replaceItems]);
     return <>{children}</>;
-  },
+  }
 );
-SelectContent.displayName = "SelectContent";
+SelectContent.displayName = 'SelectContent';
 
 // ─── SelectLabel ──────────────────────────────────────────────────────────────
 
 interface SelectLabelProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const SelectLabel = React.forwardRef<HTMLLabelElement, SelectLabelProps>(
@@ -98,9 +118,9 @@ export const SelectLabel = React.forwardRef<HTMLLabelElement, SelectLabelProps>(
     <MuiInputLabel ref={ref} {...props}>
       {children}
     </MuiInputLabel>
-  ),
+  )
 );
-SelectLabel.displayName = "SelectLabel";
+SelectLabel.displayName = 'SelectLabel';
 
 // ─── SelectItem ───────────────────────────────────────────────────────────────
 
@@ -109,20 +129,22 @@ interface SelectItemProps {
   value: string;
   disabled?: boolean;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const SelectItem = React.forwardRef<HTMLLIElement, SelectItemProps>(
-  ({ children, value, disabled }, _ref) => {
-    const { registerItem } = React.useContext(SelectContext);
+  ({ children, value, disabled, sx }, _ref) => {
+    const { registerItem, unregisterItem } = React.useContext(SelectContext);
 
     React.useEffect(() => {
-      registerItem({ value, label: children, disabled });
-    }, [value, children, disabled, registerItem]);
+      registerItem({ value, label: children, disabled, sx });
+      return () => unregisterItem(value);
+    }, [value, children, disabled, sx, registerItem, unregisterItem]);
 
     return null;
-  },
+  }
 );
-SelectItem.displayName = "SelectItem";
+SelectItem.displayName = 'SelectItem';
 
 // ─── SelectSeparator ─────────────────────────────────────────────────────────
 
@@ -131,9 +153,9 @@ interface SelectSeparatorProps {
 }
 
 export const SelectSeparator = React.forwardRef<HTMLHRElement, SelectSeparatorProps>(
-  (_props, _ref) => <Divider />,
+  (_props, _ref) => <Divider />
 );
-SelectSeparator.displayName = "SelectSeparator";
+SelectSeparator.displayName = 'SelectSeparator';
 
 // ─── Scroll stubs (not needed for MUI, kept for API compatibility) ───────────
 

@@ -1,3 +1,4 @@
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   BadRequestException,
   Inject,
@@ -6,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { createStaffRecordRow } from './misc-staff-record.helper';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 import { provisionImportedStaffProfile } from './misc-staff-profile-provisioning.helper';
@@ -16,6 +16,14 @@ import {
   StaffImportProfileDto,
   StaffImportStaffRecordDto,
 } from './dto/misc-staff-import.dto';
+import {
+  assignExactClassTeacher,
+  replaceDepartmentHod,
+} from './misc-staff-assignment-write.helper';
+import {
+  resolveTenantCalendarDateInput,
+  resolveTenantLocalDate,
+} from '../common/tenant-timezone.util';
 
 /**
  * Write-side of the staff-import flow: profile/auth-user provisioning and
@@ -47,6 +55,15 @@ export class MiscStaffImportWriteService {
    */
   async createStaffRecord(userId: string, dto: StaffImportStaffRecordDto) {
     const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
+    const hireDate = dto.hireDate
+      ? await resolveTenantCalendarDateInput(
+          this.prisma,
+          tenantId,
+          dto.hireDate,
+        )
+      : new Date(
+          `${await resolveTenantLocalDate(this.prisma, tenantId)}T00:00:00.000Z`,
+        );
 
     const profile = await this.prisma.profiles.findFirst({
       where: { id: dto.profileId, tenant_id: tenantId },
@@ -77,6 +94,27 @@ export class MiscStaffImportWriteService {
       throw new BadRequestException('Tenant has no organization defined');
     }
 
+    const existingStaff = await this.prisma.staff.findFirst({
+      where: { tenant_id: tenantId, user_id: dto.profileId, deleted_at: null },
+      select: { id: true },
+    });
+    if (existingStaff) {
+      return this.prisma.staff.update({
+        where: { id: existingStaff.id },
+        data: {
+          ...(dto.employeeNumber ? { staff_number: dto.employeeNumber } : {}),
+          ...(dto.specialization ? { designation: dto.specialization } : {}),
+          ...(dto.department !== undefined
+            ? { department: dto.department }
+            : {}),
+          ...(dto.hireDate ? { hire_date: hireDate } : {}),
+          ...(dto.qualification ? { qualifications: [dto.qualification] } : {}),
+          updated_at: new Date(),
+        },
+        select: { id: true, user_id: true, profile_id: true },
+      });
+    }
+
     // staff_number is minted (high-entropy fallback) + P2002-retried inside
     // the helper when dto.employeeNumber is absent — see misc-staff-record.helper.
     return createStaffRecordRow(
@@ -89,10 +127,12 @@ export class MiscStaffImportWriteService {
         employee_type: 'full_time',
         designation: dto.specialization || 'Staff',
         department: dto.department ?? null,
-        date_of_birth: new Date('1990-01-01'),
+        // StaffImportStaffRecordDto carries no date of birth; the profile step
+        // (createProfile) takes it. Unknown is stored as null (INV-TRUTH-040).
+        date_of_birth: null,
         gender: 'not_specified',
         phone: '',
-        hire_date: dto.hireDate ? new Date(dto.hireDate) : new Date(),
+        hire_date: hireDate,
         employment_status: 'active',
         qualifications: dto.qualification ? [dto.qualification] : undefined,
       },
@@ -101,72 +141,17 @@ export class MiscStaffImportWriteService {
   }
 
   async assignClassTeacher(
-    userId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
     dto: StaffImportAssignClassTeacherDto,
   ): Promise<{ id: string } | null> {
-    const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
-    const teacher = await this.prisma.staff.findFirst({
-      where: { tenant_id: tenantId, user_id: dto.teacherId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!teacher) throw new NotFoundException('Teacher not found in tenant');
-    const section = await this.prisma.class_sections.findFirst({
-      where: { tenant_id: tenantId, name: dto.className },
-      select: { id: true },
-    });
-    if (!section) return null;
-    await this.prisma.class_sections.update({
-      where: { id: section.id },
-      data: { class_teacher_id: teacher.id },
-    });
-    return { id: section.id };
+    return assignExactClassTeacher(this.prisma, tenantId, scope, dto);
   }
 
   async assignHod(
     userId: string,
     dto: StaffImportAssignHodDto,
   ): Promise<{ id: string } | null> {
-    const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
-    const staffRow = await this.prisma.staff.findFirst({
-      where: { tenant_id: tenantId, user_id: dto.hodId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!staffRow) throw new NotFoundException('Staff member not found');
-    const department = await this.prisma.departments.findFirst({
-      where: { tenant_id: tenantId, name: dto.departmentName },
-      select: { id: true },
-    });
-    if (!department) return null;
-    // start_date is @db.Date and part of the upsert @@unique key — tenant-LOCAL
-    // day, not server-UTC (off-by-one near tenant midnight drifts the dedup key).
-    const startDate = new Date(
-      await resolveTenantLocalDate(this.prisma, tenantId),
-    );
-    // Atomic: a failed assignment upsert must roll back the department HOD
-    // pointer, or the prior HOD is displaced with no assignment row.
-    const [, assignment] = await this.prisma.$transaction([
-      this.prisma.departments.update({
-        where: { id: department.id },
-        data: { head_of_department_id: staffRow.id },
-      }),
-      this.prisma.hod_assignments.upsert({
-        where: {
-          department_id_user_id_start_date: {
-            department_id: department.id,
-            user_id: dto.hodId,
-            start_date: startDate,
-          },
-        },
-        create: {
-          tenant_id: tenantId,
-          department_id: department.id,
-          user_id: dto.hodId,
-          start_date: startDate,
-        },
-        update: {},
-        select: { id: true },
-      }),
-    ]);
-    return { id: assignment.id };
+    return replaceDepartmentHod(this.prisma, userId, dto);
   }
 }

@@ -5,6 +5,7 @@ import {
   UpsertNotificationTemplateDto,
   SendTestNotificationDto,
 } from './dto/notification-templates.dto';
+import { writeNotificationTemplate } from './notification-template-write.helper';
 
 /**
  * Notification template management + test-send, backed by the shared
@@ -32,27 +33,27 @@ export class NotificationTemplatesService {
 
   async upsertTemplate(userId: string, dto: UpsertNotificationTemplateDto) {
     const tenantId = await this.resolveTenant(userId);
-    const existing = await this.prisma.message_templates.findFirst({
-      where: { tenant_id: tenantId, name: dto.name },
-      select: { id: true },
-    });
-
-    const data = {
+    return writeNotificationTemplate(this.prisma, tenantId, {
+      name: dto.name,
       subject: dto.subject ?? null,
       body: dto.body,
-      channel: [dto.channel],
-      category: 'notification',
-      updated_at: new Date(),
-    };
+      channel: dto.channel,
+    });
+  }
 
-    if (existing) {
-      return this.prisma.message_templates.update({
-        where: { id: existing.id },
-        data,
-      });
-    }
-    return this.prisma.message_templates.create({
-      data: { tenant_id: tenantId, name: dto.name, ...data },
+  async listTemplates(userId: string) {
+    const tenantId = await this.resolveTenant(userId);
+    return this.prisma.message_templates.findMany({
+      where: { tenant_id: tenantId, category: 'notification', is_active: true },
+      orderBy: { name: 'asc' },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        channel: true,
+        subject: true,
+        body: true,
+      },
     });
   }
 
@@ -68,6 +69,9 @@ export class NotificationTemplatesService {
       type: 'info',
       channels: [channel],
       data: { test: true, channel: dto.channel },
+      // SEC-F2: route-originated (the caller's own test) — attributed to the
+      // caller and never carrying system_notification SMS governance.
+      sender: { actorId: userId },
     });
     return { success: outcome === 'sent' };
   }

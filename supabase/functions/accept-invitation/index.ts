@@ -5,7 +5,7 @@
 // while the canonical NestJS endpoint performs them in one transaction with a
 // pending-state compare-and-set. Keep the unsafe legacy URL fail-closed so a
 // direct caller cannot create partially migrated identity state.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { retiredEdgeResponse } from "../_shared/retired-edge.ts";

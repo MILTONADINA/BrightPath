@@ -18,6 +18,7 @@ import { Box, IconButton } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { DropzoneState } from "react-dropzone";
+import { openSafeUrl } from '@/lib/safe-url';
 
 interface FileAttachment {
   id: string;
@@ -99,7 +100,7 @@ export function AssignmentInstructions({
                       <IconButton
                         size="small"
                         onClick={() =>
-                          window.open(file.file_url || "", "_blank")
+                          openSafeUrl(file.file_url || "")
                         }
                         aria-label={`Download ${file.file_name}`}
                       >
@@ -176,7 +177,7 @@ export function AssignmentInstructions({
               <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
             ) : (
               <Box component="p" sx={{ color: 'text.secondary' }}>
-                Drag & drop files here, or click to select
+                Drag &amp; drop files here, or click to select
               </Box>
             )}
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>

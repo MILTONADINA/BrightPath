@@ -7,14 +7,21 @@
  * Components should pass `useAuth().roles.map(r => r.role)` as the roles param.
  */
 
-import { Profile } from "@/types/common";
+/**
+ * The profile fields visibility decisions read. Structural, so both the auth
+ * context profile and a database profile row satisfy it.
+ */
+export interface VisibilityProfile {
+  tenant_id?: string | null;
+  school_id?: string | null;
+}
 
 /**
  * Check if user has school context (can access school-scoped features)
  * Owner and Platform Admin operate at org/platform level and should NOT see school CRUD
  */
 export function hasSchoolContext(
-  profile: Profile | null | undefined,
+  profile: VisibilityProfile | null | undefined,
   roles: string[] = []
 ): boolean {
   if (!profile) return false;
@@ -35,7 +42,7 @@ export function hasSchoolContext(
  * Check if user can access tenant-level features (not school-specific)
  * Owner, Platform Admin, and regular admins can access
  */
-export function hasTenantContext(profile: Profile | null | undefined): boolean {
+export function hasTenantContext(profile: VisibilityProfile | null | undefined): boolean {
   if (!profile) return false;
   return !!profile.tenant_id;
 }
@@ -44,7 +51,7 @@ export function hasTenantContext(profile: Profile | null | undefined): boolean {
  * Check if user operates at organization level (multi-tenant operations)
  */
 export function hasOrganizationContext(
-  _profile: Profile | null | undefined,
+  _profile: VisibilityProfile | null | undefined,
   roles: string[] = []
 ): boolean {
   return roles.includes('owner') || roles.includes('org_admin');
@@ -54,7 +61,7 @@ export function hasOrganizationContext(
  * Check if user operates at platform level (cross-organization)
  */
 export function hasPlatformContext(
-  _profile: Profile | null | undefined,
+  _profile: VisibilityProfile | null | undefined,
   roles: string[] = []
 ): boolean {
   return roles.includes('platform_admin') || roles.includes('vendor');
@@ -64,7 +71,7 @@ export function hasPlatformContext(
  * Get appropriate redirect path based on user context
  */
 export function getDefaultRedirectPath(
-  profile: Profile | null | undefined,
+  profile: VisibilityProfile | null | undefined,
   roles: string[] = []
 ): string {
   if (!profile) return '/auth';
@@ -117,7 +124,7 @@ export interface VisibilityFlags {
  * Get visibility flags for current user
  */
 export function getVisibilityFlags(
-  profile: Profile | null | undefined,
+  profile: VisibilityProfile | null | undefined,
   roles: string[] = []
 ): VisibilityFlags {
   const hasSchool = hasSchoolContext(profile, roles);

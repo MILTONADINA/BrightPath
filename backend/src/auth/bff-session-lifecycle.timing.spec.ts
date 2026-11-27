@@ -1,0 +1,164 @@
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  BffSessionLifecycle,
+  type BffLifetimePolicy,
+} from './bff-session-lifecycle.helper';
+
+/**
+ * INV-SEC-082 regression: a refused password login must not answer an
+ * unknown address faster than a registered one. The unknown-address branch
+ * stops after one SELECT while a registered address also pays beginLogin and
+ * the provider's password verification; every refusal is padded to one floor
+ * measured on a monotonic clock from the start of the request.
+ */
+const userId = '20000000-0000-4000-8000-000000000001';
+const policy: BffLifetimePolicy = {
+  idleMs: 600000,
+  absoluteMs: 3600000,
+  loginAttemptMs: 30000,
+  refreshAttemptMs: 10000,
+};
+const FLOOR_MS = 400;
+const LOOKUP_MS = 5;
+const PROVIDER_MS = 150;
+
+function harness(rows: Array<{ id: string }>) {
+  let clock = 1000;
+  const sleeps: number[] = [];
+  const db = {
+    $queryRaw: jest.fn(async () => {
+      clock += LOOKUP_MS;
+      return rows;
+    }),
+  };
+  const store = {
+    beginLogin: jest.fn().mockResolvedValue('login-attempt'),
+    create: jest.fn(),
+    load: jest.fn(),
+    claimRefresh: jest.fn(),
+    finishRefresh: jest.fn(),
+    failRefresh: jest.fn(),
+    revoke: jest.fn(),
+  };
+  const provider = {
+    password: jest.fn(async () => {
+      clock += PROVIDER_MS;
+      throw new UnauthorizedException('Authentication failed');
+    }),
+    refresh: jest.fn(),
+  };
+  const lifecycle = new BffSessionLifecycle(
+    db,
+    store,
+    provider,
+    { validateProviderAccessToken: jest.fn() },
+    { authenticate: jest.fn() },
+    policy,
+    () => Date.parse('2026-09-06T12:00:00Z'),
+    {
+      refusalFloorMs: FLOOR_MS,
+      monotonicNow: () => clock,
+      sleep: async (ms: number) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+    },
+  );
+  const startedAt = clock;
+  return {
+    lifecycle,
+    provider,
+    db,
+    sleeps,
+    sleepFor: async (ms: number) => {
+      clock += ms;
+    },
+    elapsed: () => clock - startedAt,
+  };
+}
+
+describe('BFF password login refusal timing (INV-SEC-082)', () => {
+  it('pads an unknown-address refusal to the same floor as a wrong password', async () => {
+    const unknown = harness([]);
+    await expect(
+      unknown.lifecycle.passwordLogin('nobody@example.test', 'password'),
+    ).rejects.toMatchObject({ status: 401, message: 'Authentication failed' });
+    expect(unknown.provider.password).not.toHaveBeenCalled();
+
+    const known = harness([{ id: userId }]);
+    await expect(
+      known.lifecycle.passwordLogin('someone@example.test', 'password'),
+    ).rejects.toMatchObject({ status: 401, message: 'Authentication failed' });
+    expect(known.provider.password).toHaveBeenCalledTimes(1);
+
+    expect(unknown.elapsed()).toBeGreaterThanOrEqual(FLOOR_MS);
+    expect(known.elapsed()).toBeGreaterThanOrEqual(FLOOR_MS);
+    expect(unknown.elapsed()).toBe(known.elapsed());
+  });
+
+  it('pads an ambiguous-address refusal and a redacted outage alike', async () => {
+    const ambiguous = harness([{ id: userId }, { id: 'other-id' }]);
+    await expect(
+      ambiguous.lifecycle.passwordLogin('dup@example.test', 'password'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(ambiguous.elapsed()).toBe(FLOOR_MS);
+
+    const outage = harness([]);
+    outage.db.$queryRaw.mockRejectedValueOnce(new Error('private-db-detail'));
+    await expect(
+      outage.lifecycle.passwordLogin('user@example.test', 'password'),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(outage.elapsed()).toBe(FLOOR_MS);
+  });
+
+  it('adds no padding once the refusal already took longer than the floor', async () => {
+    const slow = harness([]);
+    slow.db.$queryRaw.mockImplementationOnce(async () => {
+      await slow.sleepFor(FLOOR_MS + 1);
+      return [];
+    });
+    await expect(
+      slow.lifecycle.passwordLogin('a@example.test', 'password'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(slow.sleeps).toEqual([]);
+    expect(slow.elapsed()).toBe(FLOOR_MS + 1);
+  });
+
+  it('pads with the real monotonic clock and timer by default', async () => {
+    const db = { $queryRaw: jest.fn().mockResolvedValue([]) };
+    const lifecycle = new BffSessionLifecycle(
+      db,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      policy,
+      Date.now,
+      { refusalFloorMs: 30 },
+    );
+    const startedAt = performance.now();
+    await expect(
+      lifecycle.passwordLogin('nobody@example.test', 'password'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(30);
+  });
+
+  it('rejects an invalid refusal floor at construction', () => {
+    expect(
+      () =>
+        new BffSessionLifecycle(
+          { $queryRaw: jest.fn() },
+          {} as never,
+          {} as never,
+          {} as never,
+          {} as never,
+          policy,
+          Date.now,
+          { refusalFloorMs: -1 },
+        ),
+    ).toThrow('Invalid BFF lifetime policy');
+  });
+});

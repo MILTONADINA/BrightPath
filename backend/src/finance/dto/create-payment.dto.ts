@@ -2,16 +2,15 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsUUID,
   IsOptional,
   IsDateString,
   IsIn,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
 import { PAYMENT_UPDATE_STATUSES } from './update-payment.dto';
+import { PAYMENT_RESPONSE_METHODS } from './payment-response-vocabulary';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export class CreatePaymentDto {
   @ApiProperty({
@@ -38,24 +37,24 @@ export class CreatePaymentDto {
   invoice_id?: string;
 
   @ApiProperty({
-    description: 'Payment amount (minimum 1, maximum 10,000,000)',
-    example: 5000,
+    description: 'Payment amount (minimum 0.01, maximum 10,000,000)',
+    example: '5000.00',
+    type: String,
   })
   @IsNotEmpty()
-  // Money is stored to 2dp — reject sub-cent precision.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1, { message: 'Payment amount must be at least 1' })
-  @Max(10000000, { message: 'Payment amount cannot exceed 10,000,000' })
-  amount!: number;
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  amount!: string;
 
   @ApiProperty({
     description: 'Payment method',
     example: 'mpesa',
     maxLength: 50,
+    enum: PAYMENT_RESPONSE_METHODS,
   })
   @IsNotEmpty()
   @IsString()
   @MaxLength(50)
+  @IsIn(PAYMENT_RESPONSE_METHODS)
   payment_method!: string;
 
   @ApiPropertyOptional({
@@ -99,8 +98,9 @@ export class CreatePaymentDto {
   @IsIn(PAYMENT_UPDATE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }

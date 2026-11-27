@@ -7,14 +7,39 @@
  * invoice/payment references, term names, statuses, methods) is a stored-XSS
  * sink. These tests fail if any of those fields is interpolated raw.
  */
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { buildStatementHTML } from '@/hooks/useFinanceExport/buildStatementHTML';
 
-const summary = {
-  totalInvoiced: 10000,
-  totalPaid: 7000,
-  totalOutstanding: 3000,
-};
+const originalTimezone = process.env.TZ;
+
+afterEach(() => {
+  if (originalTimezone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimezone;
+});
+
+const summary = singleCurrencySummary('10000.00', '7000.00', '3000.00');
+
+// FR-033: scalar totals only for one currency; per-currency rows always present.
+function singleCurrencySummary(
+  invoiced: string,
+  paid: string,
+  outstanding: string,
+  currency = 'KES',
+) {
+  return {
+    totalInvoiced: invoiced,
+    totalPaid: paid,
+    totalOutstanding: outstanding,
+    byCurrency: [
+      { currency, totalInvoiced: invoiced, totalPaid: paid, totalOutstanding: outstanding },
+    ],
+  };
+}
+
+function paymentTableBody(html: string): string {
+  const paymentSection = html.split('<h3>Payment History</h3>')[1] ?? '';
+  return paymentSection.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? '';
+}
 
 describe('buildStatementHTML — XSS escaping', () => {
   const student = {
@@ -82,14 +107,46 @@ describe('buildStatementHTML — XSS escaping', () => {
 
   it('escapes payment reference, related invoice number, method and status', () => {
     const html = buildStatementHTML(student, statementData);
-    expect(html).not.toContain('<iframe src=javascript:alert(4)>');
-    expect(html).toContain('&lt;iframe src=javascript:alert(4)&gt;');
-    expect(html).not.toContain('<a href=x>INV</a>');
-    expect(html).toContain('&lt;a href=x&gt;INV&lt;/a&gt;');
-    expect(html).not.toContain("<img src=y onerror=alert('m')>");
-    expect(html).toContain('&lt;img src=y onerror=alert(&#39;m&#39;)&gt;');
-    expect(html).not.toContain('<span>done</span>');
-    expect(html).toContain('&lt;span&gt;done&lt;/span&gt;');
+    const paymentRows = paymentTableBody(html);
+    expect(paymentRows.match(/<tr>/g)).toHaveLength(1);
+    expect(paymentRows).not.toContain('<iframe src=javascript:alert(4)>');
+    expect(paymentRows).toContain('&lt;iframe src=javascript:alert(4)&gt;');
+    expect(paymentRows).not.toContain('<a href=x>INV</a>');
+    expect(paymentRows).toContain('&lt;a href=x&gt;INV&lt;/a&gt;');
+    expect(paymentRows).not.toContain("<img src=y onerror=alert('m')>");
+    expect(paymentRows).toContain('&lt;img src=y onerror=alert(&#39;m&#39;)&gt;');
+    expect(paymentRows).not.toContain('<span>done</span>');
+    expect(paymentRows).toContain('&lt;span&gt;done&lt;/span&gt;');
+    expect(paymentRows).toContain(new Date('2025-01-15').toLocaleDateString());
+  });
+
+  it('maps canonical flat payment fields to invoice, method, and date cells', () => {
+    process.env.TZ = 'Atlantic/Cape_Verde';
+    const html = buildStatementHTML(
+      { id: 'stu-canonical', admission_number: 'CAN-1', profiles: { full_name: 'Canonical Student' } },
+      {
+        invoices: [{
+          id: 'invoice-canonical', invoice_number: 'INV-CANONICAL', total_amount: 9000,
+          paid_amount: 4000, currency: 'KES', status: 'partial',
+        }],
+        payments: [{
+          id: 'payment-canonical', invoice_id: 'invoice-canonical',
+          payment_reference: 'PAY-CANONICAL', amount: 4000, currency: 'KES',
+          payment_method: 'mpesa', payment_date: '2026-08-11', status: 'completed',
+        }],
+        summary: singleCurrencySummary('9000.00', '4000.00', '5000.00'),
+      },
+    );
+    const paymentRows = paymentTableBody(html);
+
+    expect(paymentRows.match(/<tr>/g)).toHaveLength(1);
+    expect(paymentRows).toContain('<td>PAY-CANONICAL</td>');
+    expect(paymentRows).toContain('<td>INV-CANONICAL</td>');
+    expect(paymentRows).toContain('<td>mpesa</td>');
+    // INV-TIME-001: payments.payment_date is @db.Date. In UTC-1 the former
+    // instant conversion expected Aug 10 and blessed the production defect.
+    expect(paymentRows).toContain('<td>08/11/2026</td>');
+    expect(paymentRows).not.toContain('N/A');
   });
 
   it('does not escape numeric/formatted summary values', () => {
@@ -120,7 +177,7 @@ describe('buildStatementHTML — XSS escaping', () => {
           payment_reference: 'PAY-NG', amount: 5000, currency: 'NGN',
           method: 'bank_transfer', status: 'completed',
         }],
-        summary: { totalInvoiced: 15000, totalPaid: 5000, totalOutstanding: 10000 },
+        summary: singleCurrencySummary('15000.00', '5000.00', '10000.00', 'NGN'),
       },
     );
 
@@ -130,7 +187,7 @@ describe('buildStatementHTML — XSS escaping', () => {
     expect(html).not.toContain('KES');
   });
 
-  it('suppresses mixed-currency statement totals while preserving row units', () => {
+  it('never sums mixed-currency totals and keeps each row in its own unit', () => {
     const html = buildStatementHTML(
       { id: 'stu-mixed', profiles: { full_name: 'Mixed Ledger' } },
       {
@@ -139,32 +196,40 @@ describe('buildStatementHTML — XSS escaping', () => {
           { invoice_number: 'INV-US', total_amount: 200, paid_amount: 100, currency: 'USD', status: 'paid' },
         ],
         payments: [],
-        summary: { totalInvoiced: 10200, totalPaid: 100, totalOutstanding: 10100 },
+        summary: {
+          totalInvoiced: null,
+          totalPaid: null,
+          totalOutstanding: null,
+          byCurrency: [
+            { currency: 'NGN', totalInvoiced: '10000.00', totalPaid: '0.00', totalOutstanding: '10000.00' },
+            { currency: 'USD', totalInvoiced: '200.00', totalPaid: '100.00', totalOutstanding: '100.00' },
+          ],
+        },
       },
     );
 
-    expect(html.match(/Mixed currencies/g)).toHaveLength(3);
+    expect(html).not.toContain('Mixed currencies');
     expect(html).toContain('₦ 10,000');
     expect(html).toContain('$ 200');
     expect(html).not.toContain('₦ 10,200');
   });
 
-  it('does not denominate an unbounded summary from a capped 100-row statement', () => {
+  it('denominates a complete 100-row ledger when its lines match the summary', () => {
     const invoices = Array.from({ length: 100 }, (_, index) => ({
       invoice_number: `INV-${index}`, total_amount: 1000, paid_amount: 0,
       currency: 'NGN', status: 'pending',
     }));
     const html = buildStatementHTML(
-      { id: 'stu-capped', profiles: { full_name: 'Capped Ledger' } },
+      { id: 'stu-complete', profiles: { full_name: 'Complete Ledger' } },
       {
         invoices,
         payments: [],
-        summary: { totalInvoiced: 100000, totalPaid: 0, totalOutstanding: 100000 },
+        summary: singleCurrencySummary('100000.00', '0.00', '100000.00', 'NGN'),
       },
     );
 
-    expect(html.match(/Currency unavailable/g)).toHaveLength(3);
+    expect(html).not.toContain('Currency unavailable');
     expect(html).toContain('₦ 1,000');
-    expect(html).not.toContain('₦ 100,000');
+    expect(html).toContain('₦ 100,000');
   });
 });

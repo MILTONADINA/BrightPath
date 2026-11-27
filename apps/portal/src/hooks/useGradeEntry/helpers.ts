@@ -2,7 +2,8 @@
  * Grade entry - pure helpers (no React hooks)
  */
 
-import { calculateGrade } from "@/lib/grades/autoCalculate";
+import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 
 export interface GradeData {
   score: number | null;
@@ -150,78 +151,6 @@ export function buildGradesToSave(
 }
 
 /**
- * The shape POST /sync/record/grades actually accepts — the backend
- * SyncPushGradeDto (backend/src/sync/dto/sync-push-grade.dto.ts), validated
- * with `forbidNonWhitelisted: true`, so ANY extra key is a 400.
- *
- * Differences from {@link GradeUpsertRow} (the ONLINE /grades/bulk-upsert
- * shape) that make a raw GradeUpsertRow un-syncable:
- *  - `id` is REQUIRED (`@IsUUID() id!: string`) — client-generated record UUID.
- *  - the class FK is named `class_section_id`, NOT `class_id`. The online
- *    bulk-upsert does this same rename server-side
- *    (grades-upsert.service.ts:113 `class_section_id: dto.class_id`).
- */
-export interface OfflineGradeSyncRow {
-  id: string;
-  assessment_id: string;
-  student_id: string;
-  subject_id: string;
-  class_section_id: string;
-  term_id: string;
-  marks_obtained: number;
-  max_marks: number;
-  letter_grade?: string;
-  remarks?: string;
-}
-
-/** RFC-4122 v4 id for the client-generated `SyncPushGradeDto.id`. */
-function newRecordId(): string {
-  const c = globalThis.crypto;
-  if (c?.randomUUID) return c.randomUUID();
-  const bytes = new Uint8Array(16);
-  if (c?.getRandomValues) c.getRandomValues(bytes);
-  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-export function toOfflineGradeSyncRow(row: GradeUpsertRow): OfflineGradeSyncRow {
-  const { class_id, ...rest } = row;
-  return { id: newRecordId(), class_section_id: class_id, ...rest };
-}
-
-/** Minimal structural view of useOfflineSync's `queueOperation`. */
-export type QueueOperationFn = (operation: {
-  type: "create" | "update" | "delete";
-  table: string;
-  data: unknown;
-}) => unknown;
-
-/**
- * Queue a grade batch for offline sync as ONE OPERATION PER RECORD.
- *
- * The whole array used to be queued as a single operation. On reconnect
- * useOfflineSync/helpers.ts::processSingleOperation treats `operation.data` as
- * ONE record and POSTs it to /sync/record/grades, so the array 400'd at the
- * ValidationPipe; after 3 retries the op was marked permanently failed and the
- * teacher's whole batch was discarded — having been told "saved offline".
- */
-export async function queueGradesOffline(
-  queueOperation: QueueOperationFn,
-  rows: GradeUpsertRow[]
-): Promise<void> {
-  for (const row of rows) {
-    await queueOperation({
-      type: "create",
-      table: "grades",
-      data: toOfflineGradeSyncRow(row),
-    });
-  }
-}
-
-/**
  * SG-8 product-funnel payload for a `grade_entry` PostHog event.
  * Kept as a pure helper so the instrumentation contract is unit-testable
  * without rendering the full useGradeEntry hook (its transitive dependency
@@ -237,18 +166,48 @@ export function buildGradeEntryEvent(
   };
 }
 
+/**
+ * INV-CONTRACT-006: the letter previewed beside a typed mark — and PERSISTED,
+ * since buildGradesToSave sends `letter_grade` and the backend treats an
+ * explicit caller letter as authoritative (grades-create-letter.helper) — must
+ * come from the SCHOOL'S bands. This used to call autoCalculate.calculateGrade,
+ * whose DEFAULT_PERCENTAGE_SCALE (A>=80/B>=70/C>=60/D>=50/F) is a hardcoded
+ * ladder no tenant configured, so a school on a Distinction/Merit/Pass scale
+ * had "B" written into grades.letter_grade over its own bands.
+ *
+ * With no bands (unset scale, or a failed read) NO letter is produced: the row
+ * then omits letter_grade and the server stamps it from the tenant's ranges.
+ * FR-002 (feature 90): DEFAULT_PERCENTAGE_SCALE no longer exists anywhere in
+ * the portal; {@link gradeEntryScaleState} tells the screen to show "not
+ * configured" instead of a letter column when the school has no active band.
+ */
 export function computeGradeOnScoreChange(
-  studentId: string,
+  _studentId: string,
   score: string,
   assessmentTotalMarks: number | undefined,
-  current: GradeData
+  current: GradeData,
+  bands?: GradeScaleItem[] | null
 ): GradeData {
   const scoreValue = score === "" ? null : parseFloat(score);
 
   if (scoreValue !== null && assessmentTotalMarks) {
     const percentage = (scoreValue / assessmentTotalMarks) * 100;
-    const { grade } = calculateGrade(percentage);
-    return { ...current, score: scoreValue, grade };
+    return { ...current, score: scoreValue, grade: letterFromScale(percentage, bands) ?? "" };
   }
   return { ...current, score: scoreValue, grade: "" };
+}
+
+/**
+ * FR-002 / US-90.1 (BP-BLUEPRINT-0579-001): whether the grade entry screen has a
+ * configured scale to preview letters with. No active, labelled band means
+ * `not_configured`: the screen shows marks only and never invents a letter or a
+ * 4.0 point value (the server stamps letters only from the school's own scale).
+ */
+export function gradeEntryScaleState(
+  bands: GradeScaleItem[] | null | undefined
+): "configured" | "not_configured" {
+  const active = (bands ?? []).filter(
+    (b) => b.is_active !== false && (b.grade ?? "").trim() !== ""
+  );
+  return active.length > 0 ? "configured" : "not_configured";
 }

@@ -16,6 +16,10 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllNumberedRows } from './scheduling/numbered-pages';
+import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchAllAcademicPrograms } from './academic-program-pages';
+import { fetchDepartmentPage, fetchDepartments } from './staff/departments';
 
 export interface CreateStudentParams {
   p_full_name: string;
@@ -66,11 +70,7 @@ export async function findDepartmentByName(
 ): Promise<{ id: string; name: string } | null> {
   const target = name.trim();
   if (!target) return null;
-  const { data } = await backendApi.get<Array<{ id: string; name: string }>>(
-    '/departments',
-    { params: { schoolId, name: target } },
-  );
-  const rows = Array.isArray(data) ? data : [];
+  const rows = (await fetchDepartmentPage({ schoolId, name: target, page: 1, limit: 100 })).data;
   return (
     rows.find(
       (department) =>
@@ -108,6 +108,7 @@ export async function ensureProgramExists(schoolId: string, name: string): Promi
   );
   if (match) return match.id;
   const { data } = await backendApi.post<{ id: string } | null>('/academic/programs', {
+    organization_id: schoolId,
     program_name: target,
     program_code: deriveCode(target, 'PROG'),
     program_type: 'general',
@@ -121,14 +122,15 @@ export async function ensureProgramExists(schoolId: string, name: string): Promi
 
 /**
  * Checks if a course exists by code via the routed courses list.
+ * Walks every page: a first-page read would miss a code past the page size
+ * and let a duplicate create through (INV-TRUTH-004).
  */
 export async function checkCourseExists(code: string): Promise<boolean> {
   const target = code.trim().toUpperCase();
   if (!target) return false;
-  const { data } = await backendApi.get<Array<{ course_code?: string | null }>>(
+  const rows = await fetchAllNumberedRows<{ course_code?: string | null }>(
     '/academic/courses'
   );
-  const rows = Array.isArray(data) ? data : [];
   return rows.some(
     (c) => (c.course_code ?? '').trim().toUpperCase() === target
   );
@@ -158,11 +160,16 @@ export async function createCourse(params: { code: string, name: string, program
 /**
  * Creates a fee profile. The backend derives tenant_id from the caller, so it
  * must NOT be sent (forbidNonWhitelisted would reject the request).
+ *
+ * `CreateFeeProfileDto.amount` is guarded by `@IsExactMoney`, so the amount
+ * crosses the wire as an exact decimal STRING — a JSON number is rejected with
+ * 400 (INV-MONEY-002). Callers pass the text they hold (a CSV cell, a form
+ * field); a value that cannot be carried exactly throws before the request.
  */
-export async function createFeeProfile(params: { tenant_id: string, school_id: string, name: string, amount: number, description?: string | null, is_mandatory: boolean }) {
+export async function createFeeProfile(params: { tenant_id: string, school_id: string, name: string, amount: string, description?: string | null, is_mandatory: boolean }) {
   await backendApi.post('/finance/fee-profiles', {
     name: params.name,
-    amount: params.amount,
+    amount: toExactMoneyString(params.amount, 'Fee amount'),
     description: params.description ?? undefined,
     is_mandatory: params.is_mandatory,
     school_id: params.school_id || undefined,
@@ -217,12 +224,11 @@ export async function logImportExecution(body: ImportLogBody) {
  * `program_name` field to `name` for the import callers.
  */
 export async function getProgramsForSchool(schoolId: string) {
-  const { data } = await backendApi.get<
-    Array<{ id: string; name?: string | null; program_name?: string | null }>
-  >('/academic/programs', {
-    params: { schoolId },
-  });
-  const rows = Array.isArray(data) ? data : [];
+  const rows = await fetchAllAcademicPrograms<{
+    id: string;
+    name?: string | null;
+    program_name?: string | null;
+  }>(schoolId);
   return rows.map((p) => ({ id: p.id, name: p.name ?? p.program_name ?? '' }));
 }
 
@@ -230,10 +236,7 @@ export async function getProgramsForSchool(schoolId: string) {
  * Fetches existing departments for a school via the routed GET /departments.
  */
 export async function getDepartmentsForSchool(schoolId: string) {
-  const { data } = await backendApi.get<{ id: string; name: string }[]>('/departments', {
-    params: { schoolId }
-  });
-  return Array.isArray(data) ? data : [];
+  return fetchDepartments(undefined, schoolId);
 }
 
 /**

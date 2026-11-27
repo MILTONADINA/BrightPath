@@ -30,6 +30,7 @@ import {
   updateGradeLevel,
   deleteGradeLevel,
   fetchClassSections,
+  fetchCoursePageWithRelations,
   fetchCoursesWithRelations,
   deleteCourse,
 } from '@/lib/api/classes';
@@ -64,7 +65,7 @@ describe('api/classes', () => {
     });
     const result = await fetchClasses();
     expect(mockGet).toHaveBeenCalledWith('/classes', {
-      params: { academic_year_id: undefined },
+      params: { academic_year_id: undefined, page: 1, limit: 100 },
     });
     expect(result).toHaveLength(1);
     expect(result[0].name).toBe('Form 1A');
@@ -90,9 +91,13 @@ describe('api/classes', () => {
   });
 
   it('fetchClasses passes academic_year_id param', async () => {
-    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    });
     await fetchClasses('ay1');
-    expect(mockGet).toHaveBeenCalledWith('/classes', { params: { academic_year_id: 'ay1' } });
+    expect(mockGet).toHaveBeenCalledWith('/classes', {
+      params: { academic_year_id: 'ay1', page: 1, limit: 100 },
+    });
   });
 
   it('fetchClassById calls GET /classes/:id and maps student_count', async () => {
@@ -126,10 +131,7 @@ describe('api/classes', () => {
       grade_level_id: 'gl2',
       academic_year_id: 'ay1',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/classes',
-      expect.objectContaining({ name: 'Form 2B' })
-    );
+    expect(mockPost).toHaveBeenCalledWith('/classes', expect.objectContaining({ name: 'Form 2B' }));
     expect(result.id).toBe('c2');
   });
 
@@ -182,28 +184,88 @@ describe('api/classes', () => {
   it('fetchClassSections calls GET /classes/sections', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'sec1', name: 'A' }] });
     const result = await fetchClassSections();
-    expect(mockGet).toHaveBeenCalledWith('/classes/sections');
+    expect(mockGet).toHaveBeenCalledWith('/classes/sections', {
+      params: { limit: 100 },
+    });
     expect(result).toHaveLength(1);
   });
 
   it('fetchCoursesWithRelations calls GET /academic/courses with optional search', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'co1', name: 'Mathematics' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'co1', name: 'Mathematics' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await fetchCoursesWithRelations({ search: 'Math' });
-    expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: { search: 'Math' } });
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', {
+      params: { search: 'Math', page: 1, limit: 100 },
+    });
     expect(result).toHaveLength(1);
+  });
+
+  it('fetchCoursePageWithRelations preserves authoritative row-101 metadata', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'co101', course_name: 'Advanced Physics', course_code: 'PHY901' }],
+        meta: { total: 101, page: 2, limit: 100, hasMore: false },
+      },
+    });
+    const result = await fetchCoursePageWithRelations({
+      search: 'physics',
+      programId: 'program-1',
+      page: 2,
+      limit: 100,
+    });
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', {
+      params: { search: 'physics', program_id: 'program-1', page: 2, limit: 100 },
+    });
+    expect(result.meta).toEqual({ total: 101, page: 2, limit: 100, hasMore: false });
+    expect(result.data[0]).toEqual(
+      expect.objectContaining({ id: 'co101', name: 'Advanced Physics', code: 'PHY901' })
+    );
   });
 
   it('fetchCoursesWithRelations omits params when no search', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    });
     await fetchCoursesWithRelations();
-    expect(mockGet).toHaveBeenCalledWith('/academic/courses', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', {
+      params: { page: 1, limit: 100 },
+    });
   });
 
   it('fetchCoursesWithRelations unwraps pagination envelope', async () => {
-    mockGet.mockResolvedValue({ data: { data: [{ id: 'co1', name: 'Mathematics' }] } });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'co1', name: 'Mathematics' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await fetchCoursesWithRelations();
     expect(result).toHaveLength(1);
     expect((result[0] as { name: string }).name).toBe('Mathematics');
+  });
+
+  it('fetchCoursesWithRelations exhausts every authoritative server page', async () => {
+    mockGet.mockImplementation((_path: string, config: { params: { page: number } }) => {
+      const page = config.params.page;
+      return Promise.resolve({
+        data: {
+          data: [{ id: `co${page}`, name: page === 1 ? 'Mathematics' : 'Physics' }],
+          meta: { total: 2, page, limit: 100, hasMore: page === 1 },
+        },
+      });
+    });
+
+    await expect(fetchCoursesWithRelations({ search: 'science' })).resolves.toEqual([
+      expect.objectContaining({ id: 'co1', name: 'Mathematics' }),
+      expect.objectContaining({ id: 'co2', name: 'Physics' }),
+    ]);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/academic/courses', {
+      params: { search: 'science', page: 2, limit: 100 },
+    });
   });
 
   it('deleteCourse calls DELETE /academic/courses/:id', async () => {

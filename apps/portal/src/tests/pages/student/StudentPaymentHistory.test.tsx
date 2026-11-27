@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -52,7 +52,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('StudentPaymentHistory', () => {
   it('renders StudentPaymentHistory without crashing', () => {
-    const { container } = wrap(<StudentPaymentHistory payments={undefined as any} currency={undefined as any} />);
+    const { container } = wrap(<StudentPaymentHistory payments={undefined} fallbackCurrency={undefined} />);
     expect(container).toBeTruthy();
   });
 
@@ -68,10 +68,28 @@ describe('StudentPaymentHistory', () => {
       status: 'completed',
       invoices: { invoice_number: 'INV-0007', notes: 'Term 2 fees' },
     }] as any;
-    const { getByText } = wrap(<StudentPaymentHistory payments={payments} currency="KES" />);
+    const { getByText } = wrap(<StudentPaymentHistory payments={payments} fallbackCurrency="KES" />);
     expect(getByText('INV-0007')).toBeTruthy();
     expect(getByText('Term 2 fees')).toBeTruthy();
     // Date column reflects payment_date, not created_at.
     expect(getByText('Jul 1, 2026')).toBeTruthy();
+  });
+
+  // payments.payment_date is `DateTime @db.Date` (backend/prisma/schema.prisma:3562),
+  // which Prisma serialises to UTC midnight. The rendered day must be the day
+  // that was banked, not the viewer's timezone's version of it.
+  it('renders the Prisma @db.Date wire value on its own calendar day', () => {
+    const payments = [{
+      id: 'p2',
+      amount: '5000.00',
+      description: '',
+      payment_date: '2026-07-01T00:00:00.000Z',
+      created_at: '2026-01-15T22:30:00.000Z',
+      payment_method: 'mpesa',
+      payment_reference: 'REF456',
+      status: 'completed',
+    }] as any;
+    const { getByText } = wrap(<StudentPaymentHistory payments={payments} fallbackCurrency="KES" />);
+    expect(getByText('Jul 1, 2026')).toBeInTheDocument();
   });
 });

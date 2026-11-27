@@ -73,20 +73,63 @@ export interface BoardingStats {
   studentsOnExeat: number;
 }
 
+/**
+ * The WIRE shape of GET /boarding/hostels — `university_hostels` rows,
+ * unmapped (boarding-hostels.service returns findMany directly).
+ *
+ * This declared `{ name, type, capacity, occupied }`, none of which the
+ * endpoint sends. The JSX was right and the TYPE was wrong, so the compiler
+ * flagged the correct code and nothing flagged the mismatch — which is what a
+ * typecheck that compiles zero files buys you.
+ */
 export interface UniversityHostel {
   id: string;
-  name: string;
-  type: string;
-  capacity: number;
-  occupied: number;
   tenant_id: string;
+  organization_id?: string;
+  hostel_name: string;
+  hostel_code?: string;
+  hostel_type?: string | null;
+  total_rooms?: number;
+  total_capacity?: number;
+  current_occupancy?: number | null;
+  location?: string | null;
+  mess_attached?: boolean | null;
+  /** @db.Decimal(10,2) — a STRING on the wire. */
+  fee_per_semester?: string | number | null;
+  is_active?: boolean;
 }
 
+/**
+ * The WIRE shape of GET /boarding/mess-bills.
+ *
+ * This used to declare `{ amount, period, status }` — three names the endpoint
+ * has never sent (`mess_bills` has total_amount / billing_period_start /
+ * payment_status and no `amount` or `month` column at all), so the tertiary
+ * hostel tab read `bill.amount.toLocaleString()` on `undefined` and the tab
+ * threw for any tenant with a mess bill. Declaring the real columns is what
+ * lets the compiler catch the next drift.
+ */
 export interface MessBill {
   id: string;
-  student_id: string;
-  amount: number;
-  period: string;
-  status: string;
   tenant_id: string;
+  hostel_allocation_id: string;
+  /** @db.Date — a calendar day, not an instant. */
+  billing_period_start: string;
+  billing_period_end: string;
+  meal_plan_type?: string | null;
+  /** @db.Decimal(10,2) — arrives as a STRING. */
+  total_amount: string | number;
+  amount_paid: string | number;
+  payment_status: string;
+  due_date?: string | null;
+  hostel_allocations?: {
+    student_program_enrollments?: {
+      students?: {
+        id: string;
+        first_name?: string | null;
+        last_name?: string | null;
+        admission_number?: string | null;
+      } | null;
+    } | null;
+  } | null;
 }

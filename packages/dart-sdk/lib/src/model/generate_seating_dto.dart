@@ -14,34 +14,38 @@ part 'generate_seating_dto.g.dart';
 ///
 /// Properties:
 /// * [examTimetableEntryId] - Exam timetable entry ID
-/// * [studentIds] - Student IDs to seat
-/// * [rooms] - Rooms to allocate students to
+/// * [studentIds] - Student IDs to seat (1–2000)
+/// * [rooms] - Rooms to allocate students to (1–500)
 @BuiltValue()
-abstract class GenerateSeatingDto implements Built<GenerateSeatingDto, GenerateSeatingDtoBuilder> {
+abstract class GenerateSeatingDto
+    implements Built<GenerateSeatingDto, GenerateSeatingDtoBuilder> {
   /// Exam timetable entry ID
   @BuiltValueField(wireName: r'exam_timetable_entry_id')
   String get examTimetableEntryId;
 
-  /// Student IDs to seat
+  /// Student IDs to seat (1–2000)
   @BuiltValueField(wireName: r'student_ids')
   BuiltList<String> get studentIds;
 
-  /// Rooms to allocate students to
+  /// Rooms to allocate students to (1–500)
   @BuiltValueField(wireName: r'rooms')
   BuiltList<RoomDto> get rooms;
 
   GenerateSeatingDto._();
 
-  factory GenerateSeatingDto([void updates(GenerateSeatingDtoBuilder b)]) = _$GenerateSeatingDto;
+  factory GenerateSeatingDto([void updates(GenerateSeatingDtoBuilder b)]) =
+      _$GenerateSeatingDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GenerateSeatingDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<GenerateSeatingDto> get serializer => _$GenerateSeatingDtoSerializer();
+  static Serializer<GenerateSeatingDto> get serializer =>
+      _$GenerateSeatingDtoSerializer();
 }
 
-class _$GenerateSeatingDtoSerializer implements PrimitiveSerializer<GenerateSeatingDto> {
+class _$GenerateSeatingDtoSerializer
+    implements PrimitiveSerializer<GenerateSeatingDto> {
   @override
   final Iterable<Type> types = const [GenerateSeatingDto, _$GenerateSeatingDto];
 
@@ -76,7 +80,11 @@ class _$GenerateSeatingDtoSerializer implements PrimitiveSerializer<GenerateSeat
     GenerateSeatingDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -140,4 +148,3 @@ class _$GenerateSeatingDtoSerializer implements PrimitiveSerializer<GenerateSeat
     return result.build();
   }
 }
-

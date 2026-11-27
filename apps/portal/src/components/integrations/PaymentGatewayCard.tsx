@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchPaymentGateway, upsertPaymentGateway, type PaymentGatewaySettings } from "@/lib/api/settings";
+import { SafeExternalLink } from '@/components/common/SafeExternalLink';
 
 interface PaymentGateway {
   key: string;
@@ -68,7 +69,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });
+      void queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });
       toast.success(`${gateway.name} settings saved successfully`);
       setIsConfiguring(false);
     },
@@ -77,8 +78,8 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
     },
   });
 
-  const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ config: formData, is_enabled: enabled });
+  const handleToggle = (enabled: boolean) => {
+    saveMutation.mutate({ config: formData, is_enabled: enabled });
   };
 
   const handleSave = () => {
@@ -120,9 +121,9 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
             Configuration for {gateway.name}. {gateway.setup_url && (
               <>
                 Get credentials from{" "}
-                <Box component="a" href={gateway.setup_url} target="_blank" rel="noopener noreferrer" sx={{ textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                <SafeExternalLink href={gateway.setup_url} target="_blank" sx={{ textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                   their dashboard <OpenInNewIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
-                </Box>
+                </SafeExternalLink>
               </>
             )}
           </AlertDescription>
@@ -182,7 +183,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
             {gateway.key !== 'bank_transfer' && (
               <Switch
                 checked={settings?.is_enabled ?? false}
-                onCheckedChange={handleToggle}
+                onCheckedChange={(e) => handleToggle(e)}
                 disabled={!isConfigured || saveMutation.isPending}
               />
             )}

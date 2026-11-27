@@ -3,9 +3,13 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasRole: () => false, getCurrentOrganizationId: () => null }),
+}));
 
 const mockNavigate = vi.fn();
+const truthState = { error: null as Error | null };
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   useSearchParams: () => [new URLSearchParams(), vi.fn()],
@@ -18,7 +22,7 @@ vi.mock('react-router-dom', () => ({
 const mockUseStudents = vi.fn();
 vi.mock('@/hooks/useStudents', () => ({
   useStudents: (params: unknown) => mockUseStudents(params),
-  useStudentStats: () => ({ data: { total: 42, active: 38, suspended: 2, newThisMonth: 5 } }),
+  useStudentStats: () => ({ data: { total: 42, active: 38, suspended: 2, newThisMonth: 5 }, error: truthState.error, refetch: vi.fn() }),
   useUpdateStudentStatus: () => ({ mutateAsync: vi.fn() }),
 }));
 
@@ -41,6 +45,7 @@ vi.mock('@/components/ui/FeatureGate', () => ({
 vi.mock('@/components/students/StudentsTableSkeleton', () => ({
   StudentsTableSkeleton: () => <div data-testid="skeleton">Loading skeleton</div>,
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import Students from '@/pages/Students';
 
@@ -67,6 +72,7 @@ const makeStudent = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('Students page', () => {
+  it('INV-TRUTH-001: does not render zero student KPIs on a stats outage', () => { truthState.error = new Error('offline'); render(<Students />); expect(screen.getByTestId('read-error')).toBeTruthy(); expect(screen.queryByText('Total Students')).toBeNull(); truthState.error = null; });
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseStudents.mockReturnValue({ data: [], isLoading: false, error: null });

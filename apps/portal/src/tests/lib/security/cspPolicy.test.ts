@@ -2,7 +2,7 @@
  * Tests for lib/security/cspPolicy.ts
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 // We need import.meta.env.DEV to be controllable
 // Default: DEV = false (production mode for most tests)
@@ -55,9 +55,17 @@ describe('PRODUCTION_CSP', () => {
     expect(PRODUCTION_CSP['frame-ancestors']).toEqual(["'self'"]);
   });
 
-  it('allows Supabase in connect-src', () => {
-    expect(PRODUCTION_CSP['connect-src']).toContain('https://*.supabase.co');
-    expect(PRODUCTION_CSP['connect-src']).toContain('wss://*.supabase.co');
+  it('allows only one exact Supabase project host in connect-src (INV-SEC-085)', () => {
+    const supabaseHosts = PRODUCTION_CSP['connect-src'].filter((src) => src.endsWith('.supabase.co'));
+    expect(supabaseHosts).toHaveLength(1);
+    expect(supabaseHosts[0]).not.toContain('*');
+    expect(PRODUCTION_CSP['connect-src']).not.toContain('https://*.supabase.co');
+    expect(PRODUCTION_CSP['connect-src']).not.toContain('wss://*.supabase.co');
+  });
+
+  it('admits no public package CDN or wildcard host in script-src (INV-SEC-085)', () => {
+    expect(PRODUCTION_CSP['script-src']).not.toContain('https://cdn.jsdelivr.net');
+    for (const src of PRODUCTION_CSP['script-src']) expect(src).not.toContain('*');
   });
 
   it('allows Google Fonts in font-src and style-src', () => {

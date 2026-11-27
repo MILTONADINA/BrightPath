@@ -40,7 +40,7 @@ export default function AdminDashboard() {
     );
   }
 
-  if (statsError) {
+  if (statsError || !stats) {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error" icon={<ErrorOutlineIcon />}>
@@ -58,12 +58,7 @@ export default function AdminDashboard() {
     );
   }
 
-  const displayStats = stats || {
-    totalStudents: 0,
-    totalStaff: 0,
-    activeTerms: 0,
-    pendingInvites: 0,
-  };
+  const displayStats = stats;
 
   const statItems = [
     {
@@ -79,8 +74,8 @@ export default function AdminDashboard() {
       color: "text.primary",
     },
     {
-      label: "Active Terms",
-      value: displayStats.activeTerms.toString(),
+      label: "Active Classes",
+      value: displayStats.totalClasses.toString(),
       icon: MenuBookIcon,
       color: "text.primary",
     },
@@ -154,7 +149,7 @@ export default function AdminDashboard() {
               <Button
                 variant="outlined"
                 startIcon={<PersonAddIcon />}
-                onClick={() => navigate("/students?action=new")}
+                onClick={() => { void navigate("/students?action=new"); /* navigate result is handled by the router */ }}
                 sx={{ textTransform: "none", justifyContent: "flex-start" }}
               >
                 Add Student
@@ -162,7 +157,7 @@ export default function AdminDashboard() {
               <Button
                 variant="outlined"
                 startIcon={<PeopleIcon />}
-                onClick={() => navigate("/staff?action=invite")}
+                onClick={() => { void navigate("/staff?action=invite"); /* navigate result is handled by the router */ }}
                 sx={{ textTransform: "none", justifyContent: "flex-start" }}
               >
                 Invite Staff
@@ -170,7 +165,7 @@ export default function AdminDashboard() {
               <Button
                 variant="outlined"
                 startIcon={<MenuBookIcon />}
-                onClick={() => navigate("/settings")}
+                onClick={() => { void navigate("/settings"); /* navigate result is handled by the router */ }}
                 sx={{ textTransform: "none", justifyContent: "flex-start" }}
               >
                 School Settings
@@ -215,11 +210,11 @@ export default function AdminDashboard() {
                     }}
                   >
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      {log.action}
+                      {log.event_type.replace(/_/g, " ")}
                     </Typography>
                     <Box sx={{ display: "flex", justifyContent: "space-between", mt: 0.25 }}>
                       <Typography variant="caption" color="text.secondary">
-                        {log.entity_type}
+                        {log.description || log.severity}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {format(new Date(log.created_at), "MMM d, HH:mm")}

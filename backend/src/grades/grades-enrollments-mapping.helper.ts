@@ -1,4 +1,6 @@
+import type { PrismaService } from '../prisma/prisma.service';
 import { letterToPoints } from './grades-academic.helper';
+import { loadGradeRanges, type GradeRange } from './grades-scale.helper';
 
 type EnrollmentWithCourse = {
   id: string;
@@ -41,13 +43,17 @@ export const ENROLLMENT_SELECT = {
   status: true,
   grade: true,
   enrollment_date: true,
+  // Typed for the shared cursor page (toCursorPage); not part of the response row.
+  created_at: true,
   courses: { select: COURSE_SELECT },
 } as const;
 
 export function mapEnrollmentRow(
   enrollment: EnrollmentWithCourse,
+  scale: GradeRange[] | null | undefined,
 ): StudentEnrollmentRow {
-  const points = letterToPoints(enrollment.grade);
+  // FR-002: points come only from the tenant scale; no scale means no points.
+  const points = letterToPoints(enrollment.grade, scale);
   return {
     id: enrollment.id,
     student_id: enrollment.student_id,
@@ -60,4 +66,23 @@ export function mapEnrollmentRow(
     status: enrollment.status ?? 'enrolled',
     enrolled_at: (enrollment.enrollment_date ?? new Date()).toISOString(),
   };
+}
+
+/** Map one row using the tenant's configured scale (loaded for this call). */
+export async function mapEnrollmentRowFor(
+  prisma: Pick<PrismaService, 'grading_systems'>,
+  tenantId: string,
+  enrollment: EnrollmentWithCourse,
+): Promise<StudentEnrollmentRow> {
+  return mapEnrollmentRow(enrollment, await loadGradeRanges(prisma, tenantId));
+}
+
+/** Map a page of rows with one scale load for the whole page. */
+export async function mapRowsFor(
+  prisma: Pick<PrismaService, 'grading_systems'>,
+  tenantId: string,
+  rows: EnrollmentWithCourse[],
+): Promise<StudentEnrollmentRow[]> {
+  const scale = await loadGradeRanges(prisma, tenantId);
+  return rows.map((row) => mapEnrollmentRow(row, scale));
 }

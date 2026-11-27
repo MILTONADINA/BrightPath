@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { useMatronStats, useMatronDormitories, useWelfareRecords, useBoardingStudents, useUpdateWelfareStatus, useCreateWelfareRecord, WelfareRecord, BoardingStudent, CreateWelfareInput } from "@/hooks/useMatron";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function MatronDashboard() {
 
@@ -36,14 +37,19 @@ export default function MatronDashboard() {
   const [selectedStudentName, setSelectedStudentName] = useState("");
   const [newIncident, setNewIncident] = useState<CreateWelfareInput>({ studentId: "", type: "", description: "" });
 
-  const { data: stats, isLoading, } = useMatronStats();
-  const { data: dormitories, isLoading: dormitoriesLoading, } = useMatronDormitories();
-  const { data: welfareRecords, } = useWelfareRecords();
-  const { data: students, } = useBoardingStudents(searchTerm);
-  const { data: incidentStudents, } = useBoardingStudents(incidentSearch);
+  const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useMatronStats();
+  const { data: dormitories, isLoading: dormitoriesLoading, error: dormitoriesError, refetch: refetchDormitories } = useMatronDormitories();
+  const { data: welfareRecords, error: welfareError, refetch: refetchWelfare } = useWelfareRecords();
+  const { data: students, error: studentsError, refetch: refetchStudents } = useBoardingStudents(searchTerm);
+  const { data: incidentStudents, error: incidentStudentsError, refetch: refetchIncidentStudents } = useBoardingStudents(incidentSearch);
 
   const updateStatusMutation = useUpdateWelfareStatus();
   const createWelfareMutation = useCreateWelfareRecord();
+  // INV-TRUTH-001: rejected boarding/welfare reads are not zero incidents or
+  // proof that dormitories, welfare records, or student searches are empty.
+  const readError = statsError || dormitoriesError || welfareError || studentsError || incidentStudentsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchStats(), refetchDormitories(), refetchWelfare(), refetchStudents(), refetchIncidentStudents()])} />;
+
 
   const resetIncident = () => { setNewIncident({ studentId: "", type: "", description: "" }); setIncidentSearch(""); setSelectedStudentName(""); };
   const selectIncidentStudent = (student: BoardingStudent) => { setNewIncident((prev) => ({ ...prev, studentId: student.id })); setSelectedStudentName(`${student.first_name} ${student.last_name}`.trim()); };
@@ -55,7 +61,7 @@ export default function MatronDashboard() {
     { label: "Dormitories", value: stats?.dormitories || 0, icon: HomeIcon, color: "info.main" },
     { label: "Boarding Students", value: stats?.students || 0, icon: PeopleIcon, color: "success.main" },
     { label: "Welfare Issues", value: stats?.welfareIssues || 0, icon: FavoriteIcon, color: "warning.main" },
-    { label: "Weekly Incidents", value: stats?.incidents || 0, icon: WarningIcon, color: "error.main" },
+    { label: "Weekly Incidents", value: stats?.incidents ?? "Not measured", icon: WarningIcon, color: "error.main" },
   ];
 
   return (
@@ -78,7 +84,7 @@ export default function MatronDashboard() {
 
         <TabsContent value="welfare">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><FavoriteIcon sx={{ height: 20, width: 20 }} />Student Welfare Records</CardTitle><CardDescription>Track and manage student welfare issues</CardDescription></CardHeader>
-            <CardContent>{welfareRecords && welfareRecords.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{welfareRecords.map((record: WelfareRecord) => (<Box key={record.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box component="p" sx={{ fontWeight: 500 }}>{record.students?.first_name} {record.students?.last_name}</Box><Badge variant={getPriorityColor(record.priority)}>{record.priority}</Badge></Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{record.type} • {format(new Date(record.created_at), "PP")}</Box><Box component="p" sx={{ fontSize: '0.875rem', mt: 0.5 }}>{record.description?.substring(0, 100)}...</Box></div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{record.status === "open" ? (<Button size="sm" onClick={() => updateStatusMutation.mutate({ recordId: record.id, status: "resolved" })}><CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Resolve</Button>) : (<Badge variant="secondary">Resolved</Badge>)}</Box></Box>))}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} /><p>No welfare issues recorded</p></Box>)}</CardContent>
+            <CardContent>{welfareRecords && welfareRecords.length > 0 ? (<Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{welfareRecords.map((record: WelfareRecord) => (<Box key={record.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}><div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><Box component="p" sx={{ fontWeight: 500 }}>{record.students?.first_name} {record.students?.last_name}</Box>{record.priority ? <Badge variant={getPriorityColor(record.priority)}>{record.priority}</Badge> : <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>Priority not measured</Box>}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{record.type} • {format(new Date(record.created_at), "PP")}</Box><Box component="p" sx={{ fontSize: '0.875rem', mt: 0.5 }}>{record.description?.substring(0, 100)}...</Box></div><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{record.status === "open" ? (<Button size="sm" onClick={() => updateStatusMutation.mutate({ recordId: record.id, status: "resolved" })}><CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Resolve</Button>) : (<Badge variant="secondary">Resolved</Badge>)}</Box></Box>))}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><FavoriteIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} /><p>No welfare issues recorded</p></Box>)}</CardContent>
           </Card>
         </TabsContent>
 
@@ -90,7 +96,18 @@ export default function MatronDashboard() {
 
         <TabsContent value="schedule">
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CalendarTodayIcon sx={{ height: 20, width: 20 }} />Daily Schedule</CardTitle><CardDescription>Boarding routine and activities</CardDescription></CardHeader>
-            <CardContent><Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{[{ time: "06:00", activity: "Wake Up Call", icon: "🌅" }, { time: "06:30", activity: "Morning Prep & Hygiene", icon: "🚿" }, { time: "07:00", activity: "Breakfast", icon: "🍳" }, { time: "07:45", activity: "Classes Begin", icon: "📚" }, { time: "13:00", activity: "Lunch Break", icon: "🍽️" }, { time: "16:30", activity: "End of Classes", icon: "🎒" }, { time: "17:00", activity: "Sports & Recreation", icon: "⚽" }, { time: "19:00", activity: "Dinner", icon: "🍛" }, { time: "20:00", activity: "Prep Time", icon: "📖" }, { time: "22:00", activity: "Lights Out", icon: "💤" }].map((item) => (<Box key={item.activity} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}><Box component="span" sx={{ fontSize: '1.5rem' }}>{item.icon}</Box><div><Box component="p" sx={{ fontWeight: 500 }}>{item.activity}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.time}</Box></div></Box>))}</Box></CardContent>
+            <CardContent>{/* R121-06 sweep / INV-TRUTH-002: this card used to map a ten-row
+                literal boarding routine (06:00 Wake Up Call … 22:00 Lights Out) that was
+                byte-identical for every school on the platform and read as this school's
+                own timetable. BrightPath stores no boarding-routine records, so the only
+                honest thing to render is that nothing is configured. Requires a backend
+                boarding-routine model + endpoint before real rows can be shown. */}
+              <Box data-testid="daily-routine-unconfigured" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
+                <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                <Box component="p">No boarding routine configured for this school.</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', mt: 0.5 }}>Daily routine scheduling is not available yet — BrightPath does not hold a routine for this school.</Box>
+              </Box>
+            </CardContent>
 
           </Card>
         </TabsContent>
@@ -100,7 +117,7 @@ export default function MatronDashboard() {
         <DialogContent><DialogHeader><DialogTitle>Report Welfare Issue</DialogTitle><DialogDescription>Record a student welfare concern</DialogDescription></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student</Box>
               {newIncident.studentId ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box component="span" sx={{ fontWeight: 500 }}>{selectedStudentName || "Selected student"}</Box>
@@ -123,8 +140,8 @@ export default function MatronDashboard() {
                 </>
               )}
             </div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Issue Type</label><Select value={newIncident.type} onValueChange={(value) => setNewIncident({ ...newIncident, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="health">Health Concern</SelectItem><SelectItem value="behavioral">Behavioral Issue</SelectItem><SelectItem value="emotional">Emotional Support</SelectItem><SelectItem value="academic">Academic Stress</SelectItem><SelectItem value="social">Social Issue</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label><Textarea value={newIncident.description} onChange={(e) => setNewIncident({ ...newIncident, description: e.target.value })} placeholder="Describe the issue..." sx={{ mt: 0.5 }} /></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Issue Type</Box><Select value={newIncident.type} onValueChange={(value) => setNewIncident({ ...newIncident, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="health">Health Concern</SelectItem><SelectItem value="behavioral">Behavioral Issue</SelectItem><SelectItem value="emotional">Emotional Support</SelectItem><SelectItem value="academic">Academic Stress</SelectItem><SelectItem value="social">Social Issue</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
+            <div><Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</Box><Box sx={{ mt: 0.5 }}><Textarea value={newIncident.description} onChange={(e) => setNewIncident({ ...newIncident, description: e.target.value })} placeholder="Describe the issue..." /></Box></div>
           </Box>
           <DialogFooter><Button variant="outline" onClick={closeIncidentDialog}>Cancel</Button><Button onClick={handleCreate} disabled={createWelfareMutation.isPending || !newIncident.studentId || !newIncident.type || !newIncident.description}>{createWelfareMutation.isPending ? "Saving..." : "Submit Report"}</Button></DialogFooter>
         </DialogContent>

@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-// Re-export types from API
+// Re-export the legacy inventory row type.
 export type { APIKey } from "@/lib/api/sessions";
 
 export function useAPIKeys() {
@@ -13,37 +13,12 @@ export function useAPIKeys() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: apiKeys, isLoading, error } = useQuery({
+  const { data: inventory, isLoading, error, refetch } = useQuery({
     queryKey: ["api-keys"],
-    queryFn: async () => {
-      return sessionsApi.fetchAPIKeys();
-    },
+    queryFn: sessionsApi.fetchAPIKeyInventory,
   });
-
-  const createAPIKey = useMutation({
-    mutationFn: async (params: { name: string; permissions: string[]; rate_limit?: number; expires_at?: string }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "create", "api_keys");
-
-      const result = await sessionsApi.createAPIKey(params);
-
-      await logAuditEvent({
-        userId: profile.id, tenantId: profile.tenant_id,
-        action: "api_key.created", entityType: "api_key", entityId: result.key.id,
-        details: { name: params.name },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
-      toast({ title: "API Key Created", description: "Save the key securely, it won't be shown again" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Error creating API key", description: error.message, variant: "destructive" });
-    },
-  });
+  const apiKeys = inventory?.keys;
+  const enforcement = inventory?.enforcement ?? null;
 
   const revokeAPIKey = useMutation({
     mutationFn: async (id: string) => {
@@ -62,7 +37,7 @@ export function useAPIKeys() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["api-keys"] });
+      void queryClient.invalidateQueries({ queryKey: ["api-keys"] });
       toast({ title: "API Key Revoked", description: "The API key has been deactivated" });
     },
     onError: (error: Error) => {
@@ -70,5 +45,12 @@ export function useAPIKeys() {
     },
   });
 
-  return { apiKeys, isLoading, error, createAPIKey: createAPIKey.mutate, revokeAPIKey: revokeAPIKey.mutate };
+  return {
+    apiKeys,
+    isLoading,
+    error,
+    refetch,
+    enforcement,
+    revokeAPIKey: revokeAPIKey.mutateAsync,
+  };
 }

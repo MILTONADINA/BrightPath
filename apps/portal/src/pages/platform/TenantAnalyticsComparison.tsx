@@ -17,6 +17,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useTenantAnalyticsComparison } from "@/hooks/usePlatformSettings";
+import {
+  compareExactMoney,
+  divideExactMoneyByInteger,
+  exactMoneyDisplayNumber,
+  sumExactMoney,
+} from "@/lib/exact-money";
+import { formatMoneyWithCurrencyCode } from "@/lib/currency-code-display";
 
 import Box from "@mui/material/Box";
 
@@ -34,14 +41,21 @@ export default function TenantAnalyticsComparison() {
   // Averaging revenue across tenants is only valid because the backend converts
   // every tenant into ONE reporting currency; it used to average raw KES + NGN
   // + UGX sums, so the "above average" highlight below was meaningless.
-  const avgRevenue = Math.round((analytics?.reduce((sum, t) => sum + t.revenue, 0) || 0) / (analytics?.length || 1));
+  const avgRevenue = analytics?.length
+    ? divideExactMoneyByInteger(
+        sumExactMoney(analytics.map((tenant) => tenant.revenue), 'tenant revenue'),
+        analytics.length,
+      ) ?? '0.00'
+    : '0.00';
   const reportingCurrency = analytics?.find((t) => t.revenueCurrency)?.revenueCurrency ?? "KES";
   const avgEngagement = Math.round((analytics?.reduce((sum, t) => sum + t.engagement, 0) || 0) / (analytics?.length || 1));
 
   // Get top performers for chart
   const chartData = analytics?.slice(0, 10).map((t) => ({
     name: t.name.length > 15 ? t.name.slice(0, 15) + "..." : t.name,
-    value: t[selectedMetric],
+    value: selectedMetric === 'revenue'
+      ? exactMoneyDisplayNumber(t.revenue)
+      : t[selectedMetric],
   })) || [];
 
   if (isLoading) {
@@ -103,7 +117,7 @@ export default function TenantAnalyticsComparison() {
               <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{reportingCurrency} {(avgRevenue ?? 0).toLocaleString()}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatMoneyWithCurrencyCode(avgRevenue, reportingCurrency)}</Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>monthly</Box>
             </CardContent>
           </Card>
@@ -177,7 +191,12 @@ export default function TenantAnalyticsComparison() {
                 {analytics?.map((tenant) => (
                   <TableRow
                     key={tenant.id}
-                    className={`cursor-pointer ${selectedTenants.includes(tenant.id) ? "bg-primary/10" : ""}`}
+                    sx={{
+                      cursor: 'pointer',
+                      ...(selectedTenants.includes(tenant.id)
+                        ? { backgroundColor: 'action.selected' }
+                        : {}),
+                    }}
                     onClick={() => {
                       if (selectedTenants.includes(tenant.id)) {
                         setSelectedTenants(selectedTenants.filter(id => id !== tenant.id));
@@ -193,22 +212,35 @@ export default function TenantAnalyticsComparison() {
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <span className={tenant.students > avgStudents ? "text-green-600" : ""}>
+                      <Box
+                        component="span"
+                        sx={tenant.students > avgStudents ? { color: 'success.main' } : undefined}
+                      >
                         {tenant.students}
-                      </span>
+                      </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <span className={tenant.staff > avgStaff ? "text-green-600" : ""}>
+                      <Box
+                        component="span"
+                        sx={tenant.staff > avgStaff ? { color: 'success.main' } : undefined}
+                      >
                         {tenant.staff}
-                      </span>
+                      </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <span className={tenant.revenue > avgRevenue ? "text-green-600" : ""}>
+                      <Box
+                        component="span"
+                        sx={
+                          compareExactMoney(tenant.revenue, avgRevenue) === 1
+                            ? { color: 'success.main' }
+                            : undefined
+                        }
+                      >
                         {/* Was hardcoded "KES": the backend converts every
                             tenant into one reporting currency and now names it,
                             so a Nigerian school is no longer labelled KES. */}
-                        {tenant.revenueCurrency ?? "KES"} {tenant.revenue.toLocaleString()}
-                      </span>
+                        {formatMoneyWithCurrencyCode(tenant.revenue, tenant.revenueCurrency ?? "KES")}
+                      </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Badge variant={tenant.engagement > 70 ? "default" : tenant.engagement > 40 ? "secondary" : "destructive"}>

@@ -35,7 +35,7 @@ vi.mock('@/components/library/bookSchema', () => ({
     safeParse: vi.fn(),
   },
   BOOK_CATEGORIES: ['Fiction', 'Non-Fiction', 'Science', 'Mathematics', 'History'],
-}), { virtual: true });
+}));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
@@ -73,7 +73,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, defaultValue }: any) => (
+  Select: ({ children }: any) => (
     <div data-testid="select">{children}</div>
   ),
   SelectContent: ({ children }: any) => <>{children}</>,
@@ -191,7 +191,6 @@ describe('AddBookDialog', () => {
       category: 'Textbook',
       publisher: 'MIT Press',
       publication_year: 2009,
-      total_copies: 5,
       price: 49.99,
       location: 'A-12',
       description: 'A classic.',
@@ -208,17 +207,97 @@ describe('AddBookDialog', () => {
       category: 'Textbook',
       publisher: 'MIT Press',
       publication_year: 2009,
-      total_copies: 5,
-      available_copies: 5,
       shelf_location: 'A-12',
-      purchase_price: 49.99,
+      purchase_price: '49.99',
       notes: 'A classic.',
     });
+    // FR-008: a title create carries no copy counters.
+    expect(payload).not.toHaveProperty('total_copies');
+    expect(payload).not.toHaveProperty('available_copies');
+
+    // INV-MONEY-002: CreateBookDto.purchase_price is guarded by @IsExactMoney,
+    // which rejects a JSON number outright — POST /library/books 400s if this
+    // mapper ever hands the transport a float again.
+    expect(typeof payload.purchase_price).toBe('string');
 
     // None of the keys the forbidNonWhitelisted ValidationPipe would reject.
     for (const forbidden of ['school_id', 'created_by', 'price', 'location', 'description']) {
       expect(payload).not.toHaveProperty(forbidden);
     }
+
+    vi.doUnmock('react-hook-form');
+    vi.resetModules();
+  });
+
+  it('sends purchase_price as the exact decimal string the user typed', async () => {
+    // The real (post-zod) shape: bookSchema keeps the typed digits as a string,
+    // and they must reach the request body unchanged — no float round-trip.
+    vi.resetModules();
+    mutateAsyncMock.mockClear();
+    let capturedOnSubmit: ((values: unknown) => unknown) | undefined;
+    vi.doMock('react-hook-form', () => ({
+      useForm: () => ({
+        control: {},
+        handleSubmit: (fn: (values: unknown) => unknown) => {
+          capturedOnSubmit = fn;
+          return (e?: { preventDefault?: () => void }) => {
+            e?.preventDefault?.();
+          };
+        },
+        reset: vi.fn(),
+        formState: { errors: {} },
+      }),
+    }));
+
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    await capturedOnSubmit!({
+      title: 'Discrete Maths',
+      author: 'Rosen',
+      category: 'Textbook',
+      price: '1234.05',
+    });
+
+    const payload = mutateAsyncMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.purchase_price).toBe('1234.05');
+    expect(typeof payload.purchase_price).toBe('string');
+
+    vi.doUnmock('react-hook-form');
+    vi.resetModules();
+  });
+
+  it('omits purchase_price entirely when the price field is left blank', async () => {
+    // '' is not skipped by @IsOptional() — sending it would 400 the create.
+    vi.resetModules();
+    mutateAsyncMock.mockClear();
+    let capturedOnSubmit: ((values: unknown) => unknown) | undefined;
+    vi.doMock('react-hook-form', () => ({
+      useForm: () => ({
+        control: {},
+        handleSubmit: (fn: (values: unknown) => unknown) => {
+          capturedOnSubmit = fn;
+          return (e?: { preventDefault?: () => void }) => {
+            e?.preventDefault?.();
+          };
+        },
+        reset: vi.fn(),
+        formState: { errors: {} },
+      }),
+    }));
+
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    await capturedOnSubmit!({
+      title: 'Untitled',
+      author: 'Anon',
+      category: 'Fiction',
+      price: '',
+    });
+
+    const payload = mutateAsyncMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.purchase_price).toBeUndefined();
 
     vi.doUnmock('react-hook-form');
     vi.resetModules();

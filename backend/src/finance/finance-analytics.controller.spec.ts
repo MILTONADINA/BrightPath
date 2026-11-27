@@ -1,11 +1,27 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { DECORATORS } from '@nestjs/swagger';
+import {
+  AverageInvoiceAnalyticsResponseDto,
+  CollectionRateAnalyticsResponseDto,
+  MonthlyRevenueResponseDto,
+  MrrAnalyticsResponseDto,
+  PaymentAnalyticsResponseDto,
+  PaymentMethodAnalyticsResponseDto,
+} from './dto/finance-analytics-response.dto';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const organizationScope = { tenantWide: false, organizationIds: ['school-a'] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceAnalyticsController', () => {
   let controller: FinanceAnalyticsController;
@@ -41,17 +57,94 @@ describe('FinanceAnalyticsController', () => {
     await controller.avgInvoice(req);
     await controller.collectionRate(req);
     await controller.paymentMethods(req);
-    await controller.paymentAnalytics(req);
-    expect(analytics.monthlyRevenue).toHaveBeenCalledWith('u-1');
-    expect(analytics.mrr).toHaveBeenCalledWith('u-1');
-    expect(analytics.avgInvoice).toHaveBeenCalledWith('u-1');
-    expect(analytics.collectionRate).toHaveBeenCalledWith('u-1');
-    expect(analytics.paymentMethods).toHaveBeenCalledWith('u-1');
-    expect(analytics.paymentAnalytics).toHaveBeenCalledWith('u-1');
+    await controller.paymentAnalytics(req, {});
+    expect(analytics.monthlyRevenue).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
+    expect(analytics.mrr).toHaveBeenCalledWith('u-1', organizationScope);
+    expect(analytics.avgInvoice).toHaveBeenCalledWith('u-1', organizationScope);
+    expect(analytics.collectionRate).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
+    expect(analytics.paymentMethods).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
+    expect(analytics.paymentAnalytics).toHaveBeenCalledWith(
+      'u-1',
+      {},
+      organizationScope,
+    );
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.mrr({ user: {} } as unknown as Request);
-    expect(analytics.mrr).toHaveBeenCalledWith('');
+  it('REGRESSION: forwards the reporting window instead of discarding it', async () => {
+    // The portal's Analytics range picker has always sent a window; the
+    // endpoint accepted none, so the panel showed all-time numbers under the
+    // operator's chosen dates.
+    await controller.paymentAnalytics(req, {
+      from: '2026-03-01',
+      to: '2026-03-31',
+    });
+    expect(analytics.paymentAnalytics).toHaveBeenCalledWith(
+      'u-1',
+      { from: '2026-03-01', to: '2026-03-31' },
+      organizationScope,
+    );
+  });
+
+  it.each([
+    'monthlyRevenue',
+    'mrr',
+    'avgInvoice',
+    'collectionRate',
+    'paymentMethods',
+    'paymentAnalytics',
+  ] as const)(
+    'admits the complete principal and bursar workflow on %s',
+    (handler) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        FinanceAnalyticsController.prototype[handler],
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([UserRole.PRINCIPAL, UserRole.BURSAR]),
+      );
+    },
+  );
+
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.mrr(requestFixture({ user: {} })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(analytics.mrr).not.toHaveBeenCalled();
+  });
+
+  it('publishes explicit response DTOs for every analytics contract', () => {
+    const expected = {
+      monthlyRevenue: MonthlyRevenueResponseDto,
+      mrr: MrrAnalyticsResponseDto,
+      avgInvoice: AverageInvoiceAnalyticsResponseDto,
+      collectionRate: CollectionRateAnalyticsResponseDto,
+      paymentMethods: PaymentMethodAnalyticsResponseDto,
+      paymentAnalytics: PaymentAnalyticsResponseDto,
+    } as const;
+    for (const [handler, dto] of Object.entries(expected)) {
+      const responses = Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        FinanceAnalyticsController.prototype[handler as keyof typeof expected],
+      );
+      expect(responses['200'].type).toBe(dto);
+    }
+    const currentMrr = Reflect.getMetadata(
+      DECORATORS.API_MODEL_PROPERTIES,
+      MrrAnalyticsResponseDto.prototype,
+      'current_mrr',
+    );
+    expect(currentMrr).toMatchObject({
+      type: String,
+      pattern: '^-?\\d+\\.\\d{2}$',
+    });
   });
 });

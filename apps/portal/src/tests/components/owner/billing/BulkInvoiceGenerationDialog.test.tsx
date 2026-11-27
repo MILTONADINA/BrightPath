@@ -1,5 +1,5 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
@@ -45,6 +45,8 @@ vi.mock('@/components/ui/scroll-area', () => ({
 
 import { BulkInvoiceGenerationDialog } from '@/components/owner/billing/BulkInvoiceGenerationDialog';
 
+const originalTimezone = process.env.TZ;
+
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -56,6 +58,11 @@ describe('BulkInvoiceGenerationDialog', () => {
   beforeEach(() => {
     ownerApi.fetchActivePlanInstances.mockReset().mockResolvedValue([]);
     ownerApi.generatePlanInvoice.mockReset().mockResolvedValue({ id: 'inv-new' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    process.env.TZ = originalTimezone;
   });
 
   it('does not render when open is false', () => {
@@ -124,6 +131,46 @@ describe('BulkInvoiceGenerationDialog', () => {
     expect(getByText('Billing Period')).toBeTruthy();
   });
 
+  it('renders billing-period @db.Date labels without the viewer timezone', () => {
+    process.env.TZ = 'Atlantic/Cape_Verde';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-15T12:00:00.000Z'));
+
+    const { getByText } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+
+    // INV-TIME-001: parsing 2026-08-01 as an instant in UTC-1 rendered Jul 31.
+    expect(getByText('08/01/2026 - 08/31/2026')).toBeTruthy();
+  });
+
+  it('submits local calendar-month boundaries without UTC backdating', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
+    ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
+      {
+        id: 'pi-local-date', tenant_id: 'tenant-1', billing_cycle: 'monthly',
+        tenant: { id: 'tenant-1', name: 'Nairobi Academy' },
+        plan_definition: { id: 'pd-1', name: 'Growth', monthly_price: '100', yearly_price: '1000' },
+      },
+    ]);
+
+    const { findByText, findByRole, getByRole } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+    await findByText('Nairobi Academy');
+    fireEvent.click(getByRole('button', { name: /Nairobi Academy/ }));
+    const generateButton = await findByRole('button', { name: 'Generate 1 Invoices' });
+    expect(generateButton).toBeTruthy();
+    fireEvent.click(generateButton);
+
+    await vi.waitFor(() => expect(ownerApi.generatePlanInvoice).toHaveBeenCalledWith({
+      planInstanceId: 'pi-local-date',
+      billingPeriodStart: '2026-08-01',
+      billingPeriodEnd: '2026-08-31',
+    }));
+  });
+
   it('renders the canonical tenant, plan, cadence, currency, and price fields', async () => {
     ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
       {
@@ -157,5 +204,36 @@ describe('BulkInvoiceGenerationDialog', () => {
     expect(container.textContent).not.toContain('GHS');
     expect(container.textContent).not.toContain('KES 0');
     expect(container.textContent).not.toContain('Unknown');
+  });
+
+  it('uses canonical cycle aliases and refuses to guess a price for unknown cycles', async () => {
+    const definition = {
+      id: 'pd-1',
+      name: 'Growth',
+      monthly_price: '125.50',
+      yearly_price: '1250.00',
+    };
+    ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
+      {
+        id: 'pi-year', tenant_id: 'tenant-1', billing_cycle: 'year',
+        tenant: { id: 'tenant-1', name: 'Year School' },
+        plan_definition: definition,
+      },
+      {
+        id: 'pi-unknown', tenant_id: 'tenant-2', billing_cycle: 'fortnightly',
+        tenant: { id: 'tenant-2', name: 'Unknown Cycle School' },
+        plan_definition: definition,
+      },
+    ]);
+
+    const { findByText, container } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(await findByText('Year School')).toBeTruthy();
+    expect(await findByText('Unknown Cycle School')).toBeTruthy();
+    expect(container.textContent).toContain('$1,250.00');
+    expect(container.textContent).toContain('Price unavailable');
+    expect(container.textContent).not.toContain('$125.50');
   });
 });

@@ -8,11 +8,12 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/financial', () => ({
-  createInvoice: vi.fn().mockResolvedValue({ id: 'inv1', total_amount: 1000 }),
-  recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: 500 }),
+  // POST /finance/invoices answers { invoice, items } (invoices.ts:45-52).
+  createInvoice: vi.fn().mockResolvedValue({ invoice: { id: 'inv1', total_amount: '1000.00' }, items: [] }),
+  recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: '500.00' }),
   fetchStudentInvoices: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
   fetchStudentPayments: vi.fn().mockResolvedValue([{ id: 'pay1' }]),
-  getStudentFinancialSummary: vi.fn().mockResolvedValue({ balance: 500 }),
+  getStudentFinancialSummary: vi.fn().mockResolvedValue({ balance: '500.00' }),
   fetchFeeStructures: vi.fn().mockResolvedValue([{ id: 'fee1' }]),
   createFeeStructure: vi.fn().mockResolvedValue({ id: 'fee1', fee_name: 'Tuition' }),
   updateFeeStructure: vi.fn().mockResolvedValue({ id: 'fee1', fee_name: 'Updated' }),
@@ -134,7 +135,7 @@ describe('useFinancial hooks', () => {
     it('fetches financial summary', async () => {
       const { result } = renderHook(() => useStudentFinancialSummary('s1'), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual({ balance: 500 });
+      expect(result.current.data).toEqual({ balance: '500.00' });
     });
 
     it('is disabled when studentId is empty', () => {
@@ -179,13 +180,16 @@ describe('useFinancial hooks', () => {
       await act(async () => {
         result.current.mutate({
           student_id: 's1',
-          total_amount: 1000,
+          academic_year_id: 'ay1',
           due_date: '2026-06-30',
           items: [],
         } as Parameters<typeof result.current.mutate>[0]);
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(financialApi.createInvoice).toHaveBeenCalled();
+      expect(financialApi.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({ student_id: 's1' }),
+        'u1',
+      );
     });
   });
 
@@ -217,7 +221,7 @@ describe('useFinancial hooks', () => {
       await act(async () => {
         result.current.mutate({
           student_id: 's1',
-          amount: 500,
+          amount: '500.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
         } as Parameters<typeof result.current.mutate>[0]);
@@ -231,7 +235,13 @@ describe('useFinancial hooks', () => {
     it('creates a fee structure', async () => {
       const { result } = renderHook(() => useCreateFeeStructure(), { wrapper });
       await act(async () => {
-        result.current.mutate({ fee_name: 'Tuition' } as Parameters<typeof result.current.mutate>[0]);
+        result.current.mutate({
+          academic_year_id: 'ay1',
+          name: 'Tuition',
+          category: 'tuition',
+          amount: '25000.00',
+          billing_frequency: 'per_term',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(financialApi.createFeeStructure).toHaveBeenCalled();
@@ -242,10 +252,10 @@ describe('useFinancial hooks', () => {
     it('updates a fee structure', async () => {
       const { result } = renderHook(() => useUpdateFeeStructure(), { wrapper });
       await act(async () => {
-        result.current.mutate({ id: 'fee1', data: { fee_name: 'Updated' } });
+        result.current.mutate({ id: 'fee1', data: { name: 'Updated' } });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fee1', { fee_name: 'Updated' });
+      expect(financialApi.updateFeeStructure).toHaveBeenCalledWith('fee1', { name: 'Updated' });
     });
   });
 

@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, normalizeRole } from '../auth/app-roles';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 /**
  * Server-derived announcement AUDIENCE predicate.
@@ -143,21 +144,36 @@ export async function resolveViewerClassScope(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
+  organizationId?: string,
 ): Promise<{ classIds: string[]; gradeIds: string[] }> {
   const [self, links] = await Promise.all([
     prisma.students.findMany({
-      where: { tenant_id: tenantId, profile_id: userId, deleted_at: null },
+      // INV-TRUTH-004: viewer authorization must use every live self row; a
+      // cap before the student-id union could hide a legitimate class scope.
+      where: {
+        tenant_id: tenantId,
+        profile_id: userId,
+        deleted_at: null,
+        ...(organizationId ? { organization_id: organizationId } : {}),
+      },
       select: { id: true },
-      take: 50,
+      // prisma-scan-allow-unbounded: complete authorization set for one
+      // tenant-scoped profile; students.profile_id is indexed but not unique.
     }),
     prisma.student_guardians.findMany({
+      // INV-TRUTH-004: guardian authorization must include every linked child;
+      // capping before the student-id union hid announcements for later links.
       where: {
         tenant_id: tenantId,
         guardians: { user_id: userId, tenant_id: tenantId },
-        students: { deleted_at: null },
+        students: {
+          deleted_at: null,
+          ...(organizationId ? { organization_id: organizationId } : {}),
+        },
       },
       select: { student_id: true },
-      take: 100,
+      // prisma-scan-allow-unbounded: complete child scope for one guardian is
+      // required before class/grade authorization can be decided.
     }),
   ]);
 
@@ -167,6 +183,8 @@ export async function resolveViewerClassScope(
   if (!studentIds.length) return { classIds: [], gradeIds: [] };
 
   const enrolments = await prisma.student_enrollments.findMany({
+    // INV-TRUTH-004: class/grade authorization must include every active
+    // enrolment; a cap before the Set aggregation silently narrowed access.
     where: {
       tenant_id: tenantId,
       student_id: { in: studentIds },
@@ -177,7 +195,8 @@ export async function resolveViewerClassScope(
       grade_level_id: true,
       class_sections: { select: { class_id: true } },
     },
-    take: 200,
+    // prisma-scan-allow-unbounded: bounded to the resolved student-id set, and
+    // every active enrolment is authoritative for announcement visibility.
   });
 
   const classIds = new Set<string>();
@@ -213,6 +232,10 @@ export interface AudienceWhereOptions {
   /** Optional client filter; may only narrow the derived set. */
   requestedAudience?: string;
   now?: Date;
+  /** Same-row roles effective in the announcement's organization branch. */
+  roleRows?: readonly ActorRoleRow[];
+  /** Restrict student/guardian class scope to this organization branch. */
+  organizationId?: string;
 }
 
 /**
@@ -234,11 +257,17 @@ export async function buildAudienceWhere(
   const now = opts.now ?? new Date();
   // Re-read the roles TENANT-SCOPED rather than trusting anything client-side;
   // an unscoped read would let a role held in another tenant widen the set.
-  const roleRows = await prisma.user_roles.findMany({
-    where: { user_id: opts.userId, tenant_id: opts.tenantId },
-    select: { role: true },
-    take: 100,
-  });
+  const roleRows =
+    opts.roleRows ??
+    (await prisma.user_roles.findMany({
+      // INV-TRUTH-004: audience authorization must consider the caller's full
+      // tenant role set; a cap could hide the role that grants parent/student
+      // audience membership and make a short role set look authoritative.
+      where: { user_id: opts.userId, tenant_id: opts.tenantId },
+      select: { role: true },
+      // prisma-scan-allow-unbounded: authorization must consider every role row
+      // held by this one user in this tenant.
+    }));
   const allowed = narrowAudiences(
     audiencesForRoles(roleRows.map((r) => r.role)),
     opts.requestedAudience,
@@ -247,6 +276,7 @@ export async function buildAudienceWhere(
     prisma,
     opts.userId,
     opts.tenantId,
+    opts.organizationId,
   );
 
   return {

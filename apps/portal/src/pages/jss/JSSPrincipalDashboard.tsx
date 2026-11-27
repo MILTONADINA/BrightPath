@@ -13,6 +13,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { useSubjectPathways } from '@/hooks/jss/useSubjectPathways';
 import { useStudentClubs } from '@/hooks/jss/useStudentClubs';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,43 +26,51 @@ import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 const JSSPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
 
   // Use existing hooks instead of inline queries — all values are real,
   // tenant-scoped backend data (no fabricated figures or student names).
-  const { data: schoolStats } = useSchoolStats();
+  const { data: schoolStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useSchoolStats();
   const { data: pathways, isLoading: pathwaysLoading } = useSubjectPathways(tenantId);
   const { data: clubs, isLoading: clubsLoading } = useStudentClubs(tenantId);
+
+  if (statsLoading) {
+    return <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: 400 }}><LoadingSpinner /></Box>;
+  }
+  if (statsError || !schoolStats) {
+    return <ErrorState error={statsError || new Error('School statistics unavailable')}
+      title="Failed to load school statistics" retry={() => void refetchStats()} />;
+  }
 
   // Stats cards
   const statsCards = [
     {
       title: 'Total Students',
-      value: schoolStats?.totalStudents || 0,
+      value: schoolStats.totalStudents,
       icon: PeopleIcon,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-50'
+      color: '#3b82f6',
+      bgColor: '#eff6ff'
     },
     {
       title: 'Teaching Staff',
-      value: schoolStats?.totalStaff || 0,
+      value: schoolStats.totalStaff,
       icon: SchoolIcon,
-      color: 'text-green-500',
-      bgColor: 'bg-green-50'
+      color: '#22c55e',
+      bgColor: '#f0fdf4'
     },
     {
       title: 'Classes',
-      value: schoolStats?.totalClasses || 0,
+      value: schoolStats.totalClasses,
       icon: MenuBookIcon,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-50'
+      color: '#a855f7',
+      bgColor: '#faf5ff'
     },
     {
       title: 'Attendance',
-      value: `${schoolStats?.attendanceRate || 0}%`,
+      value: `${schoolStats.attendanceRate}%`,
       icon: AssignmentTurnedInIcon,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-50'
+      color: '#f97316',
+      bgColor: '#fff7ed'
     }
   ];
 
@@ -110,9 +120,9 @@ const JSSPrincipalDashboard: React.FC = () => {
             <Card key={stat.title}>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
-                <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                </div>
+                <Box sx={{ p: 1, borderRadius: '8px', bgcolor: stat.bgColor }}>
+                  <stat.icon sx={{ height: 16, width: 16, color: stat.color }} />
+                </Box>
               </CardHeader>
               <CardContent>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
@@ -170,7 +180,9 @@ const JSSPrincipalDashboard: React.FC = () => {
                   <Box
                     key={pathway.id} sx={{ transition: 'color 150ms, background-color 150ms', p: 2, borderRadius: '8px', border: 2, borderColor: 'grey.100', '&:hover': { borderColor: 'primary.light' } }}>
                     <Box component="h4" sx={{ fontWeight: 500 }}>{pathway.name}</Box>
-                    <Badge variant="outline" sx={{ mt: 1 }}>{pathway.code}</Badge>
+                    <Badge variant="outline" sx={{ mt: 1 }}>
+                      {pathway.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
                     {pathway.description && (
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>{pathway.description}</Box>
                     )}
@@ -186,7 +198,7 @@ const JSSPrincipalDashboard: React.FC = () => {
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonAddIcon sx={{ height: 20, width: 20 }} />
-              Clubs & Societies
+              Clubs &amp; Societies
             </CardTitle>
             <CardDescription>Active extracurricular clubs at your school</CardDescription>
           </CardHeader>
@@ -197,7 +209,7 @@ const JSSPrincipalDashboard: React.FC = () => {
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 <Box component="p" sx={{ fontWeight: 500 }}>No clubs yet</Box>
                 <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                  Create clubs in <Box component={Link} to="/jss/clubs" sx={{ color: 'primary.main' }}>Clubs & Societies</Box>.
+                  Create clubs in <Box component={Link} to="/jss/clubs" sx={{ color: 'primary.main' }}>Clubs &amp; Societies</Box>.
                 </Box>
               </Box>
             ) : (

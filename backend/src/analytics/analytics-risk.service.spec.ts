@@ -2,6 +2,26 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsRiskService } from './analytics-risk.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+const alert = (id: string, student_id: string) => ({
+  id,
+  student_id,
+  alert_type: 'attendance',
+  severity: 'high',
+  description: null,
+  is_acknowledged: false,
+  is_resolved: false,
+  created_at: new Date('2026-01-01T00:00:00Z'),
+  acknowledged_at: null,
+  resolved_at: null,
+});
+
+const decodeCursorId = (cursor: string | null): string | undefined =>
+  (
+    JSON.parse(Buffer.from(cursor ?? '', 'base64url').toString('utf8')) as {
+      id: string;
+    }
+  ).id;
+
 describe('AnalyticsRiskService', () => {
   let service: AnalyticsRiskService;
   const prisma = {
@@ -25,13 +45,16 @@ describe('AnalyticsRiskService', () => {
   });
 
   describe('listAlerts', () => {
-    it('returns [] with no tenant', async () => {
+    it('returns an empty page with no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-      expect(await service.listAlerts('u1')).toEqual([]);
+      expect(await service.listAlerts('u1')).toEqual({
+        data: [],
+        meta: { limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(prisma.risk_alerts.findMany).not.toHaveBeenCalled();
     });
 
-    it('scopes by tenant + filters and maps rows with student names', async () => {
+    it('scopes by tenant + status and maps rows to review-required cues (FR-007)', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([
         {
           id: 'a1',
@@ -46,32 +69,75 @@ describe('AnalyticsRiskService', () => {
           resolved_at: null,
         },
       ]);
-      prisma.students.findMany.mockResolvedValue([
-        { id: 's1', first_name: 'Ada', last_name: 'Lovelace' },
-      ]);
-      const out = await service.listAlerts('u1', 'acknowledged', 'high');
+      const page = await service.listAlerts('u1', 'acknowledged');
       expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't1',
             is_acknowledged: true,
             is_resolved: { not: true },
-            severity: 'high',
           }),
-          take: 1000,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          take: 101,
         }),
       );
-      expect(out[0]).toMatchObject({
-        id: 'a1',
-        student_name: 'Ada Lovelace',
-        description: '',
-        status: 'acknowledged',
-        acknowledged_at: '2026-01-02T00:00:00.000Z',
+      expect(page.data[0]).toEqual({
+        alertId: 'a1',
+        studentId: 's1',
+        state: 'UNDER_REVIEW',
+        reasonCodes: ['LOW_ATTENDANCE_SIGNAL'],
+        limits: expect.any(String),
+        reviewRequired: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
       });
-      expect(out[0].resolved_at).toBeUndefined();
+      expect(page.data[0]).not.toHaveProperty('severity');
     });
 
-    it('omits severity filter when not supplied', async () => {
+    it('returns hasMore and a cursor naming the last returned alert', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValueOnce([
+        alert('a1', 's1'),
+        alert('a2', 's2'),
+      ]);
+      const page = await service.listAlerts('u1', undefined, undefined, {
+        limit: 1,
+      });
+      expect(prisma.risk_alerts.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({ take: 2 }),
+      );
+      expect(page.data.map((a) => a.alertId)).toEqual(['a1']);
+      expect(page.meta.hasMore).toBe(true);
+      expect(decodeCursorId(page.meta.nextCursor)).toBe('a1');
+    });
+
+    it('scopes the alert query to the school and returns only its visible rows', async () => {
+      const context = {
+        tenantId: 't1',
+        userId: 'u1',
+        authorizedRoleRows: [],
+        organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+      };
+      // The database applies the students organization predicate, so an
+      // out-of-school alert never reaches the page; only a1 is returned.
+      prisma.risk_alerts.findMany.mockResolvedValueOnce([alert('a1', 's1')]);
+
+      const page = await service.listAlerts('u1', undefined, context, {
+        limit: 1,
+      });
+
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.risk_alerts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            students: { organization_id: { in: ['school-a'] } },
+          }),
+        }),
+      );
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+      expect(page.data.map((a) => a.alertId)).toEqual(['a1']);
+      expect(page.meta).toEqual({ limit: 1, hasMore: false, nextCursor: null });
+    });
+
+    it('never filters by severity (FR-007)', async () => {
       prisma.risk_alerts.findMany.mockResolvedValue([]);
       await service.listAlerts('u1');
       const arg = prisma.risk_alerts.findMany.mock.calls[0][0];

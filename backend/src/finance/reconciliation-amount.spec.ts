@@ -9,16 +9,18 @@ describe('validateReconcileAmount', () => {
   });
 
   it('returns the 2-dp-rounded amount when within payment and balance', () => {
-    expect(validateReconcileAmount(99.999, payment(100), invoice(0, 100))).toBe(
-      100,
-    );
-    expect(validateReconcileAmount(50, payment(100), invoice(0, 200))).toBe(50);
+    expect(
+      validateReconcileAmount(99.999, payment(100), invoice(0, 100)).toFixed(2),
+    ).toBe('100.00');
+    expect(
+      validateReconcileAmount(50, payment(100), invoice(0, 200)).toFixed(2),
+    ).toBe('50.00');
   });
 
   it('treats null amount_paid as 0 when computing the balance', () => {
-    expect(validateReconcileAmount(100, payment(100), invoice(null, 100))).toBe(
-      100,
-    );
+    expect(
+      validateReconcileAmount(100, payment(100), invoice(null, 100)).toFixed(2),
+    ).toBe('100.00');
   });
 
   it('rejects an amount greater than the payment amount', () => {
@@ -63,8 +65,8 @@ describe('validateReconcileAmount', () => {
   });
 
   it('allows amounts equal to payment and balance within tolerance', () => {
-    expect(validateReconcileAmount(100, payment(100), invoice(0, 100))).toBe(
-      100,
-    );
+    expect(
+      validateReconcileAmount(100, payment(100), invoice(0, 100)).toFixed(2),
+    ).toBe('100.00');
   });
 });

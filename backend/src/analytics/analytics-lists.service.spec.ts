@@ -31,6 +31,7 @@ describe('AnalyticsListsService', () => {
   let service: AnalyticsListsService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    students: { findMany: jest.fn() },
     risk_alerts: { findMany: jest.fn() },
     policy_templates: { findMany: jest.fn() },
   };
@@ -91,6 +92,50 @@ describe('AnalyticsListsService', () => {
         expect.objectContaining({ take: 1 }),
       );
     });
+
+    it('removes alerts whose students are outside the authorizing school rows', async () => {
+      prisma.risk_alerts.findMany.mockResolvedValue([
+        {
+          id: 'a-school-a',
+          student_id: 'student-a',
+          severity: 'high',
+          title: 'A',
+          description: 'Allowed',
+          is_resolved: false,
+          created_at: new Date('2026-01-01T00:00:00Z'),
+        },
+        {
+          id: 'a-school-b',
+          student_id: 'student-b',
+          severity: 'high',
+          title: 'B',
+          description: 'Denied',
+          is_resolved: false,
+          created_at: new Date('2026-01-01T00:00:00Z'),
+        },
+      ]);
+      prisma.students.findMany.mockResolvedValue([{ id: 'student-a' }]);
+      const rows = [{ role: 'counselor', organization_id: 'school-a' }];
+
+      const result = await service.recentAlerts('u1', 10, {
+        tenantId: 'tenant-1',
+        userId: 'u1',
+        authorizedRoleRows: rows,
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      });
+
+      expect(result.map((alert) => alert.id)).toEqual(['a-school-a']);
+      expect(prisma.students.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: { in: ['school-a'] },
+          }),
+        }),
+      );
+    });
   });
 
   describe('policyTemplates', () => {
@@ -107,6 +152,7 @@ describe('AnalyticsListsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({
         organization_id: null,
         school_id: 'org2',
+        tenant_id: 'tenant-1',
       });
       prisma.policy_templates.findMany.mockResolvedValue([
         {
@@ -120,7 +166,11 @@ describe('AnalyticsListsService', () => {
       const out = await service.policyTemplates('u1', 'attendance');
       expect(prisma.policy_templates.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { organization_id: 'org2', policy_type: 'attendance' },
+          where: {
+            organizations: { is: { tenant_id: 'tenant-1' } },
+            organization_id: 'org2',
+            policy_type: 'attendance',
+          },
           take: 1000,
         }),
       );
@@ -137,6 +187,7 @@ describe('AnalyticsListsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({
         organization_id: 'org1',
         school_id: null,
+        tenant_id: 'tenant-1',
       });
       prisma.policy_templates.findMany.mockResolvedValue([
         {

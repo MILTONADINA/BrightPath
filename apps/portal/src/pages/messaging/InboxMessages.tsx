@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useInbox, useSentMessages, useMarkMessageRead, useDeleteMessage, useUnreadNotificationCount } from "@/hooks/queries/useCommunication";
+import { useInbox, useSentMessages, useMarkMessageRead, useDeleteMessage, useMessageStats } from "@/hooks/queries/useCommunication";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { EmptyState } from "@/components/common/EmptyState";
 import { useNavigate } from "react-router-dom";
@@ -29,7 +29,7 @@ export default function InboxMessages() {
   const navigate = useNavigate();
   const { data: inbox, isLoading: inboxLoading, isError: inboxError, refetch: refetchInbox } = useInbox();
   const { data: sent, isError: sentError, refetch: refetchSent } = useSentMessages();
-  const { data: unreadCount, isError: unreadError } = useUnreadNotificationCount();
+  const { data: messageStats, isError: statsError } = useMessageStats();
   const markRead = useMarkMessageRead();
   const deleteMessage = useDeleteMessage();
 
@@ -57,7 +57,7 @@ export default function InboxMessages() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unread</CardTitle>
             <MarkEmailReadIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{unreadError ? (inboxError ? "—" : typedInbox.filter(m => !m.is_read).length) : (unreadCount ?? typedInbox.filter(m => !m.is_read).length)}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{statsError ? "—" : (messageStats?.unread ?? "—")}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -79,7 +79,7 @@ export default function InboxMessages() {
             <CardHeader><CardTitle>Inbox</CardTitle><CardDescription>{typedInbox.length} messages</CardDescription></CardHeader>
             <CardContent>
               {inboxError ? (
-                <ErrorState title="Couldn't load your inbox" message="We couldn't load your messages. Please try again." retry={() => refetchInbox()} />
+                <ErrorState title="Couldn't load your inbox" message="We couldn't load your messages. Please try again." retry={() => void refetchInbox()} />
               ) : typedInbox.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>From</TableHead><TableHead>Subject</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
@@ -106,7 +106,7 @@ export default function InboxMessages() {
                   title="No messages"
                   description="Your inbox is empty. Start a conversation with a teacher, parent or colleague."
                   actionLabel="Compose message"
-                  onAction={() => navigate("/communication")}
+                  onAction={() => void navigate("/communication")}
                 />
               )}
             </CardContent>
@@ -118,7 +118,7 @@ export default function InboxMessages() {
             <CardHeader><CardTitle>Sent Messages</CardTitle><CardDescription>{typedSent.length} messages</CardDescription></CardHeader>
             <CardContent>
               {sentError ? (
-                <ErrorState title="Couldn't load sent messages" message="We couldn't load your sent messages. Please try again." retry={() => refetchSent()} />
+                <ErrorState title="Couldn't load sent messages" message="We couldn't load your sent messages. Please try again." retry={() => void refetchSent()} />
               ) : typedSent.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>To</TableHead><TableHead>Subject</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>

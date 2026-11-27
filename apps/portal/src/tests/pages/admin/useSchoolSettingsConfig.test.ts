@@ -14,9 +14,10 @@ import { renderHook, act } from '@testing-library/react';
 const updateCommSettings = vi.fn().mockResolvedValue(undefined);
 const updateTenantConfig = vi.fn().mockResolvedValue(undefined);
 const tenantConfigData: { current: unknown } = { current: undefined };
+const communicationData: { current: unknown } = { current: undefined };
 
 vi.mock('@/hooks/useAdmin', () => ({
-  useCommunicationSettings: () => ({ data: undefined }),
+  useCommunicationSettings: () => ({ data: communicationData.current }),
   useUpdateCommunicationSettings: () => ({ mutateAsync: updateCommSettings }),
   useTenantConfig: () => ({ data: tenantConfigData.current }),
   useUpdateTenantConfig: () => ({ mutateAsync: updateTenantConfig }),
@@ -39,6 +40,7 @@ describe('useSchoolSettingsConfig', () => {
     updateCommSettings.mockClear();
     updateTenantConfig.mockClear();
     tenantConfigData.current = undefined;
+    communicationData.current = undefined;
   });
 
   it('hydrates privacy and localization from the canonical config envelope', async () => {
@@ -72,6 +74,13 @@ describe('useSchoolSettingsConfig', () => {
   });
 
   it('handleSaveCommunication calls updateCommSettings with a `settings` key (not `data`)', async () => {
+    // The backend aggregate (communication-settings.service.ts) answers the
+    // `enable_*` vocabulary the school-settings page reads and writes.
+    communicationData.current = {
+      enable_sms: false,
+      enable_whatsapp: false,
+      enable_email: true,
+    };
     const { result } = renderHook(() => useSchoolSettingsConfig());
     await act(async () => {
       await result.current.handleSaveCommunication();
@@ -85,13 +94,34 @@ describe('useSchoolSettingsConfig', () => {
     expect(arg).toHaveProperty('settings');
     expect(arg).not.toHaveProperty('data');
     expect(arg.settings).toEqual({
-      sms_enabled: false,
-      whatsapp_enabled: false,
-      email_enabled: true,
+      enable_sms: false,
+      enable_whatsapp: false,
+      enable_email: true,
     });
   });
 
+  it('does not manufacture communication settings when their read never completed', async () => {
+    const { result } = renderHook(() => useSchoolSettingsConfig());
+    await act(async () => {
+      await result.current.handleSaveCommunication();
+    });
+
+    expect(updateCommSettings).not.toHaveBeenCalled();
+    expect(result.current.communicationSettingsLoaded).toBe(false);
+  });
+
   it('handleUpdatePrivacy calls updateTenantConfig with a `config` key (not `data`)', async () => {
+    // The config envelope must be READ before this save is allowed at all
+    // (INV-TRUTH-005): saving from an unloaded config would both invent three
+    // privacy flags and spread an empty envelope over the stored settings.
+    // The param-key regression this test guards is asserted on the loaded path.
+    tenantConfigData.current = {
+      config: {
+        currency: 'KES',
+        timezone: 'Africa/Nairobi',
+        settings: { require_consent: true, allow_data_export: true, audit_logging: true },
+      },
+    };
     const { result } = renderHook(() => useSchoolSettingsConfig());
     await act(async () => {
       await result.current.handleUpdatePrivacy();

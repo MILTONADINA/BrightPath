@@ -1,5 +1,25 @@
 import { ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
+  rolesEffectiveInOrganization,
+  type ActorRoleRow,
+} from '../common/organization-scope.helper';
+import { normalizeRole } from '../auth/app-roles';
+import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
+
+type AttendanceClassScopeReader = Pick<
+  PrismaService,
+  'classes' | 'staff' | 'class_sections' | 'class_subjects'
+>;
+
+/** Denial messages for a class the caller cannot see in their school scope. */
+export const ATTENDANCE_CLASS_SCOPE_UNRESOLVED =
+  'Attendance class scope cannot be resolved';
+export const ATTENDANCE_SCHOOL_SCOPE_DENIED =
+  'No role row authorizes attendance in this school';
 
 // Roles allowed to mark ANY class's attendance in the tenant. A plain teacher
 // may only mark a class they are assigned to (mirrors GradesOwnershipService).
@@ -14,45 +34,154 @@ const PRIVILEGED_ATTENDANCE_ROLES = [
   'school_admin',
   'principal',
   'owner',
+  'org_admin',
+  'platform_admin',
 ];
 
 /**
  * Object-level authorization for bulk attendance marking. A plain TEACHER may
- * only mark attendance for a class they are ASSIGNED to — either a section's
- * class_teacher or a subject teacher in one of its sections. Privileged roles
- * bypass. Mirrors GradesOwnershipService.assertCanImport; without it any teacher
- * could overwrite another teacher's class and fire false parent absence alerts.
+ * only mark attendance for a class they are ASSIGNED to — either the class's
+ * staff-backed homeroom teacher, a legacy section's staff-backed class teacher,
+ * or a subject teacher in one of its sections. Privileged roles bypass. A
+ * successful external check returns the class's canonical organization for
+ * organization-scoped side effects.
  */
-export async function assertCanMarkClass(
-  prisma: PrismaService,
+async function resolveAuthorizedAttendanceClassOrganizationFromRows(
+  prisma: AttendanceClassScopeReader,
   userId: string,
   classId: string,
   tenantId: string,
+  roleRows: readonly ActorRoleRow[],
   roles?: string[],
-): Promise<void> {
-  if ((roles ?? []).some((r) => PRIVILEGED_ATTENDANCE_ROLES.includes(r))) {
-    return;
-  }
-  const sections = await prisma.class_sections.findMany({
-    where: { class_id: classId, tenant_id: tenantId },
-    select: { id: true, class_teacher_id: true },
-    take: 200,
+): Promise<string> {
+  const assignedClass = await prisma.classes.findFirst({
+    where: { id: classId, tenant_id: tenantId },
+    select: { class_teacher_id: true, organization_id: true },
   });
-  if (sections.some((s) => s.class_teacher_id === userId)) return;
-  const sectionIds = sections.map((s) => s.id);
-  const teaches = sectionIds.length
-    ? await prisma.class_subjects.findFirst({
-        where: {
-          tenant_id: tenantId,
-          class_section_id: { in: sectionIds },
-          teacher_id: userId,
-        },
-        select: { id: true },
-      })
-    : null;
+  if (!assignedClass) {
+    throw new ForbiddenException(ATTENDANCE_CLASS_SCOPE_UNRESOLVED);
+  }
+  const requested = new Set(
+    (roles ?? [])
+      .map((role) => normalizeRole(role))
+      .filter((role): role is NonNullable<typeof role> => role !== null),
+  );
+  const effectiveRoles = rolesEffectiveInOrganization(
+    roleRowsAuthorizingCapabilities(roleRows, [
+      ...ATTENDANCE_WRITE_ROLES,
+      ...PRIVILEGED_ATTENDANCE_ROLES,
+    ]),
+    assignedClass.organization_id,
+  )
+    .map((role) => normalizeRole(role))
+    .filter(
+      (role): role is NonNullable<typeof role> =>
+        role !== null && (requested.size === 0 || requested.has(role)),
+    );
+  if (
+    effectiveRoles.some((role) => PRIVILEGED_ATTENDANCE_ROLES.includes(role))
+  ) {
+    return assignedClass.organization_id;
+  }
+  if (effectiveRoles.length === 0) {
+    throw new ForbiddenException(ATTENDANCE_SCHOOL_SCOPE_DENIED);
+  }
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { id: true },
+  });
+  if (staff && assignedClass?.class_teacher_id === staff.id) {
+    return assignedClass.organization_id;
+  }
+  if (staff) {
+    const assignedSections = await prisma.class_sections.findMany({
+      // INV-TRUTH-004: class_teacher_id is part of the database predicate, so
+      // take:1 caps the FINAL matching set instead of hiding a later assigned
+      // section inside an arbitrary 200-section prefix.
+      where: {
+        class_id: classId,
+        tenant_id: tenantId,
+        class_teacher_id: staff.id,
+      },
+      select: { id: true },
+      take: 1,
+    });
+    if (assignedSections.length > 0) return assignedClass.organization_id;
+  }
+  const teaches = await prisma.class_subjects.findFirst({
+    // INV-TRUTH-004: traverse the section relation in SQL; resolving a capped
+    // section-id list first could omit the teacher's actual subject assignment.
+    where: {
+      tenant_id: tenantId,
+      teacher_id: userId,
+      class_sections: { class_id: classId, tenant_id: tenantId },
+    },
+    select: { id: true },
+  });
   if (!teaches) {
     throw new ForbiddenException(
       'You can only mark attendance for a class you are assigned to',
     );
   }
+  return assignedClass.organization_id;
+}
+
+/** Resolve mark authority from an already-bound RolesGuard snapshot. */
+export function resolveAttendanceClassOrganizationFromSnapshot(
+  prisma: AttendanceClassScopeReader,
+  userId: string,
+  classId: string,
+  tenantId: string,
+  roleRows: readonly ActorRoleRow[],
+  roles?: string[],
+): Promise<string> {
+  return resolveAuthorizedAttendanceClassOrganizationFromRows(
+    prisma,
+    userId,
+    classId,
+    tenantId,
+    roleRows,
+    roles,
+  );
+}
+
+export async function resolveAuthorizedAttendanceClassOrganization(
+  prisma: Prisma.TransactionClient,
+  userId: string,
+  classId: string,
+  tenantId: string,
+  roles?: string[],
+): Promise<string | undefined> {
+  // Internal reconciliation callers may already hold a database transaction;
+  // every HTTP route supplies a caller id and therefore takes the scoped path.
+  if (!userId) return;
+  return resolveAuthorizedAttendanceClassOrganizationFromRows(
+    prisma,
+    userId,
+    classId,
+    tenantId,
+    await resolveActorRoleRows(prisma, tenantId, userId),
+    roles,
+  );
+}
+
+/** Preserve the assertion-only contract used by all non-publishing callers. */
+export async function assertCanMarkClass(
+  prisma: Prisma.TransactionClient,
+  userId: string,
+  classId: string,
+  tenantId: string,
+  roles?: string[],
+): Promise<void> {
+  await resolveAuthorizedAttendanceClassOrganization(
+    prisma,
+    userId,
+    classId,
+    tenantId,
+    roles,
+  );
 }

@@ -12,7 +12,7 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 export type { Dormitory, Room, BedAllocation, ExeatRequest } from '@/lib/api/boarding';
 
 // Queries
-export function useDormitories() { return useQuery({ queryKey: ['dormitories'], queryFn: boardingApi.fetchDormitories }); }
+export function useDormitories() { return useQuery({ queryKey: ['dormitories'], queryFn: () => boardingApi.fetchDormitories() }); }
 export function useDormitory(id: string) { return useQuery({ queryKey: ['dormitories', id], queryFn: () => boardingApi.fetchDormitoryById(id), enabled: !!id }); }
 export function useRooms(dormitoryId: string) { return useQuery({ queryKey: ['rooms', dormitoryId], queryFn: () => boardingApi.fetchRooms(dormitoryId), enabled: !!dormitoryId }); }
 export function useBedAllocations(roomId?: string) { return useQuery({ queryKey: ['bed-allocations', roomId], queryFn: () => boardingApi.fetchBedAllocations(roomId) }); }
@@ -28,10 +28,10 @@ export function useCreateDormitory() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "dormitories");
       const result = await boardingApi.createDormitory(dormitory);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "dormitory.created", entityType: "dormitory", entityId: result?.id, details: { name: dormitory.dormitory_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "dormitory.created", entityType: "dormitory", entityId: result?.id, details: { name: dormitory.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['dormitories'] }); toast.success('Dormitory created successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['dormitories'] }); toast.success('Dormitory created successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create dormitory'); },
   });
 }
@@ -47,7 +47,7 @@ export function useCreateRoom() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "room.created", entityType: "room", entityId: result?.id, details: { roomNumber: room.room_number } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['rooms'] }); toast.success('Room created successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['rooms'] }); toast.success('Room created successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create room'); },
   });
 }
@@ -60,10 +60,10 @@ export function useAllocateBed() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "bed_allocations");
       const result = await boardingApi.allocateBed(allocation);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "bed.allocated", entityType: "bed_allocation", entityId: result?.id, details: { studentId: allocation.student_id, roomId: allocation.room_id } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "bed.allocated", entityType: "bed_allocation", entityId: result?.id, details: { studentId: allocation.studentId, roomId: allocation.roomId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['bed-allocations'] }); toast.success('Bed allocated successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['bed-allocations'] }); toast.success('Bed allocated successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to allocate bed'); },
   });
 }
@@ -79,7 +79,7 @@ export function useEndBedAllocation() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "bed_allocation.ended", entityType: "bed_allocation", entityId: allocationId, details: { ended: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['bed-allocations'] }); toast.success('Bed allocation ended'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['bed-allocations'] }); toast.success('Bed allocation ended'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to end allocation'); },
   });
 }
@@ -95,7 +95,7 @@ export function useCreateExeatRequest() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exeat_request.created", entityType: "exeat_request", entityId: result?.id, details: { studentId: exeat.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Exeat request submitted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Exeat request submitted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to submit request'); },
   });
 }
@@ -107,11 +107,11 @@ export function useApproveExeat() {
     mutationFn: async (id: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "exeat_requests", id);
-      const result = await boardingApi.approveExeat(id, profile.id);
+      const result = await boardingApi.approveExeat(id);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exeat_request.approved", entityType: "exeat_request", entityId: id, details: { approved: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Exeat approved'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Exeat approved'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to approve'); },
   });
 }
@@ -127,7 +127,7 @@ export function useRejectExeat() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exeat_request.rejected", entityType: "exeat_request", entityId: id, details: { rejected: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Exeat rejected'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Exeat rejected'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to reject'); },
   });
 }
@@ -143,7 +143,7 @@ export function useReturnFromExeat() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "exeat.student_returned", entityType: "exeat_request", entityId: id, details: { returned: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Student marked as returned'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['exeat-requests'] }); toast.success('Student marked as returned'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to mark return'); },
   });
 }

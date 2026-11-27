@@ -103,7 +103,7 @@ export function PreviewTable({ parsedData }: PreviewTableProps) {
                   <TableCell>{unit.unit_code}</TableCell>
                   <TableCell>{unit.unit_name}</TableCell>
                   <TableCell>{unit.credits || "-"}</TableCell>
-                  <TableCell>{unit.order_number || 1}</TableCell>
+                  <TableCell>{unit.order_number ?? "-"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

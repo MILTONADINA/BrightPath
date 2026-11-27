@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,14 +24,11 @@ import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartStyle,
   useChart,
   getPayloadConfigFromPayload,
 } from '@/components/ui/chart';
 
-const qc = new QueryClient({ defaultOptions: { queries: false } });
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
@@ -87,7 +84,6 @@ describe('ChartLegendContent', () => {
   });
 
   it('renders with payload items', () => {
-    const payload = [{ value: 'revenue', color: '#3b82f6', dataKey: 'revenue' }];
     const { container } = wrap(
       <ChartContainer config={chartConfig}>
         <BarChart data={[]}>

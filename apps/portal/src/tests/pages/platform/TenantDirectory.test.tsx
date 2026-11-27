@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -48,7 +48,6 @@ vi.mock('@/pages/platform/TenantDirectoryDialogs', () => ({
   TenantDetailsDialog: (props: any) => <div data-testid="TenantDetailsDialog">{props.children || 'TenantDetailsDialog'}</div>,
   SubscriptionDialog: (props: any) => <div data-testid="SubscriptionDialog">{props.children || 'SubscriptionDialog'}</div>,
   SuspendDialog: (props: any) => <div data-testid="SuspendDialog">{props.children || 'SuspendDialog'}</div>,
-  ImpersonateDialogWrapper: (props: any) => <div data-testid="ImpersonateDialogWrapper">{props.children || 'ImpersonateDialogWrapper'}</div>
 }));
 
 import TenantDirectory from '@/pages/platform/TenantDirectory';

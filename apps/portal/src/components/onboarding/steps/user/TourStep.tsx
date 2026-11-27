@@ -2,7 +2,6 @@ import { useState } from "react";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SkipNextIcon from "@mui/icons-material/SkipNext";
-import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,10 +35,9 @@ const TOUR_STEPS = [
   },
 ];
 
-export function TourStep({ onSkip }: OnboardingStepProps) {
+export function TourStep({ onNext, onSkip }: OnboardingStepProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState(false);
-  const navigate = useNavigate();
 
   const handleNext = () => {
     if (currentStep < TOUR_STEPS.length - 1) {
@@ -49,9 +47,8 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
     }
   };
 
-  const handleComplete = () => {
-    // Navigate based on user role (would be determined by profile)
-    navigate("/dashboard");
+  const handleComplete = async () => {
+    await onNext();
   };
 
   if (completed) {
@@ -69,7 +66,7 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button onClick={handleComplete} sx={{ width: '100%' }} size="lg">
+          <Button onClick={() => { void handleComplete(); }} sx={{ width: '100%' }} size="lg">
             Go to Dashboard
             <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>

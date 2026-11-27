@@ -6,6 +6,17 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllAcademicPrograms } from './academic-program-pages';
+
+export {
+  fetchCourseOfferingPage,
+  fetchCourseOfferings,
+} from './course-offering-api';
+export type {
+  CourseOfferingListItem,
+  CourseOfferingPage,
+  CourseOfferingPageParams,
+} from './course-offering-api';
 
 export interface Program {
   id: string;
@@ -129,10 +140,10 @@ export async function fetchPrograms(
   organizationId?: string,
   isActive = true
 ): Promise<Program[]> {
-  const { data } = await backendApi.get<Program[]>('/academic/programs', {
-    params: { organizationId, isActive: String(isActive) },
-  });
-  return Array.isArray(data) ? data.map(toCatalogProgram) : [];
+  const rows = await fetchAllAcademicPrograms<Program>(organizationId);
+  return rows
+    .filter((program) => !isActive || program.is_active)
+    .map(toCatalogProgram);
 }
 
 /**
@@ -149,10 +160,10 @@ export async function createCourse(
  * Fetch courses
  */
 export async function fetchCourses(level?: number): Promise<Course[]> {
-  const { data } = await backendApi.get<Course[]>('/academic/courses', {
+  const { data } = await backendApi.get<{ data: Course[] }>('/academic/courses', {
     params: level ? { level: String(level) } : undefined,
   });
-  return data;
+  return data.data;
 }
 
 /**
@@ -162,19 +173,6 @@ export async function createCourseOffering(
   input: Omit<CourseOffering, 'id' | 'tenant_id' | 'current_enrollment' | 'created_at' | 'updated_at'>
 ): Promise<CourseOffering> {
   const { data } = await backendApi.post<CourseOffering>('/university/course-offerings', input);
-  return data;
-}
-
-/**
- * Fetch course offerings
- */
-export async function fetchCourseOfferings(
-  academicYearId?: string,
-  semester?: number
-) {
-  const { data } = await backendApi.get('/university/course-offerings', {
-    params: { academicYearId, semester: semester?.toString() },
-  });
   return data;
 }
 

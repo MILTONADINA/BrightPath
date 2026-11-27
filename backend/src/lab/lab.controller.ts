@@ -17,20 +17,25 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateEquipmentDto,
   UpdateEquipmentDto,
   UpdateEquipmentStatusDto,
 } from './dto/lab.dto';
-
+import { LAB_OPERATOR_ROLES } from './lab-access';
+import { labRequestScope } from './lab-request-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabController {
@@ -42,43 +47,54 @@ export class LabController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create lab equipment' })
   @ApiResponse({ status: 201, description: 'Equipment created' })
-  createEquipment(@Body() data: CreateEquipmentDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.createEquipment({
-      ...data,
-      tenant_id: tenantId,
-    });
+  createEquipment(
+    @Body() data: CreateEquipmentDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.labService.createEquipment(
+      { ...data, tenant_id: tenantId },
+      labRequestScope(req),
+    );
   }
 
   @Get('equipment')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List lab equipment' })
   @ApiResponse({ status: 200, description: 'List of equipment' })
   findAllEquipment(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('category') category?: string,
     @Query('limit') limit?: string,
+    @Query('page') page?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.findAllEquipment(tenantId, {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.labService.findAllEquipment(tenantId, labRequestScope(req), {
       search,
       status,
       category,
-      // Clamp client-supplied limit: cap at 100, default 50, ignore NaN/<=0.
-      limit: limit ? Math.min(parseInt(limit, 10) || 50, 100) : 50,
+      limit: limit ? Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100) : 50,
+      page: page ? Math.max(parseInt(page, 10) || 1, 1) : 1,
     });
   }
 
   @Get('equipment/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get equipment by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Equipment details' })
-  findEquipment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.findEquipmentById(id, tenantId);
+  findEquipment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.labService.findEquipmentById(
+      id,
+      tenantId,
+      labRequestScope(req),
+    );
   }
 
   @Patch('equipment/:id')
@@ -89,24 +105,34 @@ export class LabController {
   updateEquipment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateEquipmentDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.updateEquipment(id, tenantId, data);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.labService.updateEquipment(
+      id,
+      tenantId,
+      data,
+      labRequestScope(req),
+    );
   }
 
   @Patch('equipment/:id/status')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...LAB_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update equipment status' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Equipment status updated' })
   updateEquipmentStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateEquipmentStatusDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.updateEquipmentStatus(id, tenantId, data.status);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.labService.updateEquipmentStatus(
+      id,
+      tenantId,
+      data.status,
+      labRequestScope(req),
+    );
   }
 
   @Delete('equipment/:id')
@@ -114,8 +140,11 @@ export class LabController {
   @ApiOperation({ summary: 'Delete lab equipment' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Equipment deleted' })
-  deleteEquipment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.deleteEquipment(id, tenantId);
+  deleteEquipment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.labService.deleteEquipment(id, tenantId, labRequestScope(req));
   }
 }

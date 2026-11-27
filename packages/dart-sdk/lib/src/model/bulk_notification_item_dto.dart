@@ -20,7 +20,8 @@ part 'bulk_notification_item_dto.g.dart';
 /// * [type] - Notification type
 /// * [metadata] - Additional metadata (e.g., link, entity_id)
 @BuiltValue()
-abstract class BulkNotificationItemDto implements Built<BulkNotificationItemDto, BulkNotificationItemDtoBuilder> {
+abstract class BulkNotificationItemDto
+    implements Built<BulkNotificationItemDto, BulkNotificationItemDtoBuilder> {
   /// Tenant ID
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
@@ -48,19 +49,26 @@ abstract class BulkNotificationItemDto implements Built<BulkNotificationItemDto,
 
   BulkNotificationItemDto._();
 
-  factory BulkNotificationItemDto([void updates(BulkNotificationItemDtoBuilder b)]) = _$BulkNotificationItemDto;
+  factory BulkNotificationItemDto([
+    void updates(BulkNotificationItemDtoBuilder b),
+  ]) = _$BulkNotificationItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(BulkNotificationItemDtoBuilder b) => b
-      ..type = BulkNotificationItemDtoTypeEnum.valueOf('info');
+  static void _defaults(BulkNotificationItemDtoBuilder b) =>
+      b..type = BulkNotificationItemDtoTypeEnum.valueOf('info');
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<BulkNotificationItemDto> get serializer => _$BulkNotificationItemDtoSerializer();
+  static Serializer<BulkNotificationItemDto> get serializer =>
+      _$BulkNotificationItemDtoSerializer();
 }
 
-class _$BulkNotificationItemDtoSerializer implements PrimitiveSerializer<BulkNotificationItemDto> {
+class _$BulkNotificationItemDtoSerializer
+    implements PrimitiveSerializer<BulkNotificationItemDto> {
   @override
-  final Iterable<Type> types = const [BulkNotificationItemDto, _$BulkNotificationItemDto];
+  final Iterable<Type> types = const [
+    BulkNotificationItemDto,
+    _$BulkNotificationItemDto,
+  ];
 
   @override
   final String wireName = r'BulkNotificationItemDto';
@@ -112,7 +120,11 @@ class _$BulkNotificationItemDtoSerializer implements PrimitiveSerializer<BulkNot
     BulkNotificationItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -199,25 +211,33 @@ class _$BulkNotificationItemDtoSerializer implements PrimitiveSerializer<BulkNot
 }
 
 class BulkNotificationItemDtoTypeEnum extends EnumClass {
-
   /// Notification type
   @BuiltValueEnumConst(wireName: r'info')
-  static const BulkNotificationItemDtoTypeEnum info = _$bulkNotificationItemDtoTypeEnum_info;
+  static const BulkNotificationItemDtoTypeEnum info =
+      _$bulkNotificationItemDtoTypeEnum_info;
+
   /// Notification type
   @BuiltValueEnumConst(wireName: r'warning')
-  static const BulkNotificationItemDtoTypeEnum warning = _$bulkNotificationItemDtoTypeEnum_warning;
+  static const BulkNotificationItemDtoTypeEnum warning =
+      _$bulkNotificationItemDtoTypeEnum_warning;
+
   /// Notification type
   @BuiltValueEnumConst(wireName: r'error')
-  static const BulkNotificationItemDtoTypeEnum error = _$bulkNotificationItemDtoTypeEnum_error;
+  static const BulkNotificationItemDtoTypeEnum error =
+      _$bulkNotificationItemDtoTypeEnum_error;
+
   /// Notification type
   @BuiltValueEnumConst(wireName: r'success')
-  static const BulkNotificationItemDtoTypeEnum success = _$bulkNotificationItemDtoTypeEnum_success;
+  static const BulkNotificationItemDtoTypeEnum success =
+      _$bulkNotificationItemDtoTypeEnum_success;
 
-  static Serializer<BulkNotificationItemDtoTypeEnum> get serializer => _$bulkNotificationItemDtoTypeEnumSerializer;
+  static Serializer<BulkNotificationItemDtoTypeEnum> get serializer =>
+      _$bulkNotificationItemDtoTypeEnumSerializer;
 
-  const BulkNotificationItemDtoTypeEnum._(String name): super(name);
+  const BulkNotificationItemDtoTypeEnum._(String name) : super(name);
 
-  static BuiltSet<BulkNotificationItemDtoTypeEnum> get values => _$bulkNotificationItemDtoTypeEnumValues;
-  static BulkNotificationItemDtoTypeEnum valueOf(String name) => _$bulkNotificationItemDtoTypeEnumValueOf(name);
+  static BuiltSet<BulkNotificationItemDtoTypeEnum> get values =>
+      _$bulkNotificationItemDtoTypeEnumValues;
+  static BulkNotificationItemDtoTypeEnum valueOf(String name) =>
+      _$bulkNotificationItemDtoTypeEnumValueOf(name);
 }
-

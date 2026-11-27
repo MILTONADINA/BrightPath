@@ -18,7 +18,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' }, tenantId: 't1', isLoading: false }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1', isLoading: false }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -36,6 +36,12 @@ vi.mock('@/hooks/useAcademicData', () => ({
 }));
 vi.mock('@/hooks/useDepartments', () => ({
   useDepartments: () => ({ data: [] }),
+}));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+  }),
 }));
 
 // Mock date-fns
@@ -121,6 +127,7 @@ describe('CalendarEventDialog', () => {
       class_id: null, meeting_url: null, meeting_platform: null,
       sync_to_calendar: false, reminder_enabled: true, reminder_hours_before: 24,
       tenant_id: 't1', created_at: '', updated_at: '',
+      is_recurring: false, is_public_holiday: false, created_by: 'u1',
     };
     wrap(React.createElement(CalendarEventDialog, { open: true, onOpenChange: mockOnOpenChange, event }));
     expect(screen.getByText('Edit Event')).toBeInTheDocument();
@@ -158,6 +165,7 @@ describe('CalendarEventDialog', () => {
       class_id: null, meeting_url: null, meeting_platform: null,
       sync_to_calendar: false, reminder_enabled: true, reminder_hours_before: 24,
       tenant_id: 't1', created_at: '', updated_at: '',
+      is_recurring: false, is_public_holiday: false, created_by: 'u1',
     };
     wrap(React.createElement(CalendarEventDialog, { open: true, onOpenChange: mockOnOpenChange, event }));
     expect(screen.queryByTestId('event-attendee-section')).not.toBeInTheDocument();

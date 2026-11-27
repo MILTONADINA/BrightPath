@@ -1,12 +1,14 @@
 /**
  * React Query Hooks for Attendance Management
- * 
+ *
  * Uses backend API for data operations (consistent with use-attendance.ts pattern)
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { useHasSchoolWideAttendanceRole } from '@/hooks/useSchoolWideAttendanceAccess';
 import { backendApi } from '@/lib/backend-api';
+import { fetchAllNumberedRows } from '@/lib/api/pagination';
 import { toast } from 'sonner';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -76,15 +78,25 @@ export function useAttendanceRecords(filters?: { classId?: string; date?: string
     return useQuery({
         queryKey: attendanceKeys.records(filters),
         queryFn: async () => {
-            const params = new URLSearchParams();
-            if (filters?.classId) params.append('class_id', filters.classId);
-            if (filters?.date) params.append('date', filters.date);
-            const response = await backendApi.get<AttendanceRecord[]>(
-                `/attendance/records?${params.toString()}`
-            );
-            return response.data;
+            return fetchAttendanceRecordRows(filters);
         },
     });
+}
+
+export function fetchAttendanceRecordRows(
+    filters?: { classId?: string; date?: string }
+): Promise<AttendanceRecord[]> {
+    return fetchAllNumberedRows<AttendanceRecord>(
+        (page) => backendApi.get<AttendanceRecord[]>('/attendance/records', {
+            params: {
+                ...(filters?.classId ? { class_id: filters.classId } : {}),
+                ...(filters?.date ? { date: filters.date } : {}),
+                page,
+                limit: 100,
+            },
+        }),
+        { maxRows: 10_000, resource: 'Attendance records' }
+    );
 }
 
 export function useStudentAttendanceStats(studentId: string) {
@@ -116,6 +128,8 @@ export function useClassAttendanceStats(classId: string, date?: string) {
 }
 
 export function useSchoolAttendanceStats(date?: string) {
+    // INV-TENANCY-020: the school total is leadership-only; other roles never issue the read.
+    const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
     return useQuery({
         queryKey: attendanceKeys.schoolStats(date),
         queryFn: async () => {
@@ -126,6 +140,7 @@ export function useSchoolAttendanceStats(date?: string) {
             );
             return data;
         },
+        enabled: hasSchoolWideRole,
     });
 }
 
@@ -162,7 +177,7 @@ export function useCreateAttendance() {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance marked successfully');
         },
         onError: (error: Error) => {
@@ -199,7 +214,7 @@ export function useBulkUpsertAttendance() {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance entries saved');
         },
         onError: (error: Error) => {
@@ -237,7 +252,7 @@ export function useUpdateAttendance() {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance updated');
         },
         onError: (error: Error) => {
@@ -270,7 +285,7 @@ export function useDeleteAttendance() {
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
+            void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
             toast.success('Attendance deleted');
         },
         onError: (error: Error) => {

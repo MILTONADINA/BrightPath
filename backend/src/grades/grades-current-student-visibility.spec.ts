@@ -1,7 +1,9 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { GradesAssessmentReadsService } from './grades-assessment-reads.service';
 import { GradesAssessmentsListService } from './grades-assessments-list.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
+import { currentAssessmentGradeWhere } from './grades-learner-visibility.helper';
 import { GradesReadsService } from './grades-reads.service';
 import { GradesTeacherPerformanceService } from './grades-teacher-performance.service';
 import { GradesTeacherStatsService } from './grades-teacher-stats.service';
@@ -46,6 +48,41 @@ describe('current gradebook student visibility', () => {
       expect(query.where).toMatchObject(ACTIVE_STUDENT);
     }
     expect(aggregate.mock.calls[0][0].where).toMatchObject(ACTIVE_STUDENT);
+  });
+
+  it('excludes soft-deleted assessments from single-assessment grade reads', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const aggregate = jest.fn().mockResolvedValue({
+      _count: 0,
+      _avg: { marks_obtained: null },
+      _max: { marks_obtained: null },
+      _min: { marks_obtained: null },
+    });
+    const prisma: PrismaService = Object.assign(
+      Object.create(PrismaService.prototype),
+      { grades: { findMany, aggregate } },
+    );
+    const LIVE = { assessments: { deleted_at: null } };
+
+    await new GradesReadsService(prisma).getGradeStatistics(
+      'tenant-1',
+      'class-1',
+      'subject-1',
+      'assessment-1',
+    );
+    expect(findMany.mock.calls[0][0].where).toMatchObject(LIVE);
+
+    await aggregateAssessmentStatistics(
+      prisma,
+      'assessment-1',
+      'tenant-1',
+      jest.fn(),
+    );
+    expect(aggregate.mock.calls[0][0].where).toMatchObject(LIVE);
+
+    expect(
+      currentAssessmentGradeWhere('assessment-1', 'tenant-1'),
+    ).toMatchObject(LIVE);
   });
 
   it('excludes withdrawn students from batched grade-entry counts', async () => {
@@ -141,9 +178,15 @@ describe('current gradebook student visibility', () => {
         calculateLetterGrade: jest.fn().mockReturnValue('B'),
       } as any,
     );
-    await report.subjectPerformance('user-1', 'student-1');
-    expect(reportPeerGroupBy.mock.calls[0][0].where).toMatchObject(
-      ACTIVE_STUDENT,
+    // FR-001 / US-01.1 (feature 01): subject performance no longer computes a
+    // class position, so it runs no peer-cohort query at all and returns no
+    // position field. The peer cohort survives only as the standing read's
+    // class average, asserted below.
+    const rows = await report.subjectPerformance('user-1', 'student-1');
+    expect(reportPeerGroupBy).not.toHaveBeenCalled();
+    expect(rows).toHaveLength(1);
+    expect(Object.keys(rows[0]).sort()).toEqual(
+      ['average', 'grade', 'subject', 'term1', 'term2', 'term3'].sort(),
     );
 
     const standingGroupBy = jest.fn().mockImplementation(({ by }) => {
@@ -156,6 +199,11 @@ describe('current gradebook student visibility', () => {
     const standing = new GradesAcademicStandingService({
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
       },
       grades: {
         groupBy: standingGroupBy,

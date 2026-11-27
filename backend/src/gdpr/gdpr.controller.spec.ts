@@ -35,7 +35,14 @@ describe('GdprController', () => {
       requestDataErasure: jest.fn().mockResolvedValue({ requestId: 'r2' }),
     };
 
-    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const organizationScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      organizationScope,
+    } as any;
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
@@ -80,6 +87,7 @@ describe('GdprController', () => {
         'u2',
         'csv',
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
 
@@ -89,27 +97,35 @@ describe('GdprController', () => {
         'u2',
         'json',
         't1',
+        { actorUserId: 'u1', organizationScope },
       );
     });
 
     it('requestDataErasure should pass userId and reason', async () => {
       await ctrl.requestDataErasure(
-        { userId: 'u2', reason: 'GDPR request' } as any,
+        { userId: 'u2', reason: 'GDPR request', caseId: 'case-9' } as any,
         req,
       );
       expect(mockService.requestDataErasure).toHaveBeenCalledWith(
         'u2',
         'GDPR request',
         't1',
+        { actorUserId: 'u1', organizationScope },
+        'case-9',
       );
     });
 
     it('requestDataErasure should default reason to null', async () => {
-      await ctrl.requestDataErasure({ userId: 'u2' } as any, req);
+      await ctrl.requestDataErasure(
+        { userId: 'u2', caseId: 'case-9' } as any,
+        req,
+      );
       expect(mockService.requestDataErasure).toHaveBeenCalledWith(
         'u2',
         null,
         't1',
+        { actorUserId: 'u1', organizationScope },
+        'case-9',
       );
     });
   });

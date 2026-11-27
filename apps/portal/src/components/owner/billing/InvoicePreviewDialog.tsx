@@ -7,9 +7,16 @@ import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { BillingInvoice, Organization } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { invoiceTaxLabel, type TaxCaptionSource } from "@/lib/invoice-tax-label";
+import { compareExactMoney, negateExactMoney } from "@/lib/exact-money";
+
+type CurrencyBillingInvoice = BillingInvoice &
+  TaxCaptionSource & { currency?: string | null };
 
 interface InvoicePreviewDialogProps {
-  invoice: BillingInvoice;
+  invoice: CurrencyBillingInvoice;
   organization: Organization;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,6 +31,11 @@ export function InvoicePreviewDialog({
   onConfirm,
 }: InvoicePreviewDialogProps) {
   if (!invoice) return null;
+
+  const formatInvoiceMoney = (amount: unknown) =>
+    formatSubscriptionMoney(amount, invoice.currency);
+  const isPositive = (amount: unknown) => compareExactMoney(amount, "0.00") === 1;
+  const taxLabel = invoiceTaxLabel(invoice);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -85,14 +97,16 @@ export function InvoicePreviewDialog({
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ color: 'text.secondary' }}>Due Date:</Box>
                   <Box component="span" sx={{ fontWeight: 500 }}>
-                    {format(new Date(invoice.due_date || new Date()), "MMM d, yyyy")}
+                    {invoice.due_date
+                      ? formatDbDate(invoice.due_date, "MMM d, yyyy")
+                      : format(new Date(), "MMM d, yyyy")}
                   </Box>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ color: 'text.secondary' }}>Billing Period:</Box>
                   <Box component="span" sx={{ fontWeight: 500 }}>
-                    {format(new Date(invoice.billing_period_start || new Date()), "MMM d")} -{" "}
-                    {format(new Date(invoice.billing_period_end || new Date()), "MMM d, yyyy")}
+                    {invoice.billing_period_start ? formatDbDate(invoice.billing_period_start, "MMM d") : "—"} -{" "}
+                    {invoice.billing_period_end ? formatDbDate(invoice.billing_period_end, "MMM d, yyyy") : "—"}
                   </Box>
                 </Box>
               </Box>
@@ -101,118 +115,99 @@ export function InvoicePreviewDialog({
 
           {/* Line Items */}
           <Box sx={{ mb: 4 }}>
-            <table sx={{ width: '100%' }} role="table" aria-label="Invoice line items">
+            <Box component="table" sx={{ width: '100%' }} role="table" aria-label="Invoice line items">
               <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>
                 Invoice line items showing descriptions and amounts for {invoice.invoice_number}
               </Box>
               <Box component="thead" sx={{ borderBottom: '2px solid' }}>
                 <tr>
-                  <th sx={{ textAlign: 'left', py: 1 }} scope="col" id="description-header">Description</th>
-                  <th sx={{ textAlign: 'right', py: 1 }} scope="col" id="amount-header">Amount</th>
+                  <Box component="th" sx={{ textAlign: 'left', py: 1 }} scope="col" id="description-header">Description</Box>
+                  <Box component="th" sx={{ textAlign: 'right', py: 1 }} scope="col" id="amount-header">Amount</Box>
                 </tr>
               </Box>
               <tbody>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Subscription plan item">
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <Box component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Subscription plan item">
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>
                         {invoice.plan_name || "Subscription Plan"}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly subscription</Box>
                     </div>
-                  </th>
-                  <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format((invoice.base_amount || invoice.total_amount) || 0)}
-                  </td>
-                </tr>
+                  </Box>
+                  <Box component="td" sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                    {formatInvoiceMoney(invoice.base_amount ?? invoice.total_amount)}
+                  </Box>
+                </Box>
 
-                {(invoice.usage_charges || 0) > 0 && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Usage charges item">
+                {isPositive(invoice.usage_charges) && (
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <Box component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Usage charges item">
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>Usage Charges</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Overage fees for additional resources
                         </Box>
                       </div>
-                    </th>
-                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.usage_charges || 0)}
-                  </td>
-                  </tr>
+                    </Box>
+                    <Box component="td" sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                    {formatInvoiceMoney(invoice.usage_charges)}
+                  </Box>
+                  </Box>
                 )}
 
-                {(invoice.addon_charges || 0) > 0 && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Add-on services item">
+                {isPositive(invoice.addon_charges) && (
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <Box component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Add-on services item">
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>Add-on Services</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Additional features and services
                         </Box>
                       </div>
-                    </th>
-                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.addon_charges || 0)}
-                  </td>
-                  </tr>
+                    </Box>
+                    <Box component="td" sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                    {formatInvoiceMoney(invoice.addon_charges)}
+                  </Box>
+                  </Box>
                 )}
 
-                {(invoice.discount_amount || 0) > 0 && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
-                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Discount item">
+                {isPositive(invoice.discount_amount) && (
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
+                    <Box component="th" sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Discount item">
                       <div>
                         <Box component="p" sx={{ fontWeight: 500 }}>Discount</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem' }}>Promotional discount applied</Box>
                       </div>
-                    </th>
-                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                      -
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(invoice.discount_amount || 0)}
-                    </td>
-                  </tr>
+                    </Box>
+                    <Box component="td" sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
+                      {formatInvoiceMoney(negateExactMoney(invoice.discount_amount))}
+                    </Box>
+                  </Box>
                 )}
 
-                {(invoice.tax_amount || 0) > 0 && (
-                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                    <td sx={{ py: 1.5 }}>
-                      <Box component="p" sx={{ fontWeight: 500 }}>VAT (16%)</Box>
-                    </td>
-                    <td sx={{ textAlign: 'right', py: 1.5 }}>
-                      {new Intl.NumberFormat("en-KE", {
-                        style: "currency",
-                        currency: "KES",
-                      }).format(invoice.tax_amount || 0)}
-                    </td>
-                  </tr>
+                {isPositive(invoice.tax_amount) && (
+                  <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <Box component="td" sx={{ py: 1.5 }}>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{taxLabel}</Box>
+                    </Box>
+                    <Box component="td" sx={{ textAlign: 'right', py: 1.5 }}>
+                      {formatInvoiceMoney(invoice.tax_amount)}
+                    </Box>
+                  </Box>
                 )}
               </tbody>
               <Box component="tfoot" sx={{ borderTop: '2px solid' }}>
                 <tr>
-                  <td sx={{ py: 2, textAlign: 'right', fontWeight: 600, fontSize: '1.125rem' }}>
+                  <Box component="td" sx={{ py: 2, textAlign: 'right', fontWeight: 600, fontSize: '1.125rem' }}>
                     Total Amount Due:
-                  </td>
-                  <td sx={{ py: 2, textAlign: 'right', fontWeight: 700, fontSize: '1.5rem', color: 'primary.main' }}>
-                    {new Intl.NumberFormat("en-KE", {
-                      style: "currency",
-                      currency: "KES",
-                    }).format(invoice.total_amount)}
-                  </td>
+                  </Box>
+                  <Box component="td" sx={{ py: 2, textAlign: 'right', fontWeight: 700, fontSize: '1.5rem', color: 'primary.main' }}>
+                    {formatInvoiceMoney(invoice.total_amount)}
+                  </Box>
                 </tr>
               </Box>
-            </table>
+            </Box>
           </Box>
 
           {/* Payment Instructions */}

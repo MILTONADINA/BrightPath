@@ -3,6 +3,7 @@
  * Extracted from SecuritySettings.tsx
  */
 
+import { prodConsole } from "@/lib/production-logger";
 import { useState } from "react";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
@@ -11,9 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updatePassword } from "@/lib/services/authService";
+import { changePassword } from "@/lib/services/authService";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { strongPasswordSchema } from "@/lib/auth/password-schema";
 
 export function PasswordSettings() {
   const [passwordSettings, setPasswordSettings] = useState({
@@ -29,18 +31,27 @@ export function PasswordSettings() {
   });
 
   const handlePasswordChange = async () => {
+    if (!passwordSettings.currentPassword) {
+      toast.error("Current password is required");
+      return;
+    }
+
     if (passwordSettings.newPassword !== passwordSettings.confirmPassword) {
       toast.error("Passwords do not match!");
       return;
     }
 
-    if (passwordSettings.newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters long");
+    const passwordResult = strongPasswordSchema.safeParse(passwordSettings.newPassword);
+    if (!passwordResult.success) {
+      toast.error(passwordResult.error.issues[0]?.message ?? "Password does not meet policy");
       return;
     }
 
     try {
-      await updatePassword(passwordSettings.newPassword);
+      await changePassword(
+        passwordSettings.currentPassword,
+        passwordSettings.newPassword,
+      );
 
       toast.success("Password changed successfully");
       setPasswordSettings({
@@ -49,9 +60,7 @@ export function PasswordSettings() {
         confirmPassword: "",
       });
     } catch (error) {
-      import('@/lib/production-logger').then(({ prodConsole }) => {
-        prodConsole.error('Failed to change password:', error);
-      });
+      prodConsole.error('Failed to change password:', error);
       toast.error("Failed to change password");
     }
   };
@@ -73,6 +82,7 @@ export function PasswordSettings() {
                 id="currentPassword"
                 type={showPasswords.current ? "text" : "password"}
                 value={passwordSettings.currentPassword}
+                required
                 onChange={(e) => setPasswordSettings({ ...passwordSettings, currentPassword: e.target.value })}
                 sx={{ minHeight: { md: '40px' }, pr: 5 }}
               />
@@ -135,7 +145,7 @@ export function PasswordSettings() {
             </Box>
           </Box>
 
-          <Button onClick={handlePasswordChange} sx={{ width: '100%', height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+          <Button onClick={() => { void handlePasswordChange(); }} sx={{ width: '100%', height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
             <VpnKeyIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
             Change Password
           </Button>

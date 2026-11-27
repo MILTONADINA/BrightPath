@@ -90,13 +90,16 @@ describe('PaymentMethodSelector', () => {
     expect(screen.getByTestId('select')).toBeInTheDocument();
   });
 
-  it('shows M-Pesa option when enabled', () => {
-    wrap(<PaymentMethodSelector value="" onValueChange={vi.fn()} />);
+  // INV-TRUTH-002: these three used to render with NO tenantSettings at all —
+  // build-time config defaults decided what a payer was offered. A provider is
+  // now offered only when this tenant says it holds that agreement.
+  it('shows M-Pesa option when the tenant has M-Pesa', () => {
+    wrap(<PaymentMethodSelector value="" onValueChange={vi.fn()} tenantSettings={{ mpesaEnabled: true }} />);
     expect(screen.getByText('M-Pesa')).toBeInTheDocument();
   });
 
-  it('shows Airtel Money option', () => {
-    wrap(<PaymentMethodSelector value="" onValueChange={vi.fn()} />);
+  it('shows Airtel Money option when the tenant has Airtel', () => {
+    wrap(<PaymentMethodSelector value="" onValueChange={vi.fn()} tenantSettings={{ airtelEnabled: true }} />);
     expect(screen.getByText('Airtel Money')).toBeInTheDocument();
   });
 
@@ -110,8 +113,8 @@ describe('PaymentMethodSelector', () => {
     expect(screen.queryByText('Cash')).not.toBeInTheDocument();
   });
 
-  it('shows MTN Mobile Money option', () => {
-    wrap(<PaymentMethodSelector value="" onValueChange={vi.fn()} />);
+  it('shows MTN Mobile Money option when the tenant has MTN', () => {
+    wrap(<PaymentMethodSelector value="" onValueChange={vi.fn()} tenantSettings={{ mtnEnabled: true }} />);
     expect(screen.getByText('MTN Mobile Money')).toBeInTheDocument();
   });
 

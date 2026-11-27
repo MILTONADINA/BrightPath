@@ -5,21 +5,25 @@ import {
   Body,
   UseGuards,
   Query,
-  DefaultValuePipe,
-  ParseIntPipe,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
+import { SignupsQueryDto } from './dto/signups-query.dto';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Analytics Metrics Controller
@@ -27,6 +31,8 @@ import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
  */
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsMetricsController {
@@ -37,8 +43,15 @@ export class AnalyticsMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
-  async getSchoolStats(@CurrentUser() user: { userId: string }) {
-    return this.statsService.getDashboardStats(user.userId);
+  async getSchoolStats(
+    @CurrentUser() user: { userId: string },
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.statsService.getDashboardStats(
+      user.userId,
+      req.userRoles ?? [],
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('signups/recent')
@@ -48,11 +61,11 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getRecentSignups(
     @CurrentUser() user: { userId: string },
-    // DefaultValuePipe(30) covers an absent param; ParseIntPipe 400s a
-    // non-numeric value instead of letting NaN reach the date math → Prisma 500.
-    @Query('days', new DefaultValuePipe(30), ParseIntPipe) days: number,
+    // SignupsQueryDto bounds days to 1-366: a huge, zero or non-integer value
+    // is a 400 instead of an Invalid Date reaching the date math → Prisma 500.
+    @Query() query: SignupsQueryDto,
   ) {
-    return this.statsService.getRecentSignups(user.userId, days);
+    return this.statsService.getRecentSignups(user.userId, query.days ?? 30);
   }
 
   @Get('validation-rules')
@@ -88,39 +101,6 @@ export class AnalyticsMetricsController {
     return this.statsService.calculateRealTimeUsage(user.userId);
   }
 
-  @Get('system/health')
-  @ApiOperation({ summary: 'Fetch system health metrics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  // Platform-wide infra metrics (information_schema table count across all
-  // tenants' data model) — restricted to platform operators, not school admins
-  // (cross-tenant info-leak; matches sibling getNetworkAnalytics gating).
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async fetchSystemHealthMetrics() {
-    return this.statsService.fetchSystemHealthMetrics();
-  }
-
-  @Get('performance/metrics')
-  @ApiOperation({ summary: 'Fetch performance metrics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  // Platform-wide infra metric (pg_database_size of the shared multi-tenant
-  // DB) — restricted to platform operators, not school admins (cross-tenant
-  // info-leak; matches sibling getNetworkAnalytics gating).
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async fetchPerformanceMetrics() {
-    return this.statsService.fetchPerformanceMetrics();
-  }
-
-  @Get('network/analytics')
-  @ApiOperation({ summary: 'Get network analytics' })
-  @ApiResponse({ status: 200, description: 'Success' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.PLATFORM_ADMIN)
-  async getNetworkAnalytics() {
-    return this.statsService.getNetworkAnalytics();
-  }
-
   @Get('student/enrollment-stats')
   @ApiOperation({ summary: 'Get student enrollment statistics' })
   @ApiResponse({ status: 200, description: 'Success' })
@@ -128,10 +108,14 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN)
   async getStudentEnrollmentStats(
     @CurrentUser() user: { userId: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
     // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
     // counts, never the platform-wide aggregate (audit F-014).
-    return this.statsService.getStudentEnrollmentStats(user.tenant_id ?? '');
+    return this.statsService.getStudentEnrollmentStats(
+      requireTenantId(user.tenant_id),
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('onboarding/funnel')
@@ -143,6 +127,8 @@ export class AnalyticsMetricsController {
     @CurrentUser() user: { userId: string; tenant_id?: string },
   ) {
     // Tenant-scoped (audit F-014).
-    return this.statsService.getOnboardingFunnelData(user.tenant_id ?? '');
+    return this.statsService.getOnboardingFunnelData(
+      requireTenantId(user.tenant_id),
+    );
   }
 }

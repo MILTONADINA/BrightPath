@@ -8,19 +8,19 @@ import SchoolIcon from "@mui/icons-material/School";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface Assessment {
   id: string;
   name: string;
   type: string;
   max_marks: number;
-  due_date?: string;
+  due_date?: string | null;
 }
 
 interface GradeEntryStatusCardProps {
   assessments: Assessment[];
-  gradeStatus: Map<string, number> | null;
+  gradeStatus?: Map<string, number> | null;
   studentCount: number;
   classId: string;
   subjectId: string;
@@ -76,7 +76,7 @@ export function GradeEntryStatusCard({
                   {assessment.due_date && (
                     <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
-                      {format(new Date(assessment.due_date), "MMM d, yyyy")}
+                      {formatDbDate(assessment.due_date, "MMM d, yyyy")}
                     </Box>
                   )}
                 </Box>

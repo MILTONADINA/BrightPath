@@ -12,6 +12,7 @@ export interface ParsedStudent {
   admission_date: string; class_name?: string; guardian_name: string;
   guardian_phone: string; guardian_email: string;
   guardian_relationship: string; medical_info?: string;
+  guardian_id?: string;
 }
 
 // Input Normalization Helpers
@@ -62,7 +63,7 @@ const STUDENT_FIELDS: (keyof Omit<ParsedStudent, "row">)[] = [
   "full_name", "email", "phone", "date_of_birth", "gender",
   "admission_number", "admission_date", "class_name",
   "guardian_name", "guardian_phone", "guardian_email",
-  "guardian_relationship", "medical_info",
+  "guardian_relationship", "medical_info", "guardian_id",
 ];
 
 const makeEmptyRow = (index: number): ParsedStudent => ({
@@ -70,7 +71,7 @@ const makeEmptyRow = (index: number): ParsedStudent => ({
   full_name: "", email: "", phone: "", date_of_birth: "", gender: "",
   admission_number: "", admission_date: "", class_name: "",
   guardian_name: "", guardian_phone: "", guardian_email: "",
-  guardian_relationship: "", medical_info: "",
+  guardian_relationship: "", medical_info: "", guardian_id: "",
 });
 
 const applyNormalization = (row: ParsedStudent): void => {

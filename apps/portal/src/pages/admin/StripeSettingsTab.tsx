@@ -4,14 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import Box from "@mui/material/Box";
-
-interface StripeSettings {
-  is_enabled: boolean;
-  publishable_key: string;
-  secret_key: string;
-  webhook_secret: string;
-  is_test_mode: boolean;
-}
+import type { StripeSettings } from "@/lib/api/financial/gateway-settings";
 
 interface StripeSettingsTabProps {
   stripeSettings: StripeSettings;

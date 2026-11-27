@@ -1,30 +1,38 @@
 name: Deploy to Staging
-# There is no develop branch or persistent staging hostname. Keep this manual
-# and deploy an isolated preview until a permanent staging policy is chosen.
+# The protected `dev` branch is the integration source, but there is no
+# persistent staging hostname. Keep deployment manual and isolated until a
+# permanent staging-host policy is chosen.
 on:
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy to Staging Environment
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     environment: staging
     outputs:
       deployment_url: ${{ steps.vercel_deploy.outputs['preview-url'] }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "24"
+          node-version: '24.21.0'
           cache: "pnpm"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify authoritative portal CSP
+        run: node scripts/check-portal-csp.mjs
 
       - name: Run tests
         run: pnpm --filter @brightpath/portal test
@@ -34,11 +42,10 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_KEY }}
-          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_MPESA_ENVIRONMENT: sandbox
 
       - name: Deploy to Vercel (Staging)
-        uses: amondnet/vercel-action@v25
+        uses: amondnet/vercel-action@16e87c0a08142b0d0d33b76aeaf20823c381b9b9 # v25
         id: vercel_deploy
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
@@ -51,13 +58,14 @@ jobs:
 
       - name: Notify team
         if: always()
-        uses: 8398a7/action-slack@v3
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3 (branch)
         with:
           status: ${{ job.status }}
           text: |
             Staging deployment ${{ job.status }}
             URL: ${{ steps.vercel_deploy.outputs['preview-url'] }}
-          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
 
   smoke:
     name: Verify deployed staging portal

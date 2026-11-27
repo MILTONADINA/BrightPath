@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,6 +10,7 @@ import {
 
 describe('ClassesService', () => {
   let service: ClassesService;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
     classes: {
@@ -30,17 +31,50 @@ describe('ClassesService', () => {
     class_subjects: {
       findMany: jest.fn(),
     },
+    class_sections: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'section-1',
+        classes: { organization_id: 'org1' },
+      }),
+    },
     student_enrollments: {
       count: jest.fn(),
     },
     // R18-01: FK-tenant guard reads (assertClassFksInTenant).
     staff: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
-    grade_levels: { findFirst: jest.fn() },
-    organizations: { findFirst: jest.fn() },
+    grade_levels: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    organizations: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([{ id: 'org1' }]),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
   };
 
   beforeEach(async () => {
+    // Individual legacy describe blocks replace this delegate. Recreate the
+    // complete scoped-section contract for every test so later suites cannot
+    // inherit a partial mock from an earlier test.
+    (mockPrismaService as any).class_sections = {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'section-1',
+        classes: { organization_id: 'org1' },
+      }),
+      findMany: jest.fn(),
+      count: jest.fn(),
+      updateMany: jest.fn(),
+    };
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ClassesService,
@@ -53,6 +87,34 @@ describe('ClassesService', () => {
     }).compile();
 
     service = module.get<ClassesService>(ClassesService);
+    const originalCreate = service.create.bind(service);
+    service.create = ((data, scope = tenantWideScope) =>
+      originalCreate(data, scope)) as typeof service.create;
+    const originalFindOne = service.findOne.bind(service);
+    service.findOne = ((id, tenantId, scope = tenantWideScope) =>
+      originalFindOne(id, tenantId, scope)) as typeof service.findOne;
+    const originalUpdate = service.update.bind(service);
+    service.update = ((id, tenantId, data, scope = tenantWideScope) =>
+      originalUpdate(id, tenantId, data, scope)) as typeof service.update;
+    const originalRemove = service.remove.bind(service);
+    service.remove = ((id, tenantId, scope = tenantWideScope) =>
+      originalRemove(id, tenantId, scope)) as typeof service.remove;
+    const originalSubjects = service.getSubjects.bind(service);
+    service.getSubjects = ((id, tenantId, scope = tenantWideScope) =>
+      originalSubjects(id, tenantId, scope)) as typeof service.getSubjects;
+    const originalCount = service.getStudentCount.bind(service);
+    service.getStudentCount = ((id, tenantId, scope = tenantWideScope) =>
+      originalCount(id, tenantId, scope)) as typeof service.getStudentCount;
+    const originalTimetable = service.getTimetable.bind(service);
+    service.getTimetable = ((id, tenantId, scope = tenantWideScope) =>
+      originalTimetable(id, tenantId, scope)) as typeof service.getTimetable;
+    const originalRemoveGrade = service.removeGradeLevel.bind(service);
+    service.removeGradeLevel = ((id, tenantId, actor = 'admin-1') =>
+      originalRemoveGrade(
+        id,
+        tenantId,
+        actor,
+      )) as typeof service.removeGradeLevel;
   });
 
   afterEach(() => {
@@ -79,6 +141,32 @@ describe('ClassesService', () => {
         }),
       );
       expect(result).toBe(rows);
+    });
+
+    it('rejects a section owned by another school before reading subjects', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getSubjects('section-b', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        }),
+      ).rejects.toThrow('Class section not found');
+      expect(mockPrismaService.class_sections.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'section-b',
+            tenant_id: 'tenant-1',
+            classes: {
+              is: {
+                tenant_id: 'tenant-1',
+                organization_id: { in: ['school-a'] },
+              },
+            },
+          },
+        }),
+      );
+      expect(mockPrismaService.class_subjects.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -183,6 +271,7 @@ describe('ClassesService', () => {
         where: {
           id: 'foreign-staff',
           tenant_id: 'tenant-1',
+          organization_id: 'org1',
           deleted_at: null,
         },
         select: { id: true },
@@ -228,6 +317,35 @@ describe('ClassesService', () => {
       expect(tx.classes.create).not.toHaveBeenCalled();
     });
 
+    it('requires the grade level to be global or owned by the class school', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
+      const tx = {
+        classes: { create: jest.fn() },
+        class_sections: { create: jest.fn() },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb) => cb(tx));
+
+      await expect(
+        service.create({
+          tenant_id: 'tenant-1',
+          name: 'Grade 1',
+          academic_year_id: 'ay1',
+          grade_level_id: 'school-b-grade',
+          organization_id: 'school-a',
+        } as any),
+      ).rejects.toThrow('Grade level not found');
+
+      expect(mockPrismaService.grade_levels.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'school-b-grade',
+          tenant_id: 'tenant-1',
+          OR: [{ organization_id: 'school-a' }, { organization_id: null }],
+        },
+        select: { id: true },
+      });
+      expect(tx.classes.create).not.toHaveBeenCalled();
+    });
+
     it('rejects a cross-tenant organization_id before writing', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
       const tx = {
@@ -257,6 +375,9 @@ describe('ClassesService', () => {
 
     beforeEach(() => {
       (mockPrismaService as any).profiles = { findUnique: jest.fn() };
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
     });
 
     it('should return paginated classes for a user', async () => {
@@ -264,7 +385,14 @@ describe('ClassesService', () => {
         mockProfile,
       );
       mockPrismaService.classes.findMany.mockResolvedValue([
-        { id: 'c1', name: 'Grade 1' },
+        {
+          id: 'c1',
+          name: 'Grade 1',
+          class_sections: [
+            { _count: { student_enrollments: 12 } },
+            { _count: { student_enrollments: 8 } },
+          ],
+        },
       ]);
       mockPrismaService.classes.count.mockResolvedValue(1);
 
@@ -274,6 +402,32 @@ describe('ClassesService', () => {
       expect(result.meta.total).toBe(1);
       expect(result.meta.page).toBe(1);
       expect(result.meta.limit).toBe(25);
+      expect(result.data[0]._count.student_enrollments).toBe(20);
+    });
+
+    it('filters to schools carried by class-route-authorizing rows only', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(
+        mockProfile,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.classes.findMany.mockResolvedValue([]);
+      mockPrismaService.classes.count.mockResolvedValue(0);
+
+      await service.findAll('user-1');
+
+      const expectedWhere = expect.objectContaining({
+        tenant_id: 'tenant-1',
+        organization_id: { in: ['school-a'] },
+      });
+      expect(mockPrismaService.classes.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expectedWhere }),
+      );
+      expect(mockPrismaService.classes.count).toHaveBeenCalledWith({
+        where: expectedWhere,
+      });
     });
 
     // PII clamp: the class teacher (staff) must be projected via a NARROW
@@ -290,7 +444,9 @@ describe('ClassesService', () => {
       await service.findAll('user-1');
 
       expect(mockPrismaService.classes.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ include: CLASS_WITH_TEACHER_INCLUDE }),
+        expect.objectContaining({
+          include: expect.objectContaining(CLASS_WITH_TEACHER_INCLUDE),
+        }),
       );
       // The staff relation is a select (not include:true) listing only safe keys.
       expect(CLASS_WITH_TEACHER_INCLUDE.staff).toEqual({
@@ -404,17 +560,31 @@ describe('ClassesService', () => {
   describe('findAllSections', () => {
     beforeEach(() => {
       (mockPrismaService as any).profiles = { findUnique: jest.fn() };
-      (mockPrismaService as any).class_sections = { findMany: jest.fn() };
+      (mockPrismaService as any).class_sections = {
+        findMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      };
     });
 
-    it('returns tenant-scoped active sections (id + name)', async () => {
+    it('returns tenant-scoped section ids and enrollment context in a reconciled page', async () => {
       (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      const rows = [{ id: 's1', name: 'Stream A' }];
+      const rows = [
+        {
+          id: 's1',
+          name: 'Stream A',
+          class_id: 'c1',
+          grade_level_id: 'g1',
+          academic_year_id: 'y1',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          classes: { name: 'Form 1' },
+        },
+      ];
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue(
         rows,
       );
+      (mockPrismaService as any).class_sections.count.mockResolvedValue(1);
 
       const result = await service.findAllSections('user-1');
 
@@ -423,10 +593,81 @@ describe('ClassesService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1', is_active: true },
-          select: { id: true, name: true },
+          select: expect.objectContaining({
+            id: true,
+            name: true,
+            class_id: true,
+            grade_level_id: true,
+            academic_year_id: true,
+          }),
+          take: 101,
         }),
       );
-      expect(result).toBe(rows);
+      expect(result.data).toEqual(rows);
+      expect(result.meta).toEqual({
+        total: 1,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+      });
+      expect(result.data).toHaveLength(result.meta.total);
+    });
+
+    it('honours an explicit offset page and limit with stable ordering', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).class_sections.count.mockResolvedValue(205);
+
+      const result = await service.findAllSections('user-1', {
+        page: 3,
+        limit: 25,
+      });
+
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 50,
+          take: 25,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
+      );
+      expect(result.meta).toEqual({
+        total: 205,
+        page: 3,
+        limit: 25,
+        hasMore: true,
+      });
+    });
+
+    it('limits the section picker to schools from authorizing role rows', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).class_sections.count.mockResolvedValue(0);
+
+      await service.findAllSections('user-1');
+
+      const expectedWhere = {
+        tenant_id: 'tenant-1',
+        is_active: true,
+        classes: {
+          is: { organization_id: { in: ['school-a'] } },
+        },
+      };
+      expect(
+        (mockPrismaService as any).class_sections.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ where: expectedWhere }));
+      expect(
+        (mockPrismaService as any).class_sections.count,
+      ).toHaveBeenCalledWith({ where: expectedWhere });
     });
 
     it('throws ForbiddenException when the user has no tenant', async () => {
@@ -463,6 +704,24 @@ describe('ClassesService', () => {
       await expect(
         service.update('bad', 'tenant-1', { name: 'X' }),
       ).rejects.toThrow('Class not found');
+    });
+
+    it('rejects a same-tenant class owned by another school before update', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue({
+        id: 'class-b',
+        tenant_id: 'tenant-1',
+        organization_id: 'school-b',
+      });
+
+      await expect(
+        service.update(
+          'class-b',
+          'tenant-1',
+          { name: 'Unauthorized rename' },
+          { tenantWide: false, organizationIds: ['school-a'] },
+        ),
+      ).rejects.toThrow(/not scoped to the class school/i);
+      expect(mockPrismaService.classes.update).not.toHaveBeenCalled();
     });
 
     // R18-01: re-pointing class_teacher_id at another tenant's staff via PATCH
@@ -522,6 +781,10 @@ describe('ClassesService', () => {
       });
       // Soft-delete now cascades to class_sections inside a transaction.
       (mockPrismaService as any).class_sections = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'section-1',
+          classes: { organization_id: 'org1' },
+        }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
       (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
@@ -570,6 +833,12 @@ describe('ClassesService', () => {
       (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org1',
+      });
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        { id: 'org1' },
+      ]);
       const input = { name: 'Grade 1', level_order: 1 };
       const created = { id: 'gl1', ...input, tenant_id: 'tenant-1' };
       (mockPrismaService as any).grade_levels.create.mockResolvedValue(created);
@@ -581,7 +850,10 @@ describe('ClassesService', () => {
         (mockPrismaService as any).grade_levels.create,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            organization_id: 'org1',
+          }),
         }),
       );
     });
@@ -637,6 +909,65 @@ describe('ClassesService', () => {
       const result = await service.findAllGradeLevels('user-1');
 
       expect(result).toEqual(levels);
+      expect(
+        (mockPrismaService as any).grade_levels.findMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
+      });
+    });
+
+    it('does not fabricate completeness by capping a tenant with 101 levels', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const levels = Array.from({ length: 101 }, (_, i) => ({
+        id: `grade-W007-${i + 1}`,
+        name: `Grade ${i + 1}`,
+      }));
+      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue(
+        levels,
+      );
+
+      const result = await service.findAllGradeLevels('user-1');
+
+      expect(result.length).toBeGreaterThan(0);
+      expect(result).toHaveLength(101);
+      expect(
+        (mockPrismaService as any).grade_levels.findMany,
+      ).toHaveBeenCalledWith(
+        expect.not.objectContaining({ take: expect.any(Number) }),
+      );
+    });
+
+    it('returns only global levels and levels owned by an authorized school', async () => {
+      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'deputy_academics', organization_id: 'school-a' },
+      ]);
+      (mockPrismaService as any).grade_levels.findMany.mockResolvedValue([]);
+
+      await service.findAllGradeLevels('user-1');
+
+      expect(
+        (mockPrismaService as any).grade_levels.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            AND: [
+              {
+                OR: [
+                  { organization_id: { in: ['school-a'] } },
+                  { organization_id: null },
+                ],
+              },
+            ],
+          },
+        }),
+      );
     });
 
     it('should throw ForbiddenException when user has no tenant', async () => {
@@ -666,9 +997,12 @@ describe('ClassesService', () => {
       const updated = { id: 'gl1', name: 'Grade 1 Updated' };
       (mockPrismaService as any).grade_levels.update.mockResolvedValue(updated);
 
-      const result = await service.updateGradeLevel('gl1', 'tenant-1', {
-        name: 'Grade 1 Updated',
-      });
+      const result = await service.updateGradeLevel(
+        'gl1',
+        'tenant-1',
+        { name: 'Grade 1 Updated' },
+        'actor-1',
+      );
 
       expect(result.name).toBe('Grade 1 Updated');
     });
@@ -677,7 +1011,7 @@ describe('ClassesService', () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateGradeLevel('bad', 'tenant-1', { name: 'X' }),
+        service.updateGradeLevel('bad', 'tenant-1', { name: 'X' }, 'actor-1'),
       ).rejects.toThrow('Grade level not found');
     });
   });
@@ -689,19 +1023,16 @@ describe('ClassesService', () => {
     beforeEach(() => {
       (mockPrismaService as any).grade_levels = {
         findFirst: jest.fn(),
+        updateMany: jest.fn(),
         deleteMany: jest.fn(),
       };
-      (mockPrismaService as any).student_enrollments = {
-        count: jest.fn().mockResolvedValue(0),
-      };
-      (mockPrismaService as any).classes.count = jest.fn().mockResolvedValue(0);
     });
 
-    it('should delete a grade level after verifying existence', async () => {
+    it('archives a truly empty grade level after verifying existence', async () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
         id: 'gl1',
       });
-      (mockPrismaService as any).grade_levels.deleteMany.mockResolvedValue({
+      (mockPrismaService as any).grade_levels.updateMany.mockResolvedValue({
         count: 1,
       });
 
@@ -709,10 +1040,17 @@ describe('ClassesService', () => {
 
       expect(result).toEqual({ count: 1 });
       expect(
-        (mockPrismaService as any).grade_levels.deleteMany,
+        (mockPrismaService as any).grade_levels.updateMany,
       ).toHaveBeenCalledWith({
         where: { id: 'gl1', tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          is_active: false,
+          updated_at: expect.any(Date),
+        }),
       });
+      expect(
+        (mockPrismaService as any).grade_levels.deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent grade level', async () => {
@@ -723,32 +1061,41 @@ describe('ClassesService', () => {
       );
     });
 
-    // R28-01: the second delete path must refuse to cascade-wipe enrollments.
-    it('throws ConflictException (409) when dependent enrollments exist', async () => {
+    it('rejects deletion of another school grade level', async () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
-        id: 'gl1',
+        id: 'grade-b',
+        organization_id: 'school-b',
       });
-      (mockPrismaService as any).student_enrollments.count.mockResolvedValue(3);
-      (mockPrismaService as any).classes.count.mockResolvedValue(0);
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
 
       await expect(
-        service.removeGradeLevel('gl1', 'tenant-1'),
-      ).rejects.toBeInstanceOf(ConflictException);
+        service.removeGradeLevel('grade-b', 'tenant-1', 'admin-a'),
+      ).rejects.toThrow(/not scoped to the grade-level school/i);
       expect(
-        (mockPrismaService as any).grade_levels.deleteMany,
+        (mockPrismaService as any).grade_levels.updateMany,
       ).not.toHaveBeenCalled();
     });
 
-    it('throws ConflictException (409) when dependent classes exist', async () => {
+    it('preserves fee and exam records by archiving the grade level', async () => {
       (mockPrismaService as any).grade_levels.findFirst.mockResolvedValue({
         id: 'gl1',
+        fee_structures: [{ id: 'fee-W007' }],
+        exam_timetable_entries: [{ id: 'exam-W007' }],
       });
-      (mockPrismaService as any).student_enrollments.count.mockResolvedValue(0);
-      (mockPrismaService as any).classes.count.mockResolvedValue(2);
+      (mockPrismaService as any).grade_levels.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       await expect(
         service.removeGradeLevel('gl1', 'tenant-1'),
-      ).rejects.toBeInstanceOf(ConflictException);
+      ).resolves.toEqual({
+        count: 1,
+      });
+      expect(
+        (mockPrismaService as any).grade_levels.updateMany,
+      ).toHaveBeenCalled();
       expect(
         (mockPrismaService as any).grade_levels.deleteMany,
       ).not.toHaveBeenCalled();
@@ -784,12 +1131,34 @@ describe('ClassesService', () => {
       ).toBe(CLASS_TEACHER_SELECT);
     });
 
-    it('should return null when class not found', async () => {
+    // BUG-01: a missing / foreign-tenant class was a 200 with a null body.
+    it('throws NotFound when class not found', async () => {
       mockPrismaService.classes.findFirst.mockResolvedValue(null);
 
-      const result = await service.findOne('bad', 'tenant-1');
+      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
 
-      expect(result).toBeNull();
+    it('binds a class detail read to the caller school scope', async () => {
+      mockPrismaService.classes.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.findOne('class-b', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.classes.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'class-b',
+            tenant_id: 'tenant-1',
+            organization_id: { in: ['school-a'] },
+          },
+        }),
+      );
     });
   });
 
@@ -837,6 +1206,21 @@ describe('ClassesService', () => {
         }),
       );
       expect(result).toHaveLength(1);
+    });
+
+    it('rejects another school section before reading its timetable', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+      (mockPrismaService as any).timetable_entries = { findMany: jest.fn() };
+
+      await expect(
+        service.getTimetable('section-b', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        }),
+      ).rejects.toThrow('Class section not found');
+      expect(
+        (mockPrismaService as any).timetable_entries.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

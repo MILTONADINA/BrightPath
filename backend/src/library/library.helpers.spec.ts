@@ -1,41 +1,12 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  allocateLibraryBookCopy,
   assertBookReservable,
   assertBorrowerInTenant,
   BorrowerClient,
   findOrCreateActiveReservation,
   lockLiveLibraryBorrower,
-  normalizeBookStockOnCreate,
 } from './library.helpers';
-
-describe('library.helpers — new-book stock normalization', () => {
-  const base = {
-    tenant_id: 'tenant-1',
-    organization_id: 'org-1',
-    title: 'Things Fall Apart',
-    category: 'fiction',
-  };
-
-  it('makes every newly catalogued copy available when availability is omitted', () => {
-    expect(normalizeBookStockOnCreate({ ...base, total_copies: 12 })).toEqual(
-      expect.objectContaining({ total_copies: 12, available_copies: 12 }),
-    );
-  });
-
-  it('caps client-supplied phantom availability at the real copy total', () => {
-    expect(
-      normalizeBookStockOnCreate({
-        ...base,
-        total_copies: 2,
-        available_copies: 9,
-      }),
-    ).toEqual(
-      expect.objectContaining({ total_copies: 2, available_copies: 2 }),
-    );
-  });
-});
 
 describe('library.helpers — assertBorrowerInTenant (R9-05)', () => {
   function makeClient(): {
@@ -101,47 +72,6 @@ describe('library.helpers — assertBorrowerInTenant (R9-05)', () => {
   });
 });
 
-describe('library.helpers — race-safe copy allocation', () => {
-  it('locks stock through the decrement before checking for an open duplicate', async () => {
-    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const findFirst = jest.fn().mockResolvedValue(null);
-    const client = {
-      library_books: { updateMany },
-      library_borrowings: { findFirst },
-    } as any;
-
-    await allocateLibraryBookCopy(client, 'book-1', 'student-1', 'tenant-1');
-
-    expect(updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'book-1',
-        tenant_id: 'tenant-1',
-        is_active: true,
-        available_copies: { gt: 0 },
-      },
-      data: { available_copies: { decrement: 1 } },
-    });
-    expect(updateMany.mock.invocationCallOrder[0]).toBeLessThan(
-      findFirst.mock.invocationCallOrder[0],
-    );
-  });
-
-  it('rejects the second open loan after acquiring the title lock', async () => {
-    const client = {
-      library_books: {
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
-      library_borrowings: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'loan-1' }),
-      },
-    } as any;
-
-    await expect(
-      allocateLibraryBookCopy(client, 'book-1', 'student-1', 'tenant-1'),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-});
-
 describe('library.helpers — live borrower row lock', () => {
   it('locks the correct polymorphic borrower table', async () => {
     const queryRaw = jest.fn((query) =>
@@ -152,10 +82,16 @@ describe('library.helpers — live borrower row lock', () => {
     const client = { $queryRaw: queryRaw } as any;
 
     await expect(
-      lockLiveLibraryBorrower(client, 'staff-1', 'tenant-1', 'staff'),
+      lockLiveLibraryBorrower(client, 'staff-1', 'tenant-1', 'staff', 'org-1'),
     ).resolves.toBeUndefined();
     await expect(
-      lockLiveLibraryBorrower(client, 'student-1', 'tenant-1', 'student'),
+      lockLiveLibraryBorrower(
+        client,
+        'student-1',
+        'tenant-1',
+        'student',
+        'org-1',
+      ),
     ).rejects.toThrow('Borrower not found');
 
     expect(queryRaw.mock.calls[0][0].strings.join('')).toContain(
@@ -190,6 +126,7 @@ describe('library.helpers — reservation lifecycle', () => {
     const create = jest.fn().mockResolvedValue({ id: 'fresh-reservation' });
     const tx = {
       library_reservations: { updateMany, findFirst, create },
+      audit_logs: { create: jest.fn() },
       $queryRaw: jest
         .fn()
         .mockResolvedValueOnce([{ id: 'student-1' }])
@@ -205,6 +142,7 @@ describe('library.helpers — reservation lifecycle', () => {
         bookId: 'book-1',
         studentId: 'student-1',
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
       }),
     ).resolves.toEqual({ id: 'fresh-reservation' });
     expect(updateMany).toHaveBeenCalledWith({
@@ -241,6 +179,7 @@ describe('library.helpers — reservation lifecycle', () => {
         bookId: 'book-1',
         studentId: 'student-1',
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
       }),
     ).rejects.toThrow('retired');
     expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
@@ -267,6 +206,7 @@ describe('library.helpers — reservation lifecycle', () => {
         bookId: 'book-1',
         studentId: 'student-1',
         tenantId: 'tenant-1',
+        organizationId: 'org-1',
       }),
     ).rejects.toThrow('Borrower not found');
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);

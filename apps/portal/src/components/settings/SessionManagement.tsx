@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import Alert from "@mui/material/Alert";
+import AlertTitle from "@mui/material/AlertTitle";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CircularProgress from "@mui/material/CircularProgress";
 import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
@@ -8,10 +11,12 @@ import PlaceIcon from "@mui/icons-material/Place";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import TabletIcon from "@mui/icons-material/Tablet";
 import { useSessionManagement } from "@/hooks/useSessionManagement";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { useSessionInventoryCheck } from './use-complete-session-inventory';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,12 +28,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-export function SessionManagement() {
-  const { sessions, isLoading, revokeSession, revokeAllOtherSessions } = useSessionManagement();
-  const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null);
 
-  const getDeviceIcon = (deviceType: string) => {
-    switch (deviceType.toLowerCase()) {
+export function SessionManagement() {
+  const queryClient = useQueryClient();
+  const { sessions, isLoading, error, revokeSession, revokeAllOtherSessions } = useSessionManagement();
+  const inventoryCheck = useSessionInventoryCheck(sessions?.[0]?.user_id);
+  const [sessionToRevoke, setSessionToRevoke] = useState<string | null>(null);
+  const retryInventory = () => void Promise.all([
+    inventoryCheck.refetch(),
+    queryClient.invalidateQueries({ queryKey: ["active-sessions"] }),
+  ]);
+
+  const getDeviceIcon = (deviceType?: string) => {
+    switch (deviceType?.toLowerCase()) {
       case "mobile":
         return <SmartphoneIcon sx={{ height: 20, width: 20 }} />;
       case "tablet":
@@ -44,6 +56,10 @@ export function SessionManagement() {
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
       </Box>
     );
+  }
+
+  if (error) {
+    return <ErrorState error={error} title="Sessions unavailable" retry={retryInventory} />;
   }
 
   return (
@@ -68,12 +84,25 @@ export function SessionManagement() {
             </Box>
           </Box>
 
-          {sessions && sessions.length > 1 && (
+          {inventoryCheck.isError && (
+            <Alert severity="error">
+              <AlertTitle>Session inventory is incomplete</AlertTitle>
+              Other active devices could not be enumerated. You can retry or revoke every other session safely.
+              <Box sx={{ mt: 1 }}>
+                <Button variant="outline" size="sm" onClick={retryInventory}>Retry inventory</Button>
+              </Box>
+            </Alert>
+          )}
+
+          {(inventoryCheck.isError || (sessions?.length ?? 0) > 1) && (
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => revokeAllOtherSessions.mutate({ keepCurrent: true })}
+                onClick={() => revokeAllOtherSessions.mutate(
+                  { keepCurrent: true },
+                  { onSuccess: retryInventory },
+                )}
               >
                 Revoke All Other Sessions
               </Button>
@@ -90,7 +119,7 @@ export function SessionManagement() {
                   <Box sx={{ mt: 0.5 }}>{getDeviceIcon(session.device_type)}</Box>
                   <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Box component="p" sx={{ fontWeight: 500 }}>{session.device_name}</Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{session.browser} on {session.os}</Box>
                       {session.is_current && (
                         <Badge variant="default" sx={{ fontSize: '0.75rem' }}>
                           Current Session
@@ -127,7 +156,7 @@ export function SessionManagement() {
             ))}
           </Box>
 
-          {(!sessions || sessions.length === 0) && (
+          {inventoryCheck.isSuccess && (!sessions || sessions.length === 0) && (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <Box component="p">No active sessions found</Box>
             </Box>
@@ -150,7 +179,10 @@ export function SessionManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => sessionToRevoke && revokeSession.mutate(sessionToRevoke)}
+              onClick={() => sessionToRevoke && revokeSession.mutate(
+                sessionToRevoke,
+                { onSuccess: retryInventory },
+              )}
             >
               Revoke Session
             </AlertDialogAction>

@@ -8,6 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const createStopMutate = vi.hoisted(() => vi.fn());
 const routeData = vi.hoisted(() => ({
   current: { stops: [] as Array<Record<string, unknown>> },
+  error: null as Error | null,
+  refetch: vi.fn(),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -20,7 +22,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useTransport', () => ({
-  useTransportRoute: () => ({ data: routeData.current }),
+  useTransportRoute: () => ({ data: routeData.current, error: routeData.error, refetch: routeData.refetch }),
   useCreateRouteStop: () => ({ mutate: createStopMutate, isPending: false }),
   useDeleteRouteStop: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -36,6 +38,7 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <div>{children}</div>,
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ retry }: any) => <button data-testid="errorstate" onClick={retry}>Route unavailable</button> }));
 
 // RouteStopsDialog references `Plus` and `Trash2` as bare identifiers (not imported in source).
 // Inject them as globals so the component doesn't throw ReferenceError.
@@ -61,6 +64,8 @@ const wrap = (ui: React.ReactElement) => render(
 describe('RouteStopsDialog', () => {
   beforeEach(() => {
     routeData.current = { stops: [] };
+    routeData.error = null;
+    routeData.refetch.mockReset();
   });
 
   it('renders without crashing', () => {
@@ -81,6 +86,16 @@ describe('RouteStopsDialog', () => {
   it('renders Close button', () => {
     const { getByText } = wrap(<RouteStopsDialog routeId="route-1" onClose={vi.fn()} />);
     expect(getByText('Close')).toBeTruthy();
+  });
+
+  it('REGRESSION INV-TRUTH-001: renders and retries a route/stops outage before the empty form', () => {
+    routeData.error = new Error('route unavailable');
+    const { getByTestId, queryByText } = wrap(<RouteStopsDialog routeId="route-1" onClose={vi.fn()} />);
+
+    expect(getByTestId('errorstate')).toHaveTextContent('Route unavailable');
+    expect(queryByText('No stops added yet')).toBeNull();
+    fireEvent.click(getByTestId('errorstate'));
+    expect(routeData.refetch).toHaveBeenCalledTimes(1);
   });
 
   // R20-04: the dialog must build the mutation payload with the backend DTO field name

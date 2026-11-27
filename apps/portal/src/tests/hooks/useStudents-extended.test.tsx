@@ -20,13 +20,20 @@ vi.mock('@/contexts/AuthContext', () => ({
 // Mock student API functions
 vi.mock('@/lib/api/students', () => ({
   fetchChildrenForParent: vi.fn().mockResolvedValue([{ id: 'child1', name: 'Child 1' }]),
-  fetchStudentProfile: vi.fn().mockResolvedValue({ id: 's1', full_name: 'Test Student' }),
+  fetchStudentProfile: vi.fn().mockResolvedValue({ id: 's1', admission_number: 'ADM-001' }),
   fetchStudentCoursesCount: vi.fn().mockResolvedValue(5),
   fetchStudentRecentGrades: vi.fn().mockResolvedValue([{ id: 'g1', score: 85 }]),
   fetchStudentAllGrades: vi.fn().mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]),
   fetchStudentFees: vi.fn().mockResolvedValue([{ id: 'f1', amount: 5000 }]),
   fetchStudentPayments: vi.fn().mockResolvedValue([{ id: 'p1', amount: 3000 }]),
-  fetchStudentFeeSummary: vi.fn().mockResolvedValue({ total: 5000, paid: 3000 }),
+  fetchStudentFeeSummary: vi.fn().mockResolvedValue({
+    invoices: [], payments: [],
+    summary: {
+      totalInvoiced: '5000.00', totalPaid: '3000.00', balance: '2000.00',
+      currencies: ['KES'],
+      byCurrency: [{ currency: 'KES', totalInvoiced: '5000.00', totalPaid: '3000.00', totalOutstanding: '2000.00' }],
+    },
+  }),
   fetchStudentAttendance: vi.fn().mockResolvedValue([{ date: '2026-01-01', status: 'present' }]),
   fetchStudentAttendanceSummary: vi.fn().mockResolvedValue({ present: 90, absent: 10 }),
   fetchStudentMaterials: vi.fn().mockResolvedValue([{ id: 'm1' }]),
@@ -56,7 +63,7 @@ vi.mock('@/lib/api/students', () => ({
   fetchBorrowedBooksWithDetails: vi.fn().mockResolvedValue([{ id: 'bb1' }]),
   fetchStudentWithEnrollmentsForMaterials: vi.fn().mockResolvedValue({ id: 's1' }),
   fetchEnrolledSubjectsFromTimetable: vi.fn().mockResolvedValue([{ id: 'sub1' }]),
-  fetchCourseMaterialsForStudent: vi.fn().mockResolvedValue([{ id: 'cm1' }]),
+  fetchCourseMaterialsForStudent: vi.fn().mockResolvedValue({ data: [{ id: 'cm1' }], meta: { total: 1, limit: 100, hasMore: false, nextCursor: null } }),
   fetchStudentActivities: vi.fn().mockResolvedValue([{ id: 'act1' }]),
   fetchStudentsForExport: vi.fn().mockResolvedValue([{ full_name: 'Student 1', admission_number: 'ADM001', status: 'active' }]),
   fetchStaffForExport: vi.fn().mockResolvedValue([{ full_name: 'Staff 1', employee_number: 'EMP001', role: 'teacher' }]),
@@ -151,7 +158,7 @@ describe('useStudents hooks', () => {
     it('should fetch student profile', async () => {
       const { result } = renderHook(() => useStudentProfile('p1'), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data?.full_name).toBe('Test Student');
+      expect(result.current.data?.admission_number).toBe('ADM-001');
     });
 
     it('should not fetch when profileId is undefined', () => {
@@ -209,7 +216,9 @@ describe('useStudents hooks', () => {
     it('should fetch fee summary', async () => {
       const { result } = renderHook(() => useStudentFeeSummaryDashboard('s1'), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(result.current.data?.total).toBe(5000);
+      expect(result.current.data?.summary.totalInvoiced).toBe('5000.00');
+      expect(result.current.data?.summary.totalPaid).toBe('3000.00');
+      expect(result.current.data?.summary.balance).toBe('2000.00');
     });
   });
 

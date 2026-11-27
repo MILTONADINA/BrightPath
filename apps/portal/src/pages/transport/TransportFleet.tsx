@@ -3,6 +3,8 @@
  * Manage school vehicles and drivers
  */
 
+import { useState } from 'react';
+
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -10,25 +12,31 @@ import PersonIcon from "@mui/icons-material/Person";
 import RouteIcon from "@mui/icons-material/Route";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
+import Pagination from "@mui/material/Pagination";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTransportVehicles, useTransportDrivers, useTransportRoutes, useTransportStats } from "@/hooks/useTransport";
-import { format } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
+import MuiButton from "@mui/material/Button";
+import { VehicleSafetyRecordsDialog } from "./custody/VehicleSafetyRecordsDialog";
 
 interface Vehicle { id: string; vehicle_registration: string; make?: string; model?: string; capacity: number; status: string; insurance_expiry?: string; }
-interface Driver { id: string; name: string; phone?: string; license_number?: string; license_expiry?: string; status: string; }
+interface Driver { id: string; first_name: string; last_name: string; phone?: string; license_number?: string; license_expiry?: string; status: string; }
 interface Route { id: string; route_name: string; description?: string; is_active: boolean; vehicle_registration?: string | null; }
 interface TransportStats { totalVehicles: number; activeVehicles: number; totalDrivers: number; activeDrivers: number; totalRoutes: number; activeRoutes: number; studentsUsingTransport: number; }
 
 export default function TransportFleet() {
 
+  const [driverPage, setDriverPage] = useState(1);
+  const [recordsFor, setRecordsFor] = useState<{ id: string; registration: string } | null>(null);
+
   const { data: vehicles, isLoading, error } = useTransportVehicles();
-  const { data: drivers, error: driverError } = useTransportDrivers();
+  const { data: drivers, error: driverError } = useTransportDrivers(driverPage);
   const { data: routes, error: routeError } = useTransportRoutes();
   const { data: stats, error: statsError } = useTransportStats();
 
@@ -47,8 +55,7 @@ export default function TransportFleet() {
     );
   }
   const typedVehicles = (vehicles || []) as unknown as Vehicle[];
-  // useTransportDrivers returns objects with 'name', not 'full_name'
-  const typedDrivers = (drivers || []) as unknown as Driver[]; 
+  const typedDrivers = (drivers?.items || []) as Driver[];
   const typedRoutes = (routes || []) as unknown as Route[];
   const typedStats = (stats || { totalVehicles: 0, activeVehicles: 0, totalDrivers: 0, activeDrivers: 0, totalRoutes: 0, activeRoutes: 0, studentsUsingTransport: 0 }) as TransportStats;
 
@@ -98,7 +105,7 @@ export default function TransportFleet() {
             <CardContent>
               {typedVehicles.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Registration</TableHead><TableHead>Make/Model</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead>Insurance Expiry</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Registration</TableHead><TableHead>Make/Model</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead>Insurance Expiry</TableHead><TableHead>Records</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedVehicles.map((v) => (
                       <TableRow key={v.id}>
@@ -106,7 +113,8 @@ export default function TransportFleet() {
                         <TableCell>{v.make} {v.model}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
-                        <TableCell>{v.insurance_expiry ? format(new Date(v.insurance_expiry), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{v.insurance_expiry ? formatDbDate(v.insurance_expiry, "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell><MuiButton size="small" onClick={() => setRecordsFor({ id: v.id, registration: v.vehicle_registration })}>Records</MuiButton></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -124,7 +132,7 @@ export default function TransportFleet() {
 
         <TabsContent value="drivers">
           <Card>
-            <CardHeader><CardTitle>Drivers</CardTitle><CardDescription>{typedDrivers.length} drivers</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Drivers</CardTitle><CardDescription>{drivers?.meta.total ?? 0} drivers</CardDescription></CardHeader>
             <CardContent>
               {typedDrivers.length > 0 ? (
                 <Table>
@@ -132,10 +140,10 @@ export default function TransportFleet() {
                   <TableBody>
                     {typedDrivers.map((d) => (
                       <TableRow key={d.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{d.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{d.first_name} {d.last_name}</TableCell>
                         <TableCell>{d.phone || "-"}</TableCell>
                         <TableCell sx={{ fontFamily: 'monospace' }}>{d.license_number || "-"}</TableCell>
-                        <TableCell>{d.license_expiry ? format(new Date(d.license_expiry), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{d.license_expiry ? formatDbDate(d.license_expiry, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[d.status] || "outline"}>{d.status}</Badge></TableCell>
                       </TableRow>
                     ))}
@@ -146,6 +154,14 @@ export default function TransportFleet() {
                   icon={PersonIcon}
                   title="No drivers"
                   description="There are no drivers registered in the system."
+                />
+              )}
+              {drivers && drivers.meta.total > drivers.meta.limit && (
+                <Pagination
+                  page={drivers.meta.page}
+                  count={Math.ceil(drivers.meta.total / drivers.meta.limit)}
+                  onChange={(_, page) => setDriverPage(page)}
+                  sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}
                 />
               )}
             </CardContent>
@@ -181,6 +197,9 @@ export default function TransportFleet() {
           </Card>
         </TabsContent>
       </Tabs>
+      {recordsFor && (
+        <VehicleSafetyRecordsDialog vehicleId={recordsFor.id} registration={recordsFor.registration} open onClose={() => setRecordsFor(null)} />
+      )}
     </Box>
   );
 }

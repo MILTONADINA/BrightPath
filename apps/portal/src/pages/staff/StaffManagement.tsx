@@ -24,7 +24,7 @@ import {
 import { bulkImportStaff } from "@/lib/csvParser";
 import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
-import { exportToExcel } from "@/lib/excel-utils";
+import { exportTemplateToExcel } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
 import { STAFF_ROLE_OPTIONS } from "@/lib/constants/roles";
 import Box from "@mui/material/Box";
@@ -43,44 +43,50 @@ const StaffManagement = () => {
     visibilityFlags.canAddStaff || visibilityFlags.canImportStaff;
 
   const downloadTemplate = async () => {
-    const templateData = [
-      {
-        full_name: "John Doe",
-        email: "john.doe@school.com",
-        phone: "+254712345678",
-        role: "teacher",
-        department_name: "Mathematics",
-        hire_date: "2024-01-15",
-      },
-      {
-        full_name: "Jane Smith",
-        email: "jane.smith@school.com",
-        phone: "+254723456789",
-        role: "hod",
-        department_name: "Science",
-        hire_date: "2023-09-01",
-      },
-      {
-        full_name: "Michael Johnson",
-        email: "michael.j@school.com",
-        phone: "+254734567890",
-        role: "principal",
-        department_name: "",
-        hire_date: "2020-06-01",
-      },
-    ];
-
-    await exportToExcel(
-      templateData,
-      "Staff_Import_Template",
-      "Staff Template"
-    );
-
-    toast({
-      title: "Template Downloaded",
-      description:
-        "Fill in the template with your staff data and upload to import",
-    });
+    try {
+      const templateData = [
+        {
+          full_name: "John Doe",
+          email: "john.doe@school.com",
+          phone: "+254712345678",
+          role: "teacher",
+          department_name: "Mathematics",
+          hire_date: "2024-01-15",
+        },
+        {
+          full_name: "Jane Smith",
+          email: "jane.smith@school.com",
+          phone: "+254723456789",
+          role: "hod",
+          department_name: "Science",
+          hire_date: "2023-09-01",
+        },
+        {
+          full_name: "Michael Johnson",
+          email: "michael.j@school.com",
+          phone: "+254734567890",
+          role: "principal",
+          department_name: "",
+          hire_date: "2020-06-01",
+        },
+      ];
+      await exportTemplateToExcel(
+        templateData,
+        "Staff_Import_Template",
+        "Staff Template"
+      );
+      toast({
+        title: "Template Downloaded",
+        description:
+          "Fill in the template with your staff data and upload to import",
+      });
+    } catch (error) {
+      toast({
+        title: "Template download failed",
+        description: error instanceof Error ? error.message : "Could not generate the template.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleImport = async (data: unknown[]) => {
@@ -100,8 +106,8 @@ const StaffManagement = () => {
     });
 
     if (result.success > 0) {
-      queryClient.invalidateQueries({ queryKey: ["staff"] });
-      queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
+      void queryClient.invalidateQueries({ queryKey: ["staff"] });
+      void queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
 
       toast({
         title: "Import Successful",
@@ -142,7 +148,7 @@ const StaffManagement = () => {
           </div>
           {canManageStaff && (
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button variant="outline" onClick={downloadTemplate}>
+              <Button variant="outline" onClick={() => { void downloadTemplate(); /* downloadTemplate catches its own errors */ }}>
                 <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Download Template
               </Button>
@@ -250,8 +256,8 @@ const StaffManagement = () => {
                 },
               ]}
               dataCleaners={{
-                email: (value) => value.toLowerCase().trim(),
-                role: (value) => value.toLowerCase().trim(),
+                email: (value) => (typeof value === "string" ? value.toLowerCase().trim() : value),
+                role: (value) => (typeof value === "string" ? value.toLowerCase().trim() : value),
                 department_name: (value) =>
                   typeof value === "string" ? value.trim() : value,
               }}

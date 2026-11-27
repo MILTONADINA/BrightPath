@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { fetchSubjectPathways } from '@/lib/api/institution';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -10,15 +11,18 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockUseSubjectPathways = vi.fn(() => ({ data: undefined, isLoading: false, error: null }));
+const pathwayState = { error: null as Error | null };
+type SubjectPathwayRows = Awaited<ReturnType<typeof fetchSubjectPathways>>;
+const mockUseSubjectPathways = vi.fn(() => ({ data: undefined as SubjectPathwayRows | undefined, isLoading: false, error: pathwayState.error, refetch: vi.fn() }));
 vi.mock('@/hooks/jss/useSubjectPathways', () => ({
   useSubjectPathways: () => mockUseSubjectPathways(),
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 // Render the REAL page (previously stubbed to hide a `Map` undefined-icon crash)
 import SubjectStreaming from '@/pages/jss/SubjectStreaming';
@@ -29,6 +33,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SubjectStreaming', () => {
+  it('INV-TRUTH-001: distinguishes a pathways outage from zero configured pathways', () => {
+    pathwayState.error = new Error('offline');
+    wrap(<SubjectStreaming />);
+    expect(screen.getByTestId('read-error')).toBeTruthy();
+    expect(screen.queryByText('Configured Pathways')).toBeNull();
+    pathwayState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SubjectStreaming />);
     expect(container).toBeTruthy();
@@ -70,7 +82,7 @@ describe('SubjectStreaming', () => {
   });
 
   it('shows an empty state instead of fabricated student records when no pathways are configured', () => {
-    mockUseSubjectPathways.mockReturnValueOnce({ data: [], isLoading: false, error: null });
+    mockUseSubjectPathways.mockReturnValueOnce({ data: [], isLoading: false, error: null, refetch: vi.fn() });
     wrap(<SubjectStreaming />);
     expect(screen.getByText("Your School's Pathways")).toBeTruthy();
     expect(screen.getByText('No pathways configured yet')).toBeTruthy();
@@ -84,9 +96,10 @@ describe('SubjectStreaming', () => {
     mockUseSubjectPathways.mockReturnValueOnce({
       data: [
         { id: 'p1', tenant_id: 't1', name: 'My STEM Track', code: 'STEM', description: 'desc', is_active: true, created_at: '2026-01-01' },
-      ] as never,
+      ],
       isLoading: false,
       error: null,
+      refetch: vi.fn(),
     });
     wrap(<SubjectStreaming />);
     expect(screen.getByText('My STEM Track')).toBeTruthy();

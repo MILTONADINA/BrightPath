@@ -74,9 +74,10 @@ const realPayload = {
   uptime: 99.95,
 };
 
-const httpError = (status: number) => Object.assign(new Error('http'), {
-  response: { status },
-});
+const httpError = (status: number) =>
+  Object.assign(new Error('http'), {
+    response: { status },
+  });
 
 describe('usePlatformPerformance', () => {
   let queryClient: QueryClient;
@@ -197,8 +198,7 @@ describe('usePlatformPerformance', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    const { avgLatency, totalRequests, avgErrorRate, uptime } =
-      result.current.data!;
+    const { avgLatency, totalRequests, avgErrorRate, uptime } = result.current.data!;
     expect(avgLatency).toBe(realPayload.avgLatency);
     expect(totalRequests).toBe(realPayload.totalRequests);
     expect(avgErrorRate).toBe(realPayload.avgErrorRate);
@@ -216,7 +216,10 @@ describe('usePlatformPerformance', () => {
     expect(data.hourlyData).toHaveLength(0);
     expect(data.endpoints).toHaveLength(0);
     expect(data.pageLoads).toHaveLength(0);
-    expect(data.totalRequests).toBe(0);
+    expect(data.telemetryAvailable).toBe(false);
+    expect(data.totalRequests).toBeNull();
+    expect(data.avgLatency).toBeNull();
+    expect(data.avgErrorRate).toBeNull();
     expect(data.uptime).toBeNull();
   });
 

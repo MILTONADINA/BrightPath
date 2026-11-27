@@ -4,11 +4,14 @@ import { plainToInstance } from 'class-transformer';
 import { OverageInvoiceDto } from './overage-invoice.dto';
 
 describe('OverageInvoiceDto.items cap', () => {
+  // unit_price/amount are @IsExactMoney (exact decimal STRINGS) — a JSON number
+  // would fail nested validation and make every case below report an `items`
+  // error, so the @ArrayMaxSize cap under test would never actually be probed.
   const item = () => ({
     description: 'Overage',
     quantity: 1,
-    unit_price: 10,
-    amount: 10,
+    unit_price: '10.00',
+    amount: '10.00',
   });
 
   async function itemsErrors(count: number) {

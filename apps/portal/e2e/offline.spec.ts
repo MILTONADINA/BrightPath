@@ -58,8 +58,8 @@ test.describe('Offline Capabilities', () => {
     // Poll from the Playwright process instead of racing a page timer. A cold
     // install can keep the renderer busy while Workbox fills its cache, which
     // made the in-page timeout itself unreliable.
-    // Only the generated production worker represents the deployed PWA. The
-    // legacy /service-worker.js asset must not make this test look covered.
+    // Only the generated production worker (/sw.js) represents the deployed PWA.
+    // The legacy /service-worker.js was removed (INV-SEC-047).
     await expect
       .poll(
         () =>

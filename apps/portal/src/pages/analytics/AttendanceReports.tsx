@@ -3,7 +3,7 @@
  * View school-wide attendance statistics and reports
  */
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSchoolAttendanceStats, useAttendanceTrends, type AttendanceStats } from "@/hooks/useAttendanceStats";
+import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
+import { SchoolWideAttendanceNotice } from "@/components/attendance/SchoolWideAttendanceNotice";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   LineChart,
@@ -28,23 +30,32 @@ import {
 } from "recharts";
 
 import Box from "@mui/material/Box";
-
-interface _TrendDataPoint {
-  date: string;
-  displayDate: string;
-  attendanceRate: number;
-  present: number;
-  absent: number;
-}
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 export default function AttendanceReports() {
-
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
+  const { locale, isLoading: configLoading } = useTenantConfig();
+  const [selectedDate, setSelectedDate] = useState("");
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
   const { data: stats, isLoading, error, } = useSchoolAttendanceStats(selectedDate);
   const { profile, } = useAuth();
 
+  useEffect(() => {
+    if (!configLoading && !selectedDate) {
+      // INV-TIME-001: the report filter addresses attendance_records.date
+      // (@db.Date), so UTC/device day boundaries are not authoritative.
+      setSelectedDate(tenantToday(locale.timezone));
+    }
+  }, [configLoading, locale.timezone, selectedDate]);
+
   // Use existing hook instead of inline query
-  const { data: trendData, isLoading: trendsLoading } = useAttendanceTrends(profile?.school_id, 7);
+  const {
+    data: trendData,
+    isLoading: trendsLoading,
+    isError: trendsError,
+    error: trendError,
+    refetch: refetchTrends,
+  } = useAttendanceTrends(profile?.school_id ?? undefined, 7);
 
   // Calculate average attendance rate for the week
   const weeklyAverage = useMemo(() => {
@@ -55,7 +66,17 @@ export default function AttendanceReports() {
     return Math.round((sum / validDays.length) * 10) / 10;
   }, [trendData]);
 
-  if (isLoading) {
+  // INV-TENANCY-020: school-wide figures are leadership-only; other roles get the notice, no request and no error.
+  if (!hasSchoolWideRole) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Attendance Reports" description="View school-wide attendance statistics" />
+        <SchoolWideAttendanceNotice />
+      </Box>
+    );
+  }
+
+  if (isLoading || configLoading || !selectedDate) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
@@ -164,6 +185,14 @@ export default function AttendanceReports() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '200px' }}>
                 <CircularProgress size={24} sx={{ color: 'primary.main' }} />
               </Box>
+            ) : trendsError ? (
+              <ErrorState
+                error={trendError}
+                title="Attendance trend unavailable"
+                message="The 7-day trend could not be loaded. Retry to view historical attendance."
+                retry={() => { void refetchTrends(); }}
+                retryLabel="Retry attendance trend"
+              />
             ) : trendData && trendData.some((d) => d.present > 0 || d.absent > 0) ? (
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={trendData}>
@@ -174,12 +203,14 @@ export default function AttendanceReports() {
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12 }}
+                    tick={{ fontSize: 12, fill: "var(--mui-palette-text-secondary)" }}
                     tickFormatter={(value) => `${value}%`}
-                    sx={{ color: 'text.secondary' }}
                   />
                   <Tooltip
-                    formatter={(value: number) => [`${value}%`, "Attendance Rate"]}
+                    formatter={(value) => [
+                      `${Array.isArray(value) ? value.join(", ") : value}%`,
+                      "Attendance Rate",
+                    ]}
                     labelFormatter={(label) => `Day: ${label}`}
                     contentStyle={{
                       backgroundColor: "hsl(var(--background))",

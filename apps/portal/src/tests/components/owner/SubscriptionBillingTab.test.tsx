@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,27 +9,44 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const subscriptionHook = vi.hoisted(() => ({ value: {} as any }));
+const completeHook = vi.hoisted(() => ({ value: {} as any }));
+const exportHook = vi.hoisted(() => ({ value: {} as any }));
+const tabHarness = vi.hoisted(() => ({ onValueChange: undefined as ((value: string) => void) | undefined }));
+
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSubscriptionBilling: () => subscriptionHook.value,
+}));
+
+vi.mock('@/hooks/useCompleteSubscriptionBilling', () => ({
+  useCompleteSubscriptionBilling: () => completeHook.value,
 }));
 
 vi.mock('@/hooks/useBillingExport', () => ({
-  useBillingExport: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBillingExport: () => exportHook.value,
 }));
 
+vi.mock('@/components/tenancy-lifecycle/TenantOffersPanel', () => ({ TenantOffersPanel: () => null }));
 vi.mock('@/lib/api/owner', () => ({
   fetchAllPlanInstances: vi.fn()
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
+  Tabs: ({ children, onValueChange, ...props }: any) => {
+    tabHarness.onValueChange = onValueChange;
+    return <div data-testid="tabs" {...props}>{children}</div>;
+  },
   TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
   TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
+  TabsTrigger: ({ children, value, ...props }: any) => (
+    <button data-testid="tabstrigger" onClick={() => tabHarness.onValueChange?.(value)} {...props}>
+      {children}
+    </button>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -37,11 +54,21 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ children, actions, ...props }: any) => (
+    <div data-testid="pageheader" {...props}>{children}{actions}</div>
+  ),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div role="alert">{title}<button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/BillingAnalyticsCard', () => ({
-  BillingAnalyticsCard: (props: any) => <div data-testid="BillingAnalyticsCard">{props.children || 'BillingAnalyticsCard'}</div>
+  BillingAnalyticsCard: (props: any) => (
+    <div data-testid="BillingAnalyticsCard">{props.invoices?.map((invoice: any) => invoice.id).join(',')}</div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/RevenueReportCard', () => ({
@@ -53,7 +80,9 @@ vi.mock('@/components/owner/billing/BillingDashboard', () => ({
 }));
 
 vi.mock('@/components/owner/billing/InvoiceListCard', () => ({
-  InvoiceListCard: (props: any) => <div data-testid="InvoiceListCard">{props.children || 'InvoiceListCard'}</div>
+  InvoiceListCard: (props: any) => (
+    <div data-testid="InvoiceListCard">{props.invoices?.map((invoice: any) => invoice.id).join(',')}</div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/GenerateInvoiceDialog', () => ({
@@ -65,7 +94,9 @@ vi.mock('@/components/owner/billing/BulkInvoiceGenerationDialog', () => ({
 }));
 
 vi.mock('@/components/owner/billing/PaymentHistoryCard', () => ({
-  PaymentHistoryCard: (props: any) => <div data-testid="PaymentHistoryCard">{props.children || 'PaymentHistoryCard'}</div>
+  PaymentHistoryCard: (props: any) => (
+    <div data-testid="PaymentHistoryCard">{props.payments?.map((payment: any) => payment.id).join(',')}</div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/DunningManagementCard', () => ({
@@ -108,9 +139,161 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+function configureCompleteLedgerScenario() {
+  subscriptionHook.value = {
+    invoices: [{ id: 'invoice-new', amount: '10.00', paid_amount: '0.00' }],
+    payments: [{
+      id: 'payment-new',
+      invoice_id: 'invoice-new',
+      amount: '10.00',
+      method: 'card',
+      status: 'completed',
+      created_at: '2026-08-25T10:00:00Z',
+    }],
+    billingHistory: [],
+    invoiceTotal: 501,
+    paymentTotal: 650,
+    hasMoreInvoices: true,
+    hasMorePayments: true,
+    loadMoreInvoices: vi.fn(),
+    loadMorePayments: vi.fn(),
+    isLoadingMoreInvoices: false,
+    isLoadingMorePayments: false,
+    isLoading: false,
+    error: null,
+    retry: vi.fn(),
+  };
+  completeHook.value = {
+    invoices: [
+      { id: 'invoice-new', amount: '10.00', paid_amount: '0.00' },
+      { id: 'invoice-from-later-page', amount: '20.00', paid_amount: '20.00' },
+    ],
+    payments: [
+      {
+        id: 'payment-new',
+        invoice_id: 'invoice-new',
+        amount: '10.00',
+        method: 'card',
+        status: 'completed',
+        transaction_id: 'CARD-1',
+        processed_at: '2026-08-25T10:01:00Z',
+        created_at: '2026-08-25T10:00:00Z',
+      },
+      {
+        id: 'payment-from-later-page',
+        invoice_id: 'invoice-from-later-page',
+        amount: '20.00',
+        method: 'cash',
+        status: 'completed',
+        transaction_id: 'CASH-2',
+        processed_at: '2026-08-24T10:01:00Z',
+        created_at: '2026-08-24T10:00:00Z',
+      },
+    ],
+    isLoading: false,
+    error: null,
+    retry: vi.fn(),
+  };
+}
+
 describe('SubscriptionBillingTab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    subscriptionHook.value = {
+      invoices: [],
+      payments: [],
+      billingHistory: [],
+      invoiceTotal: 0,
+      paymentTotal: 0,
+      hasMoreInvoices: false,
+      hasMorePayments: false,
+      loadMoreInvoices: vi.fn(),
+      loadMorePayments: vi.fn(),
+      isLoadingMoreInvoices: false,
+      isLoadingMorePayments: false,
+      isLoading: true,
+      error: null,
+      retry: vi.fn(),
+    };
+    completeHook.value = {
+      invoices: [],
+      payments: [],
+      isLoading: false,
+      error: null,
+      retry: vi.fn(),
+    };
+    exportHook.value = {
+      exportInvoices: { mutate: vi.fn() },
+      exportPayments: { mutate: vi.fn() },
+      exportBillingHistory: { mutate: vi.fn() },
+    };
+  });
+
   it('renders SubscriptionBillingTab without crashing', () => {
     const { container } = wrap(<SubscriptionBillingTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('blocks invoice actions and exposes retry when the ledger read fails', () => {
+    const retry = vi.fn();
+    subscriptionHook.value = {
+      invoices: undefined,
+      payments: undefined,
+      billingHistory: undefined,
+      isLoading: false,
+      error: new Error('ledger offline'),
+      retry,
+    };
+
+    wrap(<SubscriptionBillingTab />);
+
+    expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i);
+    expect(screen.queryByTestId('pageheader')).toBeNull();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('keeps paged tables honest while reports use the complete ledger', () => {
+    configureCompleteLedgerScenario();
+
+    wrap(<SubscriptionBillingTab />);
+
+    expect(screen.getAllByTestId('InvoiceListCard')[0]).toHaveTextContent('invoice-new');
+    expect(screen.getAllByTestId('InvoiceListCard')[0]).not.toHaveTextContent('later-page');
+    expect(screen.getAllByTestId('BillingAnalyticsCard')[0]).toHaveTextContent(
+      'invoice-new,invoice-from-later-page',
+    );
+    expect(screen.getByText('Showing 1 of 501 invoices')).toBeTruthy();
+    expect(screen.getByText('Showing 1 of 650 payments')).toBeTruthy();
+  });
+
+  it('exports every invoice, including rows beyond the rendered page', () => {
+    configureCompleteLedgerScenario();
+    wrap(<SubscriptionBillingTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invoices' }));
+    fireEvent.click(screen.getByText('Export'));
+    expect(exportHook.value.exportInvoices.mutate).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'invoice-from-later-page' }),
+      ]),
+    );
+  });
+
+  it('exports every payment, including rows beyond the rendered page', () => {
+    configureCompleteLedgerScenario();
+    wrap(<SubscriptionBillingTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Payments' }));
+    fireEvent.click(screen.getByText('Export'));
+    expect(exportHook.value.exportPayments.mutate).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          payment_reference: 'CASH-2',
+          subscription_invoice_id: 'invoice-from-later-page',
+          payment_method: 'cash',
+          transaction_ref: 'CASH-2',
+        }),
+      ]),
+    );
   });
 });

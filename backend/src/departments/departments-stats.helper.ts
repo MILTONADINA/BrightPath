@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export async function getDepartmentStats(
@@ -5,47 +6,98 @@ export async function getDepartmentStats(
   departmentId: string,
   tenantId: string,
 ) {
-  // Staff count via the staff_departments join table (tenant-scoped)
-  const staffCount = await prisma.staff_departments.count({
-    where: {
-      department_id: departmentId,
-      tenant_id: tenantId,
-      left_at: null, // Only active members
+  // HOD-facing "courses" are the department-linked subjects used by
+  // HodAnalyticsService. The standalone tertiary `courses` table has no
+  // department FK and must never be substituted into this school-department
+  // metric.
+  const gradeScope: Prisma.gradesWhereInput = {
+    tenant_id: tenantId,
+    deleted_at: null,
+    marks_obtained: { gte: 0 },
+    max_marks: { gt: 0 },
+    subjects: {
+      is: { tenant_id: tenantId, department_id: departmentId },
     },
-  });
+  };
 
-  // Also check staff.department legacy field
-  const legacyStaffCount = await prisma.staff.count({
-    where: {
-      department: departmentId,
-      tenant_id: tenantId,
-      deleted_at: null,
-    },
-  });
+  const [
+    staffCount,
+    legacyStaffCount,
+    hodCount,
+    delegationCount,
+    coursesCount,
+    activeAssessments,
+    pendingGrades,
+    totalGrades,
+    passingGrades,
+  ] = await Promise.all([
+    prisma.staff_departments.count({
+      where: {
+        department_id: departmentId,
+        tenant_id: tenantId,
+        left_at: null,
+      },
+    }),
+    prisma.staff.count({
+      where: {
+        department: departmentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+    }),
+    prisma.hod_assignments.count({
+      where: { department_id: departmentId, tenant_id: tenantId },
+    }),
+    prisma.department_delegations.count({
+      where: {
+        department_id: departmentId,
+        tenant_id: tenantId,
+        is_active: true,
+        OR: [{ end_date: null }, { end_date: { gt: new Date() } }],
+      },
+    }),
+    prisma.subjects.count({
+      where: {
+        tenant_id: tenantId,
+        department_id: departmentId,
+        is_active: true,
+      },
+    }),
+    prisma.assessments.count({
+      where: {
+        tenant_id: tenantId,
+        is_published: true,
+        subjects: {
+          is: { tenant_id: tenantId, department_id: departmentId },
+        },
+      },
+    }),
+    prisma.grades.count({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        verified_at: null,
+        subjects: {
+          is: { tenant_id: tenantId, department_id: departmentId },
+        },
+      },
+    }),
+    prisma.grades.count({ where: gradeScope }),
+    prisma.grades.count({
+      where: { ...gradeScope, percentage: { gte: 50 } },
+    }),
+  ]);
 
-  // HOD assignments count
-  const hodCount = await prisma.hod_assignments.count({
-    where: { department_id: departmentId, tenant_id: tenantId },
-  });
-
-  // Active delegations count (exclude revoked + time-expired rows)
-  const delegationCount = await prisma.department_delegations.count({
-    where: {
-      department_id: departmentId,
-      tenant_id: tenantId,
-      is_active: true,
-      OR: [{ end_date: null }, { end_date: { gt: new Date() } }],
-    },
-  });
+  const passRate =
+    totalGrades > 0 ? Math.round((passingGrades / totalGrades) * 1000) / 10 : 0;
 
   return {
     staffCount: staffCount + legacyStaffCount,
     hodCount,
     delegationCount,
-    // coursesCount + assessment counts need a department_id FK (absent in schema) → 0
-    coursesCount: 0,
-    activeAssessments: 0,
-    pendingGrades: 0,
-    passRate: 0,
+    coursesCount,
+    activeAssessments,
+    pendingGrades,
+    passRate,
   };
 }

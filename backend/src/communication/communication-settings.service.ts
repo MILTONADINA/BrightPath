@@ -5,6 +5,7 @@ import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 import { UpdateCommunicationSettingsDto } from './dto/comm-settings.dto';
 
 const GLOBAL = '__global__';
+const SETTINGS_CHANNELS = ['sms', 'email', 'whatsapp', 'push', GLOBAL];
 type Row = Prisma.communication_settingsGetPayload<Record<string, never>>;
 
 // Communications-policy toggles persisted in the global meta row. Each
@@ -53,8 +54,12 @@ export class CommunicationSettingsService {
 
   async getSettings(tenantId: string) {
     const rows = await this.prisma.communication_settings.findMany({
-      where: { tenant_id: tenantId },
-      take: 50,
+      // INV-TRUTH-004: aggregate only the five channels this response exposes,
+      // but read every matching row; a tenant-wide cap let unrelated provider
+      // rows hide __global__ and made saved policy flags look like defaults.
+      where: { tenant_id: tenantId, channel: { in: SETTINGS_CHANNELS } },
+      // prisma-scan-allow-unbounded: fixed five-channel response vocabulary;
+      // completeness is required because the schema has no channel uniqueness.
     });
     return CommunicationSettingsService.aggregate(tenantId, rows);
   }

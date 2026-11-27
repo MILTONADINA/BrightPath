@@ -35,12 +35,6 @@ const metricIcons: Record<string, React.ElementType> = {
   database: StorageIcon,
 };
 
-const _metricColors: Record<string, { normal: string; warning: string; critical: string }> = {
-  cpu: { normal: "text-green-600", warning: "text-yellow-600", critical: "text-red-600" },
-  memory: { normal: "text-green-600", warning: "text-yellow-600", critical: "text-red-600" },
-  storage: { normal: "text-green-600", warning: "text-yellow-600", critical: "text-red-600" },
-};
-
 const getHealthStatus = (metricType: string, value: number) => {
   if (["cpu", "memory", "storage"].includes(metricType)) {
     if (value >= 90) return { status: "Critical", color: "bg-red-100 text-red-800" };
@@ -59,9 +53,7 @@ export default function SystemHealthDashboard() {
   const { metrics, isLoading, error } = useSystemHealth();
 
   // Defensive: the backend may return a non-array shape; never crash on .reduce/.map.
-  const metricsList = Array.isArray(metrics)
-    ? metrics
-    : ((metrics as { data?: typeof metrics })?.data ?? []);
+  const metricsList = Array.isArray(metrics) ? metrics : [];
 
   // Group latest metrics by type
   const latestMetrics = metricsList.reduce((acc, metric) => {

@@ -1,0 +1,60 @@
+# Local self-hosted runner image for BrightPath CI. See docs/ops/LOCAL_ACTIONS_RUNNER.md.
+# Pinned base: runner 2.338.2, Ubuntu noble, linux/arm64 (tag 2.338.2-ubuntu-noble, 2026-10-26). GitHub's hosted
+# ubuntu image preinstalls the tools below; this base does not. Routed jobs need them:
+#   ruby                 scripts/check-governance-bootstrap-source.mjs (Psych YAML parse)
+#   python3 + pip/venv   semgrep venv, check-semgrep-errors.py, graph proof scripts
+#   jq                   security-scan dependency audit
+#   shellcheck           ci-local-gates.sh and workflow guard tests
+#   unzip zip xz-utils   tool-cache archives (setup-go/deno/node), artifacts
+#   build-essential      native npm modules (node-gyp)
+#   procps uuid-runtime  ps and uuidgen, used by scripts/ops/local-actions-runner.sh (spec runs in-job)
+#   curl git             post-deploy-smoke, gate scripts
+#   ripgrep rsync openssh-client wget ca-certificates   gate scripts and actions
+#   node 22 (system)     hosted ubuntu ships a modern system Node; pnpm/action-setup runs
+#                        BEFORE setup-node and its @pnpm/exe installer crashes on Node 18
+#                        (ERR_INVALID_ARG_TYPE in setup.js), so the system Node must match.
+#
+# DOCUMENTED EXCEPTION to INV-SEC-087 (runs as root; trivy DS-0002). The base image's entrypoint
+# registers the runner as root, and scripts/ops/local-actions-runner.sh mounts the bp-ci VM's
+# docker.sock into it, which is root-equivalent inside that VM. Risk: a job can control every
+# container in the VM and read sibling slots' registration tokens. Compensating controls, recorded
+# in docs/ops/LOCAL_ACTIONS_RUNNER.md "Security model": only this private repository's trusted
+# branches reach the runner (forking disabled, fork-PR workflows off, checked by
+# branch-protection-check.yml); secret-bearing or privileged jobs never run here (INV-VERIFY-050);
+# containers are ephemeral; the dedicated colima VM has no host share. Behaviour is unchanged.
+FROM node:22.20.0-bookworm-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e AS node
+
+FROM myoung34/github-runner@sha256:23e3a4a1da30de5b462ad0ae13d901288e803a688075c3b9b5bb79b7148c07fa
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        curl \
+        git \
+        jq \
+        openssh-client \
+        procps \
+        python3 \
+        python3-pip \
+        python3-venv \
+        ripgrep \
+        rsync \
+        ruby \
+        shellcheck \
+        unzip \
+        uuid-runtime \
+        wget \
+        xz-utils \
+        zip \
+    && apt-get clean \
+    && find /var/lib/apt/lists -type f -delete
+
+# System Node 22 + npm/npx/corepack ahead of the base image's Node 18 on PATH.
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && ln -sf ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
+    && node --version | grep -q '^v22\.' \
+    && npm --version

@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
 import type { StudentSubmissionFile } from "./types";
 import type { StudentAssignmentSubmissionProps } from "./StudentAssignmentSubmission.types";
+import { openSafeUrl } from '@/lib/safe-url';
 
 export function StudentAssignmentSubmission({
   assignment,
@@ -66,13 +67,14 @@ export function StudentAssignmentSubmission({
                 <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               )}
             </Label>
-            <Textarea
-              id="textContent"
-              placeholder="Type your answer here..."
-              value={textContent}
-              onChange={(e) => setTextContent(e.target.value)}
-              sx={{ mt: 1, minHeight: '200px' }}
-            />
+            <Box sx={{ mt: 1, minHeight: '200px' }}>
+              <Textarea
+                id="textContent"
+                placeholder="Type your answer here..."
+                value={textContent}
+                onChange={(e) => setTextContent(e.target.value)}
+              />
+            </Box>
           </div>
 
           {/* File Upload */}
@@ -105,7 +107,7 @@ export function StudentAssignmentSubmission({
                         variant="ghost"
                         aria-label={`Download ${file.file_name}`}
                         onClick={() =>
-                          window.open(file.file_url || "", "_blank")
+                          openSafeUrl(file.file_url || "")
                         }
                       >
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
@@ -172,7 +174,7 @@ export function StudentAssignmentSubmission({
                 <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
               ) : (
                 <Box component="p" sx={{ color: 'text.secondary' }}>
-                  Drag & drop files here, or click to select
+                  Drag &amp; drop files here, or click to select
                 </Box>
               )}
             </div>
@@ -181,14 +183,15 @@ export function StudentAssignmentSubmission({
           {/* Submission Notes */}
           <div>
             <Label htmlFor="notes">Comments for Teacher (optional)</Label>
-            <Textarea
-              id="notes"
-              placeholder="Any notes or comments about your submission..."
-              value={submissionNotes}
-              onChange={(e) => setSubmissionNotes(e.target.value)}
-              sx={{ mt: 1 }}
-              rows={3}
-            />
+            <Box sx={{ mt: 1 }}>
+              <Textarea
+                id="notes"
+                placeholder="Any notes or comments about your submission..."
+                value={submissionNotes}
+                onChange={(e) => setSubmissionNotes(e.target.value)}
+                rows={3}
+              />
+            </Box>
           </div>
 
           {/* Action Buttons */}
@@ -235,11 +238,11 @@ export function StudentAssignmentSubmission({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {submission.text_content && (
+          {submission.submission_text && (
             <Box sx={{ mb: 2 }}>
               <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Your Answer</Box>
               <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: '8px', whiteSpace: 'pre-wrap' }}>
-                {submission.text_content}
+                {submission.submission_text}
               </Box>
             </Box>
           )}
@@ -259,7 +262,7 @@ export function StudentAssignmentSubmission({
                       variant="ghost"
                       aria-label={`Download ${file.file_name}`}
                       onClick={() =>
-                        window.open(file.file_url || "", "_blank")
+                        openSafeUrl(file.file_url || "")
                       }
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />

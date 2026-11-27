@@ -4,6 +4,7 @@ import {
   Param,
   ParseUUIDPipe,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -20,6 +21,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
@@ -69,14 +71,17 @@ export class OrganizationDetailController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 404, description: 'School not found' })
   getSchoolParents(
     @CurrentUser() user: AuthUser,
     @Param('schoolId', ParseUUIDPipe) schoolId: string,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.detailService.getSchoolParents(
       user.sub,
       schoolId,
       user.tenant_id,
+      req.organizationScope,
     );
   }
 }

@@ -15,6 +15,7 @@ interface Contract {
   start_date: string;
   end_date: string;
   value: number;
+  currency?: string;
   payment_terms: string;
   sla_level: "basic" | "premium" | "enterprise";
   status: "active" | "expiring" | "expired" | "pending";
@@ -78,8 +79,17 @@ export function ContractEditDialog({ open, onOpenChange, editing, setEditing, on
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Value (KES)</Label>
+                <Label>Value</Label>
                 <Input type="number" value={editing.value} onChange={(e) => setEditing({ ...editing, value: parseInt(e.target.value) || 0 })} />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label>Currency (ISO 4217)</Label>
+                <Input
+                  value={editing.currency ?? ""}
+                  maxLength={3}
+                  placeholder="e.g., KES"
+                  onChange={(e) => setEditing({ ...editing, currency: e.target.value.toUpperCase() })}
+                />
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Payment Terms</Label>

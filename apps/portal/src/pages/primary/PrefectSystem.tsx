@@ -14,15 +14,16 @@ import { usePrefects } from "@/hooks/primary/usePrefects";
 import { PrefectAppointDialog } from "./PrefectAppointDialog";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const PrefectSystem: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
   const [isAppointDialogOpen, setIsAppointDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Use existing hook instead of inline query
-  const { data: academicYears } = useAcademicYears();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYears();
   
   // Get current academic year from the list
   const academicYear = useMemo(() => {
@@ -30,7 +31,7 @@ const PrefectSystem: React.FC = () => {
   }, [academicYears]);
 
   // Fetch prefects
-  const { data: prefects, isLoading } = usePrefects(tenantId, (academicYear?.id as string) || undefined);
+  const { data: prefects, isLoading, error: prefectsError, refetch: refetchPrefects } = usePrefects(tenantId, (academicYear?.id as string) || undefined);
 
   // Prefect positions template
   const prefectPositions = [
@@ -50,6 +51,10 @@ const PrefectSystem: React.FC = () => {
     p.students?.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.position?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const readError = yearsError || prefectsError;
+  // INV-TRUTH-001: unavailable academic-year/prefect data must not become zero leaders.
+  if (readError) return <ErrorState error={readError} retry={() => { void refetchYears(); if (academicYear?.id) void refetchPrefects(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

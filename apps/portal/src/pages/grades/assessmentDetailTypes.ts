@@ -1,12 +1,17 @@
 /**
- * Types for AssessmentDetail page
+ * Legacy assessment workflow status mapping.
+ *
+ * AssessmentDetail no longer drives the legacy verify/release workflow; its
+ * review surface uses the feature-01 grade version states from
+ * `@/lib/api/academic-publication/grade-reviews`. `toGradeStatus` is kept for
+ * the remaining legacy caller (GradeEntryForm) only and must not gate any
+ * moderation, approval or publication decision.
  */
 
 export type GradeStatus =
   | "draft"
   | "submitted"
-  | "hod_verified"
-  | "exam_verified"
+  | "verified"
   | "released";
 
 // The /detail response carries the raw assessments.status
@@ -17,7 +22,7 @@ const BACKEND_STATUS_TO_GRADE: Record<string, GradeStatus> = {
   draft: "draft",
   submitted: "submitted",
   published: "submitted",
-  verified: "hod_verified",
+  verified: "verified",
   released: "released",
 };
 

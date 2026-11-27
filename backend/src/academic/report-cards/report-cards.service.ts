@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantTimezone } from '../../common/tenant-timezone.util';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { loadReportCardGradeResolver } from './report-card-grading.helper';
+import { loadTermYearEnrollment } from './report-card-term-class.helper';
 import {
   AttendanceRecord,
   GradeRecord,
@@ -13,10 +14,12 @@ import {
   buildCardData,
   groupBy,
 } from './report-cards.helpers';
-
-// Hard cap on how many students a single bulk run will batch-fetch/render,
-// guarding against an unbounded roster driving memory/query blowups.
-const MAX_BULK_ROSTER = 500;
+import {
+  loadCompleteReportCardAttendance,
+  loadCompleteReportCardGrades,
+  loadCompleteReportCardRoster,
+  REPORT_CARD_ROSTER_BATCH_SIZE,
+} from './report-card-complete-read.helper';
 
 @Injectable()
 export class ReportCardsService {
@@ -46,33 +49,45 @@ export class ReportCardsService {
 
     if (!student) throw new NotFoundException('Student not found');
 
+    // TRUTH-038: no term-keyed row (writers leave term_id NULL) falls back to the
+    // enrollment governing the requested term's academic year.
+    if (!student.student_enrollments?.length) {
+      const yearEnrollment = await loadTermYearEnrollment(
+        this.prisma,
+        studentId,
+        termId,
+        tenantId,
+      );
+      if (yearEnrollment) student.student_enrollments = [yearEnrollment];
+    }
+
+    // A missing/deleted/cross-tenant term must 404: buildCardData falls back to
+    // `term?.name || 'Term 1'` + the current year and attendanceWhere drops its
+    // date bounds, so an invalid period renders as an authoritative report card.
     const term = (await this.prisma.terms.findFirst({
       where: { id: termId, tenant_id: tenantId },
       include: { academic_years: true },
-    })) as TermRecord;
+    })) as TermRecord | null;
+    if (!term) throw new NotFoundException('Term not found');
 
-    const grades = (await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        student_id: studentId,
-        tenant_id: tenantId,
-        assessments: { term_id: termId },
-        // verified_at preserves legacy explicit grade publishes; the assessment
-        // status covers the named release workflow. is_published alone is too
-        // broad because it is also true during verified-but-unreleased review.
-        OR: [
-          { verified_at: { not: null } },
-          { assessments: { status: 'released' } },
-        ],
-      },
-      include: { subjects: true, assessments: true },
-      take: 500,
+    const grades = (await loadCompleteReportCardGrades(this.prisma, {
+      deleted_at: null,
+      student_id: studentId,
+      tenant_id: tenantId,
+      assessments: { term_id: termId, deleted_at: null },
+      // verified_at preserves legacy explicit grade publishes; the assessment
+      // status covers the named release workflow. is_published alone is too
+      // broad because it is also true during verified-but-unreleased review.
+      OR: [
+        { verified_at: { not: null } },
+        { assessments: { status: 'released', deleted_at: null } },
+      ],
     })) as unknown as GradeRecord[];
 
-    const attendanceEntries = (await this.prisma.attendance_entries.findMany({
-      where: attendanceWhere([studentId], tenantId, term),
-      take: 1000,
-    })) as unknown as AttendanceRecord[];
+    const attendanceEntries = (await loadCompleteReportCardAttendance(
+      this.prisma,
+      attendanceWhere([studentId], tenantId, term),
+    )) as unknown as AttendanceRecord[];
 
     const [letterGrade, timezone] = await Promise.all([
       loadReportCardGradeResolver(this.prisma, tenantId),
@@ -93,87 +108,85 @@ export class ReportCardsService {
     termId: string,
     tenantId: string,
   ): Promise<{ studentId: string; pdfBuffer: Buffer }[]> {
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-      },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        class_sections: { select: { name: true } },
-      },
-      take: MAX_BULK_ROSTER,
+    const enrollments = await loadCompleteReportCardRoster(this.prisma, {
+      deleted_at: null,
+      class_section_id: classId,
+      tenant_id: tenantId,
+      status: { in: ENROLLED_STATUSES },
     });
 
-    const studentIds = enrollments
-      .map((e) => e.student_id)
-      .slice(0, MAX_BULK_ROSTER);
-    if (studentIds.length === 0) return [];
+    if (enrollments.length === 0) return [];
 
     // Hoist the term lookup out of the per-student loop (it was re-fetched on
     // every iteration) and batch grades + attendance for the whole roster in
     // two queries instead of ~4 queries per student.
+    // A missing/deleted/cross-tenant term must 404: buildCardData falls back to
+    // `term?.name || 'Term 1'` + the current year and attendanceWhere drops its
+    // date bounds, so an invalid period renders as an authoritative report card.
     const term = (await this.prisma.terms.findFirst({
       where: { id: termId, tenant_id: tenantId },
       include: { academic_years: true },
-    })) as TermRecord;
+    })) as TermRecord | null;
+    if (!term) throw new NotFoundException('Term not found');
 
-    const grades = (await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        student_id: { in: studentIds },
-        assessments: { term_id: termId },
-        // Bulk PDFs are persisted/emailed too. Match the single-card visibility
-        // gate so a staff-started job cannot bake review-stage marks into them.
-        OR: [
-          { verified_at: { not: null } },
-          { assessments: { status: 'released' } },
-        ],
-      },
-      include: { subjects: true, assessments: true },
-      take: 500 * studentIds.length,
-    })) as unknown as GradeRecord[];
-
-    const attendance = (await this.prisma.attendance_entries.findMany({
-      where: attendanceWhere(studentIds, tenantId, term),
-      take: 1000 * studentIds.length,
-    })) as unknown as AttendanceRecord[];
-
-    const gradesByStudent = groupBy(grades, (g) => g.student_id);
-    const attendanceByStudent = groupBy(attendance, (a) => a.student_id);
     const [letterGrade, timezone] = await Promise.all([
       loadReportCardGradeResolver(this.prisma, tenantId),
       resolveTenantTimezone(this.prisma, tenantId),
     ]);
 
     const results: { studentId: string; pdfBuffer: Buffer }[] = [];
-    for (const enrollment of enrollments) {
-      const studentId = enrollment.student_id;
-      const student = {
-        ...enrollment.students,
-        student_enrollments: [{ class_sections: enrollment.class_sections }],
-      } as unknown as StudentRecord;
-      const pdfBuffer = await this.pdf.createPdf(
-        buildCardData(
-          student,
-          term,
-          gradesByStudent.get(studentId) ?? [],
-          attendanceByStudent.get(studentId) ?? [],
-          letterGrade,
-        ),
-        timezone,
+    for (
+      let start = 0;
+      start < enrollments.length;
+      start += REPORT_CARD_ROSTER_BATCH_SIZE
+    ) {
+      const roster = enrollments.slice(
+        start,
+        start + REPORT_CARD_ROSTER_BATCH_SIZE,
       );
-      results.push({ studentId, pdfBuffer });
+      const studentIds = roster.map((enrollment) => enrollment.student_id);
+      const [grades, attendance] = await Promise.all([
+        loadCompleteReportCardGrades(this.prisma, {
+          deleted_at: null,
+          tenant_id: tenantId,
+          student_id: { in: studentIds },
+          assessments: { term_id: termId, deleted_at: null },
+          // Bulk PDFs are persisted/emailed too. Match the single-card visibility
+          // gate so a staff-started job cannot bake review-stage marks into them.
+          OR: [
+            { verified_at: { not: null } },
+            { assessments: { status: 'released', deleted_at: null } },
+          ],
+        }) as unknown as Promise<GradeRecord[]>,
+        loadCompleteReportCardAttendance(
+          this.prisma,
+          attendanceWhere(studentIds, tenantId, term),
+        ) as unknown as Promise<AttendanceRecord[]>,
+      ]);
+      const gradesByStudent = groupBy(grades, (grade) => grade.student_id);
+      const attendanceByStudent = groupBy(
+        attendance,
+        (entry) => entry.student_id,
+      );
+
+      for (const enrollment of roster) {
+        const studentId = enrollment.student_id;
+        const student = {
+          ...enrollment.students,
+          student_enrollments: [{ class_sections: enrollment.class_sections }],
+        } as unknown as StudentRecord;
+        const pdfBuffer = await this.pdf.createPdf(
+          buildCardData(
+            student,
+            term,
+            gradesByStudent.get(studentId) ?? [],
+            attendanceByStudent.get(studentId) ?? [],
+            letterGrade,
+          ),
+          timezone,
+        );
+        results.push({ studentId, pdfBuffer });
+      }
     }
     return results;
   }

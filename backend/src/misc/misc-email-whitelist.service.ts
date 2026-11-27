@@ -1,11 +1,16 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEmailWhitelistDto } from './dto/misc-admin.dto';
+import { EmailWhitelistQueryDto } from './dto/misc-admin.dto';
+import { APP_ROLES } from '../auth/app-roles';
+import {
+  assertTenantWideOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
+  deactivateEmailWhitelistLogicalRecord,
+  writeEmailWhitelistLogicalRecord,
+} from './misc-email-whitelist-write.helper';
 
 /**
  * Pre-approved institutional emails (email_whitelist). The Prisma model stores
@@ -26,6 +31,23 @@ export class MiscEmailWhitelistService {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
     return profile.tenant_id;
+  }
+
+  private async resolveTenantWideMutationTenant(
+    userId: string,
+  ): Promise<string> {
+    const tenantId = await this.resolveTenant(userId);
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      [APP_ROLES.ADMIN, APP_ROLES.PRINCIPAL, APP_ROLES.OWNER],
+    );
+    assertTenantWideOrganizationScope(
+      scope,
+      'Tenant-wide authority is required to change the shared email whitelist',
+    );
+    return tenantId;
   }
 
   private serialiseMeta(dto: CreateEmailWhitelistDto): string {
@@ -68,64 +90,45 @@ export class MiscEmailWhitelistService {
     };
   }
 
-  async list(userId: string) {
+  async list(userId: string, query: EmailWhitelistQueryDto = {}) {
     const tenantId = await this.resolveTenant(userId);
-    const rows = await this.prisma.email_whitelist.findMany({
-      where: { tenant_id: tenantId, is_active: true },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return rows.map((r) => this.present(r));
+    const limit = query.limit ?? 25;
+    const where = { tenant_id: tenantId, is_active: true };
+    const [total, pageRows] = await this.prisma.$transaction([
+      this.prisma.email_whitelist.count({ where }),
+      this.prisma.email_whitelist.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...(query.after && { cursor: { id: query.after }, skip: 1 }),
+        take: limit + 1,
+      }),
+    ]);
+    const hasMore = pageRows.length > limit;
+    const rows = hasMore ? pageRows.slice(0, limit) : pageRows;
+    return {
+      data: rows.map((row) => this.present(row)),
+      meta: {
+        total,
+        hasMore,
+        nextCursor: hasMore ? (rows.at(-1)?.id ?? null) : null,
+      },
+    };
   }
 
   async create(userId: string, dto: CreateEmailWhitelistDto) {
-    const tenantId = await this.resolveTenant(userId);
-    // Idempotency: (tenant_id, email_pattern) is the natural key — a re-submit
-    // of the same email must not stack duplicate allowlist rows. On a hit,
-    // re-activate and refresh the serialised metadata in place rather than
-    // create.
-    const existing = await this.prisma.email_whitelist.findFirst({
-      where: { tenant_id: tenantId, email_pattern: dto.email },
-      select: { id: true },
-    });
-    if (existing) {
-      const updated = await this.prisma.email_whitelist.update({
-        where: { id: existing.id },
-        data: {
-          description: this.serialiseMeta(dto),
-          is_active: true,
-          updated_at: new Date(),
-        },
-      });
-      return this.present(updated);
-    }
-    const row = await this.prisma.email_whitelist.create({
-      data: {
-        tenant_id: tenantId,
-        email_pattern: dto.email,
-        description: this.serialiseMeta(dto),
-        is_active: true,
-      },
-    });
+    const tenantId = await this.resolveTenantWideMutationTenant(userId);
+    const row = await writeEmailWhitelistLogicalRecord(
+      this.prisma,
+      tenantId,
+      dto.email,
+      this.serialiseMeta(dto),
+    );
     return this.present(row);
   }
 
   async remove(userId: string, id: string) {
-    const tenantId = await this.resolveTenant(userId);
-    const existing = await this.prisma.email_whitelist.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException('Whitelisted email not found');
-    }
-    await this.prisma.email_whitelist.update({
-      where: { id },
-      data: {
-        is_active: false,
-        updated_at: new Date(),
-      } satisfies Prisma.email_whitelistUpdateInput,
-    });
+    const tenantId = await this.resolveTenantWideMutationTenant(userId);
+    await deactivateEmailWhitelistLogicalRecord(this.prisma, tenantId, id);
     return { success: true };
   }
 }

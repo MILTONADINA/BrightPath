@@ -9,14 +9,18 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const useAttendanceMock = vi.fn(() => ({
+const useAttendanceMock = vi.fn((..._args: unknown[]) => ({
   attendanceRecords: [{ id: 'r1', date: '2025-01-01', attendance_entries: [] }],
   pagination: { total: 26, page: 1, limit: 25, hasMore: true },
   isLoading: false,
+  isPending: false,
+  // Feature 41 FR-005: a rows array was returned, so the page is proven.
+  listComplete: true,
+  refetch: vi.fn(),
   error: null,
 }));
 

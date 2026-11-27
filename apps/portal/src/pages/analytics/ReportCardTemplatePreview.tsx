@@ -36,27 +36,27 @@ export function ReportCardTemplatePreview() {
 
           <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
             <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Academic Performance</Box>
-            <table sx={{ width: '100%', fontSize: '0.875rem' }}>
-              <thead>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <th sx={{ textAlign: 'left', py: 1 }}>Subject</th>
-                  <th sx={{ textAlign: 'center' }}>Score</th>
-                  <th sx={{ textAlign: 'center' }}>Grade</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <td sx={{ py: 1 }}>Mathematics</td>
-                  <td sx={{ textAlign: 'center' }}>85</td>
-                  <td sx={{ textAlign: 'center' }}>A</td>
-                </tr>
-                <tr>
-                  <td sx={{ py: 1 }}>Science</td>
-                  <td sx={{ textAlign: 'center' }}>78</td>
-                  <td sx={{ textAlign: 'center' }}>B+</td>
-                </tr>
-              </tbody>
-            </table>
+            <Box component="table" sx={{ width: '100%', fontSize: '0.875rem' }}>
+              <Box component="thead">
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <Box component="th" sx={{ textAlign: 'left', py: 1 }}>Subject</Box>
+                  <Box component="th" sx={{ textAlign: 'center' }}>Score</Box>
+                  <Box component="th" sx={{ textAlign: 'center' }}>Grade</Box>
+                </Box>
+              </Box>
+              <Box component="tbody">
+                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <Box component="td" sx={{ py: 1 }}>Mathematics</Box>
+                  <Box component="td" sx={{ textAlign: 'center' }}>85</Box>
+                  <Box component="td" sx={{ textAlign: 'center' }}>A</Box>
+                </Box>
+                <Box component="tr">
+                  <Box component="td" sx={{ py: 1 }}>Science</Box>
+                  <Box component="td" sx={{ textAlign: 'center' }}>78</Box>
+                  <Box component="td" sx={{ textAlign: 'center' }}>B+</Box>
+                </Box>
+              </Box>
+            </Box>
           </Box>
 
           <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>

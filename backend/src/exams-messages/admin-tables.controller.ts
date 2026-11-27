@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   Get,
   Param,
@@ -14,17 +15,15 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { AdminTablesService, AdminTableResponse } from './admin-tables.service';
 import { AdminTablesQueryDto } from './dto/admin-tables-query.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string };
-}
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /**
- * AdminTablesController — admin DB browser. Returns paginated, tenant-scoped
- * rows for a whitelisted table. Admin-only.
+ * Platform database browser. Global access is deliberately limited to a
+ * redacted tenant registry; all other tables require an authorized tenant
+ * context and remain tenant-scoped in AdminTablesService.
  */
 @ApiTags('Admin DB Browser')
 @ApiBearerAuth('supabase-jwt')
@@ -34,8 +33,8 @@ export class AdminTablesController {
   constructor(private readonly adminTables: AdminTablesService) {}
 
   @Get(':table')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Browse a tenant-scoped table (paginated)' })
+  @Roles()
+  @ApiOperation({ summary: 'Browse a safely scoped platform table' })
   @ApiResponse({ status: 200, description: 'Paginated rows + total count' })
   @ApiResponse({ status: 400, description: 'Table is not browsable' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
@@ -44,6 +43,14 @@ export class AdminTablesController {
     @Query() query: AdminTablesQueryDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<AdminTableResponse> {
-    return this.adminTables.getTable(req.user.sub, table, query);
+    if (table === 'tenants') {
+      return this.adminTables.getPlatformTenants(query);
+    }
+    if (!req.tenantId) {
+      throw new BadRequestException(
+        'A selected tenant context is required for this table',
+      );
+    }
+    return this.adminTables.getTable(req.tenantId, table, query);
   }
 }

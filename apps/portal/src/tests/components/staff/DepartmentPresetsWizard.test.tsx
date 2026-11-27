@@ -2,7 +2,7 @@
  * Tests for DepartmentPresetsWizard component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
@@ -29,22 +29,103 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
+const presetFx = vi.hoisted(() => ({ useDepartmentPresets: vi.fn(), refetch: vi.fn() }));
+
 vi.mock('@/hooks/useDepartmentPresets', () => ({
-  useDepartmentPresets: () => ({
-    data: [
-      { id: 'p1', name: 'Mathematics', code: 'MATH', type: 'academic', description: 'Math dept', tags: ['core', 'STEM'] },
-      { id: 'p2', name: 'English', code: 'ENG', type: 'academic', description: 'English dept', tags: ['core'] },
-      { id: 'p3', name: 'Physics', code: 'PHY', type: 'academic', description: 'Physics dept', tags: ['STEM'] },
-      { id: 'p4', name: 'Chemistry', code: 'CHEM', type: 'academic', description: 'Chemistry dept', tags: [] },
-      { id: 'p5', name: 'Biology', code: 'BIO', type: 'academic', description: 'Biology dept', tags: [] },
-      { id: 'p6', name: 'History', code: 'HIST', type: 'academic', description: 'History dept', tags: [] },
-      { id: 'p7', name: 'Administration', code: 'ADM', type: 'administrative', description: 'Admin dept', tags: [] },
-      { id: 'p8', name: 'Examinations', code: 'EXAM', type: 'administrative', description: 'Exams dept', tags: [] },
-      { id: 'p9', name: 'Guidance & Counseling', code: 'GC', type: 'administrative', description: 'GC dept', tags: [] },
-      { id: 'p10', name: 'Finance', code: 'FIN', type: 'administrative', description: 'Finance dept', tags: [] },
-    ],
-  }),
+  useDepartmentPresets: presetFx.useDepartmentPresets,
 }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div data-testid="presets-error">
+      <span>{title}</span>
+      <button onClick={retry}>Retry presets</button>
+    </div>
+  ),
+}));
+
+const presetRows = [
+  {
+    id: 'p1',
+    name: 'Mathematics',
+    code: 'MATH',
+    category: 'academic',
+    description: 'Math dept',
+    tags: ['core', 'STEM'],
+  },
+  {
+    id: 'p2',
+    name: 'English',
+    code: 'ENG',
+    category: 'academic',
+    description: 'English dept',
+    tags: ['core'],
+  },
+  {
+    id: 'p3',
+    name: 'Physics',
+    code: 'PHY',
+    category: 'academic',
+    description: 'Physics dept',
+    tags: ['STEM'],
+  },
+  {
+    id: 'p4',
+    name: 'Chemistry',
+    code: 'CHEM',
+    category: 'academic',
+    description: 'Chemistry dept',
+    tags: [],
+  },
+  {
+    id: 'p5',
+    name: 'Biology',
+    code: 'BIO',
+    category: 'academic',
+    description: 'Biology dept',
+    tags: [],
+  },
+  {
+    id: 'p6',
+    name: 'History',
+    code: 'HIST',
+    category: 'academic',
+    description: 'History dept',
+    tags: [],
+  },
+  {
+    id: 'p7',
+    name: 'Administration',
+    code: 'ADM',
+    category: 'administration',
+    description: 'Admin dept',
+    tags: [],
+  },
+  {
+    id: 'p8',
+    name: 'Examinations',
+    code: 'EXAM',
+    category: 'administration',
+    description: 'Exams dept',
+    tags: [],
+  },
+  {
+    id: 'p9',
+    name: 'Guidance & Counseling',
+    code: 'GC',
+    category: 'administration',
+    description: 'GC dept',
+    tags: [],
+  },
+  {
+    id: 'p10',
+    name: 'Finance',
+    code: 'FIN',
+    category: 'administration',
+    description: 'Finance dept',
+    tags: [],
+  },
+];
 
 import { DepartmentPresetsWizard } from '@/components/staff/DepartmentPresetsWizard';
 
@@ -58,6 +139,12 @@ describe('DepartmentPresetsWizard', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    presetFx.useDepartmentPresets.mockReturnValue({
+      data: presetRows,
+      isLoading: false,
+      error: null,
+      refetch: presetFx.refetch,
+    });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -133,11 +220,12 @@ describe('DepartmentPresetsWizard', () => {
     expect(screen.getByText('Code: ENG')).toBeInTheDocument();
   });
 
-  it('should render tags for presets that have them', () => {
+  it('should render the server category choices instead of legacy tags', () => {
     renderWizard();
-    // 'core' appears on multiple presets
-    expect(screen.getAllByText('core').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('STEM').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('checkbox', { name: 'Mathematics' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'English' })).toBeChecked();
+    expect(screen.queryByText('core')).not.toBeInTheDocument();
+    expect(screen.queryByText('STEM')).not.toBeInTheDocument();
   });
 
   it('should render Cancel and Apply buttons', () => {
@@ -170,12 +258,55 @@ describe('DepartmentPresetsWizard', () => {
     fireEvent.click(screen.getByText('Clear All'));
     // Find the Apply button - it should now be for 0 items
     const buttons = screen.getAllByRole('button');
-    const applyButton = buttons.find(btn => btn.textContent?.includes('Apply'));
+    const applyButton = buttons.find((btn) => btn.textContent?.includes('Apply'));
     expect(applyButton).toBeDisabled();
   });
 
   it('should not render when closed', () => {
     renderWizard({ open: false });
     expect(screen.queryByText('Set Up Your Departments')).not.toBeInTheDocument();
+  });
+
+  it('INV-TRUTH-001: renders a preset read error before empty zero-count tabs', () => {
+    presetFx.useDepartmentPresets.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('presets unavailable'),
+      refetch: presetFx.refetch,
+    });
+    renderWizard();
+
+    expect(screen.getByTestId('presets-error')).toHaveTextContent(
+      'Failed to load department presets'
+    );
+    expect(screen.queryByText('Academic (0)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Retry presets'));
+    expect(presetFx.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('seeds the recommended selection from presets that arrive after loading', () => {
+    presetFx.useDepartmentPresets.mockReturnValue({
+      data: [],
+      isLoading: true,
+      error: null,
+      refetch: presetFx.refetch,
+    });
+    const view = renderWizard();
+    expect(screen.getByText('Loading department presets...')).toBeTruthy();
+
+    presetFx.useDepartmentPresets.mockReturnValue({
+      data: presetRows,
+      isLoading: false,
+      error: null,
+      refetch: presetFx.refetch,
+    });
+    view.rerender(
+      <MuiThemeProvider theme={lightTheme}>
+        <QueryClientProvider client={queryClient}>
+          <DepartmentPresetsWizard {...defaultProps} />
+        </QueryClientProvider>
+      </MuiThemeProvider>
+    );
+    expect(screen.getByText('9 selected')).toBeTruthy();
   });
 });

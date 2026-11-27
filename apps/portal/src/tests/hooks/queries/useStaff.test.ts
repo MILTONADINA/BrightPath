@@ -12,15 +12,9 @@ vi.mock('@/lib/api/staff', () => ({
   fetchStaffById: vi.fn().mockResolvedValue({ id: 'st1', first_name: 'John' }),
   createStaff: vi.fn().mockResolvedValue({ id: 'st1', designation: 'Teacher' }),
   updateStaff: vi.fn().mockResolvedValue({ id: 'st1', designation: 'Head Teacher' }),
-  deleteStaff: vi.fn().mockResolvedValue(undefined),
   assignSubjectToStaff: vi.fn().mockResolvedValue({ id: 'assign1' }),
   removeSubjectAssignment: vi.fn().mockResolvedValue(undefined),
   fetchStaffAssignments: vi.fn().mockResolvedValue([{ id: 'assign1' }]),
-  createLeaveRequest: vi.fn().mockResolvedValue({ id: 'lr1' }),
-  approveLeaveRequest: vi.fn().mockResolvedValue({ id: 'lr1', status: 'approved' }),
-  rejectLeaveRequest: vi.fn().mockResolvedValue({ id: 'lr1', status: 'rejected' }),
-  fetchLeaveRequests: vi.fn().mockResolvedValue([{ id: 'lr1' }]),
-  getStaffLeaveBalance: vi.fn().mockResolvedValue({ annual: 20, remaining: 15 }),
   getStaffStatistics: vi.fn().mockResolvedValue({ total: 40, active: 38 }),
   fetchDepartments: vi.fn().mockResolvedValue([{ id: 'dept1', name: 'Science' }]),
   _type: undefined,
@@ -62,15 +56,9 @@ import {
   useStaffStats,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
   useAssignSubject,
   useRemoveSubjectAssignment,
   useStaffAssignments,
-  useCreateLeaveRequest,
-  useApproveLeaveRequest,
-  useRejectLeaveRequest,
-  useLeaveRequests,
-  useStaffLeaveBalance,
   useDepartments,
 } from '@/hooks/queries/useStaff';
 
@@ -154,17 +142,6 @@ describe('useStaff hooks', () => {
     });
   });
 
-  describe('useDeleteStaff', () => {
-    it('deletes a staff member', async () => {
-      const { result } = renderHook(() => useDeleteStaff(), { wrapper });
-      await act(async () => {
-        result.current.mutate('st1');
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.deleteStaff).toHaveBeenCalledWith('st1');
-    });
-  });
-
   describe('useAssignSubject', () => {
     it('assigns a subject to a staff member', async () => {
       const { result } = renderHook(() => useAssignSubject(), { wrapper });
@@ -196,60 +173,6 @@ describe('useStaff hooks', () => {
 
     it('is disabled when staffId is empty', () => {
       const { result } = renderHook(() => useStaffAssignments(''), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-  });
-
-  describe('useCreateLeaveRequest', () => {
-    it('creates a leave request', async () => {
-      const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
-      await act(async () => {
-        result.current.mutate({ leave_type: 'annual', start_date: '2026-05-01' } as Parameters<typeof result.current.mutate>[0]);
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.createLeaveRequest).toHaveBeenCalled();
-    });
-  });
-
-  describe('useApproveLeaveRequest', () => {
-    it('approves a leave request', async () => {
-      const { result } = renderHook(() => useApproveLeaveRequest(), { wrapper });
-      await act(async () => {
-        result.current.mutate('lr1');
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.approveLeaveRequest).toHaveBeenCalledWith('lr1', 'u1');
-    });
-  });
-
-  describe('useRejectLeaveRequest', () => {
-    it('rejects a leave request', async () => {
-      const { result } = renderHook(() => useRejectLeaveRequest(), { wrapper });
-      await act(async () => {
-        result.current.mutate({ requestId: 'lr1', reason: 'Staff shortage' });
-      });
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(staffApi.rejectLeaveRequest).toHaveBeenCalledWith('lr1', 'u1', 'Staff shortage');
-    });
-  });
-
-  describe('useLeaveRequests', () => {
-    it('fetches leave requests', async () => {
-      const { result } = renderHook(() => useLeaveRequests({}), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(staffApi.fetchLeaveRequests).toHaveBeenCalledWith({});
-    });
-  });
-
-  describe('useStaffLeaveBalance', () => {
-    it('fetches staff leave balance', async () => {
-      const { result } = renderHook(() => useStaffLeaveBalance('st1', 2026), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(staffApi.getStaffLeaveBalance).toHaveBeenCalledWith('st1', 2026);
-    });
-
-    it('is disabled when staffId is empty', () => {
-      const { result } = renderHook(() => useStaffLeaveBalance('', 2026), { wrapper });
       expect(result.current.fetchStatus).toBe('idle');
     });
   });

@@ -3,6 +3,7 @@ import MuiFormLabel from "@mui/material/FormLabel";
 import MuiFormHelperText from "@mui/material/FormHelperText";
 import Box from "@mui/material/Box";
 import * as React from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 import {
   Controller,
   ControllerProps,
@@ -29,9 +30,10 @@ const FormFieldContext = React.createContext<FormFieldContextValue>(
 
 export const FormField = <
   TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+  TTransformedValues extends FieldValues = TFieldValues
 >(
-  props: ControllerProps<TFieldValues, TName>
+  props: ControllerProps<TFieldValues, TName, TTransformedValues>
 ) => (
   <FormFieldContext.Provider value={{ name: props.name }}>
     <Controller {...props} />
@@ -73,8 +75,8 @@ const useFormField = () => {
 
 // ── FormItem ──────────────────────────────────────────────────────────────────
 
-export interface FormItemProps {
-  children: React.ReactNode;
+export interface FormItemProps
+  extends React.ComponentPropsWithoutRef<typeof MuiFormControl> {
   className?: string;
 }
 
@@ -162,6 +164,7 @@ FormControl.displayName = "FormControl";
 export interface FormDescriptionProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const FormDescription = React.forwardRef<
@@ -186,8 +189,8 @@ FormDescription.displayName = "FormDescription";
 
 // ── FormMessage ───────────────────────────────────────────────────────────────
 
-export interface FormMessageProps {
-  children?: React.ReactNode;
+export interface FormMessageProps
+  extends React.ComponentPropsWithoutRef<typeof MuiFormHelperText> {
   className?: string;
 }
 

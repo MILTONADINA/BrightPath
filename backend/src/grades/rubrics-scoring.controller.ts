@@ -14,6 +14,8 @@ import {
   ApiParam,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { RubricsScoringService } from './rubrics-scoring.service';
 import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
@@ -21,6 +23,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * RubricsScoringController — per-criterion scoring of an assignment submission.
@@ -30,6 +33,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Rubrics')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('rubrics/submissions')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RubricsScoringController {
@@ -55,7 +60,11 @@ export class RubricsScoringController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.scoringService.listScores(submissionId, req.user?.sub ?? '');
+    return this.scoringService.listScores(
+      submissionId,
+      requireActorId(req.user?.sub),
+      req.userRoles ?? [],
+    );
   }
 
   @Post(':submissionId/scores')
@@ -82,7 +91,7 @@ export class RubricsScoringController {
     return this.scoringService.saveScore(
       submissionId,
       dto,
-      req.user?.sub ?? '',
+      requireActorId(req.user?.sub),
       req.userRoles ?? [],
     );
   }
@@ -104,6 +113,10 @@ export class RubricsScoringController {
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.scoringService.calculate(submissionId, req.user?.sub ?? '');
+    return this.scoringService.calculate(
+      submissionId,
+      requireActorId(req.user?.sub),
+      req.userRoles ?? [],
+    );
   }
 }

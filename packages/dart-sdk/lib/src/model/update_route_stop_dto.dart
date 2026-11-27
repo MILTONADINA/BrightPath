@@ -13,24 +13,25 @@ part 'update_route_stop_dto.g.dart';
 /// Properties:
 /// * [stopName] - Stop name
 /// * [stopOrder] - Stop order
-/// * [pickupTime] - Pickup time
-/// * [dropoffTime] - Dropoff time
+/// * [pickupTime] - Pickup time (HH:mm or HH:mm:ss)
+/// * [dropoffTime] - Dropoff time (HH:mm or HH:mm:ss)
 /// * [locationDescription] - Location description
 @BuiltValue()
-abstract class UpdateRouteStopDto implements Built<UpdateRouteStopDto, UpdateRouteStopDtoBuilder> {
+abstract class UpdateRouteStopDto
+    implements Built<UpdateRouteStopDto, UpdateRouteStopDtoBuilder> {
   /// Stop name
   @BuiltValueField(wireName: r'stop_name')
   String? get stopName;
 
   /// Stop order
   @BuiltValueField(wireName: r'stop_order')
-  num? get stopOrder;
+  int? get stopOrder;
 
-  /// Pickup time
+  /// Pickup time (HH:mm or HH:mm:ss)
   @BuiltValueField(wireName: r'pickup_time')
   String? get pickupTime;
 
-  /// Dropoff time
+  /// Dropoff time (HH:mm or HH:mm:ss)
   @BuiltValueField(wireName: r'dropoff_time')
   String? get dropoffTime;
 
@@ -40,16 +41,19 @@ abstract class UpdateRouteStopDto implements Built<UpdateRouteStopDto, UpdateRou
 
   UpdateRouteStopDto._();
 
-  factory UpdateRouteStopDto([void updates(UpdateRouteStopDtoBuilder b)]) = _$UpdateRouteStopDto;
+  factory UpdateRouteStopDto([void updates(UpdateRouteStopDtoBuilder b)]) =
+      _$UpdateRouteStopDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateRouteStopDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateRouteStopDto> get serializer => _$UpdateRouteStopDtoSerializer();
+  static Serializer<UpdateRouteStopDto> get serializer =>
+      _$UpdateRouteStopDtoSerializer();
 }
 
-class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteStopDto> {
+class _$UpdateRouteStopDtoSerializer
+    implements PrimitiveSerializer<UpdateRouteStopDto> {
   @override
   final Iterable<Type> types = const [UpdateRouteStopDto, _$UpdateRouteStopDto];
 
@@ -72,7 +76,7 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
       yield r'stop_order';
       yield serializers.serialize(
         object.stopOrder,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.pickupTime != null) {
@@ -104,7 +108,11 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
     UpdateRouteStopDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -129,8 +137,8 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
         case r'stop_order':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.stopOrder = valueDes;
           break;
         case r'pickup_time':
@@ -182,4 +190,3 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
     return result.build();
   }
 }
-

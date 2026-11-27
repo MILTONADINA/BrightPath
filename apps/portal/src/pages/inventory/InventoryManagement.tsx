@@ -4,6 +4,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchInventoryItems, createInventoryItem } from "@/lib/api/inventory";
+import { toOptionalExactMoneyString } from "@/lib/exact-money";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import Pagination from "@mui/material/Pagination";
+import TextField from "@mui/material/TextField";
 
 // Type definitions
 interface InventoryItem {
@@ -26,7 +30,8 @@ interface InventoryItem {
     category?: string;
     quantity: number;
     unit?: string;
-    unit_price?: number;
+    // @db.Decimal — arrives as an exact decimal string (INV-MONEY-002).
+    unit_price?: string;
     reorder_level?: number;
     location?: string;
     supplier?: string;
@@ -39,30 +44,42 @@ export default function InventoryManagement() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const [newItem, setNewItem] = useState({
     item_name: "",
     category: "",
     quantity: 0,
     unit: "",
     reorder_level: 10,
-    unit_price: 0,
+    // Held as the user's typed TEXT, not a float: CreateInventoryItemDto
+    // guards unit_price with @IsExactMoney, which rejects a JSON number
+    // outright (INV-MONEY-002).
+    unit_price: "",
   });
 
-  const { data: items, isLoading } = useQuery({
-    queryKey: ["inventory-items", profile?.tenant_id],
+  const { data: inventoryPage, isLoading, error, refetch } = useQuery({
+    queryKey: ["inventory-items", profile?.tenant_id, page, search],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return fetchInventoryItems(profile.tenant_id);
+      return fetchInventoryItems({ page, limit: 50, search });
     },
     enabled: !!profile?.tenant_id,
   });
+  const items = inventoryPage?.data;
 
   const addItemMutation = useMutation({
     mutationFn: async (item: typeof newItem) => {
-      return createInventoryItem(item);
+      // An emptied price input emits '' — @IsOptional() only skips
+      // null/undefined, so drop the key rather than sending ''. A typed value
+      // leaves as an exact decimal string; one that cannot be stored exactly
+      // at 2dp throws here instead of being rounded into a wrong amount.
+      return createInventoryItem({
+        ...item,
+        unit_price: toOptionalExactMoneyString(item.unit_price.trim(), 'Unit price'),
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
       toast({ title: "Item added successfully" });
       setIsDialogOpen(false);
       setNewItem({
@@ -71,8 +88,9 @@ export default function InventoryManagement() {
         quantity: 0,
         unit: "",
         reorder_level: 10,
-        unit_price: 0,
+        unit_price: "",
       });
+      void queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
     },
     onError: (error: Error) => {
       toast({ title: "Error adding item", description: error.message, variant: "destructive" });
@@ -80,6 +98,8 @@ export default function InventoryManagement() {
   });
 
   if (isLoading) return <LoadingSpinner />;
+  // INV-TRUTH-001: a failed inventory read is unknown, not a genuine empty stock list.
+  if (error) return <ErrorState error={error} title="Inventory unavailable" retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -87,7 +107,7 @@ export default function InventoryManagement() {
         title="Inventory Management"
         description="Track and manage school inventory items"
       />
-      
+
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -145,7 +165,7 @@ export default function InventoryManagement() {
                   type="number"
                   step="0.01"
                   value={newItem.unit_price}
-                  onChange={(e) => setNewItem({ ...newItem, unit_price: parseFloat(e.target.value) })}
+                  onChange={(e) => setNewItem({ ...newItem, unit_price: e.target.value })}
                 />
               </div>
               <Button onClick={() => addItemMutation.mutate(newItem)} sx={{ width: '100%' }}>
@@ -162,6 +182,16 @@ export default function InventoryManagement() {
           <CardDescription>Monitor stock levels and reorder alerts</CardDescription>
         </CardHeader>
         <CardContent>
+          <TextField
+            label="Search inventory"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            size="small"
+            sx={{ mb: 2, maxWidth: 420 }}
+          />
           <Table>
             <TableHeader>
               <TableRow>
@@ -205,6 +235,14 @@ export default function InventoryManagement() {
               )}
             </TableBody>
           </Table>
+          {inventoryPage && inventoryPage.meta.total > inventoryPage.meta.limit && (
+            <Pagination
+              page={inventoryPage.meta.page}
+              count={Math.ceil(inventoryPage.meta.total / inventoryPage.meta.limit)}
+              onChange={(_event, nextPage) => setPage(nextPage)}
+              sx={{ mt: 2, display: "flex", justifyContent: "center" }}
+            />
+          )}
         </CardContent>
       </Card>
     </Box>

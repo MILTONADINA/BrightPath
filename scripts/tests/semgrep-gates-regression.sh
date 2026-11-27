@@ -89,8 +89,23 @@ add(
     'console.log("fixture-{index}");\n',
     'console.log("fixture-0")',
 )
+# The ratchet now floors `paths.scanned` — a walk that covers nothing reports
+# zero findings, and the ratchet used to read that as compliance. Every fake
+# report must therefore look like a real, complete scan; the deliberately-empty
+# case below is asserted separately.
+# The ratchet also floors each ROOT separately (one healthy tree must not
+# conceal a sibling that contributed nothing), so a "complete scan" fixture has
+# to look complete on every root the rules include.
+scanned = [f"backend/src/scanned-{i}.ts" for i in range(3000)]
+scanned += [f"apps/portal/src/scanned-{i}.ts" for i in range(2500)]
+scanned += [f"apps/marketing/src/scanned-{i}.ts" for i in range(15)]
+scanned += ["backend/prisma/schema.prisma", "backend/prisma/applied-ddl.sql"]
+scanned += [f"supabase/functions/scanned-{i}.ts" for i in range(350)]
 with open(report_path, "w", encoding="utf-8") as handle:
-    json.dump({"results": results, "errors": []}, handle)
+    json.dump(
+        {"results": results, "errors": [], "paths": {"scanned": scanned}},
+        handle,
+    )
 PY
 }
 
@@ -274,12 +289,46 @@ mkdir -p \
   "$FIXTURE_REPO/apps/portal/src" \
   "$FIXTURE_REPO/apps/marketing/src" \
   "$FIXTURE_REPO/apps/flutter/lib" \
+  "$FIXTURE_REPO/supabase/functions" \
   "$FIXTURE_REPO/.claude/semgrep" \
   "$FIXTURE_REPO/fake-bin"
 cp "$REPO_ROOT/scripts/semgrep-invariants-ratchet.sh" "$FIXTURE_REPO/scripts/"
 cp "$REPO_ROOT/scripts/check-semgrep-errors.py" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/scripts/shrink_only_ratchet.py" "$FIXTURE_REPO/scripts/"
+# Pre-existing gap: the ratchet has delegated its scalar-baseline parsing to
+# scripts/semgrep-baseline.py since that parser was extracted, and the fixture
+# never copied it — so two assertions here have been failing on `python3: can't
+# open file .../semgrep-baseline.py` rather than on anything they test.
+cp "$REPO_ROOT/scripts/semgrep-baseline.py" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/scripts/semgrep-target-roots.py" "$FIXTURE_REPO/scripts/"
+cp "$REPO_ROOT/scripts/check-flutter-money-scale.py" "$FIXTURE_REPO/scripts/"
+# The Dart money gate walks apps/flutter/lib and fails closed below its file
+# floor, so the fixture must present a plausible Flutter library rather than an
+# empty directory (an empty walk is not a clean ledger).
+python3 - "$FIXTURE_REPO" <<'PY'
+import pathlib
+import sys
+
+lib = pathlib.Path(sys.argv[1]) / "apps" / "flutter" / "lib"
+lib.mkdir(parents=True, exist_ok=True)
+for index in range(220):
+    (lib / f"fixture_{index}.dart").write_text("void f() {}\n", encoding="utf-8")
+PY
 printf '54\n' >"$FIXTURE_REPO/.semgrep-baseline"
-printf 'rules: []\n' >"$FIXTURE_REPO/.claude/semgrep/brightpath-invariants.yml"
+# The scan target list is DERIVED from these includes (see
+# scripts/semgrep-target-roots.py) rather than hardcoded a second time, so the
+# fixture declares the surfaces it expects the scan to walk.
+cat >"$FIXTURE_REPO/.claude/semgrep/brightpath-invariants.yml" <<'YAML'
+rules:
+  - id: fixture-backend
+    languages: [ts]
+    paths:
+      include: ["backend/src", "backend/prisma"]
+  - id: fixture-web
+    languages: [ts]
+    paths:
+      include: ["apps/portal/src", "apps/marketing/src", "supabase/functions"]
+YAML
 cat >"$FIXTURE_REPO/fake-bin/semgrep" <<'SH'
 #!/bin/sh
 printf '%s\n' "$@" >"$FAKE_SEMGREP_ARGS"
@@ -289,9 +338,13 @@ SH
 chmod +x "$FIXTURE_REPO/fake-bin/semgrep"
 
 GOOD_REPORT="$TEST_ROOT/good-report.json"
+SHRINK_REPORT="$TEST_ROOT/shrink-report.json"
+STRICTER_SHRINK_REPORT="$TEST_ROOT/stricter-shrink-report.json"
 SWAPPED_REPORT="$TEST_ROOT/swapped-report.json"
 SAME_RULE_SWAPPED_REPORT="$TEST_ROOT/same-rule-swapped-report.json"
 make_semgrep_report "$GOOD_REPORT" 53 1 0
+make_semgrep_report "$SHRINK_REPORT" 52 1 0
+make_semgrep_report "$STRICTER_SHRINK_REPORT" 51 1 0
 make_semgrep_report "$SWAPPED_REPORT" 52 1 1
 make_semgrep_report \
   "$SAME_RULE_SWAPPED_REPORT" 53 1 0 \
@@ -299,10 +352,12 @@ make_semgrep_report \
 make_fingerprint_manifest \
   "$GOOD_REPORT" \
   "$FIXTURE_REPO/scripts/semgrep-invariants-baseline.json"
+STRICTER_IDENTITIES="$TEST_ROOT/stricter-identities.json"
+make_fingerprint_manifest "$STRICTER_SHRINK_REPORT" "$STRICTER_IDENTITIES"
 python3 "$FIXTURE_REPO/scripts/check-semgrep-errors.py" \
   "$GOOD_REPORT" \
   "$FIXTURE_REPO/scripts/semgrep-errors-baseline.json" \
-  --update >/dev/null
+  --propose >"$FIXTURE_REPO/scripts/semgrep-errors-baseline.json"
 
 cat >"$FIXTURE_REPO/backend/prisma/schema.prisma" <<'PRISMA'
 model Invoice {
@@ -320,6 +375,11 @@ if (
     FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
     sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
 ); then
+  if grep -Fxq -- "--no-git-ignore" "$CUSTOM_ARGS"; then
+    pass "custom scan includes non-ignored untracked source"
+  else
+    fail "custom scan silently omitted non-ignored untracked source"
+  fi
   if grep -Fxq "apps/marketing/src" "$CUSTOM_ARGS"; then
     pass "custom scan walks marketing source"
   else
@@ -330,10 +390,217 @@ if (
   else
     fail "custom scan omitted backend/prisma"
   fi
+  if grep -Fxq "supabase/functions" "$CUSTOM_ARGS"; then
+    pass "custom scan walks Edge functions"
+  else
+    fail "custom scan omitted Edge functions"
+  fi
+  if grep -Fxq "apps/portal/src/integrations/supabase/types.ts" "$CUSTOM_ARGS" \
+      && grep -Fxq "apps/portal/src/types/database.types.ts" "$CUSTOM_ARGS"; then
+    pass "custom scan excludes only the immutable generated database type maps"
+  else
+    fail "custom scan did not preserve both exact generated-type exclusions"
+  fi
 else
   fail "documented 53/1 legacy baseline should pass"
   sed 's/^/  /' "$CUSTOM_OUTPUT" >&2
 fi
+
+CUSTOM_SCALAR="$FIXTURE_REPO/.semgrep-baseline"
+CUSTOM_IDENTITIES="$FIXTURE_REPO/scripts/semgrep-invariants-baseline.json"
+CUSTOM_EQUAL_BEFORE="$(cksum "$CUSTOM_SCALAR")|$(cksum "$CUSTOM_IDENTITIES")"
+chmod 444 "$CUSTOM_SCALAR" "$CUSTOM_IDENTITIES"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$GOOD_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh --update >/dev/null 2>&1
+); then
+  CUSTOM_EQUAL_AFTER="$(cksum "$CUSTOM_SCALAR")|$(cksum "$CUSTOM_IDENTITIES")"
+  if [ "$CUSTOM_EQUAL_BEFORE" = "$CUSTOM_EQUAL_AFTER" ]; then
+    pass "custom-invariant maintenance equality is a byte-for-byte no-op"
+  else
+    fail "custom-invariant maintenance rewrote an equal baseline"
+  fi
+else
+  fail "custom-invariant maintenance rejected its exact reviewed baseline"
+fi
+chmod 644 "$CUSTOM_SCALAR" "$CUSTOM_IDENTITIES"
+
+CUSTOM_GROWTH_BEFORE="$(cksum "$CUSTOM_SCALAR")|$(cksum "$CUSTOM_IDENTITIES")"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$SWAPPED_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh --update >/dev/null 2>&1
+); then
+  fail "custom-invariant maintenance accepted an equal-total identity swap"
+else
+  CUSTOM_GROWTH_AFTER="$(cksum "$CUSTOM_SCALAR")|$(cksum "$CUSTOM_IDENTITIES")"
+  if [ "$CUSTOM_GROWTH_BEFORE" = "$CUSTOM_GROWTH_AFTER" ]; then
+    pass "custom-invariant maintenance rejects identity swaps without writing"
+  else
+    fail "custom-invariant maintenance changed a baseline while rejecting growth"
+  fi
+fi
+
+CUSTOM_PAIR_BEFORE="$(cksum "$CUSTOM_SCALAR")|$(cksum "$CUSTOM_IDENTITIES")"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$SHRINK_REPORT" \
+    BRIGHTPATH_TEST_RATCHET_FAIL_AFTER_FIRST=1 \
+    sh scripts/semgrep-invariants-ratchet.sh --update >/dev/null 2>&1
+); then
+  fail "custom-invariant paired maintenance ignored an injected second-write failure"
+else
+  CUSTOM_PAIR_AFTER="$(cksum "$CUSTOM_SCALAR")|$(cksum "$CUSTOM_IDENTITIES")"
+  if [ "$CUSTOM_PAIR_BEFORE" = "$CUSTOM_PAIR_AFTER" ]; then
+    pass "custom-invariant paired maintenance restores both baselines after a partial failure"
+  else
+    fail "custom-invariant paired maintenance stranded a split baseline after failure"
+  fi
+fi
+
+CUSTOM_SCALAR_BACKUP="$TEST_ROOT/custom-scalar-before-race"
+CUSTOM_IDENTITIES_BACKUP="$TEST_ROOT/custom-identities-before-race.json"
+cp "$CUSTOM_SCALAR" "$CUSTOM_SCALAR_BACKUP"
+cp "$CUSTOM_IDENTITIES" "$CUSTOM_IDENTITIES_BACKUP"
+if PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+  node --input-type=module - \
+    "$FIXTURE_REPO" "$SHRINK_REPORT" "$STRICTER_SHRINK_REPORT" "$CUSTOM_ARGS" <<'NODE'
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const [repo, staleReport, strictReport, argsFile] = process.argv.slice(2);
+const script = 'scripts/semgrep-invariants-ratchet.sh';
+const baseEnv = { ...process.env, FAKE_SEMGREP_ARGS: argsFile };
+const releasePath = join(repo, 'ratchet-race.release');
+const stale = spawn('sh', [script, '--update'], {
+  cwd: repo,
+  env: {
+    ...baseEnv,
+    FAKE_SEMGREP_REPORT: staleReport,
+    BRIGHTPATH_TEST_RATCHET_PAUSE_AFTER_PREPARE: '1',
+    BRIGHTPATH_TEST_RATCHET_RELEASE_PATH: releasePath,
+  },
+  stdio: ['pipe', 'pipe', 'pipe'],
+});
+let output = '';
+let concurrentStatus = null;
+stale.stdout.on('data', (chunk) => {
+  output += chunk;
+  if (concurrentStatus !== null || !output.includes('RATCHET_PREPARED')) return;
+  const concurrent = spawnSync('sh', [script, '--update'], {
+    cwd: repo,
+    env: { ...baseEnv, FAKE_SEMGREP_REPORT: strictReport },
+    encoding: 'utf8',
+  });
+  concurrentStatus = concurrent.status;
+  output += `${concurrent.stdout ?? ''}${concurrent.stderr ?? ''}`;
+  writeFileSync(releasePath, 'release\n', { flag: 'wx' });
+  stale.stdin.end();
+});
+stale.stderr.on('data', (chunk) => { output += chunk; });
+const staleStatus = await new Promise((resolve, reject) => {
+  const timeout = setTimeout(() => {
+    stale.kill('SIGKILL');
+    reject(new Error('timed out waiting for paired ratchet publication race'));
+  }, 10_000);
+  stale.once('error', reject);
+  stale.once('close', (status) => { clearTimeout(timeout); resolve(status); });
+});
+if (concurrentStatus !== 0 || staleStatus === 0
+    || !/changed after preparation.*stale maintenance publication/s.test(output)) {
+  throw new Error(`paired stale-publication proof failed:\n${output}`);
+}
+const scalar = readFileSync(join(repo, '.semgrep-baseline'), 'utf8')
+  .split(/\r?\n/).find((line) => /^\d+$/.test(line.trim()))?.trim();
+const identities = JSON.parse(
+  readFileSync(join(repo, 'scripts/semgrep-invariants-baseline.json'), 'utf8'),
+);
+if (scalar !== '52' || identities.total !== 52) {
+  throw new Error(`stricter pair did not remain published: ${scalar}/${identities.total}`);
+}
+if (readdirSync(join(repo, 'scripts')).some((name) => name.endsWith('.ratchet-lock'))
+    || readdirSync(repo).some((name) => name.endsWith('.ratchet-lock'))) {
+  throw new Error('paired publication left a lock directory behind');
+}
+NODE
+then
+  pass "custom-invariant paired maintenance rejects a stale concurrent publication"
+else
+  fail "custom-invariant paired maintenance allowed or mishandled a stale concurrent publication"
+fi
+cp "$CUSTOM_SCALAR_BACKUP" "$CUSTOM_SCALAR"
+cp "$CUSTOM_IDENTITIES_BACKUP" "$CUSTOM_IDENTITIES"
+
+if PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+  node --input-type=module - \
+    "$FIXTURE_REPO" "$SHRINK_REPORT" "$CUSTOM_ARGS" "$STRICTER_IDENTITIES" <<'NODE'
+import { spawn } from 'node:child_process';
+import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const [repo, report, argsFile, concurrentIdentity] = process.argv.slice(2);
+const releasePath = join(repo, 'ratchet-rollback-race.release');
+const child = spawn('sh', ['scripts/semgrep-invariants-ratchet.sh', '--update'], {
+  cwd: repo,
+  env: {
+    ...process.env,
+    FAKE_SEMGREP_ARGS: argsFile,
+    FAKE_SEMGREP_REPORT: report,
+    BRIGHTPATH_TEST_RATCHET_FAIL_AFTER_FIRST: '1',
+    BRIGHTPATH_TEST_RATCHET_PAUSE_AFTER_FIRST: '1',
+    BRIGHTPATH_TEST_RATCHET_RELEASE_PATH: releasePath,
+  },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+let output = '';
+let changed = false;
+child.stdout.on('data', (chunk) => {
+  output += chunk;
+  if (changed || !output.includes('RATCHET_FIRST_PUBLISHED')) return;
+  changed = true;
+  copyFileSync(concurrentIdentity, join(repo, 'scripts/semgrep-invariants-baseline.json'));
+  writeFileSync(releasePath, 'release\n', { flag: 'wx' });
+});
+child.stderr.on('data', (chunk) => { output += chunk; });
+const status = await new Promise((resolve, reject) => {
+  const timeout = setTimeout(() => {
+    child.kill('SIGKILL');
+    reject(new Error('timed out waiting for paired rollback race'));
+  }, 10_000);
+  child.once('error', reject);
+  child.once('close', (value) => { clearTimeout(timeout); resolve(value); });
+});
+if (status === 0 || !/rollback failed.*changed concurrently/s.test(output)) {
+  throw new Error(`paired rollback ownership proof failed:\n${output}`);
+}
+const scalar = readFileSync(join(repo, '.semgrep-baseline'), 'utf8')
+  .split(/\r?\n/).find((line) => /^\d+$/.test(line.trim()))?.trim();
+const identities = JSON.parse(
+  readFileSync(join(repo, 'scripts/semgrep-invariants-baseline.json'), 'utf8'),
+);
+if (scalar !== '54' || identities.total !== 52) {
+  throw new Error(`rollback overwrote concurrent state or wrote the second half: ${scalar}/${identities.total}`);
+}
+if (readdirSync(join(repo, 'scripts')).some((name) => name.endsWith('.ratchet-lock'))
+    || readdirSync(repo).some((name) => name.endsWith('.ratchet-lock'))) {
+  throw new Error('failed rollback left a lock directory behind');
+}
+NODE
+then
+  pass "custom-invariant rollback never overwrites a concurrently changed member"
+else
+  fail "custom-invariant rollback overwrote or mishandled a concurrent member change"
+fi
+cp "$CUSTOM_SCALAR_BACKUP" "$CUSTOM_SCALAR"
+cp "$CUSTOM_IDENTITIES_BACKUP" "$CUSTOM_IDENTITIES"
 
 LINE_MOVED_REPORT="$TEST_ROOT/line-moved-report.json"
 make_line_moved_report "$GOOD_REPORT" "$LINE_MOVED_REPORT"
@@ -476,6 +743,39 @@ fi
 # Restore the source read by subsequent scan-error checks.
 make_semgrep_report "$GOOD_REPORT" 53 1 0
 
+# A scan that covered NOTHING must fail. Zero findings over zero targets is not
+# an improvement; it is the failure mode every other tree-walking gate in this
+# repo already floors against. This gate delegates its walk to a subprocess, so
+# the regex-based meta-check could not see the omission either.
+EMPTY_SCAN_REPORT="$TEST_ROOT/custom-empty-scan.json"
+printf '%s\n' '{"results":[],"errors":[],"paths":{"scanned":[]}}' >"$EMPTY_SCAN_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$EMPTY_SCAN_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "a scan covering zero targets must not pass as an improved result"
+else
+  pass "custom-invariant gate floors the number of scanned targets"
+fi
+
+# ...and a report with NO paths.scanned at all is equally unusable.
+NO_PATHS_REPORT="$TEST_ROOT/custom-no-paths.json"
+printf '%s\n' '{"results":[],"errors":[]}' >"$NO_PATHS_REPORT"
+if (
+  cd "$FIXTURE_REPO" &&
+    PATH="$FIXTURE_REPO/fake-bin:$PATH" \
+    FAKE_SEMGREP_ARGS="$CUSTOM_ARGS" \
+    FAKE_SEMGREP_REPORT="$NO_PATHS_REPORT" \
+    sh scripts/semgrep-invariants-ratchet.sh >"$CUSTOM_OUTPUT" 2>&1
+); then
+  fail "a report with no paths.scanned must not pass"
+else
+  pass "custom-invariant gate rejects a report that cannot say what it scanned"
+fi
+
 CUSTOM_ERROR_REPORT="$TEST_ROOT/custom-error-report.json"
 printf 'const broken = true;\n' >"$FIXTURE_REPO/apps/marketing/src/broken.ts"
 printf '%s\n' \
@@ -545,7 +845,7 @@ MULTI_SPAN_BASELINE="$TEST_ROOT/multi-span-baseline.json"
 if (
   cd "$FIXTURE_REPO" &&
     python3 scripts/check-semgrep-errors.py \
-      "$MULTI_SPAN_REPORT" "$MULTI_SPAN_BASELINE" --update >/dev/null
+      "$MULTI_SPAN_REPORT" "$MULTI_SPAN_BASELINE" --propose >"$MULTI_SPAN_BASELINE"
 ); then
   if (
     cd "$FIXTURE_REPO" &&
@@ -565,6 +865,155 @@ if (
   else
     pass "registry error fingerprints reject added parser-error spans"
   fi
+
+  MULTI_EQUAL_BEFORE=$(cksum "$MULTI_SPAN_BASELINE")
+  chmod 444 "$MULTI_SPAN_BASELINE"
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$MULTI_SPAN_REPORT" "$MULTI_SPAN_BASELINE" --update >/dev/null 2>&1
+  ) && [ "$MULTI_EQUAL_BEFORE" = "$(cksum "$MULTI_SPAN_BASELINE")" ]; then
+    pass "registry-error maintenance equality is a byte-for-byte no-op"
+  else
+    fail "registry-error maintenance rewrote or rejected an equal baseline"
+  fi
+  chmod 644 "$MULTI_SPAN_BASELINE"
+
+  MULTI_GROWTH_BEFORE=$(cksum "$MULTI_SPAN_BASELINE")
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$ADDED_LATER_SPAN_REPORT" "$MULTI_SPAN_BASELINE" --update >/dev/null 2>&1
+  ); then
+    fail "registry-error maintenance accepted new parser debt"
+  elif [ "$MULTI_GROWTH_BEFORE" = "$(cksum "$MULTI_SPAN_BASELINE")" ]; then
+    pass "registry-error maintenance rejects growth without writing"
+  else
+    fail "registry-error maintenance changed a baseline while rejecting growth"
+  fi
+
+  REGISTRY_MISSING_BASELINE="$TEST_ROOT/registry-missing-baseline.json"
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$GOOD_REPORT" "$REGISTRY_MISSING_BASELINE" --update >/dev/null 2>&1
+  ) || [ -e "$REGISTRY_MISSING_BASELINE" ]; then
+    fail "registry-error maintenance created a missing reviewed baseline"
+  else
+    pass "registry-error maintenance cannot create a missing reviewed baseline"
+  fi
+
+  REGISTRY_SYMLINK_TARGET="$TEST_ROOT/registry-symlink-target.json"
+  REGISTRY_SYMLINK_BASELINE="$TEST_ROOT/registry-symlink-baseline.json"
+  cp "$MULTI_SPAN_BASELINE" "$REGISTRY_SYMLINK_TARGET"
+  ln -s "$REGISTRY_SYMLINK_TARGET" "$REGISTRY_SYMLINK_BASELINE"
+  REGISTRY_SYMLINK_BEFORE=$(cksum "$REGISTRY_SYMLINK_TARGET")
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$GOOD_REPORT" "$REGISTRY_SYMLINK_BASELINE" --update >/dev/null 2>&1
+  ); then
+    fail "registry-error maintenance followed a symlinked reviewed baseline"
+  elif [ "$REGISTRY_SYMLINK_BEFORE" = "$(cksum "$REGISTRY_SYMLINK_TARGET")" ] \
+      && [ -L "$REGISTRY_SYMLINK_BASELINE" ]; then
+    pass "registry-error maintenance rejects symlinked reviewed baselines"
+  else
+    fail "registry-error maintenance changed a symlink target while rejecting it"
+  fi
+
+  MULTI_SHRINK_BASELINE="$TEST_ROOT/multi-span-shrink-baseline.json"
+  cp "$MULTI_SPAN_BASELINE" "$MULTI_SHRINK_BASELINE"
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$GOOD_REPORT" "$MULTI_SHRINK_BASELINE" --update >/dev/null 2>&1
+  ) && grep -q '"total": 0' "$MULTI_SHRINK_BASELINE"; then
+    pass "registry-error maintenance writes a strict identity-subset shrink"
+  else
+    fail "registry-error maintenance did not seal a strict shrink"
+  fi
+
+  REGISTRY_RACE_FULL="$TEST_ROOT/registry-race-full.json"
+  REGISTRY_RACE_MID="$TEST_ROOT/registry-race-mid.json"
+  REGISTRY_RACE_BASELINE="$TEST_ROOT/registry-race-baseline.json"
+  python3 - "$MULTI_SPAN_REPORT" "$REGISTRY_RACE_FULL" "$REGISTRY_RACE_MID" <<'PY'
+import copy
+import json
+import pathlib
+import sys
+
+source, full_path, mid_path = map(pathlib.Path, sys.argv[1:])
+mid = json.loads(source.read_text(encoding="utf-8"))
+full = copy.deepcopy(mid)
+full["errors"].append({
+    "type": "Timeout",
+    "rule_id": "fixture.concurrent-timeout",
+    "message": "second reviewed parser debt identity",
+})
+full_path.write_text(json.dumps(full), encoding="utf-8")
+mid_path.write_text(json.dumps(mid), encoding="utf-8")
+PY
+  if (
+    cd "$FIXTURE_REPO" &&
+      python3 scripts/check-semgrep-errors.py \
+        "$REGISTRY_RACE_FULL" "$REGISTRY_RACE_BASELINE" --propose \
+        >"$REGISTRY_RACE_BASELINE"
+  ) && node --input-type=module - \
+      "$FIXTURE_REPO" "$REGISTRY_RACE_MID" "$GOOD_REPORT" "$REGISTRY_RACE_BASELINE" <<'NODE'
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+const [repo, staleReport, strictReport, baseline] = process.argv.slice(2);
+const command = ['scripts/check-semgrep-errors.py'];
+const stale = spawn('python3', [...command, staleReport, baseline, '--update'], {
+  cwd: repo,
+  env: {
+    ...process.env,
+    BRIGHTPATH_TEST_RATCHET_PAUSE_AFTER_PREPARE: '1',
+    PYTHONDONTWRITEBYTECODE: '1',
+  },
+  stdio: ['pipe', 'pipe', 'pipe'],
+});
+let output = '';
+let concurrentStatus = null;
+stale.stdout.on('data', (chunk) => {
+  output += chunk;
+  if (concurrentStatus !== null || !output.includes('RATCHET_PREPARED')) return;
+  const concurrent = spawnSync(
+    'python3',
+    [...command, strictReport, baseline, '--update'],
+    { cwd: repo, encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } },
+  );
+  concurrentStatus = concurrent.status;
+  output += `${concurrent.stdout ?? ''}${concurrent.stderr ?? ''}`;
+  stale.stdin.end();
+});
+stale.stderr.on('data', (chunk) => { output += chunk; });
+const staleStatus = await new Promise((resolve, reject) => {
+  const timeout = setTimeout(() => {
+    stale.kill('SIGKILL');
+    reject(new Error('timed out waiting for Semgrep-error ratchet publication race'));
+  }, 10_000);
+  stale.once('error', reject);
+  stale.once('close', (status) => { clearTimeout(timeout); resolve(status); });
+});
+if (concurrentStatus !== 0 || staleStatus === 0
+    || !/changed after preparation.*stale maintenance publication/s.test(output)) {
+  throw new Error(`Semgrep-error stale-publication proof failed:\n${output}`);
+}
+if (JSON.parse(readFileSync(baseline, 'utf8')).total !== 0) {
+  throw new Error('stale parser-error writer widened the zero baseline');
+}
+if (readdirSync(dirname(baseline)).some((name) => name.endsWith('.ratchet-lock'))) {
+  throw new Error('parser-error publication left a lock directory behind');
+}
+NODE
+  then
+    pass "registry-error maintenance rejects a stale concurrent publication"
+  else
+    fail "registry-error maintenance allowed or mishandled a stale concurrent publication"
+  fi
 else
   fail "could not create the multi-span parser-error fixture baseline"
 fi
@@ -581,7 +1030,7 @@ TIMEOUT_BASELINE="$TEST_ROOT/timeout-baseline.json"
 if (
   cd "$FIXTURE_REPO" &&
     python3 scripts/check-semgrep-errors.py \
-      "$TIMEOUT_BASELINE_REPORT" "$TIMEOUT_BASELINE" --update >/dev/null
+      "$TIMEOUT_BASELINE_REPORT" "$TIMEOUT_BASELINE" --propose >"$TIMEOUT_BASELINE"
 ) && (
   cd "$FIXTURE_REPO" &&
     ! python3 scripts/check-semgrep-errors.py \
@@ -627,12 +1076,28 @@ if extract_workflow_run_script "name: Registry-ruleset ERROR ratchet" "$RATCHET_
     case_dir="$TEST_ROOT/registry-$case_name"
     mkdir -p "$case_dir/scripts"
     cp "$REPO_ROOT/scripts/check-semgrep-errors.py" "$case_dir/scripts/"
+    cp "$REPO_ROOT/scripts/shrink_only_ratchet.py" "$case_dir/scripts/"
     printf '%s\n' \
       '{"algorithm":"sha256-v3:type-path-rule-message-sorted-all-spans-with-context","entries":[],"total":0,"version":2}' \
       >"$case_dir/scripts/semgrep-errors-baseline.json"
     printf '0\n' >"$case_dir/.semgrep-registry-baseline"
     printf '%s\n' "$status_value" >"$case_dir/semgrep-status.txt"
-    printf '%s\n' "$report_json" >"$case_dir/semgrep-report.json"
+    if [ "$report_json" = "__COMPLETE_CLEAN_REPORT__" ]; then
+      python3 - "$case_dir/semgrep-report.json" <<'PY'
+import json
+import pathlib
+import sys
+
+scanned = [f"backend/src/scanned-{index}.ts" for index in range(3000)]
+scanned += [f"apps/portal/src/scanned-{index}.ts" for index in range(2500)]
+pathlib.Path(sys.argv[1]).write_text(
+    json.dumps({"results": [], "errors": [], "paths": {"scanned": scanned}}),
+    encoding="utf-8",
+)
+PY
+    else
+      printf '%s\n' "$report_json" >"$case_dir/semgrep-report.json"
+    fi
     if (cd "$case_dir" && sh "$RATCHET_SCRIPT" >output.txt 2>&1); then
       actual=pass
     else
@@ -651,9 +1116,98 @@ if extract_workflow_run_script "name: Registry-ruleset ERROR ratchet" "$RATCHET_
   run_registry_case "reported-scan-error" 0 \
     '{"results":[],"errors":[{"type":"ParseError","message":"fixture parse failed"}]}' fail
   run_registry_case "complete-clean-scan" 0 \
-    '{"results":[],"errors":[]}' pass
+    '__COMPLETE_CLEAN_REPORT__' pass
 else
   fail "could not extract registry ratchet step"
+fi
+
+# INV-TENANCY-012: the empty-identity coercion rule must fire on a positive
+# fixture and stay silent on a negative one (optional filter, spec file).
+if command -v semgrep >/dev/null 2>&1; then
+  IDENT_DIR="$TEST_ROOT/empty-identity"
+  mkdir -p "$IDENT_DIR/backend/src/demo"
+  cat >"$IDENT_DIR/backend/src/demo/positive.ts" <<'TS'
+export function positive(user: { tenant_id?: string; tenantId?: string; sub?: string; app_metadata?: { tenant_id?: string } }, tenantId?: string, userId?: string, actorId?: string) {
+  const a = user.tenant_id ?? '';
+  const b = user?.tenant_id || "";
+  const c = user.sub ?? "";
+  const d = user?.sub || '';
+  const e = tenantId ?? '';
+  const f = tenantId || '';
+  const g = user.tenantId ?? '';
+  const h = req.user.tenant_id ?? '';
+  const i = user.app_metadata?.tenant_id ?? '';
+  const j = tenantId ?? ``;
+  const k = tenantId ? tenantId : '';
+  const l = userId ?? '';
+  const m = args.userId || "";
+  const n = actorId ?? '';
+  const o = req.user!.sub ?? '';
+  const p = { tenantId: '' };
+  const q = { userId: "" };
+  const r = { name: 'x', tenant_id: '' };
+  const s = options ?? { userId: '' };
+  const t = { actorId: `` };
+  const u = row.user_id ?? '';
+  const v = row?.actor_id || "";
+  tenantId ??= '';
+  user.sub ||= "";
+  const w = user['tenant_id'] ?? '';
+  const x = user["sub"] || "";
+  const { tenantId: t1 = '' } = user;
+  const { userId: u1 = "" } = user;
+  function fn({ actorId = '' }: { actorId?: string }) { return actorId; }
+  const ar = ({ sub = '' }: { sub?: string }) => sub;
+  const y1 = actorUserId ?? '';
+  const y2 = record.uploaded_by ?? '';
+  const y3 = { senderId: '' };
+  const y4 = r.initiated_by ?? '';
+  const y5 = row.profile_id || '';
+  const y6 = { owner_id: '' };
+  const y7 = (user.sub) ?? '';
+  const y8 = ((req.user.tenant_id)) || "";
+  return [a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, t1, u1, fn, ar, y1, y2, y3, y4, y5, y6, y7, y8];
+}
+TS
+  cat >"$IDENT_DIR/backend/src/demo/negative.ts" <<'TS'
+export function negative(q?: string, name?: string) {
+  const filter = q ?? '';
+  const label = name || '';
+  const mail = user.email ?? '';
+  const subj = row.subject_id ?? '';
+  const who = user.sub ? user.sub : 'anonymous';
+  const body = { name: '', note: '', tenantId: tenantId, userId: null };
+  const { sub = 'x', courseId, tenantId: t = tenantId } = user;
+  const { programId, tenantId } = params;
+  const meta = user['email'] ?? '';
+  const near = row.nearby ?? '';
+  const paren = (row.nearby) ?? '';
+  const nm = names.get(l.tenant_id) ?? '';
+  return [filter, label, mail, subj, who, body, sub, courseId, t, programId, meta, near, paren, nm];
+}
+TS
+  cat >"$IDENT_DIR/backend/src/demo/positive.spec.ts" <<'TS'
+export const inSpec = (user: { sub?: string }) => user.sub ?? '';
+TS
+  (cd "$IDENT_DIR" && semgrep --metrics=off --quiet --json \
+    --config "$REPO_ROOT/.claude/semgrep/brightpath-invariants.yml" . \
+    >report.json 2>report.err)
+  IDENT_PATHS=$(python3 - "$IDENT_DIR/report.json" <<'PY'
+import json, sys
+hits = [r for r in json.load(open(sys.argv[1]))["results"]
+        if r["check_id"].endswith("brightpath-no-empty-identity-coercion")]
+print(",".join(sorted("%s:%d" % (r["path"].split("/")[-1], r["start"]["line"]) for r in hits)))
+PY
+)
+  if [ "$IDENT_PATHS" = "positive.ts:10,positive.ts:11,positive.ts:12,positive.ts:13,positive.ts:14,positive.ts:15,positive.ts:16,positive.ts:17,positive.ts:18,positive.ts:19,positive.ts:2,positive.ts:20,positive.ts:21,positive.ts:22,positive.ts:23,positive.ts:24,positive.ts:25,positive.ts:26,positive.ts:27,positive.ts:28,positive.ts:29,positive.ts:3,positive.ts:30,positive.ts:31,positive.ts:32,positive.ts:33,positive.ts:34,positive.ts:35,positive.ts:36,positive.ts:37,positive.ts:38,positive.ts:39,positive.ts:4,positive.ts:5,positive.ts:6,positive.ts:7,positive.ts:8,positive.ts:9" ]; then
+    pass "empty-identity rule fires on every positive spelling (object literals, ??=, ||=, computed keys, destructuring defaults) and ignores q ?? '' and spec files"
+  else
+    fail "empty-identity rule fixture mismatch: $IDENT_PATHS"
+  fi
+elif [ "${BP_REQUIRE_SEMGREP:-}" = "1" ] || [ "${CI:-}" = "true" ]; then
+  fail "semgrep not installed under CI/BP_REQUIRE_SEMGREP=1; empty-identity rule fixture cannot be skipped"
+else
+  printf 'SKIP: semgrep not installed; empty-identity rule fixture not run\n'
 fi
 
 if [ "$FAILURES" -ne 0 ]; then

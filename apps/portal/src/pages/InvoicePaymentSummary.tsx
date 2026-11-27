@@ -2,15 +2,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
 import Box from "@mui/material/Box";
+import { compareExactMoney } from '@/lib/exact-money';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 interface InvoicePaymentSummaryProps {
   invoiceId: string;
-  totalAmount: number;
-  paidAmount: number;
-  balance: number;
+  totalAmount: string;
+  paidAmount: string;
+  balance: string;
+  currency?: string | null;
 }
 
-export function InvoicePaymentSummary({ invoiceId, totalAmount, paidAmount, balance }: InvoicePaymentSummaryProps) {
+export function InvoicePaymentSummary({ invoiceId, totalAmount, paidAmount, balance, currency }: InvoicePaymentSummaryProps) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
@@ -24,7 +27,7 @@ export function InvoicePaymentSummary({ invoiceId, totalAmount, paidAmount, bala
                 Total Amount
               </Box>
               <Box component="span" sx={{ fontWeight: 500 }}>
-                KES {totalAmount.toLocaleString()}
+                {formatStoredFeeMoney(totalAmount, currency)}
               </Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -32,7 +35,7 @@ export function InvoicePaymentSummary({ invoiceId, totalAmount, paidAmount, bala
                 Amount Paid
               </Box>
               <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
-                KES {paidAmount.toLocaleString()}
+                {formatStoredFeeMoney(paidAmount, currency)}
               </Box>
             </Box>
             <Separator />
@@ -40,9 +43,9 @@ export function InvoicePaymentSummary({ invoiceId, totalAmount, paidAmount, bala
               <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
               <Box
                 component="span"
-                sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance > 0 ? 'error.main' : 'success.main' }}
+                sx={{ fontSize: '1.25rem', fontWeight: 700, color: compareExactMoney(balance, '0.00') === 1 ? 'error.main' : 'success.main' }}
               >
-                KES {balance.toLocaleString()}
+                {formatStoredFeeMoney(balance, currency)}
               </Box>
             </Box>
           </Box>

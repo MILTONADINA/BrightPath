@@ -1,22 +1,39 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const kcpeState = vi.hoisted(() => ({
+  error: null as Error | null,
+  progressLoading: false,
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/primary/useKCPEPrep', () => ({
-  useKCPEPrep: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useKCPEPrep: () => ({
+    students: [],
+    modules: [{ id: 'm1', subject: 'mathematics', topic: 'Numbers', difficulty_level: 'easy' }],
+    studentProgress: [],
+    stats: undefined,
+    isLoading: false,
+    isModulesLoading: false,
+    isStatsLoading: kcpeState.progressLoading,
+    isStudentProgressLoading: kcpeState.progressLoading,
+    error: kcpeState.error,
+    refetch: vi.fn(),
+    updateProgressMutation: { mutate: vi.fn(), isPending: false },
+  }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -57,6 +74,7 @@ vi.mock('@/components/ui/tabs', () => ({
 vi.mock('@/components/exams/PracticeTestList', () => ({
   PracticeTestList: ({ children, ...props }: any) => <div data-testid="practicetestlist" {...props}>{children}</div>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 import KCPEPrep from '@/pages/primary/KCPEPrep';
 
@@ -66,8 +84,26 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('KCPEPrep', () => {
+  it('INV-TRUTH-001: distinguishes a prep outage from zero modules', () => {
+    kcpeState.error = new Error('offline');
+    const { getByTestId, queryByText } = wrap(<KCPEPrep />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    expect(queryByText('Total Modules')).toBeNull();
+    kcpeState.error = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<KCPEPrep />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not render loading progress as zero or not-started state', () => {
+    kcpeState.progressLoading = true;
+    wrap(<KCPEPrep />);
+
+    expect(screen.getByText('Loading student progress...')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.queryByText('Start')).toBeNull();
+    kcpeState.progressLoading = false;
   });
 });

@@ -11,49 +11,65 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiParam,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceStudentsService } from './finance-students.service';
-import { InvoicesService } from './invoices.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  FinancePaginationQueryDto,
+  FinanceStudentPaginationQueryDto,
+} from './dto/finance-student-pagination-query.dto';
+import { StudentStatementResponseDto } from './dto/student-statement-response.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
-/**
- * Finance student lookups, per-student statement, invoice metadata and the
- * by-term report. Paths are distinct-segment-length from the invoices/:id and
- * students/:id routes in the sibling controllers, so route ordering is moot.
- */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceStudentsController {
-  constructor(
-    private readonly students: FinanceStudentsService,
-    private readonly invoices: InvoicesService,
-  ) {}
+  constructor(private readonly students: FinanceStudentsService) {}
 
-  private sub(req: Request): string {
-    return req.user?.sub ?? '';
+  private sub(req: RoleScopedRequest): string {
+    return requireActorId(req.user?.sub);
   }
 
   @Get('students/list-basic')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Basic student list for invoice dropdowns' })
-  listBasic(@Req() req: Request) {
-    return this.students.listBasic(this.sub(req));
+  listBasic(
+    @Req() req: RoleScopedRequest,
+    @Query() query: FinancePaginationQueryDto,
+  ) {
+    return this.students.listBasic(this.sub(req), req.organizationScope, {
+      limit: query.limit ?? 100,
+      after: query.after,
+    });
   }
 
   @Get('students/list-for-statements')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Students with contact details for statements' })
-  listForStatements(@Req() req: Request) {
-    return this.students.listForStatements(this.sub(req));
+  listForStatements(
+    @Req() req: RoleScopedRequest,
+    @Query() query: FinanceStudentPaginationQueryDto,
+  ) {
+    return this.students.listForStatements(
+      this.sub(req),
+      query.limit ?? 100,
+      query.after,
+      query.school_id,
+    );
   }
 
   @Get('students/search')
@@ -62,7 +78,7 @@ export class FinanceStudentsController {
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'limit', required: false })
   search(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('q') q?: string,
     @Query('limit') limit?: string,
   ) {
@@ -71,6 +87,7 @@ export class FinanceStudentsController {
       this.sub(req),
       q ?? '',
       Number.isNaN(n) ? 10 : n,
+      req.organizationScope,
     );
   }
 
@@ -79,20 +96,32 @@ export class FinanceStudentsController {
   @ApiOperation({
     summary: 'Per-student statement (invoices + payments + summary)',
   })
+  @ApiOkResponse({ type: StudentStatementResponseDto })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   statement(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    return this.students.getStatement(this.sub(req), studentId);
+    return this.students.getStatement(
+      this.sub(req),
+      studentId,
+      req.organizationScope,
+    );
   }
 
   @Get('invoices/:id/tenant')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'The tenant that owns an invoice' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  invoiceTenant(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
-    return this.students.getInvoiceTenant(this.sub(req), id);
+  invoiceTenant(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.students.getInvoiceTenant(
+      this.sub(req),
+      id,
+      req.organizationScope,
+    );
   }
 
   @Get('invoices/:id/student-profile')
@@ -100,22 +129,13 @@ export class FinanceStudentsController {
   @ApiOperation({ summary: 'Invoice with student + profile' })
   @ApiParam({ name: 'id', format: 'uuid' })
   invoiceStudentProfile(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.students.getInvoiceStudentProfile(this.sub(req), id);
-  }
-
-  @Get('reports/by-term')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  @ApiOperation({ summary: 'Financial report for a term' })
-  @ApiQuery({ name: 'termId', required: true })
-  reportByTerm(
-    @Req() req: Request,
-    // Validate as a UUID so a missing/empty/malformed termId 400s at the pipe
-    // instead of reaching the uuid column and 500ing in Prisma.
-    @Query('termId', ParseUUIDPipe) termId: string,
-  ) {
-    return this.invoices.getReportByTerm(this.sub(req), termId);
+    return this.students.getInvoiceStudentProfile(
+      this.sub(req),
+      id,
+      req.organizationScope,
+    );
   }
 }

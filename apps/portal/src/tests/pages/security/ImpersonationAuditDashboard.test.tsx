@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,18 +9,27 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const auditState = vi.hoisted(() => ({
+  logs: [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }] as Array<{ id: string; impersonator_name: string; target_user_name: string; reason: string; started_at: string; ended_at?: string }>,
+  stats: undefined as Record<string, number> | undefined,
+  limit: undefined as number | undefined,
+  canAudit: true,
+}));
 vi.mock('@/hooks/useImpersonationAudit', () => ({
-  useImpersonationAudit: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useImpersonationStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useImpersonationAudit: (filters: { limit: number }) => {
+    auditState.limit = filters.limit;
+    return { data: auditState.logs, isLoading: false, error: null, canAudit: auditState.canAudit, refetch: vi.fn() };
+  },
+  useImpersonationStats: () => ({ data: auditState.stats, isLoading: false, error: null }),
   useEndImpersonation: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, message }: any) => <div data-testid="errorstate"><h2>{title}</h2><p>{message}</p></div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -59,9 +68,48 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  auditState.canAudit = true;
+  auditState.logs = [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }];
+});
+
 describe('ImpersonationAuditDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ImpersonationAuditDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('never substitutes the capped log page for unavailable 30-day stats', () => {
+    wrap(<ImpersonationAuditDashboard />);
+    const activeCard = screen.getByText('Active (last 30 days)').closest<HTMLElement>('[data-testid="card"]');
+    expect(activeCard).not.toBeNull();
+    expect(within(activeCard!).getByText('—')).toBeInTheDocument();
+    expect(within(activeCard!).queryByText('1')).toBeNull();
+    expect(screen.getByText('Complete history: 1 session, newest first')).toBeInTheDocument();
+    expect(auditState.limit).toBe(50);
+  });
+
+  it('renders every session returned by exhaustive cursor traversal', () => {
+    auditState.logs = Array.from({ length: 21 }, (_, index) => ({
+      id: `i${index + 1}`,
+      impersonator_name: `Admin ${index + 1}`,
+      target_user_name: 'User',
+      reason: 'Support',
+      started_at: '2026-01-01T00:00:00.000Z',
+      ended_at: '2026-01-01T00:10:00.000Z',
+    }));
+
+    wrap(<ImpersonationAuditDashboard />);
+
+    expect(screen.getByText('Admin 21')).toBeInTheDocument();
+    expect(screen.getByText('Complete history: 21 sessions, newest first')).toBeInTheDocument();
+  });
+
+  it('renders a distinct authorization state instead of an empty audit trail when the query is role-disabled', () => {
+    auditState.canAudit = false;
+    wrap(<ImpersonationAuditDashboard />);
+    expect(screen.getByText('Administrator access required')).toBeInTheDocument();
+    expect(screen.queryByText('No impersonation logs')).toBeNull();
+    expect(screen.queryByText(/sessions loaded/)).toBeNull();
   });
 });

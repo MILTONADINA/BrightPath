@@ -1,5 +1,6 @@
+import { UpdateGradeDto } from './dto/update-grade.dto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
 import { GradesService } from './grades.service';
@@ -32,6 +33,7 @@ describe('GradesController', () => {
     // object-level ownership guard can let privileged roles bypass.
     userRoles: ['teacher'],
   } as any;
+  const readCaller = { userId: 'user-1', roles: ['teacher'] };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -144,15 +146,19 @@ describe('GradesController', () => {
       const pagination = { page: 2, limit: 10 };
       mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
       controller.findAll({ ...query, ...pagination } as any, mockReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: 's-1',
-        subjectId: 'sub-1',
-        classId: undefined,
-        termId: undefined,
-        assessmentId: undefined,
-        page: 2,
-        limit: 10,
-      });
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 's-1',
+          subjectId: 'sub-1',
+          classId: undefined,
+          termId: undefined,
+          assessmentId: undefined,
+          page: 2,
+          limit: 10,
+        },
+        readCaller,
+      );
     });
 
     it('should use default page and limit when not provided', () => {
@@ -164,6 +170,7 @@ describe('GradesController', () => {
           page: 1,
           limit: 25,
         }),
+        readCaller,
       );
     });
   });
@@ -171,11 +178,15 @@ describe('GradesController', () => {
   describe('findByStudent', () => {
     it('should return grades for a specific student', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s-1', 'term-1', mockReq);
+      const query = { termId: 'term-1' } as any;
+      controller.findByStudent('s-1', query, mockReq);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's-1',
         'tenant-1',
         'term-1',
+        false,
+        query,
+        readCaller,
       );
     });
   });
@@ -197,6 +208,8 @@ describe('GradesController', () => {
         'sub-1',
         'term-1',
         'tenant-1',
+        false,
+        readCaller,
       );
     });
   });
@@ -235,14 +248,12 @@ describe('GradesController', () => {
   // ============ EDGE CASES ============
 
   describe('tenant_id fallback', () => {
-    it('should default tenant_id to empty string when missing', () => {
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
-      mockGradesService.findAll.mockReturnValue({ data: [] });
-      controller.findAll({} as any, noTenantReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
-      );
+      await expect(async () =>
+        controller.findAll({}, noTenantReq),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.findAll).not.toHaveBeenCalled();
     });
   });
 
@@ -252,43 +263,39 @@ describe('GradesController', () => {
   const noTenantReq2 = { user: { sub: 'u1' } } as any;
 
   describe('branch: findByStudent with no tenant_id', () => {
-    it('should fall back to empty string', () => {
-      mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s1', 't1', noTenantReq2);
-      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
-        's1',
-        '',
-        't1',
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      const query = { termId: 't1' } as any;
+      await expect(async () =>
+        controller.findByStudent('s1', query, noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: calculateAverage with no tenant_id', () => {
-    it('should fall back to empty string', () => {
-      mockGradesService.calculateStudentAverage.mockReturnValue({});
-      controller.calculateAverage('s1', 'sub1', 't1', noTenantReq2);
-      expect(mockGradesService.calculateStudentAverage).toHaveBeenCalledWith(
-        's1',
-        'sub1',
-        't1',
-        '',
-      );
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.calculateAverage('s1', 'sub1', 't1', noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.calculateStudentAverage).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: update with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGradesService.update.mockReturnValue({});
-      await controller.update('g1', {} as any, noTenantReq2);
-      expect(mockGradesService.update).toHaveBeenCalledWith('g1', '', {}, 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.update('g1', new UpdateGradeDto(), noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.update).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: remove with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGradesService.remove.mockReturnValue({});
-      await controller.remove('g1', noTenantReq2);
-      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', '', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.remove('g1', noTenantReq2),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGradesService.remove).not.toHaveBeenCalled();
     });
   });
 
@@ -300,6 +307,7 @@ describe('GradesController', () => {
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ page: 3, limit: 50 }),
+        readCaller,
       );
     });
 
@@ -309,6 +317,7 @@ describe('GradesController', () => {
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ page: 1, limit: 25 }),
+        readCaller,
       );
     });
 
@@ -326,15 +335,19 @@ describe('GradesController', () => {
         } as any,
         mockReq,
       );
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: 's1',
-        subjectId: 'sub1',
-        classId: 'c1',
-        termId: 't1',
-        assessmentId: 'a1',
-        page: 1,
-        limit: 10,
-      });
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 's1',
+          subjectId: 'sub1',
+          classId: 'c1',
+          termId: 't1',
+          assessmentId: 'a1',
+          page: 1,
+          limit: 10,
+        },
+        readCaller,
+      );
     });
 
     it('findAll with empty query filters', () => {
@@ -349,16 +362,21 @@ describe('GradesController', () => {
           termId: undefined,
           assessmentId: undefined,
         }),
+        readCaller,
       );
     });
 
     it('findByStudent with tenant present', () => {
       mockGradesService.findByStudent.mockReturnValue([]);
-      controller.findByStudent('s1', 't1', mockReq);
+      const query = { termId: 't1' } as any;
+      controller.findByStudent('s1', query, mockReq);
       expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
         's1',
         'tenant-1',
         't1',
+        false,
+        query,
+        readCaller,
       );
     });
 
@@ -370,6 +388,8 @@ describe('GradesController', () => {
         'sub1',
         't1',
         'tenant-1',
+        false,
+        readCaller,
       );
     });
 
@@ -451,7 +471,7 @@ describe('GradesController', () => {
       await Promise.resolve(
         controller.findByStudent(
           '00000000-0000-0000-0000-000000000001',
-          undefined as any,
+          {} as any,
           { user: { sub: '', tenant_id: '' } } as any,
         ),
       );
@@ -528,7 +548,7 @@ describe('GradesController', () => {
   it('findByStudent — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findByStudent('id', undefined as any, { user: {} } as any),
+        controller.findByStudent('id', {} as any, { user: {} } as any),
       );
     } catch (_) {}
   });
@@ -553,6 +573,161 @@ describe('GradesController', () => {
   });
 
   // =========================================================================
+  describe('getStudentDetailed (R7-08)', () => {
+    it('passes learnerOnly=true when ?learnerOnly=true', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: {
+          learnerOnly: 'true',
+          page: '2',
+          limit: '20',
+          termId: 'term-1',
+        },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        'term-1',
+        true,
+        { page: 2, limit: 20 },
+        readCaller,
+      );
+    });
+
+    it('passes learnerOnly=false when ?learnerOnly=false', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { learnerOnly: 'false', page: '1', limit: '10' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        undefined,
+        false,
+        { page: 1, limit: 10 },
+        readCaller,
+      );
+    });
+
+    it('defaults learnerOnly=false when param is missing', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { page: '1', limit: '10' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        undefined,
+        false,
+        { page: 1, limit: 10 },
+        readCaller,
+      );
+    });
+
+    it('passes undefined page/limit when pagination params are absent', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: {},
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        undefined,
+        false,
+        { page: undefined, limit: undefined },
+        readCaller,
+      );
+    });
+
+    it('extracts tenantId from req.user.tenant_id', async () => {
+      const mockReq = {
+        params: { studentId: 'student-456' },
+        query: {},
+        user: { sub: 'user-2', tenant_id: 'tenant-99' },
+        userRoles: ['teacher'],
+      };
+
+      await controller.getStudentDetailed('student-456', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-456',
+        'tenant-99',
+        undefined,
+        false,
+        { page: undefined, limit: undefined },
+        { userId: 'user-2', roles: ['teacher'] },
+      );
+    });
+
+    it('refuses an empty role set without querying grades', () => {
+      const mockReq = {
+        params: { studentId: 'student-456' },
+        query: {},
+        user: { sub: 'user-2', tenant_id: 'tenant-1' },
+        userRoles: [],
+      };
+
+      expect(() =>
+        controller.getStudentDetailed('student-456', mockReq),
+      ).toThrow(ForbiddenException);
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
+    });
+
+    it('refuses a missing tenant with roles without querying grades', () => {
+      const mockReq = {
+        params: { studentId: 'student-456' },
+        query: {},
+        user: { sub: 'user-2' },
+        userRoles: ['teacher'],
+      };
+
+      expect(() =>
+        controller.getStudentDetailed('student-456', mockReq),
+      ).toThrow(ForbiddenException);
+      expect(mockGradesService.findByStudent).not.toHaveBeenCalled();
+    });
+
+    it('passes termId through when provided', async () => {
+      const mockReq = {
+        params: { studentId: 'student-123' },
+        query: { termId: 'term-xyz' },
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      };
+
+      await controller.getStudentDetailed('student-123', mockReq);
+
+      expect(mockGradesService.findByStudent).toHaveBeenCalledWith(
+        'student-123',
+        'tenant-1',
+        'term-xyz',
+        false,
+        { page: undefined, limit: undefined },
+        readCaller,
+      );
+    });
+  });
+
   // R7-07 — bulk array-body validation pipe
   // A top-level array body bypasses the global ValidationPipe, so the bulk
   // grade endpoints route their body through BulkGradesArrayPipe instead.

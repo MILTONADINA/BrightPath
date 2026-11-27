@@ -87,25 +87,31 @@ describe('useCreateRequisition', () => {
     expect(result.current).toHaveProperty('isPending');
   });
 
-  it('passes (tenant_id, input) so the requisition body is NOT all-undefined', async () => {
+  it('passes tenant, input, and the active school discriminator', async () => {
     const { result } = renderHook(() => useCreateRequisition(), { wrapper });
     const input = {
+      clientRequestId: 'req-chairs-1',
       title: 'Classroom Chairs',
       category: 'furniture',
-      estimatedCost: 8000,
+      estimatedCost: '8000.00',
       priority: 'normal' as const,
     };
     await result.current.mutateAsync(input);
     // Regression: the hook MUST pass tenant_id first and the real input second.
     // Before the fix, createRequisition took a single param, so the tenant UUID
     // bound to `input` and every DTO field came out undefined (guaranteed 400).
-    expect(procApi.createRequisition).toHaveBeenCalledWith('t1', input);
+    expect(procApi.createRequisition).toHaveBeenCalledWith('t1', {
+      ...input,
+      organizationId: 's1',
+    });
   });
 });
 
 describe('useUpdateRequisitionStatus', () => {
   it('returns a mutation object', () => {
-    const { result } = renderHook(() => useUpdateRequisitionStatus(), { wrapper });
+    const { result } = renderHook(() => useUpdateRequisitionStatus(), {
+      wrapper,
+    });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('mutateAsync');
     expect(result.current).toHaveProperty('isPending');

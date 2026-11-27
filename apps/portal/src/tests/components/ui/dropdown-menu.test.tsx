@@ -1,7 +1,7 @@
 /**
  * Tests for DropdownMenu component
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
@@ -211,5 +211,25 @@ describe('DropdownMenu', () => {
     expect(DropdownMenuCheckboxItem).toBeDefined();
     expect(DropdownMenuRadioItem).toBeDefined();
     expect(DropdownMenuRadioGroup).toBeDefined();
+  });
+
+  it('checkbox items expose and change their checked state without closing', () => {
+    const onCheckedChange = vi.fn();
+    renderWithTheme(
+      <DropdownMenu>
+        <DropdownMenuTrigger><button>Open checks</button></DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked onCheckedChange={onCheckedChange}>
+            Visible column
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByText('Open checks'));
+    const item = screen.getByRole('menuitemcheckbox', { name: 'Visible column' });
+    expect(item).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(item);
+    expect(onCheckedChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Visible column' })).toBeInTheDocument();
   });
 });

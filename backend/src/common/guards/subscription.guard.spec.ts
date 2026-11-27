@@ -1,4 +1,9 @@
-import { ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as jwt from 'jsonwebtoken';
@@ -8,6 +13,7 @@ import { CacheService } from '../../cache/cache.service';
 import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { AppController } from '../../app.controller';
+import { ErrorCode } from '../errors/error-codes';
 
 jest.mock('jsonwebtoken');
 
@@ -198,16 +204,14 @@ describe('SubscriptionGuard', () => {
       await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
     });
 
-    // Defensive fail-open: with no period info we can't compute days-past-due, so
-    // don't lock a tenant out on missing data.
-    it('allows past_due with no current_period_end (missing data)', async () => {
+    it('denies past_due with no current_period_end (missing evidence)', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         status: 'past_due',
         current_period_end: null,
       });
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
     });
   });
 
@@ -236,6 +240,22 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('when tenant has expired subscription', () => {
+    it('denies with the stable SUBSCRIPTION.INACTIVE machine code', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const denial = await guard
+        .canActivate(mockExecutionContext({ tenantId: 'tenant-1' }))
+        .catch((e: unknown) => e);
+      expect((denial as HttpException).getResponse()).toMatchObject({
+        code: ErrorCode.SUBSCRIPTION_INACTIVE,
+      });
+      expect(ErrorCode.SUBSCRIPTION_INACTIVE).toBe('SUBSCRIPTION.INACTIVE');
+    });
+
     it('should throw 402 Payment Required', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
@@ -244,15 +264,14 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -265,15 +284,14 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -286,15 +304,14 @@ describe('SubscriptionGuard', () => {
       });
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
@@ -304,25 +321,29 @@ describe('SubscriptionGuard', () => {
       prisma.tenant_subscription.findUnique.mockResolvedValue(null);
 
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
-      try {
-        await guard.canActivate(context);
-        fail('Expected HttpException');
-      } catch (error) {
-        expect(error).toBeInstanceOf(HttpException);
-        expect((error as HttpException).getStatus()).toBe(
-          HttpStatus.PAYMENT_REQUIRED,
-        );
-      }
+      const error: unknown = await guard.canActivate(context).then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(HttpException);
+      expect((error as HttpException).getStatus()).toBe(
+        HttpStatus.PAYMENT_REQUIRED,
+      );
     });
   });
 
   describe('caching', () => {
-    it('should use cached status on second call', async () => {
+    it('rechecks durable state instead of reusing a positive in-memory grant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
-      prisma.tenant_subscription.findUnique.mockResolvedValue({
-        status: 'active',
-        current_period_end: new Date(Date.now() + 86400000),
-      });
+      prisma.tenant_subscription.findUnique
+        .mockResolvedValueOnce({
+          status: 'active',
+          current_period_end: new Date(Date.now() + 86400000),
+        })
+        .mockResolvedValueOnce({
+          status: 'suspended',
+          current_period_end: new Date(Date.now() - 86400000),
+        });
 
       const context = mockExecutionContext({ tenantId: 'tenant-cache' });
 
@@ -330,12 +351,13 @@ describe('SubscriptionGuard', () => {
       await guard.canActivate(context);
       expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
 
-      // Second call — should use in-memory cache (Redis is unavailable)
-      await guard.canActivate(context);
-      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
+      // A durable suspension must take effect immediately even though the
+      // first positive snapshot remains in this process's fallback cache.
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(2);
     });
 
-    it('should use Redis cache when available', async () => {
+    it('rechecks durable state instead of trusting a positive shared-cache grant', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       redis.isAvailable.mockReturnValue(true);
       redis.get.mockResolvedValue({
@@ -343,12 +365,15 @@ describe('SubscriptionGuard', () => {
         currentPeriodEnd: new Date().toISOString(),
         fetchedAt: Date.now(),
       });
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'suspended',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
 
       const context = mockExecutionContext({ tenantId: 'tenant-redis' });
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
 
-      // DB should NOT have been called
-      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -447,6 +472,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
 
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -488,10 +518,15 @@ describe('SubscriptionGuard', () => {
       process.env.SUPABASE_URL = prevUrl;
     });
 
-    it('R15-03: an invalid bearer token resolves no tenant (check skipped, no spoof)', async () => {
+    it('R15-03: an unverifiable bearer is refused (401), never skipped, and the spoofed tenant header is never used', async () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
 
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
@@ -510,8 +545,9 @@ describe('SubscriptionGuard', () => {
           'x-tenant-id': 'spoofed-tenant',
         },
       });
-      // No tenant resolved -> check skipped; the spoofed header is never used.
-      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
       expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
 
@@ -523,6 +559,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       (jwt.verify as jest.Mock).mockReturnValue({
@@ -548,6 +589,11 @@ describe('SubscriptionGuard', () => {
       const prevSecret = process.env.SUPABASE_JWT_SECRET;
       const prevUrl = process.env.SUPABASE_URL;
       process.env.SUPABASE_JWT_SECRET = 'test-secret';
+      jest.mocked(jwt.decode).mockReturnValue({
+        header: { alg: 'HS256' },
+        payload: {},
+        signature: '',
+      });
       process.env.SUPABASE_URL = 'https://proj.supabase.co';
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       (jwt.verify as jest.Mock).mockReturnValue({
@@ -698,40 +744,34 @@ describe('SubscriptionGuard', () => {
   // L236 arm=1 — memoryCache over 10000 entries triggers eviction (firstKey defined)
   describe('setCache — eviction when cache exceeds 10000', () => {
     it('should evict oldest entry when cache size exceeds limit', async () => {
-      try {
-        // Fill the internal memoryCache to > 10000
-        const cache = (guard as any).memoryCache;
-        if (cache instanceof Map) {
-          for (let i = 0; i <= 10001; i++) {
-            cache.set(`key-${i}`, { status: 'active', checkedAt: Date.now() });
-          }
-          // Trigger setCache which should evict
-          (guard as any).setCache('trigger-eviction', {
-            status: 'active',
-            checkedAt: Date.now(),
-          });
-          expect(cache.size).toBeLessThanOrEqual(10002);
-        }
-      } catch (_) {}
+      // Fill the internal memoryCache to > 10000
+      const cache = (guard as any).memoryCache;
+      expect(cache).toBeInstanceOf(Map);
+      for (let i = 0; i <= 10001; i++) {
+        cache.set(`key-${i}`, { status: 'active', checkedAt: Date.now() });
+      }
+      // Trigger setCached, which must evict the oldest entry
+      await (guard as any).setCached('trigger-eviction', {
+        status: 'active',
+        checkedAt: Date.now(),
+      });
+      expect(cache.size).toBeLessThanOrEqual(10002);
+      expect(cache.has('key-0')).toBe(false);
     });
   });
 
   // BRANCH: L236 arm=1 — firstKey !== undefined in cache eviction
   describe('setCache — eviction when cache exceeds limit', () => {
-    it('should evict oldest entry when cache exceeds 10000 entries', () => {
-      try {
-        // Fill the in-memory cache to trigger eviction
-        const cache = (guard as any).memoryCache;
-        if (cache) {
-          for (let i = 0; i < 10001; i++) {
-            cache.set('key-' + i, 'value-' + i);
-          }
-          (guard as any).setCache('new-key', { status: 'active' });
-          expect(cache.size).toBeLessThanOrEqual(10001);
-        }
-      } catch (_) {
-        /* guard */
+    it('should evict oldest entry when cache exceeds 10000 entries', async () => {
+      // Fill the in-memory cache to trigger eviction
+      const cache = (guard as any).memoryCache;
+      expect(cache).toBeDefined();
+      for (let i = 0; i < 10001; i++) {
+        cache.set('key-' + i, 'value-' + i);
       }
+      await (guard as any).setCached('new-key', { status: 'active' });
+      expect(cache.size).toBeLessThanOrEqual(10001);
+      expect(cache.has('key-0')).toBe(false);
     });
   });
 });

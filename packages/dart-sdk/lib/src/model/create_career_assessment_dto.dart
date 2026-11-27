@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,9 +16,13 @@ part 'create_career_assessment_dto.g.dart';
 /// * [assessmentType] - Type of career assessment
 /// * [results] - Assessment results
 /// * [recommendations] - Recommendations based on assessment
+/// * [counselorNotes] - Counselor session notes
+/// * [recommendedCareers] - Recommended career paths for the student
 /// * [assessmentDate] - Assessment date in ISO 8601 format
 @BuiltValue()
-abstract class CreateCareerAssessmentDto implements Built<CreateCareerAssessmentDto, CreateCareerAssessmentDtoBuilder> {
+abstract class CreateCareerAssessmentDto
+    implements
+        Built<CreateCareerAssessmentDto, CreateCareerAssessmentDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -34,24 +39,39 @@ abstract class CreateCareerAssessmentDto implements Built<CreateCareerAssessment
   @BuiltValueField(wireName: r'recommendations')
   String? get recommendations;
 
+  /// Counselor session notes
+  @BuiltValueField(wireName: r'counselor_notes')
+  String? get counselorNotes;
+
+  /// Recommended career paths for the student
+  @BuiltValueField(wireName: r'recommended_careers')
+  BuiltList<String>? get recommendedCareers;
+
   /// Assessment date in ISO 8601 format
   @BuiltValueField(wireName: r'assessment_date')
   String? get assessmentDate;
 
   CreateCareerAssessmentDto._();
 
-  factory CreateCareerAssessmentDto([void updates(CreateCareerAssessmentDtoBuilder b)]) = _$CreateCareerAssessmentDto;
+  factory CreateCareerAssessmentDto([
+    void updates(CreateCareerAssessmentDtoBuilder b),
+  ]) = _$CreateCareerAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCareerAssessmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateCareerAssessmentDto> get serializer => _$CreateCareerAssessmentDtoSerializer();
+  static Serializer<CreateCareerAssessmentDto> get serializer =>
+      _$CreateCareerAssessmentDtoSerializer();
 }
 
-class _$CreateCareerAssessmentDtoSerializer implements PrimitiveSerializer<CreateCareerAssessmentDto> {
+class _$CreateCareerAssessmentDtoSerializer
+    implements PrimitiveSerializer<CreateCareerAssessmentDto> {
   @override
-  final Iterable<Type> types = const [CreateCareerAssessmentDto, _$CreateCareerAssessmentDto];
+  final Iterable<Type> types = const [
+    CreateCareerAssessmentDto,
+    _$CreateCareerAssessmentDto,
+  ];
 
   @override
   final String wireName = r'CreateCareerAssessmentDto';
@@ -85,6 +105,20 @@ class _$CreateCareerAssessmentDtoSerializer implements PrimitiveSerializer<Creat
         specifiedType: const FullType(String),
       );
     }
+    if (object.counselorNotes != null) {
+      yield r'counselor_notes';
+      yield serializers.serialize(
+        object.counselorNotes,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.recommendedCareers != null) {
+      yield r'recommended_careers';
+      yield serializers.serialize(
+        object.recommendedCareers,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
+      );
+    }
     if (object.assessmentDate != null) {
       yield r'assessment_date';
       yield serializers.serialize(
@@ -100,7 +134,11 @@ class _$CreateCareerAssessmentDtoSerializer implements PrimitiveSerializer<Creat
     CreateCareerAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -143,6 +181,20 @@ class _$CreateCareerAssessmentDtoSerializer implements PrimitiveSerializer<Creat
           ) as String;
           result.recommendations = valueDes;
           break;
+        case r'counselor_notes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.counselorNotes = valueDes;
+          break;
+        case r'recommended_careers':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.recommendedCareers.replace(valueDes);
+          break;
         case r'assessment_date':
           final valueDes = serializers.deserialize(
             value,
@@ -178,4 +230,3 @@ class _$CreateCareerAssessmentDtoSerializer implements PrimitiveSerializer<Creat
     return result.build();
   }
 }
-

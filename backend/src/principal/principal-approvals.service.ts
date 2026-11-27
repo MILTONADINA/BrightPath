@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  PrincipalApprovalScope,
+  requirePrincipalApprovalScope,
+} from './principal-approval-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Aggregated pending-approval counts surfaced on the principal dashboard. */
 export interface PendingApprovalsCounts {
@@ -11,8 +18,8 @@ export interface PendingApprovalsCounts {
 /**
  * Read-side service for the principal "pending approvals" widgets. Tenant id is
  * always resolved from the JWT (passed in by the controller) — never from
- * request params/body. Where a backing table does not exist (expenses), a
- * well-formed zero is returned rather than inventing a table.
+ * request params/body. Applied-schema-only tables are queried with bounded,
+ * parameterized SQL when the desired Prisma schema has no generated model.
  */
 @Injectable()
 export class PrincipalApprovalsService {
@@ -21,20 +28,30 @@ export class PrincipalApprovalsService {
   /** Resolves the caller's tenant: prefer the JWT claim, else profiles lookup. */
   async resolveTenantId(tenantId?: string, userId?: string): Promise<string> {
     if (tenantId) return tenantId;
-    if (!userId) return '';
+    requireActorId(userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id ?? '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   /** Count assessments awaiting principal sign-off (pending/submitted/draft). */
-  async assessmentsCount(tenantId: string): Promise<{ count: number }> {
+  async assessmentsCount(
+    tenantId: string,
+    organizationIds?: readonly string[] | null,
+  ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.assessments.count({
       where: {
         tenant_id: tenantId,
+        ...(organizationIds
+          ? {
+              classes: {
+                is: { organization_id: { in: [...organizationIds] } },
+              },
+            }
+          : {}),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       },
@@ -43,34 +60,89 @@ export class PrincipalApprovalsService {
   }
 
   /**
-   * Count pending expense claims. There is no expense/expense_claims table in
-   * the schema, so this returns a well-formed zero by contract.
+   * Count the real applied expense_approvals table. Prisma's desired schema
+   * omits this model, so use a parameterized tenant-scoped aggregate.
    */
-  expensesCount(tenantId: string): { count: number } {
+  async expensesCount(tenantId: string): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
-    return { count: 0 };
+    const [row] = await this.prisma.$queryRaw<Array<{ count: number }>>(
+      Prisma.sql`
+        SELECT COUNT(*)::int AS count
+        FROM public.expense_approvals
+        WHERE tenant_id = ${tenantId}::uuid
+          AND status = 'pending'
+      `,
+    );
+    return { count: row?.count ?? 0 };
   }
 
   /** Count pending staff leave requests for the tenant. */
-  async leaveRequestsCount(tenantId: string): Promise<{ count: number }> {
+  async leaveRequestsCount(
+    tenantId: string,
+    organizationIds?: readonly string[] | null,
+  ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.staff_leave_requests.count({
-      where: { tenant_id: tenantId, status: 'pending' },
+      where: {
+        tenant_id: tenantId,
+        status: 'pending',
+        ...(organizationIds
+          ? {
+              staff: {
+                is: { organization_id: { in: [...organizationIds] } },
+              },
+            }
+          : {}),
+      },
     });
     return { count };
   }
 
   /** Combined counts used by the dashboard's single-call path. */
-  async counts(tenantId: string): Promise<PendingApprovalsCounts> {
+  async counts(
+    tenantId: string,
+    organizationIds?: readonly string[] | null,
+  ): Promise<PendingApprovalsCounts> {
     if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
-    const [assessments, leaveRequests] = await Promise.all([
-      this.assessmentsCount(tenantId),
-      this.leaveRequestsCount(tenantId),
+    const [assessments, expenses, leaveRequests] = await Promise.all([
+      this.assessmentsCount(tenantId, organizationIds),
+      organizationIds
+        ? Promise.resolve({ count: 0 })
+        : this.expensesCount(tenantId),
+      this.leaveRequestsCount(tenantId, organizationIds),
     ]);
     return {
       assessments: assessments.count,
-      expenses: this.expensesCount(tenantId).count,
+      expenses: expenses.count,
       leaveRequests: leaveRequests.count,
     };
+  }
+
+  private async callerScope(userId: string): Promise<PrincipalApprovalScope> {
+    return requirePrincipalApprovalScope(this.prisma, userId);
+  }
+
+  async countsForUser(userId: string): Promise<PendingApprovalsCounts> {
+    const scope = await this.callerScope(userId);
+    return this.counts(
+      scope.tenantId,
+      scope.tenantWide ? null : scope.organizationIds,
+    );
+  }
+
+  async assessmentsCountForUser(userId: string): Promise<{ count: number }> {
+    const scope = await this.callerScope(userId);
+    return this.assessmentsCount(
+      scope.tenantId,
+      scope.tenantWide ? null : scope.organizationIds,
+    );
+  }
+
+  async leaveRequestsCountForUser(userId: string): Promise<{ count: number }> {
+    const scope = await this.callerScope(userId);
+    return this.leaveRequestsCount(
+      scope.tenantId,
+      scope.tenantWide ? null : scope.organizationIds,
+    );
   }
 }

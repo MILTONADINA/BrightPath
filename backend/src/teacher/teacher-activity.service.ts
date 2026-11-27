@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface ActivityFeedItem {
   id: string;
   tenant_id: string;
-  user_id: string;
+  user_id: string | null;
   action: string;
   entity_type: string;
   entity_id: string;
@@ -37,12 +37,12 @@ export class TeacherActivityService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenantId(userId: string): Promise<string> {
+  private async resolveTenantId(userId: string): Promise<string | null> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id || '';
+    return profile?.tenant_id ?? null;
   }
 
   async getFeed(
@@ -72,25 +72,28 @@ export class TeacherActivityService {
           created_at: true,
         },
       })) as AuditLogRow[];
-      return rows.map((row) => this.toFeedItem(row));
+      return rows.map((row) => this.toFeedItem(row, resolved));
     } catch (error) {
       this.logger.error(
         'teacher activity-feed query failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      // INV-TRUTH-001: a failed audit-log read is not an empty activity feed;
+      // propagate the failure so callers can distinguish an outage from a
+      // teacher who genuinely has no activity.
+      throw error;
     }
   }
 
-  private toFeedItem(row: AuditLogRow): ActivityFeedItem {
+  private toFeedItem(row: AuditLogRow, tenantId: string): ActivityFeedItem {
     const details =
       row.changes && typeof row.changes === 'object'
         ? (row.changes as Record<string, unknown>)
         : undefined;
     return {
       id: row.id,
-      tenant_id: row.tenant_id ?? '',
-      user_id: row.user_id ?? '',
+      tenant_id: tenantId,
+      user_id: row.user_id,
       action: row.action,
       entity_type: row.resource_type,
       entity_id: row.resource_id ?? '',

@@ -26,7 +26,7 @@ type CreateHouseInput = Omit<
 >;
 
 export async function fetchHouses(): Promise<House[]> {
-  const { data } = await backendApi.get<House[]>('/activities/houses');
+  const { data } = await backendApi.get<House[]>('/activities/houses/list');
   return data;
 }
 
@@ -69,7 +69,7 @@ export async function getHousePointsHistory(houseId: string): Promise<HousePoint
 // ============================================================================
 
 export interface ActivityFeedItem {
-  id: string; tenant_id: string; user_id: string; action: string;
+  id: string; tenant_id: string; user_id: string | null; action: string;
   entity_type: string; entity_id: string; details?: Record<string, unknown>; created_at: string;
 }
 

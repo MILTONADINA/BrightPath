@@ -1,5 +1,4 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   IsString,
   IsNotEmpty,
@@ -11,6 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 export const REQUEST_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const REQUEST_STATUSES = [
@@ -51,6 +51,25 @@ export class CreateMaintenanceRequestDto {
   @IsString()
   @MaxLength(255)
   location?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'School (organization) the work order belongs to. Required unless the caller or tenant has exactly one school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    description:
+      'FR-006: the asset the work order is for; it must be in the same school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  asset_id?: string;
 }
 
 export class UpdateMaintenanceRequestDto {
@@ -190,12 +209,4 @@ export class UpdateFacilityDto {
   description?: string;
 }
 
-export class ListRequestsQueryDto {
-  @ApiPropertyOptional({ default: 30, maximum: 200 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(200)
-  limit?: number;
-}
+export class ListRequestsQueryDto extends PaginationQueryDto {}

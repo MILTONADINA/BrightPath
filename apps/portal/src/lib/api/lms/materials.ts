@@ -1,17 +1,35 @@
 /**
  * LMS API - Course Materials, Assignments & Submissions
+ * Submit uses feature 65's POST /lms/assignments/:id/submit (DC-1) and grade the feature 64
+ * journey route POST /assignments/submissions/:attemptId/results, both through the shared core
+ * transport, which sends intent_id + Idempotency-Key. No `file_urls` field remains (FR-007): attachments are
+ * opaque file ids, and no learner id is ever sent (staff never submit for learners).
  */
 
 import { backendApi } from '../backendApi';
+import { fetchCompleteAssignments } from '../assignments/pages';
+import { submitAssignment as submitJourneyAttempt } from '../assignments/lms-submit-helper';
+import {
+  gradeSubmission as recordJourneyResult,
+  type AssignmentAttemptReceipt,
+  type AssignmentResultReceipt,
+  type JourneyResultAction,
+} from '../assignments/core';
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
+/** Mirrors the canonical CreateCourseMaterialDto/OpenAPI enum. */
+export const COURSE_MATERIAL_TYPES = [
+  'document', 'video', 'audio', 'link', 'image', 'other',
+] as const;
+export type CourseMaterialType = (typeof COURSE_MATERIAL_TYPES)[number];
+
 export interface CourseMaterial {
   id: string; tenant_id: string; organization_id: string; course_id?: string | null;
   subject_id?: string | null; class_id?: string | null; title: string;
-  description?: string | null; material_type: 'document' | 'video' | 'audio' | 'link' | 'image' | 'other';
+  description?: string | null; material_type: CourseMaterialType;
   file_url?: string | null; external_url?: string | null; file_size_bytes?: number | null;
   duration_seconds?: number | null; uploaded_by: string;
   visibility: 'public' | 'students_only' | 'draft'; display_order?: number | null;
@@ -28,22 +46,10 @@ export interface LMSAssignment {
 
 export interface AssignmentSubmission {
   id: string; tenant_id: string; assignment_id: string; student_id: string;
-  submission_text?: string | null; file_urls?: string[] | null; submitted_at?: string | null;
+  submission_text?: string | null; submitted_at?: string | null;
   status: 'draft' | 'submitted' | 'graded' | 'returned'; score?: number | null;
   feedback?: string | null; graded_by?: string | null; graded_at?: string | null;
   created_at: string; updated_at: string;
-}
-
-export interface DiscussionForum {
-  id: string; tenant_id: string; course_id?: string | null; subject_id?: string | null;
-  class_id?: string | null; title: string; description?: string | null;
-  created_by: string; is_locked: boolean; created_at: string; updated_at: string;
-}
-
-export interface ForumPost {
-  id: string; tenant_id: string; forum_id: string; parent_post_id?: string | null;
-  author_id: string; content: string; attachments?: Record<string, unknown>;
-  is_pinned: boolean; created_at: string; updated_at: string;
 }
 
 // ============================================================================
@@ -73,7 +79,11 @@ export async function createLMSAssignment(input: Omit<LMSAssignment, 'id' | 'ten
 }
 
 export async function fetchLMSAssignments(params: { courseId?: string; classId?: string; isPublished?: boolean }): Promise<LMSAssignment[]> {
-  const { data } = await backendApi.get<LMSAssignment[]>('/assignments', { params }); return data;
+  return fetchCompleteAssignments<LMSAssignment>({
+    courseId: params.courseId,
+    classId: params.classId,
+    status: params.isPublished === undefined ? undefined : params.isPublished ? 'published' : 'draft',
+  });
 }
 
 export async function fetchLMSAssignmentById(id: string): Promise<LMSAssignment | null> {
@@ -90,12 +100,30 @@ export async function deleteLMSAssignment(id: string): Promise<void> { await bac
 // SUBMISSIONS
 // ============================================================================
 
-export async function submitAssignment(assignmentId: string, _studentId: string, input: { submission_text?: string; file_urls?: string[] }): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.post<AssignmentSubmission>(`/lms/assignments/${assignmentId}/submit`, input); return data;
+/**
+ * Learner self-submission (feature 65 attempt model). `_callerId` is never sent: the learner is the
+ * verified principal on the server, so this cannot submit on anyone else's behalf.
+ */
+export async function submitAssignment(
+  assignmentId: string,
+  _callerId: string,
+  input: { submission_text?: string; linkUrl?: string; fileIds?: string[]; intent_id?: string },
+): Promise<AssignmentAttemptReceipt> {
+  return submitJourneyAttempt(assignmentId, {
+    text_content: input.submission_text,
+    linkUrl: input.linkUrl,
+    fileIds: input.fileIds,
+    intent_id: input.intent_id,
+  });
 }
 
-export async function gradeAssignmentSubmission(submissionId: string, _userId: string, input: { score: number; feedback?: string }): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.post<AssignmentSubmission>(`/assignments/submissions/${submissionId}/grade`, input); return data;
+/** Versioned result for a journey attempt; score is an exact decimal (string preferred). */
+export async function gradeAssignmentSubmission(
+  attemptId: string,
+  _graderId: string,
+  input: { score: string | number; feedback?: string; action?: JourneyResultAction; baseResultVersion?: number; intent_id?: string },
+): Promise<AssignmentResultReceipt> {
+  return recordJourneyResult({ submission_id: attemptId, ...input });
 }
 
 export async function fetchAssignmentSubmissions(assignmentId: string): Promise<AssignmentSubmission[]> {
@@ -107,23 +135,11 @@ export async function fetchMySubmission(assignmentId: string): Promise<Assignmen
 }
 
 // ============================================================================
-// DISCUSSION FORUMS
+// DISCUSSION FORUMS — retired (feature 67)
 // ============================================================================
-
-export async function createDiscussionForum(input: Omit<DiscussionForum, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>, _userId?: string): Promise<DiscussionForum> {
-  const { data } = await backendApi.post<DiscussionForum>('/lms/forums', input); return data;
-}
-
-export async function fetchDiscussionForums(params: { courseId?: string; classId?: string }): Promise<DiscussionForum[]> {
-  // LMS discussion forums are a documented product deferral — degrade to [].
-  return backendApi.get<DiscussionForum[]>('/lms/forums', { params }).then((r) => r.data ?? []).catch(() => []);
-}
-
-export async function createForumPost(forumId: string, _userId: string, input: { content: string; parent_post_id?: string; attachments?: Record<string, unknown> }): Promise<ForumPost> {
-  const { data } = await backendApi.post<ForumPost>(`/lms/forums/${forumId}/posts`, input); return data;
-}
-
-export async function fetchForumPosts(forumId: string): Promise<ForumPost[]> {
-  // Deferred with the forums feature — degrade to [].
-  return backendApi.get<ForumPost[]>(`/lms/forums/${forumId}/posts`).then((r) => r.data ?? []).catch(() => []);
-}
+// The legacy forum callers (createDiscussionForum, fetchDiscussionForums,
+// createForumPost, fetchForumPosts) are removed. Forum and topic lists, topic
+// draft/publish and replies now go only through lib/api/lms/topics.ts and
+// lib/api/lms/discussion.ts, which carry intent ids and render the server's
+// moderation projection. The old list read swallowed every failure into [],
+// which hid denials and outages; the new reads surface coded refusals.

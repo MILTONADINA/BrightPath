@@ -1,0 +1,276 @@
+import 'reflect-metadata';
+import { Reflector } from '@nestjs/core';
+import { Controller, ExecutionContext, Get, Post } from '@nestjs/common';
+import { ReleaseOperationGuard } from './release-operation.guard';
+import { RELEASE_AUTHORITY_PROBE_KEY } from '../decorators/release-authority-probe.decorator';
+import { RELEASE_CONTROL_ROUTE_KEY } from '../decorators/release-control-route.decorator';
+import { ReleaseCatalogueGateService } from '../../release-catalogue/release-catalogue-gate.service';
+import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import type { CatalogueEntry } from '../release-operation-catalogue.helper';
+
+class SyncController {
+  syncTable() {}
+}
+class SyncRecordController {
+  syncRecordCreate() {}
+  syncRecordUpdate() {}
+  syncRecordDelete() {}
+}
+class SyncOfflineController {
+  getOfflinePack() {}
+}
+class AttendanceController {
+  list() {}
+}
+
+@Controller('release-control')
+class ReleaseControlController {
+  @Get('receipts') listReceipts() {}
+  @Post('admissions') admit() {}
+}
+
+@Controller('sync/conflicts')
+class SyncConflictReadController {
+  @Get(':table/:id') read() {}
+  // Neighbour of a catalogued route, deliberately NOT catalogued.
+  @Get(':table') list() {}
+}
+
+@Controller('app')
+class AppVersion {
+  @Get('version-check') versionCheck() {}
+}
+
+type Cls = { new (): object; prototype: object };
+
+function ctx(cls: Cls, handler: string): ExecutionContext {
+  const fn = (cls.prototype as Record<string, () => void>)[handler];
+  return {
+    getHandler: () => fn,
+    getClass: () => cls,
+    getType: () => 'http',
+    switchToHttp: () => ({ getRequest: () => ({}) }),
+  } as unknown as ExecutionContext;
+}
+
+function guard(
+  disabled = false,
+  meta: Record<string, boolean> = {},
+  admitted: ReadonlySet<string> | null = new Set(),
+  entries: readonly CatalogueEntry[] = RELEASE_CATALOGUE_ENTRIES,
+) {
+  const reflector = {
+    getAllAndOverride: (key: string) => meta[key],
+  } as unknown as Reflector;
+  const state = {
+    isDisabled: jest.fn().mockResolvedValue(disabled),
+    isDisabledFresh: jest.fn().mockResolvedValue(disabled),
+  };
+  const admission = {
+    admittedOperationIds: jest.fn().mockResolvedValue(admitted),
+  };
+  const catalogue = new ReleaseCatalogueGateService(
+    entries,
+    admission as never,
+  );
+  return {
+    g: new ReleaseOperationGuard(reflector, state as never, catalogue),
+    state,
+    admission,
+    catalogue,
+  };
+}
+
+const LEGACY: [Cls, string][] = [
+  [SyncController, 'syncTable'],
+  [SyncRecordController, 'syncRecordCreate'],
+  [SyncRecordController, 'syncRecordUpdate'],
+  [SyncRecordController, 'syncRecordDelete'],
+  [SyncOfflineController, 'getOfflinePack'],
+];
+
+const saved = { ...process.env };
+function production() {
+  process.env.NODE_ENV = 'production';
+}
+function testRuntime() {
+  process.env.NODE_ENV = 'test';
+  delete process.env.VERCEL;
+  delete process.env.VERCEL_ENV;
+}
+afterEach(() => {
+  process.env = { ...saved };
+});
+
+describe('FR-010 legacy generic sync routes are denied in the release artifact', () => {
+  it.each(LEGACY)(
+    'FR-010 %p.%s answers 404 RELEASE.OPERATION.DISABLED in a restricted runtime',
+    async (cls, handler) => {
+      production();
+      await expect(
+        guard().g.canActivate(ctx(cls, handler)),
+      ).rejects.toMatchObject({
+        status: 404,
+        response: expect.objectContaining({
+          code: 'RELEASE.OPERATION.DISABLED',
+        }),
+      });
+    },
+  );
+
+  it.each(LEGACY)(
+    'FR-010 %p.%s is report-only in development and test',
+    async (cls, handler) => {
+      testRuntime();
+      await expect(guard().g.canActivate(ctx(cls, handler))).resolves.toBe(
+        true,
+      );
+    },
+  );
+});
+
+describe('FR-008 unmapped bindings are denied by the closed catalogue', () => {
+  it('FR-008 an uncatalogued route answers 404 RELEASE.OPERATION.DISABLED in a restricted runtime', async () => {
+    production();
+    await expect(
+      guard().g.canActivate(ctx(AttendanceController, 'list')),
+    ).rejects.toMatchObject({
+      status: 404,
+      response: expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
+    });
+  });
+
+  it('FR-008 BP-RELEASE-AC-005 a neighbour of a catalogued route inherits nothing', async () => {
+    production();
+    await expect(
+      guard().g.canActivate(ctx(SyncConflictReadController, 'read')),
+    ).resolves.toBe(true);
+    await expect(
+      guard().g.canActivate(ctx(SyncConflictReadController, 'list')),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('FR-008 an uncatalogued route is report-only in development and test', async () => {
+    testRuntime();
+    await expect(
+      guard().g.canActivate(ctx(AttendanceController, 'list')),
+    ).resolves.toBe(true);
+  });
+
+  it('FR-008 the catalogue verdict: a catalogued but unadmitted operation is 404; admitted is served', async () => {
+    const version = ctx(AppVersion, 'versionCheck');
+    const unadmitted = await guard().catalogue.evaluate(version);
+    expect(unadmitted.verdict).toMatchObject({
+      allow: false,
+      code: 'RELEASE.OPERATION.DISABLED',
+    });
+    const admitted = guard(false, {}, new Set(['meta.version_policy.check']));
+    const served = await admitted.catalogue.evaluate(version);
+    expect(served.verdict.allow).toBe(true);
+  });
+
+  it('FR-008 the catalogue verdict for an unreadable admission store is 503 RELEASE.AUTHORITY.UNAVAILABLE', async () => {
+    const version = ctx(AppVersion, 'versionCheck');
+    const unreadable = guard(false, {}, null).catalogue;
+    const { verdict } = await unreadable.evaluate(version);
+    expect(verdict).toMatchObject({
+      allow: false,
+      code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+    });
+  });
+
+  it('INV-AUTHZ-028 restricted: a compiled typed entry defers to ADR-007 and no admission store is read', async () => {
+    production();
+    for (const admitted of [new Set<string>(), null]) {
+      const unadmitted = guard(false, {}, admitted);
+      const version = ctx(AppVersion, 'versionCheck');
+      await expect(unadmitted.g.canActivate(version)).resolves.toBe(true);
+      expect(unadmitted.admission.admittedOperationIds).not.toHaveBeenCalled();
+    }
+  });
+
+  it('INV-AUTHZ-028 restricted: the emergency-disable row is read uncached, never through the cache', async () => {
+    production();
+    const disabled = guard(true);
+    const version = ctx(AppVersion, 'versionCheck');
+    await expect(disabled.g.canActivate(version)).rejects.toMatchObject({
+      status: 503,
+      response: expect.objectContaining({
+        code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+      }),
+    });
+    expect(disabled.state.isDisabledFresh).toHaveBeenCalledTimes(1);
+    expect(disabled.state.isDisabled).not.toHaveBeenCalled();
+  });
+
+  it('outside a restricted runtime: the cached disable read and the report-only catalogue verdict are unchanged', async () => {
+    testRuntime();
+    const report = guard(false, {}, new Set());
+    const version = ctx(AppVersion, 'versionCheck');
+    await expect(report.g.canActivate(version)).resolves.toBe(true);
+    expect(report.state.isDisabled).toHaveBeenCalledTimes(1);
+    expect(report.state.isDisabledFresh).not.toHaveBeenCalled();
+    expect(report.admission.admittedOperationIds).toHaveBeenCalledTimes(1);
+  });
+
+  it('FR-012 manifest-independent boot rules serve the release-control TCB path without a manifest', async () => {
+    production();
+    await expect(
+      guard().g.canActivate(ctx(ReleaseControlController, 'listReceipts')),
+    ).resolves.toBe(true);
+    await expect(
+      guard().g.canActivate(ctx(ReleaseControlController, 'admit')),
+    ).resolves.toBe(true);
+  });
+
+  it('BP-BLUEPRINT-0020-R01-AC-001 deleting a mapping denies its direct call', async () => {
+    production();
+    const without = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.binding !== 'GET /api/v1/release-control/receipts',
+    );
+    await expect(
+      guard(false, {}, new Set(), without).g.canActivate(
+        ctx(ReleaseControlController, 'listReceipts'),
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('FR-015 emergency disable through the global gate', () => {
+  it('FR-015 a disabled release denies product routes with 503', async () => {
+    await expect(
+      guard(true).g.canActivate(ctx(AttendanceController, 'list')),
+    ).rejects.toMatchObject({
+      status: 503,
+      response: expect.objectContaining({
+        code: 'RELEASE.AUTHORITY.UNAVAILABLE',
+      }),
+    });
+  });
+
+  it('FR-015 probes, the release-control path and reconciliation reads stay reachable while disabled', async () => {
+    testRuntime();
+    const probe = guard(true, { [RELEASE_AUTHORITY_PROBE_KEY]: true });
+    await expect(
+      probe.g.canActivate(ctx(AttendanceController, 'list')),
+    ).resolves.toBe(true);
+    expect(probe.state.isDisabled).not.toHaveBeenCalled();
+    const control = guard(true, { [RELEASE_CONTROL_ROUTE_KEY]: true });
+    await expect(
+      control.g.canActivate(ctx(AttendanceController, 'list')),
+    ).resolves.toBe(true);
+    await expect(
+      guard(true).g.canActivate(ctx(SyncConflictReadController, 'read')),
+    ).resolves.toBe(true);
+  });
+
+  it('FR-015 the catalogued reconciliation read stays reachable while disabled in a restricted runtime', async () => {
+    production();
+    await expect(
+      guard(true).g.canActivate(ctx(SyncConflictReadController, 'read')),
+    ).resolves.toBe(true);
+    await expect(
+      guard(true).g.canActivate(ctx(SyncConflictReadController, 'list')),
+    ).rejects.toMatchObject({ status: 503 });
+  });
+});

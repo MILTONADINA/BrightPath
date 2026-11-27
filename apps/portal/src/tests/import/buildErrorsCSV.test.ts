@@ -20,6 +20,10 @@ describe("buildErrorsCSV formula-injection neutralization", () => {
     errors: [{ row: 2, field: "full_name", message: "is required" }],
     duplicates: [],
     warnings: [],
+    errorsTotal: 1,
+    warningsTotal: 0,
+    errorsTruncated: false,
+    warningsTruncated: false,
   });
 
   it("prefixes dangerous data cells with a single quote", () => {
@@ -93,5 +97,27 @@ describe("buildErrorsCSV formula-injection neutralization", () => {
       valid: true,
     };
     expect(buildErrorsCSV(result, [{ full_name: "John" }])).toBeNull();
+  });
+
+  it("maps backend spreadsheet coordinates to the right rows regardless of diagnostic order", () => {
+    const result: ValidationResult = {
+      ...makeResult(),
+      totalRows: 2,
+      invalidRows: 2,
+      errors: [
+        { row: 3, field: "email", message: "duplicate second" },
+        { row: 2, field: "email", message: "duplicate first" },
+      ],
+    };
+    const csv = buildErrorsCSV(result, [
+      { full_name: "First Row", email: "same@example.test" },
+      { full_name: "Second Row", email: "same@example.test" },
+    ]);
+
+    const lines = csv!.split("\n");
+    expect(lines[1]).toContain("email: duplicate first");
+    expect(lines[1]).toContain("First Row");
+    expect(lines[2]).toContain("email: duplicate second");
+    expect(lines[2]).toContain("Second Row");
   });
 });

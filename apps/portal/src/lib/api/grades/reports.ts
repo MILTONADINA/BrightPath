@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows } from './student-grade-pages';
 import { fetchStudentIdByProfile } from '../students/pages';
 
 // ============================================================================
@@ -182,43 +183,16 @@ export async function fetchAssessmentCoverage(
   return data;
 }
 
-// ============================================================================
-// GRADE SCALE (read + persist) — tenant derived server-side from the JWT.
-// ============================================================================
-
-// Persist the tenant grade scale via POST /grades/scale-settings
-// (SaveScaleSettingsDto { settings }). termId is call-site-compat only.
-export async function createGradeScaleSnapshot(
-  _termId: string,
-  gradeScale: GradeScaleItem[]
-): Promise<void> {
-  const settings = gradeScale.map((g) => ({
-    grade: g.grade,
-    min_score: g.min_score,
-    max_score: g.max_score,
-    points: g.points,
-    description: g.description,
-    ...(g.is_active !== undefined ? { is_active: g.is_active } : {}),
-  }));
-  await backendApi.post('/grades/scale-settings', { settings });
-}
-
-// Read the tenant grade scale via GET /grading/scale. Returns [] if unset.
-export async function fetchGradeScaleSnapshot(): Promise<GradeScaleItem[]> {
-  try {
-    const { data } = await backendApi.get<GradeScaleItem[]>('/grading/scale');
-    return (Array.isArray(data) ? data : []).map((b) => ({
-      grade: b.grade,
-      min_score: b.min_score,
-      max_score: b.max_score,
-      points: b.points,
-      description: b.description ?? '',
-      is_active: b.is_active,
-    }));
-  } catch {
-    return [];
-  }
-}
+// The tenant grade scale (type + reads + writes) lives in ./grade-scale to
+// keep this file under the portal line cap; re-exported so callers importing
+// from '@/lib/api/grades' are unaffected.
+export {
+  createGradeScaleSnapshot,
+  fetchEffectiveGradeScale,
+  fetchGradeScaleSnapshot,
+  saveGradeScaleSettings,
+} from './grade-scale';
+export type { GradeScaleItem } from './grade-scale';
 
 // ============================================================================
 // GRADES LIST WITH RELATIONS (for table views)
@@ -237,30 +211,13 @@ export async function fetchGradesWithRelations(
 }
 
 // ============================================================================
-// GRADE SCALE SETTINGS
-// ============================================================================
-
-export interface GradeScaleItem {
-  grade: string;
-  min_score: number;
-  max_score: number;
-  points: number;
-  description: string;
-  is_active?: boolean;
-}
-
-export async function saveGradeScaleSettings(
-  settings: GradeScaleItem[]
-): Promise<void> {
-  await backendApi.post('/grades/scale-settings', { settings });
-}
-
-// ============================================================================
 // STUDENT LOOKUP BY PROFILE ID
 // ============================================================================
 
 // Delegates to the canonical role/tenant/parent-child-scoped resolver
-// (GET /students/by-profile/:id/id). 404 → null; other errors propagate.
+// (GET /students/by-profile/:id/id). The route answers 200 with `null` when the
+// profile has no student visible to the caller; a 404 is also mapped to null
+// and every other error propagates.
 export async function fetchStudentByProfileId(
   profileId: string
 ): Promise<{ id: string } | null> {
@@ -277,8 +234,5 @@ export async function fetchStudentByProfileId(
 export async function fetchStudentGradeResults(
   studentId: string
 ): Promise<Record<string, unknown>[]> {
-  const { data } = await backendApi.get<Record<string, unknown>[]>(
-    `/grades/student/${studentId}`
-  );
-  return data;
+  return fetchAllStudentGradeRows<Record<string, unknown>>(studentId);
 }

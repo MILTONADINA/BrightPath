@@ -26,6 +26,15 @@ export class AttendanceSessionsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Continuation cursor: the meta.nextCursor of the previous page (a session id)',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
 }
 
 /**
@@ -41,6 +50,7 @@ export class CreateAttendanceSessionDto {
   class_section_id!: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Course ID (accepted, not persisted)',
     format: 'uuid',
     nullable: true,

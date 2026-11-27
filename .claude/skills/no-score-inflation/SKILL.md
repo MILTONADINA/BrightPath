@@ -1,23 +1,39 @@
 ---
 name: no-score-inflation
-description: Guardrail — refuse to raise any health/quality score, mark any register entry CLOSED, or claim "passing/100%/0 findings" without a linked evidence artifact. Auto-invoke whenever a score, status, or scorecard is about to change.
+description: Use when auditing or updating BrightPath quality, closure, or readiness claims.
 ---
-Before ANY of the following edits, run this gate:
-- a number in a "health score" / "scorecard" table changes upward,
-- a register entry (SG-/ARCH-/AUD-/M-/H-/L-/D-) moves to CLOSED/RESOLVED,
-- a doc gains the words "passing", "100%", "0 findings", "launch-ready".
 
-GATE:
-1. Identify the claim's verification command (from docs/audit/VERIFICATION.md
-   or the finding's retest_command).
-2. Locate the evidence: a run of that command in docs/audit/findings/
-   verification-log.md (or run it now) with raw output matching the claim,
-   dated at the current commit.
-3. If evidence exists → proceed, and the edit MUST cite it inline:
-   "MEASURED <date>, evidence: <file#section>".
-4. If evidence does not exist → REFUSE the edit. Output exactly what command
-   must be run and what its output must show. Do not soften, do not estimate,
-   do not write "expected to pass".
+# BrightPath claim-integrity adapter
 
-The owner's standard: scores update only after verification, never after
-documentation or intention. A claim without evidence is itself a defect.
+Use `docs/architecture/MASTERPIECE_WORKFLOW.md` for completion semantics,
+the applicable clauses in `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md`
+for requirements, and `docs/audit/VERIFICATION.md` for canonical evidence.
+
+Apply this guard to every score increase, finding/register closure,
+zero-finding statement, pass claim, readiness label, deployment claim, or live
+production assertion.
+
+## Claim requirements
+
+- An exact subject, normative clause, and observable acceptance criterion.
+  A wrong or ambiguous requirement needs correction before it can support a
+  claim. Keep implemented, verified, code-converged, release-ready,
+  `FIXED_NOT_LIVE`, and production-complete distinct.
+- Canonical independent evidence binding the exact source, artifact,
+  environment, and configuration, with command identity, exit status, complete
+  retained output, time, and relevant tool/runtime identity. Reuse valid current
+  receipts; missing proof calls for the applicable check within authorized scope.
+- Mutation-sensitive checks without skips, suppressions, narrowed scope, stale
+  baselines, moving source, missing artifacts, or author-only assertions.
+- For production claims, provider/runtime evidence, observation window,
+  production signal, and recovery control; repository evidence is insufficient.
+
+Complete the review by citing current evidence next to each supported claim or
+retaining the lower truthful status and naming the missing proof. This skill
+does not itself authorize production actions or evidence-generating side effects.
+
+Never estimate upward, copy a historical score, convert containment into
+conformance, or weaken the measurement to justify the desired label. The
+ledger CLOSE conditions and a fresh-process Tier A receipt on the same commit
+govern code convergence (docs/architecture/MASTERPIECE_WORKFLOW.md); prose cannot
+substitute for those machine transitions.

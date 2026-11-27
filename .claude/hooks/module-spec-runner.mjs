@@ -9,33 +9,34 @@
 
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { resolve, relative, dirname, sep, posix } from 'node:path';
+import { resolve, dirname } from 'node:path';
+import { checkoutPath } from './checkout-path.mjs';
 
-const cwd = process.cwd();
-const toPosix = (p) => p.split(sep).join(posix.sep);
 
 function main() {
   let input;
   try {
-    input = JSON.parse(readFileSync(0, 'utf8'));
+    input = JSON.parse(readFileSync(0).toString('utf8'));
   } catch {
     return; // fail open
   }
   const file = input?.tool_input?.file_path;
   if (!file) return;
-  const rel = toPosix(relative(cwd, resolve(file)));
+  const checkout = checkoutPath(file);
+  if (!checkout) return;
+  const rel = checkout.relative;
   if (!rel.startsWith('backend/src/')) return;
   if (!/\.ts$/.test(rel) || /\.(spec|test|d)\.ts$/.test(rel)) return;
 
   // Module dir relative to backend/ (jest runs with cwd=backend). Never run on
   // src/ itself — that would be the whole suite.
-  const modDir = toPosix(dirname(rel)).slice('backend/'.length);
+  const modDir = dirname(rel).replaceAll('\\', '/').slice('backend/'.length);
   if (modDir === 'src' || !modDir.startsWith('src/')) return;
 
   const res = spawnSync(
     'npx',
     ['jest', modDir, '--silent', '--passWithNoTests', '--maxWorkers=2'],
-    { cwd: resolve(cwd, 'backend'), encoding: 'utf8', timeout: 40000 },
+    { cwd: resolve(checkout.repoRoot, 'backend'), encoding: 'utf8', timeout: 40000 },
   );
   if (res.status === 0) return; // green — stay quiet
 

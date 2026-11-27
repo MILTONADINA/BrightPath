@@ -18,14 +18,18 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
     library_books: { findFirst: jest.Mock; deleteMany: jest.Mock };
     library_borrowings: { count: jest.Mock };
     library_fines: { count: jest.Mock };
+    library_reservations: { count: jest.Mock };
+    user_roles: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   /** Queue per-model count results in the guard's Promise.all order. */
   const queueCounts = (c: {
     activeLoans: number;
-    pendingFines: number;
+    pendingFines: number; // justified: queued Prisma row count for the delete-guard test, never a fine amount.
     loanHistory: number;
-    fineHistory: number;
+    fineHistory: number; // justified: queued Prisma row count for historical fine records, never money.
   }) => {
     const borrowings = [c.activeLoans, c.loanHistory];
     const fines = [c.pendingFines, c.fineHistory];
@@ -45,11 +49,22 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       },
       library_borrowings: { count: jest.fn() },
       library_fines: { count: jest.fn() },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'librarian', organization_id: null }]),
+      },
       // book_loans is a SECOND loan table with a CASCADE FK to library_books and
       // no Prisma model, so the guard counts it with $queryRaw. Default: none.
-      $queryRaw: jest.fn().mockResolvedValue([{ n: BigInt(0) }]),
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([{ id: 'b-1', organization_id: 'org-1' }])
+        .mockResolvedValue([{ n: BigInt(0) }]),
       // library_reservations cascades from library_books too; default none.
       library_reservations: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(prisma),
+      ),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -67,19 +82,26 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       loanHistory: 0,
       fineHistory: 0,
     });
-    await expect(service.deleteBook('b-1', 'tenant-1')).resolves.toEqual({
+    await expect(
+      service.deleteBook('b-1', 'tenant-1', 'actor-1'),
+    ).resolves.toEqual({
       count: 1,
     });
     expect(prisma.library_books.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'b-1', tenant_id: 'tenant-1' },
+      where: {
+        id: 'b-1',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      },
     });
   });
 
-  it('throws NotFound before touching the guard when the book is not in the tenant', async () => {
-    prisma.library_books.findFirst.mockResolvedValue(null);
-    await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
-      NotFoundException,
-    );
+  it('throws NotFound before touching the guard when the locked book is not in the tenant', async () => {
+    prisma.$queryRaw.mockReset().mockResolvedValue([]);
+    await expect(
+      service.deleteBook('b-1', 'tenant-1', 'actor-1'),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.library_borrowings.count).not.toHaveBeenCalled();
     expect(prisma.library_books.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -94,9 +116,9 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       loanHistory: 12,
       fineHistory: 4,
     });
-    await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.deleteBook('b-1', 'tenant-1', 'actor-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.library_books.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -107,9 +129,9 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       loanHistory: 1,
       fineHistory: 0,
     });
-    await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.deleteBook('b-1', 'tenant-1', 'actor-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.library_books.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -120,9 +142,9 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       loanHistory: 9,
       fineHistory: 5,
     });
-    await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
-      /Return the outstanding copies/,
-    );
+    await expect(
+      service.deleteBook('b-1', 'tenant-1', 'actor-1'),
+    ).rejects.toThrow(/Return the outstanding copies/);
     expect(prisma.library_books.deleteMany).not.toHaveBeenCalled();
   });
 });
@@ -138,10 +160,18 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
   let service: LibraryBooksService;
   let prisma: {
     library_books: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
-    prisma = { library_books: { findMany: jest.fn().mockResolvedValue([]) } };
+    prisma = {
+      library_books: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'librarian', organization_id: null }]),
+      },
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LibraryBooksService,
@@ -152,7 +182,7 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
   });
 
   it('hides retired titles from the catalogue listing', async () => {
-    await service.findAllBooks('tenant-1');
+    await service.findAllBooks('tenant-1', 'actor-1');
 
     expect(prisma.library_books.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -165,7 +195,7 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
   });
 
   it('keeps the retirement filter alongside caller-supplied filters', async () => {
-    await service.findAllBooks('tenant-1', {
+    await service.findAllBooks('tenant-1', 'actor-1', {
       category: 'fiction',
       search: 'dune',
     });
@@ -178,11 +208,18 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
 });
 
 describe('LibraryBooksService — create stock counters', () => {
-  it('persists all declared copies as available when the client omits availability', async () => {
+  // F23 FR-008 / FR-021: availability is derived from registered copies, so
+  // createBook no longer writes the mutable total/available counters.
+  it('writes no total_copies / available_copies counter on create', async () => {
     const create = jest.fn().mockImplementation(({ data }) => data);
     const prisma = {
       organizations: {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'librarian', organization_id: 'org-1' }]),
       },
       library_books: { create },
     };
@@ -194,19 +231,26 @@ describe('LibraryBooksService — create stock counters', () => {
     }).compile();
     const service = module.get(LibraryBooksService);
 
-    await service.createBook({
-      tenant_id: 'tenant-1',
-      organization_id: 'org-1',
-      title: 'A Grain of Wheat',
-      category: 'fiction',
-      total_copies: 8,
-    });
-
-    expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
+    await service.createBook(
+      {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        title: 'A Grain of Wheat',
+        category: 'fiction',
+        // A legacy caller's counters are dropped, never persisted.
         total_copies: 8,
         available_copies: 8,
-      }),
+      },
+      'actor-1',
+    );
+
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+        title: 'A Grain of Wheat',
+        category: 'fiction',
+      },
     });
   });
 });
@@ -214,9 +258,13 @@ describe('LibraryBooksService — create stock counters', () => {
 describe('LibraryBooksService — retirement cancels live holds', () => {
   it('cancels active reservations in the same locked transaction', async () => {
     const tx = {
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([{ total_copies: 3, available_copies: 3 }]),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          total_copies: 3,
+          available_copies: 3,
+          organization_id: 'org-1',
+        },
+      ]),
       library_reservations: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -225,6 +273,11 @@ describe('LibraryBooksService — retirement cancels live holds', () => {
       },
     };
     const prisma = {
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'librarian', organization_id: null }]),
+      },
       $transaction: jest.fn(async (callback) => callback(tx)),
     };
     const module = await Test.createTestingModule({
@@ -235,7 +288,9 @@ describe('LibraryBooksService — retirement cancels live holds', () => {
     }).compile();
     const service = module.get(LibraryBooksService);
 
-    await service.updateBook('book-1', 'tenant-1', { is_active: false });
+    await service.updateBook('book-1', 'tenant-1', 'actor-1', {
+      is_active: false,
+    });
 
     expect(tx.library_reservations.updateMany).toHaveBeenCalledWith({
       where: {

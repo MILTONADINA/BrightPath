@@ -16,11 +16,13 @@ import {
   IsInt,
   IsDateString,
   Min,
+  Max,
   MaxLength,
   Matches,
   validateSync,
 } from 'class-validator';
 import { plainToInstance, Type } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // ============ TIMETABLE CRUD ============
 
@@ -146,9 +148,11 @@ export class TimetableQueryDto {
   @ApiPropertyOptional({
     description: 'Filter by active status',
     example: 'true',
+    maxLength: 5,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(5)
   isActive?: string;
 }
 
@@ -189,6 +193,9 @@ export class CreateTimetableEntryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  // INV-CONTRACT-007 / INV-VERIFY-013: period_number writes an int4 column;
+  // bound the single and bulk routes before either transaction reaches SQL.
+  @Max(100)
   period_number!: number;
 
   @ApiProperty({
@@ -343,35 +350,49 @@ export class UpdateTimetableEntryDto {
   room?: string;
 }
 
-export class TimetableEntriesQueryDto {
+export class TimetableEntriesQueryDto extends PaginationQueryDto {
   // These id filters are validated as plain strings (not @IsUUID) so the list
   // endpoint never hard-400s on an empty or malformed filter — e.g. the admin
   // Timetable Viewer's free-text "Enter class ID" input. The service applies a
   // filter only when its value is a valid UUID, otherwise it is ignored.
-  @ApiPropertyOptional({ description: 'Filter by timetable', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Filter by timetable',
+    format: 'uuid',
+    maxLength: 64,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   timetableId?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by class section',
     format: 'uuid',
+    maxLength: 64,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   classSectionId?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by teacher', format: 'uuid' })
+  @ApiPropertyOptional({
+    description: 'Filter by teacher',
+    format: 'uuid',
+    maxLength: 64,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   teacherId?: string;
 
   @ApiPropertyOptional({
     description: 'Filter by day of week',
     example: 'monday',
+    maxLength: 20,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   dayOfWeek?: string;
 }
 
@@ -388,9 +409,10 @@ export class CheckConflictDto {
   @IsUUID()
   teacherId?: string;
 
-  @ApiProperty({ description: 'Day of week', example: 'monday' })
+  @ApiProperty({ description: 'Day of week', example: 'monday', maxLength: 20 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(20)
   dayOfWeek!: string;
 
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
@@ -417,9 +439,10 @@ export class CheckSlotConflictsDto {
   @IsUUID()
   class_section_id!: string;
 
-  @ApiProperty({ description: 'Day of week', example: 'monday' })
+  @ApiProperty({ description: 'Day of week', example: 'monday', maxLength: 20 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(20)
   day_of_week!: string;
 
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
@@ -452,8 +475,9 @@ export class AvailableSlotsQueryDto {
   @IsUUID()
   teacherId!: string;
 
-  @ApiProperty({ description: 'Day of week', example: 'monday' })
+  @ApiProperty({ description: 'Day of week', example: 'monday', maxLength: 20 })
   @IsString()
+  @MaxLength(20)
   dayOfWeek!: string;
 }
 

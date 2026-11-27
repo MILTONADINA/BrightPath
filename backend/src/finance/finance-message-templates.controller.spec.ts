@@ -1,11 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import { ForbiddenException } from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceMessageTemplatesController } from './finance-message-templates.controller';
 import { FinanceMessageTemplatesService } from './finance-message-templates.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1', tenant_id: 'tenant-1' },
+  organizationScope: { tenantWide: true, organizationIds: [] },
+} as RoleScopedRequest;
 
 describe('FinanceMessageTemplatesController', () => {
   let controller: FinanceMessageTemplatesController;
@@ -33,8 +37,8 @@ describe('FinanceMessageTemplatesController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('delegates list (with type)/create/update/remove', async () => {
-    await controller.list(req, 'sms');
-    expect(svc.list).toHaveBeenCalledWith('u-1', 'sms');
+    await controller.list(req, { type: 'sms' });
+    expect(svc.list).toHaveBeenCalledWith('u-1', { type: 'sms' });
     await controller.create(req, { name: 'T', type: 'sms', body: 'B' });
     expect(svc.create).toHaveBeenCalledWith('u-1', {
       name: 'T',
@@ -47,8 +51,16 @@ describe('FinanceMessageTemplatesController', () => {
     expect(svc.remove).toHaveBeenCalledWith('u-1', 'm-1');
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.list({ user: {} } as unknown as Request);
-    expect(svc.list).toHaveBeenCalledWith('', undefined);
+  it('denies a school-scoped caller before reading tenant-global templates', async () => {
+    expect(() =>
+      controller.list({
+        user: { sub: 'u-1', tenant_id: 'tenant-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as RoleScopedRequest),
+    ).toThrow(ForbiddenException);
+    expect(svc.list).not.toHaveBeenCalled();
   });
 });

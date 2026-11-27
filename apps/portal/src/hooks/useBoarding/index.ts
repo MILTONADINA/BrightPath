@@ -27,10 +27,12 @@ export {
   useEndBedAllocation,
   useExeatRequests,
   useCreateExeatRequest,
-  useApproveExeat,
   useRejectExeat,
   useRecordExeatReturn,
 } from './allocations-exeats';
+
+export { useApproveExeat } from './exeat-approve';
+export type { ApproveExeatInput } from './exeat-approve';
 
 export {
   useBoardingStats,

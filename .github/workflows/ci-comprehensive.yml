@@ -2,7 +2,7 @@ name: Comprehensive CI/CD Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, dev]
     # This pipeline only exercises the portal (vitest, typecheck, lint, build,
     # a11y). Scope it to portal + shared deps so backend-only / docs changes do
     # not burn its ~24 jobs of Actions minutes. Its own workflow and discovery
@@ -16,7 +16,7 @@ on:
       - 'scripts/test-portal-vitest-discovery.mjs'
       - '.github/workflows/ci-comprehensive.yml'
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
     paths:
       - 'apps/portal/**'
       - 'packages/**'
@@ -28,25 +28,30 @@ on:
 
 # Cancel in-progress runs when a new run is triggered
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   # Job 1: Install dependencies (cached for speed)
   setup:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -55,7 +60,7 @@ jobs:
 
       - name: Cache node_modules
         if: success()
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             node_modules
@@ -65,18 +70,18 @@ jobs:
   # Job 2: TypeScript type checking
   typecheck:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run TypeScript type check
-        run: pnpm --filter @brightpath/portal typecheck
+        run: bash scripts/portal-typecheck-ratchet.sh
 
       # Regression guard for undefined-identifier (TS2304) render crashes.
       # The portal had 292 of these sitting in released code in April 2026
@@ -95,7 +100,7 @@ jobs:
           # compiler's real status: an OOM, missing executable, or invalid
           # invocation must never be reported as "No TS2304 regressions".
           set +e
-          npx tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log
+          pnpm exec tsc -b tsconfig.json --force 2>&1 | tee tsc-build.log
           PIPE_STATUSES=("${PIPESTATUS[@]}")
           TSC_STATUS=${PIPE_STATUSES[0]}
           TEE_STATUS=${PIPE_STATUSES[1]}
@@ -127,18 +132,18 @@ jobs:
   # Job 3: ESLint
   lint:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
-      - name: Run ESLint (allowing intentional warnings)
-        run: pnpm --filter @brightpath/portal lint:ci
+      - name: Run ESLint (zero warnings, fail closed)
+        run: pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
 
   # Job 4: Unit tests — portal (~2,236 files), sharded 16 ways (~140 files each).
   #
@@ -155,6 +160,7 @@ jobs:
   # runners.
   test:
     needs: setup
+    # Stays GitHub-hosted: each vitest shard peaks at ~7-9 GB, too close to the 10 GB local runner limit (Docker VM is ~12 GB).
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -162,12 +168,12 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Verify Vitest discovers the complete portal test inventory
@@ -191,7 +197,7 @@ jobs:
           VITE_SANDBOX: 1
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: test-results-shard-${{ matrix.shard }}
           path: apps/portal/test-results/
@@ -208,14 +214,14 @@ jobs:
   # Job 6: Build verification
   build:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Build production
@@ -233,16 +239,27 @@ jobs:
           VITE_ENV: production
       - name: Check bundle size
         run: |
-          BUNDLE_SIZE=$(du -sb apps/portal/dist | cut -f1)
+          set -euo pipefail
+          if [ ! -d apps/portal/dist ]; then
+            echo "::error::Portal bundle output is missing: apps/portal/dist"
+            exit 1
+          fi
+          BUNDLE_SIZE=$(du -sb -- apps/portal/dist | cut -f1)
+          case "$BUNDLE_SIZE" in
+            ''|*[!0-9]*)
+              echo "::error::Portal bundle size is not a byte count: $BUNDLE_SIZE"
+              exit 1
+              ;;
+          esac
           MAX_SIZE=20000000
-          if [ $BUNDLE_SIZE -gt $MAX_SIZE ]; then
+          if [ "$BUNDLE_SIZE" -gt "$MAX_SIZE" ]; then
             echo "Bundle size exceeded: $BUNDLE_SIZE bytes (max: $MAX_SIZE)"
             exit 1
           else
             echo "Bundle size OK: $BUNDLE_SIZE bytes"
           fi
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: apps/portal/dist/
@@ -250,67 +267,74 @@ jobs:
 
   # Job 7: Security audit
   security-audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run pnpm audit
         run: |
           echo "Running security audit..."
-          pnpm audit --audit-level=critical || echo "::warning::Audit found vulnerabilities - review report above"
+          pnpm audit --audit-level=critical
 
   # Job 8: Accessibility tests
   accessibility:
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run accessibility tests
         run: pnpm --filter @brightpath/portal test:a11y
       - name: Upload a11y report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: accessibility-report
           path: apps/portal/test-results/a11y/
           retention-days: 30
 
-  # Job 9: production-PWA offline proof — BLOCKING on pull requests and pushes.
-  # This is deliberately separate from the live-service E2E job below. Keeping
-  # it inside a main-push-only job made the PR gate look wired while never
-  # exercising the service worker before merge.
+  # Job 9: PWA-off proof (INV-CONTRACT-019 inverse) — BLOCKING on pull requests and pushes.
+  # FIRST_SCHOOL_PORTAL_V1 section 6 turns PWA mode off, so this job builds the
+  # portal and asserts it registers no service worker and emits no precache.
+  # It is deliberately separate from the live-service E2E job below.
   pwa-offline:
-    name: Production PWA works offline
+    name: Production portal has no service worker (PWA off)
     needs: setup
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browser
         run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
-      - name: Prove the production PWA app shell works offline
+      - name: Prove the production portal registers no service worker (PWA off)
         run: pnpm --filter @brightpath/portal test:e2e:offline
         env:
           CI: true
+          # INV-SEC-053: playwright.config.ts resolves the Supabase target and
+          # refuses a missing key or a hosted/production project. The offline
+          # proof needs no live backend, so it names the local stack and the
+          # same non-secret CI placeholder key the build jobs above use.
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
+          VITE_SUPABASE_PROJECT_ID: local
 
   # Job 10: live-service E2E — BLOCKING on main pushes. It is skipped on PRs
   # because it needs the live Supabase project; the local production-PWA proof
@@ -318,15 +342,15 @@ jobs:
   e2e:
     name: E2E Tests (blocking on main push)
     needs: [typecheck, lint, test, build]
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
@@ -343,15 +367,47 @@ jobs:
         env:
           CI: true
           NODE_ENV: test
-          VITE_SUPABASE_URL: https://goyccjlekcczyyjipcqx.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQyODA4NjksImV4cCI6MjA3OTg1Njg2OX0.VUTUL5R57_MhxMjifYa842LncU_s7HFMrZFUd27W0eQ
-          VITE_SUPABASE_PROJECT_ID: goyccjlekcczyyjipcqx
+          # Wired, not hard-coded: with the repository variables unset these are
+          # empty and require-api.ts takes its honest "NOT VERIFIED" path, which
+          # is today's behaviour. Setting E2E_REQUIRE_API=true (once something
+          # serves API_URL) makes an unreachable probe fail here too, without a
+          # second YAML edit. See docs/OWNER_ACTIONS.md §5b.
+          # `|| default` on BOTH: an unset repository variable expands to the
+          # empty string, not to nothing, so a bare `${{ vars.X }}` hands the
+          # suite `API_URL=''` — which is not "no API URL", it is a relative
+          # one, and every probe then hits the Vite dev server instead.
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API || 'false' }}
+          # INV-SEC-053: the resolver in playwright.config.ts always refuses the
+          # production project and refuses any hosted project unless
+          # ALLOW_HOSTED_SUPABASE_TARGET is exactly "true". This job therefore
+          # runs only against a non-production project the owner has approved
+          # and configured here; with these unset it fails closed with REFUSED.
+          VITE_SUPABASE_URL: ${{ vars.E2E_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.E2E_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PROJECT_ID: ${{ vars.E2E_SUPABASE_PROJECT_ID }}
+          ALLOW_HOSTED_SUPABASE_TARGET: ${{ vars.ALLOW_HOSTED_SUPABASE_TARGET }}
+          API_URL: ${{ vars.E2E_API_URL || 'http://localhost:3000/api/v1' }}
+          # Why it is not simply set to true here. Setting it makes
+          # require-api.ts throw when a probe cannot reach the API — which is
+          # correct only once something actually serves it. An earlier version
+          # of this job started the backend itself, but booting it needs
+          # DATABASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+          # SUPABASE_JWT_SECRET, ENCRYPTION_KEY and FRONTEND_URL (the Joi gate
+          # at app.module.ts:113 rejects the process before Nest even starts),
+          # and this repository has no Actions secrets configured at all. That
+          # left a REQUIRED gate that could never go green.
+          #
+          # So both halves are reverted together, on purpose: the probes take
+          # require-api.ts's honest "NOT VERIFIED" path and are visibly not
+          # verified, rather than either lying or blocking every merge. Turning
+          # them on is one owner action — see docs/OWNER_ACTIONS.md.
           VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: "false"
           VITE_ENV: test
+
       - name: Upload E2E report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report
           path: apps/portal/playwright-report/
@@ -359,8 +415,8 @@ jobs:
 
   # Job 11: Status check (aggregate)
   all-checks-passed:
-    needs: [setup, typecheck, lint, test, build, accessibility, pwa-offline, e2e]
-    runs-on: ubuntu-latest
+    needs: [setup, typecheck, lint, test, build, security-audit, accessibility, pwa-offline, e2e]
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     if: always()
     steps:
       - name: Check all jobs succeeded
@@ -371,6 +427,7 @@ jobs:
           echo "Lint: ${{ needs.lint.result }}"
           echo "Test: ${{ needs.test.result }}"
           echo "Build: ${{ needs.build.result }}"
+          echo "Security audit: ${{ needs.security-audit.result }}"
           echo "Accessibility: ${{ needs.accessibility.result }}"
           echo "PWA offline: ${{ needs.pwa-offline.result }}"
           echo "E2E: ${{ needs.e2e.result }}"
@@ -396,6 +453,10 @@ jobs:
           fi
           if [[ "${{ needs.build.result }}" != "success" ]]; then
             echo "Build failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.security-audit.result }}" != "success" ]]; then
+            echo "Security audit failed"
             FAILED=1
           fi
           if [[ "${{ needs.pwa-offline.result }}" != "success" ]]; then

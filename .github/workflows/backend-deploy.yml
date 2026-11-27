@@ -6,35 +6,44 @@ on:
   push:
     branches: [main]
     paths:
-      - "backend/**"
-      - ".github/workflows/backend-deploy.yml"
+      - 'backend/**'
+      - '.github/workflows/backend-deploy.yml'
 
   # Gate PRs too: the unit tests mock Prisma (dummy DATABASE_URL), so this job is
   # PR-safe. Previously backend jest ran ONLY on push to main, so backend unit
   # regressions could merge undetected (the audit found 26 such stale specs).
   pull_request:
     paths:
-      - "backend/**"
-      - ".github/workflows/backend-deploy.yml"
+      - 'backend/**'
+      - '.github/workflows/backend-deploy.yml'
 
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Deploys of one ref stay serialised: a running deploy always completes, and a newer push
+  # replaces a still-pending one (latest wins). Only PR runs cancel in progress.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
     name: Build & Test Backend
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     defaults:
       run:
         working-directory: backend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "24"
-          cache: "npm"
+          node-version: '24.21.0'
+          cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
@@ -52,33 +61,32 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          NODE_OPTIONS: "--max-old-space-size=4096"
+          NODE_OPTIONS: '--max-old-space-size=4096'
 
-      - name: Verify dist/main.js exists
-        run: test -f dist/main.js
+      - name: Verify complete emitted module graph
+        run: node scripts/verify-build-artifact.js
 
       - name: Run unit tests with coverage
         # `npm test:cov` excludes `*.integration.spec.ts` (see package.json)
-        # and runs Jest with coverage. The threshold gate is 99/99/99/80
+        # and runs Jest with coverage. The threshold gate is 99/99/99/81
         # (lines/statements/functions/branches); the run fails CI if
         # coverage drops below those numbers. Test wrapper also rebuilds
         # coverage-summary.json from coverage-final.json to work around
         # a json-summary reporter quirk that drops files (see
         # backend/scripts/test-with-coverage.js).
+        #
+        # No application env is injected here: the canonical runner
+        # (scripts/canonical-backend-verification.mjs, profile
+        # backend-clean-no-app-env-v1) admits none, and unit specs must be
+        # hermetic. Injected SUPABASE_*/FRONTEND_URL values leaked into specs
+        # via ConfigService/process.env and failed 3 specs that the masked canonical battery passed.
         run: npm run test:cov -- --passWithNoTests --maxWorkers=2
         env:
-          NODE_ENV: test
-          NODE_OPTIONS: "--max-old-space-size=8192"
-          DATABASE_URL: "postgresql://test:test@localhost:5432/test"
-          SUPABASE_URL: "https://test.supabase.co"
-          SUPABASE_SERVICE_ROLE_KEY: "test-key"
-          SUPABASE_JWT_SECRET: "test-jwt-secret-at-least-32-characters-long"
-          ENCRYPTION_KEY: "test-encryption-key-32-chars-min"
-          FRONTEND_URL: "http://localhost:8080"
+          NODE_OPTIONS: '--max-old-space-size=8192'
 
       - name: Upload backend coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-coverage-${{ github.sha }}
           path: coverage/
@@ -91,11 +99,10 @@ jobs:
         run: npm run test:integration -- --forceExit
         env:
           NODE_ENV: test
-          NODE_OPTIONS: "--max-old-space-size=4096"
-          DATABASE_URL: "postgresql://test:test@localhost:5432/test"
-          SUPABASE_URL: "https://test.supabase.co"
-          SUPABASE_SERVICE_ROLE_KEY: "test-key"
-          SUPABASE_JWT_SECRET: "test-jwt-secret-at-least-32-characters-long"
-          ENCRYPTION_KEY: "test-encryption-key-32-chars-min"
-          FRONTEND_URL: "http://localhost:8080"
-
+          NODE_OPTIONS: '--max-old-space-size=4096'
+          DATABASE_URL: 'postgresql://test:test@localhost:5432/test'
+          SUPABASE_URL: 'https://test.supabase.co'
+          SUPABASE_SERVICE_ROLE_KEY: 'test-key'
+          SUPABASE_JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long'
+          ENCRYPTION_KEY: 'test-encryption-key-32-chars-min'
+          FRONTEND_URL: 'http://localhost:8080'

@@ -102,6 +102,28 @@ describe('useRoleNavigation', () => {
       expect(result.current.primaryRole).toBe('student');
     });
 
+    it('recognizes roles that are present only in the canonical hierarchy', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        roles: [{ role: 'bursar' }],
+        profile: { id: 'u1', email: 'bursar@test.com' },
+        hasRole: vi.fn(),
+      } as never);
+
+      const { result } = renderHook(() => useRoleNavigation());
+      expect(result.current.primaryRole).toBe('bursar');
+    });
+
+    it('uses the canonical lower-number authority ordering', () => {
+      vi.mocked(useAuth).mockReturnValue({
+        roles: [{ role: 'tvet_principal' }, { role: 'owner' }],
+        profile: { id: 'u1', email: 'owner@test.com' },
+        hasRole: vi.fn(),
+      } as never);
+
+      const { result } = renderHook(() => useRoleNavigation());
+      expect(result.current.primaryRole).toBe('owner');
+    });
+
     it('should return empty string for no roles', () => {
       vi.mocked(useAuth).mockReturnValue({
         roles: [],
@@ -152,7 +174,7 @@ describe('useRoleNavigation', () => {
   // =========================================================================
 
   describe('platform admin navigation', () => {
-    it('should include all platform admin items', () => {
+    it('includes registered platform workflows without a phantom deployment control', () => {
       accessibleRoutes = ['/platform-admin'];
 
       const { result } = renderHook(() => useRoleNavigation());
@@ -163,9 +185,29 @@ describe('useRoleNavigation', () => {
       expect(labels).toContain('Transfers');
       expect(labels).toContain('Presets');
       expect(labels).toContain('Feature Flags');
-      expect(labels).toContain('Deployments');
+      // INV-TRUTH-003 / INV-CONTRACT-027: deployments are external release
+      // operations, not a registered portal capability.
+      expect(labels).not.toContain('Deployments');
+      expect(result.current.navigationItems.map(i => i.href)).not.toContain('/platform-admin/deployments');
       expect(labels).toContain('Audit Logs');
-      expect(labels).toContain('Payment Settings');
+      expect(labels).not.toContain('Payment Settings');
+    });
+  });
+
+  describe('vendor navigation', () => {
+    it('keeps the vendor on its registered, capability-owned workflow', () => {
+      accessibleRoutes = ['/vendor'];
+      mockHomeRoute = '/vendor/dashboard';
+
+      const { result } = renderHook(() => useRoleNavigation());
+
+      expect(result.current.homeRoute).toBe('/vendor/dashboard');
+      expect(result.current.navigationItems).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ label: 'Vendor', href: '/vendor/dashboard' }),
+          expect.objectContaining({ label: 'Transfer Requests', href: '/vendor/transfer-requests' }),
+        ]),
+      );
     });
   });
 
@@ -218,6 +260,7 @@ describe('useRoleNavigation', () => {
       expect(labels).toContain('Users & Roles');
       expect(labels).toContain('School Settings');
       expect(labels).toContain('Academic Structure');
+      expect(labels).toContain('Grading Policy');
       expect(labels).toContain('Subjects');
       expect(labels).toContain('Classes');
       expect(labels).toContain('Enrollment');
@@ -286,7 +329,9 @@ describe('useRoleNavigation', () => {
       const { result } = renderHook(() => useRoleNavigation());
       const labels = result.current.navigationItems.map(i => i.label);
       expect(labels).toContain('Parent');
-      expect(labels).toContain('Grades');
+      // Feature-01 FR-014: no guardian sees grade publication in the first
+      // profile, so the parent menu carries no Grades entry.
+      expect(labels).not.toContain('Grades');
       expect(labels).toContain('Attendance');
       expect(labels).toContain('Fees');
       expect(labels).toContain('Messages');

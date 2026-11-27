@@ -2,6 +2,44 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CoursesService } from './courses.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * Both the `FOR UPDATE` parent lock and the live-DDL cascade count go through
+ * `$queryRaw`, so the mock has to tell them apart. Only the cascade count
+ * projects `child_table`; the lock is the one that must answer with the parent
+ * row. The count answers ONE row per `FROM public.<table> WHERE <fk> =` the
+ * guard actually asked for, which is how these tests can assert that a table
+ * with no Prisma model (course_prerequisites, discussion_forums) is queried at
+ * all.
+ */
+let cascadeCounts: Record<string, number> = {};
+const setCascadeCounts = (counts: Record<string, number>) => {
+  cascadeCounts = counts;
+};
+
+const CHILD_QUERY = /FROM\s+public\.(\w+)\s+WHERE\s+(\w+)\s*=/g;
+
+function cascadeCountRows(sql: string) {
+  const rows: Array<{
+    child_table: string;
+    fk_column: string;
+    total: bigint;
+    in_tenant: bigint;
+  }> = [];
+  CHILD_QUERY.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = CHILD_QUERY.exec(sql)) !== null) {
+    const [, table, fkColumn] = match;
+    const total = BigInt(cascadeCounts[`${table}.${fkColumn}`] ?? 0);
+    rows.push({
+      child_table: table,
+      fk_column: fkColumn,
+      total,
+      in_tenant: total,
+    });
+  }
+  return rows;
+}
+
 describe('CoursesService', () => {
   let service: CoursesService;
 
@@ -11,11 +49,16 @@ describe('CoursesService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     profiles: {
       findUnique: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
     },
     programs: {
       findFirst: jest.fn(),
@@ -24,6 +67,7 @@ describe('CoursesService', () => {
       findMany: jest.fn(),
       deleteMany: jest.fn(),
       create: jest.fn(),
+      createMany: jest.fn(),
     },
     student_course_enrollments: {
       count: jest.fn(),
@@ -37,9 +81,26 @@ describe('CoursesService', () => {
     // Run the callback against the prisma mock itself so tx.* resolves to the
     // same jest mocks; surface a thrown create so the link replacement is atomic.
     $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
+    $queryRaw: jest.fn(async (query: { strings?: string[] }) => {
+      const sql = query?.strings?.join('') ?? '';
+      if (!sql.includes('child_table')) return [{ id: 'locked-parent' }];
+      return cascadeCountRows(sql);
+    }),
   };
 
+  /** The joined SQL text of the cascade count the guard just ran. */
+  const cascadeCall = () =>
+    mockPrismaService.$queryRaw.mock.calls.find((call: any[]) =>
+      (call[0]?.strings?.join('') ?? '').includes('child_table'),
+    );
+  const cascadeSql = () => cascadeCall()?.[0]?.strings?.join('') ?? '';
+  const cascadeValues = () => cascadeCall()?.[0]?.values ?? [];
+
   beforeEach(async () => {
+    setCascadeCounts({});
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CoursesService,
@@ -140,13 +201,19 @@ describe('CoursesService', () => {
 
       expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
         where: { id: 'prog-1', tenant_id: 'tenant-1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrismaService.courses.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             program_courses: expect.objectContaining({
-              create: expect.objectContaining({ program_id: 'prog-1' }),
+              create: expect.objectContaining({
+                program_id: 'prog-1',
+                // program_courses.tenant_id exists in the live database but was
+                // missing from the Prisma model, so every link this service
+                // created landed unstamped and unattributable to a tenant.
+                tenant_id: 'tenant-1',
+              }),
             }),
           }),
         }),
@@ -173,6 +240,28 @@ describe('CoursesService', () => {
   });
 
   describe('findAll', () => {
+    it('INV-TRUTH-004: a call without page/limit returns the paged envelope, never a 100-row bare array', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const rows = Array.from({ length: 150 }, (_, i) => ({
+        id: `c-${i}`,
+        course_code: `C${i}`,
+        program_courses: [],
+      }));
+      mockPrismaService.courses.findMany.mockImplementationOnce(
+        async (args: { skip: number; take: number }) =>
+          rows.slice(args.skip, args.skip + args.take),
+      );
+      mockPrismaService.courses.count.mockResolvedValueOnce(150);
+
+      const result = await service.findAll('user-1');
+
+      expect(Array.isArray(result)).toBe(false);
+      expect(result.data).toHaveLength(100);
+      expect(result.meta).toMatchObject({ total: 150, hasMore: true });
+    });
+
     it('should throw if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
@@ -193,7 +282,7 @@ describe('CoursesService', () => {
 
       const result = await service.findAll('user-1');
 
-      expect(result[0].programs).toEqual({ id: 'prog-1', name: 'CS' });
+      expect(result.data[0].programs).toEqual({ id: 'prog-1', name: 'CS' });
     });
 
     it('should return null programs when course has no program_courses', async () => {
@@ -206,12 +295,16 @@ describe('CoursesService', () => {
 
       const result = await service.findAll('user-1');
 
-      expect(result[0].programs).toBeNull();
+      expect(result.data[0].programs).toBeNull();
     });
 
     it('should filter by programId when provided', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
+      });
+      mockPrismaService.programs.findFirst.mockResolvedValue({
+        id: 'prog-1',
+        organization_id: 'org-1',
       });
       mockPrismaService.courses.findMany.mockResolvedValue([]);
 
@@ -220,10 +313,46 @@ describe('CoursesService', () => {
       expect(mockPrismaService.courses.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            program_courses: { some: { program_id: 'prog-1' } },
+            program_courses: {
+              some: { program_id: 'prog-1', tenant_id: 'tenant-1' },
+            },
           }),
         }),
       );
+    });
+
+    it('returns an authoritative bounded page and applies search before pagination', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.courses.findMany.mockResolvedValue([
+        { id: 'c-26', course_code: 'MATH-26', program_courses: [] },
+      ]);
+      mockPrismaService.courses.count.mockResolvedValue(26);
+
+      const result = await service.findAll('user-1', {
+        search: '  math  ',
+        page: 2,
+        limit: 25,
+      });
+
+      expect(mockPrismaService.courses.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            OR: [
+              { course_code: { contains: 'math', mode: 'insensitive' } },
+              { course_name: { contains: 'math', mode: 'insensitive' } },
+            ],
+          }),
+          skip: 25,
+          take: 25,
+        }),
+      );
+      expect(result).toMatchObject({
+        data: [expect.objectContaining({ id: 'c-26' })],
+        meta: { total: 26, page: 2, limit: 25, hasMore: false },
+      });
     });
   });
 
@@ -234,7 +363,7 @@ describe('CoursesService', () => {
         course_code: 'CS101',
       });
 
-      const result = await service.findOne('c-1', 'tenant-1');
+      const result = await service.findOne('c-1', 'tenant-1', 'user-1');
 
       expect(result.id).toBe('c-1');
     });
@@ -242,9 +371,9 @@ describe('CoursesService', () => {
     it('should throw NotFoundException when course not found', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('bad-id', 'tenant-1')).rejects.toThrow(
-        'Course not found',
-      );
+      await expect(
+        service.findOne('bad-id', 'tenant-1', 'user-1'),
+      ).rejects.toThrow('Course not found');
     });
   });
 
@@ -252,29 +381,55 @@ describe('CoursesService', () => {
     it('should update course with new program_id', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
       mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-2' });
-      mockPrismaService.program_courses.deleteMany.mockResolvedValue({});
-      mockPrismaService.program_courses.create.mockResolvedValue({});
+      mockPrismaService.program_courses.createMany.mockResolvedValue({
+        count: 1,
+      });
       mockPrismaService.courses.update.mockResolvedValue({
         id: 'c-1',
         course_name: 'Updated',
       });
-
-      const result = await service.update('c-1', 'tenant-1', {
+      mockPrismaService.courses.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.courses.findFirst.mockResolvedValue({
+        id: 'c-1',
         course_name: 'Updated',
-        program_id: 'prog-2',
-      } as any);
+      });
+
+      const result = await service.update(
+        'c-1',
+        'tenant-1',
+        {
+          course_name: 'Updated',
+          program_id: 'prog-2',
+        } as any,
+        'user-1',
+      );
 
       expect(result.course_name).toBe('Updated');
       expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
         where: { id: 'prog-2', tenant_id: 'tenant-1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
-      // The three writes run inside one transaction.
+      // The writes run inside one transaction.
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
-      expect(mockPrismaService.program_courses.deleteMany).toHaveBeenCalledWith(
-        { where: { course_id: 'c-1' } },
+      // INV-CONC-004: the request names ONE programme, so the course's links to
+      // every other programme — and the authored year_level/semester/is_core of
+      // an existing link — must survive the edit. A deleteMany keyed on
+      // course_id alone erased the whole curriculum map.
+      expect(
+        mockPrismaService.program_courses.deleteMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.program_courses.createMany).toHaveBeenCalledWith(
+        {
+          data: [
+            expect.objectContaining({
+              course_id: 'c-1',
+              program_id: 'prog-2',
+              tenant_id: 'tenant-1',
+            }),
+          ],
+          skipDuplicates: true,
+        },
       );
-      expect(mockPrismaService.program_courses.create).toHaveBeenCalled();
     });
 
     it('should reject a program_id from another tenant (IDOR)', async () => {
@@ -282,10 +437,15 @@ describe('CoursesService', () => {
       mockPrismaService.programs.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.update('c-1', 'tenant-1', {
-          course_name: 'Updated',
-          program_id: 'prog-other-tenant',
-        } as any),
+        service.update(
+          'c-1',
+          'tenant-1',
+          {
+            course_name: 'Updated',
+            program_id: 'prog-other-tenant',
+          } as any,
+          'user-1',
+        ),
       ).rejects.toThrow('Program not found');
 
       // No link mutation and no $transaction when the program is invalid.
@@ -295,20 +455,24 @@ describe('CoursesService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should keep the link atomic: a failed create rolls back the delete', async () => {
+    it('should keep the link atomic: a failed link write rolls the update back', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
       mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-2' });
-      mockPrismaService.program_courses.deleteMany.mockResolvedValue({});
-      // The new-link create fails mid-transaction.
-      mockPrismaService.program_courses.create.mockRejectedValue(
+      // The link write fails mid-transaction.
+      mockPrismaService.program_courses.createMany.mockRejectedValue(
         new Error('db write failed'),
       );
 
       await expect(
-        service.update('c-1', 'tenant-1', {
-          course_name: 'Updated',
-          program_id: 'prog-2',
-        } as any),
+        service.update(
+          'c-1',
+          'tenant-1',
+          {
+            course_name: 'Updated',
+            program_id: 'prog-2',
+          } as any,
+          'user-1',
+        ),
       ).rejects.toThrow('db write failed');
 
       // The error propagates out of $transaction (which would roll back the
@@ -323,10 +487,18 @@ describe('CoursesService', () => {
         id: 'c-1',
         course_name: 'Updated',
       });
-
-      const result = await service.update('c-1', 'tenant-1', {
+      mockPrismaService.courses.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.courses.findFirst.mockResolvedValue({
+        id: 'c-1',
         course_name: 'Updated',
-      } as any);
+      });
+
+      const result = await service.update(
+        'c-1',
+        'tenant-1',
+        { course_name: 'Updated' } as any,
+        'user-1',
+      );
 
       expect(result.course_name).toBe('Updated');
       // No program link work and no transaction when program_id is absent.
@@ -335,49 +507,66 @@ describe('CoursesService', () => {
   });
 
   describe('remove', () => {
+    // `assertNoCourseDependents` now counts through the LIVE DDL, and
+    // `countLiveCascadeChildren` refuses a non-uuid parent rather than run an
+    // unqualified count, so these use real uuids (as production always does —
+    // `lockAcademicParent` casts `id::uuid` first).
+    const COURSE_ID = '3f7c1a02-0000-4000-8000-000000000c01';
+    const TENANT_ID = '3f7c1a02-1111-4111-8111-000000000001';
+
     it('should delete course with no dependents after verifying it exists', async () => {
-      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrismaService.student_course_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.course_offerings.count.mockResolvedValue(0);
-      mockPrismaService.lms_assignments.count.mockResolvedValue(0);
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: COURSE_ID });
+      setCascadeCounts({});
       mockPrismaService.courses.deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('c-1', 'tenant-1');
+      const result = await service.remove(COURSE_ID, TENANT_ID);
 
       expect(result.count).toBe(1);
     });
 
     it('should BLOCK the delete when student enrollments cascade off it (R9-10-sib)', async () => {
-      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: COURSE_ID });
       // A bare deleteMany would cascade-wipe these students' grade/credits rows.
-      mockPrismaService.student_course_enrollments.count.mockResolvedValue(5);
-      mockPrismaService.course_offerings.count.mockResolvedValue(0);
-      mockPrismaService.lms_assignments.count.mockResolvedValue(0);
+      setCascadeCounts({ 'student_course_enrollments.course_id': 5 });
       mockPrismaService.courses.deleteMany = jest.fn();
 
-      await expect(service.remove('c-1', 'tenant-1')).rejects.toThrow(
-        /Cannot delete course: 5 dependent record/,
+      await expect(service.remove(COURSE_ID, TENANT_ID)).rejects.toThrow(
+        /Cannot delete course: 5 dependent record\(s\) \(5 student_course_enrollments\)/,
       );
       expect(mockPrismaService.courses.deleteMany).not.toHaveBeenCalled();
-      expect(
-        mockPrismaService.student_course_enrollments.count,
-      ).toHaveBeenCalledWith({
-        where: { course_id: 'c-1', tenant_id: 'tenant-1' },
-      });
+      // The count is tenant-qualified: Prisma is service_role and bypasses RLS,
+      // so nothing else scopes it.
+      expect(cascadeSql()).toContain('FILTER (WHERE tenant_id =');
+      expect(cascadeValues()).toContain(TENANT_ID);
     });
 
     it('should BLOCK the delete when offerings/assignments cascade off it (R9-10-sib)', async () => {
-      mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrismaService.student_course_enrollments.count.mockResolvedValue(0);
-      mockPrismaService.course_offerings.count.mockResolvedValue(1);
-      mockPrismaService.lms_assignments.count.mockResolvedValue(2);
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: COURSE_ID });
+      setCascadeCounts({
+        'course_offerings.course_id': 1,
+        'lms_assignments.course_id': 2,
+      });
       mockPrismaService.courses.deleteMany = jest.fn();
 
       // 1 offering + 2 assignments = 3 dependents.
-      await expect(service.remove('c-1', 'tenant-1')).rejects.toThrow(
+      await expect(service.remove(COURSE_ID, TENANT_ID)).rejects.toThrow(
         /Cannot delete course: 3 dependent record/,
+      );
+      expect(mockPrismaService.courses.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('should BLOCK the delete on a child no delegate count could ever see', async () => {
+      // course_prerequisites has NO Prisma model, so the old
+      // `tx.<table>.count()` guard was structurally blind to it and the cascade
+      // erased the prerequisite chain with the API returning 200.
+      mockPrismaService.courses.findFirst.mockResolvedValue({ id: COURSE_ID });
+      setCascadeCounts({ 'course_prerequisites.prerequisite_course_id': 4 });
+      mockPrismaService.courses.deleteMany = jest.fn();
+
+      await expect(service.remove(COURSE_ID, TENANT_ID)).rejects.toThrow(
+        /Cannot delete course: 4 dependent record\(s\) \(4 course_prerequisites\)/,
       );
       expect(mockPrismaService.courses.deleteMany).not.toHaveBeenCalled();
     });

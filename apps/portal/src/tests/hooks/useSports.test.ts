@@ -112,7 +112,6 @@ describe('useCreateSportsEvent', () => {
   it('passes (tenant_id, input) so the real event payload is NOT dropped', async () => {
     const { result } = renderHook(() => useCreateSportsEvent(), { wrapper });
     const input = {
-      teamId: 'tm1',
       eventType: 'match',
       sport: 'football',
       opponent: 'Rivals FC',

@@ -9,6 +9,20 @@ import { EntitlementsService } from '../entitlements/entitlements.service';
 
 describe('AdvancedAnalyticsController', () => {
   let controller: AdvancedAnalyticsController;
+  const authorizedRoleRows = [{ role: 'teacher', organization_id: 'school-a' }];
+  const req = {
+    user: { sub: 'u1', tenant_id: 'tenant-1' },
+    authorizedRoleRows,
+  } as any;
+  const context = {
+    tenantId: 'tenant-1',
+    userId: 'u1',
+    authorizedRoleRows,
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
+  };
   const enabledEntitlements = {
     getTenantEntitlements: jest.fn().mockResolvedValue([
       {
@@ -116,48 +130,40 @@ describe('AdvancedAnalyticsController', () => {
     });
 
     it('getPerformanceTrends delegates', async () => {
-      await ctrl.getPerformanceTrends({ sub: 'u1' }, 's1', 'term1');
+      await ctrl.getPerformanceTrends({ sub: 'u1' }, req, 's1', 'term1');
       expect(mockSvc.getPerformanceTrends).toHaveBeenCalledWith(
         'u1',
         's1',
         'term1',
+        context,
       );
     });
 
     it('getStudentsAtRisk delegates', async () => {
-      await ctrl.getStudentsAtRisk({ sub: 'u1' });
-      expect(mockSvc.getStudentsAtRisk).toHaveBeenCalledWith('u1');
+      await ctrl.getStudentsAtRisk({ sub: 'u1' }, req);
+      expect(mockSvc.getStudentsAtRisk).toHaveBeenCalledWith('u1', context);
     });
 
     it('getClassPerformanceComparison delegates', async () => {
-      await ctrl.getClassPerformanceComparison({ sub: 'u1' }, 'ay1');
+      await ctrl.getClassPerformanceComparison({ sub: 'u1' }, req, 'ay1');
       expect(mockSvc.getClassPerformanceComparison).toHaveBeenCalledWith(
         'u1',
         'ay1',
+        context,
       );
     });
   });
 
   describe('cohort analysis', () => {
-    it('should handle', async () => {
-      if (typeof controller.getCohortAnalysis === 'function') {
-        mockService.getCohortAnalysis = jest.fn().mockResolvedValue({});
-        await controller.getCohortAnalysis(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          {} as any,
-        );
-      }
+    it('exposes no cohort-analysis handler (no such route on the controller)', () => {
+      expect(typeof (controller as any).getCohortAnalysis).toBe('undefined');
     });
   });
   describe('predictive analysis', () => {
-    it('should handle', async () => {
-      if (typeof controller.getPredictiveAnalysis === 'function') {
-        mockService.getPredictiveAnalysis = jest.fn().mockResolvedValue({});
-        await controller.getPredictiveAnalysis(
-          { user: { sub: 'u1', tenant_id: 't1' } } as any,
-          {} as any,
-        );
-      }
+    it('exposes no predictive-analysis handler (no such route on the controller)', () => {
+      expect(typeof (controller as any).getPredictiveAnalysis).toBe(
+        'undefined',
+      );
     });
   });
 
@@ -170,6 +176,7 @@ describe('AdvancedAnalyticsController', () => {
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
           undefined as any,
           undefined as any,
+          undefined as any,
         ),
       );
     } catch (_) {}
@@ -178,9 +185,12 @@ describe('AdvancedAnalyticsController', () => {
   it('getStudentsAtRisk — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.getStudentsAtRisk({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        controller.getStudentsAtRisk(
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+          undefined as any,
+        ),
       );
     } catch (_) {}
   });
@@ -188,9 +198,12 @@ describe('AdvancedAnalyticsController', () => {
   it('getStudentEngagement — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.getStudentEngagement({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        controller.getStudentEngagement(
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+          undefined as any,
+        ),
       );
     } catch (_) {}
   });
@@ -198,9 +211,12 @@ describe('AdvancedAnalyticsController', () => {
   it('getAdvancedAnalytics — falsy tenant/sub', async () => {
     try {
       await Promise.resolve(
-        controller.getAdvancedAnalytics({
-          user: { sub: '', tenant_id: '', id: '', tenantId: '' },
-        } as any),
+        controller.getAdvancedAnalytics(
+          {
+            user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+          } as any,
+          undefined as any,
+        ),
       );
     } catch (_) {}
   });
@@ -210,6 +226,7 @@ describe('AdvancedAnalyticsController', () => {
       await Promise.resolve(
         controller.getClassPerformanceComparison(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
+          undefined as any,
           undefined as any,
         ),
       );

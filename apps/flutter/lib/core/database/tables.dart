@@ -1,5 +1,13 @@
 import 'package:drift/drift.dart';
 
+// Feature-57 partitioned intent, pull-checkpoint and dataset-descriptor tables
+// live beside the intent store (file-size budget); exported so the database
+// declaration below keeps one table import.
+export '../offline/intent/offline_partition_tables.dart';
+// Sync-queue mutex and upload-checkpoint tables live in their own file for the
+// same reason.
+export 'sync_support_tables.dart';
+
 // ---------------------------------------------------------------------------
 // Generic cached entity tables
 // Each table stores a JSON blob (data) alongside metadata required for
@@ -103,6 +111,20 @@ class CachedMessages extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Durable clinic history for offline nursing workflows. Medical records are
+/// scoped to both tenant and the authorised account that fetched them so an
+/// account replacement on a shared device cannot inherit another nurse's feed.
+class CachedClinicVisits extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  TextColumn get userId => text()();
+  DateTimeColumn get syncedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {tenantId, userId, id};
 }
 
 // ---------------------------------------------------------------------------

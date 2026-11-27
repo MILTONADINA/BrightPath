@@ -54,7 +54,7 @@ export default function AdmissionNumberSettings() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admission-format"] });
+      void queryClient.invalidateQueries({ queryKey: ["admission-format"] });
       toast({ title: "Format saved successfully" });
     },
     onError: (error: Error) => {

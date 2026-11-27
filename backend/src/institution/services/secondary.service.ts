@@ -90,8 +90,16 @@ export class SecondaryService {
       rolesOverride,
     );
   }
-  getCareerAssessments(userId: string, studentId: string) {
-    return this.careerAssessment.getCareerAssessments(userId, studentId);
+  getCareerAssessments(
+    userId: string,
+    studentId: string,
+    rolesOverride?: string[],
+  ) {
+    return this.careerAssessment.getCareerAssessments(
+      userId,
+      studentId,
+      rolesOverride,
+    );
   }
   listCareerAssessments(userId: string, limit?: number) {
     return this.careerList.listCareerAssessments(userId, limit);
@@ -102,17 +110,27 @@ export class SecondaryService {
   createCareerAssessment(userId: string, data: CreateCareerAssessmentDto) {
     return this.careerAssessment.createCareerAssessment(userId, data);
   }
-  getStudentSubjectRegistrations(userId: string, studentId?: string) {
+  getStudentSubjectRegistrations(
+    userId: string,
+    studentId?: string,
+    rolesOverride?: string[],
+  ) {
     return this.subjectCombination.getStudentSubjectRegistrations(
       userId,
       studentId,
+      rolesOverride,
     );
   }
   registerSubjectCombination(
     userId: string,
     data: RegisterSubjectCombinationDto,
+    rolesOverride?: string[],
   ) {
-    return this.subjectCombination.registerSubjectCombination(userId, data);
+    return this.subjectCombination.registerSubjectCombination(
+      userId,
+      data,
+      rolesOverride,
+    );
   }
   withdrawSubjectCombination(
     userId: string,

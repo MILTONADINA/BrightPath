@@ -1,12 +1,7 @@
-/**
- * Student Form Component
- *
- * Reusable form for creating/editing students
- */
-
+import { useEffect } from 'react';
 import Box from "@mui/material/Box";
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,8 +23,9 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { type CreateStudentInput, type UpdateStudentInput } from '@/lib/api/students';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { tenantToday } from '@/lib/date/tenant-day';
 
-// Form validation schema
 const studentFormSchema = z.object({
     organization_id: z.string().uuid('Invalid organization'),
     first_name: z.string().min(2, 'First name must be at least 2 characters'),
@@ -62,19 +58,26 @@ export function StudentForm({
     onCancel,
     isLoading = false,
 }: StudentFormProps) {
+    const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
     const form = useForm<StudentFormValues>({
-        resolver: zodResolver(studentFormSchema),
+        resolver: zodFormResolver(studentFormSchema),
         defaultValues: {
             organization_id: organizationId,
             gender: 'male',
-            enrollment_date: new Date().toISOString().split('T')[0],
+            enrollment_date: isTenantConfigLoading ? '' : tenantToday(locale.timezone),
             ...defaultValues,
         },
     });
 
+    // @db.Date defaults wait for the tenant zone; UTC/device can select an
+    // adjacent school day (INV-TIME-001).
+    useEffect(() => { if (!isTenantConfigLoading && !form.getValues('enrollment_date'))
+        form.setValue('enrollment_date', tenantToday(locale.timezone));
+    }, [form, isTenantConfigLoading, locale.timezone]);
+
     return (
         <Form {...form}>
-            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Personal Information */}
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Personal Information</Box>

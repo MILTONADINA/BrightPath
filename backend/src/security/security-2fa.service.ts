@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecurityMfaService } from './security-mfa.service';
 import { SecurityMfaBackupCodesService } from './security-mfa-backup-codes.service';
 import { verifyMfaSession } from './security-mfa-verify.helper';
+import { disableFactorsAndEndAssurance } from './factor-removal-revocation.helper';
 
 export interface TwoFactorStatusResult {
   id: string;
@@ -23,6 +24,7 @@ export interface TwoFactorStatusView {
   id: string;
   user_id: string;
   enabled: boolean;
+  method: string;
   verified: boolean;
   created_at: Date | null;
   updated_at: Date | null;
@@ -68,6 +70,7 @@ export class Security2faService {
         id: true,
         user_id: true,
         is_enabled: true,
+        method: true,
         verified_at: true,
         created_at: true,
         updated_at: true,
@@ -78,6 +81,7 @@ export class Security2faService {
       id: row.id,
       user_id: row.user_id,
       enabled: !!row.is_enabled,
+      method: row.method,
       verified: !!row.verified_at,
       created_at: row.created_at ?? null,
       updated_at: row.updated_at ?? null,
@@ -99,6 +103,16 @@ export class Security2faService {
       backup_codes: codes,
       created_at: row.created_at ?? null,
     };
+  }
+
+  /**
+   * Feature 42 FR-010 / US-42.4: disable the caller's factors and, in the same
+   * transaction, end every elevation and session (device and BFF) they vouched
+   * for. A replayed disable changes nothing and ends nothing.
+   */
+  async disable(userId: string): Promise<{ success: boolean }> {
+    await disableFactorsAndEndAssurance(this.prisma, userId);
+    return { success: true };
   }
 
   /** Verify a TOTP or backup code for the caller. */

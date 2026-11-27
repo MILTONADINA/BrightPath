@@ -131,11 +131,3 @@ export async function deleteStaffAssignment(
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }
-
-/**
- * List all staff assignments for tenant
- */
-export async function listTenantStaffAssignments(): Promise<StaffAssignment[]> {
-  const { data } = await backendApi.get<StaffAssignment[]>('/staff/assignments');
-  return data || [];
-}

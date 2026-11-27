@@ -6,6 +6,7 @@ import {
   IsIn,
   IsNotEmpty,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
 
 // subjects.category is a nullable VarChar(50). The portal constrains the UI to
@@ -42,9 +43,10 @@ export class CreateSubjectDto {
   @MaxLength(50)
   code!: string;
 
-  @ApiPropertyOptional({ description: 'Subject description' })
+  @ApiPropertyOptional({ description: 'Subject description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -55,6 +57,11 @@ export class CreateSubjectDto {
   @IsOptional()
   @IsIn(SUBJECT_CATEGORIES)
   category?: SubjectCategory;
+
+  @ApiPropertyOptional({ description: 'Owning academic department UUID' })
+  @IsOptional()
+  @IsUUID()
+  department_id?: string;
 
   @ApiPropertyOptional({
     description: 'Whether the subject is active',
@@ -78,9 +85,10 @@ export class UpdateSubjectDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Subject description' })
+  @ApiPropertyOptional({ description: 'Subject description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -90,6 +98,11 @@ export class UpdateSubjectDto {
   @IsOptional()
   @IsIn(SUBJECT_CATEGORIES)
   category?: SubjectCategory;
+
+  @ApiPropertyOptional({ description: 'Owning academic department UUID' })
+  @IsOptional()
+  @IsUUID()
+  department_id?: string;
 
   @ApiPropertyOptional({ description: 'Whether the subject is active' })
   @IsOptional()

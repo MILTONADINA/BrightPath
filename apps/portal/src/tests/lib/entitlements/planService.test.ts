@@ -14,10 +14,8 @@ import {
   getActivePlans,
   getPlanFeatures,
   getTenantSubscription,
-  subscribeCurrentTenantToPlan,
-  subscribeToPlan,
-  cancelSubscription,
 } from '@/lib/entitlements/planService';
+import * as planService from '@/lib/entitlements/planService';
 
 const MOCK_PLAN = {
   id: 'plan-starter',
@@ -134,10 +132,9 @@ describe('planService', () => {
       expect(mockGet).toHaveBeenCalledWith('/entitlements/subscription');
     });
 
-    it('returns null on backend error', async () => {
+    it('propagates backend errors instead of presenting an outage as no subscription', async () => {
       mockGet.mockRejectedValue(new Error('unauthorized'));
-      const result = await getTenantSubscription('tenant-1');
-      expect(result).toBeNull();
+      await expect(getTenantSubscription('tenant-1')).rejects.toThrow('unauthorized');
     });
 
     it('returns subscription with trial status', async () => {
@@ -160,70 +157,27 @@ describe('planService', () => {
     });
   });
 
-  // ------------------------------------------------------------------ subscribeToPlan
-  describe('subscribeToPlan', () => {
-    it('supports onboarding without a cached tenant id', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      const result = await subscribeCurrentTenantToPlan('plan-starter', true);
-      expect(result).toEqual(MOCK_SUBSCRIPTION);
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription', {
-        planId: 'plan-starter',
-        startTrial: true,
-      });
+  // ------------------------------------------------- no client activation (FR-009/FR-012)
+  describe('client activation paths', () => {
+    it('exposes no subscribe, free-plan or start-trial function', () => {
+      const exported = Object.keys(planService);
+      expect(exported).not.toContain('subscribeToPlan');
+      expect(exported).not.toContain('subscribeCurrentTenantToPlan');
+      expect(exported.some((name) => /trial|subscribe|activate/i.test(name))).toBe(false);
     });
 
-    it('returns new subscription after subscribing', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      const result = await subscribeToPlan('tenant-1', 'plan-starter');
-      expect(result).toEqual(MOCK_SUBSCRIPTION);
-    });
-
-    it('posts to /entitlements/subscription with planId and startTrial', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      await subscribeToPlan('tenant-1', 'plan-starter', true);
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription', {
-        planId: 'plan-starter',
-        startTrial: true,
-      });
-    });
-
-    it('defaults startTrial to true', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      await subscribeToPlan('tenant-1', 'plan-pro');
-      const call = mockPost.mock.calls[0];
-      expect(call[1].startTrial).toBe(true);
-    });
-
-    it('respects startTrial = false', async () => {
-      mockPost.mockResolvedValue({ data: MOCK_SUBSCRIPTION });
-      await subscribeToPlan('tenant-1', 'plan-starter', false);
-      const call = mockPost.mock.calls[0];
-      expect(call[1].startTrial).toBe(false);
-    });
-
-    it('throws on backend error (not caught)', async () => {
-      mockPost.mockRejectedValue(new Error('plan not found'));
-      await expect(subscribeToPlan('tenant-1', 'invalid-plan')).rejects.toThrow('plan not found');
+    it('never posts to the subscription activation route from read helpers', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await getActivePlans();
+      await getTenantSubscription('tenant-1');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
-  // ------------------------------------------------------------------ cancelSubscription
-  describe('cancelSubscription', () => {
-    it('posts to /entitlements/subscription/cancel', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      await cancelSubscription('tenant-1');
-      expect(mockPost).toHaveBeenCalledWith('/entitlements/subscription/cancel');
-    });
-
-    it('resolves without a return value', async () => {
-      mockPost.mockResolvedValue({ data: {} });
-      const result = await cancelSubscription('tenant-1');
-      expect(result).toBeUndefined();
-    });
-
-    it('throws on backend error (not caught)', async () => {
-      mockPost.mockRejectedValue(new Error('already cancelled'));
-      await expect(cancelSubscription('tenant-1')).rejects.toThrow('already cancelled');
+  // ----------------------------------------- legacy cancel removed (feature 93 FR-003)
+  describe('legacy cancellation (saas.subscription.cancel_legacy)', () => {
+    it('exposes no cancelSubscription; cancellation lives in @/lib/api/saas-lifecycle', () => {
+      expect(Object.keys(planService)).not.toContain('cancelSubscription');
     });
   });
 });

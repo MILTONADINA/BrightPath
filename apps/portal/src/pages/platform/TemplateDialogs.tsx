@@ -109,7 +109,8 @@ export function EditTemplateDialog({
                 </Select>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 3 }}>
-                <input
+                <Box
+                  component="input"
                   type="checkbox"
                   id="is_active"
                   checked={template.is_active}

@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
 import { useClasses } from "@/hooks/useClasses";
 import { useStudentBatchActions } from "./useStudentBatchActions";
+import { DestructiveConfirmationDialog } from "@/components/ux/DestructiveConfirmationDialog";
 import type { BatchActionStudentRow } from "./useStudentBatchActions";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
@@ -50,8 +51,6 @@ const Students = () => {
 
   const canManageStudents = visibilityFlags.canAddStudents || visibilityFlags.canImportStudents;
 
-  useAuth();
-
   // Fetch students to check if empty
   const { data: studentsData, isLoading, error } = useStudents();
   const students = studentsData || [];
@@ -59,7 +58,7 @@ const Students = () => {
 
   // Real classes list drives the Class filter (replaces hardcoded grades).
   const { classes } = useClasses();
-  const { exportSelected, deleteSelected } = useStudentBatchActions(
+  const { exportSelected, deleteSelected, deleteDialogProps } = useStudentBatchActions(
     students as unknown as BatchActionStudentRow[],
     selectedStudents,
     () => setSelectedStudents([]),
@@ -99,7 +98,7 @@ const Students = () => {
 
           <StudentsEmptyState
             onAddStudent={() => setIsAddDialogOpen(true)}
-            onBulkImport={() => navigate("/admin/student-import")}
+            onBulkImport={() => { void navigate("/admin/student-import"); /* void: router navigation does not reject unhandled */ }}
             canManage={canManageStudents}
           />
 
@@ -134,7 +133,7 @@ const Students = () => {
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
-                onClick={() => navigate("/admin/student-import")}
+                onClick={() => { void navigate("/admin/student-import"); /* void: router navigation does not reject unhandled */ }}
                 sx={{ minHeight: '44px' }}
               >
                 <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -287,6 +286,7 @@ const Students = () => {
           open={isAddDialogOpen}
           onOpenChange={setIsAddDialogOpen}
         />
+        <DestructiveConfirmationDialog {...deleteDialogProps} />
       </Box>
     </DashboardLayout>
   );

@@ -53,19 +53,24 @@ export function deriveConsentStatuses(
 }
 
 export function useUserConsents() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: history = [], isLoading } = useQuery({
+  const historyQuery = useQuery({
     queryKey: ["user-consents", user?.id],
     queryFn: async () => {
       if (!user?.id) throw new Error("User not authenticated");
-      return fetchUserConsents(user.id);
+      return fetchUserConsents();
     },
     enabled: !!user?.id,
   });
+  const history = historyQuery.data;
 
-  const statuses = useMemo(() => deriveConsentStatuses(history), [history]);
+  // A missing value while pending/failed is unknown, not an empty history.
+  const statuses = useMemo(
+    () => (history ? deriveConsentStatuses(history) : []),
+    [history],
+  );
 
   const setConsent = useMutation({
     mutationFn: async ({
@@ -80,8 +85,6 @@ export function useUserConsents() {
       if (!definition) throw new Error(`Unknown consent purpose: ${purpose}`);
 
       return recordConsent({
-        userId: user.id,
-        tenantId: profile?.tenant_id ?? null,
         purpose,
         version: definition.version,
         accepted,
@@ -91,12 +94,20 @@ export function useUserConsents() {
       toast.success(
         variables.accepted ? "Consent recorded" : "Consent withdrawn"
       );
-      queryClient.invalidateQueries({ queryKey: ["user-consents", user?.id] });
+      void queryClient.invalidateQueries({ queryKey: ["user-consents", user?.id] });
     },
     onError: (error: Error) => {
       toast.error(`Could not update consent: ${error.message}`);
     },
   });
 
-  return { statuses, history, isLoading, setConsent };
+  return {
+    statuses,
+    history,
+    isLoading: historyQuery.isLoading,
+    error: historyQuery.error,
+    refetch: historyQuery.refetch,
+    isSuccess: historyQuery.isSuccess,
+    setConsent,
+  };
 }

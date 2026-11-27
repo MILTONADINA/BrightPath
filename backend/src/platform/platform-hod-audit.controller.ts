@@ -21,9 +21,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 const HOD_AUDIT_ROLES = [
-  UserRole.PLATFORM_ADMIN,
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
   UserRole.PRINCIPAL,
@@ -55,21 +55,21 @@ export class PlatformHodAuditController {
   @Get('departments')
   @Roles(...HOD_AUDIT_ROLES)
   @ApiOperation({ summary: 'Caller-tenant department options for HOD audit' })
-  departments(@Req() req: AuthenticatedRequest) {
-    return this.service.departments(req.user.sub);
+  departments(@Req() req: RoleScopedRequest) {
+    return this.service.departments(req.user.sub, req.organizationScope);
   }
 
   @Get('hod-audit/orphaned')
   @Roles(...HOD_AUDIT_ROLES)
   @ApiOperation({ summary: 'HOD-role users with no active department' })
-  orphanedHods(@Req() req: AuthenticatedRequest) {
-    return this.service.orphanedHods(req.user.sub);
+  orphanedHods(@Req() req: RoleScopedRequest) {
+    return this.service.orphanedHods(req.user.sub, req.organizationScope);
   }
 
   @Post('hod-audit/assign')
   @Roles(...HOD_AUDIT_ROLES)
   @ApiOperation({ summary: 'Assign an orphaned HOD to a department' })
-  assignHod(@Body() dto: AssignHodDto, @Req() req: AuthenticatedRequest) {
-    return this.service.assignHod(req.user.sub, dto);
+  assignHod(@Body() dto: AssignHodDto, @Req() req: RoleScopedRequest) {
+    return this.service.assignHod(req.user.sub, dto, req.organizationScope);
   }
 }

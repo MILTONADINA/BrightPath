@@ -19,14 +19,11 @@ import type { SendEmailRequest } from './types';
  */
 export async function sendEmail(request: SendEmailRequest): Promise<void> {
     await backendApi.post('/communications/email', {
-        to: request.to,
+        recipient_id: request.recipientId,
+        recipient_type: request.recipientType,
         subject: request.subject,
         htmlContent: request.htmlContent,
         textContent: request.textContent,
-        cc: request.cc,
-        bcc: request.bcc,
-        replyTo: request.replyTo,
-        attachments: request.attachments,
     });
 }
 
@@ -35,7 +32,11 @@ export async function sendEmail(request: SendEmailRequest): Promise<void> {
  * (same secret-free path as sendEmail).
  */
 export async function sendBulkEmails(
-    recipients: Array<{ email: string; data?: Record<string, unknown> }>,
+    recipients: Array<{
+        recipientId: string;
+        recipientType: SendEmailRequest['recipientType'];
+        data?: Record<string, unknown>;
+    }>,
     subject: string,
     htmlTemplate: string
 ): Promise<void> {
@@ -50,7 +51,12 @@ export async function sendBulkEmails(
                         html = html.replace(new RegExp(`{{${key}}}`, 'g'), String(value));
                     });
                 }
-                return sendEmail({ to: recipient.email, subject, htmlContent: html });
+                return sendEmail({
+                    recipientId: recipient.recipientId,
+                    recipientType: recipient.recipientType,
+                    subject,
+                    htmlContent: html,
+                });
             })
         );
     }

@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { envSchema } from '@/lib/env';
 
 // ---------- mocks ----------
 
@@ -34,48 +35,33 @@ describe('lib/env.ts', () => {
 
   // ===== envSchema direct validation =====
   describe('envSchema validation (via zod)', () => {
-    it('accepts valid env with eyJ publishable key', async () => {
-      const { z } = await import('zod');
-      // Build schema inline matching the module's logic
-      const schema = z.object({
-        VITE_SUPABASE_URL: z.string().url(),
-        VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
-        VITE_SUPABASE_PROJECT_ID: z.string().min(1),
-        VITE_STORAGE_ENCRYPTION_KEY: z.string().optional(),
-        MODE: z.enum(['development', 'production', 'test']).default('development'),
-        DEV: z.boolean().default(false),
-        PROD: z.boolean().default(false),
-      });
-      const result = schema.safeParse(baseEnv());
+    it('accepts valid env with eyJ publishable key', () => {
+      const result = envSchema.safeParse(baseEnv());
       expect(result.success).toBe(true);
     });
 
-    it('rejects missing VITE_SUPABASE_URL', async () => {
-      const { z } = await import('zod');
-      const schema = z.object({
-        VITE_SUPABASE_URL: z.string().url(),
-        VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
-        VITE_SUPABASE_PROJECT_ID: z.string().min(1),
-        MODE: z.enum(['development', 'production', 'test']).default('development'),
-        DEV: z.boolean().default(false),
-        PROD: z.boolean().default(false),
-      });
-      const { VITE_SUPABASE_URL: _url, ...rest } = baseEnv();
-      const result = schema.safeParse(rest);
+    // INV-SEC-074 / feature 42 FR-001: the portal is BFF-only in every build, so
+    // a production build with no Supabase configuration at all MUST validate.
+    // Measured 2026-11-19: such a build answered "Environment validation failed"
+    // on local staging and never rendered the sign-in page.
+    it('accepts a production BFF env with no Supabase configuration', () => {
+      const {
+        VITE_SUPABASE_URL: _url,
+        VITE_SUPABASE_PUBLISHABLE_KEY: _key,
+        VITE_SUPABASE_PROJECT_ID: _id,
+        ...rest
+      } = baseEnv({ MODE: 'production', PROD: true, VITE_STORAGE_ENCRYPTION_KEY: 'k'.repeat(44) });
+      const result = envSchema.safeParse(rest);
+      expect(result.success).toBe(true);
+    });
+
+    it('still rejects a present but malformed publishable key', () => {
+      const result = envSchema.safeParse(baseEnv({ VITE_SUPABASE_PUBLISHABLE_KEY: 'plain-text' }));
       expect(result.success).toBe(false);
     });
 
-    it('rejects non-URL VITE_SUPABASE_URL', async () => {
-      const { z } = await import('zod');
-      const schema = z.object({
-        VITE_SUPABASE_URL: z.string().url(),
-        VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
-        VITE_SUPABASE_PROJECT_ID: z.string().min(1),
-        MODE: z.enum(['development', 'production', 'test']).default('development'),
-        DEV: z.boolean().default(false),
-        PROD: z.boolean().default(false),
-      });
-      const result = schema.safeParse({ ...baseEnv(), VITE_SUPABASE_URL: 'not-a-url' });
+    it('rejects non-URL VITE_SUPABASE_URL', () => {
+      const result = envSchema.safeParse({ ...baseEnv(), VITE_SUPABASE_URL: 'not-a-url' });
       expect(result.success).toBe(false);
     });
   });
@@ -165,41 +151,56 @@ describe('lib/env.ts', () => {
 
   // ===== publishable key format checks =====
   describe('publishable key format validation', () => {
-    it('accepts sb_publishable_ prefix as valid key format', async () => {
-      const { z } = await import('zod');
-      const key = 'sb_publishable_abcdefghijklmnop';
-      const isValid = key.startsWith('eyJ') || key.startsWith('sb_publishable_');
-      expect(isValid).toBe(true);
+    it('accepts sb_publishable_ prefix as valid key format', () => {
+      const result = envSchema.safeParse(baseEnv({
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_abcdefghijklmnop',
+      }));
+      expect(result.success).toBe(true);
     });
 
-    it('rejects key that does not start with eyJ or sb_publishable_', async () => {
-      const key = 'invalid_key_format';
-      const isValid = key.startsWith('eyJ') || key.startsWith('sb_publishable_');
-      expect(isValid).toBe(false);
+    it('rejects key that does not start with eyJ or sb_publishable_', () => {
+      const result = envSchema.safeParse(baseEnv({
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'invalid_key_format',
+      }));
+      expect(result.success).toBe(false);
     });
 
-    it('accepts eyJ prefix (JWT format)', async () => {
-      const key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.payload.signature';
-      const isValid = key.startsWith('eyJ') || key.startsWith('sb_publishable_');
-      expect(isValid).toBe(true);
+    it('accepts eyJ prefix (JWT format)', () => {
+      const result = envSchema.safeParse(baseEnv({
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.payload.signature',
+      }));
+      expect(result.success).toBe(true);
     });
   });
 
   // ===== production refinements (logic only) =====
   describe('production env refinements', () => {
     it('requires encryption key length >= 32 in PROD', () => {
-      const shortKey = 'short';
-      const longKey = 'a'.repeat(32);
-      expect(shortKey.length < 32).toBe(true);
-      expect(longKey.length >= 32).toBe(true);
+      const production = { MODE: 'production', DEV: false, PROD: true };
+      const short = envSchema.safeParse(baseEnv({
+        ...production,
+        VITE_STORAGE_ENCRYPTION_KEY: 'short',
+      }));
+      const valid = envSchema.safeParse(baseEnv({
+        ...production,
+        VITE_STORAGE_ENCRYPTION_KEY: 'a'.repeat(32),
+      }));
+      expect(short.success).toBe(false);
+      expect(valid.success).toBe(true);
     });
 
     it('HTTPS check logic skips when VITE_SANDBOX=true', () => {
-      const isSandbox = (val: string | undefined) => val === 'true' || val === '1';
-      expect(isSandbox('true')).toBe(true);
-      expect(isSandbox('1')).toBe(true);
-      expect(isSandbox('false')).toBe(false);
-      expect(isSandbox(undefined)).toBe(false);
+      const production = {
+        MODE: 'production',
+        DEV: false,
+        PROD: true,
+        VITE_SUPABASE_URL: 'http://localhost:54321',
+        VITE_STORAGE_ENCRYPTION_KEY: 'a'.repeat(32),
+      };
+      expect(envSchema.safeParse(baseEnv({ ...production, VITE_SANDBOX: 'true' })).success).toBe(true);
+      expect(envSchema.safeParse(baseEnv({ ...production, VITE_SANDBOX: '1' })).success).toBe(true);
+      expect(envSchema.safeParse(baseEnv({ ...production, VITE_SANDBOX: 'false' })).success).toBe(false);
+      expect(envSchema.safeParse(baseEnv(production)).success).toBe(false);
     });
   });
 });

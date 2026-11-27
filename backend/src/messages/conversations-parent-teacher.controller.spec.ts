@@ -12,6 +12,9 @@ describe('ConversationsParentTeacherController', () => {
     service = {
       listParentTeacher: jest.fn(),
       unreadCount: jest.fn(),
+      availableTeachers: jest.fn(),
+      markRead: jest.fn(),
+      closeConversation: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ConversationsParentTeacherController],
@@ -47,5 +50,27 @@ describe('ConversationsParentTeacherController', () => {
     const res = await controller.unreadCount(req as never);
     expect(service.unreadCount).toHaveBeenCalledWith('u-2');
     expect(res).toEqual({ count: 0 });
+  });
+
+  it('forwards the caller sub to the relationship recipient directory', async () => {
+    service.availableTeachers.mockResolvedValue([]);
+    const req = { user: { sub: 'u-3' } };
+
+    await expect(controller.availableTeachers(req as never)).resolves.toEqual(
+      [],
+    );
+    expect(service.availableTeachers).toHaveBeenCalledWith('u-3');
+  });
+
+  it('forwards the authenticated caller and requested id to state mutations', async () => {
+    service.markRead.mockResolvedValue({ success: true });
+    service.closeConversation.mockResolvedValue({ success: true });
+    const req = { user: { sub: 'u-2' } };
+
+    await controller.markRead('conv-1', req as never);
+    await controller.closeConversation('conv-1', req as never);
+
+    expect(service.markRead).toHaveBeenCalledWith('u-2', 'conv-1');
+    expect(service.closeConversation).toHaveBeenCalledWith('u-2', 'conv-1');
   });
 });

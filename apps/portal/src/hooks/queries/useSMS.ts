@@ -37,7 +37,7 @@ export function useSendSMS() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms.sent", entityType: "sms_message", details: { recipientType: input.recipient_type } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sms-messages'] }); toast.success('SMS sent'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['sms-messages'] }); toast.success('SMS sent'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to send SMS'); },
   });
 }
@@ -54,7 +54,7 @@ export function useSendBulkSMS() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms.bulk_sent", entityType: "sms_message", details: { count: messages.length } });
       return result;
     },
-    onSuccess: (data) => { queryClient.invalidateQueries({ queryKey: ['sms-messages'] }); toast.success(`${data.length} SMS messages queued`); },
+    onSuccess: (data) => { void queryClient.invalidateQueries({ queryKey: ['sms-messages'] }); toast.success(`${data.length} SMS messages queued`); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to send bulk SMS'); },
   });
 }
@@ -68,10 +68,10 @@ export function useCreateSMSTemplate() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "sms_templates");
       const result = await smsApi.createSMSTemplate(template);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms_template.created", entityType: "sms_template", entityId: result?.id, details: { name: template.template_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms_template.created", entityType: "sms_template", entityId: result?.id, details: { name: template.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create template'); },
   });
 }
@@ -88,7 +88,7 @@ export function useUpdateSMSTemplate() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms_template.updated", entityType: "sms_template", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update template'); },
   });
 }
@@ -105,7 +105,7 @@ export function useDeleteSMSTemplate() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sms_template.deleted", entityType: "sms_template", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template deleted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['sms-templates'] }); toast.success('Template deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete template'); },
   });
 }

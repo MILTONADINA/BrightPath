@@ -6,6 +6,10 @@ import {
 import { QueueJob } from './queue-job.interface';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
 import { createClient } from '@supabase/supabase-js';
+import {
+  ReportDeliveryFile,
+  ReportDeliveryResult,
+} from '../report-delivery-result';
 
 /** Job data types for type safety */
 interface GenerateReportCardData {
@@ -75,7 +79,7 @@ export class ReportProcessor {
 
   private async generateReportCard(
     data: GenerateReportCardData,
-  ): Promise<{ pdfUrl: string }> {
+  ): Promise<ReportDeliveryResult> {
     this.logger.log(`Generating report card for student ${data.studentId}`);
 
     const pdfBuffer = await this.reportCardsService.generateReportCard(
@@ -99,10 +103,10 @@ export class ReportProcessor {
         });
 
       if (error) {
-        this.logger.error('Failed to upload report card to storage:', error);
-        throw new InternalServerErrorException(
-          `Storage upload failed: ${error.message}`,
-        );
+        // INV-SEC-005: the provider error can name the stored object path, and
+        // its text is internal. Log a fixed signal and answer a fixed message.
+        this.logger.error('Report card storage upload failed');
+        throw new InternalServerErrorException('Storage upload failed');
       }
 
       // R80 SEC: report cards contain a named student's full marks (PII). Mint a
@@ -130,7 +134,18 @@ export class ReportProcessor {
       const pdfUrl = urlData.signedUrl;
       this.logger.log(`Report card uploaded: ${filename}`);
 
-      return { pdfUrl };
+      return {
+        count: 1,
+        urls: [pdfUrl],
+        files: [
+          {
+            studentId: data.studentId,
+            storagePath: filename,
+            downloadUrl: pdfUrl,
+          },
+        ],
+        pdfUrl,
+      };
     } else {
       // Fallback to local storage (for development without Supabase)
       const fs = await import('fs');
@@ -149,13 +164,24 @@ export class ReportProcessor {
       const pdfUrl = `/api/reports/download/${localFilename}`;
       this.logger.log(`Report card saved locally: ${pdfUrl}`);
 
-      return { pdfUrl };
+      return {
+        count: 1,
+        urls: [pdfUrl],
+        files: [
+          {
+            studentId: data.studentId,
+            storagePath: localFilename,
+            downloadUrl: pdfUrl,
+          },
+        ],
+        pdfUrl,
+      };
     }
   }
 
   private async generateBulkReports(
     data: GenerateBulkReportsData,
-  ): Promise<{ count: number; urls: string[] }> {
+  ): Promise<ReportDeliveryResult> {
     this.logger.log(`Generating bulk reports for class ${data.classId}`);
 
     const results = await this.reportCardsService.generateBulkReportCards(
@@ -165,6 +191,7 @@ export class ReportProcessor {
     );
 
     const urls: string[] = [];
+    const files: ReportDeliveryFile[] = [];
     const failedStudentIds: string[] = [];
     let savedCount = 0;
 
@@ -185,10 +212,26 @@ export class ReportProcessor {
 
         if (!error) {
           // R80 SEC: signed url, not getPublicUrl (PII — see the single path).
-          const { data: urlData } = await this.supabase.storage
-            .from('report-cards')
-            .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
-          urls.push(urlData?.signedUrl ?? '');
+          const { data: urlData, error: signError } =
+            await this.supabase.storage
+              .from('report-cards')
+              .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
+          if (signError || !urlData?.signedUrl) {
+            this.logger.error(
+              `Failed to sign report URL for student ${res.studentId}:`,
+              signError ?? 'no signedUrl returned',
+            );
+            throw new InternalServerErrorException(
+              `Report-card URL signing failed for student ${res.studentId}: ` +
+                `${signError?.message ?? 'no signedUrl'}`,
+            );
+          }
+          urls.push(urlData.signedUrl);
+          files.push({
+            studentId: res.studentId,
+            storagePath: filename,
+            downloadUrl: urlData.signedUrl,
+          });
           savedCount++;
         } else {
           // R11-09: record the per-student loss; do NOT mark it saved. A failed
@@ -214,7 +257,13 @@ export class ReportProcessor {
         const localFilename = `${data.tenantId}-${res.studentId}-${data.termId}.pdf`;
         const filePath = path.join(uploadsDir, localFilename);
         fs.writeFileSync(filePath, res.pdfBuffer);
-        urls.push(`/api/reports/download/${localFilename}`);
+        const downloadUrl = `/api/reports/download/${localFilename}`;
+        urls.push(downloadUrl);
+        files.push({
+          studentId: res.studentId,
+          storagePath: localFilename,
+          downloadUrl,
+        });
         savedCount++;
       }
     }
@@ -237,6 +286,6 @@ export class ReportProcessor {
       );
     }
 
-    return { count: savedCount, urls };
+    return { count: savedCount, urls, files };
   }
 }

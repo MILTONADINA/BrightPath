@@ -16,8 +16,12 @@ import workmanager_apple
   var backgroundSyncRegistration: () -> Void = {
     // The sync isolate uses secure storage and SQLite, so registering only the
     // Workmanager plugin leaves the callback alive but unable to drain its queue.
-    WorkmanagerPlugin.setPluginRegistrantCallback {
-      GeneratedPluginRegistrant.register(with: $0)
+    // The backup-exclusion channel is registered for this engine too:
+    // AppDatabase.open always asks it to exclude the store, and a missing
+    // handler throws MissingPluginException before the queue is touched.
+    WorkmanagerPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+      AppDelegate.registerBackupExclusion(with: registry)
     }
     // Dart submits this exact identifier through BGTaskScheduler; without a
     // launch handler iOS accepts no work and the offline queue waits for foreground.
@@ -35,7 +39,7 @@ import workmanager_apple
     // plugin registers. Install FlutterAppDelegate first so Firebase preserves
     // and forwards foreground presentation and local-notification tap callbacks.
     UNUserNotificationCenter.current().delegate = self
-    migrateSecureStorageForBackgroundAccess()
+    retryKeychainAccessibilityMigration()
     backgroundSyncRegistration()
     return finishFlutterLaunch(
       application,
@@ -46,14 +50,15 @@ import workmanager_apple
   override func applicationWillEnterForeground(_ application: UIApplication) {
     // A background launch while locked may not be allowed to update legacy
     // WhenUnlocked items. Retry as the app returns to an unlocked foreground.
-    migrateSecureStorageForBackgroundAccess()
+    retryKeychainAccessibilityMigration()
     notifyFlutterWillEnterForeground(application)
   }
 
   /// Existing installs wrote flutter_secure_storage items as WhenUnlocked.
   /// Update the accessibility attribute atomically so switching Dart readers
   /// to AfterFirstUnlockThisDeviceOnly cannot hide tokens or queued writes.
-  private func migrateSecureStorageForBackgroundAccess() {
+  /// Internal so the active UIScene lifecycle can retry after device unlock.
+  func retryKeychainAccessibilityMigration() {
     if case let .failed(status) = keychainMigration() {
       NSLog("[BrightPath] Keychain accessibility migration failed: %d", status)
     }
@@ -74,5 +79,60 @@ import workmanager_apple
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    AppDelegate.registerBackupExclusion(with: engineBridge.pluginRegistry)
+  }
+
+  /// ADR-011 "Backup exclusion": one handler for every engine that can open the
+  /// store - the UI engine and the WorkManager background engine. The accepted
+  /// path is restricted to the app's own Documents directory, so no Dart caller
+  /// can mark an arbitrary directory as non-backed-up, and a missing registrar
+  /// returns instead of aborting engine start-up.
+  static func registerBackupExclusion(with registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "BackupExclusion") else { return }
+    let channel = FlutterMethodChannel(
+      name: "brightpath/backup_exclusion", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "excludeDatabase" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let path = call.arguments as? String,
+            let documents = FileManager.default.urls(
+              for: .documentDirectory, in: .userDomainMask).first else {
+        result(FlutterError(code: "invalid_database", message: nil, details: nil))
+        return
+      }
+      let database = URL(fileURLWithPath: path).standardizedFileURL
+      guard database.lastPathComponent == "brightpath.sqlite",
+            database.deletingLastPathComponent().path
+              == documents.standardizedFileURL.path else {
+        result(FlutterError(code: "invalid_database", message: nil, details: nil))
+        return
+      }
+      do {
+        let directory = database.deletingLastPathComponent()
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var parent = directory
+        try parent.setResourceValues(values)
+        guard try parent.resourceValues(forKeys: [.isExcludedFromBackupKey])
+          .isExcludedFromBackup == true else {
+          throw NSError(domain: "BackupExclusion", code: 1)
+        }
+        for suffix in ["", "-wal", "-shm"] {
+          var file = URL(fileURLWithPath: path + suffix)
+          if FileManager.default.fileExists(atPath: file.path) {
+            try file.setResourceValues(values)
+            guard try file.resourceValues(forKeys: [.isExcludedFromBackupKey])
+              .isExcludedFromBackup == true else {
+              throw NSError(domain: "BackupExclusion", code: 1)
+            }
+          }
+        }
+        result(nil)
+      } catch {
+        result(FlutterError(code: "backup_exclusion_failed", message: nil, details: nil))
+      }
+    }
   }
 }

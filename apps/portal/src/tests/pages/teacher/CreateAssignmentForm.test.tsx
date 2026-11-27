@@ -23,7 +23,7 @@ vi.mock('@/pages/teacher/hooks/useCreateAssignmentForm', () => ({
 }));
 
 vi.mock('@/pages/teacher/CreateAssignmentAttachments', () => ({
-  CreateAssignmentAttachments: (props: any) => <div data-testid="CreateAssignmentAttachments" />,
+  CreateAssignmentAttachments: () => <div data-testid="CreateAssignmentAttachments" />,
 }));
 
 vi.mock('@/components/ui/card', () => ({

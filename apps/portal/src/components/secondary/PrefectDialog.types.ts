@@ -35,11 +35,12 @@ export interface PrefectFormData {
   appointed_date: string;
 }
 
-export const EMPTY_PREFECT_FORM: PrefectFormData = {
+/** INV-TIME-001: caller supplies the tenant day for prefect_board.appointed_date. */
+export const emptyPrefectForm = (appointedDate: string): PrefectFormData => ({
   student_id: "",
   position: "",
   category: "school",
   house_name: "",
   responsibilities: "",
-  appointed_date: new Date().toISOString().split("T")[0],
-};
+  appointed_date: appointedDate,
+});

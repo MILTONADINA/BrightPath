@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllBoardingRows } from './boarding-pagination-helper';
 
 // ============================================================================
 // TYPES
@@ -15,7 +16,7 @@ export interface MatronStats {
   dormitories: number;
   students: number;
   welfareIssues: number;
-  incidents: number;
+  incidents: number | null;
 }
 
 export type WelfareStatus = 'open' | 'in_progress' | 'resolved';
@@ -28,7 +29,7 @@ export interface WelfareRecord {
   type: string;
   description?: string | null;
   status: WelfareStatus;
-  priority: WelfarePriority;
+  priority: WelfarePriority | null;
   created_at: string;
   resolved_at?: string | null;
   students?: { first_name: string; last_name: string };
@@ -118,7 +119,7 @@ export async function fetchMatronStats(_tenantId?: string): Promise<MatronStats>
     dormitories: data.totalDormitories ?? 0,
     students: data.occupiedBeds ?? 0,
     welfareIssues: data.pendingExeats ?? 0,
-    incidents: 0,
+    incidents: null,
   };
 }
 
@@ -135,17 +136,14 @@ export async function fetchMatronStats(_tenantId?: string): Promise<MatronStats>
 export async function fetchDormitories(
   _tenantId?: string
 ): Promise<BoardingHouse[]> {
-  const { data } = await backendApi.get<BoardingHouse[]>(
-    '/boarding/dormitories'
-  );
-  return data;
+  return fetchAllBoardingRows<BoardingHouse>('/boarding/dormitories');
 }
 
 // ============================================================================
 // WELFARE RECORDS
 // ============================================================================
 
-// Raw exeat_requests row from GET /boarding/exeats: welfare `type` is stored in
+// Raw exeat_requests row from GET /boarding/leave-requests: welfare `type` is stored in
 // `destination` and `description` in `reason` (R25-06); no type/priority column.
 interface ExeatRow {
   id: string; tenant_id?: string; student_id: string;
@@ -165,10 +163,10 @@ export async function fetchWelfareRecords(
   _tenantId?: string,
   limit = 20
 ): Promise<WelfareRecord[]> {
-  const { data } = await backendApi.get<ExeatRow[]>('/boarding/exeats', {
-    params: { limit },
+  const rows = await fetchAllBoardingRows<ExeatRow>('/boarding/leave-requests', {
+    limit,
   });
-  return (data ?? []).map((row): WelfareRecord => ({
+  return rows.map((row): WelfareRecord => ({
     id: row.id,
     tenant_id: row.tenant_id ?? '',
     student_id: row.student_id,
@@ -177,7 +175,7 @@ export async function fetchWelfareRecords(
     status: row.status === 'approved' ? 'in_progress'
       : row.status === 'returned' || row.status === 'rejected' ? 'resolved'
       : 'open',
-    priority: 'medium', // exeat_requests has no priority column
+    priority: null, // exeat_requests has no priority column
     created_at: row.created_at ?? new Date().toISOString(),
     resolved_at: row.resolved_at ?? null,
     students: row.students,
@@ -188,8 +186,8 @@ export async function fetchWelfareRecords(
  * Update welfare record status.
  *
  * Welfare records are modelled as exeat requests, and the boarding module
- * exposes no PATCH on `/boarding/exeats/:id` — only the explicit transition
- * routes `POST exeats/:id/{approve,reject,return}`. Resolving a welfare issue
+ * exposes no PATCH on `/boarding/leave-requests/:id` — only the explicit transition
+ * routes `POST /boarding/leave-requests/:id/decision` and `POST /boarding/returns`. Resolving a welfare issue
  * maps to recording the student's return, so we POST to the real `return`
  * route. PATCHing the non-existent route always 404'd, silently no-op'ing the
  * "Resolve" button. See R25-07.
@@ -200,16 +198,20 @@ export async function updateWelfareStatus(
 ): Promise<WelfareRecord> {
   if (status === 'resolved') {
     const { data } = await backendApi.post<WelfareRecord>(
-      `/boarding/exeats/${recordId}/return`,
-      {}
+      '/boarding/returns',
+      {
+        leave_id: recordId,
+        intent_id: crypto.randomUUID(),
+        arrived_at: new Date().toISOString(),
+      }
     );
     return data as unknown as WelfareRecord;
   }
   // 'open' / 'in_progress' have no distinct backend transition; reject closes
   // an outstanding request, which is the only other state a matron can drive.
   const { data } = await backendApi.post<WelfareRecord>(
-    `/boarding/exeats/${recordId}/reject`,
-    { reason: status }
+    `/boarding/leave-requests/${recordId}/decision`,
+    { decision: 'REJECT', reason: status }
   );
   return data as unknown as WelfareRecord;
 }
@@ -251,7 +253,7 @@ export async function createWelfareRecord(
   input: CreateWelfareInput
 ): Promise<WelfareRecord> {
   const now = new Date().toISOString();
-  const { data } = await backendApi.post<WelfareRecord>('/boarding/exeats', {
+  const { data } = await backendApi.post<WelfareRecord>('/boarding/leave-requests', {
     student_id: input.studentId,
     leave_start: now,
     leave_end: now,
@@ -278,17 +280,15 @@ export async function fetchBoardingStudents(
   searchTerm?: string,
   limit = 20
 ): Promise<BoardingStudent[]> {
-  const { data } = await backendApi.get<BedAllocationRow[]>(
+  const rows = await fetchAllBoardingRows<BedAllocationRow>(
     '/boarding/allocations',
-    {
-      params: { search: searchTerm, limit },
-    }
+    { search: searchTerm, limit },
   );
   // The endpoint returns raw bed_allocations rows — the student name/admission
   // are nested under `students` and the dormitory under
   // `dormitory_rooms.dormitories`. Flatten to the BoardingStudent shape the
   // dashboard renders; reading them at the top level rendered silent blanks.
-  return (data ?? []).map((row) => ({
+  return rows.map((row) => ({
     id: row.student_id ?? row.id,
     first_name: row.students?.first_name ?? '',
     last_name: row.students?.last_name ?? '',

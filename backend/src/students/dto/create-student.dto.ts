@@ -8,8 +8,11 @@ import {
   IsIn,
   MaxLength,
   Matches,
+  ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 // Enums matching DB constraints
 export enum BloodGroup {
@@ -33,9 +36,15 @@ export enum Genotype {
 
 export class CreateStudentDto {
   // === Personal Information ===
-  @ApiProperty({ description: 'Student first name', example: 'John' })
+  // FR-016: at least one name part (given OR family); a single name is valid.
+  @ApiProperty({
+    description:
+      'Student given name. May be empty only when last_name is given; at least one name part is required.',
+    example: 'John',
+  })
   @IsString()
   @MaxLength(100)
+  @HasSinglePartName({ mode: 'create', given: 'first_name', family: 'last_name' })
   first_name!: string;
 
   @ApiPropertyOptional({
@@ -47,10 +56,17 @@ export class CreateStudentDto {
   @IsOptional()
   middle_name?: string;
 
-  @ApiProperty({ description: 'Student last name', example: 'Doe' })
+  // FR-016: optional; an absent family name is persisted as '' (the column
+  // is NOT NULL VarChar(100)), never fabricated.
+  @ApiPropertyOptional({
+    description: 'Student family name (optional; single-part names are valid)',
+    example: 'Doe',
+    maxLength: 100,
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(100)
-  last_name!: string;
+  last_name?: string;
 
   @ApiPropertyOptional({
     description: 'Preferred / nickname',
@@ -117,17 +133,21 @@ export class CreateStudentDto {
   @ApiPropertyOptional({
     description: 'Student phone number',
     example: '+254700000000',
+    maxLength: 20,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(20)
   phone?: string;
 
   @ApiPropertyOptional({
     description: 'Special needs description',
     example: 'Dyslexia support required',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   special_needs?: string;
 
   @ApiProperty({
@@ -138,6 +158,15 @@ export class CreateStudentDto {
   enrollment_date!: string;
 
   // === Guardian Information (Structured) ===
+  @ApiPropertyOptional({
+    description:
+      'Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsOptional()
+  guardian_id?: string;
+
   @ApiPropertyOptional({ description: 'Guardian title', example: 'Mr' })
   @IsString()
   @IsOptional()
@@ -145,14 +174,24 @@ export class CreateStudentDto {
   @MaxLength(20)
   guardian_title?: string;
 
-  @ApiPropertyOptional({ description: 'Guardian first name', example: 'James' })
+  @ApiPropertyOptional({
+    description: 'Guardian first name',
+    example: 'James',
+    maxLength: 100,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   guardian_first_name?: string;
 
-  @ApiPropertyOptional({ description: 'Guardian last name', example: 'Doe' })
+  @ApiPropertyOptional({
+    description: 'Guardian last name',
+    example: 'Doe',
+    maxLength: 100,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   guardian_last_name?: string;
 
   @ApiPropertyOptional({
@@ -186,33 +225,42 @@ export class CreateStudentDto {
   @ApiPropertyOptional({
     description: 'Guardian physical address',
     example: '123 Main St, Nairobi',
+    maxLength: 500,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(500)
   guardian_address?: string;
 
   @ApiPropertyOptional({
     description: 'Guardian occupation',
     example: 'Engineer',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   guardian_occupation?: string;
 
   @ApiPropertyOptional({
     description: 'Guardian employer name',
     example: 'Safaricom PLC',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   guardian_employer?: string;
 
   @ApiPropertyOptional({
     description: 'Relationship to student',
     example: 'father',
+    maxLength: 50,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(50)
+  @IsFamilyLabel()
   guardian_relationship?: string;
 
   // === Medical Information (Structured) ===
@@ -237,59 +285,81 @@ export class CreateStudentDto {
   @ApiPropertyOptional({
     description: 'Known allergies',
     example: 'Peanuts, Dust',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   known_allergies?: string;
 
   @ApiPropertyOptional({
     description: 'Current medications',
     example: 'Ventolin inhaler',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   current_medications?: string;
 
-  @ApiPropertyOptional({ description: 'Medical conditions', example: 'Asthma' })
+  @ApiPropertyOptional({
+    description: 'Medical conditions',
+    example: 'Asthma',
+    maxLength: 2000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   medical_conditions?: string;
 
-  @ApiPropertyOptional({ description: 'Disabilities', example: 'None' })
+  @ApiPropertyOptional({
+    description: 'Disabilities',
+    example: 'None',
+    maxLength: 2000,
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   disabilities?: string;
 
   @ApiPropertyOptional({
     description: 'Insurance provider name',
     example: 'NHIF',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   insurance_provider?: string;
 
   @ApiPropertyOptional({
     description: 'Insurance policy number',
     example: 'POL-123456',
+    maxLength: 100,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(100)
   insurance_policy_number?: string;
 
   @ApiPropertyOptional({
     description: 'Emergency medical contact',
     example: '+254733333333',
+    maxLength: 255,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(255)
   emergency_medical_contact?: string;
 
   @ApiPropertyOptional({
     description: 'Special dietary requirements',
     example: 'Vegetarian',
+    maxLength: 2000,
   })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   special_dietary_requirements?: string;
 
   // === Academic Assignment ===
@@ -297,16 +367,20 @@ export class CreateStudentDto {
     description: 'Class section UUID',
     example: 'c3d4e5f6-a7b8-9012-cdef-123456789012',
   })
+  @ValidateIf((dto: CreateStudentDto) =>
+    Boolean(dto.class_section_id || dto.academic_year_id),
+  )
   @IsUUID()
-  @IsOptional()
   class_section_id?: string;
 
   @ApiPropertyOptional({
     description: 'Academic year UUID',
     example: 'd4e5f6a7-b8c9-0123-defa-234567890123',
   })
+  @ValidateIf((dto: CreateStudentDto) =>
+    Boolean(dto.class_section_id || dto.academic_year_id),
+  )
   @IsUUID()
-  @IsOptional()
   academic_year_id?: string;
 
   // === Tenant context ===

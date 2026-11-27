@@ -4,11 +4,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import React from 'react';
 import { updateUserProfile } from '@/lib/api/settings';
+import { getUserIdentity } from '@/lib/auth/usernameAuth';
 
 // Mock ALL heavy import chains before the component import
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
@@ -78,6 +78,7 @@ import Profile from '@/pages/Profile';
 describe('Profile page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getUserIdentity).mockResolvedValue({ username: 'johndoe' } as any);
   });
 
   it('renders without crash', () => {
@@ -150,5 +151,20 @@ describe('Profile page', () => {
     render(<Profile />);
     const nameInput = screen.getByLabelText('Full Name *') as HTMLInputElement;
     expect(nameInput.value).toBe('John Doe');
+  });
+
+  it('renders a retryable error when the username read fails', async () => {
+    vi.mocked(getUserIdentity).mockRejectedValueOnce(
+      new Error('identity unavailable'),
+    );
+    render(<Profile />);
+
+    expect(await screen.findByText('Username unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('johndoe')).toBeInTheDocument();
+    });
+    expect(getUserIdentity).toHaveBeenCalledTimes(2);
   });
 });

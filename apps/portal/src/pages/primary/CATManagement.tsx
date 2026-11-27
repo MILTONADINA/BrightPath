@@ -18,7 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
+import { tenantToday } from '@/lib/date/tenant-day';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 
@@ -29,6 +31,7 @@ const CATManagement: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedTerm, setSelectedTerm] = useState<string>('all');
@@ -38,7 +41,7 @@ const CATManagement: React.FC = () => {
     name: '',
     classId: '',
     subjectId: '',
-    assessmentDate: format(new Date(), 'yyyy-MM-dd'),
+    assessmentDate: '',
     maxScore: '30',
   });
 
@@ -71,9 +74,15 @@ const CATManagement: React.FC = () => {
       name: '',
       classId: '',
       subjectId: '',
-      assessmentDate: format(new Date(), 'yyyy-MM-dd'),
+      // INV-TIME-001: assessments.due_date is DATE; reset from tenant today.
+      assessmentDate: tenantToday(locale.timezone),
       maxScore: '30',
     });
+  };
+
+  const openCreateDialog = () => {
+    resetForm();
+    setIsCreateDialogOpen(true);
   };
 
   const handleSubmit = () => {
@@ -116,7 +125,7 @@ const CATManagement: React.FC = () => {
         error={error}
         title="Failed to load CAT data"
         message="Please try again or contact support."
-        retry={() => queryClient.invalidateQueries({ queryKey: ['cats'] })}
+        retry={() => { void queryClient.invalidateQueries({ queryKey: ['cats'] });/* void: invalidateQueries does not reject by default */ }}
       />
     );
   }
@@ -134,7 +143,7 @@ const CATManagement: React.FC = () => {
             Continuous Assessment Tests for Primary School
           </Box>
         </div>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
+        <Button onClick={openCreateDialog} disabled={configLoading}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create New CAT
         </Button>
@@ -235,7 +244,7 @@ const CATManagement: React.FC = () => {
                     <TableCell sx={{ fontWeight: 500 }}>{cat.name}</TableCell>
                     <TableCell>{cat.class_id || '-'}</TableCell>
                     <TableCell>{cat.subject_id || '-'}</TableCell>
-                    <TableCell>{cat.date ? format(new Date(cat.date), 'MMM d, yyyy') : '-'}</TableCell>
+                    <TableCell>{cat.date ? formatDbDate(cat.date, 'MMM d, yyyy') : '-'}</TableCell>
                     <TableCell>{cat.max_marks || '-'}</TableCell>
                     <TableCell>
                       <Badge variant="secondary">
@@ -264,7 +273,7 @@ const CATManagement: React.FC = () => {
         formData={formData}
         setFormData={setFormData}
         onSubmit={handleSubmit}
-        isPending={createMutation.isPending}
+        isPending={createMutation.isPending || configLoading}
         classes={classes}
         subjects={subjects?.map((s) => ({ id: s.id, name: s.name })) ?? []}
       />

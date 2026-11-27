@@ -1,65 +1,32 @@
 // Edge Function: Get Integration Credentials
-// Reads and decrypts stored credentials for integrations
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+//
+// Returns NON-SECRET integration settings for the caller's own tenant.
+//
+// SECURITY (F1193): this function used to decrypt and return the stored
+// provider secrets (M-Pesa consumer_secret/passkey, SMS/WhatsApp api_key, SMTP
+// password) whenever the caller omitted `masked`, which defaulted to false.
+// Provider secrets are WRITE-ONLY in the canonical NestJS settings path
+// (GET /settings/integrations/* exposes only an is_configured flag), so this URL
+// was a parallel exfiltration channel. It now returns the same redacted
+// projection: secrets are dropped, `is_configured` is reported, and no
+// decryption happens anywhere in this function.
+//
+// SECURITY (F1194): the caller gate used to be "valid JWT + a role row exists",
+// which admitted suspended/archived/disabled accounts and sessions killed by
+// lockout or sign-out-everywhere, because those controls deliberately keep the
+// user's role rows. authorizeCredentialCaller enforces profiles.status, the
+// lockout window and the user_sessions revocation state, exactly as NestJS's
+// SupabaseStrategy does for API callers, and distinguishes lookup outages (503)
+// from an inactive account (401).
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
-
-// ---------------------------------------------------------------------------
-// AES-256-GCM decryption helper
-// ---------------------------------------------------------------------------
-
-function getEncryptionKey(): string {
-  const key = Deno.env.get("ENCRYPTION_KEY");
-  if (!key || key.length < 32) {
-    throw new Error("ENCRYPTION_KEY must be set and at least 32 characters");
-  }
-  return key;
-}
-
-async function decrypt(encoded: string, key: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
-  const combined = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-  const iv = combined.slice(0, 12);
-  const ciphertext = combined.slice(12);
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(key).slice(0, 32),
-    "AES-GCM",
-    false,
-    ["decrypt"]
-  );
-  const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv },
-    keyMaterial,
-    ciphertext
-  );
-  return decoder.decode(plaintext);
-}
-
-// Sensitive (encrypted) columns that need decryption per integration type.
-// These MUST match the real table column names written by
-// store-integration-credentials: sms/whatsapp store the encrypted secret in
-// `api_key_encrypted`, mpesa in consumer_secret/passkey, email in smtp_password.
-const SENSITIVE_FIELDS: Record<string, string[]> = {
-  mpesa: ["consumer_secret", "passkey"],
-  sms: ["api_key_encrypted"],
-  whatsapp: ["api_key_encrypted"],
-  email: ["smtp_password"],
-};
-
-const TABLE_MAP: Record<string, string> = {
-  mpesa: "mpesa_settings",
-  sms: "sms_settings",
-  whatsapp: "whatsapp_settings",
-  email: "email_settings",
-};
+import { authorizeCredentialCaller } from "../store-integration-credentials/caller-auth.ts";
+import { safeCredentialView, TABLE_MAP } from "./credential-view.ts";
 
 interface RequestBody {
   type: "mpesa" | "sms" | "whatsapp" | "email";
-  /** If true, return credentials with sensitive fields masked (default: false) */
-  masked?: boolean;
 }
 
 serve(async (req: Request) => {
@@ -67,77 +34,35 @@ serve(async (req: Request) => {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
 
+  const json = (body: unknown, status: number) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
+    });
+
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       throw new Error("Missing authorization");
     }
 
-    const encryptionKey = getEncryptionKey();
-
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Get user from auth header
-    const token = authHeader.replace("Bearer ", "");
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser(token);
-
-    if (userError || !user) {
-      throw new Error("Invalid authorization");
-    }
-
-    // Get tenant_id from user profile
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("tenant_id")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError || !profile?.tenant_id) {
-      throw new Error("No tenant found");
-    }
-
-    // SECURITY: integration credentials (payment gateways, SMS, etc.) are
-    // returned DECRYPTED. Only org admins/owners may read them — a plain tenant
-    // member (teacher/student/parent) must not. Was: any authenticated member.
-    const ADMIN_ROLES = [
-      "owner",
-      "school_owner",
-      "org_admin",
-      "admin",
-      "school_admin",
-      "platform_admin",
-    ];
-    const { data: callerRoles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .eq("tenant_id", profile.tenant_id);
-    const isAdmin = (callerRoles ?? []).some((r) =>
-      ADMIN_ROLES.includes(String(r.role).toLowerCase())
-    );
-    if (!isAdmin) {
+    const caller = await authorizeCredentialCaller(supabase, authHeader);
+    if (!caller.ok) {
       console.warn(
-        `Forbidden integration-credentials read: user=${user.id} tenant=${profile.tenant_id}`,
+        `Rejected integration-credentials read: status=${caller.status} reason=${caller.error}`,
       );
-      return new Response(
-        JSON.stringify({ success: false, error: "Forbidden" }),
-        {
-          status: 403,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
+      return json({ success: false, error: caller.error }, caller.status);
     }
 
     const body: RequestBody = await req.json();
-    const { type, masked = false } = body;
+    const { type } = body;
 
     const tableName = TABLE_MAP[type];
     if (!tableName) {
@@ -147,62 +72,21 @@ serve(async (req: Request) => {
     const { data, error } = await supabase
       .from(tableName)
       .select("*")
-      .eq("tenant_id", profile.tenant_id)
+      .eq("tenant_id", caller.tenantId)
       .maybeSingle();
 
     if (error) {
       throw error;
     }
 
-    if (!data) {
-      return new Response(
-        JSON.stringify({ success: true, credentials: null }),
-        {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Decrypt sensitive fields
-    const sensitiveFields = SENSITIVE_FIELDS[type] || [];
-    const decrypted = { ...data };
-
-    for (const field of sensitiveFields) {
-      if (decrypted[field] && typeof decrypted[field] === "string") {
-        try {
-          const decryptedValue = await decrypt(decrypted[field], encryptionKey);
-          decrypted[field] = masked
-            ? `${"*".repeat(Math.min(decryptedValue.length, 8))}...`
-            : decryptedValue;
-        } catch {
-          // Field may not be encrypted (legacy data) — leave as-is if masked,
-          // otherwise return it raw (it was stored in plaintext before encryption was added)
-          if (masked) {
-            decrypted[field] = "********...";
-          }
-        }
-      }
-    }
-
-    return new Response(
-      JSON.stringify({ success: true, credentials: decrypted }),
-      {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+    // A genuinely unconfigured integration is still reported as null (not an
+    // error, not an empty object) so the settings screen can render "not set up".
+    return json(
+      { success: true, credentials: safeCredentialView(type, data) },
+      200,
     );
   } catch (error) {
     console.error("Get credentials error:", error);
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: "Internal server error",
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
-    );
+    return json({ success: false, error: "Internal server error" }, 500);
   }
 });

@@ -1,0 +1,22 @@
+# rclone remotes for pg-dump-hourly.sh. Copy to a path outside the repository (for example
+# ~/.config/brightpath/rclone.conf), fill the CHANGE_ME fields, chmod 600, then export
+# RCLONE_CONFIG=<that path> in the cron environment. Never commit the filled file.
+#
+# Target 1: Cloudflare R2 (S3 API). Check the endpoint and credentials in the R2 dashboard.
+[r2]
+type = s3
+provider = Cloudflare
+access_key_id = CHANGE_ME
+secret_access_key = CHANGE_ME
+endpoint = https://ACCOUNT_ID.r2.cloudflarestorage.com
+acl = private
+
+# Target 2: outside Cloudflare, so one account compromise or outage does not take every copy.
+# Oracle Object Storage S3-compatibility endpoint. Confirm the Always Free quota before relying on it.
+[oracle]
+type = s3
+provider = Other
+access_key_id = CHANGE_ME
+secret_access_key = CHANGE_ME
+endpoint = https://NAMESPACE.compat.objectstorage.REGION.oraclecloud.com
+acl = private

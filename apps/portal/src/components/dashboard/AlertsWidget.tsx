@@ -10,31 +10,25 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AlertsWidget() {
-  const { data: alerts, isLoading } = useRecentAlerts();
+  const { data: alerts, isLoading, error, refetch } = useRecentAlerts();
   const navigate = useNavigate();
 
   // Calculate dynamic height based on alert count
   const alertCount = alerts?.length || 0;
-  const _getMaxHeight = () => {
-    if (alertCount === 0) return "auto";
-    if (alertCount <= 2) return "auto"; // No scroll for 1-2 alerts
-    if (alertCount <= 4) return "max-h-[280px] sm:max-h-[320px]"; // Medium height for 3-4 alerts
-    return "max-h-[320px] sm:max-h-[400px] lg:max-h-[450px]"; // Full height for 5+ alerts
-  };
-
   const handleAlertClick = () => {
     // Navigate to relevant page based on alert type
     // This can be expanded based on alert.type
-    navigate("/analytics");
+    void navigate("/analytics"); // void: router navigation does not reject unhandled
   };
 
   if (isLoading) {
     return (
       <Card>
         <CardHeader sx={{ pb: { sm: 2 } }}>
-          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
           <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts</CardDescription>
         </CardHeader>
         <CardContent>
@@ -48,12 +42,31 @@ export function AlertsWidget() {
     );
   }
 
+  if (error) {
+    return (
+      <Card sx={{ height: '100%' }}>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            error={error}
+            title="Alerts unavailable"
+            message="We couldn't verify recent alerts."
+            retry={() => void refetch()}
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <CardHeader sx={{ pb: { sm: 2 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { md: 1 } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
             <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
           </Box>
           {alertCount > 0 && (
@@ -84,14 +97,14 @@ export function AlertsWidget() {
                     onClick={() => handleAlertClick()}
                     sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 1.5 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { md: 'auto' }, '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main', boxShadow: 2, transform: 'translateY(-2px)' } }} role="button" tabIndex={0} onKeyDown={onActivate(() => { handleAlertClick() })}>
                     <ErrorIcon
-                      sx={{ height: { xs: 36, sm: 28, md: 20 }, width: { xs: 36, sm: 28, md: 20 }, mt: { xs: 0.5, sm: 0.25 }, flexShrink: 0, transition: 'transform 300ms', color: alert.severity === 'high' ? 'error.main' : alert.severity === 'medium' ? 'warning.main' : 'info.main' }}
+                      sx={{ height: { xs: 36, sm: 28, md: 20 }, width: { xs: 36, sm: 28, md: 20 }, mt: { xs: 0.5, sm: 0.25 }, flexShrink: 0, transition: 'transform 300ms', color: alert.priority === 'high' ? 'error.main' : alert.priority === 'medium' ? 'warning.main' : 'info.main' }}
                     />
                     <Box sx={{ flex: 1, display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 0.5 }, minWidth: 0 }}>
                       <Badge
                         variant={
-                          alert.severity === "high"
+                          alert.priority === "high"
                             ? "destructive"
-                            : alert.severity === "medium"
+                            : alert.priority === "medium"
                             ? "outline"
                             : "secondary"
                         }
@@ -108,12 +121,12 @@ export function AlertsWidget() {
                 ))}
               </Box>
             </Box>
-            
+
             {alertCount > 0 && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 sx={{ width: '100%', mt: { md: 2 }, fontSize: { md: '0.875rem' }, minHeight: { md: '40px' } }}
-                onClick={() => navigate("/analytics")}
+                onClick={() => { void navigate("/analytics"); /* void: router navigation does not reject unhandled */ }}
               >
                 View All Alerts ({alertCount})
               </Button>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { getUser as getCurrentUser } from "@/lib/auth/authService";
 import {
   loadCountryPresets as apiLoadCountryPresets,
@@ -24,7 +24,7 @@ export function useOrgBasicsForm(onNext?: () => void) {
     watch,
     formState: { errors },
   } = useForm<OrgBasicsForm>({
-    resolver: zodResolver(orgBasicsSchema),
+    resolver: zodFormResolver(orgBasicsSchema),
     defaultValues: {
       countryPresetId: "",
       locale: "en-US",
@@ -95,7 +95,7 @@ export function useOrgBasicsForm(onNext?: () => void) {
   }, [toast]);
 
   useEffect(() => {
-    loadData();
+    void loadData(); // void: loadData catches and surfaces its own errors
   }, [loadData]);
 
   // Auto-load timezone and locale when country is selected
@@ -125,7 +125,7 @@ export function useOrgBasicsForm(onNext?: () => void) {
       }
     };
 
-    loadCountryDetails();
+    void loadCountryDetails(); // void: loadCountryDetails catches and logs its own errors
   }, [selectedCountry, setValue]);
 
   // Auto-generate slug from org name
@@ -187,9 +187,11 @@ export function useOrgBasicsForm(onNext?: () => void) {
         boardingType: data.boardingType,
         gender: data.gender,
         capacity: data.capacity,
+        // Only a standalone setup creates a school leaf (schools.level); a
+        // group root has none, so its schools carry their own level.
+        ...(isGroupSignup ? {} : { institutionLevel: data.institutionLevel }),
       };
 
-      // @ts-expect-error - setupType mismatch string literal 'group' vs 'standalone' | 'group' if inference fails
       await initializeOrganization({
         ...payload,
         setupType: isGroupSignup ? 'group' : 'standalone'

@@ -35,6 +35,13 @@ export const MAX_IMPORT_ROWS = 500;
  */
 export const MAX_BULK_ACCOUNTS = 100;
 
+/** One cardinality contract shared by import preflight and execution. */
+export function bulkImportRowLimit(type: string | undefined): number {
+  return type === "staff" || type === "parents"
+    ? MAX_BULK_ACCOUNTS
+    : MAX_IMPORT_ROWS;
+}
+
 /** Standard 400 body for an over-cap batch. */
 export function batchTooLargeMessage(limit: number, noun: string): string {
   return `Batch exceeds the ${limit}-${noun} limit; split it into smaller batches.`;

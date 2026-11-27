@@ -15,6 +15,19 @@ import { CommunicationSettingsService } from './communication-settings.service';
 import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
 import { CommunicationApprovalsController } from './communication-approvals.controller';
 import { CommunicationApprovalsService } from './communication-approvals.service';
+import { CommunicationPreviewCheckController } from './communication-preview-check.controller';
+import { CommunicationPreviewCheckService } from './communication-preview-check.service';
+import { RecipientLinkService } from './recipient-link.service';
+import { RecipientLinkController } from './recipient-link.controller';
+import { UserBlockService } from './user-block.service';
+import { UserBlockController } from './user-block.controller';
+import { MessageReportService } from './message-report.service';
+import { MessageReportController } from './message-report.controller';
+import { EvidenceHoldService } from './evidence-hold.service';
+import { EvidenceHoldController } from './evidence-hold.controller';
+import { EvidenceHoldExpiryController } from './evidence-hold-expiry.controller';
+import { CommunicationLocaleController } from './communication-locale.controller';
+import { CommunicationLocaleService } from './communication-locale.service';
 import { CommunicationConfigController } from './communication-config.controller';
 import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
@@ -37,9 +50,56 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
 import { PrincipalModule } from '../principal/principal.module';
 import { CommSendPermissionGuard } from './comm-send-permission.guard';
+import { CommunicationsPagesController } from './communications-pages.controller';
+import { CommunicationsPagesService } from './communications-pages.service';
+import { SmsModule } from './sms/sms.module';
+import { VoiceContactModule } from './voice/voice-contact.module';
+import { SmsSenderService } from './sms/sms-sender.service';
+import { CommModerationService } from './moderation/comm-moderation.service';
+import { CommModerationController } from './moderation/comm-moderation.controller';
+import { CommModerationDecisionsController } from './moderation/comm-moderation-decisions.controller';
+import { CommModerationCaseListService } from './moderation/comm-moderation-case-list.service';
+import { CommModerationCasesController } from './moderation/comm-moderation-cases.controller';
+import { CommEmergencyService } from './emergency/comm-emergency.service';
+import { CommEmergencyController } from './emergency/comm-emergency.controller';
+import {
+  COMM_EMERGENCY_ADMISSION,
+  EmergencyWorkflowNotAdmitted,
+} from './emergency/comm-emergency-admission';
+import { CommPreferenceService } from './comm-preference.service';
+import { CommPreferenceController } from './comm-preference.controller';
+import { CommOutboxService } from './outbox/comm-outbox.service';
+import { CommOutboxController } from './outbox/comm-outbox.controller';
+import { CommOutboxDrainController } from './outbox/comm-outbox-drain.controller';
+import {
+  COMM_SMS_OUTBOX_ADAPTER,
+  CommOutboxWorkerService,
+} from './outbox/comm-outbox-worker.service';
+import {
+  COMM_CAPABILITY_GRANTS,
+  DenyAllCommCapabilityGrants,
+} from './outbox/comm-capability-grants';
+import { CommDispatchStateService } from './outbox/comm-dispatch-state.service';
+import { CommDispatchStateController } from './outbox/comm-dispatch-state.controller';
+import { CommProviderCallbackService } from './provider-callback/comm-provider-callback.service';
+import { CommProviderCallbackController } from './provider-callback/comm-provider-callback.controller';
+import {
+  COMM_PROVIDER_STATUS_VERIFIERS,
+  NoConfiguredProviderStatusVerifiers,
+} from './provider-callback/comm-provider-status-verifier';
+import { CommSignalsController } from './cross-cutting/comm-signals.controller';
+import { CommunicationProviderAdmissionService } from './communication-provider-admission.service';
 
 @Module({
-  imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
+  imports: [
+    NotificationModule,
+    PrismaModule,
+    EmailModule,
+    PrincipalModule,
+    SmsModule,
+    // FR-020: disabled voice boundary (no profile, deny-all grants, disabled adapter).
+    VoiceContactModule,
+  ],
   providers: [
     AnnouncementsService,
     MessagesService,
@@ -50,6 +110,12 @@ import { CommSendPermissionGuard } from './comm-send-permission.guard';
     CommunicationSettingsService,
     CommunicationRolePermissionsService,
     CommunicationApprovalsService,
+    CommunicationPreviewCheckService,
+    RecipientLinkService,
+    UserBlockService,
+    MessageReportService,
+    EvidenceHoldService,
+    CommunicationLocaleService,
     CommunicationTemplatesService,
     CommunicationTemplatesReadService,
     CommunicationDeliveryService,
@@ -58,9 +124,35 @@ import { CommSendPermissionGuard } from './comm-send-permission.guard';
     CommunicationStudentThreadService,
     CommunicationDeliveryExtendedService,
     CommunicationsComposeService,
+    CommunicationsPagesService,
     CommunicationsRecipientsService,
     CommunicationsInboxService,
     CommSendPermissionGuard,
+    CommOutboxService,
+    CommOutboxWorkerService,
+    CommPreferenceService,
+    CommModerationService,
+    CommModerationCaseListService,
+    // OWNER-GRANT-001: no grant source exists yet, so every capability is denied.
+    { provide: COMM_CAPABILITY_GRANTS, useClass: DenyAllCommCapabilityGrants },
+    CommEmergencyService,
+    // FR-003 / O-53-4: no release profile admits emergency communication.
+    { provide: COMM_EMERGENCY_ADMISSION, useClass: EmergencyWorkflowNotAdmitted },
+    CommDispatchStateService,
+    CommProviderCallbackService,
+    // OWNER-PROVIDER-001: no provider is enabled, so no callback can be verified.
+    { provide: COMM_PROVIDER_STATUS_VERIFIERS, useClass: NoConfiguredProviderStatusVerifiers },
+    {
+      provide: COMM_SMS_OUTBOX_ADAPTER,
+      useFactory: (sender: SmsSenderService) => ({
+        current: () => sender.outboundAdapter(),
+        // No provider profile names an account yet; such rows stay indeterminate.
+        accountRef: () => null,
+      }),
+      inject: [SmsSenderService],
+    },
+    // FR-015: provider-operation admission for every channel dispatcher.
+    CommunicationProviderAdmissionService,
   ],
   controllers: [
     MessagesController,
@@ -70,13 +162,36 @@ import { CommSendPermissionGuard } from './comm-send-permission.guard';
     CommunicationAnnouncementsController,
     CommunicationSettingsController,
     CommunicationApprovalsController,
+    CommunicationPreviewCheckController,
+    RecipientLinkController,
+    UserBlockController,
+    MessageReportController,
+    EvidenceHoldController,
+    // FR-004: CronSecretGuard expiry sweep (vercel.json + cli/cron-jobs.ts).
+    EvidenceHoldExpiryController,
+    CommunicationLocaleController,
     CommunicationConfigController,
     CommunicationExtendedMessagesController,
     CommunicationDeliveryExtendedController,
     CommunicationsInboxController,
+    CommunicationsPagesController,
     CommunicationsController,
     CommunicationTemplatesReadController,
+    CommOutboxController,
+    CommOutboxDrainController,
+    CommPreferenceController,
+    CommModerationCasesController,
+    CommModerationController,
+    CommModerationDecisionsController,
+    CommEmergencyController,
+    CommDispatchStateController,
+    CommProviderCallbackController,
+    CommSignalsController,
   ],
-  exports: [CommunicationService, EmailModule],
+  exports: [
+    CommunicationService,
+    EmailModule,
+    CommunicationProviderAdmissionService,
+  ],
 })
 export class CommunicationModule {}

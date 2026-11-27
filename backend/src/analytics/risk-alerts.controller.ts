@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -13,15 +14,17 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
 import { RiskAlertsService } from './risk-alerts.service';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
 
 class ResolveAlertDto {
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -29,6 +32,7 @@ class ResolveAlertDto {
 }
 
 class DismissAlertDto {
+  @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -58,9 +62,13 @@ export class RiskAlertsController {
   @ApiParam({ name: 'alertId', format: 'uuid' })
   acknowledge(
     @Param('alertId', ParseUUIDPipe) alertId: string,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.acknowledge(user.sub, alertId);
+    return this.service.acknowledge(
+      req.user.sub,
+      alertId,
+      analyticsAccessContext(req),
+    );
   }
 
   @Post(':alertId/resolve')
@@ -71,9 +79,13 @@ export class RiskAlertsController {
   resolve(
     @Param('alertId', ParseUUIDPipe) alertId: string,
     @Body() _dto: ResolveAlertDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.resolve(user.sub, alertId);
+    return this.service.resolve(
+      req.user.sub,
+      alertId,
+      analyticsAccessContext(req),
+    );
   }
 
   @Post(':alertId/dismiss')
@@ -84,8 +96,12 @@ export class RiskAlertsController {
   dismiss(
     @Param('alertId', ParseUUIDPipe) alertId: string,
     @Body() _dto: DismissAlertDto,
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.dismiss(user.sub, alertId);
+    return this.service.dismiss(
+      req.user.sub,
+      alertId,
+      analyticsAccessContext(req),
+    );
   }
 }

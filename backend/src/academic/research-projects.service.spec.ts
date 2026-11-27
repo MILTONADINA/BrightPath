@@ -8,18 +8,28 @@ describe('ResearchProjectsService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     student_program_enrollments: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     research_projects: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(1),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
+    audit_logs: { create: jest.fn() },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+      fn(mockPrisma),
+    );
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ResearchProjectsService,
@@ -41,12 +51,29 @@ describe('ResearchProjectsService', () => {
     supervisor_id: 'sup-1',
     keywords: ['ai', 'edu'],
   };
+  const enrollmentRow = (id = 'enr-1') => ({
+    id,
+    students: { organization_id: 'org-1' },
+    programs: { organization_id: 'org-1' },
+  });
+  const projectRow = (id = 'rp-9', enrollmentId = 'enr-1') => ({
+    id,
+    student_program_enrollment_id: enrollmentId,
+    student_program_enrollments: {
+      programs: { organization_id: 'org-1' },
+    },
+  });
+  const enrollmentSelect = {
+    id: true,
+    students: { select: { organization_id: true } },
+    programs: { select: { organization_id: true } },
+  };
 
   it('creates a project scoped to the caller tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-      id: 'enr-1',
-    });
+    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+      enrollmentRow(),
+    );
     mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-1' });
 
     await service.create('user-1', dto);
@@ -59,7 +86,7 @@ describe('ResearchProjectsService', () => {
         tenant_id: 't-1',
         students: { deleted_at: null },
       },
-      select: { id: true },
+      select: enrollmentSelect,
     });
     const arg = mockPrisma.research_projects.create.mock.calls[0][0];
     expect(arg.data.tenant_id).toBe('t-1');
@@ -97,7 +124,7 @@ describe('ResearchProjectsService', () => {
         tenant_id: 't-1',
         students: { deleted_at: null },
       },
-      select: { id: true },
+      select: enrollmentSelect,
     });
     expect(mockPrisma.research_projects.create).not.toHaveBeenCalled();
   });
@@ -118,6 +145,42 @@ describe('ResearchProjectsService', () => {
     await expect(service.findAll('user-1')).rejects.toThrow(ForbiddenException);
   });
 
+  it('INV-TRUTH-004: 201 rows give a newest-first page of 100 with hasMore and a continuation', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    const rows = Array.from({ length: 201 }, (_, i) => ({
+      id: `rp-${i}`,
+      created_at: new Date(2026, 0, 1, 0, 0, i),
+      student_program_enrollments: null,
+    }));
+    mockPrisma.research_projects.findMany.mockImplementationOnce(
+      async (args: { take: number }) => rows.slice(0, args.take),
+    );
+    mockPrisma.research_projects.count.mockResolvedValueOnce(201);
+
+    const first = await service.findAll('user-1');
+
+    expect(first.data).toHaveLength(100);
+    expect(first.meta).toMatchObject({ total: 201, limit: 100, hasMore: true });
+    expect(first.meta.nextCursor).toEqual(expect.any(String));
+    expect(mockPrisma.research_projects.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: 't-1' }),
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 101,
+      }),
+    );
+    // The count uses the SAME where as the page (school scope included).
+    expect(mockPrisma.research_projects.count).toHaveBeenLastCalledWith({
+      where: mockPrisma.research_projects.findMany.mock.calls[0][0].where,
+    });
+    // The continuation starts at the first unreturned row (rp-100).
+    mockPrisma.research_projects.findMany.mockResolvedValueOnce([]);
+    await service.findAll('user-1', { after: first.meta.nextCursor ?? '' });
+    expect(mockPrisma.research_projects.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: { id: 'rp-100' }, skip: 0 }),
+    );
+  });
+
   it('lists projects scoped to the caller tenant, shaping relations', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
     mockPrisma.research_projects.findMany.mockResolvedValue([
@@ -128,12 +191,17 @@ describe('ResearchProjectsService', () => {
           profiles: { full_name: 'Dr Ada' },
         },
         staff_research_projects_co_supervisor_idTostaff: null,
-        student_program_enrollments: { id: 'enr-1', registration_number: 'R1' },
+        student_program_enrollments: {
+          id: 'enr-1',
+          tenant_id: 't-1',
+          registration_number: 'R1',
+        },
       },
     ]);
     const res = await service.findAll('user-1');
     // Raw relation keys are remapped to supervisor/co_supervisor for the portal.
-    expect(res[0]).toEqual({
+    // The enrollment's tenant_id is an ownership proof, not part of the shape.
+    expect(res.data[0]).toEqual({
       id: 'rp-1',
       supervisor: { id: 'sup-1', profiles: { full_name: 'Dr Ada' } },
       co_supervisor: null,
@@ -141,7 +209,12 @@ describe('ResearchProjectsService', () => {
     });
     expect(mockPrisma.research_projects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 't-1' },
+        where: expect.objectContaining({
+          tenant_id: 't-1',
+          AND: expect.arrayContaining([
+            { student_program_enrollments: { is: { tenant_id: 't-1' } } },
+          ]),
+        }),
         include: expect.any(Object),
       }),
     );
@@ -149,9 +222,9 @@ describe('ResearchProjectsService', () => {
 
   it('applies create defaults when optional fields are omitted', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-      id: 'enr-1',
-    });
+    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+      enrollmentRow(),
+    );
     mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-2' });
     await service.create('user-1', {
       title: 'T',
@@ -169,9 +242,9 @@ describe('ResearchProjectsService', () => {
 
   it('parses proposal_date when provided on create', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-      id: 'enr-1',
-    });
+    mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+      enrollmentRow(),
+    );
     mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-3' });
     await service.create('user-1', {
       ...dto,
@@ -196,7 +269,7 @@ describe('ResearchProjectsService', () => {
 
   it('updates an existing project, parsing supplied dates', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+    mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
     mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
     await service.update('rp-9', 'user-1', {
       title: 'New',
@@ -211,7 +284,9 @@ describe('ResearchProjectsService', () => {
 
   it('leaves dates undefined on update when not supplied', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-10' });
+    mockPrisma.research_projects.findFirst.mockResolvedValue(
+      projectRow('rp-10'),
+    );
     mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-10' });
     await service.update('rp-10', 'user-1', { status: 'done' } as never);
     const arg = mockPrisma.research_projects.update.mock.calls[0][0];
@@ -229,24 +304,29 @@ describe('ResearchProjectsService', () => {
   describe('cross-tenant (co-)supervisor FK guard (R32-01)', () => {
     it('create: validates the supervisor against the caller tenant before writing', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-        id: 'enr-1',
-      });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+        enrollmentRow(),
+      );
       mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-1' });
 
       await service.create('user-1', dto);
 
       expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'sup-1', tenant_id: 't-1', deleted_at: null },
+        where: {
+          id: 'sup-1',
+          tenant_id: 't-1',
+          organization_id: 'org-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
     });
 
     it('create: 404s when supervisor_id belongs to another tenant (no write)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-        id: 'enr-1',
-      });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+        enrollmentRow(),
+      );
       // Supervisor is a foreign-tenant staff id -> tenant-scoped lookup misses.
       mockPrisma.staff.findFirst.mockResolvedValue(null);
 
@@ -258,9 +338,9 @@ describe('ResearchProjectsService', () => {
 
     it('create: 404s when co_supervisor_id belongs to another tenant (no write)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-        id: 'enr-1',
-      });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+        enrollmentRow(),
+      );
       // First call (supervisor) resolves in-tenant; second (co-supervisor) is foreign.
       mockPrisma.staff.findFirst
         .mockResolvedValueOnce({ id: 'sup-1' })
@@ -270,7 +350,12 @@ describe('ResearchProjectsService', () => {
         service.create('user-1', { ...dto, co_supervisor_id: 'co-foreign' }),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.staff.findFirst).toHaveBeenNthCalledWith(2, {
-        where: { id: 'co-foreign', tenant_id: 't-1', deleted_at: null },
+        where: {
+          id: 'co-foreign',
+          tenant_id: 't-1',
+          organization_id: 'org-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
       expect(mockPrisma.research_projects.create).not.toHaveBeenCalled();
@@ -278,9 +363,9 @@ describe('ResearchProjectsService', () => {
 
     it('create: a valid in-tenant supervisor proceeds to write', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-        id: 'enr-1',
-      });
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+        enrollmentRow(),
+      );
       mockPrisma.staff.findFirst.mockResolvedValue({ id: 'sup-1' });
       mockPrisma.research_projects.create.mockResolvedValue({ id: 'rp-ok' });
 
@@ -290,7 +375,7 @@ describe('ResearchProjectsService', () => {
 
     it('update: 404s when supervisor_id belongs to another tenant (no write)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.staff.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -299,7 +384,12 @@ describe('ResearchProjectsService', () => {
         } as never),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'sup-foreign', tenant_id: 't-1', deleted_at: null },
+        where: {
+          id: 'sup-foreign',
+          tenant_id: 't-1',
+          organization_id: 'org-1',
+          deleted_at: null,
+        },
         select: { id: true },
       });
       expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
@@ -307,7 +397,7 @@ describe('ResearchProjectsService', () => {
 
     it('update: 404s when co_supervisor_id belongs to another tenant (no write)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.staff.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -320,7 +410,7 @@ describe('ResearchProjectsService', () => {
 
     it('update: skips the staff guard when neither supervisor field is supplied', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
 
       await service.update('rp-9', 'user-1', { status: 'done' } as never);
@@ -330,7 +420,7 @@ describe('ResearchProjectsService', () => {
 
     it('update: a valid in-tenant supervisor proceeds to write', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.staff.findFirst.mockResolvedValue({ id: 'sup-1' });
       mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
 
@@ -346,10 +436,9 @@ describe('ResearchProjectsService', () => {
   describe('re-anchor enrollment on update (portal always resends the FK)', () => {
     it('does not revalidate an unchanged retained enrollment on an unrelated edit', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({
-        id: 'rp-9',
-        student_program_enrollment_id: 'enr-retained',
-      });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(
+        projectRow('rp-9', 'enr-retained'),
+      );
       // A withdrawn student's retained enrollment no longer passes the live
       // lookup. Keeping the same FK must still allow historical metadata edits.
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
@@ -362,7 +451,15 @@ describe('ResearchProjectsService', () => {
 
       expect(mockPrisma.research_projects.findFirst).toHaveBeenCalledWith({
         where: { id: 'rp-9', tenant_id: 't-1' },
-        select: { id: true, student_program_enrollment_id: true },
+        select: {
+          id: true,
+          student_program_enrollment_id: true,
+          student_program_enrollments: {
+            select: {
+              programs: { select: { organization_id: true } },
+            },
+          },
+        },
       });
       expect(
         mockPrisma.student_program_enrollments.findFirst,
@@ -372,10 +469,10 @@ describe('ResearchProjectsService', () => {
 
     it('accepts the in-tenant enrollment and writes it through', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
-      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue({
-        id: 'enr-2',
-      });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
+      mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(
+        enrollmentRow('enr-2'),
+      );
       mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
 
       await service.update('rp-9', 'user-1', {
@@ -391,7 +488,7 @@ describe('ResearchProjectsService', () => {
           tenant_id: 't-1',
           students: { deleted_at: null },
         },
-        select: { id: true },
+        select: enrollmentSelect,
       });
       const arg = mockPrisma.research_projects.update.mock.calls[0][0];
       expect(arg.data.student_program_enrollment_id).toBe('enr-2');
@@ -399,7 +496,7 @@ describe('ResearchProjectsService', () => {
 
     it('404s when the re-anchor enrollment belongs to another tenant (no write)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -412,7 +509,7 @@ describe('ResearchProjectsService', () => {
 
     it('404s when re-anchoring to a soft-deleted student (no write)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.student_program_enrollments.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -428,14 +525,14 @@ describe('ResearchProjectsService', () => {
           tenant_id: 't-1',
           students: { deleted_at: null },
         },
-        select: { id: true },
+        select: enrollmentSelect,
       });
       expect(mockPrisma.research_projects.update).not.toHaveBeenCalled();
     });
 
     it('skips the enrollment lookup when the FK is not supplied', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      mockPrisma.research_projects.findFirst.mockResolvedValue({ id: 'rp-9' });
+      mockPrisma.research_projects.findFirst.mockResolvedValue(projectRow());
       mockPrisma.research_projects.update.mockResolvedValue({ id: 'rp-9' });
 
       await service.update('rp-9', 'user-1', { status: 'done' } as never);

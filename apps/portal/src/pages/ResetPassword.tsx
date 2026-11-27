@@ -2,7 +2,11 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { newIntentId } from "@/lib/api/auth/web-session";
+import {
+  ceremonyFailureCopy,
+  completeLinkCeremony,
+} from "@/lib/web-session/bff-ceremonies-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,97 +15,79 @@ import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import Box from "@mui/material/Box";
 
+/**
+ * FR-011 / FR-003: recovery and initial setup complete through the NestJS BFF
+ * ceremony client (POST /api/v1/auth/web-session/recovery/complete |
+ * /setup/complete), never the legacy recovery controller. The single-use token
+ * arrives in the URL fragment (never sent to a server or logged), is read once
+ * and stripped from history. No browser provider session is created, and no
+ * client composition rule is invented: the provider policy is authoritative.
+ */
+function readLinkToken(): { token: string; purpose: "recovery" | "setup" } | null {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const token = params.get("token");
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const purpose = params.get("purpose") === "setup" ? "setup" : "recovery";
+  return { token, purpose };
+}
+
 export default function ResetPassword() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isValidSession, setIsValidSession] = useState(false);
+  const [link, setLink] = useState<{ token: string; purpose: "recovery" | "setup" } | null>(null);
+  // One intent per page visit: a lost response is retried with the same id.
+  const [intentId] = useState(newIntentId);
 
   useEffect(() => {
-    // Check if we have a valid recovery session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        setIsValidSession(true);
-      } else {
-        toast({
-          title: "Invalid Reset Link",
-          description: "This password reset link is invalid or has expired",
-          variant: "destructive"
-        });
-        navigate("/auth");
-      }
-    });
+    const found = readLinkToken();
+    window.history.replaceState({}, document.title, window.location.pathname);
+    if (!found) {
+      toast({
+        title: "Invalid Reset Link",
+        description: "A valid password link is required",
+        variant: "destructive"
+      });
+      void navigate("/auth"); // void: navigate does not reject
+      return;
+    }
+    setLink(found);
   }, [navigate, toast]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-
-    try {
-      // Validate passwords match
-      if (newPassword !== confirmPassword) {
-        toast({
-          title: "Passwords Don't Match",
-          description: "Please ensure both password fields are identical",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // Enforce strong password policy
-      const passwordErrors: string[] = [];
-      const passwordChecks = {
-        length: newPassword.length >= 10,
-        uppercase: /[A-Z]/.test(newPassword),
-        lowercase: /[a-z]/.test(newPassword),
-        number: /\d/.test(newPassword),
-        special: /[!@#$%^&*(),.?":{}|<>]/.test(newPassword)
-      };
-
-      if (!passwordChecks.length) {
-        passwordErrors.push('✗ At least 10 characters');
-      }
-      if (!passwordChecks.uppercase) {
-        passwordErrors.push('✗ One uppercase letter (A-Z)');
-      }
-      if (!passwordChecks.lowercase) {
-        passwordErrors.push('✗ One lowercase letter (a-z)');
-      }
-      if (!passwordChecks.number) {
-        passwordErrors.push('✗ One number (0-9)');
-      }
-      if (!passwordChecks.special) {
-        passwordErrors.push('✗ One special character (!@#$%^&*)');
-      }
-
-      if (passwordErrors.length > 0) {
-        toast({
-          title: "Password Requirements Not Met",
-          description: passwordErrors.join('\n'),
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // Update password
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword
-      });
-
-      if (error) throw error;
-
+    if (!link) return;
+    if (newPassword !== confirmPassword) {
       toast({
-        title: "Password Reset Successful",
-        description: "You can now sign in with your new password"
+        title: "Passwords Don't Match",
+        description: "Please ensure both password fields are identical",
+        variant: "destructive"
       });
-
-      navigate("/auth");
-    } catch (error: unknown) {
+      return;
+    }
+    setIsLoading(true);
+    try {
+      // The password is sent exactly as typed (no trim, no truncation).
+      const result = await completeLinkCeremony(link.purpose, link.token, newPassword, undefined, intentId);
+      if (!result.ok) {
+        toast({
+          title: "Error",
+          description: ceremonyFailureCopy(result.failure),
+          variant: "destructive"
+        });
+        return;
+      }
+      toast({
+        title: "Password Saved",
+        description: "Sign in with your new password"
+      });
+      void navigate("/auth"); // void: navigate does not reject
+    } catch {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to reset password",
+        description: "This request could not be completed. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -109,7 +95,7 @@ export default function ResetPassword() {
     }
   };
 
-  if (!isValidSession) {
+  if (!link) {
     return null;
   }
 
@@ -127,7 +113,7 @@ export default function ResetPassword() {
         </CardHeader>
 
         <CardContent>
-          <Box component="form" onSubmit={handleResetPassword} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+          <Box component="form" onSubmit={(e) => { void handleResetPassword(e); }} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <PasswordInput
                 id="new-password"
@@ -138,16 +124,6 @@ export default function ResetPassword() {
                 showStrength={true}
                 label="New Password"
               />
-              <Box sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.5 }, color: 'text.secondary' }}>
-                <Box component="p" sx={{ fontWeight: 500 }}>Password must contain:</Box>
-                <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, ml: 2, listStyleType: 'disc' }}>
-                  <li>At least 10 characters</li>
-                  <li>One uppercase letter (A-Z)</li>
-                  <li>One lowercase letter (a-z)</li>
-                  <li>One number (0-9)</li>
-                  <li>One special character (!@#$%^&amp;*)</li>
-                </Box>
-              </Box>
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
@@ -178,7 +154,7 @@ export default function ResetPassword() {
                 type="button"
                 variant="link"
                 sx={{ fontSize: { sm: '0.875rem' } }}
-                onClick={() => navigate("/auth")}
+                onClick={() => { void navigate("/auth"); }}
               >
                 Back to login
               </Button>

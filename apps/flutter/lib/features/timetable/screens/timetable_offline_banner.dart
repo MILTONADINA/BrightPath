@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../data/timetable_cache.dart';
+import '../../../l10n/l10n_context.dart';
+import '../data/timetable_feed.dart';
+import 'timetable_freshness_header.dart';
 
 /// Formats cache age compactly so the timetable warning stays unobtrusive.
 String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
@@ -11,16 +13,42 @@ String formatTimetableCacheAge(DateTime cachedAt, {DateTime? now}) {
   return '${elapsed.inDays}d ago';
 }
 
-/// Builds the source-status strip for [feed].
+/// Localized offline notice for a cached timetable ("Offline — last synced
+/// 2h ago"), used by the shared view-state strip.
+String timetableOfflineText(BuildContext context, DateTime cachedAt) =>
+    context.l10n.offlineLastSynced(
+      localizedTimetableAge(context, cachedAt, DateTime.now()),
+    );
+
+/// Builds the source-status strip for [feed]: version label, school
+/// timezone, observation time, stale/withdrawal/replacement notices.
 ///
 /// Without this source label, a days-old cached schedule looks live and a
 /// teacher can walk to a room whose timetable has already changed.
-Widget buildTimetableOfflineStatus(TimetableFeed feed) {
+///
+/// A feed with version metadata gets the full [TimetableFreshnessHeader]; a
+/// cached feed with only an observation time gets the compact
+/// [TimetableOfflineBanner]; a live feed with neither shows nothing. When the
+/// hosting view already shows the offline notice ([offlineNoticeShown]), the
+/// offline line is not repeated.
+Widget buildTimetableOfflineStatus(
+  TimetableFeed feed, {
+  bool offlineNoticeShown = false,
+}) {
+  if (feed.freshness != null) {
+    return TimetableFreshnessHeader(
+      feed: feed,
+      showOfflineLine: !offlineNoticeShown,
+    );
+  }
   final cachedAt = feed.cachedAt;
-  if (cachedAt == null) return const SizedBox.shrink();
-  return TimetableOfflineBanner(cachedAt: cachedAt);
+  if (feed.isFromCache && cachedAt != null && !offlineNoticeShown) {
+    return TimetableOfflineBanner(cachedAt: cachedAt);
+  }
+  return const SizedBox.shrink();
 }
 
+/// Compact offline strip for a bare observation time (no version metadata).
 class TimetableOfflineBanner extends StatelessWidget {
   const TimetableOfflineBanner({required this.cachedAt, super.key});
 
@@ -43,7 +71,9 @@ class TimetableOfflineBanner extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'Offline — last synced ${formatTimetableCacheAge(cachedAt)}',
+              context.l10n.offlineLastSynced(
+                localizedTimetableAge(context, cachedAt, DateTime.now()),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

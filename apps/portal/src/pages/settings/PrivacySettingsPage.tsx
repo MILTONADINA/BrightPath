@@ -1,23 +1,17 @@
 /**
- * Privacy & Data Settings (user self-service). Available to every authenticated
- * user (not admin-gated, unlike the tenant-wide GDPRTools). Lets a user review
- * the Privacy Policy / Terms versions they accepted, withdraw or re-accept
- * (recording an immutable new row each time), download a copy of their own data
- * (gdpr-export-data edge function), and request account deletion (gdpr-delete-data).
+ * Privacy & My Data. Feature 08 (FR-004, Screen Requirements: privacy
+ * settings) adds the release-profile telemetry stance: operational telemetry,
+ * product analytics, crash diagnostics and session replay as four separately
+ * approved inventories, with no analytics/crash/replay toggle (see
+ * TelemetryStanceSection). Consents live in PrivacyConsentsSection.
  */
-
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import Link from "@mui/material/Link";
-import Typography from "@mui/material/Typography";
 import DownloadIcon from "@mui/icons-material/Download";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
-import { Link as RouterLink } from "react-router-dom";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
@@ -41,26 +35,31 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useUserConsents } from "@/hooks/useUserConsents";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
-import { downloadBlob } from "@/lib/utils/download";
+import { PrivacyConsentsSection } from "@/components/cohort-profiles/PrivacyConsentsSection";
+import { TelemetryStanceSection } from "@/components/cohort-profiles/TelemetryStanceSection";
+import { backendApi } from "@/lib/api/backend-api-client";
+import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
 
-const DELETE_CONFIRM_PHRASE = "DELETE MY ACCOUNT";
+const DELETE_CONFIRM_PHRASE = "REQUEST ACCOUNT ERASURE";
 
 export default function PrivacySettingsPage() {
-  const { statuses, isLoading, setConsent } = useUserConsents();
   const [confirmText, setConfirmText] = useState("");
 
   const exportMyData = useMutation({
-    mutationFn: async () =>
-      invokeEdgeFunction<Record<string, unknown>>("gdpr-export-data"),
+    mutationFn: async () => {
+      const response = await backendApi.post<{
+        success: boolean;
+        data: Record<string, unknown>;
+      }>("/gdpr/me/data-export", { format: "json" });
+      return response.data.data;
+    },
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
         type: "application/json",
       });
       downloadBlob(
         blob,
-        `brightpath-my-data-${new Date().toISOString().split("T")[0]}.json`
+        `brightpath-my-data-${downloadDayLabel()}.json`
       );
       toast.success("Your data export has downloaded");
     },
@@ -71,15 +70,11 @@ export default function PrivacySettingsPage() {
 
   const deleteMyAccount = useMutation({
     mutationFn: async () =>
-      invokeEdgeFunction<{ success: boolean; message?: string }>(
-        "gdpr-delete-data",
-        { confirmDelete: true }
-      ),
-    onSuccess: (result) => {
-      toast.success(
-        result?.message ??
-          "Deletion request received. Your account will be deleted within 30 days."
-      );
+      backendApi.post("/gdpr/me/data-erasure", {
+        reason: "User-confirmed self-service erasure",
+      }),
+    onSuccess: () => {
+      toast.success("Request sent. Your school will review it.");
       setConfirmText("");
     },
     onError: (error: Error) => {
@@ -96,116 +91,18 @@ export default function PrivacySettingsPage() {
         description="Review your consents and exercise your data rights"
       />
 
-      {/* Consents */}
-      <Card>
-        <CardHeader>
-          <CardTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <PrivacyTipIcon sx={{ height: 18, width: 18, color: "primary.main" }} />
-            Consents
-          </CardTitle>
-          <CardDescription>
-            Manage the legal agreements you have accepted. Withdrawing consent
-            may limit your use of BrightPath.
-          </CardDescription>
-        </CardHeader>
-        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          {isLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : (
-            statuses.map((status) => (
-              <Box
-                key={status.definition.purpose}
-                sx={{
-                  display: "flex",
-                  flexDirection: { xs: "column", sm: "row" },
-                  alignItems: { sm: "center" },
-                  justifyContent: "space-between",
-                  gap: 1.5,
-                  p: 2,
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 2,
-                }}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                    <Link
-                      component={RouterLink}
-                      to={status.definition.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      sx={{ fontWeight: 600 }}
-                    >
-                      {status.definition.label}
-                    </Link>
-                    {status.accepted ? (
-                      <Chip
-                        size="small"
-                        color={status.outdated ? "warning" : "success"}
-                        label={status.outdated ? "Update available" : "Accepted"}
-                      />
-                    ) : (
-                      <Chip size="small" color="default" label="Not accepted" />
-                    )}
-                  </Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {status.definition.description}
-                  </Typography>
-                  {status.current && (
-                    <Typography variant="caption" color="text.secondary">
-                      {status.accepted ? "Accepted" : "Withdrawn"} version{" "}
-                      {status.current.version} on{" "}
-                      {new Date(status.current.accepted_at).toLocaleDateString()}
-                    </Typography>
-                  )}
-                </Box>
-                <Box sx={{ flexShrink: 0 }}>
-                  {status.accepted && !status.outdated ? (
-                    <Button
-                      variant="outlined"
-                      color="warning"
-                      size="small"
-                      disabled={setConsent.isPending}
-                      onClick={() =>
-                        setConsent.mutate({
-                          purpose: status.definition.purpose,
-                          accepted: false,
-                        })
-                      }
-                    >
-                      Withdraw
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="contained"
-                      size="small"
-                      disabled={setConsent.isPending}
-                      onClick={() =>
-                        setConsent.mutate({
-                          purpose: status.definition.purpose,
-                          accepted: true,
-                        })
-                      }
-                    >
-                      {status.outdated ? "Accept update" : "Accept"}
-                    </Button>
-                  )}
-                </Box>
-              </Box>
-            ))
-          )}
-        </CardContent>
-      </Card>
+      <PrivacyConsentsSection />
+
+      <TelemetryStanceSection />
 
       {/* Download my data */}
       <Card>
         <CardHeader>
           <CardTitle>Download my data</CardTitle>
           <CardDescription>
-            Get a copy of the personal data BrightPath holds about you (profile,
-            roles, notifications, sessions) as a JSON file.
+            Get a copy of the personal data BrightPath holds about you,
+            including profile, enrolment, academic, attendance, medical,
+            notification, and consent records, as a JSON file.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -226,20 +123,20 @@ export default function PrivacySettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Delete my account */}
+      {/* Request account erasure */}
       <Card sx={{ border: 1, borderColor: "error.main" }}>
         <CardHeader>
-          <CardTitle sx={{ color: "error.main" }}>Delete my account</CardTitle>
+          <CardTitle sx={{ color: "error.main" }}>Ask to erase my account data</CardTitle>
           <CardDescription>
-            Request permanent deletion of your account and personal data.
+            Ask your school to erase or anonymise the personal data linked to your account.
           </CardDescription>
         </CardHeader>
         <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Alert variant="destructive">
             <AlertDescription>
-              <strong>Warning: this cannot be undone.</strong> Your account will
-              be deactivated immediately and your data permanently deleted within
-              30 days, as required by GDPR.
+              <strong>Your school reviews this request first.</strong>{" "}
+              Nothing is deleted until they approve it. Attendance, grades and
+              payment records are kept, because the school must keep them.
             </AlertDescription>
           </Alert>
 
@@ -263,29 +160,24 @@ export default function PrivacySettingsPage() {
                 startIcon={<DeleteForeverIcon />}
                 disabled={!isDeleteConfirmed || deleteMyAccount.isPending}
               >
-                {deleteMyAccount.isPending ? "Processing..." : "Delete my account"}
+                {deleteMyAccount.isPending ? "Sending..." : "Request erasure"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogTitle>Send this request?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will deactivate your account immediately and schedule your
-                  personal data for permanent deletion within 30 days. This action
-                  cannot be undone.
+                  Your school will review it. If they approve, your personal
+                  details are removed and you lose access to your account.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => deleteMyAccount.mutate()}
-                  sx={{
-                    bgcolor: "error.main",
-                    color: "error.contrastText",
-                    "&:hover": { bgcolor: "error.dark" },
-                  }}
+                  color="error"
                 >
-                  Submit deletion request
+                  Send request
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

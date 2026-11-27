@@ -7,14 +7,10 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { resolve, relative, sep, posix } from 'node:path';
+import { resolve } from 'node:path';
+import { checkoutPath } from './checkout-path.mjs';
 
-const cwd = process.cwd();
-const toPosix = (p) => p.split(sep).join(posix.sep);
-
-function pickSurface(absPath) {
-  const rel = toPosix(relative(cwd, absPath));
-  if (rel.startsWith('..')) return null;
+function pickSurface(rel) {
   if (/\.(test|spec)\.[tj]sx?$/.test(rel)) return null;
   if (rel.endsWith('.d.ts')) return null;
 
@@ -50,12 +46,14 @@ if (!filePath) process.exit(0);
 
 const abs = resolve(filePath);
 if (!existsSync(abs)) process.exit(0);
+const checkout = checkoutPath(abs);
+if (!checkout) process.exit(0);
+const rel = checkout.relative;
 
 // Flutter surface: auto-format the edited .dart file (dart format is ~0.3s and
 // semantics-neutral). eslint has no Dart story, so this is the whole treatment;
 // flutter-ci's format check is the gate this pre-empts. Quiet always.
 {
-  const rel = toPosix(relative(cwd, abs));
   if (rel.startsWith('apps/flutter/') && rel.endsWith('.dart') &&
       !rel.includes('/.dart_tool/') && !rel.endsWith('.g.dart') &&
       !rel.endsWith('.freezed.dart')) {
@@ -69,10 +67,10 @@ if (!existsSync(abs)) process.exit(0);
   }
 }
 
-const surface = pickSurface(abs);
+const surface = pickSurface(rel);
 if (!surface) process.exit(0);
 
-const surfaceRoot = resolve(cwd, surface.root);
+const surfaceRoot = resolve(checkout.repoRoot, surface.root);
 const quoted = `"${surface.relFile.replace(/"/g, '\\"')}"`;
 const result = spawnSync(
   `npx --no-install eslint ${quoted} --max-warnings=0 --no-error-on-unmatched-pattern`,

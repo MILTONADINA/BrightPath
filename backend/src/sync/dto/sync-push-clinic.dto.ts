@@ -6,13 +6,14 @@ import {
   IsBoolean,
   IsIn,
   IsISO8601,
-  IsDateString,
   Matches,
   MaxLength,
   Min,
   Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsCalendarDate } from '../../attendance/dto/is-calendar-date.validator';
+import { IsReasonableDate } from '../../attendance/dto/is-reasonable-date.validator';
 
 /**
  * Field-whitelisted sync-push payload for `clinic_visits`. tenant_id and
@@ -34,16 +35,19 @@ export class SyncPushClinicVisitDto {
   @MaxLength(2000)
   complaint!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
       'Date the visit actually happened (YYYY-MM-DD), captured on-device at ' +
-      'creation. Without it a visit logged offline would be stamped with the ' +
-      'SYNC date (DB default CURRENT_DATE), corrupting clinic history.',
+      'creation. It is required so replay never falls through to the database ' +
+      'session date, which may differ from the tenant-local calendar day.',
     example: '2026-06-10',
   })
-  @IsOptional()
-  @IsDateString()
-  visit_date?: string;
+  // clinic_visits.visit_date is @db.Date: a calendar day only. An instant made
+  // parseVisitDate build an Invalid Date (a 500 at Prisma instead of a 400).
+  // Same sanity window as the attendance day (IsReasonableDate).
+  @IsCalendarDate()
+  @IsReasonableDate()
+  visit_date!: string;
 
   @ApiPropertyOptional({
     description: 'Time the visit actually happened (HH:mm or HH:mm:ss)',

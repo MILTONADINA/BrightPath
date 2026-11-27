@@ -1,6 +1,21 @@
 import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { offboardStaff } from './staff-offboarding.helper';
+import { offboardStaff as offboardStaffWithActor } from './staff-offboarding.helper';
+
+function offboardStaff(
+  prisma: Parameters<typeof offboardStaffWithActor>[0],
+  supabase: Parameters<typeof offboardStaffWithActor>[1],
+  staff: Parameters<typeof offboardStaffWithActor>[2],
+  tenantId: Parameters<typeof offboardStaffWithActor>[3],
+) {
+  return offboardStaffWithActor(
+    prisma,
+    supabase,
+    staff,
+    tenantId,
+    'tenant-admin',
+  );
+}
 
 /**
  * Direct unit tests for the staff offboarding cascade. The HIGH finding was
@@ -19,12 +34,28 @@ describe('offboardStaff', () => {
         update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       },
       classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      dormitories: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
         deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
         count: jest.fn().mockResolvedValue(0),
       },
       profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-      user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      user_sessions: {
+        updateMany: jest
+          .fn()
+          .mockImplementation(({ where }: any) =>
+            Promise.resolve({ count: where.session_token ? 0 : 1 }),
+          ),
+        create: jest.fn().mockResolvedValue({}),
+      },
       subject_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 4 }),
       },
@@ -62,8 +93,11 @@ describe('offboardStaff', () => {
     expect(prisma.$transaction.mock.calls[0][1]).toEqual({
       isolationLevel: 'Serializable',
     });
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    // One owner-continuity lock plus one session-cutoff lock.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    // Owner-continuity read plus the feature 42 BFF revocation probe (this
+    // double answers "not installed", so no BFF statement runs).
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       prisma.staff.updateMany.mock.invocationCallOrder[0],
     );
@@ -75,8 +109,27 @@ describe('offboardStaff', () => {
     });
     expect(prisma.user_roles.deleteMany).toHaveBeenCalledTimes(1);
     expect(prisma.profiles.updateMany).toHaveBeenCalledTimes(1);
-    expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(2);
+    expect(prisma.user_sessions.create).toHaveBeenCalledTimes(1);
     expect(prisma.subject_assignments.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.dormitories.updateMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears both stale dormitory warden references inside the revocation transaction', async () => {
+    await offboardStaff(
+      prisma,
+      supabase,
+      { id: 'staff-1', user_id: 'user-1' },
+      't-1',
+    );
+    expect(prisma.dormitories.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { tenant_id: 't-1', warden_id: 'staff-1' },
+      data: { warden_id: null, updated_at: expect.any(Date) },
+    });
+    expect(prisma.dormitories.updateMany).toHaveBeenNthCalledWith(2, {
+      where: { tenant_id: 't-1', assistant_warden_id: 'staff-1' },
+      data: { assistant_warden_id: null, updated_at: expect.any(Date) },
+    });
   });
 
   it('rejects offboarding the final tenant owner before any mutation', async () => {
@@ -122,12 +175,16 @@ describe('offboardStaff', () => {
 
     expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
     expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
-      where: { user_id: 'user-1', tenant_id: 't-1', is_active: true },
-      data: {
+      where: expect.objectContaining({
+        user_id: 'user-1',
+        tenant_id: 't-1',
+        is_active: true,
+      }),
+      data: expect.objectContaining({
         is_active: false,
         ended_at: expect.any(Date),
         updated_at: expect.any(Date),
-      },
+      }),
     });
     expect(updateUserById).not.toHaveBeenCalled();
   });
@@ -220,7 +277,7 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(result).toEqual({ count: 1 });
+    expect(result).toMatchObject({ count: 1 });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('boom'));
   });
 
@@ -237,7 +294,7 @@ describe('offboardStaff', () => {
       't-1',
     );
 
-    expect(result).toEqual({ count: 1 });
+    expect(result).toMatchObject({ count: 1 });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('network'));
   });
 
@@ -272,6 +329,9 @@ describe('offboardStaff', () => {
     expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
     expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
     expect(prisma.subject_assignments.updateMany).not.toHaveBeenCalled();
+    // A staff row without a linked login can still be a warden; offboarding
+    // must clear those retained FK references as well.
+    expect(prisma.dormitories.updateMany).toHaveBeenCalledTimes(2);
     expect(updateUserById).not.toHaveBeenCalled();
   });
 });

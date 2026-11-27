@@ -7,6 +7,31 @@ on:
       - '.github/workflows/**'
       - 'scripts/check-production-licenses.mjs'
       - 'scripts/check-production-licenses.test.mjs'
+      - 'scripts/check-react-router-rsc-exposure.mjs'
+      - 'scripts/check-react-router-rsc-exposure.test.mjs'
+      - 'scripts/workflow-concurrency-policy.test.mjs'
+      - 'scripts/backend-unit-env-hermetic.test.mjs'
+      - 'scripts/workflow-exit-capture.test.mjs'
+      - 'scripts/workflow-node-pin.test.mjs'
+      - 'scripts/stdin-read-encoding.test.mjs'
+      - 'scripts/branch-governance-maintenance.mjs'
+      - 'scripts/branch-governance-maintenance.test.mjs'
+      - 'scripts/check-governance-bootstrap-source.mjs'
+      - 'scripts/check-governance-bootstrap-source.test.mjs'
+      - 'scripts/privileged-runner-rule.mjs'
+      - 'scripts/privileged-runner-rule.test.mjs'
+      - 'scripts/check-portal-coverage-surface.mjs'
+      - 'scripts/check-portal-coverage-surface.test.mjs'
+      - 'scripts/verify-vercel-deployment.mjs'
+      - 'scripts/verify-vercel-deployment.test.mjs'
+      - 'scripts/owner-pending-migrations-runbook.test.mjs'
+      - 'docs/OWNER_PENDING_MIGRATIONS.md'
+      - 'scripts/script-tests-registered.test.mjs'
+      - 'scripts/**/*.test.mjs'
+      - 'scripts/ci-local-gates.sh'
+      - 'scripts/portal-typecheck-source-membership.mjs'
+      - 'scripts/portal-typecheck-diagnostics.mjs'
+      - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
       - 'scripts/validate-vercel-deployment-url.py'
@@ -14,18 +39,50 @@ on:
       - 'scripts/test-security-workflow-guards.py'
       - 'scripts/test-schema-validation-guards.py'
       - 'scripts/test-verification-workflow-guards.py'
+      - 'features/check_specs.py'
+      - 'features/test_check_specs.py'
+      - 'scripts/validate-zap-target.py'
       - 'scripts/validate-schema.ts'
       - 'scripts/check-semgrep-errors.py'
+      - 'scripts/shrink_only_ratchet.py'
       - 'scripts/semgrep-errors-baseline.json'
       - 'scripts/semgrep-invariants-ratchet.sh'
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
       - 'apps/portal/package.json'
+      - 'apps/portal/vercel.json'
+      - 'backend/vercel.json'
+      - 'package.json'
   pull_request:
     paths:
       - '.github/workflows/**'
       - 'scripts/check-production-licenses.mjs'
       - 'scripts/check-production-licenses.test.mjs'
+      - 'scripts/check-react-router-rsc-exposure.mjs'
+      - 'scripts/check-react-router-rsc-exposure.test.mjs'
+      - 'scripts/workflow-concurrency-policy.test.mjs'
+      - 'scripts/backend-unit-env-hermetic.test.mjs'
+      - 'scripts/workflow-exit-capture.test.mjs'
+      - 'scripts/workflow-node-pin.test.mjs'
+      - 'scripts/stdin-read-encoding.test.mjs'
+      - 'scripts/branch-governance-maintenance.mjs'
+      - 'scripts/branch-governance-maintenance.test.mjs'
+      - 'scripts/check-governance-bootstrap-source.mjs'
+      - 'scripts/check-governance-bootstrap-source.test.mjs'
+      - 'scripts/privileged-runner-rule.mjs'
+      - 'scripts/privileged-runner-rule.test.mjs'
+      - 'scripts/check-portal-coverage-surface.mjs'
+      - 'scripts/check-portal-coverage-surface.test.mjs'
+      - 'scripts/verify-vercel-deployment.mjs'
+      - 'scripts/verify-vercel-deployment.test.mjs'
+      - 'scripts/owner-pending-migrations-runbook.test.mjs'
+      - 'docs/OWNER_PENDING_MIGRATIONS.md'
+      - 'scripts/script-tests-registered.test.mjs'
+      - 'scripts/**/*.test.mjs'
+      - 'scripts/ci-local-gates.sh'
+      - 'scripts/portal-typecheck-source-membership.mjs'
+      - 'scripts/portal-typecheck-diagnostics.mjs'
+      - 'scripts/check-portal-csp.mjs'
       - 'scripts/generate-android-keystore.sh'
       - 'scripts/test-deploy-smoke-workflows.py'
       - 'scripts/validate-vercel-deployment-url.py'
@@ -33,28 +90,49 @@ on:
       - 'scripts/test-security-workflow-guards.py'
       - 'scripts/test-schema-validation-guards.py'
       - 'scripts/test-verification-workflow-guards.py'
+      - 'features/check_specs.py'
+      - 'features/test_check_specs.py'
+      - 'scripts/validate-zap-target.py'
       - 'scripts/validate-schema.ts'
       - 'scripts/check-semgrep-errors.py'
+      - 'scripts/shrink_only_ratchet.py'
       - 'scripts/semgrep-errors-baseline.json'
       - 'scripts/semgrep-invariants-ratchet.sh'
       - 'scripts/semgrep-invariants-baseline.json'
       - 'scripts/tests/semgrep-gates-regression.sh'
       - 'apps/portal/package.json'
+      - 'apps/portal/vercel.json'
+      - 'backend/vercel.json'
+      - 'package.json'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   workflow-guards:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: '24.21.0'
+
+      # The session-custody proofs (scripts/session-custody-*.test.mjs) parse backend source with the
+      # backend's own pinned `typescript`, loaded from backend/node_modules. Without
+      # this install every PR that path-triggers this job failed with
+      # "Cannot find module 'typescript'".
+      - name: Install backend dependencies (lockfile, no scripts)
+        working-directory: backend
+        run: npm ci --workspaces=false --include-workspace-root=false --ignore-scripts --no-audit --no-fund
 
       - name: Deploy and smoke workflow contracts
         run: python3 scripts/test-deploy-smoke-workflows.py
@@ -71,8 +149,70 @@ jobs:
       - name: Verification command and trigger contracts
         run: python3 scripts/test-verification-workflow-guards.py
 
-      - name: Production license policy tests
-        run: node --test scripts/check-production-licenses.test.mjs
+      - name: Workflow action pinning and token permission contract (INV-SEC-084)
+        run: python3 .github/scripts/test-workflow-supply-chain.py
 
+      - name: Feature spec checker contracts (features/README.md DC-1 write-path rule)
+        run: python3 features/test_check_specs.py
+
+      - name: Production-license and RSC guard proofs stay non-vacuous
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          run_proof() {
+            file="$1"; floor="$2"
+            rc=0
+            out=$(node --test --test-reporter=tap "$file" 2>&1) || rc=$?
+            tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
+            pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
+            tests=${tests:-0}; pass=${pass:-0}
+            if [ "$rc" -ne 0 ] || [ "$tests" -lt "$floor" ] || [ "$pass" -ne "$tests" ]; then
+              echo "FAIL: $file (exit $rc, $pass/$tests, floor $floor)"
+              printf '%s\n' "$out"
+              status=1
+            else
+              echo "PASS: $file ($pass/$tests, floor $floor)"
+            fi
+          }
+          run_proof scripts/check-production-licenses.test.mjs 6
+          run_proof scripts/check-react-router-rsc-exposure.test.mjs 3
+          run_proof scripts/workflow-concurrency-policy.test.mjs 13
+          run_proof scripts/backend-unit-env-hermetic.test.mjs 18
+          run_proof scripts/workflow-exit-capture.test.mjs 33
+          run_proof scripts/workflow-node-pin.test.mjs 15
+          run_proof scripts/stdin-read-encoding.test.mjs 5
+          # INV-VERIFY-062: every scripts/**/*.test.mjs must be executed by a registered gate with
+          # a floor equal to its real count; scripts/script-tests-registered.test.mjs enforces it.
+          run_proof scripts/branch-governance-maintenance.test.mjs 25
+          run_proof scripts/check-governance-bootstrap-source.test.mjs 29
+          run_proof scripts/privileged-runner-rule.test.mjs 42
+          run_proof scripts/check-portal-coverage-surface.test.mjs 3
+          run_proof scripts/verify-vercel-deployment.test.mjs 13
+          run_proof scripts/owner-pending-migrations-runbook.test.mjs 2
+          run_proof scripts/script-tests-registered.test.mjs 10
+          run_proof scripts/gitleaks-database-uri-rule.test.mjs 3
+          run_proof scripts/masterpiece/dashboard/server.test.mjs 27
+          run_proof scripts/masterpiece/vitest-proof-reporter.mutation.test.mjs 5
+          run_proof scripts/mobile-dart-sdk/extract-mobile-openapi.test.mjs 3
+          run_proof scripts/check-masterpiece-lifecycle.test.mjs 28
+          run_proof scripts/cto-readiness-error-tracking.test.mjs 2
+          run_proof scripts/release-evidence/record-ux-evidence.test.mjs 7
+          run_proof scripts/session-custody-channel-policy.test.mjs 9
+          run_proof scripts/session-custody-store-scan.test.mjs 10
+          run_proof scripts/verify-session-custody-claims.test.mjs 9
+          exit "$status"
+
+      - name: Install semgrep for the ratchet regression tests
+        # INV-SEC-077 follow-up: once backend deps installed, this job reached the
+        # semgrep regression for the first time and failed with "semgrep not installed
+        # under CI". Same version as the security.yml sast-semgrep image; a venv because
+        # the self-hosted runner image ships no pipx.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.172.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Semgrep ratchet regression tests
-        run: sh scripts/tests/semgrep-gates-regression.sh
+        run: |
+          semgrep --version
+          sh scripts/tests/semgrep-gates-regression.sh

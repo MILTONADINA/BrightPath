@@ -57,17 +57,17 @@ describe('getStaggeredDelay', () => {
 describe('getProgressStyle', () => {
   it('returns CSS custom property --progress-value', () => {
     const result = getProgressStyle(75);
-    expect(result.style['--progress-value']).toBe('75%');
+    expect(result.style).toHaveProperty('--progress-value', '75%');
   });
 
   it('handles 0%', () => {
     const result = getProgressStyle(0);
-    expect(result.style['--progress-value']).toBe('0%');
+    expect(result.style).toHaveProperty('--progress-value', '0%');
   });
 
   it('handles 100%', () => {
     const result = getProgressStyle(100);
-    expect(result.style['--progress-value']).toBe('100%');
+    expect(result.style).toHaveProperty('--progress-value', '100%');
   });
 
   it('result is spreadable as JSX props', () => {

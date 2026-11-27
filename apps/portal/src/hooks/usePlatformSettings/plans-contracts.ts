@@ -16,8 +16,8 @@ export function useAllTenantsList() {
   return useQuery({
     queryKey: ["all-tenants"],
     queryFn: async () => {
-      const { fetchAllTenantsList } = await import("@/lib/api/platform");
-      return fetchAllTenantsList();
+      const { fetchTenantsForAdmin } = await import("@/lib/api/contractOverrides");
+      return fetchTenantsForAdmin();
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -27,7 +27,7 @@ export function useContractOverrides(tenantId: string) {
   return useQuery({
     queryKey: ["contract-overrides", tenantId],
     queryFn: async () => {
-      const { fetchContractOverrides } = await import("@/lib/api/platform");
+      const { fetchContractOverrides } = await import("@/lib/api/contractOverrides");
       return fetchContractOverrides(tenantId);
     },
     enabled: !!tenantId,
@@ -52,7 +52,7 @@ export function useCreateContractOverride() {
 
       await requirePermission(profile.id, "manage", "contract", override.tenant_id);
 
-      const { createContractOverride } = await import("@/lib/api/platform");
+      const { createContractOverride } = await import("@/lib/api/contractOverrides");
       await createContractOverride(override);
 
       await logAuditEvent({
@@ -65,8 +65,8 @@ export function useCreateContractOverride() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contract-overrides"] });
       toast.success("Override created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["contract-overrides"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to create override: ${error.message}`);
@@ -122,8 +122,8 @@ export function useDeletePlanCatalogItem() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
       toast.success("Plan deleted");
+      void queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to delete: ${error.message}`);

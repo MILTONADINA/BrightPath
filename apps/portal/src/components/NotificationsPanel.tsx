@@ -14,6 +14,7 @@ import { fetchNotifications } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Box } from "@mui/material";
 
 interface Notification {
@@ -34,7 +35,7 @@ export function NotificationsPanel() {
   const [showReplyDialog, setShowReplyDialog] = useState(false);
   const [replyTo, setReplyTo] = useState<Notification | null>(null);
 
-  const { data: notifications, isLoading } = useQuery({
+  const { data: notifications, isLoading, error, refetch } = useQuery({
     queryKey: ["notifications", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return [];
@@ -74,7 +75,7 @@ export function NotificationsPanel() {
   };
 
   const handleViewAll = () => {
-    navigate("/communication");
+    void navigate("/communication"); // navigate result is handled by the router
   };
 
   if (isLoading) {
@@ -82,6 +83,17 @@ export function NotificationsPanel() {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: { xs: 6, lg: 3 } }}>
         <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '9999px', height: { xs: '48px', lg: 24 }, width: { xs: '48px', lg: 24 }, borderBottom: '2px solid', borderColor: 'primary.main' }}/>
       </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Notifications unavailable"
+        message="We couldn't load your notifications. No empty state is being shown because the notification inventory is unknown."
+        retry={() => void refetch()}
+      />
     );
   }
 

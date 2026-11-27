@@ -1,6 +1,9 @@
 /// Data models and helpers shared across attendance feature screens.
 library;
 
+import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart';
+
 /// A class/section that appears in the teacher's attendance list.
 class AttendanceClassItem {
   final String id;
@@ -33,11 +36,9 @@ class AttendanceStudent {
   });
 }
 
-/// Formats a [DateTime] as "Mon DD, YYYY".
-String formatAttendanceDate(DateTime date) {
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  return '${months[date.month - 1]} ${date.day}, ${date.year}';
-}
+/// Formats a date with the ordering, month names, and numerals of the active UI.
+String formatAttendanceDate(
+  DateTime date,
+  Locale locale,
+) =>
+    DateFormat.yMMMd(locale.toLanguageTag()).format(date);

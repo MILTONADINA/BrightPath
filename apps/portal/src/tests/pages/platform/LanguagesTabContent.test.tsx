@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -60,6 +60,23 @@ const sampleLanguages = [
 ];
 
 describe('LanguagesTabContent', () => {
+  // INV-TRUTH-003: the `languages` settings key has no reader in the monorepo,
+  // so the card must not claim the toggle controls what the platform offers.
+  it('states that the enabled toggle is a recorded preference only', () => {
+    const { container } = wrap(
+      <LanguagesTabContent
+        languages={sampleLanguages}
+        defaultLanguage="en"
+        onDefaultLanguageChange={vi.fn()}
+        onToggleLanguage={vi.fn()}
+        onSave={vi.fn()}
+        isSaving={false}
+      />
+    );
+    expect(container.textContent).toMatch(/recorded preference only/i);
+    expect(container.textContent).not.toContain('Enable the languages this platform offers');
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(
       <LanguagesTabContent

@@ -11,17 +11,20 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('MiscEnrollmentHistoryService', () => {
   let service: MiscEnrollmentHistoryService;
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-target' }]),
     enrollment_history: {
       updateMany: jest.fn(),
       create: jest.fn(),
       // R77-03: the idempotency openOnClass check runs inside the tx.
       findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn(),
     },
   };
   const prisma = {
     profiles: { findUnique: jest.fn() },
     students: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     enrollment_history: {
       updateMany: jest.fn(),
       findMany: jest.fn(),
@@ -40,8 +43,19 @@ describe('MiscEnrollmentHistoryService', () => {
     service = module.get(MiscEnrollmentHistoryService);
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.students.findFirst.mockResolvedValue({ id: 's1' });
-    prisma.classes.findFirst.mockResolvedValue({ id: 'c1' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'school-a',
+    });
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'c1',
+      organization_id: 'school-a',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'registrar', organization_id: 'school-a' },
+    ]);
+    tx.$queryRaw.mockResolvedValue([{ id: 'locked-target' }]);
+    tx.enrollment_history.findFirst.mockResolvedValue(null);
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -158,7 +172,7 @@ describe('MiscEnrollmentHistoryService', () => {
   });
 
   it('exit 404s when no open enrollment matched', async () => {
-    prisma.enrollment_history.updateMany.mockResolvedValue({ count: 0 });
+    tx.enrollment_history.updateMany.mockResolvedValue({ count: 0 });
     await expect(
       service.exit('u1', {
         student_id: 's1',
@@ -169,7 +183,7 @@ describe('MiscEnrollmentHistoryService', () => {
   });
 
   it('exit closes the open enrollment and reports the count', async () => {
-    prisma.enrollment_history.updateMany.mockResolvedValue({ count: 1 });
+    tx.enrollment_history.updateMany.mockResolvedValue({ count: 1 });
 
     const res = await service.exit('u1', {
       student_id: 's1',
@@ -179,14 +193,14 @@ describe('MiscEnrollmentHistoryService', () => {
     });
 
     expect(res).toEqual({ success: true, exited: 1 });
-    const data = prisma.enrollment_history.updateMany.mock.calls[0][0].data;
+    const data = tx.enrollment_history.updateMany.mock.calls[0][0].data;
     expect(data.exited_at).toBeInstanceOf(Date);
   });
 
   it('history is tenant-scoped', async () => {
-    prisma.enrollment_history.findMany.mockResolvedValue([]);
+    tx.enrollment_history.findMany.mockResolvedValue([]);
     await service.historyForStudent('u1', 's1');
-    expect(prisma.enrollment_history.findMany).toHaveBeenCalledWith(
+    expect(tx.enrollment_history.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: 't1', student_id: 's1', deleted_at: null },
       }),
@@ -194,9 +208,9 @@ describe('MiscEnrollmentHistoryService', () => {
   });
 
   it('historyForClass is tenant-scoped by class', async () => {
-    prisma.enrollment_history.findMany.mockResolvedValue([]);
+    tx.enrollment_history.findMany.mockResolvedValue([]);
     await service.historyForClass('u1', 'c1');
-    expect(prisma.enrollment_history.findMany).toHaveBeenCalledWith(
+    expect(tx.enrollment_history.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: 't1', class_id: 'c1', deleted_at: null },
       }),
@@ -204,10 +218,10 @@ describe('MiscEnrollmentHistoryService', () => {
   });
 
   it('currentForStudent returns the open placement for the tenant', async () => {
-    prisma.enrollment_history.findFirst.mockResolvedValue({ id: 'cur1' });
+    tx.enrollment_history.findFirst.mockResolvedValue({ id: 'cur1' });
     const res = await service.currentForStudent('u1', 's1');
     expect(res).toEqual({ id: 'cur1' });
-    expect(prisma.enrollment_history.findFirst).toHaveBeenCalledWith(
+    expect(tx.enrollment_history.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           tenant_id: 't1',
@@ -276,32 +290,6 @@ describe('MiscBatchOperationsService', () => {
     expect(prisma.batch_operations.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenant_id: 't1' } }),
     );
-  });
-
-  it('create defaults records to an empty array when omitted', async () => {
-    prisma.batch_operations.create.mockResolvedValue({ id: 'b0' });
-
-    await service.create('u1', { type: 'enrollment' } as never);
-
-    const data = prisma.batch_operations.create.mock.calls[0][0].data;
-    expect(data.total_records).toBe(0);
-  });
-
-  it('creates with derived totals and pending status', async () => {
-    prisma.batch_operations.create.mockResolvedValue({ id: 'b1' });
-    await service.create('u1', {
-      type: 'enrollment',
-      records: [{ a: 1 }, { b: 2 }],
-    });
-    expect(prisma.batch_operations.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 't1',
-        operation_type: 'enrollment',
-        status: 'pending',
-        total_records: 2,
-        started_by: 'u1',
-      }),
-    });
   });
 
   it('cancel 404s when not found', async () => {

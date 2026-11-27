@@ -83,13 +83,6 @@ export function CookieConsent() {
         (window as { 'ga-disable'?: boolean })['ga-disable'] = true;
       }
     }
-
-    // Initialize Sentry only if analytics consented
-    if (prefs.analytics && import.meta.env.PROD) {
-      import('@/lib/monitoring/sentry').then(({ initSentry }) => {
-        initSentry();
-      });
-    }
   };
 
   if (!isVisible) return null;
@@ -179,7 +172,7 @@ export function CookieConsent() {
                     Analytics Cookies
                   </Label>
                   <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
-                    Help us understand how you use our service (Sentry, Web Vitals).
+                    Help us understand how you use our service.
                   </Box>
                 </Box>
               </Box>

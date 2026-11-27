@@ -11,6 +11,7 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -21,14 +22,19 @@ import { useStudentStats } from "@/hooks/useStudentStats";
 
 import Box from "@mui/material/Box";
 
-interface SubjectStat { code: string; name: string; averageScore: number; assessmentCount: number; }
+interface SubjectStat { code: string; name: string; average: number; count: number; }
 
 export default function StudentStatsDashboard() {
   const [studentId, setStudentId] = useState("");
 
-  const { data: stats, isLoading, } = useStudentStats(studentId);
+  const { data: stats, isLoading, error, refetch } = useStudentStats(studentId);
 
-  const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; position?: number; totalStudents?: number } } | null;
+  const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; totalStudents?: number } } | null;
+
+  // INV-TRUTH-001: a failed statistics read is not a genuine zero-assessment,
+  // 0%-average student record.
+  if (studentId && !isLoading && error) return <ErrorState error={error}
+    title="Failed to load student statistics" retry={() => void refetch()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -85,10 +91,10 @@ export default function StudentStatsDashboard() {
             <Card>
               <CardHeader><CardTitle>Class Comparison</CardTitle></CardHeader>
               <CardContent>
-                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, textAlign: 'center' }}>
+                {/* FR-001 / US-01.1: no class position — ranking has no accepted operation. */}
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2, textAlign: 'center' }}>
                   <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.classComparison.studentAverage?.toFixed(1)}%</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Your Average</Box></Box>
                   <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.classComparison.classAverage?.toFixed(1)}%</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class Average</Box></Box>
-                  <Box sx={{ p: 2, bgcolor: 'green.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>#{typedStats.classComparison.position || "-"}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Position</Box></Box>
                   <Box sx={{ p: 2, bgcolor: 'purple.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.classComparison.totalStudents || 0}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students</Box></Box>
                 </Box>
               </CardContent>
@@ -106,8 +112,8 @@ export default function StudentStatsDashboard() {
                       <TableRow key={subj.code}>
                         <TableCell sx={{ fontWeight: 500 }}>{subj.name}</TableCell>
                         <TableCell><Badge variant="outline">{subj.code}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{subj.assessmentCount}</TableCell>
-                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.averageScore?.toFixed(1)}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{subj.count}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.average?.toFixed(1)}%</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

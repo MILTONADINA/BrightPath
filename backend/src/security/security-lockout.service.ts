@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveLockoutPolicy } from './lockout-policy.helper';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 @Injectable()
 export class SecurityLockoutService {
@@ -71,10 +73,21 @@ export class SecurityLockoutService {
           lockedAt.getTime() + AUTO_UNLOCK_MINUTES * 60 * 1000,
         );
         if (new Date() >= unlockAt) {
-          await this.prisma.profiles.update({
-            where: { id: userId },
+          const claim = await this.prisma.profiles.updateMany({
+            where: {
+              id: userId,
+              // INV-TENANCY-001: the profile was read above, so the write is
+              // pinned to the tenant that read returned instead of a bare
+              // primary key on a service_role client that bypasses RLS.
+              tenant_id: profile.tenant_id,
+              status: 'locked',
+              updated_at: atTimestampVersion(profile.updated_at),
+            },
             data: { status: 'active', updated_at: new Date() },
           });
+          // A fresh lock may have landed after our read. Never let this stale
+          // auto-unlock overwrite the newer security decision.
+          if (claim.count !== 1) return { locked: true };
           this.logger.log(
             `Account auto-unlocked after ${AUTO_UNLOCK_MINUTES}min: userId=${userId}`,
           );
@@ -100,7 +113,9 @@ export class SecurityLockoutService {
 
     if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
       await this.prisma.profiles.update({
-        where: { id: userId },
+        // INV-TENANCY-001: tenant from the profile read at the top of this
+        // method; a bare id reaches a tenant-scoped row with no predicate.
+        where: { id: userId, tenant_id: profile?.tenant_id ?? null },
         data: { status: 'locked', updated_at: new Date() },
       });
 
@@ -142,7 +157,9 @@ export class SecurityLockoutService {
     // 'account_unlocked' audit event breaks the security trail.
     await this.prisma.$transaction([
       this.prisma.profiles.update({
-        where: { id: userId },
+        // INV-TENANCY-001: an admin-supplied id is pinned to the tenant the
+        // unlock audit row attributes it to, never a bare primary key.
+        where: { id: userId, tenant_id: unlockProfile?.tenant_id ?? null },
         data: { status: 'active', updated_at: new Date() },
       }),
       this.prisma.security_audit_events.create({
@@ -164,10 +181,7 @@ export class SecurityLockoutService {
   }
 
   private async terminateAllSessions(userId: string) {
-    return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
-    });
+    return revokeAllUserSessions(this.prisma, userId);
   }
 
   private async logSecurityEvent(

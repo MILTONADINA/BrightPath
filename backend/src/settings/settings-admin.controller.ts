@@ -4,6 +4,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsService } from './settings.service';
@@ -11,9 +13,13 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SettingsAuditLogsQueryDto } from './dto/settings-audit-logs-query.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
 
 @ApiTags('Settings')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsAdminController {
@@ -41,7 +47,7 @@ export class SettingsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSecurityLogs(@Req() req: Request, @Query('limit') limit?: string) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findSecurityAuditLogs(
       tenantId,
       limit ? parseInt(limit, 10) : 100,
@@ -49,6 +55,8 @@ export class SettingsAdminController {
   }
 
   @Get('audit-logs')
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /settings/audit-logs', scope: 'tenant' })
   @ApiOperation({ summary: 'Get audit logs' })
   @ApiResponse({ status: 200, description: 'List of audit logs' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -57,7 +65,7 @@ export class SettingsAdminController {
     @Req() req: Request,
     @Query() query: SettingsAuditLogsQueryDto = {},
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findAuditLogs(tenantId, query);
   }
 
@@ -69,7 +77,7 @@ export class SettingsAdminController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   findAcademicYears(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.settingsService.findAcademicYears(tenantId);
   }
 }

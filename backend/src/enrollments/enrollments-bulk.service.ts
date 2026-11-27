@@ -1,12 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
+import { AuditService } from '../audit/audit.service';
+import {
+  assertBulkEnrollmentTargetsInTenant,
+  lockAndAssertBulkEnrollmentTargetsInTenant,
+} from './enrollment-bulk-fk-guard';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   createEnrollmentsWithCapacity,
   resolveBulkEnrollDate,
 } from './enrollment-bulk-capacity-guard';
-import { dedupeBulkEnrollmentRows } from './enrollment-bulk-dedupe';
+import { bulkEnrollRows } from './enrollment-bulk-enroll.helper';
 import { batchWithdrawActiveEnrollments } from './enrollment-batch-withdraw.helper';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 
@@ -18,7 +22,10 @@ import { runEnrollmentSerializableTransaction } from './enrollment-serializable-
 
 @Injectable()
 export class EnrollmentsBulkService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+  ) {}
 
   async bulkEnroll(
     enrollments: {
@@ -29,63 +36,7 @@ export class EnrollmentsBulkService {
       tenant_id: string;
     }[],
   ) {
-    if (enrollments.length === 0) return { count: 0 };
-    // All rows carry the caller's tenant_id (stamped by the controller); verify
-    // every referenced student/section/grade/year belongs to that tenant first
-    // (R18-04 student PII leak, R18-05 year desync).
-    const tenantId = enrollments[0].tenant_id;
-    await assertBulkEnrollmentTargetsInTenant(this.prisma, tenantId, {
-      studentIds: enrollments.map((e) => e.student_id),
-      classSectionIds: enrollments.map((e) => e.class_section_id),
-      gradeLevelIds: enrollments.map((e) => e.grade_level_id),
-      academicYearIds: enrollments.map((e) => e.academic_year_id),
-      placements: enrollments.map((e) => ({
-        classSectionId: e.class_section_id,
-        gradeLevelId: e.grade_level_id,
-        academicYearId: e.academic_year_id,
-      })),
-    });
-    const uniqueEnrollments = dedupeBulkEnrollmentRows(enrollments);
-    // R17-03 (idempotency): term_id is NULL on this path (BulkEnrollmentItemDto
-    // omits it) so the unique index never collides and skipDuplicates can't
-    // dedupe a re-submit. Verify-then-write inside one $transaction: read the
-    // already-enrolled (student_id, academic_year_id) pairs and skip them.
-    const enrollmentDate = await resolveBulkEnrollDate(this.prisma, tenantId);
-    return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
-      const existing = await tx.student_enrollments.findMany({
-        where: {
-          deleted_at: null,
-          tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-          student_id: { in: uniqueEnrollments.map((e) => e.student_id) },
-          academic_year_id: {
-            in: uniqueEnrollments.map((e) => e.academic_year_id),
-          },
-        },
-        select: { student_id: true, academic_year_id: true },
-        distinct: ['student_id', 'academic_year_id'],
-        take: uniqueEnrollments.length,
-      });
-      const enrolledKeys = new Set(
-        existing.map((e) => `${e.student_id}:${e.academic_year_id}`),
-      );
-      const toInsert = uniqueEnrollments.filter(
-        (e) => !enrolledKeys.has(`${e.student_id}:${e.academic_year_id}`),
-      );
-      const skipped = enrollments.length - toInsert.length;
-      if (toInsert.length === 0) return { count: 0, skipped };
-      // Capacity parity with the single-create path (class_sections.capacity).
-      const result = await createEnrollmentsWithCapacity(
-        tx,
-        tenantId,
-        toInsert.map((e) => ({
-          ...e,
-          status: 'enrolled',
-          enrollment_date: enrollmentDate,
-        })),
-      );
-      return { count: result.count, skipped };
-    });
+    return bulkEnrollRows(this.prisma, enrollments);
   }
 
   async bulkEnrollStudents(
@@ -107,6 +58,13 @@ export class EnrollmentsBulkService {
     const uniqueStudentIds = [...new Set(studentIds)];
     const enrollmentDate = await resolveBulkEnrollDate(this.prisma, tenantId);
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
+      await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
+        studentIds: uniqueStudentIds,
+        classSectionIds: [classSectionId],
+        gradeLevelIds: [gradeLevelId],
+        academicYearIds: [academicYearId],
+        placements: [{ classSectionId, gradeLevelId, academicYearId }],
+      });
       // R17-03 (idempotency): term_id is NULL here too, so read the students
       // already enrolled this academic year (tenant-scoped, not soft-deleted)
       // and only insert the rest, closing the check-then-insert race.
@@ -121,8 +79,9 @@ export class EnrollmentsBulkService {
               student_id: { in: uniqueStudentIds },
             },
             select: { student_id: true },
+            // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma `distinct`
+            // follows limiting; `take` hid IDs behind duplicate candidates.
             distinct: ['student_id'],
-            take: uniqueStudentIds.length,
           })
         ).map((e) => e.student_id),
       );
@@ -143,6 +102,8 @@ export class EnrollmentsBulkService {
         await createEnrollmentsWithCapacity(tx, tenantId, enrollmentData);
       }
       const created = await tx.student_enrollments.findMany({
+        // INV-TRUTH-004: the applied active unique index proves at most one row
+        // per student for this exact tenant/section/year scope.
         where: {
           deleted_at: null,
           student_id: { in: uniqueStudentIds },
@@ -166,9 +127,17 @@ export class EnrollmentsBulkService {
     tenantId: string,
     enrollmentIds: string[],
     reason: string,
+    actorId?: string | null,
   ) {
     return this.prisma.$transaction((tx) =>
-      batchWithdrawActiveEnrollments(tx, tenantId, enrollmentIds, reason),
+      batchWithdrawActiveEnrollments(
+        tx,
+        tenantId,
+        enrollmentIds,
+        reason,
+        this.auditService,
+        actorId ?? null,
+      ),
     );
   }
 }

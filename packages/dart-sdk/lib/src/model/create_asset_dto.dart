@@ -15,18 +15,21 @@ part 'create_asset_dto.g.dart';
 /// * [description] - Asset description
 /// * [assetCode] - Asset code
 /// * [serialNumber] - Serial number
+/// * [barcode] - Barcode (unique within the school)
 /// * [manufacturer] - Manufacturer
 /// * [model] - Model
 /// * [purchaseDate] - Purchase date
-/// * [purchasePrice] - Purchase price
-/// * [currentValue] - Current value
+/// * [purchasePrice] - Exact decimal purchase price
+/// * [purchaseCurrency] - ISO-4217 currency code of purchase_price
+/// * [supplier] - Supplier
 /// * [location] - Location
 /// * [status] - Status
 /// * [condition] - Condition
 /// * [assetCategoryId] - Asset category ID
 /// * [organizationId] - Organization ID
 @BuiltValue()
-abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBuilder> {
+abstract class CreateAssetDto
+    implements Built<CreateAssetDto, CreateAssetDtoBuilder> {
   /// Asset name
   @BuiltValueField(wireName: r'asset_name')
   String get assetName;
@@ -43,6 +46,10 @@ abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBui
   @BuiltValueField(wireName: r'serial_number')
   String? get serialNumber;
 
+  /// Barcode (unique within the school)
+  @BuiltValueField(wireName: r'barcode')
+  String? get barcode;
+
   /// Manufacturer
   @BuiltValueField(wireName: r'manufacturer')
   String? get manufacturer;
@@ -55,13 +62,17 @@ abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBui
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 
-  /// Purchase price
+  /// Exact decimal purchase price
   @BuiltValueField(wireName: r'purchase_price')
-  num? get purchasePrice;
+  String? get purchasePrice;
 
-  /// Current value
-  @BuiltValueField(wireName: r'current_value')
-  num? get currentValue;
+  /// ISO-4217 currency code of purchase_price
+  @BuiltValueField(wireName: r'purchase_currency')
+  String? get purchaseCurrency;
+
+  /// Supplier
+  @BuiltValueField(wireName: r'supplier')
+  String? get supplier;
 
   /// Location
   @BuiltValueField(wireName: r'location')
@@ -85,16 +96,19 @@ abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBui
 
   CreateAssetDto._();
 
-  factory CreateAssetDto([void updates(CreateAssetDtoBuilder b)]) = _$CreateAssetDto;
+  factory CreateAssetDto([void updates(CreateAssetDtoBuilder b)]) =
+      _$CreateAssetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAssetDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAssetDto> get serializer => _$CreateAssetDtoSerializer();
+  static Serializer<CreateAssetDto> get serializer =>
+      _$CreateAssetDtoSerializer();
 }
 
-class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> {
+class _$CreateAssetDtoSerializer
+    implements PrimitiveSerializer<CreateAssetDto> {
   @override
   final Iterable<Type> types = const [CreateAssetDto, _$CreateAssetDto];
 
@@ -132,6 +146,13 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
         specifiedType: const FullType(String),
       );
     }
+    if (object.barcode != null) {
+      yield r'barcode';
+      yield serializers.serialize(
+        object.barcode,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.manufacturer != null) {
       yield r'manufacturer';
       yield serializers.serialize(
@@ -157,14 +178,21 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
       yield r'purchase_price';
       yield serializers.serialize(
         object.purchasePrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
-    if (object.currentValue != null) {
-      yield r'current_value';
+    if (object.purchaseCurrency != null) {
+      yield r'purchase_currency';
       yield serializers.serialize(
-        object.currentValue,
-        specifiedType: const FullType(num),
+        object.purchaseCurrency,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.supplier != null) {
+      yield r'supplier';
+      yield serializers.serialize(
+        object.supplier,
+        specifiedType: const FullType(String),
       );
     }
     if (object.location != null) {
@@ -210,7 +238,11 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
     CreateAssetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -253,6 +285,13 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
           ) as String;
           result.serialNumber = valueDes;
           break;
+        case r'barcode':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.barcode = valueDes;
+          break;
         case r'manufacturer':
           final valueDes = serializers.deserialize(
             value,
@@ -277,16 +316,23 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
         case r'purchase_price':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.purchasePrice = valueDes;
           break;
-        case r'current_value':
+        case r'purchase_currency':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.currentValue = valueDes;
+            specifiedType: const FullType(String),
+          ) as String;
+          result.purchaseCurrency = valueDes;
+          break;
+        case r'supplier':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.supplier = valueDes;
           break;
         case r'location':
           final valueDes = serializers.deserialize(
@@ -351,4 +397,3 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
     return result.build();
   }
 }
-

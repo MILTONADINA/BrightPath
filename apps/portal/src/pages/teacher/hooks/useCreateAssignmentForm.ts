@@ -6,8 +6,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -20,9 +19,13 @@ import {
 } from "@/hooks/useAssignments";
 import { useDropzone } from "react-dropzone";
 
-import type { AssignmentType } from "@/types/database";
 import type { AssignmentFormData as CreateAssignmentBody } from "@/lib/api/assignments";
 import { assignmentSchema, type AssignmentFormData } from "../createAssignmentSchema";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import {
+  assignmentDueFormValues,
+  assignmentDueInstant,
+} from "../assignment-due-time";
 
 export type { AssignmentFormData };
 
@@ -30,6 +33,7 @@ export function useCreateAssignmentForm() {
   const navigate = useNavigate();
   const { assignmentId } = useParams<{ assignmentId?: string }>();
   const { profile } = useAuth();
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
   const isEditMode = !!assignmentId;
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
@@ -86,7 +90,7 @@ export function useCreateAssignmentForm() {
 
   // Form setup
   const form = useForm<AssignmentFormData>({
-    resolver: zodResolver(assignmentSchema),
+    resolver: zodFormResolver(assignmentSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -114,35 +118,60 @@ export function useCreateAssignmentForm() {
   // Load existing data in edit mode
   useEffect(() => {
     if (isEditMode && existingAssignment) {
-      const dueDate = new Date(existingAssignment.due_date);
+      if (!existingAssignment.due_date) {
+        form.setError("due_date", {
+          message: "This assignment has no valid deadline and cannot be edited.",
+        });
+        return;
+      }
+      const assignmentTypeValue =
+        "assignment_type" in existingAssignment
+          ? existingAssignment.assignment_type
+          : undefined;
+      const assignmentType =
+        assignmentSchema.shape.assignment_type.safeParse(
+          assignmentTypeValue,
+        );
+      if (!assignmentType.success) {
+        form.setError("assignment_type", {
+          message: "This assignment has an unsupported assignment type.",
+        });
+        return;
+      }
+      const due = assignmentDueFormValues(
+        existingAssignment.due_date,
+        locale.timezone,
+      );
+      const termId =
+        "term_id" in existingAssignment &&
+        typeof existingAssignment.term_id === "string"
+          ? existingAssignment.term_id
+          : "";
       form.reset({
         title: existingAssignment.title,
         description: existingAssignment.description || "",
         instructions: existingAssignment.instructions || "",
-        assignment_type: existingAssignment.assignment_type,
-        course_id: existingAssignment.course_id,
-        class_id: existingAssignment.class_id,
-        term_id: existingAssignment.term_id,
-        due_date: dueDate,
-        due_time: format(dueDate, "HH:mm"),
-        close_date: existingAssignment.close_date
-          ? new Date(existingAssignment.close_date)
-          : undefined,
+        assignment_type: assignmentType.data,
+        course_id: existingAssignment.course_id ?? "",
+        class_id: existingAssignment.class_id ?? "",
+        term_id: termId,
+        due_date: due.dueDate,
+        due_time: due.dueTime,
         total_points: existingAssignment.total_points ?? 100,
-        passing_points: existingAssignment.passing_points || 40,
-        weight: existingAssignment.weight || 1,
+        passing_points: 40,
+        weight: 1,
         allow_late_submission: existingAssignment.allow_late_submission ?? true,
         late_penalty_percent: existingAssignment.late_penalty_percent || 0,
-        max_late_days: existingAssignment.max_late_days || 7,
-        allow_resubmission: existingAssignment.allow_resubmission ?? false,
-        max_resubmissions: existingAssignment.max_resubmissions || 1,
-        require_file_upload: existingAssignment.require_file_upload ?? false,
-        require_text_entry: existingAssignment.require_text_entry ?? false,
-        max_files: existingAssignment.max_files || 5,
-        max_file_size_mb: existingAssignment.max_file_size_mb || 10,
+        max_late_days: 7,
+        allow_resubmission: false,
+        max_resubmissions: 1,
+        require_file_upload: false,
+        require_text_entry: false,
+        max_files: 5,
+        max_file_size_mb: 10,
       });
     }
-  }, [isEditMode, existingAssignment, form]);
+  }, [isEditMode, existingAssignment, form, locale.timezone]);
 
   // Set default term to current term
   useEffect(() => {
@@ -173,11 +202,12 @@ export function useCreateAssignmentForm() {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleDeleteExistingFile = async (
+  const handleDeleteExistingFile = (
     fileId: string,
     storagePath: string
   ) => {
-    await deleteFile.mutateAsync({
+    // useDeleteFile's onError shows the failure toast.
+    deleteFile.mutate({
       fileId,
       fileType: "assignment",
       storagePath,
@@ -186,11 +216,6 @@ export function useCreateAssignmentForm() {
 
   const onSubmit = async (data: AssignmentFormData) => {
     try {
-      // Combine date and time
-      const dueDateWithTime = new Date(data.due_date);
-      const [hours, minutes] = data.due_time.split(":");
-      dueDateWithTime.setHours(parseInt(hours), parseInt(minutes));
-
       // Build the body STRICTLY to the backend CreateAssignmentDto
       // (whitelist + forbidNonWhitelisted). Only DTO-recognized keys, with
       // class_section_id mapped from the form's class_id. The submission-policy
@@ -200,11 +225,15 @@ export function useCreateAssignmentForm() {
         title: data.title,
         description: data.description,
         instructions: data.instructions,
-        assignment_type: data.assignment_type as AssignmentType,
+        assignment_type: data.assignment_type,
         course_id: data.course_id,
         class_section_id: data.class_id,
         term_id: data.term_id,
-        due_date: dueDateWithTime.toISOString(),
+        due_date: assignmentDueInstant(
+          data.due_date,
+          data.due_time,
+          locale.timezone,
+        ),
         total_points: data.total_points,
         allow_late_submission: data.allow_late_submission,
         late_penalty_percent: data.allow_late_submission
@@ -215,7 +244,7 @@ export function useCreateAssignmentForm() {
       let resultId: string;
 
       if (isEditMode && assignmentId) {
-        const _result = await updateAssignment.mutateAsync({
+        await updateAssignment.mutateAsync({
           id: assignmentId,
           ...assignmentData,
         });
@@ -235,14 +264,15 @@ export function useCreateAssignmentForm() {
         }
       }
 
-      navigate("/teacher/assignments");
+      void navigate("/teacher/assignments"); // void: navigate does not reject
     } catch {
       // Error handled by mutation
     }
   };
 
   const selectedCourse = courses?.find((c) => c.id === form.watch("course_id"));
-  const isLoading = loadingAssignment || loadingCourses || loadingTerms;
+  const isLoading =
+    tenantConfigLoading || loadingAssignment || loadingCourses || loadingTerms;
 
   return {
     form,

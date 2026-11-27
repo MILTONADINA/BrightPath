@@ -23,6 +23,7 @@ import {
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
 import { SubjectFormDialog } from "./SubjectFormDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
     SUBJECT_CATEGORIES,
     type SubjectCategory,
@@ -30,7 +31,7 @@ import {
 } from "./SubjectFormDialog.types";
 
 export function SubjectsTab() {
-    const { data: subjects, isLoading } = useSubjects();
+    const { data: subjects, isLoading, error, refetch } = useSubjects();
     const createMutation = useCreateSubject();
     const updateMutation = useUpdateSubject();
     const deleteMutation = useDeleteSubject();
@@ -68,18 +69,20 @@ export function SubjectsTab() {
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
+      e.preventDefault();
+      try {
         if (editingSubject) {
-            await updateMutation.mutateAsync({
-                id: editingSubject.id,
-                data: formData,
-            });
-        } else {
-            await createMutation.mutateAsync(formData);
-        }
-
+              await updateMutation.mutateAsync({
+                  id: editingSubject.id,
+                  data: formData,
+              });
+          } else {
+              await createMutation.mutateAsync(formData);
+          }
         setIsDialogOpen(false);
+      } catch {
+        // useCreateSubject / useUpdateSubject onError already toasts the failure; keep the dialog open
+      }
     };
 
     const handleDelete = async (id: string) => {
@@ -112,6 +115,17 @@ export function SubjectsTab() {
 
     if (isLoading) {
         return <div>Loading...</div>;
+    }
+
+    if (error || subjects === undefined) {
+        return (
+            <ErrorState
+                error={error}
+                title="Subjects unavailable"
+                message={error ? undefined : "Tenant scope is unavailable, so subjects cannot be loaded."}
+                retry={() => void refetch()}
+            />
+        );
     }
 
     return (
@@ -175,7 +189,7 @@ export function SubjectsTab() {
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    onClick={() => handleDelete(subject.id)}
+                                                    onClick={() => { void handleDelete(subject.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                                                     sx={{ height: { md: 36 }, width: { md: 36 } }}
                                                     aria-label={`Delete ${subject.name}`}
                                                 >
@@ -197,7 +211,7 @@ export function SubjectsTab() {
                 editing={!!editingSubject}
                 formData={formData}
                 onFormDataChange={setFormData}
-                onSubmit={handleSubmit}
+                onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}
                 isPending={createMutation.isPending || updateMutation.isPending}
             />
 
@@ -210,6 +224,7 @@ export function SubjectsTab() {
                 cancelText="Cancel"
                 variant="destructive"
                 onConfirm={confirmDelete}
+                errorReported
             />
         </>
     );

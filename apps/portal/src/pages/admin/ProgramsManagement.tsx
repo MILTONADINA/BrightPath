@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useProgramsWithDetails,
@@ -64,8 +65,8 @@ const ProgramsManagement = () => {
     is_active: true,
   });
 
-  const { data: programs, isLoading } = useProgramsWithDetails();
-  const { data: enrollmentCounts } = useProgramEnrollmentCounts();
+  const { data: programs, isLoading, error: programsError, refetch: refetchPrograms } = useProgramsWithDetails();
+  const { data: enrollmentCounts, isLoading: countsLoading, error: countsError, refetch: refetchCounts } = useProgramEnrollmentCounts();
   const saveMutation = useSaveProgram(!!selectedProgram);
   const deleteMutation = useDeleteProgram();
 
@@ -116,7 +117,7 @@ const ProgramsManagement = () => {
     return true;
   });
 
-  if (isLoading) {
+  if (isLoading || countsLoading) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 40, width: 256 }} />
@@ -124,6 +125,11 @@ const ProgramsManagement = () => {
       </Box>
     );
   }
+
+  // INV-TRUTH-001: failed program or enrollment-count reads must not become
+  // zero program KPIs, an empty table, or a zero-enrollment claim.
+  const readError = programsError ?? countsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchPrograms(), refetchCounts()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -210,7 +216,7 @@ const ProgramsManagement = () => {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
               onClick={() => selectedProgram && deleteMutation.mutate(selectedProgram.id)}
             >
               Delete

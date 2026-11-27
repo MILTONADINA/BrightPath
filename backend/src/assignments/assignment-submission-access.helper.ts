@@ -1,12 +1,18 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertCanGradeAssignment,
   type GradeableAssignment,
 } from './assignment-grade-authz';
+import { learnerReadableAssignmentIds } from './assignment-learner-visibility.helper';
 
 interface SubmissionAccessRow {
   student_id: string;
+  status?: string;
   lms_assignments: GradeableAssignment | null;
 }
 
@@ -104,8 +110,8 @@ export async function filterSubmissionRowsForCaller<
   return allowed;
 }
 
-/** Resolve and authorize a submission before any multipart bytes are stored. */
-export async function assertSubmissionUploadAllowed(
+/** Resolve and authorize any submission-file upload/delete mutation. */
+export async function assertSubmissionFileMutationAllowed(
   prisma: PrismaService,
   params: {
     tenantId: string;
@@ -117,7 +123,9 @@ export async function assertSubmissionUploadAllowed(
   const submission = await prisma.assignment_submissions.findFirst({
     where: { id: params.submissionId, tenant_id: params.tenantId },
     select: {
+      assignment_id: true,
       student_id: true,
+      status: true,
       lms_assignments: {
         select: { created_by: true, class_id: true, subject_id: true },
       },
@@ -139,4 +147,23 @@ export async function assertSubmissionUploadAllowed(
     },
     submission,
   );
+  if (callerStudentId && submission.status === 'graded') {
+    throw new BadRequestException(
+      'Graded submission attachments can no longer be changed',
+    );
+  }
+  // A learner may change only work on an assignment they can still read: the
+  // same enrolment + published predicate the submit and draft paths enforce.
+  if (callerStudentId) {
+    const readable = await learnerReadableAssignmentIds(prisma, {
+      tenantId: params.tenantId,
+      userId: params.userId,
+      assignmentIds: [submission.assignment_id],
+    });
+    if (!readable.has(submission.assignment_id)) {
+      throw new ForbiddenException(
+        'You are not enrolled in the class for this assignment',
+      );
+    }
+  }
 }

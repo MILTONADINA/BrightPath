@@ -25,7 +25,7 @@ export interface Term {
   tenant_id: string;
   academic_year_id: string;
   name: string;
-  term_number?: number;
+  number: number;
   start_date: string;
   end_date: string;
   is_current: boolean;
@@ -33,7 +33,9 @@ export interface Term {
   updated_at: string;
 }
 
-export type TermInsert = Omit<Term, 'id' | 'created_at' | 'updated_at'>;
+export type TermInsert = Omit<Term, 'id' | 'created_at' | 'updated_at' | 'is_current'> & {
+  is_current?: boolean;
+};
 
 export interface Program {
   id: string;

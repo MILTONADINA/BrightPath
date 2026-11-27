@@ -13,13 +13,21 @@ export interface FinancialReportByTerm {
    * KES (the SCHOOL ledger) — distinct from subscription_invoices/credit_notes,
    * which default USD because platform billing genuinely is USD.
    */
-  currency: string;
+  currency: string | null;
   /** The term's invoices span >1 currency, so the totals are not summable. */
   mixedCurrency: boolean;
-  totalExpected: number;
-  totalCollected: number;
-  totalOutstanding: number;
-  collectionRate: string;
+  totalExpected: string | null;
+  totalCollected: string | null;
+  totalOutstanding: string | null;
+  collectionRate: string | null;
+  currencyTotals: Array<{
+    /** null = invoices with no recorded currency (FR-009); never merged. */
+    currency: string | null;
+    totalExpected: string;
+    totalCollected: string;
+    totalOutstanding: string;
+    collectionRate: string;
+  }>;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
@@ -35,12 +43,23 @@ export interface FinancialReportByTerm {
   invoices: Array<{
     id: string;
     invoice_number: string | null;
-    total_amount: number;
-    amount_paid: number;
+    total_amount: string;
+    amount_paid: string;
+    currency: string | null;
     status: string | null;
     /** Calendar day, YYYY-MM-DD. */
     due_date: string;
     student_name: string;
     admission_number: string;
   }>;
+  meta: {
+    total: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+    /** Fingerprint of every row/value in this immutable pagination cohort. */
+    generation: string;
+    /** Present and true only after the client has verified every page. */
+    complete?: boolean;
+  };
 }

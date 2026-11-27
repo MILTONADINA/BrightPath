@@ -3,7 +3,17 @@ import { GradesGradingService } from './grades-grading.service';
 import { GradesCrudService } from './grades-crud.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { calculateLetterGrade, GradeRange } from './grades-scale.helper';
+import {
+  calculateLetterGrade,
+  GradeRange,
+  maxScalePoints,
+  pointsForLetter,
+} from './grades-scale.helper';
+import { GradesGradingScaleService } from './grades-grading-scale.service';
+import { TranscriptReadinessService } from './transcript-readiness.service';
+import { letterToPoints } from './grades-academic.helper';
+import { loadVersionedLetterScale } from './gpa-scale-points.helper';
+import type { TranscriptOperation } from './transcript-authority-readiness.helper';
 
 /**
  * Focused coverage for GradesGradingService.saveScaleSettings — verifies the
@@ -100,5 +110,84 @@ describe('calculateLetterGrade — persisted snake_case shape', () => {
     ];
     expect(calculateLetterGrade(95, unordered)).toBe('A');
     expect(calculateLetterGrade(82, unordered)).toBe('B');
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchor, US-90.1 (BP-BLUEPRINT-0579-001). An institution that
+ * configured no grading scale, GPA rule, issuer schema, disclosure policy or
+ * transcript fee schedule gets no inferred authority: the legacy scale read is
+ * empty, no letter carries points, no 4.0 maximum exists, and every transcript
+ * operation (including fee and official transcript) is refused as not configured.
+ */
+describe('GradesGradingScaleService', () => {
+  const ANCHOR_TENANT = 'tenant-unconfigured';
+  const OPERATIONS: TranscriptOperation[] = [
+    'grade_mapping',
+    'gpa',
+    'official_transcript',
+    'fee',
+  ];
+
+  /** Every model answers "nothing stored" for this tenant. */
+  function unconfiguredPrisma(): PrismaService {
+    const model = {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      count: jest.fn().mockResolvedValue(0),
+    };
+    return new Proxy({}, { get: () => model }) as unknown as PrismaService;
+  }
+
+  it('BP-BLUEPRINT-0579-AC-001 infers no 4.0 scale fee or official transcript authority for an unconfigured institution', async () => {
+    const prisma = unconfiguredPrisma();
+    const scales = new GradesGradingScaleService(prisma);
+
+    // No scale is invented: both the editor read and the effective ladder are empty.
+    await expect(scales.getScale(ANCHOR_TENANT)).resolves.toEqual([]);
+    await expect(scales.getEffectiveScale(ANCHOR_TENANT)).resolves.toEqual([]);
+    await expect(
+      loadVersionedLetterScale(prisma, ANCHOR_TENANT),
+    ).resolves.toBeNull();
+
+    // No letter-to-points table and no 4.0 maximum exist without a configured scale.
+    for (const letter of ['A', 'A-', 'B+', 'B', 'C', 'F']) {
+      expect(pointsForLetter(null, letter)).toBeNull();
+      expect(pointsForLetter([], letter)).toBeNull();
+      expect(letterToPoints(letter, null)).toBeNull();
+    }
+    expect(maxScalePoints(null)).toBeNull();
+    expect(maxScalePoints([])).toBeNull();
+
+    // Every transcript operation is refused by name; nothing is ready by default.
+    const readiness = new TranscriptReadinessService(prisma);
+    for (const operation of OPERATIONS) {
+      const answer = await readiness.readiness(ANCHOR_TENANT, operation);
+      expect(answer).toMatchObject({ status: 'not_configured', operation });
+      if (answer.status === 'not_configured') {
+        expect(answer.missing.length).toBeGreaterThan(0);
+      }
+    }
+    await expect(
+      readiness.readiness(ANCHOR_TENANT, 'fee'),
+    ).resolves.toMatchObject({ missing: ['fee_schedule'] });
+    await expect(
+      readiness.assertReady(ANCHOR_TENANT, 'official_transcript'),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED',
+        missing: expect.arrayContaining([
+          'grading_scale',
+          'gpa_rule',
+          'issuer_schema',
+          'disclosure_policy',
+        ]),
+      },
+    });
+    await expect(
+      readiness.assertReady(ANCHOR_TENANT, 'fee'),
+    ).rejects.toMatchObject({
+      response: { code: 'TRANSCRIPT.AUTHORITY.NOT_CONFIGURED' },
+    });
   });
 });

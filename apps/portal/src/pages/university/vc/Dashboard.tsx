@@ -1,9 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -16,12 +14,13 @@ import { useVCStats, useVCFaculties, useVCAnnouncements } from "@/hooks/useUnive
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FacultyList } from "@/components/university/FacultyList";
-import { DepartmentList } from "@/components/university/DepartmentList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function VCDashboard() {
 
@@ -31,9 +30,12 @@ export default function VCDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading: statsLoading, } = useVCStats(tenantId);
-  const { data: faculties, isLoading: facultiesLoading, } = useVCFaculties(tenantId);
-  const { data: announcements, } = useVCAnnouncements(tenantId);
+  const statsQuery = useVCStats(tenantId);
+  const facultiesQuery = useVCFaculties(tenantId);
+  const announcementsQuery = useVCAnnouncements(tenantId);
+  const { data: stats } = statsQuery;
+  const { data: faculties } = facultiesQuery;
+  const { data: announcements } = announcementsQuery;
 
   const statCards = [
     { label: "Total Students", value: stats?.students || 0, icon: SchoolIcon, color: "#2563eb" },
@@ -43,6 +45,16 @@ export default function VCDashboard() {
     { label: "Programs", value: stats?.programs || 0, icon: DescriptionIcon, color: "#0891b2" },
     { label: "Active Courses", value: stats?.courses || 0, icon: BarChartIcon, color: "#db2777" },
   ];
+
+  const dashboardError = statsQuery.error || facultiesQuery.error || announcementsQuery.error;
+  if (statsQuery.isLoading || facultiesQuery.isLoading || announcementsQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load vice chancellor dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), facultiesQuery.refetch(), announcementsQuery.refetch()]);
+    }} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -54,16 +66,6 @@ export default function VCDashboard() {
             Welcome back, {user?.email?.split("@")[0]}. Here's your institution overview.
           </Box>
         </div>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/academic/calendar")}>
-            <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Academic Calendar
-          </Button>
-          <Button onClick={() => navigate("/communication/announcements")}>
-            <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Send Announcement
-          </Button>
-        </Box>
       </Box>
 
       {/* Stats Grid */}
@@ -76,7 +78,7 @@ export default function VCDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {statsLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -88,8 +90,6 @@ export default function VCDashboard() {
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="faculties">Faculties</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
-          <TabsTrigger value="financial">Financial</TabsTrigger>
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
@@ -105,20 +105,21 @@ export default function VCDashboard() {
                 <CardDescription>Academic faculties and colleges</CardDescription>
               </CardHeader>
               <CardContent>
-                {facultiesLoading ? (
-                  <p>Loading faculties...</p>
-                ) : faculties && faculties.length > 0 ? (
+                {faculties && faculties.length > 0 ? (
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {faculties.map((faculty) => (
                       <Box
-                        key={faculty.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                        key={faculty.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                         <div>
                           <Box component="p" sx={{ fontWeight: 500 }}>{faculty.name}</Box>
                           <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{faculty.code}</Box>
                         </div>
-                        <Badge variant={faculty.is_active ? "default" : "secondary"}>
-                          {faculty.is_active ? "Active" : "Inactive"}
-                        </Badge>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Badge variant={faculty.is_active ? "default" : "secondary"}>
+                            {faculty.is_active ? "Active" : "Inactive"}
+                          </Badge>
+                          <Button variant="outline" size="sm" onClick={() => setActiveTab("faculties")}>View directory</Button>
+                        </Box>
                       </Box>
                     ))}
                   </Box>
@@ -127,7 +128,7 @@ export default function VCDashboard() {
                     <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No faculties configured yet</p>
                     <Button variant="link" sx={{ mt: 1 }} onClick={() => setActiveTab("faculties")}>
-                      Add Faculty
+                      View Faculty Directory
                     </Button>
                   </Box>
                 )}
@@ -187,20 +188,12 @@ export default function VCDashboard() {
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/admin/users-roles")}>
-                  <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                  Manage DVCs
-                </Button>
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => setActiveTab("faculties")}>
                   <BusinessIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                  Faculty Management
+                  Faculty Directory
                 </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/finance/reports")}>
-                  <AttachMoneyIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                  Financial Reports
-                </Button>
-                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => navigate("/reports")}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }} onClick={() => { void navigate("/reports"); /* void: router navigation does not reject unhandled */ }}>
                   <TrendingUpIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Academic Reports
                 </Button>
@@ -212,64 +205,29 @@ export default function VCDashboard() {
         <TabsContent value="faculties">
           <Card>
             <CardHeader>
-              <CardTitle>Faculty Management</CardTitle>
-              <CardDescription>Manage academic faculties and their leadership</CardDescription>
+              <CardTitle>Faculty Directory</CardTitle>
+              <CardDescription>View academic faculties and their leadership</CardDescription>
             </CardHeader>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <FacultyList />
             </Box>
           </Card>
         </TabsContent>
-        
-        <TabsContent value="departments">
-          <Card>
-            <CardHeader>
-              <CardTitle>Department Management</CardTitle>
-              <CardDescription>Manage academic departments and their chairs</CardDescription>
-            </CardHeader>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <DepartmentList />
-            </Box>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="financial">
-          <Card>
-            <CardHeader>
-              <CardTitle>Financial Overview</CardTitle>
-              <CardDescription>University financial status and reports</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-                <AttachMoneyIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
-                <Box component="p">Financial dashboards, revenue and fee analytics for the institution.</Box>
-                <Button onClick={() => navigate("/finance/dashboard")}>
-                  <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  Open Finance Dashboard
-                </Button>
-                <Button variant="outline" onClick={() => navigate("/finance/reports")}>
-                  View Financial Reports
-                </Button>
-              </Box>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="reports">
           <Card>
             <CardHeader>
-              <CardTitle>Reports & Analytics</CardTitle>
+              <CardTitle>Reports &amp; Analytics</CardTitle>
               <CardDescription>Generate and view institutional reports</CardDescription>
             </CardHeader>
             <CardContent>
               <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
                 <DescriptionIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
                 <Box component="p">Generate academic, enrolment and performance reports across the institution.</Box>
-                <Button onClick={() => navigate("/reports")}>
+                <Button onClick={() => { void navigate("/reports"); /* void: router navigation does not reject unhandled */ }}>
                   <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Open Reports
                 </Button>
-                <Button variant="outline" onClick={() => navigate("/analytics/advanced")}>
+                <Button variant="outline" onClick={() => { void navigate("/analytics/advanced"); /* void: router navigation does not reject unhandled */ }}>
                   Advanced Analytics
                 </Button>
               </Box>

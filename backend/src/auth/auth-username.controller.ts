@@ -10,16 +10,24 @@ import {
   Logger,
   ForbiddenException,
   ServiceUnavailableException,
+  GoneException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { Public } from './public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValidateUsernameDto, LookupEmailByUsernameDto } from './dto/auth.dto';
-import { resolveUniqueUserEmail } from './username-resolution.helper';
 import { AuthenticatedRequest } from './authenticated-request.interface';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import * as R from './dto/auth-identity-response.dto';
+import { assertDeclaredTenantMatchesPrincipal } from './auth-username-scope.helper';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -33,12 +41,14 @@ export class AuthUsernameController {
 
   @Get('username/exists')
   @ApiOperation({ summary: 'Check if a username exists' })
+  @ProjectedResponse(R.ApiDtoErrorsUsernameExistsResponseDto)
   async checkUsernameExists(
     @Query() data: ValidateUsernameDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req?.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    assertDeclaredTenantMatchesPrincipal(data.tenantId, tenantId);
 
     try {
       // R78: match canonical_username (the column the UNIQUE index and the
@@ -65,12 +75,16 @@ export class AuthUsernameController {
   @Throttle({ long: { ttl: 60000, limit: 10 } })
   @Post('username/validate')
   @ApiOperation({ summary: 'Validate a username format and availability' })
+  @ProjectedResponse(R.ApiDtoErrorsUsernameValidationResponseDto, {
+    created: true,
+  })
   async validateUsername(
     @Body() data: ValidateUsernameDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req?.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    assertDeclaredTenantMatchesPrincipal(data.tenantId, tenantId);
 
     const username = data.username;
     const isValidFormat = /^[a-zA-Z0-9_]{3,20}$/.test(username);
@@ -109,35 +123,27 @@ export class AuthUsernameController {
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Post('username/lookup-email')
   @ApiOperation({ summary: 'Look up email by username (public)' })
-  async lookupEmailByUsername(@Body() data: LookupEmailByUsernameDto) {
-    // Username login REQUIRES resolving the email client-side (client-side
-    // Supabase auth). Return it when found; abuse is bounded by the 3/min
-    // throttle above. Return email:null (not an error) when not found so the
-    // response shape is uniform.
-    return {
-      email: await resolveUniqueUserEmail(
-        this.prisma,
-        this.logger,
-        data.username,
-        'lookupEmail',
+  @ApiResponse({ status: 410, description: 'Disabled; sign in with email' })
+  lookupEmailByUsername(@Body() data: LookupEmailByUsernameDto) {
+    void data;
+    return Promise.reject(
+      new GoneException(
+        'Public username-to-email resolution is disabled; sign in with email',
       ),
-    };
+    );
   }
 
   @Public()
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Get('resolve-username/:username')
   @ApiOperation({ summary: 'Resolve a username to its email (public)' })
-  async resolveUsername(@Param('username') username: string) {
-    // GET alias the portal's username-login flow calls; same tenant-safe
-    // resolution as POST username/lookup-email (see resolveUniqueUserEmail).
-    return {
-      email: await resolveUniqueUserEmail(
-        this.prisma,
-        this.logger,
-        username,
-        'resolveUsername',
+  @ApiResponse({ status: 410, description: 'Disabled; sign in with email' })
+  resolveUsername(@Param('username') username: string) {
+    void username;
+    return Promise.reject(
+      new GoneException(
+        'Public username-to-email resolution is disabled; sign in with email',
       ),
-    };
+    );
   }
 }

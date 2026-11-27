@@ -6,6 +6,7 @@ describe('TeacherLmsDashboardService', () => {
   let service: TeacherLmsDashboardService;
 
   const mockPrisma = {
+    $queryRaw: jest.fn(),
     profiles: { findUnique: jest.fn() },
     lms_assignments: { count: jest.fn(), findMany: jest.fn() },
     assignment_submissions: { count: jest.fn() },
@@ -45,16 +46,17 @@ describe('TeacherLmsDashboardService', () => {
       expect(mockPrisma.lms_assignments.count).not.toHaveBeenCalled();
     });
 
-    it('tenant-scopes each counter and reports forum_posts as 0', async () => {
+    it('tenant-scopes each counter and reports measured discussion forums', async () => {
       withTenant('t1');
       mockPrisma.lms_assignments.count.mockResolvedValue(4);
       mockPrisma.assignment_submissions.count.mockResolvedValue(2);
       mockPrisma.course_materials.count.mockResolvedValue(7);
+      mockPrisma.$queryRaw.mockResolvedValue([{ count: 6n }]);
       const r = await service.dashboardStats('u1');
       expect(r).toEqual({
         assignments: 4,
         pending_submissions: 2,
-        forum_posts: 0,
+        forum_posts: 6,
         materials: 7,
       });
       expect(mockPrisma.lms_assignments.count).toHaveBeenCalledWith({

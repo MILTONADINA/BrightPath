@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 describe('UniversityRegistrarDashboardService', () => {
   let service: UniversityRegistrarDashboardService;
@@ -13,6 +14,7 @@ describe('UniversityRegistrarDashboardService', () => {
   };
 
   const TENANT = 'tenant-1';
+  const context = universityTestContext(TENANT);
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -44,12 +46,23 @@ describe('UniversityRegistrarDashboardService', () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(800);
       mockPrismaService.transcript_requests.count.mockResolvedValue(10);
 
-      const result = await service.getRegistrarStats(TENANT);
+      const result = await service.getRegistrarStats(context);
 
       expect(result.totalStudents).toBe(1000);
       expect(result.activeEnrollments).toBe(800);
-      expect(result.pendingApplications).toBe(0);
+      expect(result.pendingApplications).toBeNull();
       expect(result.transcriptRequests).toBe(10);
+    });
+
+    it('does not count outbound university applications as inbound admissions', async () => {
+      mockPrismaService.students.count.mockResolvedValue(1000);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(800);
+      mockPrismaService.transcript_requests.count.mockResolvedValue(10);
+
+      const result = await service.getRegistrarStats(context);
+
+      expect(result.pendingApplications).toBeNull();
+      expect(mockPrismaService).not.toHaveProperty('university_applications');
     });
 
     it('should return 0 when activeEnrollments is 0 (falsy fallback)', async () => {
@@ -57,7 +70,7 @@ describe('UniversityRegistrarDashboardService', () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(0);
       mockPrismaService.transcript_requests.count.mockResolvedValue(0);
 
-      const result = await service.getRegistrarStats(TENANT);
+      const result = await service.getRegistrarStats(context);
 
       expect(result.activeEnrollments).toBe(0);
     });
@@ -70,13 +83,17 @@ describe('UniversityRegistrarDashboardService', () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(3);
       mockPrismaService.transcript_requests.count.mockResolvedValue(1);
 
-      await service.getRegistrarStats(TENANT);
+      await service.getRegistrarStats(context);
 
       expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith({
         where: {
           tenant_id: TENANT,
           deleted_at: null,
           status: { in: ENROLLED_STATUSES },
+          students: {
+            tenant_id: TENANT,
+            deleted_at: null,
+          },
         },
       });
     });
@@ -90,7 +107,7 @@ describe('UniversityRegistrarDashboardService', () => {
       mockPrismaService.student_enrollments.count.mockResolvedValue(3);
       mockPrismaService.transcript_requests.count.mockResolvedValue(1);
 
-      await service.getRegistrarStats(TENANT);
+      await service.getRegistrarStats(context);
 
       const { where } =
         mockPrismaService.student_enrollments.count.mock.calls[0][0];
@@ -116,7 +133,7 @@ describe('UniversityRegistrarDashboardService', () => {
         },
       ]);
 
-      const result = await service.getRecentStudents(TENANT);
+      const result = await service.getRecentStudents(context);
 
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('s1');
@@ -139,14 +156,37 @@ describe('UniversityRegistrarDashboardService', () => {
         },
       ]);
 
-      const result = await service.getTranscriptRequests(TENANT);
+      const result = await service.getTranscriptRequests(context);
 
       expect(result).toHaveLength(1);
       expect(
         mockPrismaService.transcript_requests.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: TENANT },
+          where: {
+            tenant_id: TENANT,
+            students: { tenant_id: TENANT },
+          },
+        }),
+      );
+    });
+
+    it('pairs organization-scoped registrar authority with the student', async () => {
+      mockPrismaService.transcript_requests.findMany.mockResolvedValue([]);
+      await service.getTranscriptRequests(
+        universityTestContext(TENANT, 'registrar-1', 'registrar', 'org-a'),
+      );
+      expect(
+        mockPrismaService.transcript_requests.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: TENANT,
+            students: {
+              tenant_id: TENANT,
+              organization_id: { in: ['org-a'] },
+            },
+          },
         }),
       );
     });

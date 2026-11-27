@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -39,7 +39,7 @@ vi.mock('@/components/platform/ImpersonateUserDialog', () => ({
 }));
 
 vi.mock('@/components/platform/TenantSubscriptionManager', () => ({
-  TenantSubscriptionManager: (props: any) => <div data-testid="TenantSubscriptionManager">TenantSubscriptionManager</div>,
+  TenantSubscriptionManager: () => <div data-testid="TenantSubscriptionManager">TenantSubscriptionManager</div>,
 }));
 
 vi.mock('@/lib/api/platform', () => ({
@@ -49,10 +49,8 @@ vi.mock('@/lib/api/platform', () => ({
 
 import {
   TenantDetailsDialog,
-  SubscriptionDialog,
-  SuspendDialog,
-  ImpersonateDialogWrapper,
 } from '@/pages/platform/TenantDirectoryDialogs';
+import * as TenantDirectoryDialogsModule from '@/pages/platform/TenantDirectoryDialogs';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -93,79 +91,19 @@ describe('TenantDetailsDialog', () => {
   });
 });
 
-describe('SubscriptionDialog', () => {
-  it('renders nothing when closed', () => {
-    const { queryByTestId } = wrap(
-      <SubscriptionDialog open={false} onOpenChange={vi.fn()} tenant={sampleTenant} />
-    );
-    expect(queryByTestId('dialog')).toBeNull();
-  });
-
-  it('renders when open with a tenant', () => {
-    const { getByTestId } = wrap(
-      <SubscriptionDialog open={true} onOpenChange={vi.fn()} tenant={sampleTenant} />
-    );
-    expect(getByTestId('dialog')).toBeTruthy();
+// Feature 36 (FR-006/FR-007, US-36.2) retired the legacy subscription upsert and
+// the direct status write, so SubscriptionDialog and SuspendDialog are gone:
+// lifecycle changes go through the tenant lifecycle links instead.
+describe('retired tenant dialogs', () => {
+  it('no longer exports SubscriptionDialog or SuspendDialog', () => {
+    const exported = Object.keys(TenantDirectoryDialogsModule);
+    expect(exported).not.toContain('SubscriptionDialog');
+    expect(exported).not.toContain('SuspendDialog');
   });
 });
 
-describe('SuspendDialog', () => {
-  it('renders nothing when closed', () => {
-    const { queryByTestId } = wrap(
-      <SuspendDialog
-        open={false}
-        onOpenChange={vi.fn()}
-        tenant={sampleTenant}
-        onSuspend={vi.fn()}
-        isPending={false}
-      />
-    );
-    expect(queryByTestId('dialog')).toBeNull();
-  });
-
-  it('renders when open', () => {
-    const { getByTestId } = wrap(
-      <SuspendDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        tenant={sampleTenant}
-        onSuspend={vi.fn()}
-        isPending={false}
-      />
-    );
-    expect(getByTestId('dialog')).toBeTruthy();
-  });
-
-  it('renders with isPending true', () => {
-    const { container } = wrap(
-      <SuspendDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        tenant={sampleTenant}
-        onSuspend={vi.fn()}
-        isPending={true}
-      />
-    );
-    expect(container).toBeTruthy();
-  });
-});
-
-describe('ImpersonateDialogWrapper', () => {
-  it('renders nothing when user is null', () => {
-    const { container } = wrap(
-      <ImpersonateDialogWrapper open={true} onClose={vi.fn()} user={null} />
-    );
-    expect(container.firstChild).toBeNull();
-  });
-
-  it('renders when open with a user', () => {
-    const { getByTestId } = wrap(
-      <ImpersonateDialogWrapper
-        open={true}
-        onClose={vi.fn()}
-        user={{ id: 'u-1', name: 'Test Admin', tenantName: 'Sunshine Academy' }}
-      />
-    );
-    expect(getByTestId('ImpersonateUserDialog')).toBeTruthy();
+describe('impersonation (FR-016 / O-05-2: absent from release 1)', () => {
+  it('no longer exports an impersonation dialog wrapper', () => {
+    expect(Object.keys(TenantDirectoryDialogsModule)).not.toContain('ImpersonateDialogWrapper');
   });
 });

@@ -9,7 +9,7 @@ import LockIcon from "@mui/icons-material/Lock";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { getFeature } from "@/lib/features/featureRegistry";
-import { getPlan } from "@/lib/features/planMatrix";
+import { getPlan, type PlanCode } from "@/lib/features/planMatrix";
 import { Box } from "@mui/material";
 
 interface UpgradeCTAProps {
@@ -27,7 +27,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
   let requiredPlan = "a higher tier";
   try {
     // Check which plans include this feature
-    const plans = ["standalone-free", "standalone-basic", "standalone-pro", "standalone-enterprise"];
+    const plans: PlanCode[] = ["standalone-free", "standalone-basic", "standalone-pro", "standalone-enterprise"];
     for (const planCode of plans) {
       const plan = getPlan(planCode);
       if (plan?.features.includes(featureKey)) {
@@ -57,7 +57,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
           <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{featureInfo.name}</Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Requires {featureInfo.plan} plan</Box>
         </Box>
-        <Button size="sm" onClick={() => navigate("/settings/subscription")}>
+        <Button size="sm" onClick={() => { void navigate("/settings/subscription"); /* void: router navigation does not reject unhandled */ }}>
           Upgrade
         </Button>
       </Box>
@@ -82,7 +82,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{featureInfo.description}</Box>
-        <Button onClick={() => navigate("/settings/subscription")} sx={{ width: '100%' }}>
+        <Button onClick={() => { void navigate("/settings/subscription"); /* void: router navigation does not reject unhandled */ }} sx={{ width: '100%' }}>
           <AutoAwesomeIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Upgrade Now
         </Button>

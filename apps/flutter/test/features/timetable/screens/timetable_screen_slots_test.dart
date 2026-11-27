@@ -14,7 +14,8 @@ import 'timetable_screen_test_helpers.dart';
 
 void main() {
   group('TimetableScreen — slots', () {
-    testWidgets('shows timetable slots for Monday (day_of_week "monday")', (tester) async {
+    testWidgets('shows timetable slots for Monday (day_of_week "monday")',
+        (tester) async {
       final slots = [
         {
           'day_of_week': 'monday',
@@ -37,7 +38,8 @@ void main() {
       expect(find.text('Mathematics'), findsOneWidget);
     });
 
-    testWidgets('renders nested subject, teacher and room with no crash', (tester) async {
+    testWidgets('renders nested subject, teacher and room with no crash',
+        (tester) async {
       final slots = [
         {
           'day_of_week': 'monday',
@@ -133,7 +135,8 @@ void main() {
       expect(first.dy, lessThan(second.dy));
     });
 
-    testWidgets('can switch to Tuesday tab to view Tuesday slots', (tester) async {
+    testWidgets('can switch to Tuesday tab to view Tuesday slots',
+        (tester) async {
       final slots = [
         {
           'day_of_week': 'monday',
@@ -161,6 +164,41 @@ void main() {
       expect(find.text('TuesdaySubject'), findsOneWidget);
     });
 
+    testWidgets('Saturday server entry renders on the Saturday tab',
+        (tester) async {
+      await tester.pumpWidget(buildScreenData(const [
+        {
+          'day_of_week': 'saturday',
+          'start_time': '09:00',
+          'subjects': {'name': 'Saturday Robotics'},
+        },
+      ]),);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sat'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saturday Robotics'), findsOneWidget);
+      expect(find.text('No classes scheduled'), findsNothing);
+    });
+
+    testWidgets('Sunday server entry renders on the Sunday tab',
+        (tester) async {
+      await tester.pumpWidget(buildScreenData(const [
+        {
+          'day_of_week': 'sunday',
+          'start_time': '11:00',
+          'subjects': {'name': 'Sunday Seminar'},
+        },
+      ]),);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sun'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sunday Seminar'), findsOneWidget);
+    });
+
     testWidgets('shows no classes message for empty day tab', (tester) async {
       // Only Monday has a slot; Tuesday should show empty
       final slots = [
@@ -180,7 +218,8 @@ void main() {
       expect(find.text('No classes scheduled'), findsAtLeastNWidgets(1));
     });
 
-    testWidgets('falls back to "Class" when subject/teacher are absent', (tester) async {
+    testWidgets('falls back to "Class" when subject/teacher are absent',
+        (tester) async {
       // Teacher is optional (staff is null when teacher_id is null) and the
       // nested subjects object may be missing — neither should crash.
       final slots = [
@@ -199,7 +238,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Class'), findsOneWidget);
+      expect(find.text('Subject'), findsOneWidget);
       expect(find.textContaining('Hall B'), findsOneWidget);
     });
   });

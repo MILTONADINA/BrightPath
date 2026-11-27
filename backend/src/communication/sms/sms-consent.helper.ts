@@ -1,5 +1,8 @@
 import { PrismaService } from '../../prisma/prisma.service';
-import type { SmsBroadcastIntent } from './sms-broadcast-intent';
+import {
+  assertSmsIntentCarriesNoEmergencyAuthority,
+  type SmsBroadcastIntent,
+} from './sms-broadcast-intent';
 import type { SmsRecipient } from './sms-recipients.service';
 
 type LinkedSmsRecipient = SmsRecipient & { userId: string | null };
@@ -17,19 +20,21 @@ const stripUserId = (entry: LinkedSmsRecipient): SmsRecipient => ({
  * receiving bulk broadcasts. Drop linked guardians with an explicit
  * revocation (revoked row, no re-grant); unlinked guardians (user_id NULL)
  * cannot have portal-revoked and pass through. Consent-infra errors fail
- * CLOSED for routine broadcasts; an explicitly marked emergency may fail
- * open. OTP/transactional sends do NOT route through this resolver, so
+ * CLOSED. An 'emergency' intent no longer relaxes consent: it is refused
+ * outright (features/feature-09 FR-003; emergency authority exists only in the
+ * separately activated emergency workflow). OTP/transactional sends do NOT route through this resolver, so
  * security messages are unaffected.
  *
  * Reconcile message_opt_ins too: that self-service SMS switch was written and
  * displayed but never consulted, so switching it off did not stop bulk SMS.
  */
 export async function dropExplicitSmsOptOuts(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$queryRaw' | 'message_opt_ins'>,
   tenantId: string,
   entries: LinkedSmsRecipient[],
   intent: SmsBroadcastIntent = 'routine',
 ): Promise<SmsRecipient[]> {
+  assertSmsIntentCarriesNoEmergencyAuthority(intent);
   const ids = [
     ...new Set(
       entries
@@ -80,9 +85,8 @@ export async function dropExplicitSmsOptOuts(
       // A surviving store's known opt-out remains authoritative even when the
       // other store is unavailable; Promise.all used to discard that evidence.
       if (optedOut.has(entry.userId)) return false;
-      // Unknown linked consent is withheld for routine sends. Only an explicit
-      // emergency accepts that availability tradeoff.
-      return !lookupFailed || intent === 'emergency';
+      // Unknown linked consent is withheld. No intent relaxes this.
+      return !lookupFailed;
     })
     .map(stripUserId);
 }

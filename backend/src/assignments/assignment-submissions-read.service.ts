@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertSubmissionRowAccessible,
@@ -7,35 +6,13 @@ import {
   resolveCallerStudentId,
   resolveSubmissionTenant,
 } from './assignment-submission-access.helper';
-
-/** Relations pulled onto every submission read (student + parent assignment). */
-const submissionInclude = {
-  students: {
-    select: {
-      id: true,
-      admission_number: true,
-      profiles: { select: { id: true, full_name: true, email: true } },
-    },
-  },
-  lms_assignments: {
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      due_date: true,
-      max_score: true,
-      class_id: true,
-      subject_id: true,
-      is_published: true,
-      created_by: true,
-    },
-  },
-} satisfies Prisma.assignment_submissionsInclude;
-
-type SubmissionRow = Prisma.assignment_submissionsGetPayload<{
-  include: typeof submissionInclude;
-}>;
-type FileRow = Prisma.submission_filesGetPayload<object>;
+import { resolveStudentSubmissionsRead } from './assignment-student-submissions-scope.helper';
+import {
+  exhaustAssignmentCursorPages,
+  type FileRow,
+  type SubmissionRow,
+  submissionInclude,
+} from './assignment-complete-read.helper';
 
 /**
  * AssignmentSubmissionsReadService — detail reads of assignment_submissions that
@@ -55,10 +32,15 @@ export class AssignmentSubmissionsReadService {
     tenantId: string,
   ): Promise<Map<string, FileRow[]>> {
     const map = new Map<string, FileRow[]>();
-    const rows = await this.prisma.submission_files.findMany({
-      where: { tenant_id: tenantId, submission_id: { in: submissionIds } },
-      take: 1000,
-    });
+    const rows = await exhaustAssignmentCursorPages((page) =>
+      this.prisma.submission_files.findMany({
+        // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
+        // INV-TRUTH-004: grouping requires every file; a capped page is partial.
+        where: { tenant_id: tenantId, submission_id: { in: submissionIds } },
+        orderBy: { id: 'asc' },
+        ...page,
+      }),
+    );
     for (const r of rows) {
       const arr = map.get(r.submission_id) ?? [];
       arr.push(r);
@@ -70,13 +52,17 @@ export class AssignmentSubmissionsReadService {
   /** full_name of each grader (graded_by is a user id; names live on profiles). */
   private async loadGraderNames(
     ids: (string | null)[],
+    tenantId: string,
   ): Promise<Map<string, string>> {
     const distinct = [...new Set(ids.filter((x): x is string => !!x))];
     if (!distinct.length) return new Map();
     const rows = await this.prisma.profiles.findMany({
-      where: { id: { in: distinct } },
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 — this exact unique IN-list
+      // is bounded by the already-complete authorized submission result.
+      // INV-TENANCY-001: profile enrichment still needs an explicit tenant
+      // predicate because the backend database role bypasses RLS.
+      where: { id: { in: distinct }, tenant_id: tenantId },
       select: { id: true, full_name: true },
-      take: 1000,
     });
     return new Map(rows.map((r) => [r.id, r.full_name ?? '']));
   }
@@ -150,26 +136,39 @@ export class AssignmentSubmissionsReadService {
       row,
     );
     const files = await this.loadFiles([row.id], tenantId);
-    const graders = await this.loadGraderNames([row.graded_by]);
+    const graders = await this.loadGraderNames([row.graded_by], tenantId);
     return this.mapRow(row, files.get(row.id) ?? [], graders);
   }
 
-  /** All of one student's submissions across assignments (tenant-scoped). */
+  /** All of one student's submissions; INV-TENANCY-013 404 outside scope. */
   async getForStudent(userId: string, studentId: string, roles: string[] = []) {
     const tenantId = await resolveSubmissionTenant(this.prisma, userId);
     if (!tenantId) return [];
-    const callerStudent = await resolveCallerStudentId(
-      this.prisma,
-      userId,
-      tenantId,
+    const { callerStudentId: callerStudent, where } =
+      await resolveStudentSubmissionsRead(
+        this.prisma,
+        tenantId,
+        userId,
+        roles,
+        studentId,
+      );
+    const rows = await exhaustAssignmentCursorPages(
+      (page) =>
+        this.prisma.assignment_submissions.findMany({
+          // prisma-scan-allow-unbounded: page supplies take:1000 + an id cursor.
+          // INV-TRUTH-004: authorize only after every stable page is exhausted.
+          where,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          include: submissionInclude,
+          ...page,
+        }),
+      // R121-20 / INV-TRUTH-006: charge both eager relations and the nested
+      // student profile against the same fixed materialisation ceiling.
+      (row) =>
+        Number(Boolean(row.students)) +
+        Number(Boolean(row.students?.profiles)) +
+        Number(Boolean(row.lms_assignments)),
     );
-    if (callerStudent && callerStudent !== studentId) return [];
-    const rows = await this.prisma.assignment_submissions.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-      include: submissionInclude,
-    });
     if (!rows.length) return [];
     const visibleRows = await filterSubmissionRowsForCaller(
       this.prisma,
@@ -183,6 +182,7 @@ export class AssignmentSubmissionsReadService {
     );
     const graders = await this.loadGraderNames(
       visibleRows.map((r) => r.graded_by),
+      tenantId,
     );
     return visibleRows.map((r) =>
       this.mapRow(r, files.get(r.id) ?? [], graders),

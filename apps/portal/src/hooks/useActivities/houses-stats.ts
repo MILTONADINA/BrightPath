@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import type { ActivitiesStats } from './types';
 
 export const useHouses = () => {
     const { profile } = useAuth();
@@ -88,7 +89,7 @@ export const useAwardHousePoints = () => {
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['house-leaderboard'] });
+            void queryClient.invalidateQueries({ queryKey: ['house-leaderboard'] });
             toast.success('House points awarded successfully');
         },
         onError: (error: Error) => {
@@ -106,7 +107,7 @@ export const useActivitiesStats = () => {
             if (!profile?.tenant_id) return null;
 
             try {
-                const response = await backendApi.get('/activities/stats/overview');
+                const response = await backendApi.get<ActivitiesStats>('/activities/stats/overview');
                 return response.data;
             } catch (error) {
                 prodConsole.error('Failed to fetch activities stats:', error);

@@ -1,199 +1,191 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import {
-  assertStudentInTenant,
-  toDateOnly,
-} from '../counseling/counseling.helpers';
+import { toDateOnly } from '../counseling/counseling.helpers';
 // prettier-ignore
 import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE, queryCompetencyProgressCounts } from './tvet-assessments.helpers';
+import { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import { assertCompetencyAssessmentTarget } from './tvet-instructor-scope.helper';
+import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
+import { unitCertificationClaim } from './tvet-certification-claim.helper';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 // prettier-ignore
-import { assertCallerCanMutateCompetencyAssessment, CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import { legacyPlaceholderStatus, TVET_PENDING_STORED_RESULT, TVET_UNASSESSED_STORED_RESULT } from './competency/tvet-competency-legacy-projection';
+// prettier-ignore
+import { CompetencyAssessmentFilters, assertCompetencyProgressTarget, findCompetencyAssessmentsForCaller } from './tvet-assessment-read-helper';
+import { MISSING_TVET_ACTOR } from './tvet-organization-scope.helper';
+
+/** FR-009 replacement for every legacy competency-assessment write. */
+export const TVET_ATTEMPT_COMPONENT_ROUTE =
+  'POST /tvet/attempts/:attemptId/components';
+
+/**
+ * FR-009: an attempt is never overwritten or deleted in place. The legacy
+ * PATCH/DELETE /tvet/assessments/:id refuse before any domain read or write;
+ * a correction is a new attempt component outcome.
+ */
+export function legacyAssessmentInPlaceRefusal(
+  operation: 'update' | 'delete',
+): DomainException {
+  return new DomainException(
+    ErrorCode.COMPETENCY_OUTCOME_IMMUTABLE,
+    'Competency assessments are never edited or deleted in place; record a new attempt component outcome instead',
+    { operation, replacement: TVET_ATTEMPT_COMPONENT_ROUTE },
+  );
+}
+
+/**
+ * FR-002/FR-008/FR-009 for the legacy POST: the row carries no rule version,
+ * so it is never classified. Nothing recorded stays `unassessed`, one
+ * component stays `pending`; a row carrying both components would need the
+ * rule-based derivation and is refused toward the attempt route (no
+ * hard-coded AND, no failure default).
+ */
+export function legacyAssessmentStoredResult(
+  theory: string | null | undefined,
+  practical: string | null | undefined,
+): string {
+  const present = [theory, practical].filter(
+    (v) => typeof v === 'string' && v !== '',
+  ).length;
+  if (present === 0) return TVET_UNASSESSED_STORED_RESULT;
+  if (present === 1) return TVET_PENDING_STORED_RESULT;
+  throw new DomainException(
+    ErrorCode.COMPETENCY_COMPONENT_NOT_IN_RULE,
+    'The legacy assessment path composes no rule, so no result can be derived; record component outcomes on an attempt instead',
+    { replacement: TVET_ATTEMPT_COMPONENT_ROUTE },
+  );
+}
 
 @Injectable()
 export class TvetAssessmentsService {
   constructor(private prisma: PrismaService) {}
-
   async createCompetencyAssessment(
     data: Prisma.competency_assessmentsUncheckedCreateInput,
+    caller?: CompetencyAssessmentCaller,
   ) {
-    // R13-01: student_id, unit_id and enrollment_id are client-supplied FKs.
-    // The DB role bypasses RLS and each FK only requires the row to exist in
-    // SOME tenant, so without these guards a tenant-A assessor could reference
-    // tenant-B's rows (stamped tenant A) and the includes below leak them.
-    await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
-    const unit = await this.prisma.competency_units.findFirst({
-      where: { id: data.unit_id, tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!unit)
-      throw new NotFoundException(`Competency unit ${data.unit_id} not found`);
-    const enrollment = await this.prisma.student_program_enrollments.findFirst({
-      where: { id: data.enrollment_id, tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!enrollment)
-      throw new NotFoundException(`Enrollment ${data.enrollment_id} not found`);
-    const overallResult =
-      data.theory_result === 'competent' &&
-      data.practical_result === 'competent'
-        ? 'competent'
-        : 'not_yet_competent';
-    const dup = await findDuplicateCompetencyAssessment(this.prisma, data);
-    if (dup) return dup;
-    return this.prisma.competency_assessments.create({
-      data: {
-        ...data,
-        // assessment_date arrives as a YYYY-MM-DD string from the DTO; the
-        // column is @db.Date, so normalise to a UTC-midnight Date for Prisma.
-        ...(typeof data.assessment_date === 'string' && {
-          assessment_date: toDateOnly(data.assessment_date),
-        }),
-        overall_result: overallResult,
+    const overallResult = legacyAssessmentStoredResult(
+      data.theory_result,
+      data.practical_result,
+    );
+    await assertCompetencyAssessmentTarget(this.prisma, data, caller);
+    return withNaturalKeyLock(
+      this.prisma,
+      'competency-assessment',
+      [
+        data.tenant_id,
+        data.student_id,
+        data.unit_id,
+        data.enrollment_id,
+        data.assessment_date,
+        data.attempt_number ?? 1,
+      ],
+      async (tx) => {
+        const dup = await findDuplicateCompetencyAssessment(tx, data);
+        if (dup) return dup;
+        return tx.competency_assessments.create({
+          data: {
+            ...data,
+            ...(typeof data.assessment_date === 'string' && {
+              assessment_date: toDateOnly(data.assessment_date),
+            }),
+            overall_result: overallResult,
+          },
+          include: COMPETENCY_ASSESSMENT_INCLUDE,
+        });
       },
-      include: COMPETENCY_ASSESSMENT_INCLUDE,
-    });
+    );
   }
 
   async findCompetencyAssessments(
     tenantId: string,
-    filters?: {
-      studentId?: string;
-      unitId?: string;
-      assessorId?: string;
-      result?: string;
-      fromDate?: Date;
-      toDate?: Date;
-    },
-  ) {
-    const where: Prisma.competency_assessmentsWhereInput = {
-      tenant_id: tenantId,
-    };
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.unitId) where.unit_id = filters.unitId;
-    if (filters?.assessorId) where.assessor_id = filters.assessorId;
-    if (filters?.result) where.overall_result = filters.result;
-    if (filters?.fromDate || filters?.toDate) {
-      where.assessment_date = {};
-      if (filters?.fromDate) where.assessment_date.gte = filters.fromDate;
-      if (filters?.toDate) where.assessment_date.lte = filters.toDate;
-    }
-    return this.prisma.competency_assessments.findMany({
-      where,
-      include: COMPETENCY_ASSESSMENT_INCLUDE,
-      orderBy: { assessment_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async updateCompetencyAssessment(
-    id: string,
-    data: Prisma.competency_assessmentsUncheckedUpdateInput,
-    tenantId: string,
+    filters?: CompetencyAssessmentFilters,
     caller?: CompetencyAssessmentCaller,
   ) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.competency_assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Assessment not found');
-    // Object-level auth: a plain teacher may only edit a result they assessed;
-    // privileged roles bypass. Prevents a peer overriding another's grade.
-    assertCallerCanMutateCompetencyAssessment(existing, caller);
-    let overallResult: string | undefined = undefined;
-    if (data.theory_result || data.practical_result) {
-      const theoryResult =
-        (data.theory_result as string) || existing.theory_result;
-      const practicalResult =
-        (data.practical_result as string) || existing.practical_result;
-      overallResult =
-        theoryResult === 'competent' && practicalResult === 'competent'
-          ? 'competent'
-          : 'not_yet_competent';
-    }
-    return this.prisma.competency_assessments.update({
-      where: { id },
-      data: {
-        ...data,
-        // assessment_date arrives as a YYYY-MM-DD string from the DTO; the
-        // column is @db.Date, so normalise to a UTC-midnight Date (mirror
-        // createCompetencyAssessment) — a raw string would fail the write.
-        ...(typeof data.assessment_date === 'string' && {
-          assessment_date: toDateOnly(data.assessment_date),
-        }),
-        ...(overallResult && { overall_result: overallResult }),
-        updated_at: new Date(),
-      },
-    });
+    return findCompetencyAssessmentsForCaller(
+      this.prisma,
+      tenantId,
+      filters,
+      caller,
+    );
   }
 
-  async deleteCompetencyAssessment(id: string, tenantId: string) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.competency_assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException('Competency assessment not found');
-    return this.prisma.competency_assessments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
+  /** FR-009: refused before any read; signature kept for the expand step. */
+  updateCompetencyAssessment(
+    _id: string,
+    _data: Prisma.competency_assessmentsUncheckedUpdateInput,
+    _tenantId: string,
+    _caller?: CompetencyAssessmentCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyAssessmentInPlaceRefusal('update'));
+  }
+
+  /** FR-009: refused before any read; signature kept for the expand step. */
+  deleteCompetencyAssessment(
+    _id: string,
+    _tenantId: string,
+    _caller?: CompetencyAssessmentCaller,
+  ): Promise<never> {
+    return Promise.reject(legacyAssessmentInPlaceRefusal('delete'));
   }
 
   async getStudentCompetencyProgress(
     studentId: string,
     tenantId: string,
     programId?: string,
+    actorUserId = MISSING_TVET_ACTOR,
   ) {
-    const whereClause: Prisma.competency_assessmentsWhereInput = {
-      student_id: studentId,
-      tenant_id: tenantId,
-    };
-    if (programId) whereClause.competency_units = { program_id: programId };
-    const assessments = await this.prisma.competency_assessments.findMany({
-      where: whereClause,
-      include: { competency_units: true },
-      orderBy: { assessment_date: 'desc' },
-      take: 500,
-    });
-    const allUnits = await this.prisma.competency_units.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(programId && { program_id: programId }),
-      },
-      take: 200,
-    });
+    await assertCompetencyProgressTarget(
+      this.prisma,
+      tenantId,
+      studentId,
+      programId,
+      actorUserId,
+    );
+    const allUnits = await loadCompleteCompetencyProgressUnits(
+      this.prisma,
+      tenantId,
+      studentId,
+      programId,
+    );
     const unitProgress = allUnits.map((unit) => {
-      const unitAssessments = assessments.filter((a) => a.unit_id === unit.id);
+      const {
+        competency_assessments: unitAssessments,
+        _count,
+        ...unitView
+      } = unit;
       const latestAssessment = unitAssessments[0];
+      // FR-007: status comes only from the bound certification decision.
+      const claim = unitCertificationClaim(latestAssessment);
       return {
-        unit,
-        status: latestAssessment?.overall_result || 'not_assessed',
+        unit: unitView,
+        // Bound certification decides; with none, a legacy placeholder row
+        // keeps its not_assessed / pending projection, anything else is
+        // uncertified (never a claim from the legacy label).
+        status: claim.certification
+          ? claim.status
+          : legacyPlaceholderStatus(latestAssessment?.overall_result) ??
+            claim.status,
+        certification: claim.certification,
         latestAssessment,
-        attemptCount: unitAssessments.length,
+        attemptCount: _count.competency_assessments,
       };
     });
-    // R33: `progress` stays a bounded page, but the summary must cover the WHOLE
-    // program — allUnits (take:200) truncated the denominator. Full-set, DB-side.
-    const { totalUnits, competentUnits, notYetCompetent, notAssessed } =
-      await queryCompetencyProgressCounts(
-        this.prisma,
-        tenantId,
-        studentId,
-        programId,
-      );
+    const counts = await queryCompetencyProgressCounts(
+      this.prisma,
+      tenantId,
+      studentId,
+      programId,
+    );
+    const { totalUnits, competentUnits } = counts;
     return {
       progress: unitProgress,
       summary: {
-        totalUnits,
-        competentUnits,
+        ...counts,
         progressPercentage:
           totalUnits > 0 ? Math.round((competentUnits / totalUnits) * 100) : 0,
-        notYetCompetent,
-        notAssessed,
       },
     };
   }

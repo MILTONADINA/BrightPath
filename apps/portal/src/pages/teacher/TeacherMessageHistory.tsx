@@ -16,18 +16,7 @@ import CardHeader from "@mui/material/CardHeader";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import { format } from "date-fns";
-
-interface SentMessage {
-  id: string;
-  subject?: string;
-  created_at: string;
-  channel?: string;
-  status?: string;
-  body?: string;
-  sent_at?: string;
-  metadata?: Record<string, unknown>;
-  [key: string]: unknown;
-}
+import type { SentMessage } from "./hooks/useTeacherMessagesLogic";
 
 interface Props {
   allSentMessages: SentMessage[];
@@ -90,8 +79,9 @@ export function TeacherMessageHistory({ allSentMessages, showSentMessages, setSh
             </Box>
           ) : allSentMessages && allSentMessages.length > 0 ? (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-              {allSentMessages.map((message) => (
-                <Box
+              {allSentMessages.map((message) => {
+                const readAt = message.metadata?.read_at;
+                return <Box
                   key={message.id}
                   sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 2, display: "flex", flexDirection: "column", gap: 1 }}
                 >
@@ -116,14 +106,14 @@ export function TeacherMessageHistory({ allSentMessages, showSentMessages, setSh
                         {message.sent_at && (
                           <span>Delivered: {format(new Date(message.sent_at), "MMM d, yyyy h:mm a")}</span>
                         )}
-                        {message.metadata?.read_at && (
-                          <span>Read: {format(new Date(message.metadata.read_at as string), "MMM d, yyyy h:mm a")}</span>
+                        {typeof readAt === "string" && (
+                          <span>Read: {format(new Date(readAt), "MMM d, yyyy h:mm a")}</span>
                         )}
                       </Box>
                     </Box>
                   </Box>
-                </Box>
-              ))}
+                </Box>;
+              })}
             </Box>
           ) : (
             <Box sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>

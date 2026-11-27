@@ -13,11 +13,9 @@ part 'create_alumni_dto.g.dart';
 /// Properties:
 /// * [studentId] - Student ID to associate
 /// * [graduationYear] - Graduation year
-/// * [currentEmail] - Current email address
-/// * [currentPhone] - Current phone number
-/// * [isContactable] - Whether alumnus is contactable
 @BuiltValue()
-abstract class CreateAlumniDto implements Built<CreateAlumniDto, CreateAlumniDtoBuilder> {
+abstract class CreateAlumniDto
+    implements Built<CreateAlumniDto, CreateAlumniDtoBuilder> {
   /// Student ID to associate
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -26,30 +24,21 @@ abstract class CreateAlumniDto implements Built<CreateAlumniDto, CreateAlumniDto
   @BuiltValueField(wireName: r'graduation_year')
   num get graduationYear;
 
-  /// Current email address
-  @BuiltValueField(wireName: r'current_email')
-  String? get currentEmail;
-
-  /// Current phone number
-  @BuiltValueField(wireName: r'current_phone')
-  String? get currentPhone;
-
-  /// Whether alumnus is contactable
-  @BuiltValueField(wireName: r'is_contactable')
-  bool? get isContactable;
-
   CreateAlumniDto._();
 
-  factory CreateAlumniDto([void updates(CreateAlumniDtoBuilder b)]) = _$CreateAlumniDto;
+  factory CreateAlumniDto([void updates(CreateAlumniDtoBuilder b)]) =
+      _$CreateAlumniDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAlumniDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAlumniDto> get serializer => _$CreateAlumniDtoSerializer();
+  static Serializer<CreateAlumniDto> get serializer =>
+      _$CreateAlumniDtoSerializer();
 }
 
-class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto> {
+class _$CreateAlumniDtoSerializer
+    implements PrimitiveSerializer<CreateAlumniDto> {
   @override
   final Iterable<Type> types = const [CreateAlumniDto, _$CreateAlumniDto];
 
@@ -71,27 +60,6 @@ class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto
       object.graduationYear,
       specifiedType: const FullType(num),
     );
-    if (object.currentEmail != null) {
-      yield r'current_email';
-      yield serializers.serialize(
-        object.currentEmail,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.currentPhone != null) {
-      yield r'current_phone';
-      yield serializers.serialize(
-        object.currentPhone,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.isContactable != null) {
-      yield r'is_contactable';
-      yield serializers.serialize(
-        object.isContactable,
-        specifiedType: const FullType(bool),
-      );
-    }
   }
 
   @override
@@ -100,7 +68,11 @@ class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto
     CreateAlumniDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -128,27 +100,6 @@ class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto
             specifiedType: const FullType(num),
           ) as num;
           result.graduationYear = valueDes;
-          break;
-        case r'current_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.currentEmail = valueDes;
-          break;
-        case r'current_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.currentPhone = valueDes;
-          break;
-        case r'is_contactable':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.isContactable = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -178,4 +129,3 @@ class _$CreateAlumniDtoSerializer implements PrimitiveSerializer<CreateAlumniDto
     return result.build();
   }
 }
-

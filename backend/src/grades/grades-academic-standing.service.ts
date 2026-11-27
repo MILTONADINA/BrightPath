@@ -1,21 +1,28 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CalculateGpaDto } from './dto/calculate-gpa.dto';
 import {
   calculateGpaSummary,
   round2,
-  standingFromGpa,
   type AcademicPerformanceResult,
   type GpaRecordRow,
   type StudentGpaResult,
 } from './grades-academic.helper';
-import { calculateLetterGrade, loadGradeRanges } from './grades-scale.helper';
+import { NO_DECISION } from './academic-standing-decision.helper';
+import { loadGradeRanges } from './grades-scale.helper';
 import {
-  currentStudentGradeWhere,
-  learnerGradeVisibilityWhere,
-} from './grades-learner-visibility.helper';
-
-const PASS_MARK = 50;
+  exhaustIdCursorPages,
+  loadCompleteGpaRows,
+} from './grades-complete-read.helper';
+import {
+  resolveCurrentStudentId,
+  resolveProfileTenantId,
+} from './grades-current-student.helper';
+import { subjectPerformance } from './grades-academic-performance.helper';
+import {
+  gradeStaffSchoolWhere,
+  gradeStaffStudentWhere,
+} from './grades-read-authorization.helper';
 
 /**
  * Academic-standing surfaces: stored per-program GPA records, a live GPA from
@@ -25,30 +32,39 @@ const PASS_MARK = 50;
 export class GradesAcademicStandingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   private async programGpas(
     userId: string,
     studentId: string,
     onlyActive: boolean,
+    learnerOnly: boolean,
   ): Promise<GpaRecordRow[]> {
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return [];
-    const rows = await this.prisma.student_program_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        ...(onlyActive ? { status: 'active' } : {}),
-      },
-      select: { id: true, cumulative_gpa: true, total_credits_earned: true },
-      take: 1000,
-    });
+    // INV-TENANCY-013: a staff read is confined to the caller's schools; a
+    // learner read is decided by ParentChildGuard / self resolution.
+    const schoolWhere = learnerOnly
+      ? {}
+      : {
+          students: (await gradeStaffSchoolWhere(this.prisma, tenantId, userId))
+            .students,
+        };
+    // INV-TRUTH-004: gpaRecords promises every program record; exhaust pages
+    // before mapping standings instead of presenting 1000 as a complete set.
+    const rows = await exhaustIdCursorPages((page) =>
+      this.prisma.student_program_enrollments.findMany({
+        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
+        where: {
+          tenant_id: tenantId,
+          student_id: studentId,
+          ...schoolWhere,
+          ...(onlyActive ? { status: 'active' } : {}),
+        },
+        select: { id: true, cumulative_gpa: true, total_credits_earned: true },
+        ...page,
+      }),
+    );
+    // FR-023: standing is the learner's latest recorded decision, never a GPA band.
+    const standing = await this.latestStandingCode(tenantId, studentId);
     return rows.map((r) => {
       const gpa = round2(Number(r.cumulative_gpa ?? 0));
       const credits = r.total_credits_earned ?? 0;
@@ -58,19 +74,48 @@ export class GradesAcademicStandingService {
         gpa,
         credits,
         credits_earned: credits,
-        academic_standing: standingFromGpa(gpa),
+        academic_standing: standing,
       };
     });
   }
 
+  private async latestStandingCode(
+    tenantId: string,
+    studentId: string,
+  ): Promise<string> {
+    const row = await this.prisma.academic_standing_decisions.findFirst({
+      where: { tenant_id: tenantId, student_id: studentId },
+      orderBy: { decision_no: 'desc' },
+      select: { standing_code: true },
+    });
+    return row?.standing_code ?? NO_DECISION;
+  }
+
   /** All stored program GPA records for the student. */
-  gpaRecords(userId: string, studentId: string): Promise<GpaRecordRow[]> {
-    return this.programGpas(userId, studentId, false);
+  gpaRecords(
+    userId: string,
+    studentId: string,
+    learnerOnly = false,
+  ): Promise<GpaRecordRow[]> {
+    return this.programGpas(userId, studentId, false, learnerOnly);
+  }
+
+  async myGpaRecords(userId: string): Promise<GpaRecordRow[]> {
+    return this.programGpas(
+      userId,
+      await resolveCurrentStudentId(this.prisma, userId),
+      false,
+      true,
+    );
   }
 
   /** Only the student's active-program GPA records (current standing). */
-  currentGpa(userId: string, studentId: string): Promise<GpaRecordRow[]> {
-    return this.programGpas(userId, studentId, true);
+  currentGpa(
+    userId: string,
+    studentId: string,
+    learnerOnly = false,
+  ): Promise<GpaRecordRow[]> {
+    return this.programGpas(userId, studentId, true, learnerOnly);
   }
 
   /** Live GPA computed from course enrollments (grade + credits). */
@@ -85,23 +130,30 @@ export class GradesAcademicStandingService {
       total_credits: 0,
       total_grade_points: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return empty;
-    const rows = await this.prisma.student_course_enrollments.findMany({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        grade: { not: null },
-      },
-      select: {
-        grade: true,
-        credits_earned: true,
-        semester_id: true,
-        courses: { select: { credit_hours: true } },
-      },
-      take: 1000,
+    // INV-TENANCY-013 (ADR-006): the student id is caller-supplied; a learner
+    // outside the caller's schools is the same 404 as a missing one, and the
+    // reduced enrolment rows carry the same school predicate.
+    const students = await gradeStaffStudentWhere(
+      this.prisma,
+      tenantId,
+      userId,
+    );
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, ...students },
+      select: { id: true },
     });
-    const summary = calculateGpaSummary(rows, dto.termId);
+    if (!student) throw new NotFoundException('Student not found');
+    // INV-TRUTH-004: loadCompleteGpaRows follows every page before reduction.
+    const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId, {
+      students,
+    });
+    const summary = calculateGpaSummary(
+      rows,
+      dto.termId,
+      await loadGradeRanges(this.prisma, tenantId),
+    );
     return {
       student_id: studentId,
       cumulative_gpa: summary.cumulativeGpa,
@@ -111,75 +163,19 @@ export class GradesAcademicStandingService {
     };
   }
 
-  /** Per-term subject performance summary with class rank. */
-  async performance(
+  /** Per-term subject performance summary (no rank — FR-001). */
+  performance(
     userId: string,
     studentId: string,
     termId?: string,
     learnerOnly = false,
   ): Promise<AcademicPerformanceResult> {
-    const empty: AcademicPerformanceResult = {
-      average: 0,
-      averageGrade: '-',
-      totalSubjects: 0,
-      passedSubjects: 0,
-    };
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return empty;
-    const where = {
-      deleted_at: null,
-      tenant_id: tenantId,
-      student_id: studentId,
-      ...learnerGradeVisibilityWhere(learnerOnly),
-      ...(termId ? { term_id: termId } : {}),
-    };
-    // Per-subject average over the FULL set (no take cap) → exact distinct
-    // subject + pass counts even past the old 1000-row page.
-    const bySubject = await this.prisma.grades.groupBy({
-      by: ['subject_id'],
-      where,
-      _avg: { percentage: true },
-    });
-    if (!bySubject.length) return empty;
-    const agg = await this.prisma.grades.aggregate({
-      where,
-      _avg: { percentage: true },
-    });
-    const average = round2(Number(agg._avg.percentage ?? 0) || 0);
-    const passedSubjects = bySubject.filter(
-      (s) => (Number(s._avg.percentage ?? 0) || 0) >= PASS_MARK,
-    ).length;
-    const ranges = await loadGradeRanges(this.prisma, tenantId);
-    // Distinct class sections for this student over the FULL set → peer cohort.
-    const sections = await this.prisma.grades.groupBy({
-      by: ['class_section_id'],
-      where,
-    });
-    const classSectionIds = sections.map((s) => s.class_section_id);
-    const peers = await this.prisma.grades.groupBy({
-      by: ['student_id'],
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        class_section_id: { in: classSectionIds },
-        ...learnerGradeVisibilityWhere(learnerOnly),
-        ...currentStudentGradeWhere(),
-        ...(termId ? { term_id: termId } : {}),
-      },
-      _avg: { percentage: true },
-    });
-    const peerAvgs = peers.map((p) => Number(p._avg.percentage ?? 0));
-    const classAverage = peerAvgs.length
-      ? round2(peerAvgs.reduce((s, x) => s + x, 0) / peerAvgs.length)
-      : undefined;
-    const rank = peerAvgs.filter((x) => x > average).length + 1;
-    return {
-      average,
-      averageGrade: calculateLetterGrade(average, ranges),
-      totalSubjects: bySubject.length,
-      passedSubjects,
-      rank,
-      classAverage,
-    };
+    return subjectPerformance(
+      this.prisma,
+      userId,
+      studentId,
+      termId,
+      learnerOnly,
+    );
   }
 }

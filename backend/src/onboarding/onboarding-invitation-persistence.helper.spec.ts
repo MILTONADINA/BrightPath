@@ -21,7 +21,7 @@ describe('persistCustomInvitation', () => {
     role: 'org_admin',
     username: 'new.user',
     displayName: 'New User',
-    token: 'new-token',
+    tokenHash: 'new-token-hash',
     expiresAt: new Date('2026-08-07T00:00:00.000Z'),
   };
 
@@ -62,8 +62,10 @@ describe('persistCustomInvitation', () => {
     expect(prisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-1',
+        status: { not: 'revoked' },
         OR: [{ email: 'new@example.com' }, { username: 'new.user' }],
       },
+      omit: { school_id: true },
     });
     expect(prisma.user_invitations_v2.create).toHaveBeenCalledWith({
       data: {
@@ -71,10 +73,9 @@ describe('persistCustomInvitation', () => {
         phone: '+254700000001',
         role: 'org_admin',
         tenant_id: 'tenant-1',
-        school_id: 'org-1',
         organization_id: 'org-1',
         invited_by: 'owner-1',
-        invitation_token: 'new-token',
+        invitation_token: 'new-token-hash',
         username: 'new.user',
         display_name: 'New User',
         expires_at: input.expiresAt,
@@ -123,18 +124,16 @@ describe('persistCustomInvitation', () => {
           tenant_id: 'tenant-1',
           status,
           invitation_token: 'old-token',
-          updated_at: existing.updated_at,
         },
         data: {
           invited_by: 'owner-1',
-          school_id: 'org-1',
           organization_id: 'org-1',
           email: 'new@example.com',
           phone: '+254700000001',
           role: 'org_admin',
           username: 'new.user',
           display_name: 'New User',
-          invitation_token: 'new-token',
+          invitation_token: 'new-token-hash',
           expires_at: input.expiresAt,
           status: 'pending',
           accepted_at: null,

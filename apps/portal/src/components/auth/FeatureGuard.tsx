@@ -2,6 +2,7 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import CircularProgress from "@mui/material/CircularProgress";
 import { ReactNode, useEffect, useState } from "react";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface FeatureGuardProps {
   /** The feature key required to render the children. */
@@ -26,16 +27,19 @@ export function FeatureGuard({
   children,
   fallback,
 }: FeatureGuardProps) {
-  const { hasFeature } = useEntitlements();
+  const entitlementState = useEntitlements();
+  const { hasFeature } = entitlementState;
 
   const [canAccess, setCanAccess] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [accessError, setAccessError] = useState<unknown>(null);
 
   useEffect(() => {
     let isMounted = true;
 
     async function checkAccess() {
       setIsLoading(true);
+      setAccessError(null);
       try {
         const access = await hasFeature(feature);
         if (isMounted) {
@@ -46,6 +50,7 @@ export function FeatureGuard({
         prodConsole.error("Error checking feature access:", error);
         if (isMounted) {
           setCanAccess(false);
+          setAccessError(error);
         }
       } finally {
         if (isMounted) {
@@ -54,12 +59,32 @@ export function FeatureGuard({
       }
     }
 
-    checkAccess();
+    void checkAccess(); // void: checkAccess catches and logs its own errors
 
     return () => {
       isMounted = false;
     };
   }, [feature, hasFeature]);
+
+  if (entitlementState.isLoading) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
+        <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
+      </Box>
+    );
+  }
+
+  const unavailableError = entitlementState.error || accessError;
+  if (unavailableError || entitlementState.isKnown === false) {
+    return (
+      <ErrorState
+        error={unavailableError ?? new Error('Entitlement state is not available')}
+        title="Feature access unavailable"
+        message="BrightPath could not verify this tenant's feature entitlement."
+        retry={() => void entitlementState.refetch()}
+      />
+    );
+  }
 
   if (isLoading) {
     return (

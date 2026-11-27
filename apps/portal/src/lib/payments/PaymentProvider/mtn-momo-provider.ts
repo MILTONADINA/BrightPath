@@ -5,6 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateResponse,
@@ -15,21 +16,22 @@ import type {
 export class MTNMoMoProvider implements PaymentProvider {
   name = "mtn_momo";
 
-  constructor(private config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
+  // Credentials stay server-side; the backend initiates the collection.
+  constructor(_config: { apiKey: string; apiUser: string; subscriptionKey: string }) {}
 
   async initiate(params: {
-    amount: number;
+    amount: string;
     currency: string;
     phoneNumber?: string;
     reference: string;
   }): Promise<PaymentInitiateResponse> {
     if (!params.phoneNumber) {
-      return { success: false, error: "Phone number is required for MTN MoMo" };
+      return { success: false, provider: this.name, error: "Phone number is required for MTN MoMo" };
     }
 
     const supportedCurrencies = ['UGX', 'GHS', 'XOF', 'XAF', 'RWF', 'ZMW'];
     if (!supportedCurrencies.includes(params.currency)) {
-      return { success: false, error: `Unsupported currency: ${params.currency}. MTN MoMo supports: ${supportedCurrencies.join(', ')}` };
+      return { success: false, provider: this.name, error: `Unsupported currency: ${params.currency}. MTN MoMo supports: ${supportedCurrencies.join(', ')}` };
     }
 
     try {
@@ -38,7 +40,8 @@ export class MTNMoMoProvider implements PaymentProvider {
       const { data } = await backendApi.post('/finance/payments/mtn/initiate', {
         invoiceId: params.reference,
         phoneNumber: params.phoneNumber,
-        amount: params.amount,
+        // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney.
+        amount: toExactMoneyString(params.amount),
         currency: params.currency,
       }, {
         headers: { "idempotency-key": idempotencyKey },
@@ -69,7 +72,7 @@ export class MTNMoMoProvider implements PaymentProvider {
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
       const { data: payment } = await backendApi.get<{
-        status: string; amount?: number; paid_at?: string; metadata?: Record<string, unknown>;
+        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
 
       if (!payment) throw new VerificationError("Payment not found", this.name);
@@ -102,7 +105,7 @@ export class MTNMoMoProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.referenceId, status,
-        amount: parseFloat(data.amount || "0"), currency: data.currency || "UGX",
+        amount: normalizeExactMoney(data.amount || "0") ?? "0.00", currency: data.currency || "UGX",
         reference: data.externalId || data.referenceId, timestamp: new Date().toISOString(), raw: payload,
       };
     } catch (error) {

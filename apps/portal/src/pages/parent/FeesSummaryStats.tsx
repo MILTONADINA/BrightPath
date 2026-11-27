@@ -5,17 +5,17 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 interface FeesSummaryStatsProps {
-  totalOutstanding: number;
-  totalPaid: number;
+  totalOutstanding: string;
+  totalPaid: string;
   invoiceCount: number;
-  currency: string;
+  currencyResolution: FeeCurrencyResolution;
 }
 
-export function FeesSummaryStats({ totalOutstanding, totalPaid, invoiceCount, currency }: FeesSummaryStatsProps) {
+export function FeesSummaryStats({ totalOutstanding, totalPaid, invoiceCount, currencyResolution }: FeesSummaryStatsProps) {
   return (
     <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
       <Card>
@@ -26,7 +26,7 @@ export function FeesSummaryStats({ totalOutstanding, totalPaid, invoiceCount, cu
           <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalOutstanding, currency)}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalOutstanding, currencyResolution)}</Box>
         </CardContent>
       </Card>
       <Card>
@@ -37,7 +37,7 @@ export function FeesSummaryStats({ totalOutstanding, totalPaid, invoiceCount, cu
           <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatCurrency(totalPaid, currency)}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatFeeAggregate(totalPaid, currencyResolution)}</Box>
         </CardContent>
       </Card>
       <Card>

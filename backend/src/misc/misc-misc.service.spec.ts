@@ -13,11 +13,18 @@ import { Prisma } from '@prisma/client';
 
 describe('MiscHouseholdStudentsService', () => {
   let service: MiscHouseholdStudentsService;
-  const prisma = {
+  const scope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  } as const;
+  const prisma: any = {
     profiles: { findUnique: jest.fn() },
     households: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     household_students: { findFirst: jest.fn(), create: jest.fn() },
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -29,43 +36,57 @@ describe('MiscHouseholdStudentsService', () => {
     }).compile();
     service = module.get(MiscHouseholdStudentsService);
     jest.clearAllMocks();
+    prisma.profiles.findUnique.mockReset();
+    prisma.students.findFirst.mockReset();
+    prisma.household_students.findFirst.mockReset();
+    prisma.household_students.create.mockReset();
+    prisma.$queryRaw.mockReset();
+    prisma.$transaction.mockReset();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.households.findFirst.mockResolvedValue({ id: 'h1' });
-    prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'school-a',
+    });
     prisma.household_students.findFirst.mockResolvedValue(null);
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ id: 'h1' }])
+      .mockResolvedValueOnce([]);
+    prisma.$transaction.mockImplementation(
+      (callback: (tx: unknown) => unknown) => callback(prisma),
+    );
   });
 
   it('throws Forbidden when no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-    await expect(service.linkStudent('u1', 'h1', 's1')).rejects.toThrow(
+    await expect(service.linkStudent('u1', 'h1', 's1', scope)).rejects.toThrow(
       ForbiddenException,
     );
   });
 
   it('404s when household is in another tenant', async () => {
-    prisma.households.findFirst.mockResolvedValueOnce(null);
-    await expect(service.linkStudent('u1', 'h1', 's1')).rejects.toThrow(
+    prisma.$queryRaw.mockReset().mockResolvedValueOnce([]);
+    await expect(service.linkStudent('u1', 'h1', 's1', scope)).rejects.toThrow(
       NotFoundException,
     );
   });
 
   it('404s when student is in another tenant', async () => {
     prisma.students.findFirst.mockResolvedValueOnce(null);
-    await expect(service.linkStudent('u1', 'h1', 's1')).rejects.toThrow(
+    await expect(service.linkStudent('u1', 'h1', 's1', scope)).rejects.toThrow(
       NotFoundException,
     );
   });
 
   it('conflicts when already linked', async () => {
     prisma.household_students.findFirst.mockResolvedValueOnce({ id: 'hs1' });
-    await expect(service.linkStudent('u1', 'h1', 's1')).rejects.toThrow(
+    await expect(service.linkStudent('u1', 'h1', 's1', scope)).rejects.toThrow(
       ConflictException,
     );
   });
 
   it('creates the link scoped to tenant', async () => {
     prisma.household_students.create.mockResolvedValue({ id: 'hs1' });
-    await service.linkStudent('u1', 'h1', 's1');
+    await service.linkStudent('u1', 'h1', 's1', scope);
     expect(prisma.household_students.create).toHaveBeenCalledWith({
       data: { tenant_id: 't1', household_id: 'h1', student_id: 's1' },
     });
@@ -82,6 +103,11 @@ describe('MiscTvetEquipmentService', () => {
       findFirst: jest.fn(),
     },
     tvet_equipment_maintenance: { create: jest.fn() },
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(prisma),
+    ),
   };
 
   beforeEach(async () => {
@@ -190,6 +216,7 @@ describe('MiscCourseUnitsImportService', () => {
   let service: MiscCourseUnitsImportService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     courses: { findMany: jest.fn() },
     course_units: { create: jest.fn() },
   };
@@ -204,12 +231,42 @@ describe('MiscCourseUnitsImportService', () => {
     service = module.get(MiscCourseUnitsImportService);
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'registrar', organization_id: null },
+    ]);
   });
 
   it('throws Forbidden when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
     await expect(service.importUnits('u1', { units: [] })).rejects.toThrow(
       ForbiddenException,
+    );
+  });
+
+  it('rejects a school-scoped academic role mutating the shared catalogue', async () => {
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'registrar', organization_id: 'school-a' },
+    ]);
+
+    await expect(service.importUnits('u1', { units: [] })).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.courses.findMany).not.toHaveBeenCalled();
+    expect(prisma.course_units.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves import for an explicit tenant-wide academic role row', async () => {
+    prisma.courses.findMany.mockResolvedValueOnce([]);
+
+    await expect(service.importUnits('u1', { units: [] })).resolves.toEqual({
+      successful: 0,
+      failed: 0,
+      errors: [],
+    });
+    expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'u1', tenant_id: 't1' },
+      }),
     );
   });
 

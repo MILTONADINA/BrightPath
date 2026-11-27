@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -30,12 +30,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('BookDetailDialog', () => {
   it('renders BookDetailDialog without crashing', () => {
-    const { container } = wrap(<BookDetailDialog openfalse onOpenChange={undefined as any} book={undefined as any} />);
+    const { container } = wrap(<BookDetailDialog open={false} onOpenChange={undefined as any} book={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders ResourceViewerDialog without crashing', () => {
-    const { container } = wrap(<ResourceViewerDialog openfalse onOpenChange={undefined as any} resource={undefined as any} />);
+    const { container } = wrap(<ResourceViewerDialog open={false} onOpenChange={undefined as any} resource={undefined as any} />);
     expect(container).toBeTruthy();
   });
 

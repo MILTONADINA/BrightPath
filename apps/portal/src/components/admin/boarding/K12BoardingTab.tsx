@@ -13,11 +13,11 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     useDormitories,
-    useBedAllocations,
     useExeatRequests,
     useApproveExeat,
     useRejectExeat,
     Dormitory,
+    ExeatRequest,
 } from '@/hooks/useBoarding';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -31,21 +31,15 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { AddDormitoryDialog } from './AddDormitoryDialog';
 import { ExeatRequestsSection } from './ExeatRequestsSection';
+import { ApproveExeatDialog } from './ApproveExeatDialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { ErrorState } from '@/components/shared/ErrorState';
 
-interface ExeatRequest {
-    id: string;
-    student_id: string;
-    start_date: string;
-    end_date: string;
-    reason: string;
-    status: string;
-    student?: {
-        first_name: string;
-        last_name: string;
-        admission_number: string;
-    };
-}
+// The exeat shape comes from the boarding hooks (`@/hooks/useBoarding/types`)
+// — the same type ExeatRequestsSection renders. A local re-declaration used to
+// stand here claiming `start_date`/`end_date`/`student`, none of which the API
+// returns (it returns `departure_date`/`expected_return_date`/`students`), so
+// the two structurally-different `ExeatRequest`s met at the props boundary.
 
 export function K12BoardingTab() {
     const { user } = useAuth();
@@ -55,25 +49,46 @@ export function K12BoardingTab() {
     const [editingDormitory, setEditingDormitory] = useState<Dormitory | null>(null);
     const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
     const [selectedExeat, setSelectedExeat] = useState<ExeatRequest | null>(null);
+    const [approveTarget, setApproveTarget] = useState<ExeatRequest | null>(null);
     const [rejectionReason, setRejectionReason] = useState('');
 
     // Data hooks
-    const { data: dormitories, isLoading: dormitoriesLoading } = useDormitories();
-    const { data: allocations } = useBedAllocations();
-    const { data: exeatRequests, isLoading: exeatsLoading } = useExeatRequests({ status: 'pending' });
+    const dormitoriesQuery = useDormitories();
+    const exeatsQuery = useExeatRequests({ status: 'pending' });
+    const { data: dormitories, isLoading: dormitoriesLoading } = dormitoriesQuery;
+    const { data: exeatRequests, isLoading: exeatsLoading } = exeatsQuery;
     
     // Mutations
     const approveMutation = useApproveExeat();
     const rejectMutation = useRejectExeat();
 
-    // Calculate occupancy
-    const getOccupancy = (dormId: string) => {
-        const dormAllocations = allocations?.filter((a) => {
-            // Check if allocation belongs to this dormitory via room
-            return a.room?.dormitory_id === dormId;
-        });
-        return dormAllocations?.length || 0;
+    type DormitoryWithOccupiedCount = Dormitory & {
+        _count?: { bed_allocations?: number };
     };
+    const getOccupancy = (dormitory: DormitoryWithOccupiedCount) =>
+        dormitory._count?.bed_allocations ?? 0;
+    const occupiedBeds = dormitories?.reduce(
+        (total, dormitory) => total + getOccupancy(dormitory),
+        0,
+    ) ?? 0;
+
+    if (dormitoriesLoading || exeatsLoading) {
+        return <LoadingSpinner text="Loading boarding records..." />;
+    }
+
+    const readError = dormitoriesQuery.error ?? exeatsQuery.error;
+    if (readError) {
+        return (
+            <ErrorState
+                error={readError}
+                title="Boarding records unavailable"
+                retry={() => void Promise.all([
+                    dormitoriesQuery.refetch(),
+                    exeatsQuery.refetch(),
+                ])}
+            />
+        );
+    }
 
     // Handlers
     const handleEditDormitory = (dormitory: Dormitory) => {
@@ -86,9 +101,10 @@ export function K12BoardingTab() {
         setEditingDormitory(null);
     };
 
-    const handleApproveExeat = async (exeat: ExeatRequest) => {
+    // Approval opens the snapshot dialog; the dialog submits the reviewed ref.
+    const handleApproveExeat = (exeat: ExeatRequest) => {
         if (!user?.id) return;
-        await approveMutation.mutateAsync(exeat.id);
+        setApproveTarget(exeat);
     };
 
     const handleOpenRejectDialog = (exeat: ExeatRequest) => {
@@ -97,15 +113,20 @@ export function K12BoardingTab() {
         setRejectDialogOpen(true);
     };
 
-    const handleConfirmReject = async () => {
+    const handleConfirmReject = () => {
         if (!selectedExeat || !rejectionReason.trim()) return;
-        await rejectMutation.mutateAsync({
-            id: selectedExeat.id,
-            reason: rejectionReason.trim(),
-        });
-        setRejectDialogOpen(false);
-        setSelectedExeat(null);
-        setRejectionReason('');
+        rejectMutation.mutate(
+            { id: selectedExeat.id, reason: rejectionReason.trim() },
+            {
+                // Same reason as approve: the dialog's confirm handler is a
+                // void callback. Clearing stays on the success path only.
+                onSuccess: () => {
+                    setRejectDialogOpen(false);
+                    setSelectedExeat(null);
+                    setRejectionReason('');
+                },
+            },
+        );
     };
 
     return (
@@ -130,7 +151,7 @@ export function K12BoardingTab() {
                         </Box>
                         <Box>
                             <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Occupied Beds</Box>
-                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{allocations?.length || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{occupiedBeds}</Box>
                         </Box>
                     </Box>
                 </Card>
@@ -182,7 +203,7 @@ export function K12BoardingTab() {
                         </TableHeader>
                         <TableBody>
                             {dormitories?.map((dorm) => {
-                                const occupied = getOccupancy(dorm.id);
+                                const occupied = getOccupancy(dorm);
                                 const capacity = dorm.capacity || 0;
                                 const isFull = capacity > 0 && occupied >= capacity;
                                 
@@ -191,9 +212,9 @@ export function K12BoardingTab() {
                                         <TableCell sx={{ fontWeight: 500 }}>{dorm.name}</TableCell>
                                         <TableCell>
                                             <Badge variant="outline">
-                                                {dorm.gender === 'male' ? 'Boys' :
-                                                 dorm.gender === 'female' ? 'Girls' :
-                                                 dorm.gender === 'mixed' ? 'Mixed' : '-'}
+                                                {dorm.gender_restriction === 'male' ? 'Boys' :
+                                                 dorm.gender_restriction === 'female' ? 'Girls' :
+                                                 dorm.gender_restriction === 'mixed' ? 'Mixed' : '-'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>{capacity || '-'}</TableCell>
@@ -239,11 +260,21 @@ export function K12BoardingTab() {
                 onConfirmReject={handleConfirmReject}
             />
 
+            {approveTarget && (
+                <ApproveExeatDialog
+                    exeat={approveTarget}
+                    approve={approveMutation}
+                    onClose={() => setApproveTarget(null)}
+                />
+            )}
+
             {/* Add/Edit Dormitory Dialog */}
             <AddDormitoryDialog
                 open={addDormitoryOpen}
                 onOpenChange={handleCloseDormitoryDialog}
-                dormitory={editingDormitory}
+                dormitory={editingDormitory ? Object.assign({}, editingDormitory, {
+                    gender: editingDormitory.gender_restriction,
+                }) : null}
             />
         </Box>
     );

@@ -1,9 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
-  Patch,
-  Body,
   Param,
   Query,
   UseGuards,
@@ -13,9 +10,10 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
@@ -25,22 +23,26 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
-  CreateSportsTeamDto,
-  CreateSportsEventDto,
-  UpdateSportsEventDto,
-  SportsEventsQueryDto,
-} from './dto/activities.dto';
+  ACTIVITIES_MANAGER_ROLES,
+  ACTIVITIES_OPERATOR_ROLES,
+} from './activities-access';
+import { SportsEventsQueryDto } from './dto/activities.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+import { EffectCardinality } from './activities-operations';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesSportsController {
   constructor(
     private readonly activitiesService: ActivitiesService,
     private readonly sportsFacade: ActivitiesSportsFacadeService,
   ) {}
-
   @Get('students/:studentId')
   @Roles(
     UserRole.ADMIN,
@@ -48,103 +50,57 @@ export class ActivitiesSportsController {
     UserRole.TEACHER,
     UserRole.STUDENT,
     UserRole.PARENT,
+    UserRole.SENIOR_MASTER,
+    UserRole.GAMES_MASTER,
   )
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get all activities for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'List of student activities' })
-  @ApiResponse({ status: 403, description: 'Parent not linked' })
   getStudentActivities(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getStudentActivities(studentId, tenantId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.activitiesService.getStudentActivities(
+      studentId,
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
-
-  // ========== STATS ==========
-
   @Get('stats/overview')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ACTIVITIES_MANAGER_ROLES)
   @ApiOperation({ summary: 'Get activities statistics overview' })
-  @ApiResponse({ status: 200, description: 'Activities statistics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.getActivitiesStats(tenantId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.activitiesService.getActivitiesStats(
+      tenantId,
+      requireActorId(req.user?.sub),
+    );
   }
-
-  // ========== SPORTS ==========
-
   @Get('sports/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Get sports statistics' })
-  @ApiResponse({ status: 200, description: 'Sports statistics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsStats(tenantId);
   }
 
   @Get('sports/teams')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List sports teams' })
-  @ApiResponse({ status: 200, description: 'List of sports teams' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsTeams(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsTeams(tenantId);
   }
 
-  @Post('sports/teams')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a sports team' })
-  @ApiResponse({ status: 201, description: 'Sports team created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  createSportsTeam(@Body() dto: CreateSportsTeamDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.sportsFacade.createSportsTeam(tenantId, dto);
-  }
-
   @Get('sports/events')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES, UserRole.STUDENT)
   @ApiOperation({ summary: 'List sports events' })
-  @ApiResponse({ status: 200, description: 'List of sports events' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getSportsEvents(@Req() req: Request, @Query() query: SportsEventsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.sportsFacade.getSportsEvents(tenantId, {
       upcoming: query.upcoming === 'true',
-      limit: query.limit ? parseInt(query.limit, 10) : 15,
+      limit: Number(query.limit ?? 15),
     });
-  }
-
-  @Post('sports/events')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Create a sports event' })
-  @ApiResponse({ status: 201, description: 'Sports event created' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  createSportsEvent(@Body() dto: CreateSportsEventDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.sportsFacade.createSportsEvent(tenantId, dto);
-  }
-
-  @Patch('sports/events/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Update a sports event result/score' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Sports event updated' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Sports event not found' })
-  updateSportsEvent(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateSportsEventDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.sportsFacade.updateSportsEvent(id, tenantId, dto);
   }
 }

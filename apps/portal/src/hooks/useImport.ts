@@ -30,7 +30,7 @@ export function useImport() {
 
     if (parsed.errors.length > 0) {
       prodConsole.error("CSV parsing errors:", parsed.errors);
-      toast.error(`CSV parsing errors: ${parsed.errors.map(e => e.message).join(", ")}`);
+      throw new Error(`CSV parsing errors: ${parsed.errors.map(e => `row ${(e.row ?? 0) + 2}: ${e.message}`).join(", ")}`);
     }
 
     return parsed.data as unknown[];
@@ -58,6 +58,14 @@ export function useImport() {
 
       // Import students via Edge Function for secure user creation
       const typedStudents = students as studentsApi.StudentImportRecord[];
+      const invalidRows = typedStudents.flatMap((row, index) => {
+        const missing = requiredFields.filter((field) => {
+          const value = (row as unknown as Record<string, unknown>)[field];
+          return typeof value !== 'string' || value.trim().length === 0;
+        });
+        return missing.length ? [`row ${index + 2}: missing ${missing.join(', ')}`] : [];
+      });
+      if (invalidRows.length) throw new Error(invalidRows.join('; '));
       const result = await studentsApi.importStudentsViaEdgeFunction(typedStudents);
 
       toast.success(`Imported ${result.successful} students successfully${result.failed > 0 ? ` (${result.failed} failed)` : ""}`);
@@ -92,9 +100,18 @@ export function useImport() {
       // to a single assessment (POST /grades/assessments/:id/import).
       // tenant_id is derived server-side from the JWT, never sent by the client.
       const typedGrades = grades as GradeImportRow[];
+      const invalidRows = typedGrades.flatMap((row, index) => {
+        const score = Number(row.score);
+        const errors = [
+          !String(row.assessment_id ?? '').trim() ? 'assessment_id' : '',
+          !String(row.student_id ?? '').trim() ? 'student_id' : '',
+          !Number.isFinite(score) || score < 0 ? 'score' : '',
+        ].filter(Boolean);
+        return errors.length ? [`row ${index + 2}: invalid ${errors.join(', ')}`] : [];
+      });
+      if (invalidRows.length) throw new Error(invalidRows.join('; '));
       const byAssessment = new Map<string, Array<{ student_id: string; score: number }>>();
       for (const row of typedGrades) {
-        if (!row.assessment_id || !row.student_id) continue;
         const list = byAssessment.get(row.assessment_id) ?? [];
         list.push({ student_id: row.student_id, score: Number(row.score) });
         byAssessment.set(row.assessment_id, list);

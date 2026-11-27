@@ -46,11 +46,11 @@ export default function SchoolSettings() {
           <TabsTrigger value="localization"><PublicIcon sx={{ height: 16, width: 16, mr: 1 }} />Localization</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="profile"><SchoolSettingsProfileTab isLoadingSchool={s.isLoadingSchool} isSaving={s.isSaving} isSavingProfile={s.isSavingProfile} profileForm={s.profileForm} setProfileForm={s.setProfileForm} handleSaveProfile={s.handleSaveProfile} /></TabsContent>
-        <TabsContent value="terms"><SchoolSettingsAcademicTab isLoadingAcademic={false} isSaving={s.isSaving} academicYearName={s.academicYearName} setAcademicYearName={s.setAcademicYearName} terms={s.terms} setTerms={s.setTerms} handleUpdateCalendar={s.handleUpdateCalendar} /></TabsContent>
-        <TabsContent value="channels"><SchoolSettingsChannelsTab communicationSettings={s.communicationSettings} setCommunicationSettings={s.setCommunicationSettings} handleSaveCommunication={s.handleSaveCommunication} /></TabsContent>
-        <TabsContent value="privacy"><SchoolSettingsPrivacyTab privacySettings={s.privacySettings} setPrivacySettings={s.setPrivacySettings} handleUpdatePrivacy={s.handleUpdatePrivacy} /></TabsContent>
-        <TabsContent value="localization"><SchoolSettingsLocalizationTab localizationSettings={s.localizationSettings} setLocalizationSettings={s.setLocalizationSettings} handleSaveLocalization={s.handleSaveLocalization} /></TabsContent>
+        <TabsContent value="profile"><SchoolSettingsProfileTab isLoadingSchool={s.isLoadingSchool} isSaving={s.isSaving} isSavingProfile={s.isSavingProfile} profileForm={s.profileForm} setProfileForm={s.setProfileForm} handleSaveProfile={() => { void s.handleSaveProfile(); /* handleSaveProfile catches its own errors */ }} /></TabsContent>
+        <TabsContent value="terms"><SchoolSettingsAcademicTab isLoadingAcademic={false} isSaving={s.isSaving} academicYearName={s.academicYearName} setAcademicYearName={s.setAcademicYearName} terms={s.terms} setTerms={s.setTerms} handleUpdateCalendar={() => { void s.handleUpdateCalendar(); /* handleUpdateCalendar catches its own errors */ }} /></TabsContent>
+        <TabsContent value="channels"><SchoolSettingsChannelsTab settingsLoaded={s.communicationSettingsLoaded} communicationSettings={s.communicationSettings} setCommunicationSettings={s.setCommunicationSettings} handleSaveCommunication={() => { void s.handleSaveCommunication(); /* handleSaveCommunication catches its own errors */ }} /></TabsContent>
+        <TabsContent value="privacy"><SchoolSettingsPrivacyTab settingsLoaded={s.tenantConfigLoaded} privacySettings={s.privacySettings} setPrivacySettings={s.setPrivacySettings} handleUpdatePrivacy={() => { void s.handleUpdatePrivacy(); /* handleUpdatePrivacy catches its own errors */ }} /></TabsContent>
+        <TabsContent value="localization"><SchoolSettingsLocalizationTab settingsLoaded={s.tenantConfigLoaded} localizationSettings={s.localizationSettings} setLocalizationSettings={s.setLocalizationSettings} handleSaveLocalization={() => { void s.handleSaveLocalization(); /* handleSaveLocalization catches its own errors */ }} /></TabsContent>
       </Tabs>
 
       {/* Onboarding Tours */}

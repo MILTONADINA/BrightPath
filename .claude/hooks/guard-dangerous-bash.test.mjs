@@ -558,7 +558,13 @@ for (const [label, command, reason] of [
   ['global-option stash', 'git -C /Users/example/BrightPath stash push', /git stash discards/],
   ['global-option clean', 'git -C /Users/example/BrightPath clean -fd', /git clean deletes/],
   ['global-option history rewrite', 'git -C /Users/example/BrightPath filter-repo', /git history rewrite/],
-  ['global-option hook bypass', 'git -C /Users/example/BrightPath commit --no-verify', /git --no-verify bypasses/],
+  ['global-option hook bypass', 'git -C /Users/example/BrightPath commit --no-verify', /git hook bypass/],
+  ['short hook bypass', 'git commit -n -m x', /git hook bypass/],
+  ['Husky environment bypass', 'HUSKY=0 git commit -m x', /git hook bypass/],
+  ['env-wrapped Husky bypass', 'env HUSKY=0 git commit -m x', /git hook bypass/],
+  ['inline hooksPath bypass', 'git -c core.hooksPath=/dev/null commit -m x', /git hook bypass/],
+  ['attached inline hooksPath bypass', 'git -ccore.hooksPath=/dev/null commit -m x', /git hook bypass/],
+  ['config-env hooksPath bypass', 'HOOKS=/dev/null git --config-env=core.hooksPath=HOOKS commit -m x', /git hook bypass/],
 ]) {
   test(`denies parsed Git invocation with ${label}`, () => {
     const result = runGuard(command);

@@ -20,18 +20,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStaffPage, useDeleteStaff } from "@/hooks/queries/useStaff";
+import { useStaffPage } from "@/hooks/queries/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { Staff } from "@/lib/api/staff";
 import { Box } from "@mui/material";
 import { StaffDirectoryRow } from "./StaffDirectoryRow";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const PAGE_SIZE = 25;
 
 function supportedRoleFilter(value: string): "all" | "teacher" | "non_teaching" {
   if (value === "teacher") return "teacher";
-  if (value === "non_teaching" || value === "admin" || value === "support") {
+  // INV-TRUTH-002: only the backend's real teaching/non-teaching split may be
+  // selected; "admin" and "support" have no applied-schema classification.
+  if (value === "non_teaching") {
     return "non_teaching";
   }
   return "all";
@@ -52,7 +54,7 @@ export function StaffDirectoryTab({
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
   const normalizedSearch = searchQuery.trim();
-  const { data: staffPage, isLoading } = useStaffPage({
+  const { data: staffPage, isLoading, error, refetch } = useStaffPage({
     page,
     limit: PAGE_SIZE,
     search: normalizedSearch || undefined,
@@ -63,15 +65,11 @@ export function StaffDirectoryTab({
           ? false
           : undefined,
   });
-  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id?: string }>({
-    open: false,
-  });
   const staff = staffPage?.data ?? [];
   const totalPages = Math.max(
     1,
     Math.ceil((staffPage?.meta.total ?? 0) / (staffPage?.meta.limit || PAGE_SIZE)),
   );
-  const deleteMutation = useDeleteStaff();
 
   // Update local filter when prop changes
   useEffect(() => {
@@ -92,16 +90,6 @@ export function StaffDirectoryTab({
   const handleEdit = (staff: Staff) => {
     setEditingStaff(staff);
     setIsCreateDialogOpen(true);
-  };
-
-  const handleDelete = async (id: string) => {
-    setDeleteConfirmation({ open: true, id });
-  };
-
-  const confirmDelete = async () => {
-    if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
-    }
   };
 
   return (
@@ -148,6 +136,13 @@ export function StaffDirectoryTab({
           {/* Staff Table */}
           {isLoading ? (
             <div>Loading staff...</div>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Failed to load staff"
+              message="Your account may not have access to the staff directory. Retry or contact an administrator."
+              retry={() => void refetch()}
+            />
           ) : !staff || staff.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
               <PersonIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
@@ -177,7 +172,6 @@ export function StaffDirectoryTab({
                     key={member.id}
                     member={member}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
                   />
                 ))}
               </TableBody>
@@ -203,17 +197,6 @@ export function StaffDirectoryTab({
           if (!open) setEditingStaff(null);
         }}
         staff={editingStaff || undefined}
-      />
-
-      <ConfirmationDialog
-        open={deleteConfirmation.open}
-        onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
-        title="Delete Staff Member"
-        description="Are you sure you want to delete this staff member? This will also delete their profile. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
-        variant="destructive"
-        onConfirm={confirmDelete}
       />
     </>
   );

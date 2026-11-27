@@ -1,5 +1,6 @@
 import { useToast } from "@/hooks/useToast";
 import { pdfGenerator } from "@/lib/pdf/pdf-generator";
+import type { ReportCardSections } from "@/lib/pdf/pdf-generator";
 import { downloadFile } from "@/lib/utils/download";
 import * as lmsApi from "@/lib/api/lms";
 import JSZip from "jszip";
@@ -134,7 +135,11 @@ export function usePDFGeneration() {
     }
   };
 
-  const generateBulkReportCards = async (classId: string, termId: string) => {
+  const generateBulkReportCards = async (
+    classId: string,
+    termId: string,
+    sections: ReportCardSections
+  ) => {
     try {
       toast({
         title: "Generating Reports",
@@ -153,7 +158,7 @@ export function usePDFGeneration() {
         enrollments.map(async (enrollment) => {
           const studentId = enrollment.student_id;
           const fullName = enrollment.student_name || studentId;
-          const blob = await pdfGenerator.generateReportCard(studentId, termId);
+          const blob = await pdfGenerator.generateReportCard(studentId, termId, sections);
           return { name: `${fullName.replace(/[^a-zA-Z0-9]/g, '_')}_report.pdf`, blob };
         })
       );

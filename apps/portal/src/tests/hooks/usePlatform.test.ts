@@ -4,8 +4,8 @@
  *          useTenantAnalytics, useSubscriptionPlans, useSupportTickets,
  *          usePlatformAuditLogs, useSecurityAuditLogs, useScheduledJobs,
  *          useSystemHealth, useLiveActivityFeed, useBulkTenants,
- *          useRateLimitConfigs, usePlatformAuditLogsFiltered,
- *          useAuditLogActions, useAuditLogEntityTypes, useOnboardingStatus,
+ *          usePlatformAuditLogsFiltered,
+ *          useAuditLogActions, useAuditLogEntityTypes,
  *          useCustomReports, useCustomReportMutations
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -25,11 +25,9 @@ const mockFetchScheduledJobs = vi.fn();
 const mockFetchSystemHealth = vi.fn();
 const mockFetchLiveActivityFeed = vi.fn();
 const mockFetchTenantsWithPlans = vi.fn();
-const mockFetchRateLimitConfigs = vi.fn();
 const mockFetchFilteredAuditLogs = vi.fn();
 const mockFetchAuditLogActions = vi.fn();
 const mockFetchAuditLogEntityTypes = vi.fn();
-const mockFetchTenantsOnboardingStatus = vi.fn();
 const mockFetchCustomReports = vi.fn();
 const mockSaveCustomReport = vi.fn();
 const mockDeleteCustomReport = vi.fn();
@@ -47,11 +45,9 @@ vi.mock('@/lib/api/platform', () => ({
   fetchSystemHealth: (...args: unknown[]) => mockFetchSystemHealth(...args),
   fetchLiveActivityFeed: (...args: unknown[]) => mockFetchLiveActivityFeed(...args),
   fetchTenantsWithPlans: (...args: unknown[]) => mockFetchTenantsWithPlans(...args),
-  fetchRateLimitConfigs: (...args: unknown[]) => mockFetchRateLimitConfigs(...args),
   fetchFilteredAuditLogs: (...args: unknown[]) => mockFetchFilteredAuditLogs(...args),
   fetchAuditLogActions: (...args: unknown[]) => mockFetchAuditLogActions(...args),
   fetchAuditLogEntityTypes: (...args: unknown[]) => mockFetchAuditLogEntityTypes(...args),
-  fetchTenantsOnboardingStatus: (...args: unknown[]) => mockFetchTenantsOnboardingStatus(...args),
   fetchCustomReports: (...args: unknown[]) => mockFetchCustomReports(...args),
   saveCustomReport: (...args: unknown[]) => mockSaveCustomReport(...args),
   deleteCustomReport: (...args: unknown[]) => mockDeleteCustomReport(...args),
@@ -74,10 +70,8 @@ import {
   useSystemHealth,
   useLiveActivityFeed,
   useBulkTenants,
-  useRateLimitConfigs,
   useAuditLogActions,
   useAuditLogEntityTypes,
-  useOnboardingStatus,
   useCustomReports,
   useCustomReportMutations,
 } from '@/hooks/usePlatform';
@@ -96,7 +90,12 @@ describe('usePlatform hooks', () => {
   });
 
   it('usePlatformStats fetches platform statistics', async () => {
-    const stats = { total_tenants: 120, active_tenants: 110, mrr: 50000 };
+    const stats = {
+      totalTenants: 120,
+      activeTenants: 110,
+      totalUsers: 2_000,
+      monthlyRevenue: '50000.00',
+    };
     mockFetchPlatformStats.mockResolvedValue(stats);
 
     const { result } = renderHook(() => usePlatformStats(), { wrapper });
@@ -106,7 +105,10 @@ describe('usePlatform hooks', () => {
   });
 
   it('useTenants fetches all tenants', async () => {
-    const tenants = [{ id: 't-1', name: 'School A' }, { id: 't-2', name: 'School B' }];
+    const tenants = [
+      { id: 't-1', name: 'School A' },
+      { id: 't-2', name: 'School B' },
+    ];
     mockFetchTenants.mockResolvedValue(tenants);
 
     const { result } = renderHook(() => useTenants(), { wrapper });
@@ -134,7 +136,7 @@ describe('usePlatform hooks', () => {
   });
 
   it('useTenantAnalytics fetches analytics for a tenant', async () => {
-    const analytics = { student_count: 500, revenue: 120000 };
+    const analytics = { studentCount: 500, staffCount: 45, classCount: 18 };
     mockFetchTenantAnalytics.mockResolvedValue(analytics);
 
     const { result } = renderHook(() => useTenantAnalytics('t-1'), { wrapper });
@@ -161,22 +163,40 @@ describe('usePlatform hooks', () => {
 
   it('useSupportTickets fetches tickets (without status filter)', async () => {
     const tickets = [{ id: 'tick-1', status: 'open' }];
-    mockFetchSupportTickets.mockResolvedValue(tickets);
+    mockFetchSupportTickets.mockResolvedValue({
+      data: tickets,
+      meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
+      aggregates: { total: 1, open: 1, inProgress: 0, resolved: 0, closed: 0 },
+    });
 
     const { result } = renderHook(() => useSupportTickets(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.data).toEqual(tickets);
-    expect(mockFetchSupportTickets).toHaveBeenCalledWith(undefined);
+    expect(mockFetchSupportTickets).toHaveBeenCalledWith({
+      status: undefined,
+      search: undefined,
+      after: undefined,
+      limit: 50,
+    });
   });
 
   it('useSupportTickets passes status filter to API', async () => {
-    mockFetchSupportTickets.mockResolvedValue([]);
+    mockFetchSupportTickets.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      aggregates: { total: 0, open: 0, inProgress: 0, resolved: 0, closed: 0 },
+    });
 
     const { result } = renderHook(() => useSupportTickets('open'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(mockFetchSupportTickets).toHaveBeenCalledWith('open');
+    expect(mockFetchSupportTickets).toHaveBeenCalledWith({
+      status: 'open',
+      search: undefined,
+      after: undefined,
+      limit: 50,
+    });
   });
 
   it('usePlatformAuditLogs fetches audit logs with default limit', async () => {
@@ -250,16 +270,6 @@ describe('usePlatform hooks', () => {
     expect(result.current.data).toEqual(tenants);
   });
 
-  it('useRateLimitConfigs fetches rate limit configurations', async () => {
-    const configs = [{ id: 'cfg-1', endpoint: '/api/auth', limit: 100 }];
-    mockFetchRateLimitConfigs.mockResolvedValue(configs);
-
-    const { result } = renderHook(() => useRateLimitConfigs(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.data).toEqual(configs);
-  });
-
   it('useAuditLogActions fetches unique audit log actions', async () => {
     const actions = ['login', 'logout', 'create_tenant'];
     mockFetchAuditLogActions.mockResolvedValue(actions);
@@ -278,16 +288,6 @@ describe('usePlatform hooks', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.data).toEqual(types);
-  });
-
-  it('useOnboardingStatus fetches tenant onboarding statuses', async () => {
-    const statuses = [{ tenant_id: 't-1', completed: true }];
-    mockFetchTenantsOnboardingStatus.mockResolvedValue(statuses);
-
-    const { result } = renderHook(() => useOnboardingStatus(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-    expect(result.current.data).toEqual(statuses);
   });
 
   it('useCustomReports fetches saved reports', async () => {

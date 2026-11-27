@@ -7,16 +7,24 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { PrincipalService } from './principal.service';
 import { PrincipalHodService } from './principal-hod.service';
 import { PrincipalAssignHodDto } from './dto/assign-hod.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
-type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
+type AuthedReq = Request & RoleScopedRequest;
 
 /**
  * HOD assignment write endpoint for the principal "HOD Audit & Migration" tool.
@@ -26,6 +34,8 @@ type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
  */
 @ApiTags('Principal')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('principal')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PrincipalHodController {
@@ -42,14 +52,20 @@ export class PrincipalHodController {
     UserRole.TVET_PRINCIPAL,
     UserRole.ADMIN,
     UserRole.ORG_ADMIN,
-    UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Assign a user as Head of Department' })
   async assignHod(@Body() dto: PrincipalAssignHodDto, @Req() req: AuthedReq) {
     const tenantId = await this.principal.resolveTenantId(
       req.user?.tenant_id,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
-    return this.hod.assignHod(tenantId, dto.department_id, dto.hod_id);
+    return this.hod.assignHod(
+      tenantId,
+      dto.department_id,
+      dto.hod_id,
+      requireActorId(req.user?.sub),
+      req.organizationScope,
+      dto.reason,
+    );
   }
 }

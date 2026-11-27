@@ -68,7 +68,7 @@ export function generateErrorsCsv(
   rows: unknown[],
   errors: Array<{ row: number; error: string; data?: Record<string, unknown> }>
 ): string {
-  const errorRows = errors.map((err) => {
+  const errorRows = errors.map((err): Record<string, unknown> => {
     const row = (rows[err.row] || {}) as Record<string, unknown>;
     return {
       ...row,
@@ -81,7 +81,7 @@ export function generateErrorsCsv(
     .map((row) => {
       return [...headers, "__error"]
         .map((key) => {
-          const value = neutralizeSpreadsheetValue(row[key] || "");
+          const value = neutralizeSpreadsheetValue(String(row[key] || ""));
           // Escape quotes and wrap in quotes if contains comma
           return value.toString().includes(",")
             ? `"${value.toString().replace(/"/g, '""')}"`

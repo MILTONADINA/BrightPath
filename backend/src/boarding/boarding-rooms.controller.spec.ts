@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BoardingRoomsController } from './boarding-rooms.controller';
 import { BoardingService } from './boarding.service';
@@ -7,6 +8,11 @@ import { Request } from 'express';
 
 describe('BoardingRoomsController', () => {
   let controller: BoardingRoomsController;
+  const schoolAScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const emptyScope = { tenantWide: false, organizationIds: [] };
 
   const mockBoardingService = {
     createRoom: jest.fn(),
@@ -20,6 +26,7 @@ describe('BoardingRoomsController', () => {
   ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
+      organizationScope: schoolAScope,
     }) as unknown as Request;
 
   beforeEach(async () => {
@@ -56,6 +63,7 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.createRoom).toHaveBeenCalledWith(
         'tenant-1',
         expect.anything(),
+        schoolAScope,
       );
     });
   });
@@ -66,6 +74,8 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         'tenant-1',
         'd1',
+        { limit: undefined, after: undefined },
+        schoolAScope,
       );
     });
 
@@ -74,6 +84,8 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
         'tenant-1',
         undefined,
+        { limit: undefined, after: undefined },
+        schoolAScope,
       );
     });
   });
@@ -86,6 +98,7 @@ describe('BoardingRoomsController', () => {
         'r1',
         'tenant-1',
         expect.anything(),
+        schoolAScope,
       );
     });
   });
@@ -96,39 +109,50 @@ describe('BoardingRoomsController', () => {
       expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith(
         'r1',
         'tenant-1',
+        schoolAScope,
       );
     });
   });
 
   // ========== Branch coverage — missing tenant_id ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () =>
+      ({
+        user: { sub: 'u1' },
+        organizationScope: emptyScope,
+      }) as unknown as Request;
 
-    it('createRoom with missing tenant_id', () => {
-      controller.createRoom({} as any, reqNoTenant());
-      expect(mockBoardingService.createRoom).toHaveBeenCalledWith(
-        '',
-        expect.anything(),
+    it('createRoom with missing tenant_id', async () => {
+      await expect(
+        (async () => controller.createRoom({} as never, reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
-    it('findAllRooms with missing tenant_id', () => {
-      controller.findAllRooms(reqNoTenant());
-      expect(mockBoardingService.findAllRooms).toHaveBeenCalledWith(
-        '',
-        undefined,
+    it('findAllRooms with missing tenant_id', async () => {
+      await expect(
+        (async () => controller.findAllRooms(reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
-    it('updateRoom with missing tenant_id', () => {
-      controller.updateRoom('r1', {} as any, reqNoTenant());
-      expect(mockBoardingService.updateRoom).toHaveBeenCalledWith(
-        'r1',
-        '',
-        expect.anything(),
+    it('updateRoom with missing tenant_id', async () => {
+      await expect(
+        (async () => controller.updateRoom('r1', {} as never, reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
-    it('deleteRoom with missing tenant_id', () => {
-      controller.deleteRoom('r1', reqNoTenant());
-      expect(mockBoardingService.deleteRoom).toHaveBeenCalledWith('r1', '');
+    it('deleteRoom with missing tenant_id', async () => {
+      await expect(
+        (async () => controller.deleteRoom('r1', reqNoTenant()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockBoardingService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 

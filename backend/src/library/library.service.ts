@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 @Injectable()
 export class LibraryService {
@@ -13,48 +14,56 @@ export class LibraryService {
   ) {}
 
   // ========== BOOKS ==========
-  createBook(data: Prisma.library_booksUncheckedCreateInput) {
-    return this.booksService.createBook(data);
+  createBook(
+    data: Prisma.library_booksUncheckedCreateInput,
+    actorUserId: string,
+  ) {
+    return this.booksService.createBook(data, actorUserId);
   }
   findAllBooks(
     tenantId: string,
+    actorUserId: string,
     filters?: { category?: string; available?: boolean; search?: string },
   ) {
-    return this.booksService.findAllBooks(tenantId, filters);
+    return this.booksService.findAllBooks(tenantId, actorUserId, filters);
   }
-  findBookById(id: string, tenantId: string) {
-    return this.booksService.findBookById(id, tenantId);
+  findBookById(id: string, tenantId: string, actorUserId: string) {
+    return this.booksService.findBookById(id, tenantId, actorUserId);
   }
   updateBook(
     id: string,
     tenantId: string,
+    actorUserId: string,
     data: Prisma.library_booksUncheckedUpdateInput,
   ) {
-    return this.booksService.updateBook(id, tenantId, data);
+    return this.booksService.updateBook(id, tenantId, actorUserId, data);
   }
-  deleteBook(id: string, tenantId: string) {
-    return this.booksService.deleteBook(id, tenantId);
+  deleteBook(id: string, tenantId: string, actorUserId: string) {
+    return this.booksService.deleteBook(id, tenantId, actorUserId);
   }
-  getLibraryStats(tenantId: string) {
-    return this.booksService.getLibraryStats(tenantId);
+  getLibraryStats(tenantId: string, actorUserId: string) {
+    return this.booksService.getLibraryStats(tenantId, actorUserId);
   }
 
   // ========== BORROWINGS ==========
-  borrowBook(data: {
-    bookId: string;
-    borrowerId: string;
-    borrowerType: 'student' | 'staff';
-    tenantId: string;
-    dueDate: Date;
-    issuedBy: string;
-  }) {
-    return this.borrowingsService.borrowBook(data);
-  }
-  returnBook(borrowingId: string, tenantId: string) {
-    return this.borrowingsService.returnBook(borrowingId, tenantId);
+  // FR-021 / FR-008: the legacy counter-decrementing borrow is retired; new
+  // loans commit through POST /library/loans (LibraryCopyLoansService).
+  returnBook(
+    borrowingId: string,
+    tenantId: string,
+    actorUserId: string,
+    conditionDisputed?: boolean,
+  ) {
+    return this.borrowingsService.returnBook(
+      borrowingId,
+      tenantId,
+      actorUserId,
+      conditionDisputed,
+    );
   }
   findBorrowings(
     tenantId: string,
+    actorUserId: string,
     filters?: {
       borrowerId?: string;
       bookId?: string;
@@ -62,7 +71,24 @@ export class LibraryService {
       status?: 'borrowed' | 'returned' | 'overdue';
     },
   ) {
-    return this.borrowingsService.findBorrowings(tenantId, filters);
+    return this.borrowingsService.findBorrowings(
+      tenantId,
+      actorUserId,
+      filters,
+    );
+  }
+  findStudentBorrowings(
+    tenantId: string,
+    actorUserId: string,
+    studentId: string,
+    authorizedRoleRows: readonly ActorRoleRow[],
+  ) {
+    return this.borrowingsService.findStudentBorrowings(
+      tenantId,
+      actorUserId,
+      studentId,
+      authorizedRoleRows,
+    );
   }
 
   // ========== RESERVATIONS ==========
@@ -84,31 +110,20 @@ export class LibraryService {
       userId,
     );
   }
-  findReservations(tenantId: string, studentId?: string) {
-    return this.circulationService.findReservations(tenantId, studentId);
+  findReservations(tenantId: string, actorUserId: string, studentId?: string) {
+    return this.circulationService.findReservations(
+      tenantId,
+      actorUserId,
+      studentId,
+    );
   }
 
   // ========== FINES ==========
   findFines(
     tenantId: string,
+    actorUserId: string,
     filters?: { studentId?: string; status?: 'pending' | 'paid' | 'waived' },
   ) {
-    return this.circulationService.findFines(tenantId, filters);
-  }
-  payFine(fineId: string, tenantId: string) {
-    return this.circulationService.payFine(fineId, tenantId);
-  }
-  waiveFine(
-    fineId: string,
-    tenantId: string,
-    reason: string,
-    waivedBy: string,
-  ) {
-    return this.circulationService.waiveFine(
-      fineId,
-      tenantId,
-      reason,
-      waivedBy,
-    );
+    return this.circulationService.findFines(tenantId, actorUserId, filters);
   }
 }

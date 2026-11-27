@@ -62,10 +62,9 @@ export default function DataImportPage() {
       {/* Import Component */}
       <DataImportStep
         onNext={handleComplete}
-        onSkip={() => {
-          // User navigated away or clicked back
-        }}
         correlationId={`data-import-${Date.now()}`}
+        stepNumber={1}
+        totalSteps={1}
       />
     </Box>
   );

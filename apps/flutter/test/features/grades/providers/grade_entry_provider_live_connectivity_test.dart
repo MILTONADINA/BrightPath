@@ -15,6 +15,7 @@
 
 import 'dart:async';
 
+
 import 'package:dio/dio.dart';
 import 'package:brightpath_mobile_api/brightpath_mobile_api.dart';
 import 'package:drift/native.dart';
@@ -27,7 +28,9 @@ import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/offline/offline_copy.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../helpers/fake_auth_notifier.dart';
@@ -60,7 +63,11 @@ class _FakeApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add((path: path, data: data));
     return Response<T>(
       requestOptions: RequestOptions(path: path),
@@ -72,6 +79,18 @@ class _FakeApiClient extends ApiClient {
   Future<Response<void>> bulkUpsertGrades(List<CreateGradeDto> grades) async {
     const path = '/grades/bulk-upsert';
     posts.add((path: path, data: grades));
+    getResponses['/grades'] = {
+      'data': [
+        for (final grade in grades)
+          {
+            'student_id': grade.studentId,
+            'marks_obtained': grade.marksObtained.toString(),
+            'remarks': grade.remarks,
+            'updated_at': '2026-08-14T12:00:01.000Z',
+          },
+      ],
+      'meta': {'hasMore': false},
+    };
     return Response<void>(
       requestOptions: RequestOptions(path: path),
       statusCode: 201,
@@ -88,6 +107,33 @@ const kTerm = '66666666-6666-4666-8666-666666666666';
 const kAssess = '77777777-7777-4777-8777-777777777777';
 const kClass = '88888888-8888-4888-8888-888888888888';
 
+/// The real bodies this screen reads.
+///
+/// `GET /grading/scale` (GradesGradingScaleController -> getScale) returns a
+/// bare `GradeScaleBand[]` that the global ResponseInterceptor wraps as
+/// `{success, data}`; `GET /grades` (GradesReadController.findAll) returns the
+/// service's `{data, meta}` page which the interceptor wraps again, so its rows
+/// live at `data.data`. Neither endpoint has ever answered with a null body —
+/// an assessment nobody has graded yet answers with an EMPTY page.
+final Map<String, dynamic> _gradingScaleResponse = {
+  'success': true,
+  'data': [for (final band in defaultGradeScaleBands) band.toJson()],
+  'meta': {'total': defaultGradeScaleBands.length},
+};
+
+Map<String, dynamic> _gradesPage(List<Map<String, dynamic>> rows) => {
+      'success': true,
+      'data': {
+        'data': rows,
+        'meta': {
+          'total': rows.length,
+          'page': 1,
+          'limit': 100,
+          'hasMore': false,
+        },
+      },
+    };
+
 Map<String, dynamic> _studentRow() => {
       'id': kStu1,
       'first_name': 'Alice',
@@ -101,6 +147,20 @@ Map<String, dynamic> _studentRow() => {
           },
         },
       ],
+    };
+
+Map<String, dynamic> _assessmentRoster() => {
+      'data': {
+        'students': [
+          {
+            'student_id': kStu1,
+            'name': 'Alice Learner',
+            'class_section_id': kSec,
+          },
+        ],
+        'hasMore': false,
+        'nextCursor': null,
+      },
     };
 
 class _FakeAuthNotifier extends FakeAuthNotifier {
@@ -131,6 +191,11 @@ void main() {
       },
     ];
     api.getResponses['/students'] = [_studentRow()];
+    api.getResponses['/teacher/assessments'] = _assessmentRoster();
+    // Insertion order matters: this fake matches by substring, so the broader
+    // '/grades' key must come after '/grades/assessments'.
+    api.getResponses['/grades'] = _gradesPage(const []);
+    api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
@@ -207,6 +272,11 @@ void main() {
       },
     ];
     api.getResponses['/students'] = [_studentRow()];
+    api.getResponses['/teacher/assessments'] = _assessmentRoster();
+    // Insertion order matters: this fake matches by substring, so the broader
+    // '/grades' key must come after '/grades/assessments'.
+    api.getResponses['/grades'] = _gradesPage(const []);
+    api.getResponses['/grading/scale/effective'] = _gradingScaleResponse;
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
     await queue.init();
@@ -247,11 +317,14 @@ void main() {
 
     final ok = await notifier.saveGrades();
 
-    expect(ok, isTrue);
+    // Live read sees the device is offline now: the save is refused (feature
+    // 39 FR-003: no generic grade write is queued) and no network POST is
+    // attempted, so the stale "online" value was not used.
+    expect(ok, isFalse);
     final state = container.read(gradeEntryProvider);
-    // Live read sees the device is offline now → queues, no network POST.
-    expect(state.savedOffline, isTrue);
+    expect(state.savedOffline, isFalse);
+    expect(state.error, kExplicitOfflineMessage);
     expect(api.posts, isEmpty);
-    expect(queue.pendingCount, 1);
+    expect(queue.pendingCount, 0);
   });
 }

@@ -67,6 +67,7 @@ const currentPlan: any = {
   status: 'active',
   cadence: 'monthly',
   monthly_price: 10000,
+  currency: 'UGX',
   effective_date: '2024-01-01T00:00:00Z',
   template_snapshot: { name: 'Basic Plan' },
 };
@@ -95,6 +96,12 @@ describe('SubscriptionUpgradeDialog', () => {
   it('shows current plan name', () => {
     render(wrap(<SubscriptionUpgradeDialog currentPlan={currentPlan} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByText('Basic Plan')).toBeTruthy();
+  });
+
+  it('shows current and upgrade prices in the tenant currency', () => {
+    render(wrap(<SubscriptionUpgradeDialog currentPlan={currentPlan} open={true} onOpenChange={vi.fn()} />));
+    expect(screen.getByText('USh 10,000')).toBeTruthy();
+    expect(screen.getByText('USh 15,000')).toBeTruthy();
   });
 
   it('shows Professional upgrade plan', () => {

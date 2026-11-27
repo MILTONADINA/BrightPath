@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useFeeStructures, useDeleteFeeStructure } from "@/hooks/useFees";
+import { useFeeStructures, useDeleteFeeStructure, useFeeStats } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -30,6 +30,7 @@ import { EditFeeStructureDialog } from "./EditFeeStructureDialog";
 import type { FeeStructure } from "@/lib/api/financial";
 import { BILLING_FREQUENCIES } from "@/lib/constants/finance";
 import { Box } from "@mui/material";
+import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
 
 interface FeeStructuresTableProps {
   searchQuery: string;
@@ -46,7 +47,10 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
     isError,
     refetch,
   } = useFeeStructures();
+  const { data: feeStats } = useFeeStats();
   const deleteFeeStructure = useDeleteFeeStructure();
+  // INV-MONEY-001: fee_structures has no row currency; its unit is the tenant ledger unit.
+  const feeCurrency = resolveNamedFeeCurrency(feeStats?.currency);
 
   const [editTarget, setEditTarget] = useState<FeeStructure | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FeeStructure | null>(null);
@@ -95,7 +99,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
         title="Couldn't load fee structures"
         description="Something went wrong while fetching fee structures. Please try again."
         actionLabel="Retry"
-        onAction={() => refetch()}
+        onAction={() => { void refetch(); }}
       />
     );
   }
@@ -146,7 +150,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
                     {structure.name}
                   </TableCell>
                   <TableCell>
-                    ${Number(structure.amount).toLocaleString()}
+                    {formatFeeAggregate(structure.amount, feeCurrency)}
                   </TableCell>
                   <TableCell>
                     {frequencyLabel(structure.billing_frequency)}
@@ -201,6 +205,7 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
           if (!open) setEditTarget(null);
         }}
         feeStructure={editTarget}
+        feeCurrency={feeCurrency}
       />
 
       <AlertDialog

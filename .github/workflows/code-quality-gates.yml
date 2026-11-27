@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Only PR runs share a group (and supersede each other); every push, schedule or dispatch
+  # run gets its own group, so none is ever cancelled or dropped from the pending slot.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   local-gates-mirror:
     name: Local gates (mirror of scripts/ci-local-gates.sh)
@@ -21,37 +30,54 @@ jobs:
     # the rest are shell/python only. Gates that already have their own job here
     # (god-files, unbounded-queries) simply run twice, which is cheap and keeps
     # one authoritative script.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Fetch exact PR base for graph proof selection
-        if: github.event_name == 'pull_request'
         env:
           GRAPH_PROOF_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" != 'pull_request' ]; then exit 0; fi
           case "$GRAPH_PROOF_BASE_SHA" in
             ''|*[!0-9a-f]*) exit 1 ;;
           esac
           test "${#GRAPH_PROOF_BASE_SHA}" -eq 40
           git fetch --no-tags --depth=1 origin "$GRAPH_PROOF_BASE_SHA"
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with: { node-version: 24 }
-      - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
-      - uses: subosito/flutter-action@v2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: '24.21.0' }
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2 (branch)
+        with: { deno-version: v2.9.0 }
+      - name: Edge runner least-privilege contract
+        run: node --test scripts/test-edge-functions.test.mjs
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: 'stable'
           flutter-version-file: apps/flutter/.fvmrc
           cache: true
       - name: Install workspace deps (portal ratchet needs them)
         run: pnpm install --frozen-lockfile
+      # The local gate invokes the graph dashboard's real browser test. The
+      # package alone does not include the Chromium binary, so CI must install
+      # the exact browser before it can claim that the same graph contract ran.
+      - name: Install Chromium for graph dashboard verification
+        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
       - name: Install backend deps (tsc build gate needs them)
         run: cd backend && npm ci --workspaces=false --include-workspace-root=false
-      - name: Install semgrep for the invariant ratchet
-        run: pipx install semgrep
+      # Gate [8] scans .claude/semgrep/brightpath-invariants.yml. Its script
+      # skips cleanly when semgrep is absent, and NO workflow installed it — so
+      # from the day the gate was written until R121, every CI run printed a
+      # passing gate [8] having scanned nothing. Installing it here, and
+      # exporting SEMGREP_REQUIRED so the skip branch is fatal, is what makes
+      # the gate real on the push path (INV-VERIFY-007).
+      - name: Install semgrep (gate [8] scans nothing without it)
+        # A venv instead of pipx: the self-hosted runner image ships no pipx.
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Run the gate script
         env:
           SEMGREP_REQUIRED: '1'
@@ -60,6 +86,20 @@ jobs:
         run: |
           semgrep --version
           bash scripts/ci-local-gates.sh
+      - name: Retain registered graph check receipts and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: engineering-graph-checks
+          path: ${{ runner.temp }}/brightpath-graph-ci-*/
+          if-no-files-found: warn
+          retention-days: 14
+      # INV-VERIFY-011/012/013: the fingerprint ratchet cannot tell whether a
+      # rule became syntactically incapable of seeing its subject. Run positive,
+      # negative and live mutation canaries through the real Semgrep engine.
+      # INV-CONC-037: includes the brightpath-no-queryraw-void-function canary.
+      - name: Prove BrightPath Semgrep rules can fail
+        run: python3 scripts/test_brightpath_semgrep_rules.py
 
   edge-function-tests:
     name: Edge functions (Deno)
@@ -69,19 +109,59 @@ jobs:
     # the schema, and one pinned to a migration filename that was renumbered.
     # A suite nothing runs reads as coverage while protecting nothing, so it
     # gates here now.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2 (branch)
+        with: { deno-version: v2.9.0 }
       # Name the replacement behavior suite explicitly. A directory-only run
       # would stay green if the file were accidentally deleted.
       - name: Stripe fee-settlement idempotency behavior
-        run: deno test --no-lock --no-check --allow-all supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts
+        run: bash scripts/test-edge-functions.sh supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts
+      # setup-tests.ts delegates the portal's HMAC boundary to exactly these two
+      # files, so name them: a directory-only run stays green if either is
+      # renamed or deleted.
+      - name: process-notifications HMAC boundary
+        run: |
+          bash scripts/test-edge-functions.sh \
+            supabase/functions/process-notifications/hmac-auth_test.ts \
+            supabase/functions/process-notifications/index-auth_test.ts
+      # INV-VERIFY-079: proves the summary gate below fails closed on the
+      # pipefail/grep edge cases (missing "ignored" is zero; missing "passed"
+      # is fatal).
+      - name: Prove edge summary gate fails closed
+        run: node --test scripts/code-quality-deno-summary.test.mjs
       # --no-check: `deno check` fails on a pre-existing npm:@types/node
       # resolution issue unrelated to any change under test.
+      #
+      # The count is asserted against .deno-test-baseline, not printed: Deno
+      # discovers by the `*_test.ts` suffix, so a rename or deletion shrinks the
+      # suite silently and still exits 0.
       - name: Full edge-function suite
-        run: deno test --no-lock --no-check --allow-all supabase/functions/
+        run: |
+          set -o pipefail
+          out=$(bash scripts/test-edge-functions.sh supabase/functions/ 2>&1) || {
+            printf '%s\n' "$out"; exit 1;
+          }
+          printf '%s\n' "$out" | tail -5
+          # Deno 2.9 omits "N ignored" when N is zero, so grep exits 1 on a
+          # green suite; under pipefail + bash -e that would abort silently.
+          # A missing "ignored" means 0. A missing "passed" stays fatal: it
+          # becomes 0 and trips the floor check below.
+          # awk always exits 0, so an absent token yields an empty variable,
+          # which the checks below treat as 0; nothing is swallowed.
+          passed=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ passed/) { v = substr($0, RSTART, RLENGTH); sub(/ passed/, "", v) } END { print v }')
+          ignored=$(printf '%s\n' "$out" | awk 'match($0, /[0-9]+ ignored/) { v = substr($0, RSTART, RLENGTH); sub(/ ignored/, "", v) } END { print v }')
+          floor=$(cat .deno-test-baseline)
+          if [ "${passed:-0}" -lt "$floor" ]; then
+            echo "FAIL: edge suite shrank — ${passed:-0} passed, floor $floor."
+            exit 1
+          fi
+          if [ "${ignored:-0}" -gt 0 ]; then
+            echo "FAIL: ${ignored} edge test(s) IGNORED — a skipped test is not a passing one."
+            exit 1
+          fi
+          echo "PASS ($passed passed, floor $floor)"
 
   openapi-freshness:
     name: OpenAPI spec freshness
@@ -90,105 +170,69 @@ jobs:
     # Regenerate from the current tree and compare bytes. A changed-file
     # heuristic is insufficient: an unrelated edit to backend/openapi.json can
     # otherwise hide a stale route or DTO contract.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
-        with: { node-version: 24 }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: '24.21.0' }
       - name: Install backend dependencies
         working-directory: backend
         run: npm ci --workspaces=false --include-workspace-root=false
       - name: Prove the freshness guard fails closed
-        run: node --test scripts/check-openapi-freshness.test.mjs
+        run: |
+          set -uo pipefail
+          rc=0
+          out=$(node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs 2>&1) || rc=$?
+          printf '%s\n' "$out"
+          tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
+          pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
+          tests=${tests:-0}; pass=${pass:-0}
+          if [ "$rc" -ne 0 ] || [ "$tests" -lt 3 ] || [ "$pass" -ne "$tests" ]; then
+            echo "FAIL: OpenAPI freshness proof (exit $rc, $pass/$tests, floor 3)"
+            exit 1
+          fi
+          echo "PASS: OpenAPI freshness proof ($pass/$tests, floor 3)"
       - name: Regenerate and compare OpenAPI
         run: node scripts/check-openapi-freshness.mjs
 
   god-files:
     name: God-file line limits
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Backend services ≤200 lines
-        run: |
-          over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" \
-            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
-          if [ -n "$over" ]; then echo "Services over 200:"; echo "$over"; exit 1; fi
-
-      - name: Backend controllers ≤150 lines
-        run: |
-          over=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" \
-            -exec wc -l {} \; | awk '$1 > 150 {print}' || true)
-          if [ -n "$over" ]; then echo "Controllers over 150:"; echo "$over"; exit 1; fi
-
-      - name: Portal files ≤300 lines
-        run: |
-          # Skip: generated types, data constants, role definitions, test fixtures/mocks.
-          skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
-          over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) \
-            ! -name "*.test.*" ! -name "*.spec.*" \
-            ! -path "*/tests/*" \
-            -exec wc -l {} \; \
-            | awk '$1 > 300 {print}' \
-            | grep -Ev "$skip_list" || true)
-          if [ -n "$over" ]; then echo "Portal files over 300:"; echo "$over"; exit 1; fi
-
-      - name: Flutter lib ≤200 lines
-        run: |
-          over=$(find apps/flutter/lib -name "*.dart" \
-            ! -name "*.g.dart" ! -name "*.freezed.dart" \
-            ! -path "apps/flutter/lib/l10n/app_localizations*" \
-            -exec wc -l {} \; | awk '$1 > 200 {print}' || true)
-          if [ -n "$over" ]; then echo "Flutter lib files over 200:"; echo "$over"; exit 1; fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # INV-VERIFY-012/013: the old four `find | awk` steps passed when any
+      # checkout subtree was absent.  Drive the shipped detector's mutation
+      # suite first, then use its independent floor for every surface.
+      - name: Prove line-limit gates fail closed
+        run: python3 scripts/test_code_quality_subgates.py
+      - name: Enforce line limits with per-tree floors
+        run: python3 scripts/code-quality-subgates.py god-files
 
   unbounded-queries:
     name: No unbounded Prisma queries
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Scan for findMany without take (multiline-aware)
-        run: |
-          python3 <<'PY'
-          import os, re, sys
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # INV-VERIFY-012/013: prove the absence assertion can observe a canary,
+      # then require both a source-file floor and a findMany-call floor.  The
+      # parser accepts only TOP-LEVEL `take`; a nested relation cap does not
+      # bound the parent result set.
+      - name: Prove query gate fails closed
+        run: python3 scripts/test_code_quality_subgates.py
+      - name: Scan for findMany without a top-level take
+        run: python3 scripts/code-quality-subgates.py unbounded-queries
 
-          def find_matching_brace(s, start):
-              depth = 1
-              i = start + 1
-              while i < len(s) and depth > 0:
-                  c = s[i]
-                  if c == '{': depth += 1
-                  elif c == '}': depth -= 1
-                  i += 1
-              return i - 1 if depth == 0 else -1
-
-          violations = []
-          for root, dirs, files in os.walk('backend/src'):
-              for f in files:
-                  if not f.endswith('.ts') or f.endswith('.spec.ts') or f.endswith('.test.ts'):
-                      continue
-                  p = os.path.join(root, f)
-                  with open(p, encoding='utf-8') as fh:
-                      content = fh.read()
-                  for m in re.finditer(r'\.findMany\(\s*\{', content):
-                      brace_start = m.end() - 1
-                      brace_end = find_matching_brace(content, brace_start)
-                      if brace_end == -1:
-                          continue
-                      body = content[brace_start:brace_end + 1]
-                      # Opt-out for queries bounded by domain (e.g. a single
-                      # class-section roster) where a cap would silently drop
-                      # rows. Requires an explicit, justified marker comment.
-                      if 'prisma-scan-allow-unbounded' in body:
-                          continue
-                      # Match `take:` or shorthand `take,` / `take }` (property shorthand)
-                      if not re.search(r'\btake\b\s*[:,}]', body):
-                          line_no = content[:m.start()].count('\n') + 1
-                          violations.append(f"{p}:{line_no}")
-
-          if violations:
-              print("Unbounded findMany queries (no `take:` in call body):")
-              for v in violations:
-                  print(f"  {v}")
-              sys.exit(1)
-          print("OK: zero unbounded findMany queries.")
-          PY
+  runner-supervisor-spec:
+    # Regression guard for scripts/ops/local-actions-runner.sh (token never in
+    # argv, workdir removal, backoff, `stop` deregistering). No secrets: the
+    # spec fakes docker/gh/colima on PATH.
+    name: Runner supervisor spec
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version: '24.21.0' }
+      - name: Syntax-check the supervisor script
+        run: bash -n scripts/ops/local-actions-runner.sh
+      - name: Run the supervisor spec
+        run: node --test scripts/local-actions-runner.test.mjs

@@ -6,7 +6,7 @@
  * the caller's token server-side (never sent from the client body).
  */
 
-import { backendApi } from './backendApi';
+import { fetchDepartments } from './staff/departments';
 
 // ============================================================================
 // TYPES
@@ -29,6 +29,5 @@ export interface Department {
  * synthesized as identifiers here.
  */
 export async function getDepartments(): Promise<Department[]> {
-  const { data } = await backendApi.get<Department[]>('/departments');
-  return (data || []).map(({ id, name }) => ({ id, name }));
+  return (await fetchDepartments()).map(({ id, name }) => ({ id, name }));
 }

@@ -5,12 +5,18 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertNoCourseDependents } from './academic-delete-guard';
+import { deleteCourseSafely } from './academic-delete-guard';
+import { updateCourseWithProgramLink } from './course-program-link.helper';
+import {
+  assertProgramInActorScope,
+  COURSE_READ_ROLES,
+  resolveProgramCourseWhere,
+} from './course-program-organization-scope.helper';
+import { listCoursesPage, type CoursesPageQuery } from './courses-page.helper';
 
 @Injectable()
 export class CoursesService {
   constructor(private prisma: PrismaService) {}
-
   async create(
     userId: string,
     data: Prisma.coursesUncheckedCreateInput & { program_id?: string },
@@ -19,15 +25,12 @@ export class CoursesService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-
     if (!user || !user.tenant_id) {
       throw new ForbiddenException(
         'User not found or not associated with a tenant',
       );
     }
-
     const { program_id, ...courseData } = data;
-
     const createInput: Prisma.coursesCreateInput = {
       course_code: courseData.course_code,
       course_name: courseData.course_name,
@@ -42,19 +45,20 @@ export class CoursesService {
     };
 
     if (program_id) {
-      const program = await this.prisma.programs.findFirst({
-        where: { id: program_id, tenant_id: user.tenant_id },
-        select: { id: true },
-      });
-      if (!program) {
-        throw new NotFoundException('Program not found');
-      }
+      await assertProgramInActorScope(
+        this.prisma,
+        user.tenant_id,
+        userId,
+        program_id,
+        ['admin'],
+      );
 
       createInput.program_courses = {
         create: {
           program_id: program_id,
           year_level: 1,
           semester: 1,
+          tenant_id: user.tenant_id,
         },
       };
     }
@@ -64,66 +68,26 @@ export class CoursesService {
     });
   }
 
-  async findAll(userId: string, programId?: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user || !user.tenant_id) {
-      throw new ForbiddenException(
-        'User not found or not associated with a tenant',
-      );
-    }
-
-    const where: Prisma.coursesWhereInput = {
-      tenant_id: user.tenant_id,
-    };
-
-    if (programId) {
-      where.program_courses = {
-        some: { program_id: programId },
-      };
-    }
-
-    const courses = await this.prisma.courses.findMany({
-      where,
-      orderBy: {
-        course_code: 'asc',
-      },
-      include: {
-        program_courses: {
-          include: {
-            programs: {
-              select: { id: true, program_name: true },
-            },
-          },
-        },
-      },
-      take: 100,
-    });
-
-    // Flatten logic to match frontend expectations (CourseWithDetails)
-    return courses.map((course) => {
-      // Map program_name to name to match legacy frontend expectation
-      const programs = course.program_courses.map((pc) => ({
-        id: pc.programs.id,
-        name: pc.programs.program_name,
-      }));
-
-      // Return the first program as 'programs' property (legacy behavior)
-      return {
-        ...course,
-        programs: programs[0] || null,
-      };
-    });
+  async findAll(userId: string, query: CoursesPageQuery | string = {}) {
+    const normalizedQuery =
+      typeof query === 'string' ? { programId: query } : query;
+    // Always the paged envelope: a bare array of the first 100 rows would read
+    // as the complete course list (INV-TRUTH-004). Callers page via meta.hasMore.
+    return listCoursesPage(this.prisma, userId, normalizedQuery);
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, actorUserId: string) {
+    const programCourseWhere = await resolveProgramCourseWhere(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      COURSE_READ_ROLES,
+    );
     const course = await this.prisma.courses.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
         program_courses: {
+          where: programCourseWhere,
           include: {
             programs: true,
           },
@@ -140,58 +104,40 @@ export class CoursesService {
     id: string,
     tenantId: string,
     data: Prisma.coursesUncheckedUpdateInput & { program_id?: string },
+    actorUserId: string,
   ) {
-    await this.findOne(id, tenantId);
+    await this.findOne(id, tenantId, actorUserId);
     const { program_id, ...courseData } = data;
 
     if (program_id) {
-      const program = await this.prisma.programs.findFirst({
-        where: { id: program_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!program) {
-        throw new NotFoundException('Program not found');
-      }
+      await assertProgramInActorScope(
+        this.prisma,
+        tenantId,
+        actorUserId,
+        program_id,
+        ['admin'],
+      );
 
-      // Replace the course→program link atomically so a failed create
-      // can't leave the course with its prior link deleted and no replacement.
-      return this.prisma.$transaction(async (tx) => {
-        // Delete existing program links for this course (assuming 1-to-1 enforcement for legacy UI)
-        await tx.program_courses.deleteMany({
-          where: { course_id: id },
-        });
-
-        // Create new link
-        await tx.program_courses.create({
-          data: {
-            course_id: id,
-            program_id: program_id,
-            year_level: 1,
-            semester: 1,
-          },
-        });
-
-        return tx.courses.update({
-          where: { id },
-          data: courseData,
-        });
+      return updateCourseWithProgramLink(this.prisma, {
+        courseId: id,
+        programId: program_id,
+        tenantId,
+        courseData,
       });
     }
 
     return this.prisma.courses.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: courseData,
     });
   }
 
   async remove(id: string, tenantId: string) {
-    await this.findOne(id, tenantId);
-    // R9-10-sib: courses is hard-delete only and student_course_enrollments
-    // (grade/credits), course_offerings and lms_assignments all Cascade — block
-    // the wipe when academic dependents exist instead of silently deleting them.
-    await assertNoCourseDependents(this.prisma, id, tenantId);
-    return this.prisma.courses.deleteMany({
+    const course = await this.prisma.courses.findFirst({
       where: { id, tenant_id: tenantId },
+      select: { id: true },
     });
+    if (!course) throw new NotFoundException('Course not found');
+    return deleteCourseSafely(this.prisma, id, tenantId);
   }
 }

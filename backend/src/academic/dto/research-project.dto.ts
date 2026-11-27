@@ -5,6 +5,7 @@ import {
   IsDateString,
   IsArray,
   MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -34,9 +35,10 @@ export class CreateResearchProjectDto {
   @MaxLength(500)
   title!: string;
 
-  @ApiPropertyOptional({ description: 'Project abstract' })
+  @ApiPropertyOptional({ description: 'Project abstract', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   abstract?: string;
 
   @ApiProperty({ description: 'Research type (e.g. thesis, dissertation)' })
@@ -75,14 +77,17 @@ export class CreateResearchProjectDto {
   proposal_date?: string;
 
   @ApiPropertyOptional({
+    maxItems: 50,
     description: 'Keywords (comma-separated string or array)',
     type: [String],
   })
   @Transform(({ value }) => toKeywordArray(value))
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @MaxLength(100, { each: true })
   @IsOptional()
+  @ArrayMaxSize(50)
   keywords?: string[];
 }
 
@@ -101,9 +106,10 @@ export class UpdateResearchProjectDto {
   @IsOptional()
   title?: string;
 
-  @ApiPropertyOptional({ description: 'Project abstract' })
+  @ApiPropertyOptional({ description: 'Project abstract', maxLength: 5000 })
   @IsString()
   @IsOptional()
+  @MaxLength(5000)
   abstract?: string;
 
   @ApiPropertyOptional({ description: 'Research type' })
@@ -145,13 +151,16 @@ export class UpdateResearchProjectDto {
   submission_date?: string;
 
   @ApiPropertyOptional({
+    maxItems: 50,
     description: 'Keywords (comma-separated string or array)',
     type: [String],
   })
   @Transform(({ value }) => toKeywordArray(value))
+  @ArrayMaxSize(100)
   @IsArray()
   @IsString({ each: true })
   @MaxLength(100, { each: true })
   @IsOptional()
+  @ArrayMaxSize(50)
   keywords?: string[];
 }

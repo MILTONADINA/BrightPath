@@ -20,7 +20,8 @@ part 'record_feeding_log_dto.g.dart';
 /// * [logDate] - Log date in ISO 8601 format
 /// * [amountEaten] - Amount eaten
 @BuiltValue()
-abstract class RecordFeedingLogDto implements Built<RecordFeedingLogDto, RecordFeedingLogDtoBuilder> {
+abstract class RecordFeedingLogDto
+    implements Built<RecordFeedingLogDto, RecordFeedingLogDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -55,18 +56,24 @@ abstract class RecordFeedingLogDto implements Built<RecordFeedingLogDto, RecordF
 
   RecordFeedingLogDto._();
 
-  factory RecordFeedingLogDto([void updates(RecordFeedingLogDtoBuilder b)]) = _$RecordFeedingLogDto;
+  factory RecordFeedingLogDto([void updates(RecordFeedingLogDtoBuilder b)]) =
+      _$RecordFeedingLogDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordFeedingLogDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordFeedingLogDto> get serializer => _$RecordFeedingLogDtoSerializer();
+  static Serializer<RecordFeedingLogDto> get serializer =>
+      _$RecordFeedingLogDtoSerializer();
 }
 
-class _$RecordFeedingLogDtoSerializer implements PrimitiveSerializer<RecordFeedingLogDto> {
+class _$RecordFeedingLogDtoSerializer
+    implements PrimitiveSerializer<RecordFeedingLogDto> {
   @override
-  final Iterable<Type> types = const [RecordFeedingLogDto, _$RecordFeedingLogDto];
+  final Iterable<Type> types = const [
+    RecordFeedingLogDto,
+    _$RecordFeedingLogDto,
+  ];
 
   @override
   final String wireName = r'RecordFeedingLogDto';
@@ -132,7 +139,11 @@ class _$RecordFeedingLogDtoSerializer implements PrimitiveSerializer<RecordFeedi
     RecordFeedingLogDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -231,4 +242,3 @@ class _$RecordFeedingLogDtoSerializer implements PrimitiveSerializer<RecordFeedi
     return result.build();
   }
 }
-

@@ -1,55 +1,51 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../auth/native_session_authority.dart';
+import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
 import '../monitoring/sentry_service.dart';
-import '../offline/sync_replay_scope.dart';
+import 'auth_replay_scope_binding.dart';
+import 'auth_retry_identity_signal.dart';
+import 'auth_session_clear.dart';
+import 'native_session_refresh.dart';
+import 'replay_policy_guard.dart';
 
 // ---------------------------------------------------------------------------
-// Auth interceptor — attaches JWT and handles 401 token refresh
+// Auth interceptor — the authenticated NestJS transport. FR-022: it obtains
+// credentials ONLY from the native session authority, never from storage keys.
 // ---------------------------------------------------------------------------
 
 class AuthInterceptor extends Interceptor {
   final FlutterSecureStorage _storage;
   final Dio _dio;
+  final NativeSessionAuthority _authority;
 
-  /// Single in-flight refresh shared by all concurrent 401s. Supabase rotates
-  /// refresh tokens, so firing N parallel refreshes would invalidate all but
-  /// one — the losers would null out and clear the user's session. By holding
-  /// one shared Future, concurrent 401s await the same refresh and reuse its
-  /// result instead of racing.
+  /// Concurrent 401s on this interceptor share one refresh result. This avoids
+  /// redundant rotations here; it is not coordination across other clients or
+  /// engines, and provider reuse tolerance cannot replace that coordination.
   Future<String?>? _refreshing;
 
-  AuthInterceptor(this._storage, this._dio);
+  /// ADR-012 4.1 (F1): the interceptor never constructs an authority; it
+  /// resolves the per-isolate one for its storage (or the injected one).
+  AuthInterceptor(
+    this._storage,
+    this._dio, {
+    NativeSessionAuthority? authority,
+  }) : _authority = authority ?? NativeSessionAuthority.forStorage(_storage);
 
   @override
   void onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final replayScope = currentSyncReplayScope;
-    if (replayScope != null) {
-      // A lost response must replay under the same durable operation key, not
-      // re-apply an old create over a newer server correction.
-      // Upload reservations are expiring capabilities, not durable mutations;
-      // caching one for 24h would make an expired presign impossible to renew.
-      if (!options.path.endsWith('/files/upload-url')) {
-        options.headers['Idempotency-Key'] = replayScope.operationId;
-      }
-      // RolesGuard compares X-Tenant-ID with the JWT-derived tenant. Without
-      // this binding, a tenant change after claim could commit old-school work
-      // into the new school because replay payloads intentionally omit tenant_id.
-      if (replayScope.tenantId.isNotEmpty) {
-        options.headers['X-Tenant-ID'] = replayScope.tenantId;
-      }
-      // The backend must also validate this against JWT.sub to close the rarer
-      // same-tenant account-switch race; see the audit's cross-scope follow-up.
-      if (replayScope.userId.isNotEmpty) {
-        options.headers['X-Sync-User-ID'] = replayScope.userId;
-      }
-    }
-    final token = await _storage.read(key: 'access_token');
+    bindSyncReplayScope(options);
+    // The bearer goes only to the configured NestJS origin; an absolute URL to
+    // any other host (e.g. a storage capability) never receives it.
+    final token = _isNestTransport(options)
+        ? await _authority.accessTokenForTransport()
+        : null;
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
@@ -61,9 +57,24 @@ class AuthInterceptor extends Interceptor {
     // Only attempt refresh on 401 responses that have not already been retried.
     // The 'retried' flag in requestOptions.extra prevents infinite retry loops.
     if (err.response?.statusCode == 401 &&
+        _isNestTransport(err.requestOptions) &&
         !err.requestOptions.extra.containsKey('retried')) {
-      final newToken = await _coalescedRefresh();
+      String? newToken;
+      try {
+        newToken = await _coalescedRefresh();
+      } catch (_) {
+        // No proof of revocation: retain local identity and the original 401.
+        // The sync drain pauses on 401 without consuming the intent's budget.
+        handler.next(err.copyWith(error: const SessionRefreshUnavailable()));
+        return;
+      }
       if (newToken != null) {
+        // FR-011: the 401 may follow a committed effect. Re-fetch only a safe
+        // method or the bound sync intent; otherwise the caller reconciles.
+        if (!await _mayRefetch(err.requestOptions)) {
+          handler.next(err);
+          return;
+        }
         // Attach the new token and mark the request as a retry so that a
         // second 401 (e.g. server-side token revocation) does not loop.
         err.requestOptions.headers['Authorization'] = 'Bearer $newToken';
@@ -72,24 +83,19 @@ class AuthInterceptor extends Interceptor {
           // Re-execute the original request with the refreshed credentials.
           final retryResponse = await _dio.fetch<dynamic>(err.requestOptions);
           return handler.resolve(retryResponse);
+        } on DioException catch (retryErr) {
+          // A bare 401 is ambiguous: the backend also emits it when database
+          // access prevents profile/session verification. Destroy local auth
+          // only when the response explicitly identifies revocation/lockout.
+          if (isConfirmedIdentityRevocation(retryErr.response)) {
+            await clearLocalAuthSession(_storage, authority: _authority);
+          }
         } catch (_) {
-          // Retry itself failed — fall through to propagate the error.
+          // Non-Dio failure — propagate without touching the session.
         }
       } else {
-        // Refresh impossible (refresh token expired/revoked, or no token).
-        // Clear local auth so the next foreground launch redirects to login;
-        // SDK signOut is best-effort (it is unavailable in a background isolate).
-        await _storage.delete(key: 'access_token');
-        await _storage.delete(key: 'refresh_token');
-        // The WorkManager isolate keys its drain off this durable scope. Leaving
-        // it behind after terminal refresh failure burns queued work on repeated
-        // unauthenticated 401s until it becomes permanently failed.
-        await clearSyncSessionFence(_storage);
-        try {
-          await Supabase.instance.client.auth.signOut();
-        } catch (_) {
-          // Supabase not initialized in this isolate — local clear suffices.
-        }
+        // No usable refresh credential or an explicit provider rejection.
+        await clearLocalAuthSession(_storage, authority: _authority);
       }
     }
 
@@ -101,7 +107,6 @@ class AuthInterceptor extends Interceptor {
         err,
         stackTrace: err.stackTrace,
         extras: {
-          'url': err.requestOptions.uri.toString(),
           'method': err.requestOptions.method,
           'status': err.response?.statusCode,
         },
@@ -109,6 +114,33 @@ class AuthInterceptor extends Interceptor {
     }
 
     handler.next(err);
+  }
+
+  /// FR-011 decision after a successful refresh. The sync binding's current
+  /// generation is read from the custody entry (ADR-012 F5): a refresh keeps
+  /// it, a re-login changes it, an unreadable entry yields none (fail closed).
+  /// A generated policy cannot bind yet (current is null): it fails closed.
+  Future<bool> _mayRefetch(RequestOptions options) async {
+    final sync = options.extra[syncReplayBindingExtraKey];
+    final policy = options.extra[replayPolicyExtraKey];
+    final original = options.extra[replayBindingExtraKey];
+    return decideClientReplay(
+          trigger: ClientReplayTrigger.http401,
+          method: options.method,
+          policy: policy is ClientReplayPolicy ? policy : null,
+          original: original is ReplayBinding ? original : null,
+          syncOriginal: sync is SyncReplayBinding ? sync : null,
+          syncCurrent: sync is SyncReplayBinding
+              ? SyncReplayBinding(
+                  operationId: sync.operationId,
+                  idempotencyKey: options.headers['Idempotency-Key'] as String?,
+                  principal: await _storage.read(key: syncUserIdKey),
+                  tenant: await _storage.read(key: syncTenantIdKey),
+                  sessionGeneration: await persistedSessionGeneration(_storage),
+                )
+              : null,
+        ) ==
+        ReplayVerdict.replay;
   }
 
   /// Serialize refresh across concurrent 401s. The first caller installs the
@@ -121,72 +153,23 @@ class AuthInterceptor extends Interceptor {
     });
   }
 
-  /// Refresh the access token, persisting the rotated tokens. Returns the new
-  /// access token, or null if refresh is impossible.
-  ///
-  /// Foreground requests use the Supabase SDK so its in-memory session/auth
-  /// stream stay coherent. In a background WorkManager isolate, `Supabase
-  /// .instance` is NOT initialized (initialize() only runs in main()), so the
-  /// SDK call throws — we then fall back to a raw HTTP refresh that needs no
-  /// SDK, so an expired token can still be refreshed while the app is killed
-  /// instead of burning the offline op's retry budget (audit MED-8).
-  ///
-  /// Always invoked through [_coalescedRefresh], so it never runs concurrently
-  /// with itself. `@visibleForTesting` so a subclass can count invocations.
+  /// Null means no usable credential or explicit provider rejection. A failed
+  /// or indeterminate refresh throws; it must never cause local sign-out.
+  /// Coalescing here is per interceptor, not cross-engine serialization.
   @protected
   @visibleForTesting
-  Future<String?> refreshAccessToken() async {
-    try {
-      final res = await Supabase.instance.client.auth.refreshSession();
-      final token = res.session?.accessToken;
-      if (token != null) {
-        await _storage.write(key: 'access_token', value: token);
-        final refresh = res.session?.refreshToken;
-        if (refresh != null) {
-          await _storage.write(key: 'refresh_token', value: refresh);
-        }
-        return token;
-      }
-    } catch (_) {
-      // SDK unavailable (background isolate) or SDK refresh failed — fall back.
-    }
-    return _refreshViaRawHttp();
-  }
+  Future<String?> refreshAccessToken() => _authority.refresh();
 
-  /// Isolate-safe refresh: POST the stored refresh token to the Supabase token
-  /// endpoint directly (no SDK). Uses a bare Dio (NOT _dio) to avoid recursing
-  /// through this interceptor. The Supabase URL + anon key are compile-time
-  /// constants, so they resolve in any isolate.
-  Future<String?> _refreshViaRawHttp() async {
-    final refreshToken = await _storage.read(key: 'refresh_token');
-    if (refreshToken == null) return null;
-    const supabaseUrl = String.fromEnvironment(
-      'SUPABASE_URL',
-      defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
-    );
-    const anonKey =
-        String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '');
-    try {
-      final resp = await Dio().post<Map<String, dynamic>>(
-        '$supabaseUrl/auth/v1/token?grant_type=refresh_token',
-        data: {'refresh_token': refreshToken},
-        options: Options(
-          headers: {'apikey': anonKey, 'Content-Type': 'application/json'},
-        ),
-      );
-      final data = resp.data;
-      final newAccess = data?['access_token'] as String?;
-      final newRefresh = data?['refresh_token'] as String?;
-      if (newAccess != null) {
-        await _storage.write(key: 'access_token', value: newAccess);
-        if (newRefresh != null) {
-          await _storage.write(key: 'refresh_token', value: newRefresh);
-        }
-        return newAccess;
-      }
-    } catch (_) {
-      // Refresh token revoked/expired or network error — refresh impossible.
-    }
-    return null;
+  /// Relative paths resolve against this client's configured NestJS base; an
+  /// absolute target must share that base's scheme, host and port.
+  bool _isNestTransport(RequestOptions options) {
+    final target = options.uri;
+    if (!target.hasAuthority) return true;
+    final base = Uri.tryParse(_dio.options.baseUrl);
+    return base != null &&
+        base.hasAuthority &&
+        target.scheme == base.scheme &&
+        target.host == base.host &&
+        target.port == base.port;
   }
 }

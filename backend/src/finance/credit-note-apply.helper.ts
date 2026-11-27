@@ -1,10 +1,16 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { APP_ROLES, normalizeRole } from '../auth/app-roles';
+import { APP_ROLES } from '../auth/app-roles';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { appendCreditNoteCredit } from '../finance-collection/ledger/ledger-credit-note.helper';
 import { assertNoOverCredit } from './credit-overcredit-guard';
-import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import {
+  LockedInvoiceRelations,
+  lockAndAssertInvoiceRelations,
+} from './finance-exact-relation-guard.helper';
 
 /**
  * Money-write guards for the finance module, extracted from
@@ -12,45 +18,96 @@ import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
  * under the 200-line service cap.
  */
 
+/** Provenance of one credit-note redemption (FR-018). */
+export interface CreditNoteCreditFact {
+  creditNoteId: string;
+  applicationId: string;
+  currency: string;
+  actorId: string | undefined;
+}
+
 /**
- * Land an applied credit-note amount on the invoice — the invoice half of
- * applyCreditNote. Atomic, tenant-scoped increment (no lost update) with the
- * terminal-status filter in the WHERE (race-safe with a concurrent
- * cancel/void/refund), THEN the status is derived from the post-increment paid
- * total (R10-09 sibling) with the over-credit backstop.
+ * Land an applied credit-note amount on the obligation — the invoice half of
+ * applyCreditNote. FR-018: a credit is a distinct ledger_adjustments fact
+ * (kind=credit, origin=credit_note); it NEVER increments invoices.amount_paid
+ * or edits the invoice status, so a credit cannot impersonate payment. The
+ * obligation must still be outstanding and in scope, and the credit must fit
+ * the one headroom shared with allocation and waiver (over-credit backstop).
  *
- * A 0-row landing is a HARD FAILURE, never a skip: by this point the
- * surrounding transaction has already decremented the credit note and written
- * the application row, so committing with an uncredited invoice consumes the
- * note while the invoice never receives the money — the credit silently
- * evaporates. Throwing rolls the WHOLE tx back (note balance, application row
- * and invoice all stay consistent) and surfaces the concurrent write-off.
+ * A refusal is a HARD FAILURE, never a skip: by this point the surrounding
+ * transaction has already decremented the credit note and written the
+ * application row, so throwing rolls the WHOLE tx back (note balance,
+ * application row and credit fact stay consistent).
  */
 export async function creditInvoiceOrFail(
   tx: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
-  amt: number,
+  amt: Prisma.Decimal.Value,
+  fact: CreditNoteCreditFact,
+  actorScope?: ActorOrganizationScope,
 ): Promise<void> {
-  const credited = await tx.invoices.updateMany({
+  const locked = await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Credit-note invoice',
+    actorScope,
+  });
+  return creditLockedInvoiceOrFail(tx, locked, amt, fact);
+}
+
+/**
+ * Record the ledger half of an already-staged credit-note constituent.  The
+ * branded capability can only be obtained from the same-transaction exact
+ * relation guard, preventing a caller from bypassing the required preflight.
+ */
+export async function creditLockedInvoiceOrFail(
+  tx: Prisma.TransactionClient,
+  locked: LockedInvoiceRelations,
+  amt: Prisma.Decimal.Value,
+  fact: CreditNoteCreditFact,
+): Promise<void> {
+  if (locked.tx !== tx) {
+    throw new ConflictException(
+      'Credit-note invoice lock does not belong to this transaction',
+    );
+  }
+  const { tenantId, invoiceId, actorScope } = locked;
+  const scopeWhere: Prisma.invoicesWhereInput = {
+    deleted_at: null,
+    ...invoiceOrganizationWhere(actorScope, tenantId),
+  };
+  const outstanding = await tx.invoices.findFirst({
     where: {
       id: invoiceId,
       tenant_id: tenantId,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
+      status: { in: OUTSTANDING_INVOICE_STATUSES },
+      ...scopeWhere,
     },
-    data: {
-      amount_paid: { increment: amt },
-      updated_at: new Date(),
-    },
+    select: { id: true },
   });
-  if (credited.count === 0) {
+  if (!outstanding) {
     throw new ConflictException(
-      `Invoice ${invoiceId} was cancelled or removed while the credit note was being applied; the credit note was not consumed`,
+      `Invoice ${invoiceId} became unpayable or was removed while the credit note was being applied; the credit note was not consumed`,
     );
   }
-  // Cap: the increment has no balance cap; fail closed if paid > total.
-  await assertNoOverCredit(tx, tenantId, invoiceId);
-  await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+  await appendCreditNoteCredit(tx, {
+    tenantId,
+    invoiceId,
+    creditNoteId: fact.creditNoteId,
+    applicationId: fact.applicationId,
+    amount: new Prisma.Decimal(amt),
+    currency: fact.currency,
+    actorId: fact.actorId,
+    actorScope,
+  });
+  await assertNoOverCredit(tx, tenantId, invoiceId, scopeWhere, actorScope);
+  await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Credit-note invoice post-state',
+    actorScope,
+  });
 }
 
 /**
@@ -65,15 +122,19 @@ export async function assertPlatformAdminCaller(
   prisma: PrismaService,
   userId: string,
 ): Promise<void> {
-  const roles = await prisma.user_roles.findMany({
-    where: { user_id: userId },
-    select: { role: true },
-    take: 100,
+  // INV-TRUTH-004: push the capability predicate into the query; a capped role
+  // prefix could hide the authorizing platform_admin/super_admin row.
+  const grant = await prisma.user_roles.findFirst({
+    where: {
+      user_id: userId,
+      role: {
+        in: [APP_ROLES.PLATFORM_ADMIN, 'super_admin'],
+        mode: 'insensitive',
+      },
+    },
+    select: { id: true },
   });
-  const ok = roles.some(
-    (r) => normalizeRole(r.role) === APP_ROLES.PLATFORM_ADMIN,
-  );
-  if (!ok) {
+  if (!grant) {
     throw new ForbiddenException(
       'Only platform administrators can record subscription-invoice payments',
     );

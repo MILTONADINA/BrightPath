@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Req,
+  UseFilters,
   UseGuards,
   ParseUUIDPipe,
   ForbiddenException,
@@ -16,70 +17,84 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { WelfareRecordsService } from './welfare-records.service';
 import { CreateWelfareRecordDto } from './dto/create-welfare-record.dto';
 import { UpdateWelfareRecordDto } from './dto/update-welfare-record.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles } from '../auth/roles.decorator';
+import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
+import {
+  CounselingOperation,
+  CounselingProfileGuard,
+} from './counseling-profile.guard';
+import {
+  CounselingCapabilityGuard,
+  RequiresCounselingCapability,
+} from './counseling-capability.guard';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
+import { CounselingLegacyAccessService } from './counseling-legacy-access.service';
 import { AuditService } from '../audit/audit.service';
-import { COUNSELING_ROLES, auditWelfare } from './counseling.access';
+import { auditWelfare } from './counseling.access';
+import { counselingActor } from './counseling-actor';
+import { WelfareRecordsQueryDto } from './dto/welfare-records-query.dto';
 
 @ApiTags('Counseling')
 @ApiBearerAuth('supabase-jwt')
 @Controller('counseling/welfare-records')
-@UseGuards(SupabaseGuard, RolesGuard)
+@CounselingOperation('counseling.welfare-records')
+@UseGuards(SupabaseGuard, CounselingProfileGuard, CounselingCapabilityGuard)
+@UseFilters(CounselingDenialAuditFilter)
 export class WelfareRecordsController {
   constructor(
     private readonly service: WelfareRecordsService,
     private readonly auditService: AuditService,
+    private readonly access: CounselingLegacyAccessService,
   ) {}
 
-  private tenantOrThrow(req: Request): string {
+  private tenantOrThrow(req: RoleScopedRequest): string {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Missing tenant context');
     return tenantId;
   }
 
   @Get()
-  @Roles(...COUNSELING_ROLES)
-  @ApiOperation({ summary: 'List welfare cases for the tenant' })
-  @ApiQuery({ name: 'studentId', required: false })
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.WELFARE_READ)
+  @ApiOperation({ summary: 'List welfare cases for authorized schools' })
   findAll(
-    @Req() req: Request,
-    // Validate the optional filter as a UUID so a malformed value returns 400
-    // instead of hitting the uuid column and throwing a Prisma 500.
-    @Query('studentId', new ParseUUIDPipe({ optional: true }))
-    studentId?: string,
+    @Req() req: RoleScopedRequest,
+    @Query() query: WelfareRecordsQueryDto = new WelfareRecordsQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditWelfare(this.auditService, req, 'READ', 'list');
-    return this.service.findAll(tenantId, studentId);
+    return this.service.findAll(tenantId, req.organizationScope, query);
   }
 
   @Post()
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.WELFARE_WRITE)
   @ApiOperation({ summary: 'Report a welfare concern' })
-  create(@Body() dto: CreateWelfareRecordDto, @Req() req: Request) {
+  create(@Body() dto: CreateWelfareRecordDto, @Req() req: RoleScopedRequest) {
     const tenantId = this.tenantOrThrow(req);
     auditWelfare(this.auditService, req, 'CREATE', 'create');
-    return this.service.create(tenantId, dto);
+    return this.service.create(tenantId, req.organizationScope, dto);
   }
 
   @Patch(':id')
-  @Roles(...COUNSELING_ROLES)
+  @RequiresCounselingCapability(COUNSELING_CAPABILITY.WELFARE_WRITE)
   @ApiOperation({ summary: 'Update a welfare case status' })
   @ApiParam({ name: 'id', description: 'Welfare record UUID' })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateWelfareRecordDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    auditWelfare(this.auditService, req, 'UPDATE', 'status', id);
-    return this.service.updateStatus(tenantId, id, dto);
+    const { actorId } = counselingActor(req);
+    return this.access
+      .requireWelfareInScope(tenantId, req.organizationScope, actorId, id)
+      .then(() => {
+        auditWelfare(this.auditService, req, 'UPDATE', 'status', id);
+        return this.service.updateStatus(tenantId, id, dto);
+      });
   }
 }

@@ -43,6 +43,13 @@ function readMonthly(pricing: Record<string, unknown> | undefined): string {
   return "";
 }
 
+function readCurrency(pricing: Record<string, unknown> | undefined): string | null {
+  const value = pricing?.currency;
+  if (typeof value !== "string") return null;
+  const code = value.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(code) ? code : null;
+}
+
 export function PlanTemplateEditDialog({
   template,
   open,
@@ -53,6 +60,7 @@ export function PlanTemplateEditDialog({
   const [name, setName] = useState("");
   const [status, setStatus] = useState("draft");
   const [monthly, setMonthly] = useState("");
+  const currency = readCurrency(template?.pricing);
 
   useEffect(() => {
     if (template) {
@@ -104,7 +112,9 @@ export function PlanTemplateEditDialog({
             </Select>
           </Box>
           <Box>
-            <Label htmlFor="plan-monthly">Base Price (Monthly, KES)</Label>
+            <Label htmlFor="plan-monthly">
+              Base Price (Monthly, {currency ?? "currency unavailable"})
+            </Label>
             <Input
               id="plan-monthly"
               type="number"
@@ -113,6 +123,11 @@ export function PlanTemplateEditDialog({
               onChange={(e) => setMonthly(e.target.value)}
             />
           </Box>
+          {!currency && (
+            <Box role="alert" sx={{ color: "error.main", fontSize: "0.875rem" }}>
+              This template has no valid currency. Add one through the authoritative plan catalogue before changing its price.
+            </Box>
+          )}
         </Box>
         <DialogFooter>
           <Button
@@ -122,7 +137,7 @@ export function PlanTemplateEditDialog({
           >
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isSaving || !name.trim()}>
+          <Button onClick={handleSave} disabled={isSaving || !name.trim() || !currency}>
             {isSaving ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>

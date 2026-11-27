@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Req,
+  Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -15,6 +16,8 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
@@ -22,21 +25,30 @@ import { ClassesService } from './classes.service';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
   CreateGradeLevelDto,
   UpdateGradeLevelDto,
 } from './dto/update-class.dto';
+import {
+  CLASSES_READ_ROLES,
+  CLASSES_WRITE_ROLES,
+} from './classes-policy.roles';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ClassesGradeLevelsController {
   constructor(private readonly classesService: ClassesService) {}
 
   @Get('grade-levels')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...CLASSES_READ_ROLES)
   @ApiOperation({ summary: 'List all grade levels' })
   @ApiResponse({
     status: 200,
@@ -44,23 +56,28 @@ export class ClassesGradeLevelsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllGradeLevels(@Req() req: Request) {
-    return this.classesService.findAllGradeLevels(req.user!.sub);
+    return this.classesService.findAllGradeLevels(
+      requireActorId(req.user?.sub),
+    );
   }
 
   // Static segment: lives here (alongside grade-levels) so it resolves ahead
   // of ClassesController's @Get(':id') param route — backs the attendance,
   // QuickActions and GradePublishing class-section dropdowns.
   @Get('sections')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...CLASSES_READ_ROLES)
   @ApiOperation({ summary: 'List the tenant class sections for dropdowns' })
   @ApiResponse({ status: 200, description: 'Class sections returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllSections(@Req() req: Request) {
-    return this.classesService.findAllSections(req.user!.sub);
+  findAllSections(@Req() req: Request, @Query() query: PaginationQueryDto) {
+    return this.classesService.findAllSections(
+      requireActorId(req.user?.sub),
+      query,
+    );
   }
 
   @Post('grade-levels')
-  @Roles(UserRole.ADMIN)
+  @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a new grade level' })
   @ApiResponse({ status: 201, description: 'Grade level created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -68,13 +85,13 @@ export class ClassesGradeLevelsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   createGradeLevel(@Req() req: Request, @Body() data: CreateGradeLevelDto) {
     return this.classesService.createGradeLevel(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
     ); // DTO→Prisma type bridge
   }
 
   @Patch('grade-levels/:id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a grade level' })
   @ApiResponse({ status: 200, description: 'Grade level updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -88,13 +105,14 @@ export class ClassesGradeLevelsController {
   ) {
     return this.classesService.updateGradeLevel(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       data,
+      requireActorId(req.user?.sub),
     ); // DTO→Prisma type bridge
   }
 
   @Delete('grade-levels/:id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete a grade level' })
   @ApiResponse({ status: 200, description: 'Grade level deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -104,6 +122,10 @@ export class ClassesGradeLevelsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.removeGradeLevel(id, req.user?.tenant_id ?? '');
+    return this.classesService.removeGradeLevel(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
   }
 }

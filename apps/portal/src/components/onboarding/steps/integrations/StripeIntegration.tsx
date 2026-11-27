@@ -157,14 +157,14 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
           <InfoIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Get your API keys from the{' '}
-            <a
+            <Box component="a"
               href="https://dashboard.stripe.com/apikeys"
               target="_blank"
               rel="noopener noreferrer"
               sx={{ fontWeight: 500, textDecoration: 'underline' }}
             >
               Stripe Dashboard
-            </a>
+            </Box>
             . Use test keys for testing (sk_test_..., pk_test_...).
           </AlertDescription>
         </Alert>
@@ -229,7 +229,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
         )}
 
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={handleTest} disabled={isTesting || isSubmitting}>
+          <Button variant="outline" onClick={() => { void handleTest(); }} disabled={isTesting || isSubmitting}>
             {isTesting ? (
               <>
                 <CircularProgress size={16} sx={{ mr: 1 }} />
@@ -239,7 +239,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
               'Test Connection'
             )}
           </Button>
-          <Button onClick={handleSave} disabled={isSubmitting || isTesting}>
+          <Button onClick={() => { void handleSave(); }} disabled={isSubmitting || isTesting}>
             {isSubmitting ? (
               <>
                 <CircularProgress size={16} sx={{ mr: 1 }} />

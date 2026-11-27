@@ -37,7 +37,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={String(open)}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
@@ -138,6 +138,29 @@ describe('DepartmentTable', () => {
     const deleteBtn = screen.getByLabelText('Delete Computer Science');
     fireEvent.click(deleteBtn);
     expect(onDeleteClick).toHaveBeenCalledWith('d1');
+  });
+
+  it('removes every mutation control in read-only mode while preserving rows', () => {
+    wrap(
+      <DepartmentTable
+        departments={mockDepartments}
+        onEdit={vi.fn()}
+        onDeleteClick={vi.fn()}
+        readOnly
+      />
+    );
+
+    expect(screen.getAllByText(/Computer Science|Mathematics/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Actions')).toBeNull();
+    expect(screen.queryByLabelText('Edit Computer Science')).toBeNull();
+    expect(screen.queryByLabelText('Delete Computer Science')).toBeNull();
+  });
+
+  it('preserves edit and delete controls in writable mode', () => {
+    wrap(<DepartmentTable departments={mockDepartments} onEdit={vi.fn()} onDeleteClick={vi.fn()} />);
+
+    expect(screen.getByLabelText('Edit Computer Science')).toBeInTheDocument();
+    expect(screen.getByLabelText('Delete Computer Science')).toBeInTheDocument();
   });
 });
 

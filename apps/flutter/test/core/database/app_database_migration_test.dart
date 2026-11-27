@@ -1,4 +1,4 @@
-// A v1 -> v2 upgrade test.
+// A v1 -> current upgrade test.
 //
 // The existing app_database_test.dart only exercises `onCreate` (a FRESH
 // install), which creates every table and column outright — so it passes even
@@ -64,7 +64,7 @@ void main() {
         },
       );
 
-  test('v1 -> v2 adds cached_classes without destroying v1 rows', () async {
+  test('v1 upgrade adds cached_classes without destroying v1 rows', () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     // Any query forces the migration to run.
@@ -86,7 +86,7 @@ void main() {
     expect(grades.map((r) => r.read<String>('id')), ['g1']);
   });
 
-  test('v1 -> v2 adds the nullable discriminator columns', () async {
+  test('v1 upgrade adds the nullable discriminator columns', () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     await db.customSelect('SELECT 1').get();
@@ -106,12 +106,121 @@ void main() {
     expect(gradeRow.read<String?>('feed_scope'), isNull);
   });
 
-  test('the migrated database reports schemaVersion 2', () async {
+  test('upgrade creates every later table and reports schemaVersion 9',
+      () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
 
-    expect(db.schemaVersion, 2);
-    expect(version.read<int>('user_version'), 2);
+    final clinicTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='cached_clinic_visits'",
+        )
+        .getSingleOrNull();
+    expect(clinicTable, isNotNull);
+
+    final syncMutexTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='sync_queue_mutexes'",
+        )
+        .getSingleOrNull();
+    expect(syncMutexTable, isNotNull);
+
+    // Feature 27 FR-005 (schema 5): allowlisted offline operation records.
+    final recordsTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='offline_operation_records'",
+        )
+        .getSingleOrNull();
+    expect(recordsTable, isNotNull);
+
+    // Schema 7 (conduct drafts) and schema 8 (feature 57 typed intents).
+    for (final table in ['conduct_drafts', 'offline_intents']) {
+      final row = await db.customSelect(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name = ?",
+        variables: [Variable.withString(table)],
+      ).getSingleOrNull();
+      expect(row, isNotNull, reason: table);
+    }
+    expect(db.schemaVersion, 9);
+    // Drift stamps the migrated file with the current schema version.
+    expect(version.read<int>('user_version'), 9);
+  });
+
+  /// Build the shape an installed schema-8 app has: the operation-record table
+  /// before ADR-012 F7 added its capture generation and the quarantine state.
+  NativeDatabase v8Executor() => NativeDatabase(
+        dbFile,
+        setup: (raw) {
+          if (raw.userVersion != 0) return;
+          raw.execute('''
+            CREATE TABLE offline_operation_records (
+              intent_id TEXT NOT NULL PRIMARY KEY,
+              owner_principal TEXT NOT NULL,
+              tenant_id TEXT NOT NULL,
+              organization_id TEXT NOT NULL,
+              catalogue_operation_id TEXT NOT NULL,
+              entity_id TEXT NOT NULL,
+              state TEXT NOT NULL CHECK (state IN
+                ('queued', 'syncing', 'conflict', 'indeterminate', 'attention')),
+              payload_fields TEXT NOT NULL,
+              attempt_count INTEGER NOT NULL DEFAULT 0,
+              enqueue_sequence INTEGER NULL,
+              superseded INTEGER NOT NULL DEFAULT 0,
+              indeterminate_reconciliation INTEGER NOT NULL DEFAULT 0,
+              acknowledged INTEGER NOT NULL DEFAULT 0,
+              conflict_strategy TEXT NOT NULL DEFAULT 'lastWriteWins',
+              last_error TEXT NULL,
+              last_attempt_at INTEGER NULL,
+              connectivity_retry_not_before_at INTEGER NULL,
+              retry_not_before_at INTEGER NULL,
+              rate_limit_bucket TEXT NULL,
+              rate_limit_observed_at INTEGER NULL,
+              lease_acquired_at INTEGER NULL,
+              created_at INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL
+            );
+            INSERT INTO offline_operation_records (
+              intent_id, owner_principal, tenant_id, organization_id,
+              catalogue_operation_id, entity_id, state, payload_fields,
+              created_at, updated_at
+            ) VALUES (
+              'legacy-intent', 'teacher-a', 'tenant-a', 'org-a',
+              'attendance.commit', 'entity-1', 'queued', '{}', 0, 0
+            );
+          ''');
+          raw.userVersion = 8;
+        },
+      );
+
+  test('v8 upgrade adds the capture generation and keeps queued rows',
+      () async {
+    final db = AppDatabase(v8Executor());
+    addTearDown(db.close);
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
+
+    // ADR-012 F7: the row retains its identity and owner, and the generation it
+    // cannot prove is empty — the drain quarantines it rather than sending it.
+    final row = await db.customSelect(
+      'SELECT intent_id, owner_principal, state, capture_generation '
+      'FROM offline_operation_records',
+    ).getSingle();
+    expect(row.read<String>('intent_id'), 'legacy-intent');
+    expect(row.read<String>('owner_principal'), 'teacher-a');
+    expect(row.read<String>('state'), 'queued');
+    expect(row.read<String>('capture_generation'), '');
+
+    // The widened state check accepts the quarantine a stale generation takes.
+    await db.customUpdate(
+      "UPDATE offline_operation_records SET state = 'quarantine'",
+    );
+    final quarantined = await db.customSelect(
+      'SELECT state FROM offline_operation_records',
+    ).getSingle();
+    expect(quarantined.read<String>('state'), 'quarantine');
+    expect(version.read<int>('user_version'), 9);
   });
 }

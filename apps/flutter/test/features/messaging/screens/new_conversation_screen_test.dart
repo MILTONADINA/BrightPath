@@ -8,12 +8,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/offline/connectivity_monitor.dart';
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/messaging/models/message_models.dart';
 import 'package:brightpath/features/messaging/providers/messages_providers.dart';
+import 'package:brightpath/features/messaging/providers/new_conversation_providers.dart';
 import 'package:brightpath/features/messaging/repositories/messages_repository.dart';
 import 'package:brightpath/features/messaging/screens/new_conversation_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../core/offline/sync_service_test_helpers.dart';
+import '../../../helpers/offline_admission_fixtures.dart';
 
 /// Fake repository: deterministic recipients + a createConversation that can be
 /// told to succeed (returns an id) or throw.
@@ -38,12 +47,44 @@ class _FakeRepo extends MessagesRepository {
 
 const _recipients = [
   MessageRecipient(
-      id: 'u1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@x.io',),
+    id: 'u1',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    email: 'ada@x.io',
+  ),
   MessageRecipient(
-      id: 'u2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@x.io',),
+    id: 'u2',
+    firstName: 'Grace',
+    lastName: 'Hopper',
+    email: 'grace@x.io',
+  ),
 ];
 
-Widget _build(_FakeRepo repo, {List<String>? navLog}) {
+class _MessagingAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        user: User(
+          id: 'user-1',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-08-10T00:00:00Z',
+        ),
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+        organizationId: 'org-1',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
+      );
+}
+
+Widget _build(
+  _FakeRepo repo, {
+  List<String>? navLog,
+  SyncQueueManager? queue,
+  bool isOnline = true,
+}) {
   final router = GoRouter(
     initialLocation: '/messages/new',
     routes: [
@@ -58,13 +99,26 @@ Widget _build(_FakeRepo repo, {List<String>? navLog}) {
           return Scaffold(body: Text('detail-${state.pathParameters['id']}'));
         },
       ),
+      GoRoute(
+        path: '/messages',
+        builder: (_, __) => const Scaffold(body: Text('inbox')),
+      ),
     ],
   );
   return ProviderScope(
     overrides: [
       messagesRepositoryProvider.overrideWithValue(repo),
-      availableRecipientsProvider.overrideWith((_) async => _recipients),
+      newConversationRecipientsProvider.overrideWith((_) async => _recipients),
       conversationsProvider.overrideWith(() => _StubConversations()),
+      authProvider.overrideWith(_MessagingAuth.new),
+      if (queue != null) syncQueueProvider.overrideWithValue(queue),
+      offlineQueueGateProvider.overrideWithValue(
+        OfflineQueueGate(
+          admitAllCatalogueBoundary,
+          organizationId: () => 'org-1',
+        ),
+      ),
+      isOnlineProvider.overrideWithValue(isOnline),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -94,7 +148,8 @@ void main() {
     expect(find.text('Ada Lovelace'), findsNothing);
   });
 
-  testWidgets('F-057 — tapping a recipient creates a conversation and navigates',
+  testWidgets(
+      'F-057 — tapping a recipient creates a conversation and navigates',
       (tester) async {
     final repo = _FakeRepo();
     final navLog = <String>[];
@@ -122,5 +177,24 @@ void main() {
     expect(find.text('Could not start conversation'), findsOneWidget);
     // Still on the compose screen (no navigation occurred).
     expect(find.text('New conversation'), findsOneWidget);
+  });
+
+  testWidgets('offline conversation start is durably queued', (tester) async {
+    final repo = _FakeRepo()..createThrows = Exception('no network');
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    await tester.pumpWidget(_build(repo, queue: queue, isOnline: false));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ada Lovelace'));
+    await tester.pumpAndSettle();
+
+    expect(queue.all, hasLength(1));
+    expect(queue.all.single.data['offlineAction'], 'createConversation');
+    expect(queue.all.single.data['participantIds'], ['u1']);
+    expect(find.text('inbox'), findsOneWidget);
   });
 }

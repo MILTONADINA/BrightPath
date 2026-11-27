@@ -1,6 +1,9 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import type { InvigilatorState } from './university-exam-invigilator-lifecycle.helper';
 
 /** Shape returned for each invigilator assignment, enriched with names. */
 export interface ExamInvigilatorRow {
@@ -11,6 +14,8 @@ export interface ExamInvigilatorRow {
   exam_venue_id: string | null;
   staff_name: string | null;
   venue_name: string | null;
+  lifecycle_status: string;
+  lifecycle_version: number;
   created_at: Date;
   updated_at: Date;
 }
@@ -25,31 +30,24 @@ export interface ExamInvigilatorRow {
 export class UniversityExamInvigilatorsReadService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException('No tenant resolved for caller');
-    }
-    return profile.tenant_id;
-  }
-
   /**
    * List invigilator assignments for the tenant, optionally filtered by the
-   * tertiary exam timetable entry. Enriches each row with staff + venue names.
+   * tertiary exam timetable entry and/or lifecycle state (FR-011). Enriches
+   * each row with staff + venue names.
    */
   async listInvigilators(
-    userId: string,
+    context: UniversityAuthorizationContext,
     timetableId?: string,
+    status?: InvigilatorState,
   ): Promise<ExamInvigilatorRow[]> {
-    const tenantId = await this.resolveTenant(userId);
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
 
     const where: Prisma.university_exam_invigilatorsWhereInput = {
       tenant_id: tenantId,
     };
     if (timetableId) where.tertiary_exam_timetable_id = timetableId;
+    if (status) where.lifecycle_status = status;
 
     const rows = await this.prisma.university_exam_invigilators.findMany({
       where,
@@ -104,6 +102,8 @@ export class UniversityExamInvigilatorsReadService {
       venue_name: r.exam_venue_id
         ? (venueName.get(r.exam_venue_id) ?? null)
         : null,
+      lifecycle_status: r.lifecycle_status,
+      lifecycle_version: r.lifecycle_version,
       created_at: r.created_at,
       updated_at: r.updated_at,
     }));

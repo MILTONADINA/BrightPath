@@ -2,7 +2,7 @@ import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -50,7 +50,7 @@ export default function ComposeMessageDialog() {
   const queryClient = useQueryClient();
 
   const form = useForm<MessageFormData>({
-    resolver: zodResolver(messageSchema),
+    resolver: zodFormResolver(messageSchema),
     defaultValues: {
       recipient_type: "",
       subject: "",
@@ -71,7 +71,7 @@ export default function ComposeMessageDialog() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["messages"] });
+      void queryClient.invalidateQueries({ queryKey: ["messages"] });
       toast({
         title: "Message sent",
         description: "Your message has been sent successfully",
@@ -88,7 +88,7 @@ export default function ComposeMessageDialog() {
     },
   });
 
-  const onSubmit = async (values: MessageFormData) => {
+  const onSubmit = (values: MessageFormData) => {
     createMutation.mutate(values);
   };
 
@@ -106,7 +106,7 @@ export default function ComposeMessageDialog() {
         </DialogHeader>
         <Form {...form}>
           <Box component="form"
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }}
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField

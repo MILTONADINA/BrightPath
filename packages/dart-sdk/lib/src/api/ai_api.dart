@@ -8,9 +8,12 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
+import 'package:brightpath_api/src/model/generate_homework_dto.dart';
+import 'package:brightpath_api/src/model/suggest_message_dto.dart';
+import 'package:brightpath_api/src/model/translate_text_dto.dart';
+import 'package:brightpath_api/src/model/update_ai_settings_dto.dart';
 
 class AIApi {
-
   final Dio _dio;
 
   final Serializers _serializers;
@@ -18,7 +21,7 @@ class AIApi {
   const AIApi(this._dio, this._serializers);
 
   /// Ensure AI settings exist for current tenant
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -30,7 +33,7 @@ class AIApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> aiControllerEnsureSettings({ 
+  Future<Response<void>> aiControllerEnsureSettings({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -41,16 +44,10 @@ class AIApi {
     final _path = r'/api/v1/ai/settings/ensure';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
@@ -69,9 +66,10 @@ class AIApi {
   }
 
   /// Generate AI-powered homework
-  /// 
+  ///
   ///
   /// Parameters:
+  /// * [generateHomeworkDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -81,7 +79,8 @@ class AIApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> aiControllerGenerateHomework({ 
+  Future<Response<void>> aiControllerGenerateHomework({
+    required GenerateHomeworkDto generateHomeworkDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -92,24 +91,37 @@ class AIApi {
     final _path = r'/api/v1/ai/generate-homework';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(GenerateHomeworkDto);
+      _bodyData = _serializers.serialize(
+        generateHomeworkDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     final _response = await _dio.request<Object>(
       _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -120,7 +132,7 @@ class AIApi {
   }
 
   /// Get AI settings for current tenant
-  /// 
+  ///
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -132,7 +144,7 @@ class AIApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> aiControllerGetSettings({ 
+  Future<Response<void>> aiControllerGetSettings({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -143,16 +155,10 @@ class AIApi {
     final _path = r'/api/v1/ai/settings';
     final _options = Options(
       method: r'GET',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
@@ -171,9 +177,10 @@ class AIApi {
   }
 
   /// Generate an AI-suggested message
-  /// 
+  ///
   ///
   /// Parameters:
+  /// * [suggestMessageDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -183,7 +190,8 @@ class AIApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> aiControllerSuggestMessage({ 
+  Future<Response<void>> aiControllerSuggestMessage({
+    required SuggestMessageDto suggestMessageDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -194,24 +202,37 @@ class AIApi {
     final _path = r'/api/v1/ai/suggest-message';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SuggestMessageDto);
+      _bodyData = _serializers.serialize(
+        suggestMessageDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     final _response = await _dio.request<Object>(
       _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -222,9 +243,10 @@ class AIApi {
   }
 
   /// Translate text between languages
-  /// 
+  ///
   ///
   /// Parameters:
+  /// * [translateTextDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -234,7 +256,8 @@ class AIApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> aiControllerTranslate({ 
+  Future<Response<void>> aiControllerTranslate({
+    required TranslateTextDto translateTextDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -245,24 +268,37 @@ class AIApi {
     final _path = r'/api/v1/ai/translate';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(TranslateTextDto);
+      _bodyData = _serializers.serialize(
+        translateTextDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     final _response = await _dio.request<Object>(
       _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -273,9 +309,10 @@ class AIApi {
   }
 
   /// Update AI settings
-  /// 
+  ///
   ///
   /// Parameters:
+  /// * [updateAiSettingsDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -285,7 +322,8 @@ class AIApi {
   ///
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> aiControllerUpdateSettings({ 
+  Future<Response<void>> aiControllerUpdateSettings({
+    required UpdateAiSettingsDto updateAiSettingsDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -296,24 +334,37 @@ class AIApi {
     final _path = r'/api/v1/ai/settings';
     final _options = Options(
       method: r'PATCH',
-      headers: <String, dynamic>{
-        ...?headers,
-      },
+      headers: <String, dynamic>{...?headers},
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
-          {
-            'type': 'http',
-            'scheme': 'bearer',
-            'name': 'supabase-jwt',
-          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},
         ],
         ...?extra,
       },
+      contentType: 'application/json',
       validateStatus: validateStatus,
     );
 
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(UpdateAiSettingsDto);
+      _bodyData = _serializers.serialize(
+        updateAiSettingsDto,
+        specifiedType: _type,
+      );
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
     final _response = await _dio.request<Object>(
       _path,
+      data: _bodyData,
       options: _options,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
@@ -322,5 +373,4 @@ class AIApi {
 
     return _response;
   }
-
 }

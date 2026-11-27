@@ -5,36 +5,14 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonIcon from "@mui/icons-material/Person";
 import SecurityIcon from "@mui/icons-material/Security";
-import {
-  useImpersonationAudit,
-  useImpersonationStats,
-  useEndImpersonation,
-} from "@/hooks/useImpersonationAudit";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useImpersonationAudit, useImpersonationStats, useEndImpersonation } from "@/hooks/useImpersonationAudit";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format, formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
 
@@ -45,7 +23,7 @@ export default function ImpersonationAuditPage() {
   >("all");
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { data: logs, isLoading: logsLoading } = useImpersonationAudit({
+  const filters = {
     isActive:
       statusFilter === "active"
         ? true
@@ -53,9 +31,17 @@ export default function ImpersonationAuditPage() {
         ? false
         : undefined,
     limit: 100,
-  });
-  const { data: stats } = useImpersonationStats(period);
+  };
+  // INV-CONTRACT-004: the shared hooks authorize from /auth/roles; the old
+  // duplicate fallback existed only to bypass their phantom profile.role gate.
+  const logsQuery = useImpersonationAudit(filters);
+  const statsQuery = useImpersonationStats(period);
   const endImpersonation = useEndImpersonation();
+  const { canAudit } = logsQuery;
+  const logs = logsQuery.data;
+  const stats = statsQuery.data;
+  const queryError = logsQuery.error || statsQuery.error;
+  const queriesLoading = logsQuery.isPending || statsQuery.isPending;
 
   const filteredLogs = logs?.filter((log) => {
     if (!searchTerm) return true;
@@ -72,6 +58,14 @@ export default function ImpersonationAuditPage() {
       endImpersonation.mutate(logId);
     }
   };
+
+  if (!canAudit) {
+    return <ErrorState title="Administrator access required" message="Impersonation audit is restricted to tenant administrators and owners." />;
+  }
+  if (queryError) {
+    return <ErrorState error={queryError} title="Impersonation audit unavailable" retry={() => void Promise.all([logsQuery.refetch(), statsQuery.refetch()])} />;
+  }
+  if (queriesLoading) return <Box sx={{ py: 6, textAlign: 'center' }}>Loading impersonation audit...</Box>;
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -98,7 +92,6 @@ export default function ImpersonationAuditPage() {
         </Select>
       </Box>
 
-      {/* Stats Cards */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
@@ -109,7 +102,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {stats?.total_sessions ?? 0}
+              {stats?.total_sessions}
             </Box>
           </CardContent>
         </Card>
@@ -121,7 +114,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-              {stats?.active_sessions ?? 0}
+              {stats?.active_sessions}
             </Box>
           </CardContent>
         </Card>
@@ -133,7 +126,7 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {stats?.unique_impersonators ?? 0}
+              {stats?.unique_impersonators}
             </Box>
           </CardContent>
         </Card>
@@ -145,13 +138,12 @@ export default function ImpersonationAuditPage() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {stats?.avg_session_duration_minutes ?? 0} min
+              {stats?.avg_session_duration_minutes} min
             </Box>
           </CardContent>
         </Card>
       </Box>
 
-      {/* Filters */}
       <Card>
         <CardHeader>
           <CardTitle>Session Logs</CardTitle>
@@ -182,12 +174,7 @@ export default function ImpersonationAuditPage() {
             </Select>
           </Box>
 
-          {logsLoading ? (
-            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-              Loading...
-            </Box>
-          ) : (
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Admin</TableHead>
@@ -283,8 +270,7 @@ export default function ImpersonationAuditPage() {
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
-          )}
+          </Table>
         </CardContent>
       </Card>
     </Box>

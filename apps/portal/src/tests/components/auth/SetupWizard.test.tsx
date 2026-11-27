@@ -13,7 +13,7 @@ const STABLE_AUTH = {
   hasRole: () => true,
   isLoading: false,
   user: STABLE_USER,
-  tenantId: 't1',
+  tenantId: 't1', getCurrentTenantId: () => 't1',
 };
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => STABLE_AUTH }));
 
@@ -36,9 +36,6 @@ vi.mock('@/lib/services/rpcService', () => ({
   initializeTenantForSignup: vi.fn()
 }));
 
-vi.mock('@/lib/entitlements/planService', () => ({
-  subscribeToPlan: vi.fn(),
-}));
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { post: vi.fn() }
@@ -66,20 +63,22 @@ vi.mock('@/components/onboarding/CountrySelectionStep', () => ({
   )
 }));
 
-vi.mock('@/components/onboarding/PlanSelectionStep', () => ({
-  PlanSelectionStep: ({ onNext }: any) => (
-    <button data-testid="select-plan" onClick={() => onNext?.('pro')}>plan</button>
-  )
-}));
-
 vi.mock('@/components/auth/SetupWizardSchoolForm', () => ({
-  SetupWizardSchoolForm: ({ onSubmit }: any) => (
-    <button
-      data-testid="submit-school"
-      onClick={(e) => onSubmit?.(e)}
-    >
-      submit
-    </button>
+  SetupWizardSchoolForm: ({ onSubmit, setFormData }: any) => (
+    <>
+      <button
+        data-testid="pick-level"
+        onClick={() => setFormData((prev: any) => ({ ...prev, institutionLevel: 'junior-secondary' }))}
+      >
+        level
+      </button>
+      <button
+        data-testid="submit-school"
+        onClick={(e) => onSubmit?.(e)}
+      >
+        submit
+      </button>
+    </>
   )
 }));
 
@@ -89,7 +88,6 @@ import { SetupWizard } from '@/components/auth/SetupWizard';
 import { fetchUserProfile } from '@/lib/api/auth';
 import { fetchCountryPresetById } from '@/lib/api/settings';
 import { initializeTenantForSignup } from '@/lib/services/rpcService';
-import { subscribeToPlan } from '@/lib/entitlements/planService';
 import { backendApi } from '@/lib/backend-api';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -104,16 +102,16 @@ describe('SetupWizard', () => {
   });
 
   it('posts grade-scale bands WITHOUT client-supplied tenant_id/school_id (backend derives tenant from JWT)', async () => {
-    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
     vi.mocked(fetchCountryPresetById).mockResolvedValue({
       currency: 'KES',
       grading_system: { gradeScales: [{ grade: 'A', min: 80, max: 100, points: 4 }] },
       academic_structure: {},
-    } as any);
+    } as never);
     vi.mocked(initializeTenantForSignup).mockResolvedValue({
       tenant_id: 't1',
       school_id: 's1',
-    } as any);
+    } as never);
     vi.mocked(backendApi.post).mockResolvedValue({ data: {} } as any);
 
     const { getByTestId } = wrap(<SetupWizard />);
@@ -121,7 +119,7 @@ describe('SetupWizard', () => {
     // Advance through the wizard steps to reach the school form.
     await waitFor(() => getByTestId('select-country'));
     fireEvent.click(getByTestId('select-country'));
-    fireEvent.click(getByTestId('select-plan'));
+    fireEvent.click(getByTestId('pick-level'));
     fireEvent.click(getByTestId('submit-school'));
 
     await waitFor(() => {
@@ -142,28 +140,59 @@ describe('SetupWizard', () => {
     expect(body).not.toHaveProperty('school_id');
   });
 
-  it('persists the selected plan after tenant initialization', async () => {
-    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as any);
+  it('completes setup without requesting a plan, free plan or trial (feature 36 FR-009/FR-012)', async () => {
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
     vi.mocked(fetchCountryPresetById).mockResolvedValue({
       currency: 'KES',
       grading_system: {},
       academic_structure: {},
-    } as any);
+    } as never);
     vi.mocked(initializeTenantForSignup).mockResolvedValue({
       tenant_id: 't1',
       school_id: 's1',
-    } as any);
-    vi.mocked(subscribeToPlan).mockResolvedValue({ status: 'trial' } as any);
+    } as never);
+    vi.mocked(backendApi.post).mockClear();
 
-    const { getByTestId } = wrap(<SetupWizard />);
+    const { getByTestId, queryByTestId } = wrap(<SetupWizard />);
 
     await waitFor(() => getByTestId('select-country'));
     fireEvent.click(getByTestId('select-country'));
-    fireEvent.click(getByTestId('select-plan'));
+    // No plan step exists: the school form follows the country directly.
+    expect(queryByTestId('select-plan')).toBeNull();
+    fireEvent.click(getByTestId('pick-level'));
     fireEvent.click(getByTestId('submit-school'));
 
-    await waitFor(() => {
-      expect(subscribeToPlan).toHaveBeenCalledWith('t1', 'pro', true);
+    await waitFor(() => expect(initializeTenantForSignup).toHaveBeenCalled());
+    const entitlementPosts = vi
+      .mocked(backendApi.post)
+      .mock.calls.filter((c) => String(c[0]).startsWith('/entitlements'));
+    expect(entitlementPosts).toHaveLength(0);
+  });
+
+  it('BP-INSTITUTION-MODEL-SEMANTICS-001 sends the selected institution level and refuses setup without one', async () => {
+    vi.mocked(fetchUserProfile).mockResolvedValue({ full_name: 'Test User' } as never);
+    vi.mocked(fetchCountryPresetById).mockResolvedValue({
+      currency: 'KES',
+      grading_system: {},
+      academic_structure: {},
+    } as never);
+    vi.mocked(initializeTenantForSignup).mockClear();
+    vi.mocked(initializeTenantForSignup).mockResolvedValue({ tenant_id: 't1' } as never);
+
+    const { getByTestId } = wrap(<SetupWizard />);
+    await waitFor(() => getByTestId('select-country'));
+    fireEvent.click(getByTestId('select-country'));
+
+    // No level chosen: nothing is created (schools.level would be null).
+    fireEvent.click(getByTestId('submit-school'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(initializeTenantForSignup).not.toHaveBeenCalled();
+
+    fireEvent.click(getByTestId('pick-level'));
+    fireEvent.click(getByTestId('submit-school'));
+    await waitFor(() => expect(initializeTenantForSignup).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(initializeTenantForSignup).mock.calls[0][0]).toMatchObject({
+      institutionLevel: 'junior-secondary',
     });
   });
 });

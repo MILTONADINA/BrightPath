@@ -1,17 +1,33 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { toTimeOfDay } from '../common/time-of-day.helper';
+import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
+import { runAttendanceSerializableTransaction } from './attendance-serializable-transaction.helper';
+import { ATTENDANCE_RECORD_STATUS } from './attendance-record-status';
 import {
-  ATTENDANCE_ENTRIES_INCLUDE,
-  ATTENDANCE_LIST_INCLUDE,
-} from './attendance-entries-include';
-import { assertAttendanceRecordMutable } from './attendance-record-authz.helper';
+  resolveMutableAttendanceRecordLeaf,
+  resolveUpdatableAttendanceRecordLeaf,
+} from './attendance-record-authz.helper';
 import {
   createAttendanceRecord,
   assertCanMarkEntries,
 } from './attendance-write-authz.helper';
 import { assertSingleEntryEnrolled } from './attendance-entries-enrollment.helper';
+import {
+  assertRegisterEntriesEnrolledOnDate,
+  auditRegisterApproval,
+} from './attendance-register-update.helper';
+import { assertCanApproveAttendanceRecord } from './attendance-approval-authz.helper';
+import { upsertSingleAttendanceEntryWithVersion } from './attendance-record-version.helper';
+import {
+  findAttendanceRecord,
+  findAttendanceRecords,
+  findStudentAttendanceRecords,
+} from './attendance-record-read.helper';
 
 @Injectable()
 export class AttendanceRecordsService {
@@ -32,42 +48,14 @@ export class AttendanceRecordsService {
     userId?: string,
     roles?: string[],
   ) {
-    // Object-level authz: a plain teacher may only upsert an entry into a class
-    // they are assigned to (mirrors the bulk path via assertCanMarkEntries,
-    // which resolves the class from the referenced attendance_record and asserts
-    // ownership). Privileged roles bypass; userId absent = internal no-op. The
-    // cross-tenant FK guard already ran in the facade before this call.
-    await assertCanMarkEntries(this.prisma, [data], tenantId, userId, roles);
-    // Enrolment check, same as the bulk path. Without it a single-entry write
-    // can record attendance for a student who is not enrolled in the record's
-    // class — the guard was added for the bulk endpoint and named this one in
-    // its own docstring, but was never wired here.
-    await assertSingleEntryEnrolled(this.prisma, data, tenantId);
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.attendance_entries.findFirst({
-        where: {
-          attendance_record_id: data.attendance_record_id,
-          student_id: data.student_id,
-          tenant_id: tenantId,
-        },
-      });
-      if (existing) {
-        return tx.attendance_entries.update({
-          where: { id: existing.id },
-          data: {
-            status: data.status,
-            notes: data.notes,
-            arrival_time: toTimeOfDay(data.arrival_time),
-          },
-        });
-      }
-      return tx.attendance_entries.create({
-        data: {
-          ...data,
-          tenant_id: tenantId,
-          arrival_time: toTimeOfDay(data.arrival_time),
-        },
-      });
+    // Object-level authz and enrolment run inside the Serializable unit with the
+    // write (INV-CONC-001), so a concurrent revocation or unenrolment cannot slip
+    // between check and upsert. Privileged roles bypass; userId absent = internal
+    // no-op. The cross-tenant FK guard already ran in the facade.
+    return runAttendanceSerializableTransaction(this.prisma, async (tx) => {
+      await assertCanMarkEntries(tx, [data], tenantId, userId, roles);
+      await assertSingleEntryEnrolled(tx, data, tenantId);
+      return upsertSingleAttendanceEntryWithVersion(tx, data, tenantId);
     });
   }
   async findAllRecords(
@@ -78,73 +66,34 @@ export class AttendanceRecordsService {
     endDate?: Date,
     page = 1,
     limit = 25,
+    roles: string[] = [],
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
+    return findAttendanceRecords(this.prisma, userId, {
+      classId,
+      date,
+      startDate,
+      endDate,
+      page,
+      limit,
+      roles,
     });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
-    const where: Prisma.attendance_recordsWhereInput = {
-      tenant_id: user.tenant_id,
-    };
-    if (classId) where.class_id = classId;
-    if (date) {
-      where.date = date;
-    } else if (startDate || endDate) {
-      where.date = {
-        ...(startDate ? { gte: startDate } : {}),
-        ...(endDate ? { lte: endDate } : {}),
-      };
-    }
-    const take = Math.min(limit, 100);
-    const skip = (page - 1) * take;
-    const [data, total] = await Promise.all([
-      this.prisma.attendance_records.findMany({
-        where,
-        take,
-        skip,
-        include: ATTENDANCE_LIST_INCLUDE,
-        orderBy: [{ date: 'desc' }, { id: 'desc' }],
-      }),
-      this.prisma.attendance_records.count({ where }),
-    ]);
-    return {
-      data,
-      meta: { total, page, limit: take, hasMore: page * take < total },
-    };
   }
   async findStudentRecords(
     userId: string,
     studentId: string,
     fromDate?: Date,
     toDate?: Date,
+    page = 1,
+    limit = 25,
+    roles: string[] = [],
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
+    return findStudentAttendanceRecords(this.prisma, userId, studentId, {
+      fromDate,
+      toDate,
+      page,
+      limit,
+      roles,
     });
-    if (!user?.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
-    // Daily rows are attendance_entries under the class record; standalone `attendance` table is never written.
-    const records: Prisma.attendance_recordsWhereInput = {
-      tenant_id: user.tenant_id,
-    };
-    if (fromDate || toDate)
-      records.date = {
-        ...(fromDate ? { gte: fromDate } : {}),
-        ...(toDate ? { lte: toDate } : {}),
-      };
-    const entries = await this.prisma.attendance_entries.findMany({
-      where: { student_id: studentId, attendance_records: records },
-      take: 366,
-      select: { status: true, attendance_records: { select: { date: true } } },
-      orderBy: { attendance_records: { date: 'desc' } },
-    });
-    return entries.map((e) => ({
-      status: e.status,
-      date: e.attendance_records.date.toISOString().slice(0, 10),
-    }));
   }
   // Narrow allowlist (no spread) — a phantom field can never reach Prisma.
   async updateRecord(
@@ -154,25 +103,52 @@ export class AttendanceRecordsService {
     userId?: string,
     roles?: string[],
   ) {
-    await assertAttendanceRecordMutable(
+    // Mutability AND the tenant-calendar day bound (INV-VERIFY-013).
+    // FR-016: the register's school leaf; every statement below predicates it.
+    const organization_id = await resolveUpdatableAttendanceRecordLeaf(this.prisma, id, tenantId, data, userId, roles); // prettier-ignore
+    const leaf = { tenant_id: tenantId, organization_id };
+    // INV-AUTHZ-037: approving is a leadership act in the register's own school.
+    await assertCanApproveAttendanceRecord(this.prisma, id, leaf, userId, data.status, roles); // prettier-ignore
+    // An approved register is the official record and is never edited. The
+    // status predicate sits in the UPDATE itself and reads the pre-update status,
+    // so the transition INTO approved stays allowed. A moved day re-runs the
+    // enrolment check (INV-TIME-004) in the same Serializable unit (INV-CONC-001).
+    const updated = await runAttendanceSerializableTransaction(
       this.prisma,
-      id,
-      tenantId,
-      userId,
-      roles,
-    );
-    return this.prisma.attendance_records.update({
-      where: { id },
-      data: {
-        ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
-        ...(data.status !== undefined ? { status: data.status } : {}),
-        ...(data.notes !== undefined ? { notes: data.notes } : {}),
+      async (tx) => {
+        if (data.date !== undefined) await assertRegisterEntriesEnrolledOnDate(tx, id, leaf, new Date(data.date)); // prettier-ignore
+        const result = await tx.attendance_records.updateMany({
+          where: {
+            id,
+            ...leaf,
+            status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
+          },
+          data: {
+            ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
+            ...(data.status !== undefined ? { status: data.status } : {}),
+            ...(data.notes !== undefined ? { notes: data.notes } : {}),
+          },
+        });
+        if (result.count > 0) await auditRegisterApproval(tx, id, tenantId, data.status, userId); // prettier-ignore
+        return result;
       },
+    );
+    if (updated.count === 0) {
+      throw new ConflictException(
+        'Attendance register is approved or changed concurrently and cannot be changed',
+      );
+    }
+    const record = await this.prisma.attendance_records.findFirst({
+      where: { id, ...leaf },
       include: {
         classes: true,
         attendance_entries: ATTENDANCE_ENTRIES_INCLUDE,
       },
     });
+    if (!record) {
+      throw new ConflictException('Attendance register changed concurrently');
+    }
+    return record;
   }
   async removeRecord(
     id: string,
@@ -180,21 +156,39 @@ export class AttendanceRecordsService {
     userId?: string,
     roles?: string[],
   ) {
-    await assertAttendanceRecordMutable(
+    const organization_id = await resolveMutableAttendanceRecordLeaf(this.prisma, id, tenantId, userId, roles); // prettier-ignore
+    // An approved register is the official record and is never hard-deleted.
+    // The status predicate sits in the DELETE itself, so an approval committed
+    // after the mutability check still blocks the delete.
+    const removed = await this.prisma.attendance_records.deleteMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id,
+        status: { not: ATTENDANCE_RECORD_STATUS.APPROVED },
+      },
+    });
+    if (removed.count === 0) {
+      throw new ConflictException(
+        'Attendance register is approved or changed concurrently and cannot be deleted',
+      );
+    }
+    return removed;
+  }
+  async findOneRecord(
+    id: string,
+    tenantId: string,
+    userId: string,
+    roles: string[] = [],
+  ) {
+    const record = await findAttendanceRecord(
       this.prisma,
       id,
       tenantId,
       userId,
       roles,
     );
-    return this.prisma.attendance_records.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-  }
-  async findOneRecord(id: string, tenantId: string) {
-    return this.prisma.attendance_records.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: { attendance_entries: ATTENDANCE_ENTRIES_INCLUDE },
-    });
+    if (!record) throw new NotFoundException('Attendance record not found');
+    return record;
   }
 }

@@ -9,6 +9,8 @@ import {
   ConversationResponseDto,
   ConversationParticipantDto,
   PaginatedMessagesResponseDto,
+  ConversationPageMetaDto,
+  PaginatedConversationsResponseDto,
   UpdateReadReceiptDto,
 } from './index';
 
@@ -22,6 +24,8 @@ describe('Messages DTO barrel exports', () => {
     expect(ConversationResponseDto).toBeDefined();
     expect(ConversationParticipantDto).toBeDefined();
     expect(PaginatedMessagesResponseDto).toBeDefined();
+    expect(ConversationPageMetaDto).toBeDefined();
+    expect(PaginatedConversationsResponseDto).toBeDefined();
     expect(UpdateReadReceiptDto).toBeDefined();
   });
 
@@ -105,6 +109,25 @@ describe('Messages DTO barrel exports', () => {
       expect(
         errors.find((e) => e.property === 'clientMessageId'),
       ).toBeDefined();
+    });
+
+    it('accepts the 255-character idempotency contract and rejects 256', async () => {
+      const accepted = plainToInstance(CreateMessageDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        content: 'Hello',
+        clientMessageId: 'x'.repeat(255),
+      });
+      const rejected = plainToInstance(CreateMessageDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        content: 'Hello',
+        clientMessageId: 'x'.repeat(256),
+      });
+      expect(await validate(accepted)).toHaveLength(0);
+      expect(
+        (await validate(rejected)).find(
+          (error) => error.property === 'clientMessageId',
+        )?.constraints,
+      ).toHaveProperty('maxLength');
     });
 
     it('should accept optional contentType', async () => {
@@ -280,6 +303,18 @@ describe('Messages DTO barrel exports', () => {
       dto.hasMore = false;
       dto.nextCursor = null;
       expect(dto.hasMore).toBe(false);
+    });
+
+    it('should instantiate PaginatedConversationsResponseDto', () => {
+      const meta = new ConversationPageMetaDto();
+      meta.total = 0;
+      meta.limit = 50;
+      meta.hasMore = false;
+      meta.nextCursor = null;
+      const dto = new PaginatedConversationsResponseDto();
+      dto.data = [];
+      dto.meta = meta;
+      expect(dto.meta.hasMore).toBe(false);
     });
   });
 });

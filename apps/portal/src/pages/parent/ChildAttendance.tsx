@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { attendanceRate } from "@/lib/attendance-rate";
 import ErrorIcon from "@mui/icons-material/Error";
 import PersonIcon from "@mui/icons-material/Person";
 import { useQuery } from "@tanstack/react-query";
@@ -82,14 +83,20 @@ const ChildAttendance = () => {
 
   // Calculate attendance statistics
   const stats = useMemo(() => {
-    if (!attendanceRecords) return { present: 0, absent: 0, late: 0, excused: 0, rate: 0 };
+    if (!attendanceRecords) return { present: 0, absent: 0, late: 0, excused: 0, halfDay: 0, rate: 0 };
     const present = attendanceRecords.filter(r => r.status === "present").length;
     const absent = attendanceRecords.filter(r => r.status === "absent").length;
     const late = attendanceRecords.filter(r => r.status === "late").length;
     const excused = attendanceRecords.filter(r => r.status === "excused").length;
-    const total = present + absent + late + excused;
-    const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0;
-    return { present, absent, late, excused, rate };
+    const halfDay = attendanceRecords.filter(r => r.status === "half_day").length;
+    // Denominator is every status the backend can record (present, absent, late,
+    // excused, half_day), so half_day lowers the rate as it does server-side.
+    const total = present + absent + late + excused + halfDay;
+    // `(present + late) / total` here disagreed with the backend's
+    // `present / total`, so the same child's attendance read one percentage on
+    // the parent dashboard and a higher one on this page.
+    const rate = attendanceRate(present, total);
+    return { present, absent, late, excused, halfDay, rate };
   }, [attendanceRecords]);
 
   // Generate calendar days for the month
@@ -125,7 +132,7 @@ const ChildAttendance = () => {
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Child's Attendance</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>View attendance history and notes</Box>
         </div>
-        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+        <ErrorState error={childrenError} retry={() => void refetchChildren()} />
       </Box>
     );
   }
@@ -175,7 +182,7 @@ const ChildAttendance = () => {
           <AlertDescription>Please select a child to view their attendance.</AlertDescription>
         </Alert>
       ) : attendanceError ? (
-        <ErrorState error={attendanceError} retry={() => refetchAttendance()} />
+        <ErrorState error={attendanceError} retry={() => void refetchAttendance()} />
       ) : (
         <>
           {/* Student Info and Month Selector */}

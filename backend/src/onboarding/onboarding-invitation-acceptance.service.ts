@@ -7,7 +7,19 @@ import {
   toInvitationPreview,
 } from './invitation-preview.helper';
 import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.helper';
-import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
+import { writeInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
+import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
+import { writeAcceptedProfile } from './onboarding-invitation-profile.helper';
+import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { invitationTokenDigestCandidates } from './invitation-token.helper';
+import { assertInviterStillCanGrant } from './onboarding-invitation-inviter-ceiling.helper';
+import { invitationAcceptPrecheck } from './invitation-accept-precheck.helper';
+import {
+  INVITATION_INVALID_MESSAGE,
+  genericInvitationFailure,
+  invitationFailureLogLine,
+} from './invitation-generic-failure.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -28,78 +40,80 @@ export class OnboardingInvitationAcceptanceService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Look up a pending invitation by its token. Public — pre-auth. */
   async getInvitationByToken(token: string) {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: {
-          invitation_token: token,
+          invitation_token: { in: invitationTokenDigestCandidates(token) },
           status: 'pending',
           expires_at: { gt: new Date() },
         },
         select: INVITATION_PREVIEW_SELECT,
       });
-      if (!invitation) return { error: 'Invitation not found or expired' };
+      if (!invitation) return { error: INVITATION_INVALID_MESSAGE };
       return toInvitationPreview(invitation);
     } catch {
-      return { error: 'Failed to fetch invitation' };
+      return { error: INVITATION_INVALID_MESSAGE };
     }
   }
 
-  /** Accept an invitation by token and authenticated user. */
   // envelope: intentional 200 — the portal accept-invitation flow branches
   // on the body (setup.ts acceptInvitation: `if (data.error) throw ...`),
   // not the HTTP status; switching these negative outcomes to thrown 4xx
   // would change the surfaced message contract (SG-29/BDB-12 reviewed).
   async acceptInvitation(user: AuthenticatedUser, dto: AcceptInvitationDto) {
     try {
+      const candidates = invitationTokenDigestCandidates(dto.invitationToken);
       const invitation = await this.prisma.user_invitations_v2.findFirst({
-        where: { invitation_token: dto.invitationToken, status: 'pending' },
+        where: { invitation_token: { in: candidates }, status: 'pending' },
+        omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
-      if (!invitation)
-        return {
-          success: false,
-          error: 'Invitation not found or already accepted',
-        };
-      if (invitation.expires_at < new Date())
-        return { success: false, error: 'Invitation has expired' };
-
-      // R18-12: fail CLOSED. When the invitation is bound to an email, reject
-      // unless the caller's JWT carries that exact email. Previously this also
-      // required `userEmail` to be truthy, so a token-bearer whose JWT lacks an
-      // email claim (phone-only / SSO identities) bypassed the binding check
-      // entirely and acquired the invited role+tenant.
-      const userEmail = user.email?.toLowerCase();
-      const invitationEmail = invitation.email?.toLowerCase();
-      if (invitationEmail && invitationEmail !== userEmail) {
-        return {
-          success: false,
-          error: 'This invitation was sent to a different email address',
-        };
+      // Feature 96 (FR-009, US-96.3): unknown, revoked, used, expired,
+      // different-email and other-tenant links all answer one generic body;
+      // the cause is logged as a class with the invitation id only.
+      const failure = invitationAcceptPrecheck(invitation, user, new Date());
+      if (failure || !invitation) {
+        this.logger.log(
+          invitationFailureLogLine(failure ?? 'not_found_or_used', invitation?.id),
+        );
+        return genericInvitationFailure();
       }
-      if (user.tenant_id && user.tenant_id !== invitation.tenant_id) {
-        return {
-          success: false,
-          error: acceptanceGuard.CROSS_TENANT_ACCOUNT,
-        };
-      }
+      // FR-005: the claim predicate uses the digest the row actually stores.
+      const tokenHash =
+        candidates.find((c) => c === invitation.invitation_token) ?? candidates[0];
 
-      const accepted = await this.prisma.$transaction(async (tx) => {
+      await this.prisma.$transaction(async (tx) => {
         const acceptedAt = new Date();
-        const { organizationId, role: acceptedRole } =
-          await acceptanceGuard.claimInvitation(
-            tx,
-            invitation,
-            dto.invitationToken,
-            acceptedAt,
-          );
+        const {
+          organizationId,
+          role: acceptedRole,
+          provisionsPrincipal,
+        } = await acceptanceGuard.claimInvitation(
+          tx,
+          invitation,
+          tokenHash,
+          acceptedAt,
+        );
+        // INV-AUTHZ-039: the inviter must still hold the grant at redemption.
+        // A throw here rolls back the claim above, leaving the invitation unconsumed.
+        await assertInviterStillCanGrant(
+          tx,
+          invitation,
+          acceptedRole,
+          organizationId,
+        );
 
         // This deliberately reads the caller's own globally-unique profile id
         // without tenant scope so an existing foreign tenant is detected rather
         // than overwritten by the invitation tenant.
         const existingProfile = await tx.profiles.findUnique({
           where: { id: user.sub },
-          select: { tenant_id: true },
+          select: {
+            tenant_id: true,
+            organization_id: true,
+            full_name: true,
+            email: true,
+          },
         });
         if (
           existingProfile?.tenant_id &&
@@ -117,67 +131,53 @@ export class OnboardingInvitationAcceptanceService {
           user.email,
         );
 
-        const profileData = {
-          tenant_id: invitation.tenant_id,
-          // Dual-write during the school_id → organization_id transition
-          // (Q-3). Both columns share the same FK target (organizations.id).
-          school_id: organizationId,
-          organization_id: organizationId,
-          full_name: invitation.display_name,
-          email: invitation.email,
-        };
-        if (existingProfile) {
-          const updated = await tx.profiles.updateMany({
-            where: {
-              id: user.sub,
-              OR: [{ tenant_id: invitation.tenant_id }, { tenant_id: null }],
-            },
-            data: profileData,
-          });
-          if (updated.count !== 1) {
+        await writeAcceptedProfile(
+          tx,
+          user.sub,
+          invitation,
+          organizationId,
+          existingProfile,
+        );
+        let staffId: string | null = null;
+        if (provisionsPrincipal) {
+          if (!organizationId) {
             throw new acceptanceGuard.InvitationAcceptanceGuardError(
-              acceptanceGuard.CROSS_TENANT_ACCOUNT,
+              acceptanceGuard.INVALID_ORGANIZATION,
             );
           }
-        } else {
-          await tx.profiles.create({
-            data: { id: user.sub, ...profileData },
-          });
+          staffId = await provisionInvitedPrincipal(
+            tx,
+            invitation,
+            user.sub,
+            organizationId,
+            acceptedAt,
+          );
         }
         await tx.user_roles.create({
           data: {
             user_id: user.sub,
             tenant_id: invitation.tenant_id,
-            // invitation.school_id is itself an organization_id (the
-            // user_invitations_v2.school_id column also FKs to
-            // organizations(id), pending its own rename — see
-            // docs/CTO_QUALITY_STATE.md). Drop the value into the now
-            // correctly-named user_roles.organization_id field.
             organization_id: organizationId,
             role: acceptedRole,
           },
         });
-        return { acceptedRole, organizationId, auditUserId };
-      });
-
-      await recordInvitationAcceptanceAudit(this.prisma, this.logger, {
-        ...accepted,
-        invitation,
+        // INV-CONC-002: the audit row commits or rolls back with the grant.
+        await writeInvitationAcceptanceAudit(tx, {
+          acceptedRole,
+          organizationId,
+          auditUserId,
+          invitation,
+        });
+        return { acceptedRole, organizationId, auditUserId, staffId };
       });
 
       return { success: true };
     } catch (error) {
-      if (error instanceof acceptanceGuard.InvitationAcceptanceGuardError) {
-        return { success: false, error: error.message };
-      }
-      // R71-12: the role-grant onboarding transaction failing was swallowed with
-      // no operator observability — log it (Sentry picks up logger.error) before
-      // returning the {success:false,error} envelope the portal branches on.
-      this.logger.error(
-        `acceptInvitation failed (user=${user.sub})`,
-        error instanceof Error ? error.stack : String(error),
-      );
-      return { success: false, error: String(error) };
+      // INV-SEC-005: a guard message is ours and safe to surface; anything else
+      // is logged server-side and answered generically. String(error) here fed
+      // the raw Prisma invocation text (query + tenant_id) into a 200 body the
+      // global filter never gets to redact.
+      return toInvitationAcceptanceFailure(this.logger, user.sub, error);
     }
   }
 }

@@ -10,6 +10,7 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import MessageIcon from "@mui/icons-material/Message";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,13 @@ import Box from "@mui/material/Box";
 
 export default function AIAssistant() {
 
-  const { isAIEnabled, isLoading: settingsLoading } = useAISettings();
+  const {
+    capabilities,
+    isAIEnabled,
+    isLoading: settingsLoading,
+    error: settingsError,
+    refetch: refetchSettings,
+  } = useAISettings();
   const { suggestMessage, isLoading: messageLoading, suggestion } = useAIMessageDraft();
   const { generateHomework, isLoading: homeworkLoading, homework } = useAIHomeworkCreator();
   const { translate, isLoading: translateLoading, translation } = useAITranslation();
@@ -45,6 +52,17 @@ export default function AIAssistant() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
+  if (settingsError || !capabilities) {
+    return (
+      <ErrorState
+        error={settingsError ?? new Error("AI capability status is unavailable")}
+        title="AI tools unavailable"
+        message="BrightPath could not confirm which AI tools your institution has enabled. Retry before using a paid AI action."
+        retry={() => void refetchSettings()}
+      />
+    );
+  }
+
   if (!isAIEnabled) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -64,11 +82,18 @@ export default function AIAssistant() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="AI Assistant" description="AI-powered tools for teachers and administrators" />
 
-      <Tabs defaultValue="messages" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Tabs
+        defaultValue={capabilities.messageSuggestions
+          ? "messages"
+          : capabilities.homeworkGeneration
+            ? "homework"
+            : "translate"}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
         <TabsList>
-          <TabsTrigger value="messages"><MessageIcon sx={{ height: 16, width: 16, mr: 1 }} />Message Drafts</TabsTrigger>
-          <TabsTrigger value="homework"><AssignmentIcon sx={{ height: 16, width: 16, mr: 1 }} />Homework Creator</TabsTrigger>
-          <TabsTrigger value="translate"><TranslateIcon sx={{ height: 16, width: 16, mr: 1 }} />Translation</TabsTrigger>
+          <TabsTrigger value="messages" disabled={!capabilities.messageSuggestions}><MessageIcon sx={{ height: 16, width: 16, mr: 1 }} />Message Drafts</TabsTrigger>
+          <TabsTrigger value="homework" disabled={!capabilities.homeworkGeneration}><AssignmentIcon sx={{ height: 16, width: 16, mr: 1 }} />Homework Creator</TabsTrigger>
+          <TabsTrigger value="translate" disabled={!capabilities.translation}><TranslateIcon sx={{ height: 16, width: 16, mr: 1 }} />Translation</TabsTrigger>
         </TabsList>
 
         <TabsContent value="messages">
@@ -92,9 +117,9 @@ export default function AIAssistant() {
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Context</Label><Textarea value={messageContext} onChange={(e) => setMessageContext(e.target.value)} placeholder="Describe what you want to communicate..." rows={3} /></Box>
-              <Button 
-                onClick={() => suggestMessage({ context: messageContext, recipientType, messageType })} 
-                disabled={!messageContext || messageLoading}
+              <Button
+                onClick={() => { Promise.resolve(suggestMessage({ context: messageContext, recipientType, messageType })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
+                disabled={!capabilities.messageSuggestions || !messageContext || messageLoading}
                 aria-label="Generate message draft"
               >
                 {messageLoading ? "Generating..." : "Generate Draft"}
@@ -122,9 +147,9 @@ export default function AIAssistant() {
                   </Select>
                 </Box>
               </Box>
-              <Button 
-                onClick={() => generateHomework({ subject: homeworkSubject, topic: homeworkTopic, gradeLevel: homeworkGrade, difficulty: homeworkDifficulty })} 
-                disabled={!homeworkSubject || !homeworkTopic || !homeworkGrade || homeworkLoading}
+              <Button
+                onClick={() => { Promise.resolve(generateHomework({ subject: homeworkSubject, topic: homeworkTopic, gradeLevel: homeworkGrade, difficulty: homeworkDifficulty })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
+                disabled={!capabilities.homeworkGeneration || !homeworkSubject || !homeworkTopic || !homeworkGrade || homeworkLoading}
                 aria-label="Generate homework assignment"
               >
                 {homeworkLoading ? "Generating..." : "Generate Homework"}
@@ -155,9 +180,9 @@ export default function AIAssistant() {
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Text to Translate</Label><Textarea value={translateText} onChange={(e) => setTranslateText(e.target.value)} placeholder="Enter text to translate..." rows={4} /></Box>
-              <Button 
-                onClick={() => translate({ text: translateText, from: translateFrom, to: translateTo })} 
-                disabled={!translateText || translateLoading}
+              <Button
+                onClick={() => { Promise.resolve(translate({ text: translateText, from: translateFrom, to: translateTo })).catch(() => { /* useAI* onError already toasts the failure */ }); }}
+                disabled={!capabilities.translation || !translateText || translateLoading}
                 aria-label="Translate text"
               >
                 {translateLoading ? "Translating..." : "Translate"}

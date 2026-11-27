@@ -35,7 +35,7 @@ export function PDFVerification({
         <Box sx={{ display: 'grid', gap: 1, fontSize: '0.875rem' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box component="span" sx={{ color: 'text.secondary' }}>Document ID:</Box>
-            <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>{documentId}</code>
+            <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>{documentId}</Box>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box component="span" sx={{ color: 'text.secondary' }}>Type:</Box>
@@ -47,9 +47,9 @@ export function PDFVerification({
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box component="span" sx={{ color: 'text.secondary' }}>Checksum:</Box>
-            <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
+            <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
               {checksum.substring(0, 16)}...
-            </code>
+            </Box>
           </Box>
         </Box>
 

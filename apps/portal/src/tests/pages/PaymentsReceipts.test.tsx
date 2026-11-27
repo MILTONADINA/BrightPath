@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
@@ -16,7 +15,6 @@ vi.mock('@tanstack/react-query', () => ({
 
 vi.mock('@/hooks/useFinance', () => ({
   usePayments: () => ({ data: [], isLoading: false }),
-  useReconcilePayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('sonner', () => ({
@@ -59,14 +57,18 @@ describe('PaymentsReceipts page', () => {
     expect(screen.getByText('Record cash or bank payment')).toBeInTheDocument();
   });
 
-  it('shows M-Pesa Reconciliation card', () => {
+  // FR-028 R6: the M-Pesa reconcile action is gone (provider reconciliation is
+  // list C disabled, BP-PAYMENT-RECONCILE-001); the read-only M-Pesa card
+  // remains. Restoring the reconcile control must fail this spec.
+  it('shows the read-only M-Pesa Payments card', () => {
     render(<PaymentsReceipts />);
-    expect(screen.getByText('M-Pesa Reconciliation')).toBeInTheDocument();
-    expect(screen.getByText('Match mobile money transactions')).toBeInTheDocument();
+    expect(screen.getByText('M-Pesa Payments')).toBeInTheDocument();
+    expect(screen.getByText('Pending and recently reconciled mobile money payments')).toBeInTheDocument();
   });
 
-  it('shows Reconcile M-Pesa button', () => {
+  it('offers a refresh instead of a Reconcile M-Pesa action', () => {
     render(<PaymentsReceipts />);
-    expect(screen.getByText('Reconcile M-Pesa')).toBeInTheDocument();
+    expect(screen.getByText('Refresh M-Pesa payments')).toBeInTheDocument();
+    expect(screen.queryByText('Reconcile M-Pesa')).toBeNull();
   });
 });

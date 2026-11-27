@@ -5,8 +5,9 @@
  */
 
 import MuiTabs from "@mui/material/Tabs";
-import MuiTab from "@mui/material/Tab";
+import MuiTab, { type TabProps } from "@mui/material/Tab";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 // ─── Context ────────────────────────────────────────────────────────────────
@@ -30,6 +31,7 @@ interface TabsProps {
   value?: string;
   onValueChange?: (value: string) => void;
   style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
 }
 
 export function Tabs({
@@ -39,6 +41,7 @@ export function Tabs({
   defaultValue = "",
   className,
   style,
+  sx,
 }: TabsProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue);
 
@@ -61,7 +64,7 @@ export function Tabs({
 
   return (
     <TabsContext.Provider value={contextValue}>
-      <Box className={className} style={style} sx={{ width: "100%" }}>
+      <Box className={className} style={style} sx={[{ width: "100%" }, ...(Array.isArray(sx) ? sx : [sx])]}>
         {children}
       </Box>
     </TabsContext.Provider>
@@ -74,9 +77,10 @@ interface TabsListProps {
   children?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
 }
 
-export function TabsList({ children, className, style }: TabsListProps) {
+export function TabsList({ children, className, style, sx }: TabsListProps) {
   const { value, setValue } = React.useContext(TabsContext);
 
   const handleChange = (_event: React.SyntheticEvent, newValue: string) => {
@@ -92,6 +96,7 @@ export function TabsList({ children, className, style }: TabsListProps) {
       onChange={handleChange}
       className={className}
       style={style}
+      sx={sx}
     >
       {children}
     </MuiTabs>
@@ -106,6 +111,7 @@ interface TabsTriggerProps {
   className?: string;
   disabled?: boolean;
   style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
 }
 
 export function TabsTrigger({
@@ -114,7 +120,15 @@ export function TabsTrigger({
   className,
   disabled,
   style,
+  sx,
 }: TabsTriggerProps) {
+  // MUI Tabs only wires onChange into a direct Tab child. This wrapper is not
+  // that child, so the click must select the tab through our own context.
+  const { value: current, setValue } = React.useContext(TabsContext);
+  // MUI consumes selected internally; its public props omit this Tabs-injected prop.
+  const selectionProps: Pick<TabProps<"button", { selected: boolean }>, "selected"> = {
+    selected: current === value,
+  };
   return (
     <MuiTab
       value={value}
@@ -122,6 +136,11 @@ export function TabsTrigger({
       className={className}
       disabled={disabled}
       style={style}
+      sx={sx}
+      {...selectionProps}
+      onClick={() => {
+        if (!disabled) setValue(value);
+      }}
     />
   );
 }
@@ -133,6 +152,7 @@ interface TabsContentProps {
   children?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
 }
 
 export function TabsContent({
@@ -140,6 +160,7 @@ export function TabsContent({
   children,
   className,
   style,
+  sx,
 }: TabsContentProps) {
   const { value: currentValue } = React.useContext(TabsContext);
 
@@ -148,7 +169,7 @@ export function TabsContent({
   }
 
   return (
-    <Box className={className} style={style} sx={{ pt: 1 }}>
+    <Box className={className} style={style} sx={[{ pt: 1 }, ...(Array.isArray(sx) ? sx : [sx])]}>
       {children}
     </Box>
   );

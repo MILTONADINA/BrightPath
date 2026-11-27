@@ -51,6 +51,22 @@ describe('SettingsService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    payment_gateway_settings: {
+      findFirst: jest.fn(),
+      create: jest.fn(({ data }) => ({
+        id: 'gateway-created',
+        created_at: new Date('2026-08-17T00:00:00Z'),
+        ...data,
+      })),
+      update: jest.fn(({ where, data }) => ({
+        id: where.id,
+        tenant_id: 'tenant-1',
+        gateway: 'mpesa',
+        created_at: new Date('2026-08-17T00:00:00Z'),
+        ...data,
+      })),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     whatsapp_settings: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -63,9 +79,15 @@ describe('SettingsService', () => {
     // INSERT ... ON CONFLICT ... RETURNING (raw SQL) that also seeds a missing
     // row, not a read-then-update.
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrismaService.$transaction.mockImplementation(
+      (run: (tx: typeof mockPrismaService) => Promise<unknown>) =>
+        run(mockPrismaService),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
@@ -483,89 +505,6 @@ describe('SettingsService', () => {
     });
   });
 
-  describe('findMpesaSettings', () => {
-    it('redacts consumer_secret/passkey and exposes is_configured', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
-        consumer_key: 'ck',
-        shortcode: '174379',
-        consumer_secret: 'enc:cs',
-        passkey: 'enc:pk',
-      });
-      const result = await service.findMpesaSettings('tenant-1');
-      // consumer_key/shortcode are public identifiers; the secrets must not leak.
-      expect(result).not.toHaveProperty('consumer_secret');
-      expect(result).not.toHaveProperty('passkey');
-      expect(result).toMatchObject({
-        shortcode: '174379',
-        consumer_key: 'ck',
-        is_configured: true,
-      });
-    });
-
-    it('should return null when no settings', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
-      const result = await service.findMpesaSettings('tenant-1');
-      expect(result).toBeNull();
-    });
-  });
-
-  describe('upsertMpesaSettings', () => {
-    it('encrypts consumer_secret + passkey on create, returns redacted', async () => {
-      mockPrismaService.mpesa_settings.findFirst
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({
-          id: 'mp-new',
-          consumer_key: 'ck',
-          consumer_secret: 'enc:cs',
-          passkey: 'enc:pk',
-        });
-      mockPrismaService.mpesa_settings.create.mockResolvedValue({
-        id: 'mp-new',
-      });
-      const result = await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
-        passkey: 'pk',
-      });
-      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('cs');
-      expect(mockEncryption.encryptIfPresent).toHaveBeenCalledWith('pk');
-      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            consumer_secret: 'enc:cs',
-            passkey: 'enc:pk',
-          }),
-        }),
-      );
-      expect(result).not.toHaveProperty('consumer_secret');
-      expect(result?.is_configured).toBe(true);
-    });
-
-    it('should update existing M-Pesa settings (secret encrypted)', async () => {
-      mockPrismaService.mpesa_settings.findFirst
-        .mockResolvedValueOnce({ id: 'mp1' })
-        .mockResolvedValueOnce({
-          id: 'mp1',
-          consumer_key: 'ck',
-          environment: 'production',
-          consumer_secret: 'enc:cs',
-          passkey: null,
-        });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
-      const result = await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
-        environment: 'production',
-      });
-      const updateArg =
-        mockPrismaService.mpesa_settings.update.mock.calls[0][0];
-      expect(updateArg.data.consumer_secret).toBe('enc:cs');
-      expect(result).not.toHaveProperty('consumer_secret');
-      expect(result?.environment).toBe('production');
-    });
-  });
-
   describe('findWhatsappSettings', () => {
     it('redacts the api_key and exposes is_configured', async () => {
       mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
@@ -582,6 +521,7 @@ describe('SettingsService', () => {
   describe('upsertWhatsappSettings', () => {
     it('creates WhatsApp settings (no secret -> not configured)', async () => {
       mockPrismaService.whatsapp_settings.findFirst
+        .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({
           id: 'wa-new',
@@ -600,6 +540,7 @@ describe('SettingsService', () => {
 
     it('encrypts the api_key on update and returns redacted', async () => {
       mockPrismaService.whatsapp_settings.findFirst
+        .mockResolvedValueOnce({ id: 'wa1' })
         .mockResolvedValueOnce({ id: 'wa1' })
         .mockResolvedValueOnce({
           id: 'wa1',
@@ -819,6 +760,8 @@ describe('SettingsService', () => {
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
+          // Feature 78 FR-010: tenant audit reads return authoritative facts only.
+          fact_class: 'AUTHORITATIVE',
           action: 'delete',
           resource_type: 'invoice',
           user_id: '11111111-1111-4111-8111-111111111111',
@@ -888,68 +831,23 @@ describe('SettingsService', () => {
   });
 
   // =========================================================================
-  // Branch coverage: upsertMpesaSettings — update vs create
-  // =========================================================================
-  describe('upsertMpesaSettings — update existing', () => {
-    it('should update existing Mpesa settings with optional fields', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
-      });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
-
-      await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
-        passkey: 'pk',
-        environment: 'production',
-        shortcode: '174379',
-      });
-
-      expect(mockPrismaService.mpesa_settings.update).toHaveBeenCalled();
-    });
-
-    it('should update without optional fields', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue({
-        id: 'mp1',
-      });
-      mockPrismaService.mpesa_settings.update.mockResolvedValue({ id: 'mp1' });
-
-      await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
-      });
-
-      expect(mockPrismaService.mpesa_settings.update).toHaveBeenCalled();
-    });
-
-    it('should create new Mpesa settings when none exist', async () => {
-      mockPrismaService.mpesa_settings.findFirst.mockResolvedValue(null);
-      mockPrismaService.mpesa_settings.create.mockResolvedValue({ id: 'mp2' });
-
-      await service.upsertMpesaSettings('tenant-1', {
-        consumer_key: 'ck',
-        consumer_secret: 'cs',
-      });
-
-      expect(mockPrismaService.mpesa_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            passkey: null,
-            environment: 'sandbox',
-            shortcode: null,
-          }),
-        }),
-      );
-    });
-  });
-
-  // =========================================================================
   // Branch coverage: upsertWhatsappSettings — update vs create
   // =========================================================================
   describe('upsertWhatsappSettings — update existing', () => {
     it('should update existing WhatsApp settings with all fields', async () => {
+      // This test previously ENCODED the routing-key hijack: it asserted that a
+      // client-supplied phone_number_id is written straight through, and its
+      // findFirst mock answered the (then non-existent) uniqueness probe as "a
+      // foreign tenant already holds this id". phone_number_id is the inbound
+      // WhatsApp routing key, so CLAIMING a new one is now gated
+      // (settings-comms-whatsapp-claim.helper.ts). Re-submitting the id the
+      // tenant already holds — the portal's real save/toggle path — is not
+      // re-gated, so that is what this branch-coverage test now sends. Claim
+      // rejection and first-claim verification are covered in
+      // settings-comms-whatsapp-claim.helper.spec.ts.
       mockPrismaService.whatsapp_settings.findFirst.mockResolvedValue({
         id: 'wa1',
+        phone_number_id: 'pn1',
       });
       mockPrismaService.whatsapp_settings.update.mockResolvedValue({
         id: 'wa1',
@@ -1071,18 +969,6 @@ describe('SettingsService', () => {
   it('findAllCountries — no args', async () => {
     try {
       await service.findAllCountries();
-    } catch (_) {}
-  });
-
-  it('findMpesaSettings — empty tenantId', async () => {
-    try {
-      await service.findMpesaSettings('');
-    } catch (_) {}
-  });
-
-  it('upsertMpesaSettings — empty tenantId', async () => {
-    try {
-      await service.upsertMpesaSettings('', {} as any);
     } catch (_) {}
   });
 

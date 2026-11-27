@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/attendance/screens/attendance_detail_panels.dart';
+import 'package:brightpath/core/ux/semantic_status_tokens.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -60,15 +61,19 @@ void main() {
       expect(find.text('Attendance already marked'), findsOneWidget);
     });
 
-    testWidgets('shows check_circle icon in green', (tester) async {
+    testWidgets('shows check_circle_outline icon in token success colour',
+        (tester) async {
       await tester.pumpWidget(buildPanel('Grade 5A'));
-      final icon = tester.widget<Icon>(find.byIcon(Icons.check_circle));
-      expect(icon.color, Colors.green);
+      final icon = tester.widget<Icon>(find.byIcon(Icons.check_circle_outline));
+      expect(
+        icon.color,
+        BrightPathStatusTokens.light.tokenFor(SemanticStatus.success).foreground,
+      );
     });
 
     testWidgets('icon has size 56', (tester) async {
       await tester.pumpWidget(buildPanel('Grade 5A'));
-      final icon = tester.widget<Icon>(find.byIcon(Icons.check_circle));
+      final icon = tester.widget<Icon>(find.byIcon(Icons.check_circle_outline));
       expect(icon.size, 56);
     });
 

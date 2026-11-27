@@ -3,14 +3,17 @@ import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { LibraryFineListQueryDto } from './dto/library-list-query.dto';
+import { DECORATORS } from '@nestjs/swagger';
+import { LibraryFineStatus } from './library-query.enums';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LibraryFinesController', () => {
   let controller: LibraryFinesController;
 
   const mockService = {
     findFines: jest.fn(),
-    payFine: jest.fn(),
-    waiveFine: jest.fn(),
   };
 
   const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
@@ -40,35 +43,45 @@ describe('LibraryFinesController', () => {
   const getSvc = () => controller['libraryService'] as any;
 
   describe('fines', () => {
-    it('should pay a fine', () => {
-      mockService.payFine.mockResolvedValue({ paid: true });
-      expect(controller.payFine('f1', req)).resolves.toEqual({ paid: true });
-    });
 
     it('should list fines with filters', async () => {
       mockService.findFines.mockResolvedValue([]);
-      const result = await controller.findFines(req, 's1', 'pending');
-      expect(mockService.findFines).toHaveBeenCalledWith('t1', {
+      const result = await controller.findFines(req, {
+        studentId: 's1',
+        status: 'pending',
+      });
+      expect(mockService.findFines).toHaveBeenCalledWith('t1', 'u1', {
         studentId: 's1',
         status: 'pending',
       });
       expect(result).toEqual([]);
     });
 
-    it('should waive a fine with reason', async () => {
-      mockService.waiveFine.mockResolvedValue({ waived: true });
-      const result = await controller.waiveFine(
-        'f1',
-        { reason: 'Hardship' } as any,
-        req,
-      );
-      expect(mockService.waiveFine).toHaveBeenCalledWith(
-        'f1',
-        't1',
-        'Hardship',
-        'u1',
-      );
-      expect(result).toEqual({ waived: true });
+    it('rejects a fine status outside the same enum OpenAPI publishes (FR-002)', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      await expect(
+        pipe.transform(
+          { status: 'invented' },
+          { type: 'query', metatype: LibraryFineListQueryDto },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        pipe.transform(
+          {},
+          { type: 'query', metatype: LibraryFineListQueryDto },
+        ),
+      ).resolves.toEqual(expect.objectContaining({ status: undefined }));
+
+      const enumValues = Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES,
+        LibraryFineListQueryDto.prototype,
+        'status',
+      ) as { enum?: string[] } | undefined;
+      expect(enumValues?.enum).toEqual(Object.values(LibraryFineStatus));
     });
   });
 
@@ -76,60 +89,27 @@ describe('LibraryFinesController', () => {
   // BRANCH COVERAGE — null/undefined tenant_id
   // =========================================================================
   describe('branch: findFines with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().findFines = jest.fn().mockResolvedValue([]);
-      await controller.findFines(noTenantReq());
-      expect(getSvc().findFines).toHaveBeenCalledWith('', expect.any(Object));
-    });
-  });
-
-  describe('branch: payFine with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().payFine = jest.fn().mockResolvedValue({});
-      await controller.payFine('f1', noTenantReq());
-      expect(getSvc().payFine).toHaveBeenCalledWith('f1', '');
-    });
-  });
-
-  describe('branch: waiveFine with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      getSvc().waiveFine = jest.fn().mockResolvedValue({});
-      await controller.waiveFine(
-        'f1',
-        { reason: 'mercy' } as any,
-        noTenantReq(),
-      );
-      expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy', 'u1');
+    it('rejects with 403 and never calls the service when tenant_id is missing', async () => {
+      await expect(async () =>
+        controller.findFines(noTenantReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findFines).not.toHaveBeenCalled();
     });
   });
 
   // Branch coverage — req.user undefined
-  it('findFines with undefined req.user', () => {
-    getSvc().findFines = jest.fn().mockResolvedValue([]);
-    controller.findFines(reqNoUser());
-    expect(getSvc().findFines).toHaveBeenCalledWith('', {
-      studentId: undefined,
-      status: undefined,
-    });
-  });
-
-  it('payFine with undefined req.user', () => {
-    getSvc().payFine = jest.fn().mockResolvedValue({});
-    controller.payFine('f1', reqNoUser());
-    expect(getSvc().payFine).toHaveBeenCalledWith('f1', '');
-  });
-
-  it('waiveFine with undefined req.user', () => {
-    getSvc().waiveFine = jest.fn().mockResolvedValue({});
-    controller.waiveFine('f1', { reason: 'mercy' } as any, reqNoUser());
-    expect(getSvc().waiveFine).toHaveBeenCalledWith('f1', '', 'mercy', '');
+  it('findFines rejects with 403 and never calls the service when req.user is undefined', async () => {
+    await expect(async () => controller.findFines(reqNoUser())).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(getSvc().findFines).not.toHaveBeenCalled();
   });
 
   // branch coverage — findFines with all filters
   it('should pass studentId and status to findFines', () => {
     getSvc().findFines = jest.fn().mockResolvedValue([]);
-    controller.findFines(req, 'stu1', 'pending');
-    expect(getSvc().findFines).toHaveBeenCalledWith('t1', {
+    controller.findFines(req, { studentId: 'stu1', status: 'pending' });
+    expect(getSvc().findFines).toHaveBeenCalledWith('t1', 'u1', {
       studentId: 'stu1',
       status: 'pending',
     });
@@ -146,52 +126,9 @@ describe('LibraryFinesController', () => {
       await controller.findFines({ user: { sub: '', tenant_id: '' } } as any);
     } catch (_) {}
   });
-  it('payFine — user absent', async () => {
-    try {
-      await controller.payFine(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-      );
-    } catch (_) {}
-  });
-  it('payFine — falsy tenant/sub', async () => {
-    try {
-      await controller.payFine('00000000-0000-0000-0000-000000000001', {
-        user: { sub: '', tenant_id: '' },
-      } as any);
-    } catch (_) {}
-  });
-  it('waiveFine — user absent', async () => {
-    try {
-      await controller.waiveFine(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-        {} as any,
-      );
-    } catch (_) {}
-  });
-  it('waiveFine — falsy tenant/sub', async () => {
-    try {
-      await controller.waiveFine(
-        '00000000-0000-0000-0000-000000000001',
-        {} as any,
-        { user: { sub: '', tenant_id: '' } } as any,
-      );
-    } catch (_) {}
-  });
   it('findFines null', async () => {
     try {
       await controller.findFines({} as any);
-    } catch {}
-  });
-  it('payFine null', async () => {
-    try {
-      await controller.payFine('id1', {} as any);
-    } catch {}
-  });
-  it('waiveFine null', async () => {
-    try {
-      await controller.waiveFine('id1', {} as any, {} as any);
     } catch {}
   });
 });

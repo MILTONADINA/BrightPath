@@ -4,8 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertDocumentAccess } from './documents-access';
+import {
+  assertDocumentAccess,
+  documentSchoolScopeWhere,
+} from './documents-access';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { AppRole } from '../auth/app-roles';
+import { recordDocumentAccess } from './document-access-log.helper';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /**
  * ContentDocumentsService — backs the document-management endpoints.
@@ -33,33 +39,48 @@ export class ContentDocumentsService {
   }
 
   /**
-   * Soft-delete a tenant-scoped document. Already-deleted or cross-tenant
-   * rows are treated as not-found so no information leaks across tenants.
+   * Soft-delete a tenant-scoped document. Already-deleted, cross-tenant and
+   * out-of-school (INV-TENANCY-013, documentSchoolScopeWhere) rows are treated
+   * as not-found so no information leaks across tenants or schools.
    */
   async remove(
     id: string,
     userId: string,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
+    const school = documentSchoolScopeWhere(scope, userId);
 
-    const doc = await this.prisma.documents.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, access_level: true, uploaded_by: true },
+    return this.prisma.$transaction(async (tx) => {
+      const doc = await tx.documents.findFirst({
+        where: { id, tenant_id: tenantId, deleted_at: null, ...school },
+        select: {
+          id: true,
+          access_level: true,
+          uploaded_by: true,
+          updated_at: true,
+        },
+      });
+      if (!doc) throw new NotFoundException('Document not found');
+      assertDocumentAccess(doc, roles, userId);
+
+      const changed = await tx.documents.updateMany({
+        where: {
+          id,
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...school,
+          access_level: doc.access_level,
+          updated_at: atTimestampVersion(doc.updated_at),
+        },
+        data: { deleted_at: new Date(), updated_at: new Date() },
+      });
+      if (changed.count !== 1) {
+        throw new NotFoundException('Document changed; retry the request');
+      }
+      await recordDocumentAccess(tx, tenantId, id, userId, 'deleted');
+      return { id, deleted: true };
     });
-    if (!doc) {
-      throw new NotFoundException('Document not found');
-    }
-    // R68: the destructive path must honor the per-document confidentiality tier
-    // — HOD (in @Delete's roles, barred from CONFIDENTIAL_READ_ROLES) must not be
-    // able to soft-delete a confidential doc it cannot even read.
-    assertDocumentAccess(doc, roles, userId);
-
-    await this.prisma.documents.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      data: { deleted_at: new Date(), updated_at: new Date() },
-    });
-
-    return { id, deleted: true };
   }
 }

@@ -35,7 +35,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -54,6 +54,14 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 import { useAccessibility } from '@/hooks/useAccessibility';
+
+// Server-side defaults for a user with no saved accessibility preferences.
+const NO_SAVED_PREFERENCES: analyticsApi.AccessibilityPreferences = {
+  high_contrast: false,
+  reduce_motion: false,
+  large_text: false,
+  screen_reader_optimized: false,
+};
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -93,7 +101,7 @@ describe('useAccessibility', () => {
   // therefore NEVER carry user_id/tenant_id/id/focus_indicators/
   // keyboard_navigation, or the global ValidationPipe 400s every save.
   it('upserts ONLY the four DTO-whitelisted booleans (no user/tenant/local-only keys)', async () => {
-    vi.mocked(analyticsApi.fetchAccessibilityPreferences).mockResolvedValue(null);
+    vi.mocked(analyticsApi.fetchAccessibilityPreferences).mockResolvedValue(NO_SAVED_PREFERENCES);
     const upsertSpy = vi.mocked(analyticsApi.upsertAccessibilityPreferences);
     upsertSpy.mockClear();
 
@@ -118,7 +126,7 @@ describe('useAccessibility', () => {
   it('fetchAccessibilityPreferences is called with no arguments (user derived from JWT)', async () => {
     const fetchSpy = vi.mocked(analyticsApi.fetchAccessibilityPreferences);
     fetchSpy.mockClear();
-    fetchSpy.mockResolvedValue(null);
+    fetchSpy.mockResolvedValue(NO_SAVED_PREFERENCES);
     renderHook(() => useAccessibility(), { wrapper });
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     expect(fetchSpy.mock.calls[0]).toHaveLength(0);

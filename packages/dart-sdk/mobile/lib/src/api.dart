@@ -9,6 +9,8 @@ import 'package:brightpath_mobile_api/src/auth/api_key_auth.dart';
 import 'package:brightpath_mobile_api/src/auth/basic_auth.dart';
 import 'package:brightpath_mobile_api/src/auth/bearer_auth.dart';
 import 'package:brightpath_mobile_api/src/auth/oauth.dart';
+import 'package:brightpath_mobile_api/src/api/attendance_api.dart';
+import 'package:brightpath_mobile_api/src/api/events_api.dart';
 import 'package:brightpath_mobile_api/src/api/grades_api.dart';
 
 class BrightpathMobileApi {
@@ -74,6 +76,18 @@ class BrightpathMobileApi {
               as ApiKeyAuthInterceptor)
           .apiKeys[name] = apiKey;
     }
+  }
+
+  /// Get AttendanceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AttendanceApi getAttendanceApi() {
+    return AttendanceApi(dio, serializers);
+  }
+
+  /// Get EventsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  EventsApi getEventsApi() {
+    return EventsApi(dio, serializers);
   }
 
   /// Get GradesApi instance, base route and serializer can be overridden by a given but be careful,

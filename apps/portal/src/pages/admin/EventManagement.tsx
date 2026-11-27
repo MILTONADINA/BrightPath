@@ -40,11 +40,13 @@ import {
   useDeleteEvent,
   useUpcomingEvents,
 } from "@/hooks/queries/useEvents";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { CreateEventDialog } from "./CreateEventDialog";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 const eventTypeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   academic: "secondary",
@@ -54,8 +56,12 @@ const eventTypeColors: Record<string, "default" | "secondary" | "destructive" | 
   holiday: "destructive",
   other: "outline",
 };
+const EVENT_MONTH_WINDOW = 200;
+const UPCOMING_EVENT_WINDOW = 5;
 
 export default function EventManagement() {
+  const { locale } = useTenantConfig();
+  const currentMonth = tenantToday(locale.timezone).slice(0, 7);
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [deleteEventId, setDeleteEventId] = useState<string | null>(null);
@@ -69,8 +75,8 @@ export default function EventManagement() {
     is_all_day: false,
   });
 
-  const { data: events, isLoading, error, } = useEvents();
-  const { data: upcomingEvents } = useUpcomingEvents(undefined, 5);
+  const { data: events, isLoading, error, refetch } = useEvents();
+  const { data: upcomingEvents, isLoading: upcomingLoading, error: upcomingError, refetch: refetchUpcoming } = useUpcomingEvents(UPCOMING_EVENT_WINDOW);
   const createEvent = useCreateEvent();
   const deleteEvent = useDeleteEvent();
 
@@ -107,7 +113,7 @@ export default function EventManagement() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || upcomingLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
@@ -115,13 +121,15 @@ export default function EventManagement() {
     );
   }
 
-  // Error state
-  if (error) {
+  const readError = error ?? upcomingError;
+  if (readError) {
+    // INV-TRUTH-001: a failed event window is unknown, not an empty calendar or zero upcoming count.
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
+        error={readError}
+        title="Events unavailable"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchUpcoming()])}
       />
     );
   }
@@ -138,11 +146,11 @@ export default function EventManagement() {
         }
       />
 
-      {/* Stats */}
+      {/* INV-TRUTH-004: both event responses are capped; their counts must name the month/page window rather than masquerade as complete totals. */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Events</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Events loaded this month ({EVENT_MONTH_WINDOW} maximum)</CardTitle>
             <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
@@ -151,7 +159,7 @@ export default function EventManagement() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming events loaded ({UPCOMING_EVENT_WINDOW} maximum)</CardTitle>
             <CalendarMonthIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
@@ -162,18 +170,13 @@ export default function EventManagement() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This month within loaded page ({EVENT_MONTH_WINDOW} maximum)</CardTitle>
             <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {events?.filter((e: { start_date: string }) => {
-                const eventDate = new Date(e.start_date);
-                const now = new Date();
-                return (
-                  eventDate.getMonth() === now.getMonth() &&
-                  eventDate.getFullYear() === now.getFullYear()
-                );
+                return e.start_date.slice(0, 7) === currentMonth;
               }).length || 0}
             </Box>
           </CardContent>
@@ -184,7 +187,7 @@ export default function EventManagement() {
       <Card>
         <CardHeader>
           <CardTitle>Events</CardTitle>
-          <CardDescription>{events?.length || 0} events found</CardDescription>
+          <CardDescription>{events?.length || 0} {(events?.length || 0) === 1 ? "event" : "events"} loaded this month ({EVENT_MONTH_WINDOW} maximum)</CardDescription>
         </CardHeader>
         <CardContent>
           {events && events.length > 0 ? (
@@ -225,11 +228,11 @@ export default function EventManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {format(new Date(event.start_date), "MMM d, yyyy")}
+                      {formatDbDate(event.start_date, "MMM d, yyyy")}
                       {event.end_date && event.end_date !== event.start_date && (
                         <Box component="span" sx={{ color: 'text.secondary' }}>
                           {" - "}
-                          {format(new Date(event.end_date), "MMM d, yyyy")}
+                          {formatDbDate(event.end_date, "MMM d, yyyy")}
                         </Box>
                       )}
                     </TableCell>
@@ -281,7 +284,7 @@ export default function EventManagement() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction sx={{ bgcolor: 'error.main' }} onClick={handleDelete}>
+            <AlertDialogAction color="error" onClick={handleDelete}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -44,18 +44,30 @@ describe('api/data-ops', () => {
   // ---- Ensure Exists (routed list + create, R10-18) ----
 
   it('ensureDepartmentExists reuses an existing department from GET /departments', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'dept1', name: 'Mathematics' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        summary: { total: 1, withHeads: 0, vacant: 1 },
+      },
+    });
     const result = await ensureDepartmentExists('sc1', '  mathematics ');
     // existing match short-circuits — no create POST
     expect(mockGet).toHaveBeenCalledWith('/departments', {
-      params: { schoolId: 'sc1', name: 'mathematics' },
+      params: { schoolId: 'sc1', name: 'mathematics', page: 1, limit: 100 },
     });
     expect(mockPost).not.toHaveBeenCalled();
     expect(result).toBe('dept1');
   });
 
   it('ensureDepartmentExists creates via POST /departments when missing', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        summary: { total: 0, withHeads: 0, vacant: 0 },
+      },
+    });
     mockPost.mockResolvedValue({ data: { id: 'deptNew' } });
     const result = await ensureDepartmentExists('sc1', 'Science');
     expect(mockPost).toHaveBeenCalledWith('/departments', {
@@ -73,37 +85,50 @@ describe('api/data-ops', () => {
 
   it('findDepartmentByName uses the server-side exact filter and verifies the response', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'wrong', name: 'Applied Mathematics' },
-        { id: 'target', name: 'Mathematics' },
-      ],
+      data: {
+        data: [
+          { id: 'wrong', name: 'Applied Mathematics' },
+          { id: 'target', name: 'Mathematics' },
+        ],
+        meta: { total: 2, page: 1, limit: 100, hasMore: false },
+        summary: { total: 2, withHeads: 0, vacant: 2 },
+      },
     });
 
-    await expect(findDepartmentByName('sc1', ' mathematics ')).resolves.toEqual({
-      id: 'target',
-      name: 'Mathematics',
-    });
+    await expect(findDepartmentByName('sc1', ' mathematics ')).resolves.toEqual(
+      expect.objectContaining({ id: 'target', name: 'Mathematics' }),
+    );
     expect(mockGet).toHaveBeenCalledWith('/departments', {
-      params: { schoolId: 'sc1', name: 'mathematics' },
+      params: { schoolId: 'sc1', name: 'mathematics', page: 1, limit: 100 },
     });
   });
 
   it('ensureProgramExists reuses an existing program (program_name normalized)', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'prog1', program_name: 'Science' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'prog1', program_name: 'Science' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await ensureProgramExists('sc1', 'science');
-    expect(mockGet).toHaveBeenCalledWith('/academic/programs', { params: { schoolId: 'sc1' } });
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+      params: { organizationId: 'sc1', page: 1, limit: 100 },
+    });
     expect(mockPost).not.toHaveBeenCalled();
     expect(result).toBe('prog1');
   });
 
   it('ensureProgramExists creates via POST /academic/programs when missing', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    });
     mockPost.mockResolvedValue({ data: { id: 'progNew' } });
     const result = await ensureProgramExists('sc1', 'Arts');
     expect(mockPost).toHaveBeenCalledWith(
       '/academic/programs',
       expect.objectContaining({
         program_name: 'Arts',
+        organization_id: 'sc1',
         program_type: 'general',
         // duration_years is REQUIRED on CreateProgramDto — must be sent or the
         // auto-create 400s.
@@ -121,7 +146,7 @@ describe('api/data-ops', () => {
   it('checkCourseExists matches a code in GET /academic/courses', async () => {
     mockGet.mockResolvedValue({ data: [{ course_code: 'CS101' }, { course_code: 'MATH200' }] });
     const result = await checkCourseExists('cs101');
-    expect(mockGet).toHaveBeenCalledWith('/academic/courses');
+    expect(mockGet).toHaveBeenCalledWith('/academic/courses', expect.anything());
     expect(result).toBe(true);
   });
 
@@ -159,15 +184,43 @@ describe('api/data-ops', () => {
       tenant_id: 't1',
       school_id: 'sc1',
       name: 'Tuition Fee',
-      amount: 5000,
+      amount: '5000',
       is_mandatory: true,
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/finance/fee-profiles',
-      expect.objectContaining({ name: 'Tuition Fee', amount: 5000, school_id: 'sc1' })
+      expect.objectContaining({ name: 'Tuition Fee', amount: '5000.00', school_id: 'sc1' })
     );
     const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
     expect(body).not.toHaveProperty('tenant_id');
+  });
+
+  it('createFeeProfile sends amount as an exact decimal STRING (@IsExactMoney rejects a number)', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await createFeeProfile({
+      tenant_id: 't1',
+      school_id: 'sc1',
+      name: 'Lab Fee',
+      amount: '1234.5',
+      is_mandatory: true,
+    });
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(typeof body.amount).toBe('string');
+    expect(body.amount).toBe('1234.50');
+  });
+
+  it('createFeeProfile refuses an amount it cannot send exactly', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await expect(
+      createFeeProfile({
+        tenant_id: 't1',
+        school_id: 'sc1',
+        name: 'Odd Fee',
+        amount: '10.005',
+        is_mandatory: true,
+      })
+    ).rejects.toThrow();
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- Create With Profile ----
@@ -271,17 +324,29 @@ describe('api/data-ops', () => {
   // ---- School Data ----
 
   it('getProgramsForSchool calls GET /academic/programs with schoolId param', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'prog1', name: 'Science' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'prog1', name: 'Science' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await getProgramsForSchool('sc1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/programs', { params: { schoolId: 'sc1' } });
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+      params: { organizationId: 'sc1', page: 1, limit: 100 },
+    });
     expect(result).toHaveLength(1);
   });
 
   it('getDepartmentsForSchool calls GET /departments with schoolId param', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'dept1', name: 'Mathematics' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'dept1', name: 'Mathematics' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     const result = await getDepartmentsForSchool('sc1');
     expect(mockGet).toHaveBeenCalledWith('/departments', {
-      params: { schoolId: 'sc1' },
+      params: { schoolId: 'sc1', page: 1, limit: 100 },
     });
     expect(result).toHaveLength(1);
   });

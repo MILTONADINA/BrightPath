@@ -6,6 +6,7 @@ import {
   Query,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -13,23 +14,20 @@ import {
   ApiParam,
   ApiQuery,
   ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { LmsReadsService } from './lms-reads.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-
-const READ_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.TEACHER,
-  UserRole.PARENT,
-  UserRole.STUDENT,
-] as const;
+import { LMS_MATERIAL_READ_ROLES } from './lms-access-roles';
+import { LmsVideoContractInterceptor } from './lms-video-contract.guard';
 
 /**
  * LmsReadsController — tenant-scoped list reads: course materials and a
@@ -38,18 +36,25 @@ const READ_ROLES = [
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsReadsController {
   constructor(private readonly service: LmsReadsService) {}
 
   @Get('materials')
-  @Roles(...READ_ROLES)
+  @Roles(...LMS_MATERIAL_READ_ROLES)
   @ApiOperation({ summary: 'List course materials for the tenant' })
   @ApiQuery({ name: 'courseId', required: false })
   @ApiQuery({ name: 'subjectId', required: false })
   @ApiQuery({ name: 'classId', required: false })
+  @ApiBadRequestResponse({
+    description:
+      'LMS.VIDEO.CONTRACT_SECRET_REJECTED: a row carried a meeting secret or raw recording/storage URL (FR-005)',
+  })
+  @UseInterceptors(new LmsVideoContractInterceptor('course_material'))
+  @ApiResponse({ status: 200, description: 'OK' })
   listMaterials(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query('courseId') courseId?: string,
     @Query('subjectId') subjectId?: string,
     @Query('classId') classId?: string,
@@ -57,21 +62,26 @@ export class LmsReadsController {
     return this.service.listMaterials(
       req.user.sub,
       { courseId, subjectId, classId },
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Get('progress/student/:studentId')
-  @Roles(...READ_ROLES)
+  @Roles(...LMS_MATERIAL_READ_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: "A student's learning progress across materials" })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({ name: 'courseId', required: false })
   studentProgress(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query('courseId') courseId?: string,
   ) {
-    return this.service.studentProgress(req.user.sub, studentId, courseId);
+    return this.service.studentProgress(
+      req.user.sub,
+      studentId,
+      courseId,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

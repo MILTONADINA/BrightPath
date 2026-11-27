@@ -21,7 +21,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, onClick, sx }: { children: React.ReactNode; onClick?: () => void; sx?: unknown }) => (
+  Card: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void; sx?: unknown }) => (
     <div data-testid="card" onClick={onClick}>{children}</div>
   ),
   CardContent: ({ children }: { children: React.ReactNode }) => <div data-testid="card-content">{children}</div>,
@@ -31,7 +31,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/collapsible', () => ({
-  Collapsible: ({ children, open, onOpenChange }: { children: React.ReactNode; open?: boolean; onOpenChange?: (v: boolean) => void }) => (
+  Collapsible: ({ children, open }: { children: React.ReactNode; open?: boolean; onOpenChange?: (v: boolean) => void }) => (
     <div data-testid="collapsible" data-open={open}>{children}</div>
   ),
   CollapsibleContent: ({ children }: { children: React.ReactNode }) => <div data-testid="collapsible-content">{children}</div>,
@@ -96,6 +96,17 @@ describe('PlanCard', () => {
   it('shows first 4 features', () => {
     wrap(<PlanCard plan={basePlan} isSelected={false} onSelect={vi.fn()} />);
     expect(screen.getByText('student management')).toBeTruthy();
+  });
+
+  it('omits disabled boolean entitlements and displays numeric limits with units', () => {
+    const entitlementPlan = {
+      ...basePlan,
+      features: { sms: true, storage_gb: 50, reports: false },
+    };
+    wrap(<PlanCard plan={entitlementPlan} isSelected={false} onSelect={vi.fn()} />);
+    expect(screen.getByText('sms')).toBeTruthy();
+    expect(screen.getByText('storage: 50 GB')).toBeTruthy();
+    expect(screen.queryByText('reports')).toBeNull();
   });
 
   it('falls back to the canonical name when display name is empty', () => {

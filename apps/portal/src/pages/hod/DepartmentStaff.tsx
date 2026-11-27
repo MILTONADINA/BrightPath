@@ -37,7 +37,12 @@ interface DepartmentStaffMember {
 }
 
 export default function DepartmentStaff() {
-  const { data: department, isLoading: deptLoading } = useHODDepartment();
+  const {
+    data: department,
+    isLoading: deptLoading,
+    error: deptError,
+    refetch: refetchDepartment,
+  } = useHODDepartment();
 
   const {
     data: staff,
@@ -75,7 +80,21 @@ export default function DepartmentStaff() {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Department Staff" />
-        <ErrorState error={staffError} retry={() => refetchStaff()} />
+        <ErrorState error={staffError} retry={() => { void refetchStaff(); }} />
+      </Box>
+    );
+  }
+
+  // INV-TRUTH-001 / INV-VERIFY-013: the department query rejects on 5xx/403/expired
+  // session (staffApi.fetchUserHODDepartment no longer swallows into null), and this
+  // page rendered that rejection as the bare "No department assigned" alert below.
+  // An outage must be structurally distinct from a genuine 200+null (which the
+  // backend really does return for an unassigned caller) and must offer a retry.
+  if (deptError) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <PageHeader title="Department Staff" />
+        <ErrorState error={deptError} retry={() => { void refetchDepartment(); }} />
       </Box>
     );
   }

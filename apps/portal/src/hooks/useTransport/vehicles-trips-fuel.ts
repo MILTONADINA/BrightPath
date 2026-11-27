@@ -99,14 +99,22 @@ export function useTodayTrips() {
   });
 }
 
+/** Mint the submission's intent once, before the mutation runs, so React Query retries re-send it. */
+export function withTripIntent(
+  draft: transportApi.TransportTripDraft & { intent_id?: string },
+): transportApi.CreateTransportTripInput {
+  return { ...draft, intent_id: draft.intent_id ?? crypto.randomUUID() };
+}
+
 export function useScheduleTrip() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (input: Omit<transportApi.TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>) => {
+  const mutation = useMutation({
+    mutationFn: async (input: transportApi.CreateTransportTripInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
+      // intent_id is part of the variables: a retry of this request replays the committed trip.
       const result = await transportApi.createTransportTrip(profile.tenant_id, input);
 
       await logAuditEvent({
@@ -121,15 +129,28 @@ export function useScheduleTrip() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
-      queryClient.invalidateQueries({ queryKey: ["today-trips"] });
-      queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
       toast.success("Trip scheduled successfully");
     },
     onError: (error: Error) => {
       toast.error(`Failed to schedule trip: ${error.message}`);
     },
   });
+
+  const { mutate, mutateAsync } = mutation;
+  return {
+    ...mutation,
+    mutate: (
+      draft: Parameters<typeof withTripIntent>[0],
+      options?: Parameters<typeof mutate>[1],
+    ) => mutate(withTripIntent(draft), options),
+    mutateAsync: (
+      draft: Parameters<typeof withTripIntent>[0],
+      options?: Parameters<typeof mutateAsync>[1],
+    ) => mutateAsync(withTripIntent(draft), options),
+  };
 }
 
 export function useUpdateTripStatus() {
@@ -154,8 +175,8 @@ export function useUpdateTripStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
-      queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      void queryClient.invalidateQueries({ queryKey: ["today-trips"] });
       toast.success("Trip status updated");
     },
     onError: (error: Error) => {
@@ -186,7 +207,7 @@ export function useCreateFuelLog() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle'>) => {
+    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle' | 'recorded_by'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       const result = await transportApi.createFuelLog(profile.tenant_id, input);
@@ -203,7 +224,7 @@ export function useCreateFuelLog() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
       toast.success("Fuel log recorded successfully");
     },
     onError: (error: Error) => {
@@ -235,35 +256,16 @@ export function useTransportOfficerStats() {
  * Transport Drivers hook - fetches staff members with driver designation
  * Uses staff API with designation filter for proper service layer separation
  */
-export function useTransportDrivers() {
+export function useTransportDrivers(page = 1, search?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["transport-drivers", profile?.tenant_id, profile?.organization_id],
+    queryKey: ["transport-drivers", profile?.tenant_id, profile?.organization_id, page, search],
     queryFn: async () => {
       if (!profile?.tenant_id || !profile?.organization_id) {
         throw new Error("No tenant/organization context");
       }
-      // Import staff API dynamically to avoid circular deps
-      const { fetchStaff } = await import('@/lib/api/staff');
-      const staffData = await fetchStaff({
-        organizationId: profile.organization_id,
-        search: 'driver', // Filter for driver designation
-        employmentStatus: 'active',
-      });
-      // Transform to driver-specific format
-      return staffData.map(staff => ({
-        id: staff.id,
-        // fetchStaff returns the staff row with include:{users,profiles}; the
-        // name is on profiles.full_name (a SIBLING of users), NOT nested under
-        // users. The old users.profiles.full_name path was always undefined so
-        // every driver fell back to a bare staff_number.
-        name: staff.profiles?.full_name || staff.staff_number,
-        license_number: undefined, // Would come from extended driver table if available
-        status: staff.employment_status,
-        staff_number: staff.staff_number,
-        designation: staff.designation,
-      }));
+      return transportApi.fetchTransportDrivers(page, 50, search);
     },
     enabled: !!profile?.tenant_id && !!profile?.organization_id,
     staleTime: 5 * 60 * 1000, // 5 minutes

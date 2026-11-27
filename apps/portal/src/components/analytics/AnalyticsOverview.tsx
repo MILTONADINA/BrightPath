@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -21,50 +21,64 @@ import { useDashboardOverview } from "@/hooks/useDashboardData";
 export function AnalyticsOverview() {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const { profile } = useAuth();
-  const { data: dashboardData } = useDashboardOverview();
+  const {
+    data: dashboardData,
+    isLoading: isDashboardLoading,
+    isError: isDashboardError,
+    refetch: refetchDashboard,
+  } = useDashboardOverview();
 
-  // Fetch real analytics data
-  const { data: analyticsData, isLoading } = useQuery({
+  const {
+    data: overviewData,
+    isLoading: isOverviewLoading,
+    isError: isOverviewError,
+    refetch: refetchOverview,
+  } = useQuery({
     queryKey: ["analytics-overview", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-      const data = await fetchAnalyticsOverview();
-      const { totalStudents, attendanceRate, averageGPA, collectionRate,
-        changeStudents, changeAttendance, changeGPA } = data;
-      const changeCollection = "+0%"; // Would need historical comparison
-
-      // Convert dashboard data to array format for export
-      const academicArray = dashboardData?.assessments
-        ? [{ draft: dashboardData.assessments.draft, verified: dashboardData.assessments.verified, total: dashboardData.assessments.total }]
-        : [];
-
-      const attendanceArray = dashboardData?.attendance
-        ? [{ totalSessions: dashboardData.attendance.totalSessions, presentCount: dashboardData.attendance.presentCount, attendanceRate: dashboardData.attendance.attendanceRate }]
-        : [];
-
-      const financialArray = dashboardData?.finances
-        ? [{ totalInvoiced: dashboardData.finances.totalInvoiced, totalCollected: dashboardData.finances.totalCollected, outstanding: dashboardData.finances.outstanding, collectionRate: dashboardData.finances.collectionRate }]
-        : [];
-
-      const studentsArray = dashboardData?.students
-        ? [{ total: dashboardData.students.total, active: dashboardData.students.active }]
-        : [];
-
-      return {
-        overview: [
-          { metric: "Total Students", value: totalStudents || 0, change: changeStudents },
-          { metric: "Attendance Rate", value: `${Math.round(attendanceRate * 10) / 10}%`, change: changeAttendance },
-          { metric: "Average GPA", value: Math.round(averageGPA * 100) / 100, change: changeGPA },
-          { metric: "Collection Rate", value: `${Math.round(collectionRate * 10) / 10}%`, change: changeCollection },
-        ],
-        academic: academicArray,
-        attendance: attendanceArray,
-        financial: financialArray,
-        students: studentsArray,
-      };
+      return fetchAnalyticsOverview();
     },
     enabled: !!profile?.tenant_id,
   });
+
+  const analyticsData = useMemo(() => {
+    if (!overviewData || !dashboardData) return null;
+    const {
+      totalStudents,
+      attendanceRate,
+      averageGPA,
+      collectionRate,
+      changeStudents,
+      changeAttendance,
+      changeGPA,
+      changeCollection,
+    } = overviewData;
+
+    return {
+      overview: [
+        { metric: "Total Students", value: totalStudents, change: changeStudents },
+        {
+          metric: "Attendance Rate",
+          value: attendanceRate === null ? "Not available" : `${Math.round(attendanceRate * 10) / 10}%`,
+          change: changeAttendance,
+        },
+        { metric: "Average GPA", value: Math.round(averageGPA * 100) / 100, change: changeGPA },
+        { metric: "Collection Rate", value: `${Math.round(collectionRate * 10) / 10}%`, change: changeCollection },
+      ],
+      academic: [],
+      attendance: [{ attendanceRate: dashboardData.attendance_rate }],
+      financial: [{ collectionRate: dashboardData.collection_rate }],
+      students: [{ total: dashboardData.total_students }],
+    };
+  }, [dashboardData, overviewData]);
+
+  const isLoading = isDashboardLoading || isOverviewLoading;
+  const hasError = isDashboardError || isOverviewError;
+  const retryAnalytics = () => {
+    if (isDashboardError) void refetchDashboard();
+    if (isOverviewError) void refetchOverview();
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -75,7 +89,10 @@ export function AnalyticsOverview() {
             Comprehensive insights into school performance
           </Box>
         </Box>
-        <Button onClick={() => setExportDialogOpen(true)}>
+        <Button
+          onClick={() => setExportDialogOpen(true)}
+          disabled={isLoading || hasError || !analyticsData}
+        >
           <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export Report
         </Button>
@@ -106,7 +123,20 @@ export function AnalyticsOverview() {
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {isLoading ? (
+          {hasError ? (
+            <Box
+              role="alert"
+              sx={{ border: 1, borderColor: 'error.main', borderRadius: 1, p: 2 }}
+            >
+              <Box component="h3" sx={{ fontWeight: 600, mb: 0.5 }}>
+                Analytics data unavailable
+              </Box>
+              <Box component="p" sx={{ color: 'text.secondary', mb: 1.5 }}>
+                A complete analytics report could not be verified. Retry before exporting.
+              </Box>
+              <Button onClick={retryAnalytics}>Retry analytics</Button>
+            </Box>
+          ) : isLoading ? (
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
               {[...Array(4)].map((_, i) => (
                 <Card key={i}>
@@ -165,7 +195,7 @@ export function AnalyticsOverview() {
       </Tabs>
 
       <AnalyticsExportDialog
-        open={exportDialogOpen}
+        open={exportDialogOpen && !hasError}
         onOpenChange={setExportDialogOpen}
         analyticsData={analyticsData || {
           overview: [],

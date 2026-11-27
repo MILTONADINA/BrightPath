@@ -4,15 +4,14 @@ import {
   IsUUID,
   IsOptional,
   IsInt,
-  IsNumber,
   IsDateString,
   IsNotEmpty,
   IsBoolean,
-  IsEmail,
   MaxLength,
   Min,
   Max,
 } from 'class-validator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 // ============ ALUMNI ============
 
@@ -27,52 +26,38 @@ export class CreateAlumniDto {
   @Max(2100)
   graduation_year!: number;
 
-  // alumni.current_email is VarChar(255); @IsEmail bounds the shape and
-  // @MaxLength bounds length to fail-fast before the DB write.
-  @ApiPropertyOptional({ description: 'Current email address' })
-  @IsOptional()
-  @IsEmail()
-  @MaxLength(255)
-  current_email?: string;
-
-  // alumni.current_phone is VarChar(20). Use @IsString (not @Matches) so the
-  // many valid African/international formats are accepted.
-  @ApiPropertyOptional({ description: 'Current phone number' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  current_phone?: string;
-
-  @ApiPropertyOptional({ description: 'Whether alumnus is contactable' })
-  @IsOptional()
-  @IsBoolean()
-  is_contactable?: boolean;
+  // FR-002 / FR-008: contact values and consent are never staff input. They
+  // live in the alumnus-owned contact partition and grant tables.
 }
 
 export class UpdateAlumniDto {
-  @ApiPropertyOptional({ description: 'Current email' })
-  @IsOptional()
-  @IsEmail()
-  @MaxLength(255)
-  current_email?: string;
-
-  @ApiPropertyOptional({ description: 'Current phone' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  current_phone?: string;
-
-  @ApiPropertyOptional({ description: 'Graduation year' })
+  // FR-005: accepted only so the service can answer the typed refusal
+  // ALUMNI.AWARD.AUTHORITY_ONLY; a graduation label comes only from the
+  // academic authority.
+  @ApiPropertyOptional({
+    description:
+      'Refused with ALUMNI.AWARD.AUTHORITY_ONLY: graduation comes from the academic authority',
+    deprecated: true,
+  })
   @IsOptional()
   @IsInt()
   @Min(1950)
   @Max(2100)
   graduation_year?: number;
 
-  @ApiPropertyOptional({ description: 'Whether alumnus is contactable' })
+  // FR-005 / FR-006: a degree title is never alumni input. Accepted (bounded)
+  // only so the service answers the typed ALUMNI.AWARD.AUTHORITY_ONLY refusal
+  // instead of a generic whitelist 400.
+  @ApiPropertyOptional({
+    description:
+      'Refused with ALUMNI.AWARD.AUTHORITY_ONLY: award labels come from the academic authority',
+    deprecated: true,
+    maxLength: 255,
+  })
   @IsOptional()
-  @IsBoolean()
-  is_contactable?: boolean;
+  @IsString()
+  @MaxLength(255)
+  degree_obtained?: string;
 }
 
 export class ConvertToAlumniDto {
@@ -183,12 +168,9 @@ export class CreateContributionDto {
   @MaxLength(2000)
   description!: string;
 
-  @ApiPropertyOptional({ description: 'Amount', example: 50000 })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(1_000_000_000)
-  amount?: number;
+  // No `amount`: a typed amount is never received money (FR-005). Money enters
+  // only through a finance settlement reference; the global whitelist refuses
+  // an `amount` key with 400.
 
   @ApiPropertyOptional({ description: 'Date of contribution' })
   @IsOptional()
@@ -201,8 +183,7 @@ export class CreateContributionDto {
     maxLength: 3,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
+  @IsCanonicalCurrencyCode()
   currency?: string;
 
   @ApiPropertyOptional({
@@ -266,9 +247,10 @@ export class UpdateEventDto {
   @MaxLength(255)
   event_name?: string;
 
-  @ApiPropertyOptional({ description: 'Event description' })
+  @ApiPropertyOptional({ description: 'Event description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Event date' })

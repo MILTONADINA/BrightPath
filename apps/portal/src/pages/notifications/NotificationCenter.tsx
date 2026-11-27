@@ -35,7 +35,7 @@ import {
   useMarkAllNotificationsAsRead,
   useDeleteNotification,
 } from "@/hooks/useNotifications";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 
 import Box from "@mui/material/Box";
 
@@ -45,13 +45,14 @@ const channelIcons: Record<string, React.ElementType> = {
   push: NotificationsActiveIcon,
   in_app: NotificationsIcon,
 };
+const NOTIFICATION_PAGE_LIMIT = 100;
 
 export default function NotificationCenter() {
 
   const [deleteNotificationId, setDeleteNotificationId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
 
-  const { data: notifications, isLoading, error, } = useNotifications(100);
+  const { data: notifications, isLoading, error, } = useNotifications(NOTIFICATION_PAGE_LIMIT);
   const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAsReadMutation = useMarkNotificationAsRead();
   const markAllAsReadMutation = useMarkAllNotificationsAsRead();
@@ -59,9 +60,11 @@ export default function NotificationCenter() {
 
   const filteredNotifications = notifications?.filter((notification) => {
     if (activeTab === "unread") return notification.status === "pending";
-    if (activeTab === "read") return notification.status === "sent" || notification.status === "read";
+    if (activeTab === "read") return notification.status === "read";
     return true;
   });
+  // INV-TRUTH-004: the list is capped; only unreadCount is a complete aggregate.
+  const readShown = notifications?.filter((notification) => notification.status !== "pending").length ?? 0;
 
   const handleMarkAsRead = (id: string) => {
     markAsReadMutation.mutate(id);
@@ -107,7 +110,7 @@ export default function NotificationCenter() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Notifications</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Notifications loaded (100 maximum)</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{notifications?.length || 0}</Box>
@@ -118,16 +121,16 @@ export default function NotificationCenter() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Unread</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{unreadCount || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{unreadCount ?? "—"}</Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Read</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Read (100 most recent)</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {(notifications?.length || 0) - (unreadCount || 0)}
+              {readShown}
             </Box>
           </CardContent>
         </Card>
@@ -212,11 +215,6 @@ export default function NotificationCenter() {
                           <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {notification.channel}
                           </Badge>
-                          {notification.sent_at && (
-                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                              Sent: {format(new Date(notification.sent_at), "MMM d, yyyy h:mm a")}
-                            </Box>
-                          )}
                         </Box>
                       </Box>
                     </Box>
@@ -247,7 +245,7 @@ export default function NotificationCenter() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
               onClick={handleDelete}
             >
               Delete

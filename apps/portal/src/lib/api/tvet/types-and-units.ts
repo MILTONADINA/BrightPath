@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 /**
  * TVET (Technical & Vocational Education) API Service
@@ -88,6 +89,8 @@ export interface IndustryAttachment {
   approved_by?: string | null;
   approval_date?: string | null;
   completion_report?: string | null;
+  /** Version the approve/outcome transitions are bound to (compare-and-set). */
+  placement_version?: number;
   created_at: string;
   updated_at: string;
   students?: { id: string; first_name: string; last_name: string };
@@ -159,9 +162,16 @@ export interface CompetencyPassRates {
 export interface StudentProgress {
   progress: Array<{
     unit: CompetencyUnit;
+    /** not_assessed | uncertified | competent | not_yet_competent (feature 62 FR-007: from the bound rule decision only). */
     status: string;
     latestAssessment?: CompetencyAssessment;
     attemptCount: number;
+    /** Feature 62 FR-007: the bound certification rule decision; null when no rule decided the unit. */
+    certification?: {
+      certification_rule_version_id: string;
+      outcome: string;
+      result_term: string | null;
+    } | null;
   }>;
   summary: {
     totalUnits: number;
@@ -169,6 +179,8 @@ export interface StudentProgress {
     progressPercentage: number;
     notYetCompetent: number;
     notAssessed: number;
+    /** Feature 62 FR-007: assessed units with no bound rule decision. */
+    uncertifiedUnits?: number;
   };
 }
 
@@ -202,13 +214,19 @@ export async function fetchCompetencyUnits(
   level?: number,
   search?: string
 ): Promise<CompetencyUnit[]> {
-  const { data } = await backendApi.get<CompetencyUnit[]>(
-    '/tvet/competency-units',
-    {
-      params: { programId, level, search },
-    }
+  return fetchAllRows<CompetencyUnit>(
+    (after) =>
+      backendApi.get<CompetencyUnit[]>('/tvet/competency-units', {
+        params: {
+          programId,
+          level,
+          search,
+          limit: 100,
+          ...(after ? { after } : {}),
+        },
+      }),
+    { maxRows: 10_000, resource: 'TVET competency units' }
   );
-  return data;
 }
 
 /**

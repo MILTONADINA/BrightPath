@@ -26,9 +26,8 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import { backendApi } from '@/lib/api/backendApi';
-// Importing communication.ts augments the shared studentPortalService (core).
-import { studentPortalService } from '@/lib/api/student-portal/core';
-import '@/lib/api/student-portal/communication';
+// The package index exports the typed service extended by communication.ts.
+import { studentPortalService } from '@/lib/api/student-portal';
 import {
   fetchParentProfile,
   fetchNotificationPreferences,

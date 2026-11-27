@@ -65,12 +65,12 @@ describe('SmsMessagesService', () => {
       });
     });
 
-    it('caps limit at 1000 and defaults to 100', async () => {
+    it('caps limit at 100 (FR-014) and defaults to 100', async () => {
       withTenant('t1');
       prisma.broadcast_logs.findMany.mockResolvedValue([]);
       await service.messages('u1', { limit: 99999 });
       expect(prisma.broadcast_logs.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 1000 }),
+        expect.objectContaining({ take: 100 }),
       );
       await service.messages('u1', {});
       expect(prisma.broadcast_logs.findMany).toHaveBeenLastCalledWith(
@@ -96,7 +96,7 @@ describe('SmsMessagesService', () => {
       expect(res[2]).toMatchObject({
         message: '',
         template_id: undefined,
-        sent_by: '',
+        sent_by: undefined,
         sent_at: undefined,
         created_at: new Date(0).toISOString(),
         updated_at: new Date(0).toISOString(),
@@ -106,11 +106,59 @@ describe('SmsMessagesService', () => {
     it('filters by derived status when requested', async () => {
       withTenant('t1');
       prisma.broadcast_logs.findMany.mockResolvedValue([
-        { id: 'a', sent_count: 1, delivered_count: 0, failed_count: 0 },
         { id: 'b', sent_count: 0, delivered_count: 0, failed_count: 1 },
       ]);
       const res = await service.messages('u1', { status: 'failed' });
       expect(res.map((m) => m.id)).toEqual(['b']);
+      expect(
+        JSON.stringify(prisma.broadcast_logs.findMany.mock.calls[0][0].where),
+      ).toContain('failed_count');
+    });
+
+    it.each(['delivered', 'sent', 'pending'] as const)(
+      'pushes the derived %s predicate into the capped database query',
+      async (status) => {
+        withTenant('t1');
+        prisma.broadcast_logs.findMany.mockResolvedValue([]);
+
+        await service.messages('u1', { status });
+
+        const where =
+          prisma.broadcast_logs.findMany.mock.calls[0][0].where.AND[0];
+        expect(where).toBeDefined();
+      },
+    );
+
+    it('INV-TRUTH-004: status filtering happens before the requested limit', async () => {
+      withTenant('t1');
+      const delivered = Array.from({ length: 100 }, (_, i) => ({
+        id: `delivered-${i}`,
+        tenant_id: 't1',
+        sent_count: 1,
+        delivered_count: 1,
+        failed_count: 0,
+      }));
+      const lateFailed = {
+        id: 'failed-after-old-cap',
+        tenant_id: 't1',
+        sent_count: 0,
+        delivered_count: 0,
+        failed_count: 1,
+      };
+      prisma.broadcast_logs.findMany.mockImplementationOnce(async (args) => {
+        const pushedDown = JSON.stringify(args.where).includes(
+          '"failed_count":{"gt":0}',
+        );
+        const selected = pushedDown ? [lateFailed] : [...delivered, lateFailed];
+        return selected.slice(0, args.take);
+      });
+
+      const result = await service.messages('u1', {
+        status: 'failed',
+        limit: 100,
+      });
+
+      expect(result.map((item) => item.id)).toEqual(['failed-after-old-cap']);
     });
   });
 

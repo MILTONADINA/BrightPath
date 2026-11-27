@@ -3,11 +3,15 @@ import {
   IsBoolean,
   IsDateString,
   IsEnum,
+  IsInt,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
 
@@ -39,10 +43,15 @@ export class CreateErrorLogDto {
 }
 
 export class ErrorLogsQueryDto {
-  @ApiPropertyOptional({ default: 100 })
+  // FR-014 (feature 79): page size is a validated integer capped at 100, not
+  // an unbounded string parsed later.
+  @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100, type: Number })
   @IsOptional()
-  @IsString()
-  limit?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 
 export class CreateIpWhitelistDto {

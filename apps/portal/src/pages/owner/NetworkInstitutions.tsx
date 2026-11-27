@@ -13,12 +13,15 @@ import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { fetchOwnerInstitutions, createSchool, fetchOwnerOrganization } from "@/lib/api/owner";
 import Box from "@mui/material/Box";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
+import type { InstitutionLevel } from "@/lib/constants/institution-levels";
 
 export default function NetworkInstitutions() {
   const [open, setOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{ name: string; type: string; level: InstitutionLevel | "" }>({
     name: "",
     type: "",
+    level: "",
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -45,17 +48,18 @@ export default function NetworkInstitutions() {
       return createSchool(organization.id, {
         name: data.name.trim(),
         school_type: data.type,
+        level: data.level,
         address: "",
         phone: "",
         email: "",
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
-      queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
+      void queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
       toast({ title: "Institution created successfully" });
       setOpen(false);
-      setFormData({ name: "", type: "" });
+      setFormData({ name: "", type: "", level: "" });
     },
     onError: (error: Error) => {
       toast({
@@ -72,7 +76,7 @@ export default function NetworkInstitutions() {
         <div>
           <Button
             variant="ghost"
-            onClick={() => navigate(-1)}
+            onClick={() => { void navigate(-1); /* void: router navigation does not reject unhandled */ }}
             sx={{ mb: 2 }}
           >
             <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -117,9 +121,14 @@ export default function NetworkInstitutions() {
                   </SelectContent>
                 </Select>
               </div>
+              <InstitutionLevelSelect
+                id="level"
+                value={formData.level}
+                onChange={(level) => setFormData({ ...formData, level })}
+              />
               <Button
                 onClick={() => createInstitution.mutate(formData)}
-                disabled={createInstitution.isPending}
+                disabled={createInstitution.isPending || formData.level === ""}
               >
                 Create Institution
               </Button>

@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 import { PlanStepAdapter } from "@/components/onboarding/PlanStepAdapter";
@@ -154,14 +154,13 @@ export default function OwnerOnboarding() {
       const start = performance.now();
       prodConsole.log('[OwnerOnboarding] Checking onboarding completion...');
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        // FR-011: identity from the BFF principal, never the provider.
+        const userId = await getAuthenticatedUserId();
         prodConsole.log(`[OwnerOnboarding] Got user in ${performance.now() - start}ms`);
 
-        if (!user) {
+        if (!userId) {
           prodConsole.log('[OwnerOnboarding] No user, redirecting to auth');
-          navigate("/auth");
+          void navigate("/auth"); // navigate never rejects
           return;
         }
 
@@ -170,7 +169,8 @@ export default function OwnerOnboarding() {
         const startApi = performance.now();
         try {
           const { backendApi } = await import("@/lib/api/backendApi");
-          const { data: states } = await backendApi.get<Array<{ persona: string; completed_at?: string | null }>>('/onboarding/state');
+          const { data: statesPage } = await backendApi.get<{ data: Array<{ persona: string; completed_at?: string | null }> }>('/onboarding/state');
+          const states = statesPage?.data;
           const existingState = Array.isArray(states)
             ? states.find((state) => state.persona === 'school_admin')
             : undefined;
@@ -179,7 +179,7 @@ export default function OwnerOnboarding() {
           if (existingState?.completed_at && !resumeCompleted) {
             // Already completed, redirect to dashboard
             prodConsole.log('[OwnerOnboarding] Already complete, redirecting to dashboard');
-            navigate("/dashboard", { replace: true });
+            void navigate("/dashboard", { replace: true }); // navigate never rejects
             return;
           }
         } catch (apiError) {
@@ -191,11 +191,11 @@ export default function OwnerOnboarding() {
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error checking onboarding status:", error);
-        setIsChecking(false);
+        void navigate("/auth"); // navigate never rejects
       }
     };
 
-    checkOnboardingCompletion();
+    void checkOnboardingCompletion(); // its body is fully wrapped in try/catch, so it cannot reject unhandled
   }, [navigate, resumeCompleted]);
 
   if (isChecking) {

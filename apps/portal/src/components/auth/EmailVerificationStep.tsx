@@ -41,6 +41,7 @@ export function EmailVerificationStep({
     const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
     const [resendCooldown, setResendCooldown] = useState(0);
     const [codeGenerated, setCodeGenerated] = useState(false);
+    const [challengeId, setChallengeId] = useState<string | null>(null);
     const { toast } = useToast();
 
     // Generate initial verification code on mount
@@ -56,7 +57,7 @@ export function EmailVerificationStep({
                     throw new Error("No data returned from code generation");
                 }
 
-                if (!responseData.success) {
+                if (!responseData.success || !responseData.challengeId) {
                     throw new Error(responseData.message || "Failed to generate code");
                 }
 
@@ -69,6 +70,7 @@ export function EmailVerificationStep({
                     prodConsole.info(`Verification code for ${email}: ${responseData.code}`);
                 }
 
+                setChallengeId(responseData.challengeId);
                 setCodeGenerated(true);
                 toast({
                     title: "Verification Code Sent",
@@ -93,7 +95,7 @@ export function EmailVerificationStep({
         };
 
         if (!codeGenerated) {
-            generateAndSendCode();
+            void generateAndSendCode(); // void: generateAndSendCode catches and surfaces its own errors
         }
     }, [codeGenerated, email, userId, toast]);
 
@@ -108,11 +110,12 @@ export function EmailVerificationStep({
     }, [resendCooldown]);
 
     const verifyCode = async (codeString: string) => {
+        if (!challengeId) return;
         setIsVerifying(true);
         setError(null);
 
         try {
-            const responseData = await verifyEmailCodeApi(userId, email, codeString);
+            const responseData = await verifyEmailCodeApi(userId, email, codeString, challengeId);
 
             if (!responseData) {
                 throw new Error("No response from verification");
@@ -160,15 +163,16 @@ export function EmailVerificationStep({
     };
 
     const handleResend = async () => {
-        if (resendCooldown > 0) return;
+        if (resendCooldown > 0 || !challengeId) return;
 
         setIsResending(true);
         setError(null);
 
         try {
-            const responseData = await resendVerificationCode(userId, email);
+            const responseData = await resendVerificationCode(userId, email, challengeId);
 
             if (responseData.success) {
+                if (responseData.challengeId) setChallengeId(responseData.challengeId);
                 setCode(["", "", "", "", "", ""]);
                 toast({
                     title: "Code Resent",
@@ -230,14 +234,14 @@ export function EmailVerificationStep({
                     code={code}
                     setCode={setCode}
                     isVerifying={isVerifying}
-                    onVerify={verifyCode}
+                    onVerify={(codeString) => { void verifyCode(codeString); }}
                     setError={setError}
                 />
 
                 <ResendSection
                     isResending={isResending}
                     resendCooldown={resendCooldown}
-                    onResend={handleResend}
+                    onResend={() => { void handleResend(); }}
                 />
 
                 {onBack && (

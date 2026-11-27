@@ -1,12 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsNumber,
-  IsOptional,
-  IsString,
-  MaxLength,
-  Min,
-  Max,
-} from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
  * Body for POST /finance/subscription-addons. Mirrors the GET shape the portal
@@ -32,9 +26,12 @@ export class CreateSubscriptionAddonDto {
   @MaxLength(100)
   addon_type?: string;
 
-  @ApiProperty({ description: 'Monthly price', maximum: 10_000_000 })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  price!: number;
+  @ApiProperty({
+    description: 'Exact decimal monthly price',
+    maximum: 10_000_000,
+    example: '250.00',
+    type: String,
+  })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  price!: string;
 }

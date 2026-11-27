@@ -4,21 +4,42 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const mockInvokeStandalone = vi.fn();
-const mockGetSession = vi.fn();
-const mockToast = vi.fn();
-const mockNavigate = vi.fn();
+const {
+  mockInitializeTenant,
+  mockFetchCountries,
+  mockToast,
+  mockNavigate,
+} = vi.hoisted(() => ({
+  mockInitializeTenant: vi.fn(),
+  mockFetchCountries: vi.fn(),
+  mockToast: vi.fn(),
+  mockNavigate: vi.fn(),
+}));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', email: 'admin@test.school', full_name: 'Jane Admin' },
+    roles: [],
+    hasRole: () => false,
+    isLoading: false,
+    user: {
+      id: 'u1',
+      email: 'admin@test.school',
+      user_metadata: { full_name: 'Jane Admin' },
+    },
+  }),
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeOnboardingStandalone: (...args: unknown[]) => mockInvokeStandalone(...args),
+vi.mock('@/lib/api/setup', () => ({
+  setupService: {
+    initializeTenant: (...args: unknown[]) => mockInitializeTenant(...args),
+  },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { auth: { getSession: () => mockGetSession() } },
+vi.mock('@/lib/api/settings', () => ({
+  fetchCountries: () => mockFetchCountries(),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -64,26 +85,21 @@ vi.mock('@/components/ui/select', () => ({
 
 import StandaloneSchool from '@/pages/onboarding/StandaloneSchool';
 
-// The set of keys the deployed onboarding-standalone edge function accepts
-// (supabase/functions/onboarding-standalone/index.ts -> OnboardingRequest).
-const ACCEPTED_KEYS = new Set([
-  'school_name', 'school_type', 'country', 'curriculum',
-  'admin_email', 'admin_name', 'plan_id', 'phone', 'address',
-]);
-const REQUIRED_KEYS = ['school_name', 'school_type', 'country', 'admin_email'];
-
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>,
+  );
+};
 
 describe('StandaloneSchool', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetSession.mockResolvedValue({
-      data: { session: { user: { email: 'admin@test.school', user_metadata: { full_name: 'Jane Admin' } } } },
-    });
-    mockInvokeStandalone.mockResolvedValue({ success: true, tenant_id: 't-new' });
+    mockFetchCountries.mockResolvedValue([
+      { id: 'KE', name: 'Kenya', currency: 'KES', timezone: 'Africa/Nairobi' },
+      { id: 'NG', name: 'Nigeria', currency: 'NGN', timezone: 'Africa/Lagos' },
+    ]);
+    mockInitializeTenant.mockResolvedValue(undefined);
   });
 
   it('renders without crashing', () => {
@@ -91,8 +107,10 @@ describe('StandaloneSchool', () => {
     expect(container).toBeTruthy();
   });
 
-  it('sends a payload that satisfies the edge function contract (mapped + admin identity)', async () => {
-    const { getByLabelText, getAllByTestId, getByText } = wrap(<StandaloneSchool />);
+  it('uses the backend country catalog and canonical initialization contract', async () => {
+    const { getByLabelText, getAllByTestId, getByText, findByText } = wrap(<StandaloneSchool />);
+
+    await findByText('Kenya');
 
     fireEvent.change(getByLabelText(/School name/i), { target: { value: "St. Mary's" } });
     fireEvent.change(getByLabelText(/Region/i), { target: { value: 'Nairobi' } });
@@ -100,38 +118,53 @@ describe('StandaloneSchool', () => {
     fireEvent.click(getAllByTestId('select-secondary')[1]);
     fireEvent.click(getByText('Continue'));
 
-    await waitFor(() => expect(mockInvokeStandalone).toHaveBeenCalledTimes(1));
-
-    const payload = mockInvokeStandalone.mock.calls[0][0] as Record<string, unknown>;
-
-    // Every outgoing key must be accepted by the function (no silent drift).
-    for (const key of Object.keys(payload)) {
-      expect(ACCEPTED_KEYS.has(key)).toBe(true);
-    }
-    // All required fields present.
-    for (const key of REQUIRED_KEYS) {
-      expect(payload[key]).toBeTruthy();
-    }
-    // Level -> school_type mapping (secondary -> secondary) and admin identity.
-    expect(payload.school_type).toBe('secondary');
-    expect(payload.country).toBe('KE');
-    expect(payload.admin_email).toBe('admin@test.school');
-    expect(payload.admin_name).toBe('Jane Admin');
-    expect(payload.address).toBe('Nairobi');
-    // Legacy drifted keys must NOT be sent.
-    expect(payload.country_code).toBeUndefined();
-    expect(payload.institution_level).toBeUndefined();
-    expect(payload.deputy_email).toBeUndefined();
+    await waitFor(() => expect(mockInitializeTenant).toHaveBeenCalledTimes(1));
+    expect(mockInitializeTenant).toHaveBeenCalledWith({
+      p_user_id: 'u1',
+      p_school_name: "St. Mary's",
+      p_country_code: 'KE',
+      p_currency: 'KES',
+      p_school_type: 'secondary',
+      p_full_name: 'Jane Admin',
+      p_email: 'admin@test.school',
+      p_timezone: 'Africa/Nairobi',
+      p_address: 'Nairobi',
+      p_institution_level: 'secondary',
+    });
 
     expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
   });
 
+  it('BP-INSTITUTION-MODEL-SEMANTICS-001 the request carries the selected institution level, not only the school type', async () => {
+    const { getByLabelText, getAllByTestId, getByText, findByText } = wrap(<StandaloneSchool />);
+    await findByText('Kenya');
+    fireEvent.change(getByLabelText(/School name/i), { target: { value: 'Level School' } });
+    fireEvent.click(getAllByTestId('select-secondary')[1]);
+    fireEvent.click(getByText('Continue'));
+
+    await waitFor(() => expect(mockInitializeTenant).toHaveBeenCalledTimes(1));
+    expect(mockInitializeTenant.mock.calls[0][0]).toMatchObject({
+      p_school_type: 'secondary',
+      p_institution_level: 'secondary',
+    });
+  });
+
   it('blocks submission until institution level is selected', async () => {
-    const { getByLabelText, getByText } = wrap(<StandaloneSchool />);
+    const { getByLabelText, getByText, findByText } = wrap(<StandaloneSchool />);
+    await findByText('Kenya');
     fireEvent.change(getByLabelText(/School name/i), { target: { value: 'No Level School' } });
     fireEvent.click(getByText('Continue'));
 
     await waitFor(() => expect(mockToast).toHaveBeenCalled());
-    expect(mockInvokeStandalone).not.toHaveBeenCalled();
+    expect(mockInitializeTenant).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the authoritative country catalog cannot load', async () => {
+    mockFetchCountries.mockRejectedValueOnce(new Error('catalog unavailable'));
+    const { findByRole, getByText } = wrap(<StandaloneSchool />);
+
+    expect(await findByRole('alert')).toHaveTextContent(/could not be loaded/i);
+    expect((getByText('Continue') as HTMLButtonElement).disabled).toBe(true);
+    expect(mockInitializeTenant).not.toHaveBeenCalled();
   });
 });

@@ -17,7 +17,7 @@ type RubricCriteria = Database['public']['Tables']['rubric_criteria']['Row'];
 type RubricLevel = Database['public']['Tables']['rubric_levels']['Row'];
 type SubmissionRubricScore = Database['public']['Tables']['submission_rubric_scores']['Row'];
 
-export interface RubricWithDetails extends GradingRubric {
+export interface RubricWithDetails extends Omit<GradingRubric, 'criteria'> {
   criteria?: (RubricCriteria & { levels?: RubricLevel[] })[];
 }
 
@@ -45,19 +45,12 @@ export async function fetchRubrics(
   _tenantId?: string,
   activeOnly?: boolean
 ): Promise<GradingRubric[]> {
-  try {
-    // Full rubric CRUD now lives behind /rubrics (list/detail/create/update/
-    // delete) and /rubrics/submissions/* (scoring). Only the active/inactive
-    // toggle is still owner-gated (needs a grading_rubrics.is_active column —
-    // see RUBRIC_ACTIVE_TOGGLE_AVAILABLE). We still degrade a failed list to an
-    // empty array so the page renders its empty state instead of crashing.
-    const { data } = await backendApi.get<GradingRubric[] | { data: GradingRubric[] }>('/rubrics', {
-      params: { activeOnly },
-    });
-    return Array.isArray(data) ? data : (data?.data ?? []);
-  } catch {
-    return [];
-  }
+  // Full rubric CRUD is live. A rejected list read must reach the pages' error
+  // state, not their genuine "no rubrics" state (INV-TRUTH-001).
+  const { data } = await backendApi.get<GradingRubric[] | { data: GradingRubric[] }>('/rubrics', {
+    params: { activeOnly },
+  });
+  return Array.isArray(data) ? data : (data?.data ?? []);
 }
 
 export async function fetchRubricDetails(rubricId: string): Promise<RubricWithDetails> {

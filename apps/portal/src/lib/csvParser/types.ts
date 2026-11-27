@@ -34,7 +34,12 @@ export interface CourseCSVRow {
 export interface FeeStructureCSVRow {
   name: string;
   description?: string;
-  amount: number;
+  /**
+   * The raw cell text. A CSV never carries a JS number, and the fee amount
+   * reaches the backend as an exact decimal string (@IsExactMoney), so it is
+   * never coerced to a float on the way through.
+   */
+  amount: string | number;
   due_date?: string;
   category?: string;
   is_mandatory?: boolean;
@@ -46,7 +51,7 @@ export interface ImportResult {
   errors: Array<{
     row: number;
     error: string;
-    data: Partial<StudentCSVRow | StaffCSVRow>;
+    data: Partial<StudentCSVRow | StaffCSVRow | CourseCSVRow | FeeStructureCSVRow>;
   }>;
 }
 

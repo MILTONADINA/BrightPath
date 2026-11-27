@@ -44,6 +44,7 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
           <CardTitle>Connect Integrations</CardTitle>
           <CardDescription>
             Connect African payment and communication channels. You can set up as many or as few as needed.
+            Status below reflects only configurations completed during this visit.
           </CardDescription>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pt: 1 }}>
             {allIntegrations.map((integration) => (
@@ -173,7 +174,6 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
         <TabsContent value="stripe">
           <StripeIntegration
             onComplete={() => handleIntegrationComplete("stripe")}
-            correlationId={correlationId}
           />
         </TabsContent>
 
@@ -193,14 +193,14 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
                 <>
                   <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {completedIntegrations.size} of {allIntegrations.length} integrations configured
+                    {completedIntegrations.size} of {allIntegrations.length} integrations configured in this session
                   </Box>
                 </>
               ) : (
                 <>
                   <ErrorIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    No integrations configured yet
+                    No integrations configured in this session
                   </Box>
                 </>
               )}

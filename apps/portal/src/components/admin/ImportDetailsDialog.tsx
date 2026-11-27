@@ -1,5 +1,6 @@
 import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import { downloadDayLabel } from "@/lib/utils/download";
 import CancelIcon from "@mui/icons-material/Cancel";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -17,10 +18,11 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchImportDetails } from "@/lib/api/imports";
 import { toast } from "sonner";
-import { exportToExcel } from "@/lib/excel-utils";
+import { exportTemplateToExcel } from "@/lib/excel-utils";
 import { Box } from "@mui/material";
 import { ImportSummarySection, ImportSummaryBox } from "./ImportSummarySection";
 import { ImportErrorsTable } from "./ImportErrorsTable";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface ImportDetailsDialogProps {
   importId: string;
@@ -40,7 +42,7 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
   const { profile } = useAuth();
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const { data: importDetails, isLoading } = useQuery({
+  const { data: importDetails, isLoading, error, refetch } = useQuery({
     queryKey: ["import-details", importId],
     queryFn: () => fetchImportDetails(importId),
     enabled: open && !!importId && !!profile?.tenant_id,
@@ -72,8 +74,8 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
         Row: error.row, Field: error.field || "N/A", Value: error.value || "N/A",
         Error: error.error, Reason: error.reason || "N/A",
       }));
-      const timestamp = new Date().toISOString().split("T")[0];
-      await exportToExcel(csvData, `failed_rows_${importDetails.entity_type}_${timestamp}`, "Failed Rows");
+      const timestamp = downloadDayLabel();
+      await exportTemplateToExcel(csvData, `failed_rows_${importDetails.entity_type}_${timestamp}`, "Failed Rows");
       toast.success("Failed rows downloaded. Fix the errors and re-upload the file.");
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to download";
@@ -109,6 +111,8 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
 
         {isLoading ? (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}><LoadingSpinner /></Box>
+        ) : error ? (
+          <ErrorState error={error} title="Import details unavailable" retry={() => void refetch()} />
         ) : !importDetails ? (
           <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><p>Import details not found</p></Box>
         ) : (
@@ -124,8 +128,8 @@ export function ImportDetailsDialog({ importId, open, onOpenChange }: ImportDeta
               totalRecords={importDetails.total_records ?? 0}
               processedRecords={importDetails.processed_records ?? 0}
               failedRecords={importDetails.failed_records ?? 0}
-              onDownloadFailedRows={handleDownloadFailedRows}
-              onReimportFailed={handleReimportFailed}
+              onDownloadFailedRows={() => { void handleDownloadFailedRows(); }}
+              onReimportFailed={() => { void handleReimportFailed(); }}
               isDownloading={isDownloading}
             />
 

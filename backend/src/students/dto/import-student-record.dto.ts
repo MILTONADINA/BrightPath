@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { STUDENT_STATUSES } from './update-student-status.dto';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 /**
  * Single imported student record that references an already-created profile.
@@ -25,6 +26,18 @@ export class ImportStudentRecordDto {
   @Matches(/\S/, { message: 'admission_number must not be blank' })
   @MaxLength(100)
   admission_number!: string;
+
+  @ApiProperty({ description: 'Authoritative date of birth (ISO 8601)' })
+  @IsDateString()
+  date_of_birth!: string;
+
+  @ApiProperty({
+    description: 'Authoritative gender',
+    enum: ['male', 'female', 'other', 'prefer_not_to_say'],
+  })
+  @IsString()
+  @IsIn(['male', 'female', 'other', 'prefer_not_to_say'])
+  gender!: string;
 
   @ApiPropertyOptional({ description: 'Admission date (ISO 8601)' })
   @IsDateString()
@@ -58,11 +71,24 @@ export class ImportStudentRecordDto {
   @IsString()
   @IsOptional()
   @MaxLength(100)
+  @IsFamilyLabel()
   guardian_relationship?: string;
 
-  @ApiPropertyOptional({ description: 'Medical info notes' })
+  @ApiPropertyOptional({
+    description:
+      'Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsOptional()
+  guardian_id?: string;
+
+  @ApiPropertyOptional({
+    description: 'Medical conditions imported into the encrypted record',
+  })
   @IsString()
   @IsOptional()
+  @MaxLength(4000)
   medical_info?: string;
 }
 

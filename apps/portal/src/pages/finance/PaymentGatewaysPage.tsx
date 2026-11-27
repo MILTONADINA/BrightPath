@@ -17,11 +17,26 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGateways, usePaymentTransactions } from "@/hooks/usePaymentGateways";
 import { format } from "date-fns";
+import type { PaymentGateway } from "@/lib/api/financial/gateway-settings";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface Gateway { id: string; provider: string; is_active: boolean; is_test_mode: boolean; created_at: string; }
-interface Transaction { id: string; amount: number; currency: string; status: string; payment_method?: string; created_at: string; }
+
+/** The backend gateway DTO carries provider/is_active/is_test_mode/created_at beyond the declared client type. */
+function toGateway(gw: PaymentGateway): Gateway {
+  const raw: Record<string, unknown> = { ...gw };
+  const { provider, is_active, is_test_mode, created_at } = raw;
+  return {
+    id: gw.id,
+    provider: typeof provider === "string" ? provider : gw.type,
+    is_active: typeof is_active === "boolean" ? is_active : gw.is_enabled,
+    is_test_mode: typeof is_test_mode === "boolean" ? is_test_mode : false,
+    created_at: typeof created_at === "string" ? created_at : "",
+  };
+}
+interface Transaction { id: string; amount: string; currency: string; status: string; payment_method?: string; created_at: string; }
 
 /**
  * Providers without a secure initiate-*-payment edge function cannot process
@@ -33,18 +48,18 @@ interface Transaction { id: string; amount: number; currency: string; status: st
 const COMING_SOON_PROVIDERS = new Set(["flutterwave", "paystack"]);
 
 export default function PaymentGatewaysPage() {
-  const { gateways, isLoading, toggleGateway } = usePaymentGateways();
-  const { transactions } = usePaymentTransactions();
+  const { gateways, isLoading, error: gatewaysError, refetch: refetchGateways, toggleGateway } = usePaymentGateways();
+  const { transactions, settledAggregates, total, isLoading: transactionsLoading, error: transactionsError, refetch: refetchTransactions } = usePaymentTransactions();
 
-  if (isLoading) {
+  if (isLoading || transactionsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
+  const readError = gatewaysError || transactionsError;
+  if (readError) return <ErrorState error={readError} retry={() => void Promise.all([refetchGateways(), refetchTransactions()])} />;
 
-  const typedGateways = (gateways || []) as Gateway[];
+  const typedGateways = (gateways || []).map(toGateway);
   const typedTransactions = (transactions || []) as Transaction[];
   const activeGateways = typedGateways.filter(g => g.is_active);
-  const completed = typedTransactions.filter(t => t.status === "completed");
-  const totalRevenue = completed.reduce((sum, t) => sum + t.amount, 0);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", pending: "warning", processing: "secondary", failed: "destructive", refunded: "outline" };
   const providerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { mpesa: "success", stripe: "secondary", paypal: "secondary", flutterwave: "warning", paystack: "success" };
@@ -73,14 +88,14 @@ export default function PaymentGatewaysPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transactions</CardTitle>
             <HistoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedTransactions.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{total ?? typedTransactions.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Revenue</CardTitle>
             <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${totalRevenue.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1rem', fontWeight: 700, color: 'green.600' }}>{settledAggregates?.length ? settledAggregates.map((aggregate) => `${aggregate.currency} ${aggregate.amount}`).join(' · ') : 'No completed revenue'}</Box></CardContent>
         </Card>
       </Box>
 
@@ -109,7 +124,7 @@ export default function PaymentGatewaysPage() {
                         onCheckedChange={(checked) => { if (!isComingSoon) toggleGateway({ id: gw.id, is_active: checked }); }}
                       />
                     </TableCell>
-                    <TableCell>{format(new Date(gw.created_at), "MMM d, yyyy")}</TableCell>
+                    <TableCell>{gw.created_at ? format(new Date(gw.created_at), "MMM d, yyyy") : "—"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <IconButton size="small" aria-label="Settings" disabled={isComingSoon}>
                         <SettingsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
@@ -125,18 +140,18 @@ export default function PaymentGatewaysPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Recent Transactions</CardTitle><CardDescription>Last 100 transactions</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Recent Transactions</CardTitle><CardDescription>{typedTransactions.length} transactions loaded</CardDescription></CardHeader>
         <CardContent>
           {typedTransactions.length > 0 ? (
             <Table>
               <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedTransactions.slice(0, 20).map((tx) => (
+                {typedTransactions.map((tx) => (
                   <TableRow key={tx.id}>
                     <TableCell>{format(new Date(tx.created_at), "MMM d, HH:mm")}</TableCell>
                     <TableCell>{tx.payment_method || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[tx.status] || "outline"}>{tx.status}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{tx.currency} {tx.amount.toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{tx.currency} {tx.amount}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

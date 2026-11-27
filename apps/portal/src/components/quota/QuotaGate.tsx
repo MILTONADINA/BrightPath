@@ -51,7 +51,6 @@ export function QuotaGate({
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
   const isAtLimit = currentUsage >= limit;
-  const _remaining = limit - currentUsage;
 
   const handleAction = () => {
     if (isAtLimit) {
@@ -133,7 +132,7 @@ export function QuotaGate({
             <Button
               onClick={() => {
                 try {
-                  navigate("/settings/billing");
+                  void navigate("/settings/billing"); // void: router navigation does not reject unhandled
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {
@@ -151,7 +150,7 @@ export function QuotaGate({
               variant="outline"
               onClick={() => {
                 try {
-                  navigate("/help");
+                  void navigate("/help"); // void: router navigation does not reject unhandled
                 } catch (error) {
                   import("@/lib/production-logger")
                     .then(({ prodConsole }) => {

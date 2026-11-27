@@ -52,6 +52,11 @@ describe('PrimaryService', () => {
     // R92: reading-assessment dedup defaults to "no prior row" so existing
     // create-path tests are unaffected; the dedup test overrides this.
     mockPrisma.reading_levels.findFirst.mockResolvedValue(null);
+    // SEC-F8-SIB: default caller holds tenant-wide staff rows (no school).
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: null },
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('should be defined', () => {
@@ -239,28 +244,65 @@ describe('PrimaryService', () => {
     );
   });
 
-  it('R92: dedups reading assessments on (tenant, student, date) — double-submit yields one row', async () => {
+  it('returns the concurrent winner after an atomic same-id reading create race', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
-    const existing = { id: 'rl-existing' };
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    const existing = {
+      id: '00000000-0000-4000-8000-000000000201',
+      tenant_id: tenantId,
+    };
+    mockPrisma.reading_levels.create.mockRejectedValueOnce({ code: 'P2002' });
     mockPrisma.reading_levels.findFirst.mockResolvedValue(existing);
 
     const result = await service.recordReadingAssessment(userId, {
+      id: existing.id,
       student_id: 's1',
       level: 'A',
       date: '2026-06-01',
     });
 
     expect(result).toEqual(existing);
-    expect(mockPrisma.reading_levels.findFirst).toHaveBeenCalledWith({
-      where: {
-        tenant_id: tenantId,
-        student_id: 's1',
-        assessment_date: new Date('2026-06-01'),
-      },
+    expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ id: existing.id, tenant_id: tenantId }),
     });
-    // No duplicate insert on the replay.
-    expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
+    expect(mockPrisma.reading_levels.findFirst).toHaveBeenCalledWith({
+      where: { id: existing.id, tenant_id: tenantId },
+    });
+  });
+
+  it('preserves two same-day reading assessments with distinct replay ids', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    mockPrisma.reading_levels.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000201' });
+    mockPrisma.reading_levels.create
+      .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000201' })
+      .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000202' });
+
+    const first = await service.recordReadingAssessment(userId, {
+      id: '00000000-0000-4000-8000-000000000201',
+      student_id: 's1',
+      reading_level: 'level-one-tag',
+      assessment_date: '2026-06-01',
+    });
+    const second = await service.recordReadingAssessment(userId, {
+      id: '00000000-0000-4000-8000-000000000202',
+      student_id: 's1',
+      reading_level: 'level-two-tag',
+      assessment_date: '2026-06-01',
+    });
+
+    expect(first.id).toBe('00000000-0000-4000-8000-000000000201');
+    expect(second.id).toBe('00000000-0000-4000-8000-000000000202');
+    expect(mockPrisma.reading_levels.create).toHaveBeenCalledTimes(2);
+    expect(
+      mockPrisma.reading_levels.create.mock.calls.map(
+        ([arg]) => arg.data.reading_level,
+      ),
+    ).toEqual(['level-one-tag', 'level-two-tag']);
   });
 
   // The DTO whitelists reading_level/fluency_wpm/accuracy_percent/
@@ -283,6 +325,9 @@ describe('PrimaryService', () => {
         notes: 'great progress',
       });
 
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: userId, tenant_id: tenantId },
+      });
       expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           assessment_date: new Date('2026-05-01'),

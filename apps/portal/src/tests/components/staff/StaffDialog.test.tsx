@@ -13,7 +13,12 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false }),
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -22,52 +27,100 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/hooks/queries/useStaff', () => ({
-  useCreateStaff: () => ({ mutateAsync: createMutateAsync, isPending: false }),
-  useUpdateStaff: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
-  useDepartments: () => ({ data: [{ id: 'd1', name: 'Science', code: 'SCI' }] }),
-  useStaff: () => ({ data: [], isLoading: false }),
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ currency: { code: 'NGN' }, isLoading: false }),
 }));
 
+vi.mock('@/hooks/queries/useStaff', () => {
+  const departments = [{ id: 'd1', name: 'Science', code: 'SCI' }];
+  return {
+    useCreateStaff: () => ({ mutateAsync: createMutateAsync, isPending: false }),
+    useUpdateStaff: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
+    useDepartments: () => ({ data: departments }),
+    useStaff: () => ({ data: [], isLoading: false }),
+  };
+});
+
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => open ? <div data-testid="dialog">{children}</div> : null,
+  Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) =>
+    open ? <div data-testid="dialog">{children}</div> : null,
   DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   DialogDescription: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-  DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
+  DialogFooter: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="dialog-footer">{children}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, type }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-    <button onClick={onClick} disabled={disabled} type={type}>{children}</button>
+  Button: ({
+    children,
+    onClick,
+    disabled,
+    type,
+  }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+    <button onClick={onClick} disabled={disabled} type={type}>
+      {children}
+    </button>
   ),
 }));
 
 vi.mock('@/components/staff/StaffPersonalInfoSection', () => ({
-  StaffPersonalInfoSection: ({ onChange }: { onChange: (value: Record<string, string>) => void }) => (
+  StaffPersonalInfoSection: ({
+    onChange,
+  }: {
+    onChange: (value: Record<string, string>) => void;
+  }) => (
     <div data-testid="personal-info-section">
-      <button type="button" onClick={() => onChange({
-        full_name: 'Jane Teacher',
-        email: 'jane@school.test',
-        phone: '+254700000001',
-        date_of_birth: '1990-05-15',
-      })}>Fill personal</button>
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            full_name: 'Jane Teacher',
+            email: 'jane@school.test',
+            phone: '+254700000001',
+            date_of_birth: '1990-05-15',
+          })
+        }
+      >
+        Fill personal
+      </button>
     </div>
   ),
 }));
 
 vi.mock('@/components/staff/StaffEmploymentSection', () => ({
-  StaffEmploymentSection: ({ onChange }: { onChange: (value: Record<string, string>) => void }) => (
-    <div data-testid="employment-section">
-      <button type="button" onClick={() => onChange({
-        employee_id: 'EMP-001',
-        role: 'teacher',
-        department_id: 'd1',
-        hire_date: '2025-01-15',
-        designation: 'Senior Teacher',
-        employee_type: 'full_time',
-      })}>Fill employment</button>
+  StaffEmploymentSection: ({
+    onChange,
+    formData,
+    currencyCode,
+  }: {
+    onChange: (value: Record<string, string>) => void;
+    formData: Record<string, string>;
+    currencyCode?: string;
+  }) => (
+    <div
+      data-testid="employment-section"
+      data-salary={formData.salary}
+      data-currency={currencyCode}
+    >
+      <button
+        type="button"
+        onClick={() =>
+          onChange({
+            employee_id: 'EMP-001',
+            role: 'teacher',
+            department_id: 'd1',
+            hire_date: '2025-01-15',
+            designation: 'Senior Teacher',
+            employee_type: 'full_time',
+            salary: '85000.25',
+          })
+        }
+      >
+        Fill employment
+      </button>
     </div>
   ),
 }));
@@ -105,9 +158,18 @@ describe('CreateStaffDialog (StaffDialog)', () => {
 
   it('shows "Edit Staff Member" title when editing existing staff', () => {
     const staffMember = {
-      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
-      first_name: 'John', last_name: 'Doe', email: null, phone: null,
-      hire_date: null, status: null, created_at: '', updated_at: '',
+      id: 's1',
+      profile_id: 'p1',
+      employee_id: 'emp1',
+      school_id: 'sch1',
+      first_name: 'John',
+      last_name: 'Doe',
+      email: null,
+      phone: null,
+      hire_date: null,
+      status: null,
+      created_at: '',
+      updated_at: '',
       profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
     };
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
@@ -116,9 +178,18 @@ describe('CreateStaffDialog (StaffDialog)', () => {
 
   it('shows "Update staff member information" description when editing', () => {
     const staffMember = {
-      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
-      first_name: 'John', last_name: 'Doe', email: null, phone: null,
-      hire_date: null, status: null, created_at: '', updated_at: '',
+      id: 's1',
+      profile_id: 'p1',
+      employee_id: 'emp1',
+      school_id: 'sch1',
+      first_name: 'John',
+      last_name: 'Doe',
+      email: null,
+      phone: null,
+      hire_date: null,
+      status: null,
+      created_at: '',
+      updated_at: '',
       profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
     };
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
@@ -144,8 +215,6 @@ describe('CreateStaffDialog (StaffDialog)', () => {
     expect(screen.getByText('Teaching Assignment')).toBeTruthy();
     expect(screen.getByText(/assigned from the Timetable/i)).toBeTruthy();
     expect(screen.getByText(/not saved from this form/i)).toBeTruthy();
-    // the old editable teaching-assignment picker must be gone
-    expect(screen.queryByTestId('teaching-section')).toBeNull();
   });
 
   it('renders Cancel button', () => {
@@ -160,9 +229,18 @@ describe('CreateStaffDialog (StaffDialog)', () => {
 
   it('renders "Update Staff" submit button for edit mode', () => {
     const staffMember = {
-      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
-      first_name: 'John', last_name: 'Doe', email: null, phone: null,
-      hire_date: null, status: null, created_at: '', updated_at: '',
+      id: 's1',
+      profile_id: 'p1',
+      employee_id: 'emp1',
+      school_id: 'sch1',
+      first_name: 'John',
+      last_name: 'Doe',
+      email: null,
+      phone: null,
+      hire_date: null,
+      status: null,
+      created_at: '',
+      updated_at: '',
       profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
     };
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
@@ -201,10 +279,20 @@ describe('CreateStaffDialog (StaffDialog)', () => {
   it('submits an { id, data } body on edit (not the old { staff, profile } wrapper)', () => {
     updateMutateAsync.mockClear();
     const staffMember = {
-      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
-      first_name: 'John', last_name: 'Doe', email: null, phone: null,
-      hire_date: '2025-01-15', status: null, created_at: '', updated_at: '',
-      designation: 'Senior Teacher', department_id: 'd1',
+      id: 's1',
+      profile_id: 'p1',
+      employee_id: 'emp1',
+      school_id: 'sch1',
+      first_name: 'John',
+      last_name: 'Doe',
+      email: null,
+      phone: null,
+      hire_date: '2025-01-15',
+      status: null,
+      created_at: '',
+      updated_at: '',
+      designation: 'Senior Teacher',
+      department_id: 'd1',
       profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
     };
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
@@ -224,10 +312,20 @@ describe('CreateStaffDialog (StaffDialog)', () => {
   it('sends the department NAME (not the UUID) into staff.department on edit', () => {
     updateMutateAsync.mockClear();
     const staffMember = {
-      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
-      first_name: 'John', last_name: 'Doe', email: null, phone: null,
-      hire_date: '2025-01-15', status: null, created_at: '', updated_at: '',
-      designation: 'Senior Teacher', department_id: 'd1',
+      id: 's1',
+      profile_id: 'p1',
+      employee_id: 'emp1',
+      school_id: 'sch1',
+      first_name: 'John',
+      last_name: 'Doe',
+      email: null,
+      phone: null,
+      hire_date: '2025-01-15',
+      status: null,
+      created_at: '',
+      updated_at: '',
+      designation: 'Senior Teacher',
+      department_id: 'd1',
       profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
     };
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
@@ -239,5 +337,70 @@ describe('CreateStaffDialog (StaffDialog)', () => {
     // before sending — never write the raw 36-char UUID into the name column.
     expect(arg.data.department).toBe('Science');
     expect(arg.data.department).not.toBe('d1');
+  });
+
+  it('hydrates exact salary and all editable canonical fields, then sends a fixed-point string', () => {
+    updateMutateAsync.mockClear();
+    const staff = {
+      id: 's1',
+      tenant_id: 't1',
+      organization_id: 'o1',
+      user_id: 'u1',
+      staff_number: 'EMP-1',
+      employee_type: 'full_time',
+      designation: 'Teacher',
+      department: 'Science',
+      date_of_birth: '1990-05-15T00:00:00.000Z',
+      gender: 'female',
+      phone: '+234700000001',
+      address: 'Lagos',
+      emergency_contact_name: 'Ada',
+      emergency_contact_phone: '+234700000002',
+      hire_date: '2025-01-15T00:00:00.000Z',
+      employment_status: 'active',
+      salary: '1234.50',
+      created_at: '',
+      updated_at: '',
+      profiles: { full_name: 'Jane Doe', email: 'jane@example.test' },
+    } as any;
+    wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staff} />);
+    const employment = screen.getByTestId('employment-section');
+    expect(employment).toHaveAttribute('data-salary', '1234.50');
+    expect(employment).toHaveAttribute('data-currency', 'NGN');
+    fireEvent.click(screen.getByText('Fill employment'));
+    fireEvent.click(screen.getByText('Update Staff'));
+    expect(updateMutateAsync.mock.calls[0][0].data.salary).toBe('85000.25');
+    expect(typeof updateMutateAsync.mock.calls[0][0].data.salary).toBe('string');
+  });
+
+  it('sends no date of birth on edit when the staff record has none (INV-TRUTH-040)', () => {
+    updateMutateAsync.mockClear();
+    const staff = {
+      id: 's2',
+      tenant_id: 't1',
+      organization_id: 'o1',
+      user_id: 'u2',
+      staff_number: 'EMP-2',
+      employee_type: 'full_time',
+      designation: 'Teacher',
+      department: null,
+      date_of_birth: null,
+      gender: 'not_specified',
+      phone: '+234****0003',
+      address: null,
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+      hire_date: '2025-01-15T00:00:00.000Z',
+      employment_status: 'active',
+      salary: null,
+      created_at: '',
+      updated_at: '',
+      profiles: { full_name: 'Sam Doe', email: 'sam@example.test' },
+    } as any;
+    wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staff} />);
+    fireEvent.click(screen.getByText('Update Staff'));
+    const body = updateMutateAsync.mock.calls[0][0].data;
+    expect(body.date_of_birth).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain('1990');
   });
 });

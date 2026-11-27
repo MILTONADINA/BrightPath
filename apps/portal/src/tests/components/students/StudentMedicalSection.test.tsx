@@ -66,7 +66,7 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
+  Select: ({ children, value }: any) => (
     <div data-value={value}>{children}</div>
   ),
   SelectTrigger: ({ children, id }: any) => <div id={id}>{children}</div>,

@@ -1,156 +1,60 @@
-import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateLeaveRequestDto, LeaveType } from './create-leave-request.dto';
+import { validate } from 'class-validator';
+import {
+  WorkLeaveCreateLeaveRequestDto,
+  WorkLeaveDecisionDto,
+  WorkLeaveVersionedIntentDto,
+} from '../../work-leave/dto/work-leave-leave.dto';
 
-const STAFF = 'b2c3d4e5-f6a7-8901-bcde-f12345678901';
+/**
+ * Feature 43 error contract: POST /staff/leave/requests (and the decision and
+ * cancel bodies) reject unknown fields such as supporting_document_url and
+ * leave_days_default with 400 under the global forbidNonWhitelisted pipe. The
+ * legacy CreateLeaveRequestDto (attachment_url -> supporting_document_url,
+ * client total_days, status) was retired with the re-pointed routes.
+ */
+const OPTS = { whitelist: true, forbidNonWhitelisted: true };
+const INTENT = '00000000-0000-4000-8000-000000000001';
 
-// R38-05: tenant_id is server-authoritative — the controller stamps it AFTER
-// validation, so the client never sends it. The base payload therefore omits
-// tenant_id and must still validate.
-const base = (overrides: Record<string, unknown> = {}) => ({
-  staff_id: STAFF,
-  leave_type: LeaveType.ANNUAL,
-  start_date: '2025-06-01',
-  end_date: '2025-06-10',
-  total_days: 10,
-  reason: 'Family vacation',
-  ...overrides,
-});
+async function rejected<T extends object>(cls: new () => T, body: Record<string, unknown>): Promise<string[]> {
+  const errors = await validate(plainToInstance(cls, body), OPTS);
+  return errors.map((e) => e.property).sort();
+}
 
-describe('CreateLeaveRequestDto', () => {
-  it('validates a well-formed DTO (with and without attachment_url)', async () => {
-    const withDoc = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ attachment_url: 'https://storage.example.com/docs/cert.pdf' }),
-    );
-    const withoutDoc = plainToInstance(CreateLeaveRequestDto, base());
-    expect(await validate(withDoc)).toHaveLength(0);
-    expect(await validate(withoutDoc)).toHaveLength(0);
+describe('leave request DTOs reject legacy and default fields', () => {
+  const create = { intent_id: INTENT, leave_type_code: 'ANNUAL', start_date: '2026-04-06', end_date: '2026-04-08' };
+
+  it('a minimal self-service request validates', async () => {
+    expect(await rejected(WorkLeaveCreateLeaveRequestDto, create)).toEqual([]);
   });
 
-  // ===================== R38-05 tenant_id server-authoritative =============
-  it('R38-05: validates a payload WITHOUT tenant_id (server-authoritative)', async () => {
-    // The portal never sends tenant_id; the controller stamps it post-validation.
-    const dto = plainToInstance(CreateLeaveRequestDto, base());
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'tenant_id')).toBeUndefined();
-    expect(errors).toHaveLength(0);
+  it.each(['supporting_document_url', 'leave_days_default', 'total_days', 'status', 'staff_id', 'tenant_id'])(
+    'create rejects %s',
+    async (field) => {
+      expect(await rejected(WorkLeaveCreateLeaveRequestDto, { ...create, [field]: 'x' })).toEqual([field]);
+    },
+  );
+
+  it('create rejects a bad calendar date', async () => {
+    expect(await rejected(WorkLeaveCreateLeaveRequestDto, { ...create, start_date: '06/04/2026' })).toEqual(['start_date']);
   });
 
-  it('R38-05: still accepts a payload that DOES carry a valid tenant_id', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ tenant_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' }),
-    );
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'tenant_id')).toBeUndefined();
-    expect(errors).toHaveLength(0);
+  it('the decision body rejects supporting_document_url and leave_days_default', async () => {
+    const body = { intent_id: INTENT, expected_version: 1, outcome: 'REJECTED', reason: 'Exam week' };
+    expect(await rejected(WorkLeaveDecisionDto, body)).toEqual([]);
+    expect(await rejected(WorkLeaveDecisionDto, { ...body, supporting_document_url: 'https://x/y.pdf', leave_days_default: 21 })).toEqual([
+      'leave_days_default',
+      'supporting_document_url',
+    ]);
   });
 
-  it('R38-05: rejects a malformed tenant_id when one is supplied', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ tenant_id: 'not-a-uuid' }),
-    );
-    const errors = await validate(dto);
-    const tenantError = errors.find((e) => e.property === 'tenant_id');
-    expect(tenantError).toBeDefined();
-    expect(tenantError?.constraints).toHaveProperty('isUuid');
+  it('the decision body requires a reason (one operation for reject and deny)', async () => {
+    expect(await rejected(WorkLeaveDecisionDto, { intent_id: INTENT, expected_version: 1, outcome: 'REJECTED' })).toEqual(['reason']);
   });
 
-  // ===================== staff_id server-authoritative =====================
-  it('validates a payload WITHOUT staff_id (self-service — resolved server-side)', async () => {
-    // The create endpoint is @SkipRoles self-service: the controller resolves
-    // the caller's own staff PK from the JWT and stamps staff_id AFTER
-    // validation, so the client never sends it (and has no valid UUID to send).
-    const { staff_id: _omit, ...noStaff } = base();
-    const dto = plainToInstance(CreateLeaveRequestDto, noStaff);
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'staff_id')).toBeUndefined();
-    expect(errors).toHaveLength(0);
-  });
-
-  it('rejects a malformed staff_id when one is supplied', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ staff_id: 'not-a-uuid' }),
-    );
-    const errors = await validate(dto);
-    const staffError = errors.find((e) => e.property === 'staff_id');
-    expect(staffError).toBeDefined();
-    expect(staffError?.constraints).toHaveProperty('isUuid');
-  });
-
-  // ===================== R35-03 unbounded free-text =====================
-  it('R35-03: rejects a reason longer than 2000 chars', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ reason: 'x'.repeat(2001) }),
-    );
-    const errors = await validate(dto);
-    const reasonError = errors.find((e) => e.property === 'reason');
-    expect(reasonError).toBeDefined();
-    expect(reasonError?.constraints).toHaveProperty('maxLength');
-  });
-
-  it('R35-03: accepts a reason at the 2000-char boundary', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ reason: 'x'.repeat(2000) }),
-    );
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'reason')).toBeUndefined();
-  });
-
-  it('R35-03: rejects total_days above 366', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ total_days: 367 }),
-    );
-    const errors = await validate(dto);
-    const daysError = errors.find((e) => e.property === 'total_days');
-    expect(daysError).toBeDefined();
-    expect(daysError?.constraints).toHaveProperty('max');
-  });
-
-  it('rejects a fractional total_days (column is Int — must validate as @IsInt)', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ total_days: 5.5 }),
-    );
-    const errors = await validate(dto);
-    const daysError = errors.find((e) => e.property === 'total_days');
-    expect(daysError).toBeDefined();
-    expect(daysError?.constraints).toHaveProperty('isInt');
-  });
-
-  it('accepts an integer total_days', async () => {
-    const dto = plainToInstance(CreateLeaveRequestDto, base({ total_days: 7 }));
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'total_days')).toBeUndefined();
-  });
-
-  // ===================== R35-02 attachment_url bounds =====================
-  it('R35-02: rejects a non-URL attachment_url', async () => {
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ attachment_url: 'not a url' }),
-    );
-    const errors = await validate(dto);
-    const urlError = errors.find((e) => e.property === 'attachment_url');
-    expect(urlError).toBeDefined();
-    expect(urlError?.constraints).toHaveProperty('isUrl');
-  });
-
-  it('R35-02: rejects an over-length attachment_url (>2048)', async () => {
-    const longUrl = `https://storage.example.com/${'a'.repeat(2048)}`;
-    const dto = plainToInstance(
-      CreateLeaveRequestDto,
-      base({ attachment_url: longUrl }),
-    );
-    const errors = await validate(dto);
-    const urlError = errors.find((e) => e.property === 'attachment_url');
-    expect(urlError).toBeDefined();
-    expect(urlError?.constraints).toHaveProperty('maxLength');
+  it('the cancel body rejects unknown fields', async () => {
+    expect(await rejected(WorkLeaveVersionedIntentDto, { intent_id: INTENT, expected_version: 1, supporting_document_url: 'x' })).toEqual([
+      'supporting_document_url',
+    ]);
   });
 });

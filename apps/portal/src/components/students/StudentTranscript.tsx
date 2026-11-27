@@ -33,11 +33,14 @@ interface ITranscriptRecord {
   position: number;
 }
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { flattenRecordPages, nextRecordPageParam } from "@/lib/api/students/record-page-model";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { fetchStudentTranscriptInfo, fetchStudentTranscriptHistory } from "@/lib/api/students";
 import { useToast } from "@/hooks/useToast";
+import { useCurrentGradingScale } from "@/hooks/useTranscriptGpaConfig";
+import { scaleMaximumPoints } from "@/pages/grades/scale/scaleIntervals";
 
 interface StudentTranscriptProps {
   studentId: string; // Renamed from _studentId for consistency
@@ -53,46 +56,34 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
     enabled: !!studentId
   });
 
-  // Fetch academic history from the backend transcript-history endpoint
-  // (GET /students/:id/transcript-history). Empty array when no records exist.
-  const { data: academicHistory = [], isLoading: loadingHistory } = useQuery({
+  // Academic history: GET /students/:id/transcript-history, one bounded page at
+  // a time (INV-TRUTH-022). "Load older records" continues while hasNextPage.
+  const history = useInfiniteQuery({
     queryKey: ["student-transcript-history", studentId],
-    queryFn: async () => {
-      const history = await fetchStudentTranscriptHistory(studentId);
-      if (!history || history.length === 0) return [];
-      return history as ITranscriptRecord[];
-    },
+    queryFn: ({ pageParam }) => fetchStudentTranscriptHistory(studentId, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextRecordPageParam,
     enabled: !!studentId
   });
+  const academicHistory = flattenRecordPages(history.data) as ITranscriptRecord[];
+  const loadingHistory = history.isLoading;
 
-  const _calculateGrade = (score: number) => {
-      if (score >= 80) return "A";
-      if (score >= 75) return "A-";
-      if (score >= 70) return "B+";
-      if (score >= 65) return "B";
-      if (score >= 60) return "B-";
-      if (score >= 55) return "C+";
-      if (score >= 50) return "C";
-      if (score >= 45) return "C-";
-      if (score >= 40) return "D+";
-      if (score >= 35) return "D";
-      return "E";
-  };
-   const _calculatePoints = (score: number) => {
-      if (score >= 80) return 12;
-      if (score >= 75) return 11;
-      if (score >= 70) return 10;
-      if (score >= 65) return 9;
-      if (score >= 60) return 8;
-      if (score >= 55) return 7;
-      if (score >= 50) return 6;
-      if (score >= 45) return 5;
-      if (score >= 40) return 4;
-      if (score >= 35) return 3;
-      return 1; // Simplification
-  };
+  // FR-002 (feature 90): no fixed grade ladder and no "4.0" conversion. The scale
+  // maximum is shown only from the school's configured grading scale version;
+  // without one (or without permission to read it) nothing is shown.
+  const configuredScale = useCurrentGradingScale(!!studentId);
+  const scaleMaximum = scaleMaximumPoints(configuredScale.data?.spec.bands);
 
   const handleDownload = () => {
+    // A partial transcript must not be printed as the whole record (INV-TRUTH-004).
+    if (history.hasNextPage) {
+      toast({
+        title: "Load all records first",
+        description: "Load older records before downloading the full transcript.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (academicHistory.length === 0) {
       toast({
         title: "Nothing to download",
@@ -169,11 +160,13 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
           <CardContent sx={{ pt: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current GPA</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Latest mean points</Box>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 0.5 }}>
-                    {academicHistory.length > 0 ? (academicHistory[0].meanPoints / 3).toFixed(1) : "N/A"}
+                    {academicHistory.length > 0 ? String(academicHistory[0].meanPoints) : "N/A"}
                 </Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Out of 4.0</Box>
+                {scaleMaximum !== null && (
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Configured scale maximum: {scaleMaximum} points</Box>
+                )}
               </Box>
               <TrendingUpIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             </Box>
@@ -272,6 +265,11 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
               </CardContent>
             </Card>
           ))
+      )}
+      {history.hasNextPage && (
+        <Button variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+          {history.isFetchingNextPage ? "Loading…" : "Load older records"}
+        </Button>
       )}
     </Box>
   );

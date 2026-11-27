@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateDepartment, useUpdateDepartment } from "@/hooks/queries/useStaff";
-import type { Department } from "@/types/common";
+import type { Department } from "@/hooks/useDepartments";
 
 interface CreateDepartmentDialogProps {
   open: boolean;
@@ -55,34 +55,35 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!formData.name.trim() || !formData.code.trim()) {
-      return;
-    }
-
-    if (department?.id) {
-      // Update existing department
-      await updateMutation.mutateAsync({
-        id: department.id,
-        data: {
+    try {
+      if (!formData.name.trim() || !formData.code.trim()) {
+        return;
+      }
+      if (department?.id) {
+        // Update existing department
+        await updateMutation.mutateAsync({
+          id: department.id,
+          data: {
+            name: formData.name.trim(),
+            code: formData.code.trim().toUpperCase(),
+            description: formData.description?.trim() || undefined,
+          },
+        });
+      } else {
+        // Create new department.
+        // CreateDepartmentDto whitelists name/code/description only; sending
+        // type/tags trips forbidNonWhitelisted -> 400. No inputs render for
+        // type/tags, so dropping them is safe (mirrors the update branch).
+        await createMutation.mutateAsync({
           name: formData.name.trim(),
           code: formData.code.trim().toUpperCase(),
           description: formData.description?.trim() || undefined,
-        },
-      });
-    } else {
-      // Create new department.
-      // CreateDepartmentDto whitelists name/code/description only; sending
-      // type/tags trips forbidNonWhitelisted -> 400. No inputs render for
-      // type/tags, so dropping them is safe (mirrors the update branch).
-      await createMutation.mutateAsync({
-        name: formData.name.trim(),
-        code: formData.code.trim().toUpperCase(),
-        description: formData.description?.trim() || undefined,
-      });
+        });
+      }
+      onOpenChange(false);
+    } catch {
+      // useCreateDepartment / useUpdateDepartment onError already toasts the failure; keep the dialog open
     }
-
-    onOpenChange(false);
   };
 
   return (
@@ -96,7 +97,7 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
               : "Create a new department to organize your staff"}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Department Name *</Label>

@@ -3,15 +3,23 @@
  */
 
 import { backendApi } from '../backendApi';
+import type { LibraryStats } from './resources';
+import { decodeLibraryReturn } from './return-money';
 
 export interface LibraryBook {
     id: string; tenant_id: string; organization_id: string; title: string;
     author?: string | null; isbn?: string | null; publisher?: string | null;
     publication_year?: number | null; edition?: string | null;
     category: 'textbook' | 'fiction' | 'non_fiction' | 'reference' | 'periodical' | 'multimedia';
-    subject?: string | null; language: string; total_copies: number; available_copies: number;
+    subject?: string | null; language: string;
+    /** FR-008: derived from registered copies, open loans and reservations. */
+    copies_total: number; copies_available: number;
     shelf_location?: string | null; condition: 'excellent' | 'good' | 'fair' | 'poor' | 'damaged';
-    purchase_date?: string | null; purchase_price?: number | null; is_active: boolean;
+    purchase_date?: string | null;
+    // `library_books.purchase_price` is `@db.Decimal(10,2)`: Prisma serialises
+    // it OUT as a string, and Create/UpdateBookDto guard it with @IsExactMoney,
+    // which rejects a JSON number IN (INV-MONEY-002). String on both legs.
+    purchase_price?: string | null; is_active: boolean;
     cover_image_url?: string | null; notes?: string | null; created_at: string; updated_at: string;
 }
 
@@ -23,12 +31,16 @@ export interface LibraryBorrowing {
     id: string; tenant_id: string; book_id: string; borrower_type: 'student' | 'staff';
     borrower_id: string; borrowed_date: string; due_date: string; returned_date?: string | null;
     status: 'borrowed' | 'returned' | 'overdue' | 'lost'; condition_at_return?: string | null;
-    fine_amount: number; fine_paid: boolean; notes?: string | null; issued_by: string;
+    fine_amount: string | null; fine_paid: boolean; notes?: string | null; issued_by: string;
     returned_to?: string | null; created_at: string; updated_at: string;
     library_books?: { id?: string; title?: string | null } | null;
 }
 
-export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {
+export interface LibraryReturnResult extends LibraryBorrowing {
+    conditionDisputed: boolean;
+}
+
+export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'copies_total' | 'copies_available'>): Promise<LibraryBook> {
     const { data } = await backendApi.post('/library/books', input); return data;
 }
 
@@ -36,7 +48,7 @@ export async function updateBook(id: string, updates: Partial<LibraryBook>): Pro
     const { data } = await backendApi.patch(`/library/books/${id}`, updates); return data;
 }
 
-export async function fetchBooks(params?: { search?: string; category?: string; organizationId?: string; available?: boolean }): Promise<LibraryBook[]> {
+export async function fetchBooks(params?: { search?: string; category?: string; available?: boolean }): Promise<LibraryBook[]> {
     const { data } = await backendApi.get('/library/books', { params: { search: params?.search, category: params?.category, available: params?.available } }); return data;
 }
 
@@ -56,14 +68,12 @@ export async function fetchCategories() {
 
 export async function deleteBook(id: string): Promise<void> { await backendApi.delete(`/library/books/${id}`); }
 
-export async function borrowBook(input: { book_id: string; borrower_type: 'student' | 'staff'; student_id?: string; borrower_id?: string; due_date: string; issued_by?: string; }): Promise<LibraryBorrowing> {
-    const borrowerId = input.borrower_id || input.student_id;
-    if (!borrowerId) throw new Error("Borrower ID required");
-    const { data } = await backendApi.post('/library/borrow', { bookId: input.book_id, borrowerId, borrowerType: input.borrower_type, dueDate: input.due_date }); return data;
-}
+// FR-021 / FR-008: borrowBook is removed with the retired POST /library/borrow.
+// New loans: commitLibraryLoan in ./circulation-desk.
 
-export async function returnBook(borrowingId: string, _condition?: string, _returnedTo?: string): Promise<LibraryBorrowing> {
-    const { data } = await backendApi.post(`/library/return/${borrowingId}`); return data;
+export async function returnBook(borrowingId: string, _condition?: string, _returnedTo?: string): Promise<LibraryReturnResult> {
+    const { data } = await backendApi.post<unknown>(`/library/return/${borrowingId}`);
+    return decodeLibraryReturn<LibraryReturnResult>(data);
 }
 
 // No PATCH /library/borrowings/:id/renew route exists on any library
@@ -89,7 +99,9 @@ export async function fetchOverdueBooks(): Promise<LibraryBorrowing[]> {
 
 export const getOverdueBooks = fetchOverdueBooks;
 
-export async function getLibraryStats() { const { data } = await backendApi.get('/library/stats'); return data; }
+export async function getLibraryStats(): Promise<LibraryStats> {
+    const { data } = await backendApi.get<LibraryStats>('/library/stats'); return data;
+}
 
 // ============================================================================
 // RESERVATIONS
@@ -113,6 +125,6 @@ export async function fetchFines(params?: { studentId?: string; status?: 'pendin
     const { data } = await backendApi.get('/library/fines', { params }); return data;
 }
 
-export async function payFine(fineId: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/pay`); return data; }
-
-export async function waiveFine(fineId: string, reason: string) { const { data } = await backendApi.post(`/library/fines/${fineId}/waive`, { reason }); return data; }
+// FR-021: payFine and waiveFine are removed with their routes. Payment is
+// recorded only through the finance ledger; a waiver is an appeal decision
+// (decideFineAppeal in ./fines-appeals).

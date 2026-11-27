@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DataHealthService } from './data-health.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BadRequestException } from '@nestjs/common';
 
 describe('DataHealthService', () => {
   let service: DataHealthService;
@@ -27,15 +28,10 @@ describe('DataHealthService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('returns all checks at zero when no tenant id is supplied', async () => {
-    const result = await service.getDataHealth(null);
-    expect(result).toEqual([
-      { id: 'students-no-guardian', count: 0 },
-      { id: 'staff-no-department', count: 0 },
-      { id: 'duplicate-emails', count: 0 },
-      { id: 'students-no-class', count: 0 },
-      { id: 'incomplete-profiles', count: 0 },
-    ]);
+  it('rejects a missing tenant instead of fabricating healthy zero counts', async () => {
+    await expect(service.getDataHealth(null)).rejects.toThrow(
+      BadRequestException,
+    );
     expect(prisma.students.count).not.toHaveBeenCalled();
   });
 
@@ -100,5 +96,44 @@ describe('DataHealthService', () => {
 
     const result = await service.getDataHealth('t-1');
     expect(result.find((r) => r.id === 'duplicate-emails')?.count).toBe(2);
+  });
+
+  it('applies the same organization scope to every health aggregate', async () => {
+    prisma.students.count.mockResolvedValue(0);
+    prisma.staff.count.mockResolvedValue(0);
+    prisma.profiles.groupBy.mockResolvedValue([]);
+    prisma.profiles.count.mockResolvedValue(0);
+
+    await service.getDataHealth('t-1', {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    });
+
+    for (const call of prisma.students.count.mock.calls) {
+      expect(call[0].where.organization_id).toEqual({ in: ['school-1'] });
+    }
+    expect(prisma.staff.count.mock.calls[0][0].where.organization_id).toEqual({
+      in: ['school-1'],
+    });
+    expect(prisma.profiles.groupBy.mock.calls[0][0].where.OR).toEqual([
+      { organization_id: { in: ['school-1'] } },
+      { school_id: { in: ['school-1'] } },
+    ]);
+    expect(prisma.profiles.count.mock.calls[0][0].where.AND[0].OR).toEqual([
+      { organization_id: { in: ['school-1'] } },
+      { school_id: { in: ['school-1'] } },
+    ]);
+  });
+
+  it('lists the check ids the report is built from', () => {
+    expect(
+      (service as unknown as { checkIds(): string[] }).checkIds(),
+    ).toEqual([
+      'students-no-guardian',
+      'staff-no-department',
+      'duplicate-emails',
+      'students-no-class',
+      'incomplete-profiles',
+    ]);
   });
 });

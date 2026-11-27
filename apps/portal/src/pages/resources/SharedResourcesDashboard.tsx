@@ -19,7 +19,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface SharedResource { id: string; title: string; description?: string; resource_type?: string; is_published?: boolean; download_count?: number; rating_avg?: number; created_at: string }
+interface SharedResource { id: string; title: string; description?: string; resource_type?: string; is_published?: boolean; download_count?: number; created_at: string }
 
 export default function SharedResourcesDashboard() {
   const { resources, isLoading, error } = useSharedResources();
@@ -42,7 +42,6 @@ export default function SharedResourcesDashboard() {
   const typedResources = (resources || []) as SharedResource[];
   const published = typedResources.filter(r => r.is_published);
   const totalDownloads = typedResources.reduce((s, r) => s + (r.download_count || 0), 0);
-  const avgRating = typedResources.length > 0 ? typedResources.reduce((s, r) => s + (r.rating_avg || 0), 0) / typedResources.length : 0;
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { course_material: "secondary", assessment: "success", lesson_plan: "secondary", policy: "warning", template: "outline" };
 
@@ -77,7 +76,7 @@ export default function SharedResourcesDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Rating</CardTitle>
             <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{avgRating.toFixed(1)} ★</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1rem', fontWeight: 600, color: 'text.secondary' }}>Unavailable</Box></CardContent>
         </Card>
       </Box>
 
@@ -94,7 +93,7 @@ export default function SharedResourcesDashboard() {
                     <TableCell><Badge variant={typeColors[r.resource_type || ""] || "outline"}>{r.resource_type || "other"}</Badge></TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{r.download_count || 0}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{r.rating_avg?.toFixed(1) || "-"} ★</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>—</TableCell>
                     <TableCell>{format(new Date(r.created_at), "MMM d, yyyy")}</TableCell>
                   </TableRow>
                 ))}

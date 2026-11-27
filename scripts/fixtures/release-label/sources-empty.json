@@ -1,0 +1,4 @@
+{
+  "note": "US-14.6 fixture: a receipt-source config that names no source. Equivalent to none configured.",
+  "sources": []
+}

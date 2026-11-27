@@ -7,42 +7,24 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { terminateOtherSessions } from './security-session-termination.helper';
+import { revokeAllUserSessions } from '../auth/session-tracking.helper';
+import {
+  fetchActiveSessionPage,
+  SessionPageQuery,
+} from './security-session-page.helper';
+import { fetchSecurityAuditLogPage } from './security-audit-log-page.helper';
+import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 
 @Injectable()
 export class SecuritySessionsService {
   constructor(private prisma: PrismaService) {}
 
-  async executeFetchUserSessions(userId: string, callerTenantId: string) {
-    // Verify both the target profile and every returned session belong to the
-    // caller tenant. Shared identities can have sessions in several tenants.
-    if (!callerTenantId) return [];
-    const target = await this.prisma.profiles.findFirst({
-      where: { id: userId, tenant_id: callerTenantId },
-      select: { id: true },
-    });
-    if (!target) return [];
-    // Explicit select EXCLUDING session_token. It holds Supabase's session_id
-    // claim — an identifier, not a credential — but it is still the handle
-    // revocation targets, so this admin/principal-facing listing does not
-    // serialize other users' session handles.
-    return this.prisma.user_sessions.findMany({
-      where: { user_id: userId, tenant_id: callerTenantId, is_active: true },
-      orderBy: { last_active_at: 'desc' },
-      take: 100,
-      select: {
-        id: true,
-        user_id: true,
-        tenant_id: true,
-        ip_address: true,
-        user_agent: true,
-        device_info: true,
-        started_at: true,
-        last_active_at: true,
-        expires_at: true,
-        ended_at: true,
-        is_active: true,
-      },
-    });
+  executeFetchUserSessions(
+    userId: string,
+    callerTenantId: string,
+    query: SessionPageQuery = {},
+  ) {
+    return fetchActiveSessionPage(this.prisma, userId, callerTenantId, query);
   }
 
   async executeTerminateSession(sessionId: string, userId: string) {
@@ -55,9 +37,13 @@ export class SecuritySessionsService {
         'Session not found or does not belong to user',
       );
     }
-    return this.prisma.user_sessions.update({
-      where: { id: sessionId },
-      data: { is_active: false, ended_at: new Date() },
+    const endedAt = new Date();
+    await this.prisma.user_sessions.updateMany({
+      where: { user_id: userId, session_token: session.session_token },
+      data: { is_active: false, ended_at: endedAt },
+    });
+    return this.prisma.user_sessions.findFirst({
+      where: { id: sessionId, user_id: userId },
     });
   }
 
@@ -95,10 +81,7 @@ export class SecuritySessionsService {
   }
 
   async terminateAllSessions(userId: string) {
-    return this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, is_active: true },
-      data: { is_active: false, ended_at: new Date() },
-    });
+    return revokeAllUserSessions(this.prisma, userId);
   }
 
   async fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {
@@ -138,32 +121,17 @@ export class SecuritySessionsService {
     return this.prisma.security_audit_events.create({ data });
   }
 
-  async fetchAuditLogs(tenantId: string, limit = 5) {
-    return this.prisma.security_audit_events.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: limit,
-      select: {
-        id: true,
-        tenant_id: true,
-        event_type: true,
-        description: true,
-        severity: true,
-        created_at: true,
-        user_id: true,
-        ip_address: true,
-        user_agent: true,
-        metadata: true,
-        resolved: true,
-        resolved_at: true,
-        resolved_by: true,
-      },
-    });
+  fetchAuditLogs(tenantId: string, query: SecurityAuditLogPageQueryDto = {}) {
+    return fetchSecurityAuditLogPage(this.prisma, tenantId, query);
   }
 
-  async fetchLoginAttempts(userId: string, limit = 20) {
+  // INV-TENANCY-001: login_attempts has no organization scope, so the caller's
+  // tenant is the whole predicate. A bare user_id read returned another
+  // tenant's login/IP history for a privileged caller naming any target UUID.
+  async fetchLoginAttempts(userId: string, tenantId: string, limit = 20) {
+    if (!tenantId) throw new BadRequestException('Tenant context required');
     return this.prisma.login_attempts.findMany({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: limit,
     });

@@ -96,7 +96,7 @@ export function ReportCardEmailDialog({
             Cancel
           </Button>
           <Button
-            onClick={handleEmailReportCard}
+            onClick={() => { void handleEmailReportCard(); }}
             disabled={sendReportCardEmail.isPending || !emailAddress}
           >
             {sendReportCardEmail.isPending ? "Sending..." : "Send Email"}

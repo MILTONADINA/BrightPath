@@ -5,17 +5,16 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
 import { PrismaService } from '../prisma/prisma.service';
 import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenant-guard';
 import { assertSectionHasCapacity } from '../enrollments/enrollment-capacity-guard';
+import { findStudentSchoolSection } from './student-school-placement.helper';
+import { resolveChildGuardian } from './students-guardian-link.helper';
 import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
-
-// Sub-service holding the three optional side-effect blocks of student
-// creation that operate inside a Prisma transaction (guardian linking,
-// medical record initialisation, enrollment row). Pulled out of the
-// 181-line `create` method on StudentsCoreService so the parent stays
-// under the 200-LOC Q-10 limit while keeping the transaction boundary
-// intact — each helper takes the transaction client `tx` directly.
+import {
+  appliedMedicalRecordWrite,
+  STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
+} from '../medical-records/student-medical-record-applied.select';
 
 type Tx = Prisma.TransactionClient;
 
@@ -31,6 +30,7 @@ export class StudentsCreateHelpersService {
     studentId: string,
     data: CreateStudentDto,
     tenant_id: string,
+    organizationId: string,
   ): Promise<void> {
     const {
       guardian_title,
@@ -44,37 +44,35 @@ export class StudentsCreateHelpersService {
       guardian_employer,
       guardian_relationship,
     } = data;
-    if (!guardian_first_name || !guardian_last_name) return;
-
-    let guardian = await tx.guardians.findFirst({
-      where: {
-        tenant_id,
-        OR: [
-          ...(guardian_phone ? [{ phone_primary: guardian_phone }] : []),
-          ...(guardian_email ? [{ email: guardian_email }] : []),
-        ],
-      },
-    });
-    if (!guardian) {
-      guardian = await tx.guardians.create({
-        data: {
-          title: guardian_title || null,
-          first_name: guardian_first_name,
-          last_name: guardian_last_name,
-          phone_primary: guardian_phone || '',
-          phone_secondary: guardian_phone_secondary || null,
-          email: guardian_email || null,
-          address: guardian_address || null,
-          occupation: guardian_occupation || null,
-          employer: guardian_employer || null,
-          tenant_id,
-        },
-      });
+    // FR-016: a single-part guardian name is valid.
+    if (!data.guardian_id && !guardian_first_name && !guardian_last_name) {
+      return;
     }
+
+    // INV-TENANCY-025: reuse only by explicit, school-scoped guardian_id;
+    // phone/email collisions are refused, never linked.
+    const guardianId =
+      (await resolveChildGuardian(tx, tenant_id, organizationId, data)) ??
+      (
+        await tx.guardians.create({
+          data: {
+            title: guardian_title || null,
+            first_name: guardian_first_name ?? '',
+            last_name: guardian_last_name ?? '',
+            phone_primary: guardian_phone || '',
+            phone_secondary: guardian_phone_secondary || null,
+            email: guardian_email || null,
+            address: guardian_address || null,
+            occupation: guardian_occupation || null,
+            employer: guardian_employer || null,
+            tenant_id,
+          },
+        })
+      ).id;
     await tx.student_guardians.create({
       data: {
         student_id: studentId,
-        guardian_id: guardian.id,
+        guardian_id: guardianId,
         relationship: guardian_relationship || 'guardian',
         tenant_id,
         is_emergency_contact: true,
@@ -108,13 +106,13 @@ export class StudentsCreateHelpersService {
       medical_conditions ||
       disabilities ||
       insurance_provider ||
-      emergency_medical_contact;
+      insurance_policy_number ||
+      emergency_medical_contact ||
+      special_dietary_requirements;
     if (!hasMedicalData) return;
 
-    // Encrypt the PII fields through the SAME path MedicalRecordsService.create
-    // uses (encryptRecord covers blood_group/genotype/known_allergies/
-    // current_medications/insurance_policy_number), so enrollment-time writes
-    // are never stored as plaintext regardless of the entry path.
+    // Encrypt the complete PHI set through the SAME typed-envelope path used by
+    // MedicalRecordsService.create, so enrollment-time writes cannot bypass it.
     const encrypted = this.medicalEncryption.encryptRecord({
       blood_group: blood_group || null,
       genotype: genotype || null,
@@ -129,11 +127,12 @@ export class StudentsCreateHelpersService {
     });
 
     await tx.student_medical_records.create({
-      data: {
+      data: appliedMedicalRecordWrite({
         student_id: studentId,
         ...encrypted,
         tenant_id,
-      },
+      }),
+      select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
     });
   }
 
@@ -142,33 +141,38 @@ export class StudentsCreateHelpersService {
     studentId: string,
     data: CreateStudentDto,
     tenant_id: string,
+    organizationId: string,
   ): Promise<void> {
     const { class_section_id, academic_year_id } = data;
+    if (Boolean(class_section_id) !== Boolean(academic_year_id)) {
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'Class section and academic year must be provided together',
+        { class_section_id, academic_year_id },
+      );
+    }
     if (!class_section_id || !academic_year_id) return;
-
     // Validate both client-supplied FKs against the caller's tenant BEFORE the
     // write (mirrors EnrollmentsMutationsService — R9-02). class_section_id FKs
     // class_sections and academic_year_id is a NOT-NULL FK; a foreign or invalid
     // id 404s the whole enrollment so a tenant-A creator can never plant a
-    // tenant-B FK that later leaks that tenant's section/grade/year via the
-    // enrollment-read includes.
+    // tenant-B FK that leaks that tenant's section/grade/year via read includes.
     await assertEnrollmentTargetsInTenant(this.prisma, tenant_id, {
       classSectionId: class_section_id,
       academicYearId: academic_year_id,
     });
 
-    // Derive grade_level_id from the VALIDATED class_sections row (NOT the
-    // unrelated `classes` table — querying that always returned null for a real
-    // section id and silently stamped the nil sentinel).
-    const section = await tx.class_sections.findFirst({
-      where: { id: class_section_id, tenant_id },
-      select: { grade_level_id: true },
-    });
+    const section = await findStudentSchoolSection(
+      tx,
+      tenant_id,
+      organizationId,
+      class_section_id,
+    );
     // grade_level_id is a NOT-NULL FK on student_enrollments but nullable on
     // class_sections. Stamping the nil-UUID sentinel here guaranteed an FK
     // violation that rolled back the whole student create with a raw 500 — a
     // section with no grade level cannot be enrolled, so reject cleanly up front.
-    if (!section?.grade_level_id) {
+    if (!section.grade_level_id) {
       throw new DomainException(
         ErrorCode.VALIDATION_FIELD_INVALID,
         'Selected class section has no grade level; assign one before enrolling',

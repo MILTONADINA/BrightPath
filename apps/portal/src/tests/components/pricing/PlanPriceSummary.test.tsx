@@ -51,14 +51,14 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 const defaultPrice = {
-  monthly: 15000,
-  annual: 162000,
+  monthly: '15000.00',
+  annual: '162000.00',
   breakdown: {
-    featureCost: 5000,
-    capacityCost: 10000,
-    levelMultiplier: 1.0,
-    subtotal: 15000,
-    annualDiscount: 0.1,
+    featureCost: '5000.00',
+    capacityCost: '10000.00',
+    levelMultiplier: '1.0',
+    subtotal: '15000.00',
+    annualDiscount: '10',
   },
 };
 
@@ -66,8 +66,8 @@ const validValidation = { valid: true, issues: [] };
 const invalidValidation = { valid: false, issues: ['Price is below minimum', 'Too cheap'] };
 
 const mockFeaturePricingFn = () => ({
-  advanced_analytics: { name: 'Advanced Analytics', price: 5000 },
-  mobile_money: { name: 'Mobile Money Integration', price: 3000 },
+  advanced_analytics: { name: 'Advanced Analytics', price: '5000.00' },
+  mobile_money: { name: 'Mobile Money Integration', price: '3000.00' },
 });
 
 const defaultProps = {

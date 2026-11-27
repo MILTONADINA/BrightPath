@@ -3,7 +3,7 @@
  * Centralized utility for logging business operations to audit_logs table
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -17,6 +17,8 @@ export interface AuditLogEntry {
   new_values?: Record<string, unknown> | null;
   metadata?: Record<string, unknown> | null;
   details?: Record<string, unknown> | null; // Alias for metadata
+  /** Caller's human-readable summary; the server derives the persisted description. */
+  description?: string | null;
   user_id?: string | null;
   userId?: string | null; // Alias for user_id
   tenant_id?: string | null;
@@ -42,13 +44,9 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       metadata: entry.metadata || entry.details,
     };
 
-    // Get current user context if not provided (auth call - allowed)
-    const authResult = await supabase.auth.getUser();
-    const user = authResult?.data?.user;
-    const userId = normalizedEntry.user_id || user?.id;
-
-    // Get client info
-    const ipAddress = entry.ip_address || null;
+    // Current user from the BFF principal if not provided (FR-011). The
+    // backend derives attribution from the session either way.
+    const userId = normalizedEntry.user_id || (await getAuthenticatedUserId()) || undefined;
 
     // Persist via the security events endpoint (POST /security/events,
     // LogSecurityEventDto). Was POST /security/audit-log — no such route, so
@@ -62,7 +60,6 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     await backendApi.post("/security/events", {
       event_type: normalizedEntry.action,
       user_id: userId,
-      ip_address: ipAddress,
       severity: "low",
       description: `${normalizedEntry.action} on ${resource}`,
     }).catch((err) => {
@@ -125,8 +122,10 @@ export async function logGradeVerification(
  */
 export async function logPaymentProcessing(
   paymentId: string,
-  invoiceId: string,
-  amount: number,
+  invoiceId: string | undefined,
+  // Money that crossed an @IsExactMoney wire boundary arrives as an exact
+  // decimal string; log it verbatim rather than re-parsing it to a float.
+  amount: unknown,
   paymentMethod: string,
   transactionId?: string
 ): Promise<void> {
@@ -207,4 +206,3 @@ export async function logPlanChange(
     },
   });
 }
-

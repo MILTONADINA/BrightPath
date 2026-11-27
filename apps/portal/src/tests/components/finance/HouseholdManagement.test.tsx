@@ -30,15 +30,22 @@ const mockHouseholds = [
     address: null,
   },
 ];
+const householdHookState: {
+  households: typeof mockHouseholds;
+  isLoading: boolean;
+  error: Error | null;
+} = { households: mockHouseholds, isLoading: false, error: null };
 
 vi.mock('@/hooks/useHouseholds', async () => {
   const actual = await vi.importActual('@/hooks/useHouseholds');
   return {
     ...actual,
     useHouseholds: () => ({
-      households: mockHouseholds,
+      households: householdHookState.households,
       createHousehold: mockCreateHousehold,
       isCreating: false,
+      isLoading: householdHookState.isLoading,
+      error: householdHookState.error,
     }),
   };
 });
@@ -67,14 +74,14 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={open}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div>{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
   DialogDescription: ({ children }: any) => <p>{children}</p>,
-  DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -109,6 +116,24 @@ const wrap = (ui: React.ReactElement) =>
 describe('HouseholdManagement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    householdHookState.households = mockHouseholds;
+    householdHookState.isLoading = false;
+    householdHookState.error = null;
+  });
+
+  it('renders a retryable failure instead of an empty household list', () => {
+    householdHookState.error = new Error('households offline');
+    wrap(<HouseholdManagement />);
+    expect(screen.getByText('Failed to load households')).toBeInTheDocument();
+    expect(screen.queryByText('No households found.')).toBeNull();
+    expect(screen.queryByText('The Kamau Family')).toBeNull();
+  });
+
+  it('reserves the empty message for a successful empty response', () => {
+    householdHookState.households = [];
+    wrap(<HouseholdManagement />);
+    expect(screen.getByText('No households found.')).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load households')).toBeNull();
   });
 
   it('renders without crashing', () => {
@@ -152,10 +177,9 @@ describe('HouseholdManagement', () => {
     expect(screen.getByText('123 Main St, Nairobi')).toBeInTheDocument();
   });
 
-  it('shows Active badge for each household', () => {
+  it('does not invent a household status the backend does not track', () => {
     wrap(<HouseholdManagement />);
-    const badges = screen.getAllByText('Active');
-    expect(badges.length).toBe(mockHouseholds.length);
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
 
   it('shows View Details button for each household', () => {

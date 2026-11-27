@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 
-export type TimetableSlotWithTime = { start_time: string; end_time: string; day_of_week?: number; id?: string; subjects?: { name?: string }; classes?: { name?: string }; room?: string; [key: string]: unknown };
+export type TimetableSlotWithTime = { start_time: string; end_time: string; id?: string; subjects?: { name?: string } | null; classes?: { name?: string } | null; room?: string | null };
 
 interface TodayScheduleProps {
   todaySlots: TimetableSlotWithTime[];
@@ -104,7 +104,7 @@ export function TodaySchedule({ todaySlots, currentPeriod, nextPeriod }: TodaySc
         <Button
           variant="outline"
           sx={{ width: '100%', mt: 2 }}
-          onClick={() => navigate("/teacher/timetable")}
+          onClick={() => { void navigate("/teacher/timetable"); }}
         >
           View Full Timetable <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
         </Button>

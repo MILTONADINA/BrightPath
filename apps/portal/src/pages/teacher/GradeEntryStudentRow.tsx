@@ -33,9 +33,9 @@ export function GradeEntryStudentRow({ entry, maxMarks, onScoreChange, onRemarks
             </Box>
 
             <Box sx={{ gridColumn: { md: 'span 3' } }}>
-                <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                <Box component="label" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
                     Marks (Max {maxMarks})
-                </label>
+                </Box>
                 <Input
                     type="number"
                     min="0"
@@ -54,16 +54,19 @@ export function GradeEntryStudentRow({ entry, maxMarks, onScoreChange, onRemarks
             </Box>
 
             <Box sx={{ gridColumn: { md: 'span 5' } }}>
-                <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                <Box component="label" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
                     Grade (e.g. A, B+) — optional
-                </label>
-                {/* This maps to the backend letter-grade field (SaveGradesDto.grade,
-                    @MaxLength(8)); free-text over 8 chars 400s the whole batch. */}
+                </Box>
+                {/* Maps to SaveGradesDto.grade -> grades.letter_grade, which is
+                    @db.VarChar(5). The cap here (and the DTO's) was 8, so a
+                    6-8 character grade was accepted by the form AND by
+                    validation and then aborted the whole SERIALIZABLE upsert
+                    transaction with a bare 400. All three numbers must agree. */}
                 <Input
                     placeholder="A"
-                    maxLength={8}
+                    maxLength={5}
                     value={entry.remarks}
-                    onChange={(e) => onRemarksChange(entry.student_id, e.target.value.slice(0, 8))}
+                    onChange={(e) => onRemarksChange(entry.student_id, e.target.value.slice(0, 5))}
                 />
             </Box>
         </Box>

@@ -1,0 +1,188 @@
+/**
+ * FR-010 (BP-UX-WORKFLOW-SURFACE-001): portal workflows appear only when
+ * their atomic operations are admitted. Finance-payment, health, security,
+ * boarding, LMS, HR and tertiary/TVET prototype entries stay absent; neither
+ * navigation, a binding, a route prefix nor a generic role label enables one.
+ */
+import { describe, expect, it } from 'vitest';
+import type { CapabilityProjection } from './capabilityProjection.types';
+import { filterNavigation, unadmittedNavigationExposures } from './filterNavigation';
+import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import type { NavItem } from '@/hooks/useRoleNavigation';
+import { addAdminNavItems } from '@/hooks/useRoleNavigation/nav-admin';
+import { addAcademicNavItems } from '@/hooks/useRoleNavigation/nav-academic';
+import { addPlatformOwnerNavItems } from '@/hooks/useRoleNavigation/nav-platform-owner';
+import { addSupportNavItems } from '@/hooks/useRoleNavigation/nav-support';
+
+/**
+ * Test fixtures only: hrefs a role-driven menu might offer for each prototype
+ * module named by FR-010. They are not shipped and are never a source of
+ * admission; only the server's admitted operation set is.
+ */
+const PROTOTYPE_ROUTE_PREFIXES: Readonly<Record<string, readonly string[]>> = {
+  finance_payment: ['/finance/payments', '/fees/pay'],
+  health: ['/health', '/clinic'],
+  security: ['/security-guard', '/visitors'],
+  boarding: ['/boarding', '/hostel'],
+  lms: ['/lms', '/courses'],
+  hr: ['/hr', '/payroll'],
+  tertiary_tvet: ['/tertiary', '/tvet'],
+};
+
+function prototypeModuleOf(href: string): string | null {
+  for (const [module, prefixes] of Object.entries(PROTOTYPE_ROUTE_PREFIXES)) {
+    if (prefixes.some((p) => href === p || href.startsWith(`${p}/`))) return module;
+  }
+  return null;
+}
+
+const NOW = 10_000;
+const ready = (ids: string[]): CapabilityProjection => ({ status: 'ready', admitted: new Set(ids), fetchedAtMs: NOW });
+
+/** One candidate per prototype prefix, as a role-driven menu might offer them. */
+const prototypeItems = Object.values(PROTOTYPE_ROUTE_PREFIXES)
+  .flat()
+  .map((href) => ({ href, label: href, role: 'super_admin' }));
+
+describe('FR-010 prototype modules stay absent', () => {
+  it('covers every prototype module named by the requirement', () => {
+    expect(Object.keys(PROTOTYPE_ROUTE_PREFIXES).sort()).toEqual(
+      ['boarding', 'finance_payment', 'health', 'hr', 'lms', 'security', 'tertiary_tvet'].sort(),
+    );
+  });
+
+  it('ships exactly the reviewed list A bindings, so no unbound portal entry is admitted', () => {
+    // Each pair is admitted only after the page header and the backend guard
+    // name the same school-catalogue operation (BP-UX-WORKFLOW-SURFACE-001).
+    // Adding a route here without that review fails this exact snapshot.
+    expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
+      ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
+      // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
+      // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).
+      ['/students/roster-batch', 'BP-LEARNER-ONBOARD-BATCH-001'],
+      // Reviewed: pages/admin/AuditSearch.tsx names the operation; GET /audit/search and
+      // POST /audit/search/snapshots are @SchoolCapability('BP-AUDIT-SEARCH-001'), and the
+      // first-school catalogue grants it to school_administrator.
+      ['/admin/audit-search', 'BP-AUDIT-SEARCH-001'],
+      // Reviewed (feature 01 read-back, INV-AUTHZ-046): GradeLifecycleWorkspace reads
+      // GET /academic-publication/grades/published, admitted by a live BP-GRADE-PUBLISH-001
+      // grant; GradeLifecycleReviewPanel reads the BP-GRADE-APPROVE-001 review queue.
+      ['/grades/manager', 'BP-GRADE-PUBLISH-001'],
+      ['/grades/assessment/:id', 'BP-GRADE-APPROVE-001'],
+      // Reviewed (feature 96 roster read-back, INV-AUTHZ-046): the committed learner
+      // reads back on Students.tsx, the effect of BP-LEARNER-ONBOARD-BATCH-001
+      // (learner-batch controllers) — list A row 51.
+      ['/students', 'BP-LEARNER-ONBOARD-BATCH-001'],
+      // Reviewed (feature 14 withdrawal, INV-AUTHZ-046): WithdrawLearnerPanel reads
+      // GET /enrollments/:id/exit, @SchoolCapability('BP-PROGRESSION-WITHDRAW-001')
+      // behind EnrolmentExitReadGuard — list A row 22.
+      ['/academic/enrollments/:enrolmentId/withdraw', 'BP-PROGRESSION-WITHDRAW-001'],
+      // Reviewed (list A finance, finance_preparer): each screen calls only the
+      // routes its operation guards — FeePolicyDraftAuthority (fee-policy drafts),
+      // @FinanceCollectionRequirement on the obligation-batch, allocation and
+      // reversal controllers, and the feature-18 settlement/correction operations.
+      ['/finance/collection/fee-drafts', 'BP-FEE-POLICY-DRAFT-001'],
+      ['/finance/collection/issue', 'BP-INVOICE-ISSUE-001'],
+      ['/finance/adjustments/settlements/new', 'BP-FIN-MANUAL-SETTLEMENT-001'],
+      ['/finance/collection/settlements/:settlementId', 'BP-PAYMENT-ALLOCATE-001'],
+      ['/finance/adjustments/corrections', 'BP-FIN-CORRECTION-001'],
+      ['/finance/collection/reversals', 'BP-PAYMENT-REVERSAL-001'],
+      // Reviewed (list A assessment, school_administrator): the policy screen calls
+      // only the @SchoolCapability('BP-ASSESSMENT-POLICY-001') publish/supersede routes;
+      // the definition screen the @SchoolCapability('BP-ASSESSMENT-DEFINE-001') define,
+      // change and school-assignment routes.
+      ['/academic/assessment-policies', 'BP-ASSESSMENT-POLICY-001'],
+      ['/academic/assessment-definitions', 'BP-ASSESSMENT-DEFINE-001'],
+      // Reviewed (list A fee item and report views): FeeItemsPage calls only the
+      // @FinanceCollectionRequirement('BP-FEE-ITEM-001') fee-item routes;
+      // LedgerReportsPage only GET /finance/ledger-reports/:kind
+      // (finance.report.view -> BP-FIN-VIEW-001); ReportProjectionView only
+      // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
+      ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
+      ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      ['/principal/reports/projections', 'BP-REPORT-VIEW-001'],
+      // Reviewed (list A staff invitations, school_administrator): IdentityInvitationsPage
+      // calls POST /identity/invitations @SchoolCapability('BP-INVITATION-ISSUE-001') and
+      // its revoke @SchoolCapability('BP-INVITATION-REVOKE-001') (identity-invitations.controller.ts).
+      ['/identity/invitations', 'BP-INVITATION-ISSUE-001'],
+      // Reviewed (list A row 50): LearnerOnboardPage calls POST
+      // /schools/:organizationId/learner-onboarding @SchoolCapability('BP-LEARNER-ONBOARD-001').
+      ['/students/onboard', 'BP-LEARNER-ONBOARD-001'],
+      // Reviewed (list A platform operator, PLATFORM-scope platform_operator grant):
+      // ProvisioningStatusPage calls only POST /platform/tenants/provision and its status
+      // read; PlatformTenantRestrictionPage the restriction and lift routes
+      // (tenant.restrict / tenant.restrict.lift); the feature 36 lifecycle screen's
+      // activation dialog POST /platform/tenants/:tenantId/subscriptions (saas.activate);
+      // SignalDashboard GET /ops/signals/:journey (ops.signal.read).
+      ['/platform-admin/tenants/provisioning', 'BP-TENANT-PROVISION-001'],
+      ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
+      ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
+      ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],
+      // Reviewed (list A academic setup, school_administrator): each screen calls only
+      // its operation's routes — /academic/calendars, /academic/level-structures (+ the
+      // locale-policy read of the same requirement), /academic/subject-versions,
+      // /academic/cohorts and /academic/assignments (@SchoolCapability).
+      ['/academic/calendar-versions', 'BP-ACADEMIC-CALENDAR-001'],
+      ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
+      ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
+    ]);
+    for (const item of prototypeItems) {
+      expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);
+    }
+  });
+
+  it('drops every prototype entry for a generic admin role when its operation is not admitted', () => {
+    const items = [...prototypeItems, { href: '/settings/school', operationId: 'school.settings.update' }];
+    const result = filterNavigation(items, ready(['school.settings.update']), { nowMs: NOW });
+    expect(result.items.map((i) => i.href)).toEqual(['/settings/school']);
+    expect(result.items.some((i) => prototypeModuleOf(i.href) !== null)).toBe(false);
+  });
+
+  it('a binding alone is not admission: a bound prototype entry is absent until the server admits it', () => {
+    const bindings = { '/hr': 'hr.staff.list', '/lms': 'lms.course.list', '/health': 'health.visit.list' };
+    const items = [{ href: '/hr' }, { href: '/lms' }, { href: '/health' }];
+    const none = filterNavigation(items, ready(['attendance.mark']), { bindings, nowMs: NOW });
+    expect(none.items).toEqual([]);
+    // Only the server's admitted set can add an entry (the backend surface
+    // policy never admits a prototype module, so this does not happen today).
+    const admitted = filterNavigation(items, ready(['lms.course.list']), { bindings, nowMs: NOW });
+    expect(admitted.items.map((i) => i.href)).toEqual(['/lms']);
+  });
+
+  it('children of a non-admitted parent are removed with it', () => {
+    const items = [
+      {
+        href: '/finance',
+        operationId: 'finance.overview',
+        children: [{ href: '/finance/payments', operationId: 'finance.payment.collect' }],
+      },
+    ];
+    expect(filterNavigation(items, ready(['finance.payment.collect']), { nowMs: NOW }).items).toEqual([]);
+    const parentOnly = filterNavigation(items, ready(['finance.overview']), { nowMs: NOW });
+    expect(parentOnly.items[0].children).toEqual([]);
+  });
+
+  it('reports zero unadmitted exposures for the filtered result', () => {
+    const projection = ready(['school.settings.update']);
+    const items = [...prototypeItems, { href: '/settings/school', operationId: 'school.settings.update' }];
+    const rendered = filterNavigation(items, projection, { nowMs: NOW }).items;
+    expect(unadmittedNavigationExposures(rendered, projection, { nowMs: NOW })).toEqual([]);
+    expect(unadmittedNavigationExposures(prototypeItems, projection, { nowMs: NOW })).toHaveLength(prototypeItems.length);
+  });
+
+  it('the real role-driven menu, with every route allowed, yields nothing without admitted operations', () => {
+    const offered: NavItem[] = [];
+    const add = (item: NavItem) => offered.push(item);
+    const allowAll = () => true;
+    addPlatformOwnerNavItems(add, allowAll);
+    addAdminNavItems(add, allowAll);
+    addAcademicNavItems(add, allowAll);
+    addSupportNavItems(add, allowAll);
+    expect(offered.length).toBeGreaterThan(0);
+    const projection = ready(['school.settings.update', 'attendance.mark']);
+    expect(filterNavigation(offered, projection, { nowMs: NOW }).items).toEqual([]);
+  });
+});

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -69,10 +69,14 @@ describe('AttendanceReports', () => {
         return Promise.resolve({
           data: {
             data: [
-              { student_id: 's1', status: 'present', students: { admission_number: 'ADM-1', profiles: { full_name: 'Ada Lovelace' } } },
-              { student_id: 's1', status: 'absent', students: { admission_number: 'ADM-1', profiles: { full_name: 'Ada Lovelace' } } },
+              {
+                attendance_entries: [
+                  { student_id: 's1', status: 'present', students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1' } },
+                  { student_id: 's1', status: 'absent', students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1' } },
+                ],
+              },
             ],
-            meta: { total: 2, page: 1, limit: 25, hasMore: false },
+            meta: { total: 1, page: 1, limit: 100, hasMore: false },
           },
         });
       }
@@ -86,6 +90,36 @@ describe('AttendanceReports', () => {
     // instead of throwing on the { data, meta } object.
     await waitFor(() => expect(screen.getByText('Ada Lovelace')).toBeInTheDocument());
     expect(screen.getByText('ADM-1')).toBeInTheDocument();
+  });
+
+  it('walks every attendance-record page before computing student totals', async () => {
+    const recordPages: number[] = [];
+    mockGet.mockImplementation((url: string, config?: { params?: { page?: number } }) => {
+      if (url === '/attendance/records') {
+        const page = config?.params?.page ?? 1;
+        recordPages.push(page);
+        return Promise.resolve({
+          data: {
+            data: [{
+              attendance_entries: [{
+                student_id: 's1',
+                status: page === 1 ? 'present' : 'late',
+                students: {
+                  id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1',
+                },
+              }],
+            }],
+            meta: { total: 2, page, limit: 1, hasMore: page === 1 },
+          },
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    makeWrap()(<AttendanceReports />);
+
+    await waitFor(() => expect(screen.getByText('50%')).toBeInTheDocument());
+    expect(recordPages).toEqual([1, 2]);
   });
 
   it('does not render a no-op "Detailed" report-type option', () => {
@@ -117,10 +151,14 @@ describe('AttendanceReports', () => {
         return Promise.resolve({
           data: {
             data: [
-              { student_id: 's1', status: 'present', students: { admission_number: '=CMD()', profiles: { full_name: 'Smith, John' } } },
-              { student_id: 's1', status: 'late', students: { admission_number: '=CMD()', profiles: { full_name: 'Smith, John' } } },
+              {
+                attendance_entries: [
+                  { student_id: 's1', status: 'present', students: { id: 's1', first_name: 'Smith,', last_name: 'John', admission_number: '=CMD()' } },
+                  { student_id: 's1', status: 'late', students: { id: 's1', first_name: 'Smith,', last_name: 'John', admission_number: '=CMD()' } },
+                ],
+              },
             ],
-            meta: { total: 2, page: 1, limit: 25, hasMore: false },
+            meta: { total: 1, page: 1, limit: 100, hasMore: false },
           },
         });
       }

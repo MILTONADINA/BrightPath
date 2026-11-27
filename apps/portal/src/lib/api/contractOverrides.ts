@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllPlatformTenantRows } from './platform/tenant-pages';
 
 // ============================================================================
 // TYPES
@@ -46,8 +47,7 @@ export interface CreateContractOverrideInput {
  * Fetch all tenants for admin dropdown.
  */
 export async function fetchTenantsForAdmin(): Promise<Tenant[]> {
-  const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
-  return data;
+  return fetchAllPlatformTenantRows<Tenant>();
 }
 
 // ============================================================================
@@ -82,21 +82,32 @@ export async function createContractOverride(
 
 /**
  * Update a contract override.
+ *
+ * The route is tenant-predicated (`tenantId` query), so the tenant is the one
+ * on the override row being edited — never a caller-chosen one.
  */
 export async function updateContractOverride(
   id: string,
+  tenantId: string,
   input: Partial<CreateContractOverrideInput>
 ): Promise<ContractOverride> {
   const { data } = await backendApi.patch<ContractOverride>(
     `/admin/contract-overrides/${id}`,
-    input
+    input,
+    { params: { tenantId } }
   );
   return data;
 }
 
 /**
- * Delete a contract override.
+ * Delete a contract override. Same tenant predicate as the update: the row
+ * being deleted names its own tenant.
  */
-export async function deleteContractOverride(id: string): Promise<void> {
-  await backendApi.delete(`/admin/contract-overrides/${id}`);
+export async function deleteContractOverride(
+  id: string,
+  tenantId: string
+): Promise<void> {
+  await backendApi.delete(`/admin/contract-overrides/${id}`, {
+    params: { tenantId },
+  });
 }

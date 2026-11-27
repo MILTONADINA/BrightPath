@@ -46,7 +46,7 @@ export interface Invoice {
   id: string;
   tenant_id: string;
   invoice_number: string;
-  amount: number;
+  amount: string;
   currency: string;
   status: 'draft' | 'pending' | 'paid' | 'overdue' | 'cancelled';
   due_date: string;
@@ -90,7 +90,7 @@ export async function fetchPaymentMethods(): Promise<PaymentMethod[]> {
 }
 
 export async function addPaymentMethod(
-  method: Omit<PaymentMethod, 'id' | 'created_at'>
+  method: Omit<PaymentMethod, 'id' | 'created_at' | 'tenant_id'> & { tenant_id?: string }
 ): Promise<PaymentMethod> {
   const { data } = await backendApi.post<PaymentMethod>(
     '/organization/billing/payment-methods',
@@ -110,6 +110,10 @@ export async function setDefaultPaymentMethod(id: string): Promise<void> {
 // ============================================
 // Plan Changes
 // ============================================
+// Feature 36 FR-006 / US-36.2: the backend refuses every tenant-initiated
+// upgrade/downgrade with SAAS.OFFER.UNAVAILABLE ("No approved offer is
+// available for this tenant."). No portal surface offers these calls; they
+// remain only as typed wrappers for the refused routes.
 
 export async function upgradePlan(
   newPlanId: string,
@@ -127,41 +131,54 @@ export async function cancelPlan(reason?: string): Promise<void> {
 }
 
 // Country Presets
-export interface CountryPreset {
+export interface DetailedCountryPreset {
   id: string;
   country_code: string;
+  name: string;
   country_name: string;
   currency: string;
-  date_format: string;
   timezone: string;
-  academic_year_start: number;
+  language?: string;
   grading_system?: string;
-  locale_code?: string;
+  formats: { date: string };
 }
+
+export type CountryPreset = DetailedCountryPreset;
 
 /**
  * Get tenant's country preset ID.
  */
 export async function getTenantCountryPresetId(_tenantId?: string): Promise<string | null> {
-  try {
-    const { data } = await backendApi.get<{ country_preset_id: string | null }>('/organization/country-preset');
-    return data?.country_preset_id || null;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<{ country_preset_id: string | null }>(
+    '/organization/country-preset',
+  );
+  return data?.country_preset_id || null;
 }
 
 /**
  * Fetch detailed country preset info.
  */
-export async function fetchDetailedCountryPreset(presetId?: string): Promise<CountryPreset | null> {
-  try {
-    const url = presetId ? `/organization/country-presets/${presetId}` : '/organization/country-preset/detailed';
-    const { data } = await backendApi.get<CountryPreset>(url);
-    return data;
-  } catch {
-    return null;
+export async function fetchDetailedCountryPreset(presetId?: string): Promise<DetailedCountryPreset | null> {
+  if (!presetId) return null;
+  const presets = await fetchCountryPresets();
+  const key = presetId.toLowerCase();
+  const preset = presets.find(
+    (row) => row.id.toLowerCase() === key || row.country_code.toLowerCase() === key,
+  );
+  if (!preset) {
+    throw new Error(`Configured country preset ${presetId} was not found`);
   }
+  return {
+    id: preset.id,
+    country_code: preset.country_code,
+    name: preset.country_name,
+    country_name: preset.country_name,
+    currency: preset.currency,
+    timezone: preset.timezone,
+    language: preset.language,
+    grading_system: preset.grading_system,
+    formats: { date: preset.date_format },
+  };
 }
 
 // Country Preset Info
@@ -222,79 +239,4 @@ export async function updateTranslation(
   return data;
 }
 
-// ============================================================================
-// PRINCIPAL TRANSFER
-// ============================================================================
-
-// R65: aligned to the backend PlatformTransfersService DTO (was drifted —
-// current_principal_id/new_principal_id/requested_at don't exist server-side).
-export interface TransferRequest {
-  id: string;
-  tenant_id: string;
-  tenant_name?: string;
-  from_principal?: { full_name: string; email: string };
-  to_principal?: { full_name: string; email: string };
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
-  reason?: string;
-  created_at?: string;
-  approved_at?: string;
-}
-
-export async function fetchCurrentTransferRequest(
-  tenantId?: string,
-): Promise<TransferRequest | null> {
-  // No per-tenant endpoint exists; derive the most recent still-open request
-  // from the platform transfer-requests list. Degrade to null on any failure.
-  try {
-    const { data } = await backendApi.get('/platform/transfer-requests');
-    const list: TransferRequest[] = Array.isArray(data)
-      ? (data as TransferRequest[])
-      : ((data as { data?: TransferRequest[] })?.data ?? []);
-    const scoped = tenantId
-      ? list.filter((r) => r.tenant_id === tenantId)
-      : list;
-    const open = scoped.find(
-      (r) => r.status === 'pending' || r.status === 'approved',
-    );
-    return open ?? scoped[0] ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function fetchPendingTransferRequests(): Promise<TransferRequest[]> {
-  const { data } = await backendApi.get<TransferRequest[]>('/owner/principal-transfer-requests');
-  return data;
-}
-
-/**
- * Create a principal-transfer request. The only deployed create handler is the
- * OWNER-scoped POST /owner/principal-transfer-requests (the legacy
- * /organization/transfer-request had no handler and 404'd). The real route's DTO
- * is keyed on schoolId + requestedPrincipalId (both UUIDs), so callers must
- * supply those rather than a free-text email. A non-OWNER caller will be
- * rejected by the route's RolesGuard — guard the submit control upstream.
- */
-export async function createTransferRequest(params: {
-  schoolId: string;
-  currentPrincipalId?: string;
-  requestedPrincipalId: string;
-  reason?: string;
-}): Promise<void> {
-  await backendApi.post('/owner/principal-transfer-requests', params);
-}
-
-export async function cancelTransferRequest(requestId: string): Promise<void> {
-  await backendApi.post(`/organization/transfer-requests/${requestId}/cancel`);
-}
-
-export async function decidePrincipalTransfer(
-  requestId: string,
-  approved: boolean,
-  notes?: string
-): Promise<void> {
-  await backendApi.post(`/organization/transfer-requests/${requestId}/decide`, {
-    approved,
-    notes,
-  });
-}
+export * from './transfer-requests';

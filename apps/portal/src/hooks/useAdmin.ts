@@ -1,6 +1,6 @@
 /**
  * Admin Dashboard Hooks
- * 
+ *
  * React Query hooks for admin-facing pages
  */
 
@@ -24,7 +24,7 @@ import {
   saveTenantConfig,
   type SchoolProfileData,
   type CommunicationSettings,
-  _type } from '@/lib/api/admin';
+} from '@/lib/api/admin';
 import type {
   AdminStats,
   UserProfile,
@@ -50,10 +50,10 @@ export function useSchoolProfile(schoolId: string | undefined) {
 export function useUpdateSchoolProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ schoolId, data }: { schoolId: string; data: Partial<SchoolProfileData> }) => 
+    mutationFn: ({ schoolId, data }: { schoolId: string; data: Partial<SchoolProfileData> }) =>
       updateSchoolProfile(schoolId, data),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['school-profile', variables.schoolId] });
+      void queryClient.invalidateQueries({ queryKey: ['school-profile', variables.schoolId] });
       // Also invalidate tenant-level school settings if needed
     },
   });
@@ -74,7 +74,7 @@ export function useUpdateCommunicationSettings() {
     mutationFn: ({ tenantId, settings }: { tenantId: string; settings: CommunicationSettings }) =>
       saveCommunicationSettings(tenantId, settings),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['communication-settings', variables.tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ['communication-settings', variables.tenantId] });
     },
   });
 }
@@ -94,7 +94,7 @@ export function useUpdateTenantConfig() {
     mutationFn: ({ tenantId, config }: { tenantId: string; config: Record<string, unknown> }) =>
       saveTenantConfig(tenantId, config),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['tenant-config', variables.tenantId] });
+      void queryClient.invalidateQueries({ queryKey: ['tenant-config', variables.tenantId] });
     },
   });
 }
@@ -120,10 +120,10 @@ export function useUsersWithRoles(tenantId: string | undefined) {
   });
 }
 
-export function useTenantUsers(tenantId: string | undefined) {
+export function useTenantUsers(tenantId: string | undefined, search = '') {
     return useQuery({
-        queryKey: ['tenant-users', tenantId],
-        queryFn: () => fetchTenantUsersWithRoles(tenantId!),
+        queryKey: ['tenant-users', tenantId, search],
+        queryFn: () => fetchTenantUsersWithRoles(tenantId!, search),
         enabled: !!tenantId,
     });
 }

@@ -6,6 +6,21 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest
+    .fn()
+    .mockImplementation(async (tx: unknown, args: Record<string, unknown>) =>
+      Object.freeze({
+        tx,
+        tenantId: args.tenantId,
+        invoiceId: args.invoiceId,
+        actorScope: args.actorScope,
+      }),
+    ),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
+}));
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -15,6 +30,12 @@ describe('ReconciliationMatchingService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       invoices: {
         findFirst: jest.fn(),
         update: jest.fn(),
@@ -29,10 +50,16 @@ describe('ReconciliationMatchingService', () => {
         // Claim-on-apply: by default the payment is unclaimed (count 1).
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
+          $queryRaw: prisma.$queryRaw,
           payments: prisma.payments,
           invoices: prisma.invoices,
+          idempotency_keys: prisma.idempotency_keys,
         }),
       ),
     };
@@ -57,33 +84,37 @@ describe('ReconciliationMatchingService', () => {
       expect(tx.invoices.findMany).not.toHaveBeenCalled();
     });
 
-    it('queries all outstanding (pending/partial/overdue) invoices for the student', async () => {
+    it('FR-009: refuses a payment with no recorded currency before reading any candidate', async () => {
       const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]),
         invoices: { findMany: jest.fn().mockResolvedValue([]) },
       } as any;
-      await service.findCandidateInvoicesTx(tx, {
-        student_id: 's1',
-        status: 'completed',
-        tenant_id: 't1',
-      });
-      expect(tx.invoices.findMany).toHaveBeenCalledWith({
-        where: {
+      await expect(
+        service.findCandidateInvoicesTx(tx, {
           student_id: 's1',
-          status: { in: ['pending', 'partial', 'overdue'] },
+          status: 'completed',
           tenant_id: 't1',
-          deleted_at: null,
-          // No payment currency -> the SCHEMA default, which is KES
-          // (invoices.currency is `String? @default("KES")`), not USD. This
-          // previously asserted USD, i.e. it pinned the bug in place.
-          OR: [{ currency: 'KES' }, { currency: null }],
-        },
-        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
-        take: 500,
+        }),
+      ).rejects.toMatchObject({
+        code: 'FINANCE.CURRENCY.UNRESOLVED',
+        details: { source: 'reconciliation record' },
       });
+      expect(tx.invoices.findMany).not.toHaveBeenCalled();
     });
 
     it('scopes candidate invoices to the payment currency (no cross-currency)', async () => {
       const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]),
         invoices: { findMany: jest.fn().mockResolvedValue([]) },
       } as any;
       await service.findCandidateInvoicesTx(tx, {
@@ -93,26 +124,32 @@ describe('ReconciliationMatchingService', () => {
         currency: 'KES',
       });
       expect(tx.invoices.findMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           student_id: 's1',
           status: { in: ['pending', 'partial', 'overdue'] },
           tenant_id: 't1',
           deleted_at: null,
-          // STRICTER than before. This asserted `currency: 'KES'`, which pinned
-          // a real bug: a legacy invoice whose currency column is NULL is KES by
-          // schema default, so an exact match excluded exactly those rows and a
-          // KES payment could never settle them — while a USD payment DID match
-          // them and would have settled a KES invoice.
-          OR: [{ currency: 'KES' }, { currency: null }],
-        },
+          // FR-009: exactly the payment's explicit unit. A NULL invoice
+          // currency is UNRESOLVED and matches nothing (it is never read as
+          // KES), so no payment can settle a debt whose unit was never recorded.
+          currency: { equals: 'KES', mode: 'insensitive' },
+        }),
         orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
       });
+      const where = tx.invoices.findMany.mock.calls[0][0].where;
+      expect(where.OR).toBeUndefined();
     });
 
-    // The non-default currency must NOT sweep up null-currency (KES) invoices.
+    // No currency sweeps up null-currency invoices (FR-009).
     it('does not let a non-default currency match null-currency invoices', async () => {
       const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]),
         invoices: { findMany: jest.fn().mockResolvedValue([]) },
       } as any;
       await service.findCandidateInvoicesTx(tx, {
@@ -123,7 +160,9 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ currency: 'USD' }),
+          where: expect.objectContaining({
+            currency: { equals: 'USD', mode: 'insensitive' },
+          }),
         }),
       );
       const where = tx.invoices.findMany.mock.calls[0][0].where;
@@ -147,7 +186,15 @@ describe('ReconciliationMatchingService', () => {
         .fn()
         .mockResolvedValueOnce(firstPage)
         .mockResolvedValueOnce([finalInvoice]);
-      const tx = { invoices: { findMany } } as any;
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]),
+        invoices: { findMany },
+      } as any;
 
       const result = await service.findCandidateInvoicesTx(tx, {
         student_id: 's1',
@@ -184,6 +231,10 @@ describe('ReconciliationMatchingService', () => {
     ) => {
       const paid: Record<string, number> = { ...startPaid };
       return {
+        idempotency_keys: {
+          create: jest.fn().mockResolvedValue({}),
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
         payments: {
           updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
           // metadata.invoice_allocations recording (read-existing + update).
@@ -196,11 +247,12 @@ describe('ReconciliationMatchingService', () => {
               data,
             }: {
               where: { id: string };
-              data: { amount_paid?: { increment: number } };
+              data: { amount_paid?: { increment: Prisma.Decimal.Value } };
             }) => {
               if (data.amount_paid?.increment !== undefined) {
-                paid[where.id] =
-                  (paid[where.id] ?? 0) + data.amount_paid.increment;
+                paid[where.id] = new Prisma.Decimal(paid[where.id] ?? 0)
+                  .plus(data.amount_paid.increment)
+                  .toNumber();
               }
               return Promise.resolve({ count: 1 });
             },
@@ -242,14 +294,26 @@ describe('ReconciliationMatchingService', () => {
       expect(result?.matched_invoices).toEqual(['i1', 'i2']);
       // The payment is claimed ONCE for the whole batch...
       expect(tx.payments.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'p1', tenant_id: 't1', invoice_id: null },
+        where: {
+          id: 'p1',
+          tenant_id: 't1',
+          invoice_id: null,
+          status: 'completed',
+          deleted_at: null,
+          amount: payment.amount,
+          currency: 'KES',
+        },
         data: { invoice_id: 'i1' },
       });
       // ...and the allocation metadata write is independently tenant-scoped.
       expect(tx.payments.updateMany).toHaveBeenNthCalledWith(
         2,
         expect.objectContaining({
-          where: { id: 'p1', tenant_id: 't1', invoice_id: 'i1' },
+          where: expect.objectContaining({
+            id: 'p1',
+            tenant_id: 't1',
+            invoice_id: 'i1',
+          }),
         }),
       );
       // ...but BOTH invoices are credited (the bug only credited i1). Each credit
@@ -259,24 +323,26 @@ describe('ReconciliationMatchingService', () => {
         where: {
           id: 'i1',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: { id: 'i1', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'i2',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 50 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('50.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i2', tenant_id: 't1' },
+        where: { id: 'i2', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
       // 2 invoices × (increment + status) = 4 invoice writes.
@@ -342,12 +408,13 @@ describe('ReconciliationMatchingService', () => {
         where: {
           id: 'i1',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 75 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('75.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: { id: 'i1', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'partial' }),
       });
     });
@@ -392,7 +459,7 @@ describe('ReconciliationMatchingService', () => {
             tenant_id: 't1',
             status: { notIn: ['cancelled', 'void', 'refunded'] },
           },
-          data: { amount_paid: { increment: 1000 } },
+          data: { amount_paid: { increment: new Prisma.Decimal('1000.00') } },
         }),
       );
     });
@@ -429,21 +496,23 @@ describe('ReconciliationMatchingService', () => {
         where: {
           id: 'A',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 200 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('200.00') } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'A', tenant_id: 't1' },
+        where: { id: 'A', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'B',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 300 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('300.00') } },
       });
     });
 
@@ -482,9 +551,10 @@ describe('ReconciliationMatchingService', () => {
         where: {
           id: 'B',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
     });
 
@@ -590,11 +660,11 @@ describe('ReconciliationMatchingService', () => {
       );
       expect(result?.status).toBe('partial');
       expect(result?.matched_invoices).toEqual(['i1']);
-      expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', '50.00', 't1');
       expect(result?.notes).toContain('KES');
     });
 
-    it('uses the schema-default currency (KES) as the fallback in notes', async () => {
+    it('FR-009: refuses a partial match when neither side recorded a currency (no KES fallback)', async () => {
       const payment = { id: 'p1', amount: dec(50), currency: null };
       const candidates = [
         {
@@ -605,17 +675,31 @@ describe('ReconciliationMatchingService', () => {
         },
       ];
       const apply = jest.fn().mockResolvedValue(true);
+      await expect(
+        service.tryPartialMatch(payment, candidates, 't1', apply),
+      ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED' });
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it('names the recorded currency in the partial-match notes', async () => {
+      const payment = { id: 'p1', amount: dec(50), currency: 'UGX' };
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(0),
+          currency: 'UGX',
+        },
+      ];
+      const apply = jest.fn().mockResolvedValue(true);
       const result = await service.tryPartialMatch(
         payment,
         candidates,
         't1',
         apply,
       );
-      // KES, not USD: invoices.currency is `String? @default("KES")`, so a
-      // null currency means the schema default. Rendering USD on a Kenyan
-      // school's reconciliation note misstates the amount owed.
-      expect(result?.notes).toContain('KES');
-      expect(result?.notes).not.toContain('USD');
+      expect(result?.notes).toContain('UGX');
+      expect(result?.notes).not.toContain('KES');
     });
 
     it('returns null when no invoice is larger than the payment', async () => {
@@ -688,7 +772,7 @@ describe('ReconciliationMatchingService', () => {
       );
       expect(result?.status).toBe('partial');
       expect(result?.matched_invoices).toEqual(['i1']);
-      expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', '50.00', 't1');
     });
 
     it('does not report a partial match when the payment was already claimed', async () => {
@@ -785,9 +869,10 @@ describe('ReconciliationMatchingService', () => {
     it.each(['cancelled', 'void', 'refunded', 'CANCELLED'])(
       'refuses to reconcile a %s (written-off) invoice — no resurrection of the write-off',
       async (status) => {
-        prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 1000 });
+        prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 1000 });
         prisma.invoices.findFirst.mockResolvedValue({
           id: 'i1',
+          currency: 'KES',
           amount_paid: 0,
           total_amount: 1000,
           status,
@@ -806,9 +891,10 @@ describe('ReconciliationMatchingService', () => {
       // commits before the atomic increment, so the terminal-filtered increment
       // matches 0 rows. The status recompute MUST be skipped — running it on a
       // 0-row increment would recompute 'pending' and resurrect the write-off.
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 500 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 500 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 1000,
         status: 'pending',
@@ -827,35 +913,36 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as paid when totals match within tolerance (status from post-increment re-read)', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
       prisma.invoices.findFirst
         // initial lookup (pre-increment)
-        .mockResolvedValueOnce({ id: 'i1', amount_paid: 0, total_amount: 100 })
+        .mockResolvedValueOnce({ id: 'i1', currency: 'KES', amount_paid: 0, total_amount: 100 })
         // setInvoiceStatusFromCurrentPaid re-read (POST-increment: 0+100=100)
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'p1',
           tenant_id: 't1',
           status: 'completed',
           invoice_id: null,
           deleted_at: null,
-        },
+          amount: 100,
+        }),
         data: { invoice_id: 'i1' },
       });
       // The increment is written WITHOUT a status...
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'i1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: { amount_paid: { increment: 100 } },
+        }),
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
       // ...then the status is derived from the re-read post-increment total.
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: { id: 'i1', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
     });
@@ -865,15 +952,15 @@ describe('ReconciliationMatchingService', () => {
       // 60 applied by a concurrent payment between our initial read and our
       // increment. The OLD code derived status from the stale read (40 of 100 →
       // partial). The fix re-reads after the atomic increment (60+40=100 → paid).
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p2', amount: 40 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p2', currency: 'KES', amount: 40 });
       prisma.invoices.findFirst
         // initial lookup still shows the pre-race balance (40 of 100 open: 60 paid)
-        .mockResolvedValueOnce({ id: 'i2', amount_paid: 60, total_amount: 100 })
+        .mockResolvedValueOnce({ id: 'i2', currency: 'KES', amount_paid: 60, total_amount: 100 })
         // post-increment re-read sees the TRUE serialized total: 60+40=100
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p2', 'i2', 40, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i2', tenant_id: 't1' },
+        where: { id: 'i2', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
       // Never a stale 'partial'.
@@ -885,9 +972,10 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('is idempotent: skips the invoice credit when the payment was already applied', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 100,
       });
@@ -898,53 +986,55 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('marks invoice as partial when totals do not match', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 50 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 50 });
       prisma.invoices.findFirst
-        .mockResolvedValueOnce({ id: 'i1', amount_paid: 0, total_amount: 200 })
+        .mockResolvedValueOnce({ id: 'i1', currency: 'KES', amount_paid: 0, total_amount: 200 })
         .mockResolvedValueOnce({ amount_paid: 50, total_amount: 200 });
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'i1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: { amount_paid: { increment: 50 } },
+        }),
+        data: { amount_paid: { increment: new Prisma.Decimal('50.00') } },
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: { id: 'i1', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
     it('treats null amount_paid as 0', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
       prisma.invoices.findFirst
         .mockResolvedValueOnce({
           id: 'i1',
+          currency: 'KES',
           amount_paid: null,
           total_amount: 100,
         })
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'i1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: { amount_paid: { increment: 100 } },
+        }),
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: { id: 'i1', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
     it('rejects a client amount larger than the payment (no over-credit)', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 5000,
       });
@@ -956,9 +1046,10 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('rejects an amount larger than the invoice open balance', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
+        currency: 'KES',
         amount_paid: 80,
         total_amount: 100,
       });
@@ -970,9 +1061,10 @@ describe('ReconciliationMatchingService', () => {
     });
 
     it('rejects a non-positive amount', async () => {
-      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', currency: 'KES', amount: 100 });
       prisma.invoices.findFirst.mockResolvedValue({
         id: 'i1',
+        currency: 'KES',
         amount_paid: 0,
         total_amount: 100,
       });
@@ -995,13 +1087,13 @@ describe('ReconciliationMatchingService', () => {
       const result = await service.getHistory('t1', 25);
       expect(result).toEqual([{ id: 'p1' }]);
       expect(prisma.payments.findMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           tenant_id: 't1',
           status: 'completed',
           // Soft-deleted/voided payments excluded from reconciliation history.
           deleted_at: null,
           invoices: { isNot: null },
-        },
+        }),
         take: 25,
         orderBy: { updated_at: 'desc' },
         include: expect.any(Object),

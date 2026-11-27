@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
+import { upsertPlatformPlanAggregate } from './platform-plan-catalog-write.helper';
+import { listSupportTicketPage } from './platform-support-ticket-page.helper';
+import { findSupportTicketTenantId } from './platform-audit-tenant.helper';
+import { fixedMoney } from './revenue-math.util';
 
 @Injectable()
 export class PlatformBillingService {
@@ -10,18 +14,14 @@ export class PlatformBillingService {
 
   async getAllPlans() {
     const plans = await this.prisma.plan_definitions.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004 requires each platform-owned
+      // plan's complete entitlement matrix; the small catalogue owns this set.
       orderBy: { monthly_price: 'asc' },
-      take: 100,
-    });
-
-    const entitlements = await this.prisma.plan_entitlements.findMany({
-      take: 500,
+      include: { plan_entitlements: true },
     });
 
     return plans.map((plan) => {
-      const planEntitlements = entitlements.filter(
-        (e) => e.plan_tier === plan.tier,
-      );
+      const planEntitlements = plan.plan_entitlements;
 
       return {
         id: plan.id,
@@ -31,8 +31,8 @@ export class PlatformBillingService {
         status: 'active',
         version: 1,
         pricing: {
-          monthly: Number(plan.monthly_price),
-          annual: Number(plan.yearly_price),
+          monthly: fixedMoney(plan.monthly_price),
+          annual: fixedMoney(plan.yearly_price),
         },
         features: planEntitlements
           .filter((e) => e.is_enabled)
@@ -57,32 +57,8 @@ export class PlatformBillingService {
 
   async upsertSubscriptionPlan(plan: UpsertSubscriptionPlanDto) {
     try {
-      const data = {
-        name: plan.name,
-        tier: plan.tier,
-        ...(plan.monthly_price !== undefined
-          ? { monthly_price: plan.monthly_price }
-          : {}),
-        ...(plan.yearly_price !== undefined
-          ? { yearly_price: plan.yearly_price }
-          : {}),
-      };
-
-      if (plan.id) {
-        await this.prisma.plan_definitions.update({
-          where: { id: plan.id },
-          data,
-        });
-      } else {
-        await this.prisma.plan_definitions.create({
-          data: {
-            ...data,
-            monthly_price: plan.monthly_price ?? 0,
-            yearly_price: plan.yearly_price ?? 0,
-          },
-        });
-      }
-      return { success: true };
+      const id = await upsertPlatformPlanAggregate(this.prisma, plan);
+      return { success: true, id };
     } catch (error) {
       this.logger.error(
         'upsertSubscriptionPlan failed',
@@ -95,27 +71,25 @@ export class PlatformBillingService {
     }
   }
 
-  async getSupportTickets(status?: string) {
-    try {
-      if (status) {
-        return await this.prisma.$queryRaw`
-          SELECT st.*, t.name as tenant_name
-          FROM support_tickets st
-          LEFT JOIN tenants t ON st.tenant_id = t.id
-          WHERE st.status = ${status}
-          ORDER BY st.created_at DESC
-        `;
-      }
-      return await this.prisma.$queryRaw`
-        SELECT st.*, t.name as tenant_name
-        FROM support_tickets st
-        LEFT JOIN tenants t ON st.tenant_id = t.id
-        ORDER BY st.created_at DESC
-      `;
-    } catch (error) {
-      this.logger.warn('Failed to fetch support tickets', error);
-      return [];
-    }
+  // NO try/catch here on purpose. This used to warn-and-`return []`, but
+  // support_tickets is NOT an optional table — it is in the baseline DDL
+  // (0_baseline/migration.sql:6541) and RLS-enabled in applied-ddl.sql:8631,
+  // so a throw here means a real outage, not a missing feature. A 200 [] made
+  // the operator dashboard render "0 open / 0 in progress / 0 resolved" and
+  // skipped its own <ErrorState/> branch, i.e. an outage looked like an empty
+  // support queue — the single worst thing to fake for the on-call operator.
+  // Let it reach the global HttpExceptionFilter as a real 5xx.
+  async getSupportTickets(query: {
+    status?: string;
+    search?: string;
+    limit?: number;
+    after?: string;
+  }) {
+    return listSupportTicketPage(this.prisma, query);
+  }
+
+  getSupportTicketTenantId(id: string) {
+    return findSupportTicketTenantId(this.prisma, id);
   }
 
   async updateSupportTicket(id: string, data: Record<string, unknown>) {

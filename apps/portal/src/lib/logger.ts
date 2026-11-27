@@ -132,30 +132,8 @@ class Logger {
       console.error(this.formatMessage("error", message, errorContext));
 
       // Log to database asynchronously with correlation ID
-      this.logToDatabase(message, error, errorContext);
-
-      // Send to Sentry if available with correlation ID
-      if (typeof window !== "undefined" && "Sentry" in window) {
-        const sentry = (
-          window as {
-            Sentry?: {
-              captureException: (
-                error: Error,
-                options?: {
-                  tags?: Record<string, string>;
-                  extra?: Record<string, unknown>;
-                }
-              ) => void;
-            };
-          }
-        ).Sentry;
-        if (sentry) {
-          sentry.captureException(error, {
-            tags: { correlationId },
-            extra: this.sanitizeContext(context),
-          });
-        }
-      }
+      void this.logToDatabase(message, error, errorContext); // void: logToDatabase catches its own errors
+      // No browser error-reporting SDK sink (LB-26 / OWNER-TELEMETRY-001).
     }
   }
 

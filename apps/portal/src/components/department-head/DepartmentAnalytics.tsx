@@ -58,7 +58,7 @@ export function DepartmentAnalytics() {
   const chartData = meanScores?.map((ms) => ({
     subject: ms.subject_code,
     mean: parseFloat(String(ms.mean_value)),
-    term: ms.terms?.name || "Unknown",
+    term: ms.term_name || "Unknown",
   })) || [];
 
   const coverageData = coverage?.map((c) => ({
@@ -66,7 +66,7 @@ export function DepartmentAnalytics() {
     planned: c.planned_assessments,
     completed: c.completed_assessments,
     percentage: parseFloat(String(c.coverage_percentage || 0)),
-    term: c.terms?.name || "Unknown",
+    term: c.term_name || "Unknown",
   })) || [];
 
   const overallCoverage = coverage?.length

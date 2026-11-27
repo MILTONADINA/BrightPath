@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 // Re-export types from API
 export type { SendWhatsAppParams } from "@/lib/api/communication";
@@ -13,6 +14,9 @@ export function useWhatsApp() {
 
   const sendWhatsApp = useMutation({
     mutationFn: async (params: communicationApi.SendWhatsAppParams) => {
+      if (!WHATSAPP_CAPABILITY.available) {
+        throw new Error(WHATSAPP_CAPABILITY.reason);
+      }
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -26,7 +30,7 @@ export function useWhatsApp() {
         tenantId: profile.tenant_id,
         action: "whatsapp.message_sent",
         entityType: "whatsapp_message",
-        details: { to: params.to.slice(-4), templateName: params.templateName }, // Last 4 digits for privacy
+        details: { to: params.to.slice(-4) }, // Last 4 digits for privacy
       });
 
       return result;
@@ -45,5 +49,6 @@ export function useWhatsApp() {
     isLoading: sendWhatsApp.isPending,
     isError: sendWhatsApp.isError,
     error: sendWhatsApp.error,
+    capability: WHATSAPP_CAPABILITY,
   };
 }

@@ -21,26 +21,26 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 export default function SystemNotificationsDashboard() {
-  const { notifications, isLoading, markAsRead, unreadCount, error } = useSystemNotifications();
+  const { notifications, isLoading, markAsRead, unreadCount, error, refetch } = useSystemNotifications();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-
-  // Error state
   if (error) {
+    // INV-TRUTH-001: the backend rejection leaves every notification count
+    // unknown; keep the error distinct from the dashboard's genuine zero state.
     return (
       <ErrorState
         error={error}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void refetch()}
       />
     );
   }
   const typedNotifs = (notifications || []) as Array<{ id: string; title: string; message: string; notification_type?: string; priority?: string; is_read?: boolean; created_at: string }>;
   const urgentCount = typedNotifs.filter(n => n.priority === "urgent" || n.priority === "high").length;
-  const _warningCount = typedNotifs.filter(n => n.notification_type === "warning").length;
   const errorCount = typedNotifs.filter(n => n.notification_type === "error").length;
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { info: "secondary", warning: "warning", error: "destructive", maintenance: "secondary" };

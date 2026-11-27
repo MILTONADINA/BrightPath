@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/l10n_context.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_entry_provider.dart';
 import '../widgets/student_grade_row.dart';
@@ -9,8 +10,10 @@ class GradeEntryBody extends StatelessWidget {
   final GradeEntryState gradeState;
   final String? selectedClassId;
   final TextEditingController Function(GradeEntryModel entry) controllerFor;
-  final TextEditingController Function(GradeEntryModel entry) remarksControllerFor;
-  final void Function(String studentId, String value, double maxMarks) onMarksChanged;
+  final TextEditingController Function(GradeEntryModel entry)
+      remarksControllerFor;
+  final void Function(String studentId, String value, double maxMarks)
+      onMarksChanged;
   final void Function(String studentId, String value) onRemarksChanged;
   final VoidCallback onRetry;
 
@@ -40,11 +43,11 @@ class GradeEntryBody extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, size: 48, color: Colors.red),
             const SizedBox(height: 16),
-            Text(gradeState.error!),
+            Text(context.l10n.failedLoadStudents),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: onRetry,
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
           ],
         ),
@@ -56,16 +59,18 @@ class GradeEntryBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.edit_note,
-                size: 64,
-                color: theme.colorScheme.primary.withValues(alpha: 0.5),),
+            Icon(
+              Icons.edit_note,
+              size: 64,
+              color: theme.colorScheme.primary.withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 16),
             Text(
               selectedClassId == null
-                  ? 'Select a class and assessment to begin'
+                  ? context.l10n.selectClassAssessment
                   : gradeState.selectedAssessmentId == null
-                      ? 'Select an assessment'
-                      : 'No students enrolled',
+                      ? context.l10n.selectAssessment
+                      : context.l10n.noStudentsEnrolled,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -75,13 +80,12 @@ class GradeEntryBody extends StatelessWidget {
       );
     }
 
-    final maxMarks = gradeState.selectedAssessment?.maxMarks ?? 100;
-
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: gradeState.entries.length,
       itemBuilder: (context, index) {
         final entry = gradeState.entries[index];
+        final maxMarks = entry.maxMarks;
         return StudentGradeRow(
           entry: entry,
           maxMarks: maxMarks,
@@ -89,8 +93,7 @@ class GradeEntryBody extends StatelessWidget {
           remarksController: remarksControllerFor(entry),
           onMarksChanged: (value) =>
               onMarksChanged(entry.studentId, value, maxMarks),
-          onRemarksChanged: (value) =>
-              onRemarksChanged(entry.studentId, value),
+          onRemarksChanged: (value) => onRemarksChanged(entry.studentId, value),
           index: index,
         );
       },

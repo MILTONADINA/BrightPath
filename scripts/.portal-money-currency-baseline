@@ -1,0 +1,11 @@
+# R121-29 detector expansion (INV-MONEY-001, INV-VERIFY-013):
+# R120 established AST coverage for money helpers and JSX currency literals.
+# R121 additionally makes literal Intl.NumberFormat currency options and every
+# Unicode Sc currency sigil adjacent to JSX money visible; the old helper-only
+# scan and hand-curated sigil list missed those general shapes. Assigned R121
+# sites were removed before this baseline; the remaining newly visible residue
+# is reviewed detector debt to drive down, never a product regression or a
+# reason to re-baseline a future increase.
+bare_calls=33
+literal_currency_args=0
+jsx_currency_literals=2

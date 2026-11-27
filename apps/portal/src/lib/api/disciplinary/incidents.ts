@@ -9,12 +9,13 @@ import type {
   DisciplinaryAction,
   IncidentFilters,
 } from './types';
+import { fetchAllNumberedRows } from '../pagination';
 
 // ============================================================================
 // INCIDENTS
 // ============================================================================
 
-type CreateIncidentInput = Omit<
+export type CreateIncidentInput = Omit<
   DisciplinaryIncident,
   | 'id'
   | 'tenant_id'
@@ -32,14 +33,24 @@ type CreateIncidentInput = Omit<
 export async function fetchDisciplinaryIncidents(
   filters?: IncidentFilters
 ): Promise<BehaviorIncident[]> {
-  const { data } = await backendApi.get<BehaviorIncident[]>(
-    '/disciplinary/incidents',
-    { params: filters }
+  const { category, ...canonicalFilters } = filters ?? {};
+  const rows = await fetchAllNumberedRows<BehaviorIncident>(
+    (page) => backendApi.get('/disciplinary/incidents', {
+      params: {
+        ...canonicalFilters,
+        ...(canonicalFilters.incidentType || !category
+          ? {}
+          : { incidentType: category }),
+        page,
+        limit: 100,
+      },
+    }),
+    { resource: 'Disciplinary incidents', maxRows: 10_000 },
   );
   // Backend `behavior_incidents` exposes `incident_type`, not `category`; backfill
   // `category` at this boundary so every read consumer (DisciplinaryManager /
   // DisciplinaryDashboard) renders the type instead of "-".
-  return data.map((row) => ({
+  return rows.map((row) => ({
     ...row,
     category: row.category ?? row.incident_type ?? '',
   }));
@@ -161,13 +172,6 @@ export async function markParentNotified(
     }
   );
   return data;
-}
-
-/**
- * Delete an incident.
- */
-export async function deleteIncident(id: string): Promise<void> {
-  await backendApi.delete(`/disciplinary/incidents/${id}`);
 }
 
 // ============================================================================

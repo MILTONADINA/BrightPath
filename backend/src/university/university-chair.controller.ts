@@ -1,25 +1,33 @@
-import { Controller, Get, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { UniversityPageQueryDto } from './dto/university-page.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 const CHAIR_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEAN,
+  UserRole.ASSOCIATE_DEAN,
   UserRole.DEPARTMENT_CHAIR,
+  UserRole.PROGRAM_COORDINATOR,
 ] as const;
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('university')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityChairController {
@@ -33,8 +41,12 @@ export class UniversityChairController {
     description: 'Dept chair stats returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeptChairStats(@Req() req: Request) {
-    return this.universityService.getDeptChairStats(req.user?.tenant_id ?? '');
+  async getDeptChairStats(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeptChairStats(
+      requireTenantId(req.user.tenant_id),
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('chair/courses')
@@ -45,8 +57,12 @@ export class UniversityChairController {
     description: 'Department courses returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeptCourses(@Req() req: Request) {
-    return this.universityService.getDeptCourses(req.user?.tenant_id ?? '');
+  async getDeptCourses(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeptCourses(
+      requireTenantId(req.user.tenant_id),
+      req.user.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('chair/staff')
@@ -57,7 +73,41 @@ export class UniversityChairController {
     description: 'Department staff returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeptStaff(@Req() req: Request) {
-    return this.universityService.getDeptStaff(req.user?.tenant_id ?? '');
+  async getDeptStaff(@Req() req: AuthenticatedRequest) {
+    return this.universityService.getDeptStaff(
+      requireTenantId(req.user.tenant_id),
+      req.user.sub,
+      req.userRoles ?? [],
+    );
+  }
+
+  @Get('chair/courses/page')
+  @Roles(...CHAIR_ROLES)
+  @ApiOperation({ summary: 'Get a keyset page of department courses' })
+  getDeptCoursesPage(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: UniversityPageQueryDto,
+  ) {
+    return this.universityService.getDeptCoursesPage(
+      requireTenantId(req.user.tenant_id),
+      req.user.sub,
+      req.userRoles ?? [],
+      query,
+    );
+  }
+
+  @Get('chair/staff/page')
+  @Roles(...CHAIR_ROLES)
+  @ApiOperation({ summary: 'Get a keyset page of department staff' })
+  getDeptStaffPage(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: UniversityPageQueryDto,
+  ) {
+    return this.universityService.getDeptStaffPage(
+      requireTenantId(req.user.tenant_id),
+      req.user.sub,
+      req.userRoles ?? [],
+      query,
+    );
   }
 }

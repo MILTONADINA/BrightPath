@@ -9,15 +9,20 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 const mockGet = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: (...args: unknown[]) => mockGet(...args) }
+}));
+
+const fetchInvoiceRows = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/financial/invoice-list-pages', () => ({
+  fetchInvoiceRows: (...args: unknown[]) => fetchInvoiceRows(...args),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -57,6 +62,7 @@ describe('SubscriptionBillingView', () => {
   beforeEach(() => {
     mockGet.mockReset();
     mockGet.mockResolvedValue({ data: [] });
+    fetchInvoiceRows.mockReset().mockResolvedValue([]);
   });
 
   it('renders SubscriptionBillingView without crashing', () => {
@@ -67,19 +73,16 @@ describe('SubscriptionBillingView', () => {
   it('fetches invoices WITHOUT the non-whitelisted tenant_id query param', async () => {
     wrap(<SubscriptionBillingView />);
     await waitFor(() =>
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: { limit: 100 } }),
+      expect(fetchInvoiceRows).toHaveBeenCalledWith({ limit: 100 }),
     );
-    // Guard against the regression: tenant_id must never be sent (backend derives it from JWT).
-    const invoiceCall = mockGet.mock.calls.find((c) => c[0] === '/finance/invoices');
-    expect(invoiceCall?.[1]?.params).not.toHaveProperty('tenant_id');
+    // Guard against both regressions: the shared decoder owns the envelope and
+    // tenant_id must never be sent (the backend derives it from the JWT).
+    expect(fetchInvoiceRows.mock.calls[0][0]).not.toHaveProperty('tenant_id');
+    expect(mockGet.mock.calls.some((c) => c[0] === '/finance/invoices')).toBe(false);
   });
 
   it('surfaces a visible error when the invoices fetch fails', async () => {
-    mockGet.mockImplementation((url: string) =>
-      url === '/finance/invoices'
-        ? Promise.reject(new Error('boom'))
-        : Promise.resolve({ data: [] }),
-    );
+    fetchInvoiceRows.mockRejectedValue(new Error('boom'));
     const { findByTestId } = wrap(<SubscriptionBillingView />);
     expect(await findByTestId('invoices-load-error')).toBeTruthy();
   });

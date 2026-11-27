@@ -1,5 +1,19 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  attendanceOrganizationSqlFilter,
+  resolveAttendanceScope,
+} from './attendance-organization-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+
+type AttendanceTrendAggregate = {
+  date: Date;
+  total_entries: bigint;
+  present_entries: bigint;
+  absent_entries: bigint;
+};
 
 // Daily attendance trend aggregator extracted from
 // AttendanceStatsService for Q-10. Reads N days of attendance
@@ -10,30 +24,71 @@ import { PrismaService } from '../prisma/prisma.service';
 export class AttendanceTrendsService {
   constructor(private prisma: PrismaService) {}
 
-  async getTrends(userId: string, days = 7) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('Tenant not found');
+  async getTrends(userId: string, days = 7, scope?: ActorOrganizationScope) {
+    // INV-TENANCY-003: the portal documents this as "school-wide attendance
+    // trends for a date range", but the aggregate grouped every register in the
+    // TENANT by date — a school-A day at 100% was blended with school-B
+    // absences. attendance_records has no organization_id of its own; the
+    // school is reached through its class (classes.organization_id, NOT NULL).
+    const { tenantId, organizationId } = await resolveAttendanceScope(
+      this.prisma,
+      userId,
+      'Tenant not found',
+      scope,
+    );
 
-    // attendance_records.date is @db.Date (date-only); the per-day buckets
-    // below are UTC-keyed (toISOString). Anchor the query window start at UTC
-    // midnight too so the gte boundary doesn't drift a day for non-UTC tenants.
-    const endDate = new Date();
-    const startDate = new Date();
-    startDate.setUTCHours(0, 0, 0, 0);
-    startDate.setUTCDate(startDate.getUTCDate() - days);
+    // attendance_records.date is @db.Date (date-only), so both SQL bounds and
+    // output buckets must share the tenant's calendar-day authority. Server UTC
+    // otherwise returns yesterday near midnight in UTC+ African zones. A
+    // `days`-wide inclusive range begins `days - 1` days back; subtracting
+    // `days` silently scanned an extra day (INV-TIME-001 / INV-VERIFY-013).
+    const endDay = await resolveTenantLocalDate(this.prisma, tenantId);
+    const endDate = new Date(`${endDay}T00:00:00.000Z`);
+    const startDate = new Date(endDate);
+    startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
+    const startDay = startDate.toISOString().slice(0, 10);
 
-    const records = await this.prisma.attendance_records.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        date: { gte: startDate, lte: endDate },
-      },
-      include: { attendance_entries: { select: { status: true } } },
-      take: 10000,
-    });
+    // R121-20 — INV-TRUTH-006 / INV-VERIFY-013. R120 repaired a truncated
+    // answer by paging the entire tenant/year (including every nested entry)
+    // into memory with no ceiling. Aggregate in PostgreSQL instead: completeness
+    // is retained while memory scales with day buckets, not attendance volume.
+    const aggregates = await this.prisma.$queryRaw<AttendanceTrendAggregate[]>(
+      Prisma.sql`
+        SELECT
+          r.date,
+          -- FR-002: named denominator = marked entries only. A missing learner
+          -- has no row and an UNMARKED/blank status is excluded, so neither is
+          -- ever counted as absent or as a non-present mark.
+          COUNT(*) FILTER (
+            WHERE e.status IS NOT NULL
+              AND e.status <> ''
+              AND lower(e.status) <> 'unmarked'
+          ) AS total_entries,
+          COUNT(*) FILTER (WHERE e.status = 'present') AS present_entries,
+          COUNT(*) FILTER (WHERE e.status = 'absent') AS absent_entries
+        FROM public.attendance_records AS r
+        INNER JOIN public.attendance_entries AS e
+          ON e.attendance_record_id = r.id
+        WHERE r.tenant_id = ${tenantId}::uuid
+          AND e.tenant_id = ${tenantId}::uuid
+          AND r.date >= ${startDay}::date
+          AND r.date <= ${endDay}::date
+          ${attendanceOrganizationSqlFilter(organizationId)}
+        GROUP BY r.date
+      `,
+    );
+    const byDate = new Map<
+      string,
+      { total: number; present: number; absent: number }
+    >();
+    for (const row of aggregates) {
+      const date = row.date.toISOString().slice(0, 10);
+      byDate.set(date, {
+        total: Number(row.total_entries),
+        present: Number(row.present_entries),
+        absent: Number(row.absent_entries),
+      });
+    }
 
     const trends: {
       date: string;
@@ -43,24 +98,15 @@ export class AttendanceTrendsService {
       absent: number;
     }[] = [];
     for (let i = days - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
+      const d = new Date(endDate);
+      d.setUTCDate(endDate.getUTCDate() - i);
+      const dateStr = d.toISOString().slice(0, 10);
 
-      let present = 0;
-      let absent = 0;
-      let total = 0;
-
-      records.forEach((r) => {
-        const rDateStr = new Date(r.date).toISOString().split('T')[0];
-        if (rDateStr === dateStr) {
-          r.attendance_entries.forEach((e) => {
-            total++;
-            if (e.status === 'present') present++;
-            if (e.status === 'absent') absent++;
-          });
-        }
-      });
+      const { total, present, absent } = byDate.get(dateStr) ?? {
+        total: 0,
+        present: 0,
+        absent: 0,
+      };
 
       const rate = total > 0 ? (present / total) * 100 : 0;
       trends.push({

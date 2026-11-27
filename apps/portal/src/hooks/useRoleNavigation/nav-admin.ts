@@ -34,6 +34,9 @@ import type { AddItemFn, CanAccessRouteFn } from "./types";
 const Box = Inventory2Icon;
 
 export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {
+  if (canAccessRoute("/admin/role-grants")) {
+    addItem({ label: "School access", href: "/admin/role-grants", icon: PeopleIcon });
+  }
   // Admin
   if (canAccessRoute("/admin/dashboard")) {
     addItem({
@@ -55,6 +58,17 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
       label: "Academic Structure",
       href: "/admin/academic-structure",
       icon: MenuBookIcon,
+    });
+    addItem({
+      label: "Grading Policy",
+      href: "/academic/assessment-policies",
+      icon: MenuBookIcon,
+    });
+    // List A BP-ASSESSMENT-DEFINE-001 (school administrator): the definition screen.
+    addItem({
+      label: "Assessment Definitions",
+      href: "/academic/assessment-definitions",
+      icon: AssignmentTurnedInIcon,
     });
     addItem({
       label: "Subjects",
@@ -231,6 +245,13 @@ export function addAdminNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRo
       href: "/finance/reconciliation",
       icon: AssignmentTurnedInIcon,
     });
+    if (canAccessRoute("/finance/bank-transfers")) {
+      addItem({
+        label: "Bank Transfers",
+        href: "/finance/bank-transfers",
+        icon: ReceiptIcon,
+      });
+    }
     addItem({ label: "Reports", href: "/finance/reports", icon: BarChartIcon });
   }
 }

@@ -3,7 +3,7 @@
  * Common patterns for authorization and audit logging
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user";
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
@@ -19,9 +19,9 @@ export interface MutationContext {
  * Get mutation context from authenticated user
  */
 export async function getMutationContext(): Promise<MutationContext> {
-  // auth call - allowed
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
+  // FR-011: identity from the BFF principal; no provider call in the browser.
+  const userId = await getAuthenticatedUserId();
+  if (!userId) throw new Error("Not authenticated");
 
   const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/users/me/profile");
 
@@ -30,7 +30,7 @@ export async function getMutationContext(): Promise<MutationContext> {
   }
 
   return {
-    userId: user.id,
+    userId,
     tenantId: profile.tenant_id,
     profileId: profile.id,
   };
@@ -158,4 +158,3 @@ export async function deleteWithAuthAndAudit(
     prodConsole.error("Failed to log audit event:", err);
   });
 }
-

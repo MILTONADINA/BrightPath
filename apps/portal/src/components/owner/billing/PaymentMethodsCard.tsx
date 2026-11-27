@@ -66,26 +66,36 @@ const PAYMENT_METHODS = [
 export function PaymentMethodsCard() {
   const [enabledMethods, setEnabledMethods] = useState<Record<string, boolean>>({});
   const [configured, setConfigured] = useState<Record<string, boolean>>({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [configureMethod, setConfigureMethod] =
     useState<ConfigureGatewayMethod | null>(null);
 
   // Rehydrate enablement + configured state from the backend gateway settings
   // (one row per provider, tenant-scoped) so reloads reflect what was saved.
   const reload = useCallback(async () => {
-    const rows = await Promise.all(
-      PAYMENT_METHODS.map(async (m) => ({
-        id: m.id,
-        settings: await fetchPaymentGateway(PROVIDER_BY_METHOD[m.id]),
-      }))
-    );
-    const enabled: Record<string, boolean> = {};
-    const isConf: Record<string, boolean> = {};
-    for (const { id, settings } of rows) {
-      enabled[id] = settings?.is_enabled ?? false;
-      isConf[id] = settings?.is_configured ?? false;
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const rows = await Promise.all(
+        PAYMENT_METHODS.map(async (m) => ({
+          id: m.id,
+          settings: await fetchPaymentGateway(PROVIDER_BY_METHOD[m.id]),
+        }))
+      );
+      const enabled: Record<string, boolean> = {};
+      const isConf: Record<string, boolean> = {};
+      for (const { id, settings } of rows) {
+        enabled[id] = settings?.is_enabled ?? false;
+        isConf[id] = settings?.is_configured ?? false;
+      }
+      setEnabledMethods(enabled);
+      setConfigured(isConf);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Payment methods could not be loaded");
+    } finally {
+      setIsLoading(false);
     }
-    setEnabledMethods(enabled);
-    setConfigured(isConf);
   }, []);
 
   useEffect(() => {
@@ -117,6 +127,27 @@ export function PaymentMethodsCard() {
     const method = PAYMENT_METHODS.find((m) => m.id === methodId);
     if (method) setConfigureMethod(method);
   };
+
+  if (isLoading) {
+    return (
+      <Card><CardHeader><CardTitle>Payment Methods</CardTitle></CardHeader>
+        <CardContent role="status">Loading payment methods…</CardContent>
+      </Card>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Payment Methods</CardTitle></CardHeader>
+        <CardContent role="alert" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <Box>Payment gateway settings could not be loaded. No provider is being reported as inactive or unconfigured.</Box>
+          <Box sx={{ color: "text.secondary" }}>{loadError}</Box>
+          <Button variant="outline" onClick={() => { void reload(); }}>Retry</Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <>
@@ -170,7 +201,7 @@ export function PaymentMethodsCard() {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Switch
                     checked={isEnabled}
-                    onCheckedChange={() => toggleMethod(method.id)}
+                    onCheckedChange={() => { void toggleMethod(method.id); /* toggleMethod catches its own errors */ }}
                     disabled={method.requiresSetup && !isConfigured}
                   />
                   <Label sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>

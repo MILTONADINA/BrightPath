@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
-import { downloadBlob } from "@/lib/utils/download";
+import { downloadBlob, downloadDayLabel } from "@/lib/utils/download";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export function AuditLogViewer() {
@@ -59,7 +59,7 @@ export function AuditLogViewer() {
       ]),
     ].map((row) => row.map(neutralizeSpreadsheetValue).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
-    downloadBlob(blob, `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`);
+    downloadBlob(blob, `audit-logs-${downloadDayLabel()}.csv`);
   };
 
   const getActionColor = (action: string) => {
@@ -138,12 +138,12 @@ export function AuditLogViewer() {
                     User: {log.user_id || "System"} - {format(new Date(log.created_at), "PPpp")}
                   </Box>
                   {log.metadata !== undefined && log.metadata !== null && (
-                    <details sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      <summary sx={{ cursor: 'pointer', '&:hover': { color: 'text.primary' } }}>View metadata</summary>
+                    <Box component="details" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                      <Box component="summary" sx={{ cursor: 'pointer', '&:hover': { color: 'text.primary' } }}>View metadata</Box>
                       <Box component="pre" sx={{ mt: 1, p: 1, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                         {String(JSON.stringify(log.metadata, null, 2))}
                       </Box>
-                    </details>
+                    </Box>
                   )}
                 </Box>
               </Box>

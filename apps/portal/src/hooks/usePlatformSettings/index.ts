@@ -1,24 +1,18 @@
 /**
  * Platform Settings Hooks
  *
- * Hooks for platform admin pages: API Keys, Changelog, Maintenance Mode, HOD Audit
+ * Hooks for platform admin pages: API-key diagnostics, changelog, and HOD audit
  */
 
 // Re-export types
 export type {
   ApiKey,
   ChangelogEntry,
-  MaintenanceConfig,
   OrphanedHOD,
   DepartmentOption,
 } from "@/lib/api/platform";
 
-export {
-  useApiKeys,
-  useCreateApiKey,
-  useDeleteApiKey,
-  useToggleApiKey,
-} from "./api-keys";
+export { useApiKeys } from "./api-keys";
 
 export {
   useChangelogEntries,
@@ -28,8 +22,6 @@ export {
 } from "./changelog";
 
 export {
-  useMaintenanceConfig,
-  useSaveMaintenanceConfig,
   useOrphanedHODs,
   useDepartmentsForAudit,
   useBulkAssignHODs,
@@ -57,5 +49,4 @@ export {
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
   useSavePlatformSettingsValue,
-  useTestPlatformWebhook,
 } from "./settings-json";

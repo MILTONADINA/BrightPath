@@ -10,12 +10,16 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/platform-admin/transfers',
       '/platform-admin/presets',
       '/platform-admin/feature-flags',
-      '/platform-admin/deployments',
       '/platform-admin/audit-logs',
-      '/platform-admin/payment-settings',
-      '/platform-admin/rate-limits',
-      '/platform-admin/maintenance',
+      '/admin/security/audit-evidence',
       '/platform-admin/announcements',
+      // Feature 80: presentation-only; backend security.* capabilities are the authority.
+      '/platform/security-posture',
+      // Feature 93: exact paths only (no '/platform' prefix over-grant).
+      '/platform/saas-lifecycle/subscriptions',
+      '/platform/saas-lifecycle/release-operations',
+      // Feature 95 US-95.2: control-plane job schedules (PLATFORM_ADMIN only).
+      '/platform/job-schedules',
     ],
     features: ['manage_tenants', 'manage_subscriptions', 'manage_platform_settings', 'view_all_data', 'manage_feature_flags'],
     actions: ['create_tenant', 'edit_tenant', 'suspend_tenant', 'manage_plans', 'view_audit_logs', 'impersonate_support'],
@@ -31,19 +35,33 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
     actions: ['view_subscriptions', 'view_transfers', 'export_financial_data'],
   },
   school_owner: {
-    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network'],
+    routes: ['/owner', '/owner/dashboard', '/owner/console', '/owner/schools', '/owner/assign-principals', '/owner/transfer-requests', '/owner/billing', '/owner/settings', '/owner/analytics', '/owner/policies', '/owner/network', '/finance/bank-transfers', '/resources/shared', '/settings/billing/standing'],
     features: ['manage_network', 'view_organization_analytics', 'manage_schools', 'assign_principals', 'manage_org_billing'],
     actions: ['add_school', 'assign_principal', 'create_transfer_request', 'view_org_billing', 'manage_org_settings'],
   },
   admin: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
+      '/admin/role-grants',
       '/admin/school-settings',
       '/admin/academic-structure',
+      '/academic/assessment-policies',
+      // List A BP-ASSESSMENT-DEFINE-001 and BP-REPORT-VIEW-001 are held by the
+      // school administrator (first-school-role.catalogue.ts); exact roots only.
+      '/academic/assessment-definitions',
+      '/principal/reports/projections',
       '/admin/enrollment',
+      '/admin/enrollments',
+      '/admin/student-import',
+      '/admin/system-notifications',
+      '/grading/verification',
       '/admin/integrations',
+      '/admin/api-keys',
       '/admin/communications-policies',
       '/admin/data-tools',
       '/admin/security',
@@ -57,6 +75,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/admin/courses',
       '/admin/subjects',
       '/admin/impersonation-audit',
+      '/admin/audit-search',
       '/finance',
       '/finance/dashboard',
       '/finance/fee-profiles',
@@ -64,6 +83,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/finance/payments',
       '/finance/payments-receipts',
       '/finance/reconciliation',
+      '/finance/bank-transfers',
       '/finance/reports',
       '/finance/reminders',
       '/finance/analytics',
@@ -129,19 +149,43 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/hr',
       '/admin/classes',
       '/attendance',
+      '/preprimary',
+      '/primary',
+      '/jss',
+      '/secondary',
+      '/resources/shared',
+      '/tertiary/graduation',
+      '/tertiary/offerings/publish',
+      '/tertiary/catalogue',
+      // List A BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001 and
+      // BP-ACADEMIC-ASSIGNMENT-001 are held by the school administrator
+      // (first-school-role.catalogue.ts); exact roots only. Level structures and
+      // subjects (BP-ACADEMIC-LEVEL-001/-SUBJECT-001) sit under '/settings' above.
+      '/academic/calendar-versions',
+      '/academic/cohort-versions',
+      '/academic/staff-assignments',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance', 'view_all_data'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],
   },
   school_admin: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
       '/admin/dashboard',
       '/admin/users-roles',
+      '/admin/role-grants',
       '/admin/school-settings',
       '/admin/academic-structure',
       '/admin/enrollment',
+      '/admin/enrollments',
+      '/admin/student-import',
+      '/admin/system-notifications',
+      '/grading/verification',
       '/admin/integrations',
+      '/admin/api-keys',
       '/admin/communications-policies',
       '/admin/data-tools',
       '/admin/security',
@@ -155,6 +199,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/admin/courses',
       '/admin/subjects',
       '/admin/impersonation-audit',
+      '/admin/audit-search',
       '/finance',
       '/finance/dashboard',
       '/finance/fee-profiles',
@@ -162,6 +207,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/finance/payments',
       '/finance/payments-receipts',
       '/finance/reconciliation',
+      '/finance/bank-transfers',
       '/finance/reports',
       '/library',
       '/students',
@@ -225,8 +271,23 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/hr',
       '/admin/classes',
       '/attendance',
+      '/preprimary',
+      '/primary',
+      '/jss',
+      '/secondary',
+      '/resources/shared',
+      '/tertiary/graduation',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],
   },
+};
+
+// Admit only the requested screen for the canonical first-school role.
+// List A: the school administrator also holds BP-INVITATION-ISSUE-001/-REVOKE-001
+// and BP-LEARNER-ONBOARD-001 (first-school-role.catalogue.ts); exact screens only.
+ADMIN_ROLES.school_administrator = {
+  routes: ['/admin/role-grants', '/identity/invitations', '/students/onboard'],
+  features: [],
+  actions: [],
 };

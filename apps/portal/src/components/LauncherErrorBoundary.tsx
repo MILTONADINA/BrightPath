@@ -23,14 +23,8 @@ export class LauncherErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    if (import.meta.env.VITE_SENTRY_DSN && window.location.hostname !== 'localhost') {
-      void import('@/lib/monitoring/sentry')
-        .then(({ captureSentryException }) => {
-          captureSentryException(error, errorInfo.componentStack);
-        })
-        .catch(() => undefined);
-    }
+  componentDidCatch(_error: Error, _errorInfo: ErrorInfo) {
+    // Browser error-reporting SDKs are off (LB-26 / OWNER-TELEMETRY-001).
   }
 
   render() {

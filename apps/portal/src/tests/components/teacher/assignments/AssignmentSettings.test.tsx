@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('date-fns', () => ({
-  format: (date: any, fmt: string) => `formatted-${fmt}`,
+  format: (_date: any, fmt: string) => `formatted-${fmt}`,
 }));
 
 vi.mock('@mui/icons-material/CalendarToday', () => ({ default: () => <span>Cal</span> }));

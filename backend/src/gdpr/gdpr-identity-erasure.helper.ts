@@ -1,0 +1,125 @@
+import { Prisma } from '@prisma/client';
+import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
+
+/**
+ * The tenant-projected erasure receipt.
+ *
+ * INV-TENANCY-001 (class IDENTITY_LIFECYCLE): every field is a fact about THIS
+ * tenant's erasure, so the response is byte-identical whether or not the
+ * identity keeps a grant in another tenant. The global-disable decision below
+ * is a cross-tenant fact and is returned only as `globallyDisabled`, which the
+ * service uses to finish the cross-tenant work and never copies into the
+ * response or a tenant audit row.
+ */
+export type IdentityErasureResult = {
+  rolesRevoked: number;
+  sessionsRevoked: number;
+  preferencesCleared: number;
+  /** Server-internal only: never returned or logged for the tenant actor. */
+  globallyDisabled: boolean;
+};
+
+export async function eraseIdentityAccess(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  tenantId: string,
+  anonymizedHash: string,
+  now: Date,
+): Promise<IdentityErasureResult> {
+  // Lock the identity that every role references. A concurrent role grant must
+  // wait until this transaction has decided whether global erasure is safe.
+  await tx.$queryRaw(Prisma.sql`
+    SELECT id FROM auth.users WHERE id = ${userId}::uuid FOR UPDATE
+  `);
+  const roles = await tx.user_roles.deleteMany({
+    where: { user_id: userId, tenant_id: tenantId },
+  });
+  // FR-003: erased roles stop authorizing at the next request.
+  await bumpPrincipalAuthority(tx, {
+    tenantId,
+    principalId: userId,
+    reason: 'ROLE',
+    actorUserId: null,
+  });
+  // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): deliberately cross-tenant READ.
+  // Erasure must disable the identity once its last grant anywhere is gone, or
+  // an erased person keeps a live login; the answer never reaches the response.
+  const remaining = await tx.user_roles.count({ where: { user_id: userId } });
+  const globallyDisabled = remaining === 0;
+
+  // Tenant-scoped effects run FIRST and in both branches, so the receipt counts
+  // the same rows whether or not a grant survives elsewhere.
+  const sessions = await tx.user_sessions.updateMany({
+    where: { user_id: userId, tenant_id: tenantId, is_active: true },
+    data: { is_active: false, ended_at: now, updated_at: now },
+  });
+  const preferences = await tx.notification_preferences.deleteMany({
+    where: { user_id: userId, tenant_id: tenantId },
+  });
+
+  if (!globallyDisabled) {
+    const survivor = await tx.user_roles.findFirst({
+      where: { user_id: userId, tenant_id: { not: null } },
+      select: { tenant_id: true, organization_id: true },
+      orderBy: { id: 'asc' },
+    });
+    await tx.profiles.updateMany({
+      where: { id: userId },
+      data: {
+        tenant_id: survivor?.tenant_id ?? null,
+        organization_id: survivor?.organization_id ?? null,
+        school_id: survivor?.organization_id ?? null,
+        updated_at: now,
+      },
+    });
+    return {
+      rolesRevoked: roles.count,
+      sessionsRevoked: sessions.count,
+      preferencesCleared: preferences.count,
+      globallyDisabled,
+    };
+  }
+
+  // No grant remains anywhere: the identity is being disabled globally, which
+  // is the ONLY condition under which this flow writes across tenants.
+  await tx.profiles.updateMany({
+    where: { id: userId },
+    data: {
+      full_name: `ERASED_${anonymizedHash}`,
+      email: `erased_${anonymizedHash}@redacted.invalid`,
+      phone: null,
+      gender: null,
+      avatar_url: null,
+      consents: {},
+      status: 'disabled',
+      archived_at: now,
+      updated_at: now,
+    },
+  });
+  // The tenant's sessions are already ended above; this second pass reaches
+  // only other tenants' rows and is deliberately NOT counted in the receipt.
+  await tx.user_sessions.updateMany({
+    where: { user_id: userId, is_active: true },
+    data: { is_active: false, ended_at: now, updated_at: now },
+  });
+  await tx.$executeRaw(Prisma.sql`
+    DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid
+  `);
+  await tx.auth_users.updateMany({
+    where: { id: userId },
+    data: { banned_until: new Date('9999-12-31T23:59:59.000Z') },
+  });
+  await Promise.all([
+    tx.notification_preferences.deleteMany({ where: { user_id: userId } }),
+    tx.user_accessibility_preferences.deleteMany({
+      where: { user_id: userId },
+    }),
+    tx.user_locale_preferences.deleteMany({ where: { user_id: userId } }),
+  ]);
+  return {
+    rolesRevoked: roles.count,
+    sessionsRevoked: sessions.count,
+    preferencesCleared: preferences.count,
+    globallyDisabled,
+  };
+}

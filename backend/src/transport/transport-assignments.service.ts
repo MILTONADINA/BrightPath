@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -12,13 +8,28 @@ import {
   runSerializableTransportTransaction,
 } from './transport-assignment-idempotency.helper';
 import {
-  assertDriverInTenant,
-  assertVehicleInTenant,
+  assertDriverVehicleInSchool,
   assertStudentInTenant,
   assertRouteInTenant,
   assertStopInRouteTenant,
 } from './transport-tenant-guards';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { computeTransportStats } from './transport-stats.helper';
+import {
+  assertDriverVehicleOrganization,
+  assertStudentRouteOrganization,
+} from './transport-operation-scope.helper';
+import {
+  endDriverVehicleAssignment,
+  endStudentAssignment,
+  AssignmentFilters,
+  findStudentAssignmentsForActor,
+} from './transport-assignment-scope.helper';
+import {
+  assertRoutePublished,
+  assignLearnerToTrip,
+  endTripAssignment,
+  type AssignLearnerInput,
+} from './transport.helper';
 
 @Injectable()
 export class TransportAssignmentsService {
@@ -29,15 +40,31 @@ export class TransportAssignmentsService {
     resolveTenantLocalDate(this.prisma, tenantId);
 
   // ========== STUDENT ASSIGNMENTS ==========
-  async assignStudentToRoute(data: {
-    studentId: string;
-    routeId: string;
-    stopId?: string;
-    tenantId: string;
-  }) {
+  async assignStudentToRoute(
+    data: {
+      studentId: string;
+      routeId: string;
+      stopId?: string;
+      tenantId: string;
+    },
+    actorUserId: string,
+  ) {
+    const { organizationId } = await assertStudentRouteOrganization(
+      this.prisma,
+      data.tenantId,
+      actorUserId,
+      data.studentId,
+      data.routeId,
+      data.stopId,
+    );
     // Tenant-ownership (Prisma bypasses RLS, so these guards are the only layer).
     await assertStudentInTenant(this.prisma, data.studentId, data.tenantId);
-    await assertRouteInTenant(this.prisma, data.routeId, data.tenantId);
+    await assertRouteInTenant(
+      this.prisma,
+      data.routeId,
+      data.tenantId,
+      organizationId,
+    );
     if (data.stopId) {
       await assertStopInRouteTenant(
         this.prisma,
@@ -46,6 +73,8 @@ export class TransportAssignmentsService {
         data.tenantId,
       );
     }
+    // FR-011: a draft (never published) route enrolls no rider.
+    await assertRoutePublished(this.prisma, data.tenantId, data.routeId);
 
     // start_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     const startDate = await this.localDate(data.tenantId);
@@ -68,115 +97,96 @@ export class TransportAssignmentsService {
     }
   }
 
-  async removeStudentFromRoute(assignmentId: string, tenantId: string) {
-    const assignment = await this.prisma.transport_assignments.findFirst({
-      where: { id: assignmentId, tenant_id: tenantId },
-    });
+  /** FR-003/FR-004: capacity, consent and custody checked in one serializable transaction. */
+  assignLearnerToTrip(data: AssignLearnerInput, actorUserId: string) {
+    return assignLearnerToTrip(this.prisma, data, actorUserId);
+  }
 
-    if (!assignment) throw new NotFoundException('Assignment not found');
+  /** Ends a learner's seat on a trip; refused while the learner is on board. */
+  endTripAssignment(
+    assignmentId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    return endTripAssignment(this.prisma, tenantId, actorUserId, assignmentId);
+  }
+
+  async removeStudentFromRoute(
+    assignmentId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
     // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
-    return this.prisma.transport_assignments.update({
-      where: { id: assignmentId },
-      data: { is_active: false, end_date: await this.localDate(tenantId) },
-    });
+    return endStudentAssignment(
+      this.prisma,
+      assignmentId,
+      tenantId,
+      actorUserId,
+      () => this.localDate(tenantId),
+    );
   }
 
   async findStudentAssignments(
     tenantId: string,
-    filters?: { routeId?: string; studentId?: string; active?: boolean },
+    actorUserId: string,
+    filters?: AssignmentFilters,
   ) {
-    const where: Prisma.transport_assignmentsWhereInput = {
-      tenant_id: tenantId,
-      // This endpoint feeds the portal's "Current" route roster. Returning
-      // ended/withdrawn rows leaves removed students visible and prevents the
-      // dialog from offering them for re-assignment.
-      is_active: filters?.active ?? true,
-      students: { deleted_at: null },
-    };
-
-    if (filters?.routeId) where.route_id = filters.routeId;
-    if (filters?.studentId) where.student_id = filters.studentId;
-
-    return this.prisma.transport_assignments.findMany({
-      where,
-      include: {
-        // PII clamp: TEACHER reaches GET /transport/assignments; the portal only
-        // renders first/last name + admission_number. `students:true` would leak
-        // national_id / date_of_birth / guardian_* — project identity fields only.
-        students: { select: STUDENT_IDENTITY_SELECT },
-        transport_routes: true,
-        route_stops: true,
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return findStudentAssignmentsForActor(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      filters,
+    );
   }
 
   // ========== DRIVER-VEHICLE ASSIGNMENTS ==========
-  async assignDriverToVehicle(data: {
-    driverId: string;
-    vehicleId: string;
-    tenantId: string;
-  }) {
+  async assignDriverToVehicle(
+    data: {
+      driverId: string;
+      vehicleId: string;
+      tenantId: string;
+    },
+    actorUserId: string,
+  ) {
+    const { organizationId } = await assertDriverVehicleOrganization(
+      this.prisma,
+      data.tenantId,
+      actorUserId,
+      data.driverId,
+      data.vehicleId,
+    );
     // Tenant-ownership (Prisma bypasses RLS): tenant A can't supply B's ids.
-    await assertDriverInTenant(this.prisma, data.driverId, data.tenantId);
-    await assertVehicleInTenant(this.prisma, data.vehicleId, data.tenantId);
+    await assertDriverVehicleInSchool(this.prisma, data, data.tenantId, organizationId); // prettier-ignore
     const today = await this.localDate(data.tenantId);
     // SERIALIZABLE + retry makes the read/close/create sequence concurrency
     // safe: two requests for one driver can no longer leave two open rows.
     return runSerializableTransportTransaction(this.prisma, (tx) =>
-      assignDriverVehicleGuarded(tx, data, today),
+      assignDriverVehicleGuarded(tx, { ...data, organizationId }, today),
     );
   }
 
-  async endDriverAssignment(assignmentId: string, tenantId: string) {
-    const assignment = await this.prisma.driver_vehicle_assignments.findFirst({
-      where: { id: assignmentId, tenant_id: tenantId },
-    });
-    if (!assignment) throw new NotFoundException('Driver assignment not found');
+  async endDriverAssignment(
+    assignmentId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
     // end_date is @db.Date — tenant-local date, not UTC-truncated new Date().
-    return this.prisma.driver_vehicle_assignments.update({
-      where: { id: assignmentId },
-      data: { end_date: await this.localDate(tenantId) },
-    });
+    return endDriverVehicleAssignment(
+      this.prisma,
+      assignmentId,
+      tenantId,
+      actorUserId,
+      () => this.localDate(tenantId),
+    );
   }
 
   // ========== STATS ==========
-  async getTransportStats(tenantId: string) {
-    const [
-      totalVehicles,
-      activeVehicles,
-      totalDrivers,
-      activeDrivers,
-      totalRoutes,
-      activeRoutes,
-      totalAssignments,
-    ] = await Promise.all([
-      this.prisma.transport_vehicles.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_vehicles.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.transport_drivers.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_drivers.count({
-        where: { tenant_id: tenantId, status: 'active' },
-      }),
-      this.prisma.transport_routes.count({ where: { tenant_id: tenantId } }),
-      this.prisma.transport_routes.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-      this.prisma.transport_assignments.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-    ]);
-
-    return {
-      totalVehicles,
-      activeVehicles,
-      totalDrivers,
-      activeDrivers,
-      totalRoutes,
-      activeRoutes,
-      studentsUsingTransport: totalAssignments,
-    };
+  // Delegated to transport-stats.helper: this used to be seven bare .count()
+  // calls returning no `monthlyRevenue`/`totalStops`/`totalStudents`, so three of
+  // the portal's four transport tiles rendered `undefined || 0` — a constant
+  // "KES 0K" next to a populated routes table. The helper measures all of them
+  // (and the tenant's currency); the maths does not fit under the service cap.
+  getTransportStats(tenantId: string, actorUserId: string) {
+    return computeTransportStats(this.prisma, tenantId, actorUserId);
   }
 }

@@ -61,11 +61,34 @@ Deno.test("active_users: surfaces a query error as 500 instead of reporting 0", 
     "active_users query must destructure { count, error } from the profiles count",
   );
   assert(
-    /if\s*\(\s*userErr2\s*\)/.test(src),
+    src.includes("if (userErr2 || userCount === null)"),
     "active_users query error must be checked and surfaced (not swallowed)",
   );
   assert(
     /status:\s*500/.test(src.slice(src.indexOf("userErr2"))),
     "a profiles count error must return HTTP 500",
   );
+});
+
+Deno.test("REGRESSION: no resolved count error becomes a truthful-looking zero", async () => {
+  const src = await readSource();
+  for (
+    const check of [
+      "platformAdminError || isPlatformAdmin === null",
+      "tenantCountError || tenantCount === null",
+      "userErr2 || userCount === null",
+      "studentCountError || studentCount === null",
+    ]
+  ) {
+    assert(src.includes(check), `missing checked count result: ${check}`);
+  }
+  assert(!src.includes("tenantCount || 0"));
+  assert(!src.includes("userCount || 0"));
+  assert(!src.includes("studentCount || 0"));
+});
+
+Deno.test("platform role lookup includes the canonical super_admin alias", async () => {
+  const src = await readSource();
+  assert(src.includes("PLATFORM_ADMIN_ROLE_VALUES"));
+  assert(/\.in\(\s*["']role["']/.test(src));
 });

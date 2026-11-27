@@ -13,9 +13,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
 import { useClinicVisits, useCreateClinicVisit, CreateClinicVisitInput } from "@/hooks/useClinicVisits";
-import { format } from "date-fns";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 type VisitStatus = 'observation' | 'discharged' | 'admitted' | 'referred';
 
@@ -24,9 +27,15 @@ export default function ClinicVisits() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     // Hooks
-    const { data: students, isLoading: studentsLoading } = useStudents();
-    const { data: visits, isLoading: visitsLoading } = useClinicVisits();
+    const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents();
+    const {
+        data: visits,
+        isLoading: visitsLoading,
+        error: visitsError,
+        refetch: refetchVisits,
+    } = useClinicVisits();
     const createMutation = useCreateClinicVisit();
+    const { locale } = useTenantConfig();
 
     const [newVisit, setNewVisit] = useState<Partial<CreateClinicVisitInput>>({
         status: "observation"
@@ -35,13 +44,26 @@ export default function ClinicVisits() {
     const handleAddVisit = () => {
         if (!newVisit.student_id || !newVisit.complaint) return;
 
+        // Resolve one instant through one tenant zone for BOTH @db.Date and
+        // @db.Time. The old UTC day + device wall-clock pair could describe two
+        // different school days and misfile a night visit (INV-TIME-001,
+        // INV-TIME-003).
+        const now = new Date();
+        const visitDate = tenantToday(locale.timezone, now);
+        const visitTime = new Intl.DateTimeFormat('en-GB', {
+            timeZone: locale.timezone,
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        }).format(now);
+
         createMutation.mutate({
             student_id: newVisit.student_id,
             complaint: newVisit.complaint,
             treatment: newVisit.treatment,
             status: newVisit.status || "observation",
-            visit_date: new Date().toISOString().split('T')[0],
-            visit_time: format(new Date(), "HH:mm"),
+            visit_date: visitDate,
+            visit_time: visitTime,
             notes: newVisit.notes
         }, {
             onSuccess: () => {
@@ -74,16 +96,34 @@ export default function ClinicVisits() {
 
     if (visitsLoading || studentsLoading) return <LoadingSpinner />;
 
+    // INV-TRUTH-001: a failed visits OR student-directory read must not fall
+    // through to an empty log or a genuinely empty patient selector. A failed
+    // visits query used to fall straight through to the table, which
+    // rendered column headers over an empty body — on a clinical log that reads
+    // as "no student has been seen today", not "we could not check". Same
+    // omission the sibling MedicalRecords page carried.
+    const readError = visitsError ?? studentsError;
+    if (readError) {
+        return (
+            <ErrorState
+                error={readError}
+                title="Failed to load clinic visits"
+                message="The visit log could not be loaded. Do not treat this as an empty log."
+                retry={() => { void Promise.all([refetchVisits(), refetchStudents()]); }}
+            />
+        );
+    }
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Clinic Visits Log"
-                description="Track daily student visits and treatments"
+                description="Track student visits and treatments over time"
             />
 
             <Card>
                 <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <CardTitle>Daily Log</CardTitle>
+                    <CardTitle>Visit History</CardTitle>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
@@ -98,7 +138,7 @@ export default function ClinicVisits() {
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Student</Label>
-                                    <select
+                                    <Box component="select"
                                         sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewVisit({ ...newVisit, student_id: e.target.value })}
                                     >
@@ -108,7 +148,7 @@ export default function ClinicVisits() {
                                                 {`${s.first_name ?? ''} ${s.last_name ?? ''}`.trim()} ({s.admission_number})
                                             </option>
                                         ))}
-                                    </select>
+                                    </Box>
                                 </Box>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Reason for Visit</Label>
@@ -126,7 +166,7 @@ export default function ClinicVisits() {
                                 </Box>
                                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Status</Label>
-                                    <select
+                                    <Box component="select"
                                         sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as VisitStatus })}
                                         defaultValue="observation"
@@ -135,7 +175,7 @@ export default function ClinicVisits() {
                                         <option value="discharged">Discharged to Class</option>
                                         <option value="admitted">Admitted/Sent Home</option>
                                         <option value="referred">Referred to Hospital</option>
-                                    </select>
+                                    </Box>
                                 </Box>
                                 <Button onClick={handleAddVisit} sx={{ width: '100%' }} disabled={createMutation.isPending}>
                                     {createMutation.isPending ? "Logging..." : "Log Visit"}
@@ -158,6 +198,7 @@ export default function ClinicVisits() {
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead>Date</TableHead>
                                 <TableHead>Time</TableHead>
                                 <TableHead>Student</TableHead>
                                 <TableHead>Complaint</TableHead>
@@ -166,15 +207,21 @@ export default function ClinicVisits() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredVisits?.length === 0 ? (
+                            {/* `visits` is undefined while the query is
+                                disabled (no tenant context yet), and
+                                `undefined?.length === 0` is FALSE — so the row
+                                below was skipped and `undefined?.map()`
+                                rendered nothing at all. */}
+                            {(filteredVisits?.length ?? 0) === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No visits recorded</TableCell>
+                                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No visits recorded</TableCell>
                                 </TableRow>
                             ) : (
                                 filteredVisits?.map(visit => {
                                     const student = students?.find(s => s.id === visit.student_id);
                                     return (
                                         <TableRow key={visit.id}>
+                                            <TableCell>{formatDbDate(visit.visit_date, "MMM d, yyyy")}</TableCell>
                                             <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                                                     <AccessTimeIcon sx={{ height: 12, width: 12 }} />

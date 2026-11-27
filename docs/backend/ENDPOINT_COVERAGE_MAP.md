@@ -80,12 +80,19 @@
 | `/attendance/records/bulk` | POST | admin, teacher |
 | `/attendance/stats/student/:id` | GET | * |
 | `/attendance/stats/class/:id` | GET | admin, teacher, principal |
-| `/attendance/stats/school` | GET | admin, principal |
-| `/attendance/trends` | GET | admin, principal |
+| `/attendance/stats/school` | GET | admin, school_admin, principal, deputy_principal, senior_master (INV-TENANCY-020) |
+| `/attendance/trends` | GET | admin, school_admin, principal, deputy_principal, senior_master (INV-TENANCY-020) |
 
 ---
 
 ## Security Enforcement
+
+> **SUPERSEDED (preflight G1.5, 2026-11-26):** taking the tenant from a client header, query or body and
+> treating `@Roles()` as the authorization decision are superseded. Tenant,
+> school and resource scope are derived server-side and authority is an exact
+> capability, never a role label or rank. Canonical: `docs/architecture/RBAC.md:56–57`,
+> `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md` INV-AUTHZ-001 and
+> INV-AUTHZ-016, `docs/architecture/ADR/ADR-006-SCHOOL-AUTHORIZATION-SCOPE.md`.
 
 All controllers use:
 - `@UseGuards(SupabaseGuard, RolesGuard)` at class level

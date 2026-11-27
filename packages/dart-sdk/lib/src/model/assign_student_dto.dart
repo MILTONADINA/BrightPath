@@ -12,44 +12,53 @@ part 'assign_student_dto.g.dart';
 ///
 /// Properties:
 /// * [studentId] - Student ID
-/// * [routeId] - Route ID
+/// * [routeId] - Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).
 /// * [stopId] - Stop ID
-/// * [pickupTime] - Pickup time
-/// * [dropoffTime] - Dropoff time
+/// * [tripId] - Assign the learner to this trip: capacity, vehicle records, custody and consent are checked in one serializable transaction.
+/// * [consentRef] - Reference to the recorded guardian consent (required with tripId)
+/// * [intentId] - Idempotency intent id (required with tripId); a replay returns the first assignment
 @BuiltValue()
-abstract class AssignStudentDto implements Built<AssignStudentDto, AssignStudentDtoBuilder> {
+abstract class AssignStudentDto
+    implements Built<AssignStudentDto, AssignStudentDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
 
-  /// Route ID
+  /// Route ID. Exactly one assignment mode applies: route mode (routeId required, tripId absent) or trip mode (tripId, consentRef and intentId required; routeId, when sent, must still be a UUID).
   @BuiltValueField(wireName: r'routeId')
-  String get routeId;
+  String? get routeId;
 
   /// Stop ID
   @BuiltValueField(wireName: r'stopId')
   String? get stopId;
 
-  /// Pickup time
-  @BuiltValueField(wireName: r'pickupTime')
-  String? get pickupTime;
+  /// Assign the learner to this trip: capacity, vehicle records, custody and consent are checked in one serializable transaction.
+  @BuiltValueField(wireName: r'tripId')
+  String? get tripId;
 
-  /// Dropoff time
-  @BuiltValueField(wireName: r'dropoffTime')
-  String? get dropoffTime;
+  /// Reference to the recorded guardian consent (required with tripId)
+  @BuiltValueField(wireName: r'consentRef')
+  String? get consentRef;
+
+  /// Idempotency intent id (required with tripId); a replay returns the first assignment
+  @BuiltValueField(wireName: r'intentId')
+  String? get intentId;
 
   AssignStudentDto._();
 
-  factory AssignStudentDto([void updates(AssignStudentDtoBuilder b)]) = _$AssignStudentDto;
+  factory AssignStudentDto([void updates(AssignStudentDtoBuilder b)]) =
+      _$AssignStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignStudentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignStudentDto> get serializer => _$AssignStudentDtoSerializer();
+  static Serializer<AssignStudentDto> get serializer =>
+      _$AssignStudentDtoSerializer();
 }
 
-class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentDto> {
+class _$AssignStudentDtoSerializer
+    implements PrimitiveSerializer<AssignStudentDto> {
   @override
   final Iterable<Type> types = const [AssignStudentDto, _$AssignStudentDto];
 
@@ -66,11 +75,13 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
       object.studentId,
       specifiedType: const FullType(String),
     );
-    yield r'routeId';
-    yield serializers.serialize(
-      object.routeId,
-      specifiedType: const FullType(String),
-    );
+    if (object.routeId != null) {
+      yield r'routeId';
+      yield serializers.serialize(
+        object.routeId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.stopId != null) {
       yield r'stopId';
       yield serializers.serialize(
@@ -78,17 +89,24 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
         specifiedType: const FullType(String),
       );
     }
-    if (object.pickupTime != null) {
-      yield r'pickupTime';
+    if (object.tripId != null) {
+      yield r'tripId';
       yield serializers.serialize(
-        object.pickupTime,
+        object.tripId,
         specifiedType: const FullType(String),
       );
     }
-    if (object.dropoffTime != null) {
-      yield r'dropoffTime';
+    if (object.consentRef != null) {
+      yield r'consentRef';
       yield serializers.serialize(
-        object.dropoffTime,
+        object.consentRef,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.intentId != null) {
+      yield r'intentId';
+      yield serializers.serialize(
+        object.intentId,
         specifiedType: const FullType(String),
       );
     }
@@ -100,7 +118,11 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
     AssignStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -136,19 +158,26 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
           ) as String;
           result.stopId = valueDes;
           break;
-        case r'pickupTime':
+        case r'tripId':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.pickupTime = valueDes;
+          result.tripId = valueDes;
           break;
-        case r'dropoffTime':
+        case r'consentRef':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(String),
           ) as String;
-          result.dropoffTime = valueDes;
+          result.consentRef = valueDes;
+          break;
+        case r'intentId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.intentId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -178,4 +207,3 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
     return result.build();
   }
 }
-

@@ -1,5 +1,10 @@
 # Release Process
 
+> The canonical NestJS production host is Vercel serverless under
+> [`ADR-002`](../architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md). Render is
+> retired. This process never authorizes a production action without the
+> applicable reviewed artifact, migration, rollback, and owner controls.
+
 ## Versioning
 
 We follow [Semantic Versioning](https://semver.org/):
@@ -15,24 +20,25 @@ We follow [Semantic Versioning](https://semver.org/):
 ### 1. Feature Development
 
 ```bash
-# Create feature branch
-git checkout -b feature/new-feature
+# Start from the protected integration branch
+git switch dev
+git pull --ff-only origin dev
+git switch -c feature/new-feature
 
 # Develop and test
 npm run lint && npm test
 
-# Create PR to develop
+# Create a PR to dev
 ```
 
 ### 2. Release Preparation
 
 ```bash
-# Update to develop
-git checkout develop
-git pull
-
-# Create release branch
-git checkout -b release/1.x.x
+# Update from dev. Release stabilization uses an ordinary feature/* branch;
+# release/* is a retired prefix and the PR contract rejects it.
+git switch dev
+git pull --ff-only origin dev
+git switch -c feature/release-1.x.x
 ```
 
 ### 3. Release Checklist
@@ -47,9 +53,10 @@ git checkout -b release/1.x.x
 ### 4. Deploy to Staging
 
 ```bash
-# Push to staging
-git push origin release/1.x.x
-# Triggers staging deploy
+# Publish the candidate branch, then use Actions → Deploy to Staging →
+# Run workflow and select this exact feature/* ref. The staging workflow is
+# manual and produces an isolated Vercel preview; pushing does not deploy it.
+git push origin feature/release-1.x.x
 ```
 
 ### 5. QA Verification
@@ -61,13 +68,16 @@ git push origin release/1.x.x
 ### 6. Production Release
 
 ```bash
-# Merge to main
-git checkout main
-git merge release/1.x.x
+# First open a `feature/*` → `dev` PR so every staging correction returns to
+# the integration line. After that PR and its required checks pass, open a
+# dev → main PR. Only `dev` may open a pull request to `main`. Do not merge locally or push either protected branch directly.
+# Tag the exact main commit produced by the successful promotion.
+git switch main
+git pull --ff-only origin main
 
 # Tag release
 git tag v1.x.x
-git push origin main --tags
+git push origin v1.x.x
 ```
 
 ---
@@ -91,23 +101,22 @@ Add entry to `CHANGELOG.md`:
 
 ---
 
-## Hotfix Process
+## Urgent Production Fix
 
-For critical production bugs:
+There is no `hotfix/*` branch. For critical production bugs:
 
 ```bash
-# Branch from main
-git checkout main
-git checkout -b hotfix/critical-fix
+# Branch from current dev, like any other change
+git switch dev
+git pull --ff-only origin dev
+git switch -c feature/critical-fix
 
 # Fix and test
 npm test
 
-# Merge to main AND develop
-git checkout main
-git merge hotfix/critical-fix
-git checkout develop
-git merge hotfix/critical-fix
+# Open a feature/* → dev PR. As soon as it merges and dev's required checks
+# pass, open the dev → main promotion PR, then the canonical main → dev
+# reconciliation PR.
 ```
 
 ---
@@ -117,5 +126,5 @@ git merge hotfix/critical-fix
 | Type | Frequency | Day |
 |------|-----------|-----|
 | Feature release | Bi-weekly | Tuesday |
-| Hotfix | As needed | Any |
+| Urgent fix (feature/* → dev → main) | As needed | Any |
 | Major version | Quarterly | Planned |

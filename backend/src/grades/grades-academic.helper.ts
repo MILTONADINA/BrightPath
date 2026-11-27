@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { pointsForLetter, type GradeRange } from './grades-scale.helper';
 
 /**
  * Shared pure helpers for the tertiary academic surfaces (course enrollments,
@@ -68,13 +69,14 @@ interface GpaSummary {
 export function calculateGpaSummary(
   rows: CourseGpaRow[],
   termId?: string,
+  scale?: GradeRange[] | null,
 ): GpaSummary {
   let totalCredits = decimal(0);
   let totalPoints = decimal(0);
   let termCredits = decimal(0);
   let termPoints = decimal(0);
   for (const row of rows) {
-    const points = letterToPoints(row.grade);
+    const points = letterToPoints(row.grade, scale);
     if (points == null) continue;
     const credits = decimal(
       row.credits_earned ?? row.courses?.credit_hours ?? 0,
@@ -100,54 +102,28 @@ export function calculateGpaSummary(
   };
 }
 
-/** Shape consumed by apps/portal grades/academic.ts `AcademicPerformance`. */
+/**
+ * Shape consumed by apps/portal grades/academic.ts `AcademicPerformance`.
+ * FR-001: carries no rank/position — ranking has no accepted operation.
+ */
 export interface AcademicPerformanceResult {
   average: number;
   averageGrade: string;
   totalSubjects: number;
   passedSubjects: number;
-  rank?: number;
   classAverage?: number;
 }
 
 /**
- * Map a letter grade to GPA quality points on the standard 4.0 scale.
- * Mirrors the portal's `gradeToPoints`. Returns `null` for a grade that is not
- * gradeable (e.g. withdrawn/incomplete/unknown) so the caller can EXCLUDE it
- * from a GPA average rather than counting it as a 0.0.
+ * Map a letter grade to GPA quality points using ONLY the tenant's configured
+ * scale (FR-002: no built-in letter table). Returns `null` when the scale does
+ * not define the letter, so the caller EXCLUDES it from a GPA average rather
+ * than counting it as 0.0, and when no scale is configured at all.
  */
 export function letterToPoints(
   grade: string | null | undefined,
+  scale?: GradeRange[] | null,
 ): number | null {
   if (!grade) return null;
-  const map: Record<string, number> = {
-    'A+': 4.0,
-    A: 4.0,
-    'A-': 3.7,
-    'B+': 3.3,
-    B: 3.0,
-    'B-': 2.7,
-    'C+': 2.3,
-    C: 2.0,
-    'C-': 1.7,
-    'D+': 1.3,
-    D: 1.0,
-    'D-': 0.7,
-    F: 0.0,
-    E: 0.0,
-  };
-  return map[grade.toUpperCase()] ?? null;
-}
-
-/** Academic-standing codes the portal renders (useCourseCredits.getStandingLabel). */
-export type AcademicStanding =
-  'president_list' | 'dean_list' | 'good' | 'probation' | 'suspension';
-
-/** Derive an academic-standing code from a cumulative GPA (0.0–4.0 scale). */
-export function standingFromGpa(gpa: number): AcademicStanding {
-  if (gpa >= 3.85) return 'president_list';
-  if (gpa >= 3.5) return 'dean_list';
-  if (gpa >= 2.0) return 'good';
-  if (gpa >= 1.0) return 'probation';
-  return 'suspension';
+  return pointsForLetter(scale, grade);
 }

@@ -9,10 +9,12 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { fetchStaffById, updateStaff, type Staff } from "@/lib/api/staff";
 import { toast } from "sonner";
+import { EmploymentTabsContainer } from "@/components/staff/employment/EmploymentTabsContainer";
+import { CurrentTransitionField } from "@/pages/employment/components/CurrentTransitionField";
+import { withoutProtectedEmploymentFields } from "@/pages/employment/staffEmploymentFields";
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -56,13 +58,15 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
     "Staff Member";
 
   const updateMutation = useMutation({
-    mutationFn: (input: Partial<Staff>) => updateStaff(id!, input),
+    mutationFn: (input: Partial<Staff>) => updateStaff(id!, withoutProtectedEmploymentFields(input)),
     onSuccess: () => {
       toast.success("Staff member updated");
-      queryClient.invalidateQueries({ queryKey: ["staff-details", id] });
-      queryClient.invalidateQueries({ queryKey: ["staff"] });
       setEditing(false);
       setDraft({});
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["staff-details", id] }),
+        queryClient.invalidateQueries({ queryKey: ["staff"] }),
+      ]);
     },
     onError: (e) => toast.error((e as Error)?.message || "Could not save changes"),
   });
@@ -75,7 +79,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
     <DashboardLayout>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Button variant="ghost" size="icon" onClick={() => navigate("/staff")} aria-label="Back to staff directory">
+          <Button variant="ghost" size="icon" onClick={() => { void navigate("/staff"); /* navigate result is handled by the router */ }} aria-label="Back to staff directory">
             <ArrowBackIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <Box sx={{ flex: 1 }}>
@@ -108,7 +112,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
             <CardContent sx={{ p: 4, textAlign: "center", color: "error.main" }}>
               Could not load this staff member. {(staffQuery.error as Error)?.message || "They may not exist or you may not have access."}
               <Box sx={{ mt: 2 }}>
-                <Button variant="outline" onClick={() => staffQuery.refetch()}>Retry</Button>
+                <Button variant="outline" onClick={() => { void staffQuery.refetch(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }}>Retry</Button>
               </Box>
             </CardContent>
           </Card>
@@ -125,7 +129,7 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
           <Card>
             <CardHeader>
               <CardTitle>Employment Details</CardTitle>
-              <CardDescription>Designation, department and employment status</CardDescription>
+              <CardDescription>Designation, department and employment status (status is read-only and changes only through recorded employment transitions)</CardDescription>
             </CardHeader>
             <CardContent>
               <Box component="dl" sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(3, 1fr)" }, m: 0 }}>
@@ -150,12 +154,25 @@ export default function StaffDetails({ initialEdit = false }: { initialEdit?: bo
                     : staff.phone}
                 />
                 <Field label="Employment Type" value={staff.employee_type} />
-                <Field label="Status" value={staff.employment_status && <Badge>{staff.employment_status}</Badge>} />
+                <Field
+                  label="Employment status"
+                  value={<CurrentTransitionField staffId={id ?? ""} legacyStatus={staff.employment_status} />}
+                />
                 <Field label="Hire Date" value={staff.hire_date} />
                 <Field label="National ID" value={staff.national_id} />
               </Box>
             </CardContent>
           </Card>
+        )}
+
+        {/* feature-17: renders only a disabled state while the release profile disables hr/* */}
+        {!staffQuery.isError && !staffQuery.isLoading && staff && (
+          <EmploymentTabsContainer
+            staffId={staff.id}
+            userId={staff.user_id}
+            organizationId={staff.organization_id}
+            personName={fullName}
+          />
         )}
       </Box>
     </DashboardLayout>

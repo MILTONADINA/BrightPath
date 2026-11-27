@@ -1,5 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  loadSchoolBasic,
+  schoolBasicRoleRows,
+  type SchoolBasic,
+} from './organization-school-basic.helper';
+import {
+  type ActorOrganizationScope,
+  resolveActorRoleRows,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
+import {
+  loadTenantOnboardingPage,
+  type TenantOnboardingPage,
+} from './organization-onboarding-status.helper';
+
+export type { SchoolBasic } from './organization-school-basic.helper';
+export type {
+  TenantOnboarding,
+  TenantOnboardingPage,
+} from './organization-onboarding-status.helper';
 
 export interface OrgSchool {
   id: string;
@@ -9,39 +30,12 @@ export interface OrgSchool {
   status: string;
 }
 
-export interface SchoolBasic {
-  id: string;
-  name: string;
-  logo_url: string | null;
-  code: string | null;
-  type: string | null;
-  motto: string | null;
-  is_active: boolean;
-  address: string | null;
-  phone: string | null;
-  email: string | null;
-  website: string | null;
-  city: string | null;
-  // Academic/System/Communication preferences (from the settings JSON) so the
-  // portal SchoolSettings controls round-trip instead of resetting on reload.
-  preferences: Record<string, unknown>;
-}
-
 export interface OrgMetrics {
   totalSchools: number;
   totalStudents: number;
   totalStaff: number;
   activeSchools: number;
   schools: OrgSchool[];
-}
-
-export interface TenantOnboarding {
-  tenant_id: string;
-  tenant_name: string;
-  created_at: string;
-  completion_percent: number;
-  status: 'complete' | 'in_progress' | 'stalled';
-  last_activity_at: string;
 }
 
 @Injectable()
@@ -54,118 +48,86 @@ export class OrganizationMetricsService {
     // headline at 100 while totalStudents/totalStaff (count()) showed the true
     // population — an inconsistent, undercounted headline for a group/board
     // tenant with >100 schools. count() mirrors the sibling org services.
-    const [schools, schoolCount, studentCount, staffCount] = await Promise.all([
-      this.prisma.schools.findMany({
-        where: { tenant_id: tenantId },
-        select: { id: true, name: true },
-        take: 100,
-      }),
-      this.prisma.schools.count({ where: { tenant_id: tenantId } }),
-      this.prisma.students.count({
-        where: {
-          tenant_id: tenantId,
-          deleted_at: null,
-          current_status: 'active',
-        },
-      }),
-      this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      }),
-    ]);
+    const [schools, schoolCount, activeSchoolCount, studentCount, staffCount] =
+      await Promise.all([
+        this.prisma.organizations.findMany({
+          where: { tenant_id: tenantId },
+          select: {
+            id: true,
+            name: true,
+            is_active: true,
+            _count: {
+              select: {
+                students: {
+                  where: { deleted_at: null, current_status: 'active' },
+                },
+                staff: { where: { deleted_at: null } },
+              },
+            },
+          },
+          take: 100,
+        }),
+        this.prisma.organizations.count({ where: { tenant_id: tenantId } }),
+        this.prisma.organizations.count({
+          where: { tenant_id: tenantId, is_active: true },
+        }),
+        this.prisma.students.count({
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            current_status: 'active',
+          },
+        }),
+        this.prisma.staff.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
+      ]);
 
     const schoolList: OrgSchool[] = schools.map((s) => ({
       id: s.id,
       name: s.name,
-      status: 'active',
-      student_count: 0,
-      staff_count: 0,
+      status: s.is_active ? 'active' : 'suspended',
+      student_count: s._count.students,
+      staff_count: s._count.staff,
     }));
 
     return {
       totalSchools: schoolCount,
       totalStudents: studentCount,
       totalStaff: staffCount,
-      activeSchools: schoolCount,
+      activeSchools: activeSchoolCount,
       schools: schoolList,
     };
   }
 
-  async getTenantOnboardingStatus(): Promise<TenantOnboarding[]> {
-    const tenants = await this.prisma.tenants.findMany({
-      select: { id: true, name: true, created_at: true },
-      orderBy: { created_at: 'desc' },
-      take: 50,
-    });
+  getTenantOnboardingStatus(
+    query?: TenantOnboardingQueryDto,
+  ): Promise<TenantOnboardingPage> {
+    return loadTenantOnboardingPage(this.prisma, query);
+  }
 
-    return tenants.map((t) => ({
-      tenant_id: t.id,
-      tenant_name: t.name,
-      created_at: t.created_at?.toISOString() || new Date().toISOString(),
-      completion_percent: 100,
-      status: 'complete' as const,
-      last_activity_at: t.created_at?.toISOString() || new Date().toISOString(),
-    }));
+  /** School profile read through an already-resolved school scope. */
+  getSchoolBasic(
+    tenantId: string,
+    schoolId: string,
+    scope: ActorOrganizationScope,
+  ): Promise<SchoolBasic | null> {
+    return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
   }
 
   /**
-   * Minimal basic info for a single school the caller's tenant owns. The
-   * "school" is an `organizations` row — `profiles.school_id` is the legacy
-   * alias for the canonical `organization_id` (see the dual-write in
-   * OrganizationInitService). The legacy `schools` table is not provisioned at
-   * signup, so reading it here 404'd every fresh account. Tenant scoping is
-   * enforced in the `where` clause — an org belonging to another tenant is
-   * treated as not found (null), never leaked across tenants. Branding
-   * (logo_url, motto) lives in the org `settings` JSON, not as columns.
+   * INV-TENANCY-013: scope = the actor's own role rows in this tenant. This
+   * route is open to every authenticated role, so only a governance/leadership/
+   * teaching row with no school is tenant-wide (see schoolBasicRoleRows).
    */
-  async getSchoolBasic(
+  async getSchoolBasicForActor(
     tenantId: string,
     schoolId: string,
+    actorUserId: string,
   ): Promise<SchoolBasic | null> {
-    const org = await this.prisma.organizations.findFirst({
-      where: { id: schoolId, tenant_id: tenantId },
-      select: {
-        id: true,
-        name: true,
-        code: true,
-        type: true,
-        is_active: true,
-        settings: true,
-        address: true,
-        phone: true,
-        email: true,
-        website: true,
-        city: true,
-      },
-    });
-
-    if (!org) {
-      return null;
-    }
-
-    const settings = (org.settings as Record<string, unknown> | null) ?? {};
-    const logoUrl =
-      typeof settings.logo_url === 'string' ? settings.logo_url : null;
-    const motto = typeof settings.motto === 'string' ? settings.motto : null;
-    const preferences =
-      settings.preferences && typeof settings.preferences === 'object'
-        ? (settings.preferences as Record<string, unknown>)
-        : {};
-
-    return {
-      id: org.id,
-      name: org.name,
-      logo_url: logoUrl,
-      code: org.code ?? null,
-      type: org.type ?? null,
-      motto,
-      is_active: org.is_active ?? true,
-      address: org.address ?? null,
-      phone: org.phone ?? null,
-      email: org.email ?? null,
-      website: org.website ?? null,
-      city: org.city ?? null,
-      preferences,
-    };
+    const rows = await resolveActorRoleRows(this.prisma, tenantId, actorUserId);
+    const scope = scopeFromRoleRows(schoolBasicRoleRows(rows));
+    return loadSchoolBasic(this.prisma, tenantId, schoolId, scope);
   }
 
   async getOrganizationById(tenantId: string) {

@@ -12,6 +12,7 @@ import {
   createExamTimetableEntryForTenant,
 } from './exams-create.helper';
 import { fetchExamTimetable } from './exams-learner-visibility.helper';
+import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 @Injectable()
 export class ExamsSessionsService {
@@ -170,7 +171,10 @@ export class ExamsSessionsService {
       take: 100,
       include: {
         exam_timetable_entries: {
-          include: { subjects: true, exam_sessions: true },
+          include: {
+            subjects: { select: SUBJECT_APPLIED_SELECT },
+            exam_sessions: true,
+          },
         },
       },
       orderBy: { exam_timetable_entries: { exam_date: 'asc' } },

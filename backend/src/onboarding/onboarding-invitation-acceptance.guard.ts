@@ -28,7 +28,8 @@ interface ClaimableInvitation {
   id: string;
   tenant_id: string;
   organization_id: string | null;
-  school_id: string | null;
+  school_id?: string | null;
+  email?: string | null;
   role: string;
 }
 
@@ -38,7 +39,14 @@ export async function validateInvitationOrganization(
   tx: OrganizationLookupClient,
   invitation: ClaimableInvitation,
 ): Promise<string | null> {
-  const organizationId = invitation.organization_id ?? invitation.school_id;
+  // The legacy school_id is an organization binding only for roles that need
+  // one. A tenant-wide grant (organization_id null, e.g. owner) must not be
+  // narrowed by a stale school_id left on a row (INV-TENANCY-002).
+  const organizationId =
+    invitation.organization_id ??
+    (roleRequiresOrganization(invitation.role)
+      ? (invitation.school_id ?? null)
+      : null);
   if (!organizationId && roleRequiresOrganization(invitation.role)) {
     throw new InvitationAcceptanceGuardError(INVALID_ORGANIZATION);
   }
@@ -57,20 +65,33 @@ export async function validateInvitationOrganization(
 export async function claimInvitation(
   tx: Prisma.TransactionClient,
   invitation: ClaimableInvitation,
-  token: string,
+  tokenHash: string,
   acceptedAt: Date,
-): Promise<{ organizationId: string | null; role: string }> {
-  const role = normalizeCustomInvitationRole(invitation.role);
+): Promise<{
+  organizationId: string | null;
+  role: string;
+  provisionsPrincipal: boolean;
+}> {
+  const identityRole = normalizeCustomInvitationRole(invitation.role);
+  const normalizedRole = normalizeRole(invitation.role);
+  const provisionsPrincipal = normalizedRole === APP_ROLES.PRINCIPAL;
+  const role = identityRole ?? (provisionsPrincipal ? normalizedRole : null);
   if (!role) {
     throw new InvitationAcceptanceGuardError(DOMAIN_ONBOARDING_REQUIRED);
   }
+  // The claim re-states every binding the caller was checked against (email,
+  // grant role, organization). If the row changed after it was read, the
+  // claim matches nothing and acceptance loses rather than widening the grant.
   const claim = await tx.user_invitations_v2.updateMany({
     where: {
       id: invitation.id,
       tenant_id: invitation.tenant_id,
-      invitation_token: token,
+      invitation_token: tokenHash,
       status: 'pending',
       expires_at: { gt: acceptedAt },
+      email: invitation.email ?? null,
+      role: invitation.role,
+      organization_id: invitation.organization_id ?? null,
     },
     data: { status: 'accepted', accepted_at: acceptedAt },
   });
@@ -81,5 +102,6 @@ export async function claimInvitation(
   return {
     organizationId: await validateInvitationOrganization(tx, invitation),
     role,
+    provisionsPrincipal,
   };
 }

@@ -16,12 +16,17 @@ async function bootstrap() {
   // SentryService degrades gracefully when @sentry/node is not installed or DSN is absent.
   await new SentryService().init();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true }); // FR-013: provider callback signatures cover raw bytes
 
-  // Ensure onModuleDestroy hooks fire on SIGTERM/SIGINT (container stop/redeploy)
+  // SIGTERM/SIGINT (container stop, systemd, redeploy): enableShutdownHooks runs
+  // app.close(), which fires every onModuleDestroy — PrismaService disconnects
+  // the pool and CacheService clears its sweep timer — before the process exits.
   app.enableShutdownHooks();
 
-  configureApp(app);
+  // Only this non-serving entry may authorize the offline OpenAPI export path.
+  // The Vercel handler never passes this capability, so a deployed environment
+  // variable cannot expose the unreleased development contract.
+  configureApp(app, { allowSwaggerExport: true });
 
   // SWAGGER_EXPORT mode writes openapi.json inside configureApp() and has no
   // reason to serve traffic. It used to fall through to app.listen() and run

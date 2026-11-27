@@ -1,7 +1,6 @@
 import {
   Injectable,
   Inject,
-  BadRequestException,
   InternalServerErrorException,
   ConflictException,
   HttpException,
@@ -12,13 +11,27 @@ import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
-import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
 import { generateStaffNumber } from './staff-number.util';
 import { rollbackProvisionedAuthUser } from '../common/auth-user-rollback.helper';
-import { assertInviterCanGrant } from '../onboarding/invitation-role-ceiling';
-import { createStaffDatabaseRows } from './staff-core-create.helper';
-import { resolveStaffProvisioningContext } from './staff-provisioning-context.helper';
+import {
+  assertStaffHireDatePresent,
+  createStaffDatabaseRows,
+} from './staff-core-create.helper';
+import * as directory from './staff-directory-select';
+import {
+  type StaffRecordUpdateArgs,
+  updateStaffRecord,
+} from './staff-update.helper';
+import { StaffSeatReservation } from './staff-seat-reservation.helper';
+import * as provisioning from './staff-provisioning-context.helper';
+import {
+  BackendProvisioningPending,
+  beginBackendProvisioningSaga,
+  compensateBackendProvisioningSaga,
+  completeBackendProvisioningSaga,
+  inviteProvisionedIdentity,
+} from '../common/provisioning-saga.helper';
 
 @Injectable()
 export class StaffCoreService {
@@ -27,56 +40,74 @@ export class StaffCoreService {
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
     @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
     private crudService: StaffCoreCrudService,
+    private seats: StaffSeatReservation,
   ) {}
 
   async create(
     createStaffDto: CreateStaffDto,
     creatorId: string,
     tenantId?: string,
+    operationId = '',
+    authorizingRoles?: readonly string[],
   ) {
-    const context = await resolveStaffProvisioningContext(
+    assertStaffHireDatePresent(createStaffDto);
+    // School scope + role ceiling from the issuing route's own @Roles rows
+    // (SEC-F5-REV), before any invitation needs compensation.
+    const context = await provisioning.resolveAuthorizedStaffProvisioning(
       this.prisma,
-      creatorId,
-      tenantId,
-      createStaffDto.organizationId,
+      { creatorId, tenantId, dto: createStaffDto, authorizingRoles },
     );
     tenantId = context.tenantId;
 
-    // Authorization is deterministic and tenant-scoped, so reject an excessive
-    // role before Supabase sends any invitation that would need compensation.
-    await assertInviterCanGrant(
-      this.prisma,
+    const requestedStaffNumber = createStaffDto.staffNumber?.trim() || null;
+    const staffNumber = requestedStaffNumber || generateStaffNumber();
+    const begun = await beginBackendProvisioningSaga(this.prisma, {
       tenantId,
-      creatorId,
-      createStaffDto.role,
-    );
-
-    const staffNumber = createStaffDto.staffNumber || generateStaffNumber();
-
-    const authResult = await this.supabase.auth.admin.inviteUserByEmail(
-      createStaffDto.email,
-      {
-        data: {
-          full_name: createStaffDto.fullName,
-          tenant_id: tenantId,
-          // Invitation metadata is UX context only. The transaction below
-          // creates the tenant-scoped authoritative user_roles row.
-          role: createStaffDto.role,
-        },
-      },
-    );
-
-    if (!authResult || authResult.error !== null || !authResult.data?.user) {
-      throw new BadRequestException(
-        `Failed to create auth user: ${authResult?.error?.message ?? 'unknown error'}`,
-      );
+      operationId:
+        operationId.trim() ||
+        `staff-create:${creatorId}:${createStaffDto.email.trim().toLowerCase()}`,
+      email: createStaffDto.email,
+      role: createStaffDto.role,
+      organizationId: context.organizationId,
+      source: 'backend-staff-create',
+      frontendUrl: process.env.FRONTEND_URL ?? '',
+      expectedResources: ['profile', 'public_user', 'staff'],
+      // A fallback number is generated only after the pre-effect reservation.
+      // It is not caller intent: including its randomness in the fingerprint
+      // would make a retry of the same operation conflict with its own attempt.
+      effect: { ...createStaffDto, staffNumber: requestedStaffNumber },
+    });
+    if (begun.status === 'completed') {
+      const existing = await this.prisma.staff.findFirst({
+        where: { tenant_id: tenantId, user_id: begun.accountId },
+      });
+      if (existing) return existing;
+      throw new ConflictException('Completed staff provisioning is incomplete');
     }
+    const saga = begun.saga;
+    // FR-002: hold the seat before the provider effect; a denial sends no invite.
+    const seatReservationId = await this.seats.holdOrCloseSaga(context.tenantId, saga);
+    const identity = await this.seats.guardEffect(context.tenantId, seatReservationId, saga.id, () =>
+      inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
+        full_name: createStaffDto.fullName,
+        tenant_id: context.tenantId,
+      }),
+    );
+    const userId = identity.user.id;
+    // Completion mutates the in-memory saga after its UPDATE succeeds inside
+    // the transaction. Preserve the last externally durable stage so a commit
+    // rejection/rollback cannot make compensation compare against a stage that
+    // never committed. If the commit actually landed, that conservative CAS
+    // simply loses and returns the completed reconciliation identity.
+    const preTransactionMetadata = saga.metadata;
 
-    const userId = authResult.data.user.id;
-
+    let outcome: {
+      created: Awaited<ReturnType<typeof createStaffDatabaseRows>>;
+      completion: Awaited<ReturnType<typeof completeBackendProvisioningSaga>>;
+    };
     try {
-      return await this.prisma.$transaction((tx) =>
-        createStaffDatabaseRows({
+      outcome = await this.prisma.$transaction(async (tx) => {
+        const created = await createStaffDatabaseRows({
           tx,
           auditService: this.auditService,
           createStaffDto,
@@ -85,15 +116,31 @@ export class StaffCoreService {
           organizationId: context.organizationId,
           userId,
           staffNumber,
-        }),
-      );
+          seatReservationId,
+        });
+        const completion = await completeBackendProvisioningSaga(
+          tx,
+          saga,
+          identity.delivery,
+        );
+        return { created, completion };
+      });
     } catch (error) {
+      saga.metadata = preTransactionMetadata;
       try {
-        await rollbackProvisionedAuthUser(this.supabase, userId);
-      } catch {
+        await compensateBackendProvisioningSaga(this.prisma, saga, () =>
+          rollbackProvisionedAuthUser(this.supabase, userId),
+        );
+      } catch (cleanupError) {
+        if (cleanupError instanceof BackendProvisioningPending) {
+          throw cleanupError;
+        }
         throw new InternalServerErrorException(
           'Failed to create staff records and auth rollback could not be confirmed',
         );
+      } finally {
+        // FR-002: release only on saga proof of 'failed'; ambiguity keeps the hold.
+        await this.seats.settleQuietly(context.tenantId, seatReservationId, saga.id);
       }
       // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
       // organization defined', or a validation 400) already carries the correct
@@ -113,33 +160,32 @@ export class StaffCoreService {
           'A staff member with this staff number already exists',
         );
       }
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new InternalServerErrorException(
-        `Failed to create staff records: ${errorMessage}`,
-      );
+      throw new InternalServerErrorException('Failed to create staff records');
     }
+    return identity.delivery === 'confirmed'
+      ? outcome.created
+      : { ...outcome.created, ...outcome.completion };
   }
 
-  // ── Delegated to StaffCoreCrudService ──
-
-  getStats(tenantId: string) {
-    return this.crudService.getStats(tenantId);
+  getStats(...args: Parameters<StaffCoreCrudService['getStats']>) {
+    return this.crudService.getStats(...args);
   }
 
-  findAll(params: Parameters<StaffCoreCrudService['findAll']>[0]) {
-    return this.crudService.findAll(params);
+  // FR-017/FR-014: minimized directory projection, capped, with completeness.
+  findAll(params: directory.StaffDirectoryQuery) {
+    return directory.findStaffDirectoryPage(this.prisma, params);
   }
 
-  findOne(id: string, tenantId: string) {
-    return this.crudService.findOne(id, tenantId);
+  findOne(...args: directory.StaffDirectoryRecordArgs) {
+    return directory.findStaffDirectoryRecord(this.prisma, ...args);
   }
 
-  update(id: string, tenantId: string, dto: UpdateStaffDto) {
-    return this.crudService.update(id, tenantId, dto);
+  /** FR-017: data-class check before any write; update + audit in one tx. */
+  update(...args: StaffRecordUpdateArgs) {
+    return updateStaffRecord(this.prisma, ...args);
   }
 
-  remove(id: string, tenantId: string, actorUserId: string) {
-    return this.crudService.remove(id, tenantId, actorUserId);
+  remove(...args: Parameters<StaffCoreCrudService['remove']>) {
+    return this.crudService.remove(...args);
   }
 }

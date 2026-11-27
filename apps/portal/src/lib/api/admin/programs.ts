@@ -3,6 +3,9 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllAcademicPrograms } from '../academic-program-pages';
+import { fetchSecurityAuditEvents } from '../sessions/mfa-and-devices';
+import { normalizeExactMoney } from '../../exact-money';
 
 // ============================================================================
 // PROGRAMS MANAGEMENT PAGE
@@ -51,9 +54,9 @@ interface ProgramResponse {
   created_at?: string;
 }
 
-export async function fetchProgramsWithDetails(_tenantId: string): Promise<ProgramDetail[]> {
-    const { data } = await backendApi.get<ProgramResponse[]>('/academic/programs');
-    return data.map((p) => ({
+export async function fetchProgramsWithDetails(organizationId: string): Promise<ProgramDetail[]> {
+    const rows = await fetchAllAcademicPrograms<ProgramResponse>(organizationId);
+    return rows.map((p) => ({
         id: p.id,
         program_name: p.program_name || '',
         program_code: p.program_code || '',
@@ -83,7 +86,7 @@ export async function fetchProgramEnrollmentCounts(
  */
 export async function saveProgramWithDetails(
     _tenantId: string,
-    _schoolId: string,
+    schoolId: string,
     data: ProgramFormData,
     existingId?: string
 ): Promise<void> {
@@ -94,6 +97,7 @@ export async function saveProgramWithDetails(
     const durationYears = Number.parseFloat(data.duration_years);
     const creditHours = Number.parseInt(data.credit_hours_required, 10);
     const payload = {
+        organization_id: schoolId,
         program_code: data.program_code,
         program_name: data.program_name,
         program_type: data.program_type,
@@ -118,10 +122,10 @@ export async function saveProgramWithDetails(
 
 export interface ActivityLog {
     id: string;
-    action: string;
-    entity_type: string;
-    entity_id?: string;
-    actor_id?: string;
+    event_type: string;
+    description: string | null;
+    severity: string;
+    user_id?: string | null;
     metadata?: Record<string, unknown>;
     created_at: string;
 }
@@ -130,10 +134,7 @@ export interface ActivityLog {
  * Fetch recent admin activity
  */
 export async function fetchAdminRecentActivity(limit = 5): Promise<ActivityLog[]> {
-    const { data } = await backendApi.get<ActivityLog[]>('/security/audit-logs', {
-        params: { limit }
-    });
-    return data;
+    return fetchSecurityAuditEvents(limit);
 }
 
 // ============================================================================
@@ -145,23 +146,60 @@ export interface CostMetricsData {
   databaseSize: { current: number; estimated: number; limit: number | null };
   storage: { current: number; estimated: number; limit: number | null };
   realtimeConnections: { current: number; estimated: number; limit: number | null };
-  estimatedMonthlyCost: number;
-  costBreakdown: { database: number; storage: number; api: number; realtime: number };
+  estimatedMonthlyCost: string;
+  costBreakdown: { database: string; storage: string; api: string; realtime: string };
 }
 
-/**
- * The cost-monitoring backend (GET /admin/cost-metrics) is not yet implemented —
- * there is no such route anywhere in backend/src (the only metrics routes are
- * GET /organization/metrics and GET /platform/metrics, which serve different
- * payloads). Until the route ships, COST_METRICS_AVAILABLE is false so the
- * Monitoring page's "Cost" tab renders an honest "coming soon" empty state
- * instead of firing a request that always 404s and surfacing a destructive
- * "Failed to load cost metrics" alert (mirrors MAINTENANCE_WRITE_AVAILABLE /
- * VISITOR_WRITE_AVAILABLE). Flip the flag once the backend route lands.
- */
-export const COST_METRICS_AVAILABLE = false;
+export const COST_METRICS_AVAILABLE = true;
+
+function isUsageMetric(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.current === 'number' &&
+    Number.isFinite(row.current) &&
+    typeof row.estimated === 'number' &&
+    Number.isFinite(row.estimated) &&
+    (row.limit === null ||
+      (typeof row.limit === 'number' && Number.isFinite(row.limit)))
+  );
+}
+
+function isCanonicalWireMoney(value: unknown): value is string {
+  return typeof value === 'string' && normalizeExactMoney(value) === value;
+}
+
+export function decodeCostMetrics(data: unknown): CostMetricsData {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    throw new Error('Invalid cost metrics response');
+  }
+  const row = data as Record<string, unknown>;
+  const costs = row.costBreakdown;
+  if (
+    !isUsageMetric(row.apiRequests) ||
+    !isUsageMetric(row.databaseSize) ||
+    !isUsageMetric(row.storage) ||
+    !isUsageMetric(row.realtimeConnections) ||
+    !isCanonicalWireMoney(row.estimatedMonthlyCost) ||
+    typeof costs !== 'object' ||
+    costs === null ||
+    Array.isArray(costs)
+  ) {
+    throw new Error('Invalid cost metrics response');
+  }
+  const breakdown = costs as Record<string, unknown>;
+  if (
+    !isCanonicalWireMoney(breakdown.database) ||
+    !isCanonicalWireMoney(breakdown.storage) ||
+    !isCanonicalWireMoney(breakdown.api) ||
+    !isCanonicalWireMoney(breakdown.realtime)
+  ) {
+    throw new Error('Invalid cost metrics money response');
+  }
+  return row as unknown as CostMetricsData;
+}
 
 export async function fetchCostMetrics(): Promise<CostMetricsData> {
-  const { data } = await backendApi.get<CostMetricsData>('/admin/cost-metrics');
-  return data;
+  const { data } = await backendApi.get<unknown>('/admin/cost-metrics');
+  return decodeCostMetrics(data);
 }

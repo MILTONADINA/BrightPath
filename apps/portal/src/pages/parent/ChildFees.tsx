@@ -12,9 +12,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { formatCurrency } from "@/lib/utils";
+import { aggregateStoredFeeLedger, formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 import { InvoicesTable, PaymentHistoryTable } from "./ChildFeesComponents";
+import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
 
 const ChildFees = () => {
   const { profile } = useAuth();
@@ -64,31 +65,49 @@ const ChildFees = () => {
     queryKey: ["child-invoices", selectedChildId, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedChildId || !profile?.tenant_id) return [];
-      return studentPortalService.getChildInvoices(selectedChildId, profile.tenant_id);
+      // getStudentInvoices, not getChildInvoices. The latter exists only as a
+      // RUNTIME augmentation (communication.ts does `Object.assign(core, …)`
+      // behind a side-effect import), so TypeScript cannot see it and the whole
+      // call site was unchecked — no argument-order or shape checking at all,
+      // on the page that tells a parent what they owe. This member is on the
+      // declared type and maps amount_paid -> paid_amount identically.
+      return studentPortalService.getStudentInvoices(selectedChildId, profile.tenant_id);
     },
     enabled: !!selectedChildId && !!profile?.tenant_id,
   });
 
-  const { data: payments, isLoading: paymentsLoading } = useQuery({
+  const { data: payments, isLoading: paymentsLoading, error: paymentsError, refetch: refetchPayments } = useQuery({
     queryKey: ["child-payments", selectedChildId, profile?.tenant_id, invoices],
     queryFn: async () => {
       if (!selectedChildId || !profile?.tenant_id || !invoices) return [];
-      const invoiceIds = invoices.map(inv => inv.id);
-      return studentPortalService.getChildPayments(profile.tenant_id, invoiceIds);
+      const invoiceIds = invoices.map((inv) => inv.id);
+      return studentPortalService.getStudentPayments(invoiceIds, profile.tenant_id);
     },
     enabled: !!selectedChildId && !!profile?.tenant_id && !!invoices,
   });
 
   const selectedChild = children.find(c => c.id === selectedChildId);
 
-  const totalOwed = invoices?.reduce((sum, inv) => {
-    const total = Number(inv.total_amount || 0);
-    const paid = Number(inv.paid_amount || 0);
-    return sum + (total - paid);
-  }, 0) || 0;
+  // VOIDED invoices are not debt. This list carries every status — the
+  // endpoint passes `undefined` for status, so invoice-list-where.helper adds
+  // no predicate — and reducing over all of it counted cancelled, refunded and
+  // draft invoices into what a parent is told they owe. The invoice TABLE below
+  // stays unfiltered so a void is still visible as a row.
+  const owing = (invoices ?? []).filter(
+    (inv) => !NON_OWING_INVOICE_STATUSES.has(String(inv.status ?? "").toLowerCase()),
+  );
 
-  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
+  const {
+    totalOutstanding: totalOwed,
+    totalPaid,
+    totalInvoiced,
+  } = aggregateStoredFeeLedger(owing);
+  // These three tiles sum across EVERY owing invoice, so no single row's unit
+  // describes them. Taking owing[0].currency stamped whichever invoice happened
+  // to sort first onto a cross-currency sum — a school billing both KES and USD
+  // saw "KSh 1,300,000" for KES 300,000 + USD 10,000. The resolver renders
+  // "Mixed currencies" instead, exactly as StatementDialog already does.
+  const feeCurrency = resolveFeeAggregateCurrency(owing);
 
   if (childrenLoading) {
     return (
@@ -108,7 +127,7 @@ const ChildFees = () => {
             View statements, pay fees, and access receipts
           </Box>
         </div>
-        <ErrorState error={childrenError} retry={() => refetchChildren()} />
+        <ErrorState error={childrenError} retry={() => void refetchChildren()} />
       </Box>
     );
   }
@@ -172,8 +191,10 @@ const ChildFees = () => {
             Please select a child to view their fees.
           </AlertDescription>
         </Alert>
-      ) : invoicesError ? (
-        <ErrorState error={invoicesError} retry={() => refetchInvoices()} />
+      ) : invoicesError || paymentsError ? (
+        // INV-TRUTH-001: a failed payment-history read is not a genuine empty
+        // history; keep both linked finance reads retryable as one view.
+        <ErrorState error={invoicesError ?? paymentsError} retry={() => { void Promise.all([refetchInvoices(), refetchPayments()]); }} />
       ) : (
         <>
           {/* Financial Summary Cards */}
@@ -184,7 +205,7 @@ const ChildFees = () => {
                 <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalOwed)}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalOwed, feeCurrency)}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Amount due</Box>
               </CardContent>
             </Card>
@@ -195,7 +216,7 @@ const ChildFees = () => {
                 <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalPaid)}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalPaid, feeCurrency)}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Payments received</Box>
               </CardContent>
             </Card>
@@ -206,14 +227,14 @@ const ChildFees = () => {
                 <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalInvoiced)}</Box>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatFeeAggregate(totalInvoiced, feeCurrency)}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{selectedChild?.name}</Box>
               </CardContent>
             </Card>
           </Box>
 
           <InvoicesTable invoices={invoices} isLoading={invoicesLoading} childName={selectedChild?.name} />
-          <PaymentHistoryTable payments={payments} isLoading={paymentsLoading} />
+          <PaymentHistoryTable payments={payments} isLoading={paymentsLoading} studentId={selectedChildId} />
         </>
       )}
     </Box>

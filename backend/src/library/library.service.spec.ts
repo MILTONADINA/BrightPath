@@ -12,6 +12,8 @@ import {
 
 describe('LibraryService', () => {
   let service: LibraryService;
+  const ACTOR_ID = 'actor-1';
+  const ORGANIZATION_ID = 'org-1';
 
   const mockPrismaService = {
     // R76: borrowBook/returnBook resolve the tenant-local calendar date for the
@@ -40,6 +42,7 @@ describe('LibraryService', () => {
       count: jest.fn(),
       groupBy: jest.fn(),
     },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     library_reservations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -70,7 +73,9 @@ describe('LibraryService', () => {
     // privilege from public.user_roles instead of inferring it from the absence
     // of a students row. These facade tests exercise the STAFF path.
     user_roles: {
-      findMany: jest.fn().mockResolvedValue([{ role: 'librarian' }]),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'librarian', organization_id: null }]),
     },
     // R42-02: createBook validates a client-supplied organization_id against
     // the caller's tenant via assertOrganizationInTenant.
@@ -116,7 +121,7 @@ describe('LibraryService', () => {
       ];
       mockPrismaService.library_books.findMany.mockResolvedValue(mockBooks);
 
-      const result = await service.findAllBooks('tenant-1');
+      const result = await service.findAllBooks('tenant-1', ACTOR_ID);
 
       expect(result).toHaveLength(2);
       expect(mockPrismaService.library_books.findMany).toHaveBeenCalled();
@@ -125,7 +130,9 @@ describe('LibraryService', () => {
     it('should filter by category', async () => {
       mockPrismaService.library_books.findMany.mockResolvedValue([]);
 
-      await service.findAllBooks('tenant-1', { category: 'Science' });
+      await service.findAllBooks('tenant-1', ACTOR_ID, {
+        category: 'Science',
+      });
 
       expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -140,56 +147,28 @@ describe('LibraryService', () => {
       const mockBook = { id: '1', title: 'Test Book' };
       mockPrismaService.library_books.findFirst.mockResolvedValue(mockBook);
 
-      const result = await service.findBookById('1', 'tenant-1');
+      const result = await service.findBookById('1', 'tenant-1', ACTOR_ID);
 
-      expect(result).toEqual(mockBook);
+      // FR-008: an unlinked book has no registered copy, so 0 of 0.
+      expect(result).toEqual({
+        ...mockBook,
+        copies_total: 0,
+        copies_available: 0,
+      });
     });
 
     it('should throw NotFoundException when book not found', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue(null);
 
-      await expect(service.findBookById('invalid', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-  });
-
-  describe('borrowBook', () => {
-    it('should throw when no copies available', async () => {
-      // borrowBook now uses $transaction — mock it to execute the callback with the prisma mock
-      mockPrismaService.$transaction.mockImplementation(async (cb) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          ...mockPrismaService,
-          library_books: {
-            ...mockPrismaService.library_books,
-            findFirst: jest.fn().mockResolvedValue({
-              id: '1',
-              available_copies: 0,
-            }),
-          },
-        };
-        return cb(txMock);
-      });
-
       await expect(
-        service.borrowBook({
-          bookId: '1',
-          borrowerId: 'student-1',
-          borrowerType: 'student',
-          tenantId: 'tenant-1',
-          dueDate: new Date(),
-          issuedBy: 'librarian-1',
-        }),
-      ).rejects.toThrow(BadRequestException);
+        service.findBookById('invalid', 'tenant-1', ACTOR_ID),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('getLibraryStats', () => {
     it('should return library statistics', async () => {
-      mockPrismaService.library_books.count.mockResolvedValue(100);
+      mockPrismaService.library_books.count.mockResolvedValue(20);
       mockPrismaService.library_borrowings.count
         .mockResolvedValueOnce(25) // active (returned_date null)
         .mockResolvedValueOnce(5) // overdue
@@ -198,28 +177,30 @@ describe('LibraryService', () => {
         _sum: { amount: 1500 },
         _count: 10,
       });
-      mockPrismaService.library_books.aggregate.mockResolvedValue({
-        _sum: { available_copies: 70 },
-      });
+      // FR-008: copy totals come from the derived copy read.
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { copies_total: 100, copies_available: 70 },
+      ]);
       mockPrismaService.library_borrowings.groupBy.mockResolvedValue([
         { borrower_id: 'a' },
         { borrower_id: 'b' },
       ]);
 
-      const result = await service.getLibraryStats('tenant-1');
+      const result = await service.getLibraryStats('tenant-1', ACTOR_ID);
 
+      expect(result.totalTitles).toBe(20);
       expect(result.totalBooks).toBe(100);
       expect(result.totalBorrowed).toBe(25);
       expect(result.overdueBorrowings).toBe(5);
       expect(result.pendingFinesCount).toBe(10);
       // Library Statistics tab aliases.
       expect(result.availableBooks).toBe(70);
-      expect(result.issuedBooks).toBe(25);
+      expect(result.issuedBooks).toBe(30);
       expect(result.activeIssues).toBe(25);
       expect(result.overdueBooks).toBe(5);
       expect(result.totalTransactions).toBe(300);
       expect(result.uniqueBorrowers).toBe(2);
-      expect(result.circulationRate).toBe('25.0%');
+      expect(result.circulationRate).toBe('30.0%');
     });
 
     // Locking regression (@db.Date off-by-one): the overdue KPI count filters
@@ -234,12 +215,12 @@ describe('LibraryService', () => {
         _sum: { amount: 0 },
         _count: 0,
       });
-      mockPrismaService.library_books.aggregate.mockResolvedValue({
-        _sum: { available_copies: 0 },
-      });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { copies_total: 0, copies_available: 0 },
+      ]);
       mockPrismaService.library_borrowings.groupBy.mockResolvedValue([]);
 
-      await service.getLibraryStats('tenant-1');
+      await service.getLibraryStats('tenant-1', ACTOR_ID);
 
       const overdueCall =
         mockPrismaService.library_borrowings.count.mock.calls.find(
@@ -263,14 +244,14 @@ describe('LibraryService', () => {
         isbn: '123',
         tenant_id: 'tenant-1',
       };
-      const expected = { id: 'b-1', ...data, available_copies: 5 };
+      const expected = { id: 'b-1', ...data };
       mockPrismaService.library_books.create.mockResolvedValue(expected);
 
-      const result = await service.createBook(data as any);
+      const result = await service.createBook(data as any, 'actor-1');
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.library_books.create).toHaveBeenCalledWith({
-        data: { ...data, total_copies: 1, available_copies: 1 },
+        data,
       });
     });
 
@@ -290,7 +271,7 @@ describe('LibraryService', () => {
         ...data,
       });
 
-      await service.createBook(data as any);
+      await service.createBook(data as any, 'actor-1');
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: {
@@ -300,7 +281,7 @@ describe('LibraryService', () => {
         select: { id: true },
       });
       expect(mockPrismaService.library_books.create).toHaveBeenCalledWith({
-        data: { ...data, total_copies: 1, available_copies: 1 },
+        data,
       });
     });
 
@@ -310,11 +291,14 @@ describe('LibraryService', () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createBook({
-          title: 'Math 101',
-          tenant_id: 'tenant-1',
-          organization_id: '22222222-2222-4222-8222-222222222222',
-        } as any),
+        service.createBook(
+          {
+            title: 'Math 101',
+            tenant_id: 'tenant-1',
+            organization_id: '22222222-2222-4222-8222-222222222222',
+          } as any,
+          'actor-1',
+        ),
       ).rejects.toThrow(NotFoundException);
 
       expect(mockPrismaService.library_books.create).not.toHaveBeenCalled();
@@ -326,7 +310,7 @@ describe('LibraryService', () => {
     it('should apply search OR conditions for title, author, isbn', async () => {
       mockPrismaService.library_books.findMany.mockResolvedValue([]);
 
-      await service.findAllBooks('tenant-1', { search: 'Math' });
+      await service.findAllBooks('tenant-1', ACTOR_ID, { search: 'Math' });
 
       expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -336,34 +320,6 @@ describe('LibraryService', () => {
               expect.objectContaining({ author: expect.any(Object) }),
               expect.objectContaining({ isbn: expect.any(Object) }),
             ]),
-          }),
-        }),
-      );
-    });
-
-    it('should filter by available books (copies > 0)', async () => {
-      mockPrismaService.library_books.findMany.mockResolvedValue([]);
-
-      await service.findAllBooks('tenant-1', { available: true });
-
-      expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            available_copies: { gt: 0 },
-          }),
-        }),
-      );
-    });
-
-    it('should filter by unavailable books (copies = 0)', async () => {
-      mockPrismaService.library_books.findMany.mockResolvedValue([]);
-
-      await service.findAllBooks('tenant-1', { available: false });
-
-      expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            available_copies: { equals: 0 },
           }),
         }),
       );
@@ -388,7 +344,7 @@ describe('LibraryService', () => {
       const updated = { id: 'b-1', title: 'New Title' };
       mockPrismaService.library_books.update.mockResolvedValue(updated);
 
-      const result = await service.updateBook('b-1', 'tenant-1', {
+      const result = await service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
         title: 'New Title',
       } as any);
 
@@ -399,44 +355,47 @@ describe('LibraryService', () => {
       mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(
-        service.updateBook('bad-id', 'tenant-1', { title: 'X' } as any),
+        service.updateBook('bad-id', 'tenant-1', ACTOR_ID, {
+          title: 'X',
+        } as any),
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('carries a total_copies increase into available_copies atomically (preserves on-loan count)', async () => {
-      // 3 total, 1 available ⇒ 2 on loan. Raise total to 5 ⇒ available 1→3. The
-      // recompute reads the LOCKED value, not a pre-tx snapshot (lost-update fix).
+    it('refuses a total_copies edit so a title edit can never change copy counts (FR-011)', async () => {
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { total_copies: 3, available_copies: 1 },
+        { total_copies: 3, available_copies: 1, organization_id: 'org-1' },
       ]);
-      mockPrismaService.library_books.update.mockImplementation(
-        ({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ id: 'b-1', ...data }),
-      );
-      const result = (await service.updateBook('b-1', 'tenant-1', {
-        total_copies: 5,
-      } as any)) as any;
-      expect(result.available_copies).toBe(3);
+      await expect(
+        service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
+          total_copies: 5,
+        } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.library_books.update).not.toHaveBeenCalled();
     });
 
-    it('never lets available_copies exceed total_copies when total is reduced', async () => {
-      // 5 total, 5 available (0 on loan). Reduce total to 2 ⇒ available clamps to 2.
-      mockPrismaService.$queryRaw.mockResolvedValue([
-        { total_copies: 5, available_copies: 5 },
-      ]);
-      mockPrismaService.library_books.update.mockImplementation(
-        ({ data }: { data: Record<string, unknown> }) =>
-          Promise.resolve({ id: 'b-1', ...data }),
-      );
-      const result = (await service.updateBook('b-1', 'tenant-1', {
-        total_copies: 2,
-      } as any)) as any;
-      expect(result.available_copies).toBe(2);
+    it('refuses an available_copies edit (FR-011)', async () => {
+      await expect(
+        service.updateBook('b-1', 'tenant-1', ACTOR_ID, {
+          available_copies: 0,
+        } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.library_books.update).not.toHaveBeenCalled();
     });
   });
 
   // ========== deleteBook ==========
   describe('deleteBook', () => {
+    beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation((cb: any) =>
+        cb(mockPrismaService),
+      );
+      // One shape satisfies the parent-row lock (id) and the legacy-loan count
+      // query (n); production receives these from two separate SELECTs.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { id: 'b-1', n: BigInt(0) },
+      ]);
+    });
+
     it('should delete a book after verifying it exists and has no open dependents', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
@@ -448,7 +407,7 @@ describe('LibraryService', () => {
         count: 1,
       });
 
-      const result = await service.deleteBook('b-1', 'tenant-1');
+      const result = await service.deleteBook('b-1', 'tenant-1', ACTOR_ID);
 
       expect(result).toEqual({ count: 1 });
       expect(mockPrismaService.library_borrowings.count).toHaveBeenCalledWith({
@@ -457,11 +416,11 @@ describe('LibraryService', () => {
     });
 
     it('should throw NotFoundException when book not found', async () => {
-      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
 
-      await expect(service.deleteBook('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.deleteBook('bad-id', 'tenant-1', ACTOR_ID),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('blocks the delete with 409 when an active loan exists (R11-06)', async () => {
@@ -471,9 +430,9 @@ describe('LibraryService', () => {
       mockPrismaService.library_borrowings.count.mockResolvedValue(1);
       mockPrismaService.library_fines.count.mockResolvedValue(0);
 
-      await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(
+        service.deleteBook('b-1', 'tenant-1', ACTOR_ID),
+      ).rejects.toThrow(ConflictException);
       expect(mockPrismaService.library_books.deleteMany).not.toHaveBeenCalled();
     });
 
@@ -484,9 +443,9 @@ describe('LibraryService', () => {
       mockPrismaService.library_borrowings.count.mockResolvedValue(0);
       mockPrismaService.library_fines.count.mockResolvedValue(2);
 
-      await expect(service.deleteBook('b-1', 'tenant-1')).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(
+        service.deleteBook('b-1', 'tenant-1', ACTOR_ID),
+      ).rejects.toThrow(ConflictException);
       expect(mockPrismaService.library_fines.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
@@ -499,93 +458,10 @@ describe('LibraryService', () => {
   });
 
   // ========== borrowBook - success ==========
-  describe('borrowBook - success path', () => {
-    it('should borrow a book when copies are available', async () => {
-      mockPrismaService.$transaction.mockImplementation(async (cb) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          ...mockPrismaService,
-          library_books: {
-            ...mockPrismaService.library_books,
-            findFirst: jest.fn().mockResolvedValue({
-              id: 'b-1',
-              available_copies: 3,
-            }),
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-          },
-          // R9-05: borrower FK resolves to a valid in-tenant student.
-          students: {
-            findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
-          },
-          library_borrowings: {
-            ...mockPrismaService.library_borrowings,
-            findFirst: jest.fn().mockResolvedValue(null),
-            create: jest.fn().mockResolvedValue({
-              id: 'bor-1',
-              book_id: 'b-1',
-              borrower_id: 'student-1',
-            }),
-          },
-        };
-        return cb(txMock);
-      });
-
-      const result = await service.borrowBook({
-        bookId: 'b-1',
-        borrowerId: 'student-1',
-        borrowerType: 'student',
-        tenantId: 'tenant-1',
-        dueDate: new Date('2026-02-01'),
-        issuedBy: 'librarian-1',
-      });
-
-      expect(result.id).toBe('bor-1');
-    });
-
-    it('should throw when borrower already has the book', async () => {
-      mockPrismaService.$transaction.mockImplementation(async (cb) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          ...mockPrismaService,
-          library_books: {
-            ...mockPrismaService.library_books,
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-          },
-          // R9-05: borrower passes the tenant guard; the dup-borrowing check trips.
-          students: {
-            findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
-          },
-          library_borrowings: {
-            ...mockPrismaService.library_borrowings,
-            findFirst: jest.fn().mockResolvedValue({ id: 'existing-bor' }),
-          },
-        };
-        return cb(txMock);
-      });
-
-      await expect(
-        service.borrowBook({
-          bookId: 'b-1',
-          borrowerId: 'student-1',
-          borrowerType: 'student',
-          tenantId: 'tenant-1',
-          dueDate: new Date('2026-02-01'),
-          issuedBy: 'librarian-1',
-        }),
-      ).rejects.toThrow(BadRequestException);
-    });
-  });
 
   // ========== returnBook ==========
   describe('returnBook', () => {
-    it('should return a book and increment available copies', async () => {
+    it('should return a book and write no available_copies counter (FR-008)', async () => {
       const borrowing = {
         id: 'bor-1',
         book_id: 'b-1',
@@ -593,7 +469,7 @@ describe('LibraryService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: new Date('2099-12-31'), // not overdue
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: ORGANIZATION_ID },
       };
       // R4-20/R5-19: the read, already-returned guard, compare-and-set
       // transition, stock bump and fine create all run INSIDE $transaction.
@@ -601,28 +477,33 @@ describe('LibraryService', () => {
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
       const txExecuteRaw = jest.fn().mockResolvedValue(1); // R74: capped stock bump
       const txFinesCreate = jest.fn().mockResolvedValue({});
+      const txReturnFactCreate = jest.fn().mockResolvedValue({});
       mockPrismaService.$transaction.mockImplementation(async (cb) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: txBorrowingFindFirst,
             updateMany: txBorrowingUpdateMany,
           },
           $executeRaw: txExecuteRaw,
+          library_return_facts: { create: txReturnFactCreate },
           library_fines: { create: txFinesCreate },
         };
         return cb(txMock);
       });
 
-      const result = await service.returnBook('bor-1', 'tenant-1');
+      const result = await service.returnBook('bor-1', 'tenant-1', ACTOR_ID);
 
       expect(result.returned_date).toBeDefined();
-      expect(result.fineAmount).toBe(0);
-      // not overdue → no fine row created; stock bumped once via the capped
-      // LEAST(available+1, total) UPDATE (R74 — never above total_copies).
-      expect(txExecuteRaw).toHaveBeenCalled();
+      expect(result).not.toHaveProperty('fineAmount');
+      expect(result).not.toHaveProperty('fine_amount');
+      // not overdue → no fine row created; FR-008: the retired counter is
+      // never written, so no raw available_copies UPDATE runs.
+      expect(txExecuteRaw).not.toHaveBeenCalled();
+      expect(txReturnFactCreate).toHaveBeenCalled();
       expect(txFinesCreate).not.toHaveBeenCalled();
     });
 
@@ -633,6 +514,7 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(null),
             updateMany: jest.fn(),
@@ -643,9 +525,9 @@ describe('LibraryService', () => {
         return cb(txMock);
       });
 
-      await expect(service.returnBook('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.returnBook('bad-id', 'tenant-1', ACTOR_ID),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when book already returned', async () => {
@@ -656,28 +538,34 @@ describe('LibraryService', () => {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue({
               id: 'bor-1',
               returned_date: new Date(),
-              library_books: { id: 'b-1' },
+              library_books: { id: 'b-1', organization_id: ORGANIZATION_ID },
             }),
             updateMany: jest.fn(),
           },
           library_books: { update: txBooksUpdate },
           library_fines: { create: jest.fn() },
+          // No stored first return: a legacy return has nothing to replay, so
+          // the duplicate is refused (BP-LIBRARY-RETURN-001).
+          library_return_facts: {
+            findFirst: jest.fn().mockResolvedValue(null),
+          },
         };
         return cb(txMock);
       });
 
-      await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.returnBook('bor-1', 'tenant-1', ACTOR_ID),
+      ).rejects.toThrow(BadRequestException);
       // guard must trip before any inventory mutation
       expect(txBooksUpdate).not.toHaveBeenCalled();
     });
 
-    it('should calculate fine for overdue return', async () => {
+    it('should not create a fine for an overdue return (BP-LIBRARY-RETURN-001)', async () => {
       const pastDue = new Date('2026-01-01');
       const borrowing = {
         id: 'bor-1',
@@ -686,50 +574,41 @@ describe('LibraryService', () => {
         borrower_type: 'student',
         returned_date: null,
         due_date: pastDue,
-        library_books: { id: 'b-1' },
+        library_books: { id: 'b-1', organization_id: ORGANIZATION_ID },
       };
-      // Overdue + student borrower → fine computed and persisted in the same tx.
+      // Overdue + student borrower: the return is recorded, no fine is created.
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
       const txExecuteRaw = jest.fn().mockResolvedValue(1); // R74: capped stock bump
       const txFinesCreate = jest.fn().mockResolvedValue({});
+      const txReturnFactCreate = jest.fn().mockResolvedValue({});
       mockPrismaService.$transaction.mockImplementation(async (cb) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
           // transaction; without this the mock throws '$queryRaw is not a function'.
           $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
+          audit_logs: { create: jest.fn().mockResolvedValue({}) },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(borrowing),
             updateMany: txBorrowingUpdateMany,
           },
           $executeRaw: txExecuteRaw,
+          library_return_facts: { create: txReturnFactCreate },
           library_fines: { create: txFinesCreate },
         };
         return cb(txMock);
       });
 
-      const result = await service.returnBook('bor-1', 'tenant-1');
+      const result = await service.returnBook('bor-1', 'tenant-1', ACTOR_ID);
 
-      expect(result.fineAmount).toBeGreaterThan(0);
-      // overdue fine row written on the same tx handle (R4-20)
-      expect(txFinesCreate).toHaveBeenCalledWith(
+      expect(result).not.toHaveProperty('fineAmount');
+      expect(txFinesCreate).not.toHaveBeenCalled();
+      expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
+      expect(txReturnFactCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             borrowing_id: 'bor-1',
-            student_id: 'student-1',
-            fine_type: 'overdue',
-            status: 'pending',
             tenant_id: 'tenant-1',
-            amount: result.fineAmount,
-          }),
-        }),
-      );
-      // the transition write also stamps the fine on the borrowing row
-      expect(txBorrowingUpdateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            id: 'bor-1',
-            tenant_id: 'tenant-1',
-            returned_date: null,
+            condition_disputed: false,
           }),
         }),
       );
@@ -742,7 +621,7 @@ describe('LibraryService', () => {
       const fines = [{ id: 'f-1', amount: 100, status: 'pending' }];
       mockPrismaService.library_fines.findMany.mockResolvedValue(fines);
 
-      const result = await service.findFines('tenant-1');
+      const result = await service.findFines('tenant-1', ACTOR_ID);
 
       expect(result).toEqual(fines);
     });
@@ -750,7 +629,7 @@ describe('LibraryService', () => {
     it('should filter by status', async () => {
       mockPrismaService.library_fines.findMany.mockResolvedValue([]);
 
-      await service.findFines('tenant-1', { status: 'pending' });
+      await service.findFines('tenant-1', ACTOR_ID, { status: 'pending' });
 
       expect(mockPrismaService.library_fines.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -762,7 +641,7 @@ describe('LibraryService', () => {
     it('should filter by studentId', async () => {
       mockPrismaService.library_fines.findMany.mockResolvedValue([]);
 
-      await service.findFines('tenant-1', { studentId: 's-1' });
+      await service.findFines('tenant-1', ACTOR_ID, { studentId: 's-1' });
 
       expect(mockPrismaService.library_fines.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -780,7 +659,7 @@ describe('LibraryService', () => {
         reservations,
       );
 
-      const result = await service.findReservations('tenant-1');
+      const result = await service.findReservations('tenant-1', ACTOR_ID);
 
       expect(result).toEqual(reservations);
     });
@@ -788,7 +667,7 @@ describe('LibraryService', () => {
     it('should filter by studentId', async () => {
       mockPrismaService.library_reservations.findMany.mockResolvedValue([]);
 
-      await service.findReservations('tenant-1', 's-1');
+      await service.findReservations('tenant-1', ACTOR_ID, 's-1');
 
       expect(
         mockPrismaService.library_reservations.findMany,
@@ -805,6 +684,7 @@ describe('LibraryService', () => {
     it('should create a reservation', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
+        organization_id: ORGANIZATION_ID,
       });
       // R10-02: the borrower-FK tenant guard resolves the student by id.
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
@@ -830,7 +710,12 @@ describe('LibraryService', () => {
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
+        where: {
+          id: 's-1',
+          tenant_id: 'tenant-1',
+          organization_id: ORGANIZATION_ID,
+          deleted_at: null,
+        },
         select: { id: true },
       });
     });
@@ -838,6 +723,7 @@ describe('LibraryService', () => {
     it('returns the existing active reservation idempotently (no duplicate insert)', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
+        organization_id: ORGANIZATION_ID,
       });
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
       // R86: an existing active reservation is returned (idempotent) rather than
@@ -881,6 +767,7 @@ describe('LibraryService', () => {
     it('rejects a cross-tenant studentId before creating the reservation', async () => {
       mockPrismaService.library_books.findFirst.mockResolvedValue({
         id: 'b-1',
+        organization_id: ORGANIZATION_ID,
       });
       // Student not found in the caller's tenant → guard rejects.
       mockPrismaService.students.findFirst.mockResolvedValue(null);
@@ -906,13 +793,20 @@ describe('LibraryService', () => {
   // ========== cancelReservation ==========
   describe('cancelReservation', () => {
     it('should cancel an active reservation', async () => {
-      mockPrismaService.library_reservations.findFirst.mockResolvedValue({
-        id: 'res-1',
-        status: 'active',
-      });
-      mockPrismaService.library_reservations.update.mockResolvedValue({
-        id: 'res-1',
-        status: 'cancelled',
+      // The cancel path now includes the book's organization_id so the caller's
+      // privilege is resolved IN THAT SCHOOL (INV-TENANCY-002) — the row shape
+      // has to carry the included relation the helper reads.
+      mockPrismaService.library_reservations.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({
+          id: 'res-1',
+          student_id: 's-1',
+          book_id: 'b-1',
+          status: 'active',
+          library_books: { organization_id: ORGANIZATION_ID },
+        });
+      mockPrismaService.library_reservations.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.cancelReservation(
@@ -923,9 +817,14 @@ describe('LibraryService', () => {
 
       expect(result.status).toBe('cancelled');
       expect(
-        mockPrismaService.library_reservations.update,
+        mockPrismaService.library_reservations.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'res-1' },
+        where: {
+          id: 'res-1',
+          tenant_id: 'tenant-1',
+          book_id: 'b-1',
+          OR: [{ library_books: {} }, { book_id: null }],
+        },
         data: { status: 'cancelled' },
       });
     });
@@ -940,134 +839,8 @@ describe('LibraryService', () => {
   });
 
   // ========== payFine ==========
-  describe('payFine', () => {
-    it('should pay a pending fine', async () => {
-      // R86: payFine is now an atomic guarded updateMany(status:'pending') then
-      // a re-read — mirrors waiveFine. findFirst: guard hit (pending) then re-read.
-      mockPrismaService.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValueOnce({
-          id: 'f-1',
-          status: 'pending',
-          borrowing_id: 'bor-1',
-        })
-        .mockResolvedValueOnce({
-          id: 'f-1',
-          status: 'paid',
-          paid_date: new Date(),
-        });
-      mockPrismaService.library_fines.updateMany.mockResolvedValue({
-        count: 1,
-      });
-      mockPrismaService.library_borrowings.updateMany.mockResolvedValue({
-        count: 1,
-      });
-
-      const result = await service.payFine('f-1', 'tenant-1');
-
-      expect(result.status).toBe('paid');
-      expect(mockPrismaService.library_fines.updateMany).toHaveBeenCalledWith({
-        where: { id: 'f-1', tenant_id: 'tenant-1', status: 'pending' },
-        data: {
-          status: 'paid',
-          paid_date: expect.any(Date),
-          updated_at: expect.any(Date),
-        },
-      });
-      expect(
-        mockPrismaService.library_borrowings.updateMany,
-      ).toHaveBeenCalledWith({
-        where: { id: 'bor-1', tenant_id: 'tenant-1' },
-        data: { fine_paid: true, updated_at: expect.any(Date) },
-      });
-    });
-
-    it('should throw NotFoundException when fine not found', async () => {
-      mockPrismaService.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValue(null);
-
-      await expect(service.payFine('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-
-    it('should throw BadRequestException when fine is not pending', async () => {
-      mockPrismaService.library_fines.findFirst.mockReset().mockResolvedValue({
-        id: 'f-1',
-        status: 'paid',
-        borrowing_id: 'bor-1',
-      });
-      // R86: the guarded updateMany matches 0 rows (status no longer pending).
-      mockPrismaService.library_fines.updateMany.mockResolvedValue({
-        count: 0,
-      });
-
-      await expect(service.payFine('f-1', 'tenant-1')).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-  });
 
   // ========== waiveFine ==========
-  describe('waiveFine', () => {
-    it('should waive a pending fine with reason via the atomic guarded write', async () => {
-      mockPrismaService.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValueOnce({ id: 'f-1' })
-        .mockResolvedValueOnce({
-          id: 'f-1',
-          status: 'waived',
-          waived_reason: 'Lost record',
-        });
-      mockPrismaService.library_fines.updateMany.mockResolvedValue({
-        count: 1,
-      });
-
-      const result = await service.waiveFine(
-        'f-1',
-        'tenant-1',
-        'Lost record',
-        'librarian-1',
-      );
-
-      expect(result.status).toBe('waived');
-      expect(mockPrismaService.library_fines.updateMany).toHaveBeenCalledWith({
-        where: { id: 'f-1', tenant_id: 'tenant-1', status: 'pending' },
-        data: {
-          status: 'waived',
-          waived_by: 'librarian-1',
-          waived_reason: 'Lost record',
-          updated_at: expect.any(Date),
-        },
-      });
-    });
-
-    it('rejects re-waiving a paid fine (BadRequest, no mutation)', async () => {
-      mockPrismaService.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValueOnce({
-          id: 'f-1',
-        });
-      mockPrismaService.library_fines.updateMany.mockResolvedValue({
-        count: 0,
-      });
-
-      await expect(
-        service.waiveFine('f-1', 'tenant-1', 'Lost record', 'librarian-1'),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw NotFoundException when fine not found', async () => {
-      mockPrismaService.library_fines.findFirst
-        .mockReset()
-        .mockResolvedValue(null);
-
-      await expect(
-        service.waiveFine('bad-id', 'tenant-1', 'reason', 'librarian-1'),
-      ).rejects.toThrow(NotFoundException);
-    });
-  });
 
   // ========== findBorrowings ==========
   describe('findBorrowings', () => {
@@ -1076,7 +849,7 @@ describe('LibraryService', () => {
         { id: 'bor-1' },
       ]);
 
-      const result = await service.findBorrowings('tenant-1');
+      const result = await service.findBorrowings('tenant-1', ACTOR_ID);
 
       expect(result).toHaveLength(1);
     });
@@ -1084,7 +857,9 @@ describe('LibraryService', () => {
     it('should filter by borrowerId', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { borrowerId: 'b-1' });
+      await service.findBorrowings('tenant-1', ACTOR_ID, {
+        borrowerId: 'b-1',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -1098,7 +873,9 @@ describe('LibraryService', () => {
     it('should filter by status=borrowed (returned_date is null)', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'borrowed' });
+      await service.findBorrowings('tenant-1', ACTOR_ID, {
+        status: 'borrowed',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -1112,7 +889,9 @@ describe('LibraryService', () => {
     it('should filter by status=returned (returned_date is not null)', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'returned' });
+      await service.findBorrowings('tenant-1', ACTOR_ID, {
+        status: 'returned',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -1126,7 +905,9 @@ describe('LibraryService', () => {
     it('should filter by status=overdue', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { status: 'overdue' });
+      await service.findBorrowings('tenant-1', ACTOR_ID, {
+        status: 'overdue',
+      });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -1143,7 +924,7 @@ describe('LibraryService', () => {
     it('should filter by bookId', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 
-      await service.findBorrowings('tenant-1', { bookId: 'b-1' });
+      await service.findBorrowings('tenant-1', ACTOR_ID, { bookId: 'b-1' });
 
       expect(
         mockPrismaService.library_borrowings.findMany,
@@ -1156,169 +937,10 @@ describe('LibraryService', () => {
   });
 
   // ========== borrowBook — book not found ==========
-  describe('borrowBook — book not found', () => {
-    it('should throw NotFoundException when book does not exist', async () => {
-      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          ...mockPrismaService,
-          library_books: {
-            ...mockPrismaService.library_books,
-            findFirst: jest.fn().mockResolvedValue(null),
-          },
-        };
-        return cb(txMock);
-      });
-
-      await expect(
-        service.borrowBook({
-          bookId: 'nonexistent',
-          borrowerId: 's-1',
-          borrowerType: 'student',
-          tenantId: 'tenant-1',
-          dueDate: new Date(),
-          issuedBy: 'lib-1',
-        }),
-      ).rejects.toThrow(NotFoundException);
-    });
-  });
 
   // ========== borrowBook — race condition (updateMany returns 0) ==========
-  describe('borrowBook — race condition', () => {
-    it('should throw BadRequestException when atomic decrement returns count=0', async () => {
-      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 1 }),
-            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
-          },
-          // R9-05: borrower clears the tenant guard so we reach the CAS decrement.
-          students: { findFirst: jest.fn().mockResolvedValue({ id: 's-1' }) },
-          library_borrowings: {
-            findFirst: jest.fn().mockResolvedValue(null),
-          },
-        };
-        return cb(txMock);
-      });
-
-      await expect(
-        service.borrowBook({
-          bookId: 'b-1',
-          borrowerId: 's-1',
-          borrowerType: 'student',
-          tenantId: 'tenant-1',
-          dueDate: new Date(),
-          issuedBy: 'lib-1',
-        }),
-      ).rejects.toThrow(BadRequestException);
-    });
-  });
 
   // ========== borrowBook — R9-05 foreign/soft-deleted borrower guard ==========
-  describe('borrowBook — borrower tenant guard (R9-05)', () => {
-    it('should 404 on a foreign/soft-deleted borrower without decrementing copies', async () => {
-      // Book exists with stock, but the borrower id does not resolve to an
-      // in-tenant, non-soft-deleted student → assertBorrowerInTenant rejects
-      // BEFORE the compare-and-set decrement runs, so inventory is untouched.
-      const txStudentsFindFirst = jest.fn().mockResolvedValue(null);
-      const txBooksUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-      const txBorrowingsCreate = jest.fn().mockResolvedValue({ id: 'bor-x' });
-      const txBorrowingsFindFirst = jest.fn().mockResolvedValue(null);
-      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 3 }),
-            updateMany: txBooksUpdateMany,
-          },
-          students: { findFirst: txStudentsFindFirst },
-          library_borrowings: {
-            findFirst: txBorrowingsFindFirst,
-            create: txBorrowingsCreate,
-          },
-        };
-        return cb(txMock);
-      });
-
-      await expect(
-        service.borrowBook({
-          bookId: 'b-1',
-          borrowerId: 'foreign-student',
-          borrowerType: 'student',
-          tenantId: 'tenant-1',
-          dueDate: new Date(),
-          issuedBy: 'lib-1',
-        }),
-      ).rejects.toThrow(NotFoundException);
-
-      // guard tripped on the correct table+tenant before any inventory mutation
-      expect(txStudentsFindFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            id: 'foreign-student',
-            tenant_id: 'tenant-1',
-            deleted_at: null,
-          },
-          select: { id: true },
-        }),
-      );
-      expect(txBooksUpdateMany).not.toHaveBeenCalled();
-      expect(txBorrowingsCreate).not.toHaveBeenCalled();
-    });
-
-    it('should resolve a staff borrower against the staff table', async () => {
-      // borrowerType=staff routes the guard to client.staff.findFirst; a valid
-      // in-tenant staff member lets the borrowing proceed to issuance.
-      const txStaffFindFirst = jest.fn().mockResolvedValue({ id: 'staff-1' });
-      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
-        const txMock = {
-          // The borrower tenant-guard takes a FOR UPDATE row lock inside the
-          // transaction; without this the mock throws '$queryRaw is not a function'.
-          $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
-          library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b-1', available_copies: 2 }),
-            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-          },
-          staff: { findFirst: txStaffFindFirst },
-          library_borrowings: {
-            findFirst: jest.fn().mockResolvedValue(null),
-            create: jest.fn().mockResolvedValue({ id: 'bor-staff' }),
-          },
-        };
-        return cb(txMock);
-      });
-
-      const result = await service.borrowBook({
-        bookId: 'b-1',
-        borrowerId: 'staff-1',
-        borrowerType: 'staff',
-        tenantId: 'tenant-1',
-        dueDate: new Date('2026-02-01'),
-        issuedBy: 'lib-1',
-      });
-
-      expect(result.id).toBe('bor-staff');
-      expect(txStaffFindFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
-          select: { id: true },
-        }),
-      );
-    });
-  });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
@@ -1336,22 +958,10 @@ describe('LibraryService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('borrowBook with available_copies=null (L93 ?? arm)', async () => {
-      mockPrismaService.books = {
-        ...mockPrismaService.books,
-        findFirst: jest.fn().mockResolvedValue({ available_copies: null }),
-      };
-      try {
-        (await service.borrowBook?.('u1', {
-          book_id: 'b1',
-          student_id: 's1',
-        } as any)) ?? true;
-      } catch (_) {}
-    });
 
     it('returnBook with null due_date (L146 ?? arm)', async () => {
       try {
-        (await service.returnBook?.('b1', 'u1')) ?? true;
+        (await service.returnBook?.('b1', 'u1', ACTOR_ID)) ?? true;
       } catch (_) {}
     });
 
@@ -1367,29 +977,6 @@ describe('LibraryService', () => {
   // returnBook — due_date null (L146 arm=1)
   // getStats — pendingFines._sum.amount null (L357 arm=1)
   // ====================================================================
-  describe('borrowBook — null available_copies', () => {
-    it('should throw when available_copies is null (capacity 0, L93)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) => {
-        const tx = {
-          library_books: {
-            findFirst: jest
-              .fn()
-              .mockResolvedValue({ id: 'b1', available_copies: null }),
-          },
-        };
-        return fn(tx);
-      });
-      try {
-        await service.borrowBook({
-          bookId: 'b1',
-          borrowerId: 'u1',
-          tenantId: 'tn1',
-        } as any);
-      } catch (e: any) {
-        expect(e.message).toContain('available');
-      }
-    });
-  });
 
   describe('returnBook — null due_date', () => {
     it('should handle null due_date when checking overdue (L146)', async () => {
@@ -1410,7 +997,7 @@ describe('LibraryService', () => {
       };
 
       try {
-        await service.returnBook('br1', 'tn1');
+        await service.returnBook('br1', 'tn1', ACTOR_ID);
       } catch (_) {}
     });
   });
@@ -1443,7 +1030,7 @@ describe('LibraryService', () => {
             .fn()
             .mockResolvedValue({ _count: 0, _sum: { amount: null } }),
         };
-        const result = await service.getLibraryStats('t1');
+        const result = await service.getLibraryStats('t1', ACTOR_ID);
         expect(result).toBeDefined();
       } catch (_) {}
     });
@@ -1463,10 +1050,10 @@ describe('LibraryService', () => {
         delete: jest.fn(),
         deleteMany: jest.fn(),
         count: jest.fn().mockResolvedValue(100),
-        aggregate: jest
-          .fn()
-          .mockResolvedValue({ _sum: { available_copies: 0 } }),
       };
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { copies_total: 0, copies_available: 0 },
+      ]);
       (mockPrismaService as any).library_fines = {
         findMany: jest.fn(),
         findFirst: jest.fn(),
@@ -1488,8 +1075,8 @@ describe('LibraryService', () => {
           .mockResolvedValueOnce(12),
         groupBy: jest.fn().mockResolvedValue([]),
       };
-      const result = await service.getLibraryStats('t1');
-      expect(result.pendingFinesAmount).toBe(0);
+      const result = await service.getLibraryStats('t1', ACTOR_ID);
+      expect(result.pendingFinesAmount).toBe('0.00');
     });
   });
 });

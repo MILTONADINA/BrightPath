@@ -4,6 +4,10 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const { formatDbDateMock } = vi.hoisted(() => ({
+  formatDbDateMock: vi.fn((value: string) => `calendar:${value}`),
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -17,9 +21,11 @@ vi.mock('date-fns', async () => {
 });
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, _currency: string) => `KES ${amount.toLocaleString()}`,
+  formatCurrency: (amount: number, currency: string) => `${currency} ${amount.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
+
+vi.mock('@/lib/db-calendar-date', () => ({ formatDbDate: formatDbDateMock }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...p }: any) => <div data-testid="card" {...p}>{children}</div>,
@@ -60,19 +66,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const mockSchoolComparison = [
-  { school_id: 's1', school_name: 'Sunrise Academy', student_count: 300, staff_count: 25, total_revenue: 1500000, collection_rate: 85, attendance_rate: 92, avg_gpa: 3.5, active_plan: 'Pro' },
+  { school_id: 's1', school_name: 'Sunrise Academy', student_count: 300, staff_count: 25, total_revenue: '1500000.00', collection_rate: 85, attendance_rate: 92, avg_gpa: 3.5, active_plan: 'Pro' },
 ];
 
 const mockAggregatedReport = {
   total_schools: 3,
   total_students: 900,
-  total_revenue: 4500000,
+  total_revenue: '4500000.00',
+  currency: 'USD',
   avg_collection_rate: 82,
   total_staff: 75,
   avg_attendance_rate: 91,
   avg_gpa: 3.4,
   enrollment_trend: [{ month: 'Jan', count: 300 }, { month: 'Feb', count: 310 }],
-  revenue_trend: [{ month: 'Jan', amount: 1500000 }, { month: 'Feb', amount: 1550000 }],
+  revenue_trend: [{ month: 'Jan', amount: '1500000.00' }, { month: 'Feb', amount: '1550000.00' }],
 };
 
 const mockResources = [
@@ -128,6 +135,29 @@ describe('AggregatedTab', () => {
   it('renders Network Summary card', () => {
     wrap(<AggregatedTab isLoading={false} aggregatedReport={mockAggregatedReport} dateRange={dateRange} onExport={vi.fn()} />);
     expect(screen.getByText('Network Summary')).toBeTruthy();
+  });
+
+  it('INV-TIME-001: renders the report range as calendar labels, never parsed instants', () => {
+    formatDbDateMock.mockClear();
+    wrap(<AggregatedTab isLoading={false} aggregatedReport={mockAggregatedReport} dateRange={dateRange} onExport={vi.fn()} />);
+
+    expect(screen.getByText('calendar:2026-01-01 - calendar:2026-04-11')).toBeTruthy();
+    expect(formatDbDateMock).toHaveBeenNthCalledWith(1, dateRange.start, 'MMM d', '');
+    expect(formatDbDateMock).toHaveBeenNthCalledWith(2, dateRange.end, 'MMM d, yyyy', '');
+  });
+
+  it('does not invent KES when the aggregate omits its denomination', () => {
+    wrap(
+      <AggregatedTab
+        isLoading={false}
+        aggregatedReport={{ ...mockAggregatedReport, currency: null }}
+        dateRange={dateRange}
+        onExport={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText('Currency unavailable')).toHaveLength(3);
+    expect(document.body.textContent).not.toContain('KES');
   });
 });
 

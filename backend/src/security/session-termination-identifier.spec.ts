@@ -57,6 +57,7 @@ describe('session termination — identifier kinds are not interchangeable', () 
     await svc.executeTerminateAllOtherSessionsByToken('u-1', 'tok');
     await svc.executeTerminateAllOtherSessions('u-1', 'row');
 
+    expect(Array.from(updateMany.mock.calls).length).toBeGreaterThan(0);
     for (const call of updateMany.mock.calls) {
       expect(call[0].where.is_active).toBe(true);
       expect(call[0].data).toEqual(

@@ -7,8 +7,20 @@ describe('updateInvoice — generic-PATCH illegal-transition guard', () => {
   const invFindFirst = jest.fn();
   const invUpdateMany = jest.fn();
   const prisma = {
+    $queryRaw: jest.fn().mockImplementation((query) =>
+      query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+        ? [{ invoices: 1n }]
+        : [
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ],
+    ),
+    $transaction: jest.fn((callback) => callback(prisma)),
     profiles: { findUnique: profilesFindUnique },
     invoices: { findFirst: invFindFirst, updateMany: invUpdateMany },
+    payment_plans: { findFirst: jest.fn() },
   } as never;
   const U = 'user-1';
   const ID = 'inv-1';
@@ -52,5 +64,24 @@ describe('updateInvoice — generic-PATCH illegal-transition guard', () => {
     const res = await updateInvoice(prisma, U, ID, { status: 'overdue' });
     expect(invUpdateMany).toHaveBeenCalledTimes(1);
     expect(res).toMatchObject({ status: 'overdue' });
+  });
+
+  it('refuses to move an invoice with an active payment plan back to draft', async () => {
+    invFindFirst.mockResolvedValueOnce({ status: 'pending', amount_paid: 0 });
+    prisma.payment_plans.findFirst.mockResolvedValueOnce({ id: 'plan-1' });
+
+    await expect(
+      updateInvoice(prisma, U, ID, { status: 'draft' }),
+    ).rejects.toThrow('active payment plan');
+    expect(invUpdateMany).not.toHaveBeenCalled();
+    expect(prisma.payment_plans.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          invoice_id: ID,
+          status: 'active',
+          deleted_at: null,
+        }),
+      }),
+    );
   });
 });

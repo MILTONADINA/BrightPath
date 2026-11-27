@@ -27,6 +27,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 const extractVariables = (text: string): string[] => {
   const regex = /{([^}]+)}/g;
@@ -38,10 +40,11 @@ export function MessageTemplates() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates = [] } = useQuery({
+  const { data: templatePage, isLoading, error, refetch } = useQuery({
     queryKey: ["message-templates"],
     queryFn: () => fetchMessageTemplates(),
   });
+  const templates = templatePage?.data ?? [];
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ["message-templates"] });
@@ -49,7 +52,7 @@ export function MessageTemplates() {
   const createMutation = useMutation({
     mutationFn: createMessageTemplate,
     onSuccess: () => {
-      invalidate();
+      void invalidate();
       toast({ title: "Template created", description: "Your message template has been saved" });
     },
     onError: (error: Error) =>
@@ -60,7 +63,7 @@ export function MessageTemplates() {
     mutationFn: ({ id, updates }: { id: string; updates: Partial<ApiMessageTemplate> }) =>
       updateMessageTemplate(id, updates),
     onSuccess: () => {
-      invalidate();
+      void invalidate();
       toast({ title: "Template updated", description: "Your message template has been updated" });
     },
     onError: (error: Error) =>
@@ -70,7 +73,7 @@ export function MessageTemplates() {
   const deleteMutation = useMutation({
     mutationFn: deleteMessageTemplate,
     onSuccess: () => {
-      invalidate();
+      void invalidate();
       toast({ title: "Template deleted", description: "The message template has been removed" });
     },
     onError: (error: Error) =>
@@ -126,6 +129,17 @@ export function MessageTemplates() {
   const handleDeleteTemplate = (id: string) => {
     deleteMutation.mutate(id);
   };
+
+  if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Message templates unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -205,6 +219,11 @@ export function MessageTemplates() {
         </Dialog>
       </Box>
 
+      {templatePage?.meta.hasMore ? (
+        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
+          Showing the newest {templates.length} of {templatePage.meta.total} templates.
+        </Box>
+      ) : null}
       <Box sx={{ display: 'grid', gap: 2 }}>
         {templates.map((template) => (
           <Card key={template.id}>

@@ -52,7 +52,7 @@ export function ResourceViewerDialog({
           {resource.resource_type === "pdf" ||
           resource.resource_type === "ebook" ? (
             resource.resource_url ? (
-              <iframe
+              <Box component="iframe"
                 src={resource.resource_url}
                 sx={{ width: '100%', height: '60vh', border: 1, borderColor: 'divider', borderRadius: 2 }}
                 title={resource.title}
@@ -72,7 +72,7 @@ export function ResourceViewerDialog({
             )
           ) : resource.resource_type === "video" ? (
             resource.resource_url ? (
-              <video
+              <Box component="video"
                 src={resource.resource_url}
                 controls
                 aria-label={resource.title || "Video resource"}

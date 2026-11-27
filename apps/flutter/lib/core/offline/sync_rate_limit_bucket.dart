@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'sync_operation.dart';
+import 'sync_replay_actions.dart';
 
 /// Stable client representation of Nest throttler handler buckets.
 ///
@@ -14,7 +15,10 @@ class SyncRateLimitBuckets {
   static const syncUpdate = 'sync-record:update';
   static const syncDelete = 'sync-record:delete';
   static const attendanceRecordRead = 'attendance:record-read';
+  static const clinicCreate = 'clinic-visits:create';
   static const messageSend = 'messages:send';
+  static const conversationCreate = 'conversations:create';
+  static const securityIncidentCreate = 'security-incidents:create';
   static const fileReserve = 'files:upload-url';
   static const fileConfirm = 'files:confirm';
   static const fileRead = 'files:read';
@@ -36,7 +40,12 @@ class SyncRateLimitBuckets {
     if (method == 'GET' && _attendanceItemPath.hasMatch(path)) {
       return attendanceRecordRead;
     }
+    if (method == 'POST' && path == '/clinic-visits') return clinicCreate;
     if (method == 'POST' && path == '/messages') return messageSend;
+    if (method == 'POST' && path == '/conversations') return conversationCreate;
+    if (method == 'POST' && path == '/security-ops/incidents') {
+      return securityIncidentCreate;
+    }
     if (method == 'POST' && path == '/files/upload-url') return fileReserve;
     if (method == 'POST' && path == '/files/confirm') return fileConfirm;
     if (method == 'GET' && _fileItemPath.hasMatch(path)) return fileRead;
@@ -51,6 +60,15 @@ class SyncRateLimitBuckets {
   /// operation-local because they are not a BrightPath authenticated quota.
   static Set<String> possibleFor(SyncOperation operation) {
     final possible = <String>{_operationOnly(operation)};
+    final offlineAction = operation.data[offlineActionKey];
+    if (offlineAction == createSecurityIncidentOfflineAction) {
+      return possible..add(securityIncidentCreate);
+    }
+    if (offlineAction == createConversationOfflineAction) {
+      return possible..add(conversationCreate);
+    }
+    // Transport captures use their own throttled handlers, not messages:send.
+    if (transportOfflineActions.contains(offlineAction)) return possible;
     if (operation.table == 'messages') return possible..add(messageSend);
     if (operation.table == 'file_uploads') {
       if (operation.data['confirmedFileId'] is! String) {
@@ -76,6 +94,11 @@ class SyncRateLimitBuckets {
     if (operation.table == 'attendance_records' &&
         operation.type == SyncOperationType.create) {
       possible.add(attendanceRecordRead);
+    }
+    if (operation.table == 'clinic_visits' &&
+        operation.type == SyncOperationType.create &&
+        !operation.data.containsKey('_base_updated_at')) {
+      return possible..add(clinicCreate);
     }
     switch (operation.type) {
       case SyncOperationType.create:

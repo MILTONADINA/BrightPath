@@ -30,17 +30,17 @@ vi.mock('@/components/ui/calendar', () => ({
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'popover' }, children),
-  PopoverTrigger: ({ children, asChild }: any) =>
+  PopoverTrigger: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'popover-trigger' }, children),
   PopoverContent: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'popover-content' }, children),
 }));
 
 import { EventDatePickers } from '@/components/calendar/EventDatePickers';
-import { DEFAULT_FORM_DATA, EventFormData } from '@/components/calendar/calendarEventTypes';
+import { createDefaultEventFormData, EventFormData } from '@/components/calendar/calendarEventTypes';
 
 const defaultFormData: EventFormData = {
-  ...DEFAULT_FORM_DATA,
+  ...createDefaultEventFormData('UTC', new Date('2026-04-11T12:00:00Z')),
   start_date: new Date('2026-04-11'),
   end_date: new Date('2026-04-15'),
 };
@@ -92,7 +92,11 @@ describe('EventDatePickers', () => {
   });
 
   it('shows "Pick a date" when no start_date is set', () => {
-    const noDate = { ...DEFAULT_FORM_DATA, start_date: undefined as any, end_date: undefined as any };
+    const noDate = {
+      ...createDefaultEventFormData(undefined),
+      start_date: null,
+      end_date: null,
+    };
     render(React.createElement(EventDatePickers, { formData: noDate, onFormDataChange: vi.fn() }));
     expect(screen.getAllByText('Pick a date')).toHaveLength(2);
   });

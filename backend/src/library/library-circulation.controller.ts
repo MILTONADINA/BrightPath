@@ -15,110 +15,84 @@ import {
   ApiOperation,
   ApiResponse,
   ApiParam,
-  ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { LibraryCirculationService } from './library-circulation.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import { RequireLibraryCapability } from './library-capability.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { BorrowBookDto, CreateReservationDto } from './dto/library.dto';
-
-/**
- * Library Circulation Controller
- * Handles borrowings and reservations.
- */
+import { CreateReservationDto } from './dto/library.dto';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  LibraryBorrowingListQueryDto,
+  LibraryStudentListQueryDto,
+} from './dto/library-list-query.dto';
+import { actorIdOf, tenantIdOf } from './library-request-identity.helper';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryCirculationController {
   constructor(
     private readonly libraryService: LibraryService,
-    // R46-01: reservation create/cancel route through the circulation service
-    // directly so the caller's `sub` reaches the object-level authz check.
     private readonly circulationService: LibraryCirculationService,
   ) {}
-
-  // ========== BORROWINGS ==========
+  /**
+   * FR-021 / FR-008: the prototype borrow decremented the retired
+   * `available_copies` counter. It now refuses with a registered code before any
+   * read or write; new loans commit through `POST /library/loans`.
+   */
   @Post('borrow')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Issue a book to a borrower' })
-  @ApiResponse({ status: 201, description: 'Book issued' })
-  borrowBook(@Body() data: BorrowBookDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const issuedBy = req.user?.sub ?? '';
-    return this.libraryService.borrowBook({
-      ...data,
-      dueDate: new Date(data.dueDate),
-      tenantId,
-      issuedBy,
-    });
-  }
-
-  @Post('return/:borrowingId')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Return a borrowed book' })
-  @ApiParam({ name: 'borrowingId', format: 'uuid' })
-  returnBook(
-    @Param('borrowingId', ParseUUIDPipe) borrowingId: string,
-    @Req() req: Request,
-  ) {
-    return this.libraryService.returnBook(
-      borrowingId,
-      req.user?.tenant_id ?? '',
+  @RequireLibraryCapability('library.loan.commit')
+  @ApiOperation({
+    summary: 'Retired: use POST /library/loans',
+    deprecated: true,
+  })
+  @ApiResponse({
+    status: 410,
+    description: 'LIBRARY_LEGACY_ROUTE_RETIRED; nothing is written',
+  })
+  borrowBook(): never {
+    throw new DomainException(
+      ErrorCode.LIBRARY_LEGACY_ROUTE_RETIRED,
+      'This route is retired; commit loans through POST /library/loans',
+      { replacement: 'POST /library/loans' },
     );
   }
-
   @Get('borrowings')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List borrowing records with optional filters' })
-  @ApiQuery({ name: 'borrowerId', required: false })
-  @ApiQuery({ name: 'bookId', required: false })
-  @ApiQuery({
-    name: 'borrowerType',
-    required: false,
-    enum: ['student', 'staff'],
-  })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: ['borrowed', 'returned', 'overdue'],
-  })
   findBorrowings(
     @Req() req: Request,
-    @Query('borrowerId') borrowerId?: string,
-    @Query('bookId') bookId?: string,
-    @Query('borrowerType') borrowerType?: 'student' | 'staff',
-    @Query('status') status?: 'borrowed' | 'returned' | 'overdue',
+    @Query() query: LibraryBorrowingListQueryDto,
   ) {
-    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
-      borrowerId,
-      bookId,
-      borrowerType,
-      status,
+    return this.libraryService.findBorrowings(tenantIdOf(req), actorIdOf(req), {
+      borrowerId: query.borrowerId,
+      bookId: query.bookId,
+      borrowerType: query.borrowerType,
+      status: query.status,
     });
   }
-
-  // ========== RESERVATIONS ==========
   @Post('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
+  @RequireLibraryCapability('library.reserve')
   @ApiOperation({ summary: 'Create a book reservation' })
   @ApiResponse({ status: 201, description: 'Reservation created' })
   createReservation(@Body() data: CreateReservationDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
     return this.circulationService.createReservation({
       bookId: data.bookId,
       studentId: data.studentId,
-      tenantId,
-      userId: req.user?.sub ?? '',
+      tenantId: tenantIdOf(req),
+      userId: actorIdOf(req),
     });
   }
-
   @Delete('reservations/:id')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.TEACHER, UserRole.STUDENT)
+  @RequireLibraryCapability('library.reserve')
   @ApiOperation({ summary: 'Cancel a book reservation' })
   @ApiParam({ name: 'id', format: 'uuid' })
   cancelReservation(
@@ -127,24 +101,23 @@ export class LibraryCirculationController {
   ) {
     return this.circulationService.cancelReservation(
       id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      tenantIdOf(req),
+      actorIdOf(req),
     );
   }
-
   @Get('reservations')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({
     summary: 'List reservations, optionally filtered by student',
   })
-  @ApiQuery({ name: 'studentId', required: false })
   findReservations(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
+    @Query() query: LibraryStudentListQueryDto,
   ) {
     return this.libraryService.findReservations(
-      req.user?.tenant_id ?? '',
-      studentId,
+      tenantIdOf(req),
+      actorIdOf(req),
+      query.studentId,
     );
   }
 }

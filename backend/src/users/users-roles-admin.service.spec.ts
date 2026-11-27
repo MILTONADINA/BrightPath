@@ -3,9 +3,14 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { UsersRolesAdminService } from './users-roles-admin.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  authorityAwareQueryRaw,
+  roleRemovalTxModels,
+} from './users-assurance.spec-helper';
 
 describe('UsersRolesAdminService', () => {
   let service: UsersRolesAdminService;
@@ -20,9 +25,22 @@ describe('UsersRolesAdminService', () => {
     },
     profiles: {
       findFirst: jest.fn(),
+      updateMany: jest.fn(),
     },
+    $executeRaw: jest.fn(),
+    $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
+
+  const transactionClient = (overrides: Record<string, any> = {}) => ({
+    ...mockPrisma,
+    // A role removal ends the principal's assurance (F42 FR-016) and bumps
+    // its authority generation (F36) inside this transaction.
+    ...roleRemovalTxModels(),
+    ...overrides,
+    profiles: { ...mockPrisma.profiles, ...(overrides.profiles ?? {}) },
+    user_roles: { ...mockPrisma.user_roles, ...(overrides.user_roles ?? {}) },
+  });
 
   // R20-05: assertInviterCanGrant resolves the actor's roles via
   // user_roles.findMany. Make the acting user an admin by default so the role
@@ -33,6 +51,16 @@ describe('UsersRolesAdminService', () => {
     );
 
   beforeEach(async () => {
+    mockPrisma.user_roles.findMany.mockReset();
+    mockPrisma.profiles.findFirst.mockReset();
+    mockPrisma.profiles.updateMany.mockReset();
+    mockPrisma.$executeRaw.mockReset().mockResolvedValue(1);
+    mockPrisma.$queryRaw.mockReset();
+    mockPrisma.$transaction
+      .mockReset()
+      .mockImplementation(async (callback: (tx: any) => unknown) =>
+        callback(transactionClient()),
+      );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersRolesAdminService,
@@ -93,10 +121,54 @@ describe('UsersRolesAdminService', () => {
         tenant_id: 'tenant-1',
       });
       await service.assignRole('user-1', 'TEACHER', 'tenant-1', 'admin-1');
+      // INV-TENANCY-002: organization_id is written EXPLICITLY. A tenant-wide
+      // actor mints the tenant-wide grant (null); a school-scoped actor may not.
       expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
-        data: { user_id: 'user-1', tenant_id: 'tenant-1', role: 'teacher' },
-        select: { id: true, role: true, tenant_id: true },
+        data: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: 'teacher',
+        },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
+    });
+
+    it('persists the canonical role when an accepted alias is assigned', async () => {
+      asActorRoles('owner');
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.create.mockResolvedValue({
+        id: 'r-alias',
+        role: 'admin',
+        tenant_id: 'tenant-1',
+      });
+
+      await service.assignRole('user-1', 'school_admin', 'tenant-1', 'owner-1');
+
+      expect(mockPrisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: 'admin',
+        },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
+      });
+      expect(mockPrisma.user_roles.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ role: 'admin' }),
+        }),
+      );
     });
 
     it('is idempotent — returns existing row without creating', async () => {
@@ -130,7 +202,7 @@ describe('UsersRolesAdminService', () => {
     it('fails closed when the actor id is missing', async () => {
       await expect(
         service.assignRole('victim-1', 'teacher', 'tenant-1', undefined),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      ).rejects.toBeInstanceOf(UnauthorizedException);
       expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
     });
 
@@ -144,8 +216,18 @@ describe('UsersRolesAdminService', () => {
       });
       await service.assignRole('user-1', 'owner', 'tenant-1', 'owner-1');
       expect(mockPrisma.user_roles.create).toHaveBeenCalledWith({
-        data: { user_id: 'user-1', tenant_id: 'tenant-1', role: 'owner' },
-        select: { id: true, role: true, tenant_id: true },
+        data: {
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: 'owner',
+        },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
     });
 
@@ -178,28 +260,68 @@ describe('UsersRolesAdminService', () => {
         data: {
           user_id: 'user-1',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: 'platform_admin',
         },
-        select: { id: true, role: true, tenant_id: true },
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
       });
     });
   });
 
   describe('setRoles', () => {
+    it('canonicalizes aliases before diffing and bulk insertion', async () => {
+      mockPrisma.user_roles.findMany.mockImplementation((args) =>
+        Promise.resolve(
+          args.where.user_id === 'owner-1' ? [{ role: 'owner' }] : [],
+        ),
+      );
+      const tx = transactionClient({
+        user_roles: {
+          deleteMany: jest.fn(),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      });
+      mockPrisma.$transaction.mockImplementation(
+        async (cb: (t: typeof tx) => unknown) => cb(tx),
+      );
+
+      await service.setRoles(
+        'user-1',
+        ['finance_officer'],
+        'tenant-1',
+        'owner-1',
+      );
+
+      expect(tx.user_roles.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            user_id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: null,
+            role: 'finance',
+          },
+        ],
+        skipDuplicates: true,
+      });
+    });
+
     it('rejects removal of the sole canonical tenant owner', async () => {
       mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'owner' }]);
-      const tx = {
+      const tx = transactionClient({
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue([
-            { target_is_owner: true, owner_would_remain: false },
-          ]),
+        $queryRaw: authorityAwareQueryRaw([
+          { target_is_owner: true, owner_would_remain: false },
+        ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
-      };
+      });
       mockPrisma.$transaction.mockImplementation(
         async (callback: (client: typeof tx) => unknown) => callback(tx),
       );
@@ -211,32 +333,36 @@ describe('UsersRolesAdminService', () => {
       expect(tx.user_roles.createMany).not.toHaveBeenCalled();
     });
 
-    it('allows the final owner grant to change between canonical aliases', async () => {
+    it('removes a legacy owner alias when another canonical owner remains', async () => {
       mockPrisma.user_roles.findMany.mockResolvedValue([
         { role: 'school_owner' },
       ]);
-      const tx = {
+      const tx = transactionClient({
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue([
-            { target_is_owner: true, owner_would_remain: false },
-          ]),
+        $queryRaw: authorityAwareQueryRaw([
+          { target_is_owner: true, owner_would_remain: true },
+        ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
-      };
+      });
       mockPrisma.$transaction.mockImplementation(
         async (callback: (client: typeof tx) => unknown) => callback(tx),
       );
 
-      await expect(
-        service.setRoles('owner-1', ['owner'], 'tenant-1', 'owner-1'),
-      ).resolves.toEqual([{ role: 'school_owner' }]);
-      expect(tx.$queryRaw).not.toHaveBeenCalled();
-      expect(tx.user_roles.deleteMany).toHaveBeenCalled();
-      expect(tx.user_roles.createMany).toHaveBeenCalled();
+      await service.setRoles('owner-1', [], 'tenant-1', 'owner-1');
+
+      expect(tx.$queryRaw).toHaveBeenCalled();
+      expect(tx.user_roles.deleteMany).toHaveBeenCalledWith({
+        where: {
+          user_id: 'owner-1',
+          tenant_id: 'tenant-1',
+          organization_id: null,
+          role: { in: ['school_owner'] },
+        },
+      });
+      expect(tx.user_roles.createMany).not.toHaveBeenCalled();
     });
 
     it('rejects without a tenant (tenant-scope guard)', async () => {
@@ -253,7 +379,7 @@ describe('UsersRolesAdminService', () => {
       ).rejects.toThrow('User not found in tenant');
 
       expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalled();
     });
 
     it('adds missing and removes obsolete roles within the tenant', async () => {
@@ -269,12 +395,12 @@ describe('UsersRolesAdminService', () => {
             : [{ role: 'teacher' }, { role: 'hod' }],
         ),
       );
-      const tx = {
+      const tx = transactionClient({
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
-      };
+      });
       mockPrisma.$transaction.mockImplementation(
         async (cb: (t: typeof tx) => unknown) => cb(tx),
       );
@@ -290,11 +416,19 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'user-1',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['hod'] },
         },
       });
       expect(tx.user_roles.createMany).toHaveBeenCalledWith({
-        data: [{ user_id: 'user-1', tenant_id: 'tenant-1', role: 'principal' }],
+        data: [
+          {
+            user_id: 'user-1',
+            tenant_id: 'tenant-1',
+            organization_id: null,
+            role: 'principal',
+          },
+        ],
         skipDuplicates: true,
       });
     });
@@ -316,7 +450,8 @@ describe('UsersRolesAdminService', () => {
           'admin-1',
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.createMany).not.toHaveBeenCalled();
     });
 
     // R30-04: the ceiling gates the REVOKE direction too. An ADMIN(35) submitting
@@ -336,7 +471,8 @@ describe('UsersRolesAdminService', () => {
       await expect(
         service.setRoles('owner-victim', ['admin'], 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.createMany).not.toHaveBeenCalled();
     });
 
     it('rejects an ADMIN actor stripping a platform_admin role (revoke ceiling)', async () => {
@@ -352,7 +488,8 @@ describe('UsersRolesAdminService', () => {
       await expect(
         service.setRoles('pa-victim', ['admin'], 'tenant-1', 'admin-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.createMany).not.toHaveBeenCalled();
     });
 
     // An admin MAY strip a role no more privileged than their own (teacher).
@@ -368,12 +505,12 @@ describe('UsersRolesAdminService', () => {
             : [{ role: 'admin' }, { role: 'teacher' }],
         ),
       );
-      const tx = {
+      const tx = transactionClient({
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
-      };
+      });
       mockPrisma.$transaction.mockImplementation(
         async (cb: (t: typeof tx) => unknown) => cb(tx),
       );
@@ -384,6 +521,7 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'user-2',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['teacher'] },
         },
       });
@@ -401,18 +539,16 @@ describe('UsersRolesAdminService', () => {
             : [{ role: 'admin' }, { role: 'owner' }],
         ),
       );
-      const tx = {
+      const tx = transactionClient({
         $executeRaw: jest.fn().mockResolvedValue(1),
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue([
-            { target_is_owner: true, owner_would_remain: true },
-          ]),
+        $queryRaw: authorityAwareQueryRaw([
+          { target_is_owner: true, owner_would_remain: true },
+        ]),
         user_roles: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
-      };
+      });
       mockPrisma.$transaction.mockImplementation(
         async (cb: (t: typeof tx) => unknown) => cb(tx),
       );
@@ -423,9 +559,192 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'user-3',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['owner'] },
         },
       });
+    });
+
+    it('fails closed without an actor id and leaves the role set untouched', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
+      const tx = transactionClient({
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([]),
+          deleteMany: jest.fn(),
+          createMany: jest.fn(),
+        },
+      });
+      mockPrisma.$transaction.mockImplementation(
+        async (cb: (t: typeof tx) => unknown) => cb(tx),
+      );
+
+      // actorUserId omitted -> resolved actor roles are empty -> no grant.
+      await expect(
+        service.setRoles('victim-1', ['teacher'], 'tenant-1'),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(tx.user_roles.createMany).not.toHaveBeenCalled();
+      expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listRoles', () => {
+    it('rejects without a tenant and reads no role rows', async () => {
+      await expect(service.listRoles('user-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('reads the complete finite role set only inside the caller tenant', async () => {
+      const rows = [
+        { id: 'r1', role: 'teacher', tenant_id: 'tenant-1' },
+        { id: 'r2', role: 'hod', tenant_id: 'tenant-1' },
+      ];
+      mockPrisma.user_roles.findMany.mockResolvedValue(rows);
+
+      await expect(service.listRoles('user-7', 'tenant-1')).resolves.toEqual(
+        rows,
+      );
+
+      // Prisma connects as service_role and BYPASSES RLS, so the explicit
+      // tenant_id here is the ONLY thing stopping a cross-tenant role read.
+      expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-7', tenant_id: 'tenant-1' },
+        // INV-TENANCY-002: organization_id is part of the answer — a tenant-wide
+        // grant must be distinguishable from a school-scoped one.
+        select: {
+          id: true,
+          role: true,
+          tenant_id: true,
+          organization_id: true,
+        },
+      });
+    });
+  });
+
+  describe('updateUserAccount', () => {
+    it('rejects without a tenant and never opens a transaction', async () => {
+      await expect(
+        service.updateUserAccount(
+          'user-1',
+          ['teacher'],
+          { full_name: 'Ada' },
+          undefined,
+          'admin-1',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown role string before opening a transaction', async () => {
+      await expect(
+        service.updateUserAccount(
+          'user-1',
+          ['teacher', 'super-duper-admin'],
+          { full_name: 'Ada' },
+          'tenant-1',
+          'admin-1',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('patches the profile tenant-scoped and returns the deduplicated role set', async () => {
+      // Raw rows carry a legacy alias for the SAME canonical role; the caller
+      // must see one 'teacher', not a duplicated chip in the admin UI.
+      const storedRows = [
+        { id: 'r1', role: 'teacher', tenant_id: 'tenant-1' },
+        { id: 'r2', role: 'TEACHER', tenant_id: 'tenant-1' },
+      ];
+      const updatedProfile = {
+        id: 'user-9',
+        full_name: 'Ada Lovelace',
+        email: 'ada@example.test',
+        phone: '+254700000001',
+        tenant_id: 'tenant-1',
+      };
+      const tx = transactionClient({
+        profiles: {
+          findFirst: jest.fn().mockResolvedValue(updatedProfile),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        user_roles: {
+          findMany: jest.fn(async (args: any) =>
+            args.where.user_id === 'admin-1'
+              ? [{ role: 'admin', organization_id: null }]
+              : storedRows,
+          ),
+          deleteMany: jest.fn(),
+          createMany: jest.fn(),
+        },
+      });
+      mockPrisma.$transaction.mockImplementation(
+        async (cb: (t: typeof tx) => unknown) => cb(tx),
+      );
+
+      const result = await service.updateUserAccount(
+        'user-9',
+        ['teacher', 'TEACHER'],
+        {
+          full_name: 'Ada Lovelace',
+          email: 'ada@example.test',
+          phone: '+254700000001',
+        },
+        'tenant-1',
+        'admin-1',
+      );
+
+      expect(result.profile).toEqual(updatedProfile);
+      expect(result.roles).toEqual([
+        { id: 'r1', role: 'teacher', tenant_id: 'tenant-1' },
+      ]);
+      // The profile patch must be scoped by tenant_id as well as id — Prisma
+      // bypasses RLS, so id alone would let an admin rename another tenant's
+      // user by guessing a UUID.
+      expect(tx.profiles.updateMany).toHaveBeenCalledWith({
+        where: { id: 'user-9', tenant_id: 'tenant-1' },
+        data: {
+          full_name: 'Ada Lovelace',
+          email: 'ada@example.test',
+          phone: '+254700000001',
+          updated_at: expect.any(Date),
+        },
+      });
+      // Desired set already matches current: no role churn.
+      expect(tx.user_roles.createMany).not.toHaveBeenCalled();
+      expect(tx.user_roles.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('fails closed without an actor id and leaves the profile unpatched', async () => {
+      const tx = transactionClient({
+        profiles: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'user-9' }),
+          updateMany: jest.fn(),
+        },
+        user_roles: {
+          findMany: jest.fn().mockResolvedValue([]),
+          deleteMany: jest.fn(),
+          createMany: jest.fn(),
+        },
+      });
+      mockPrisma.$transaction.mockImplementation(
+        async (cb: (t: typeof tx) => unknown) => cb(tx),
+      );
+
+      // actorUserId omitted -> empty actor roles -> the role grant is refused
+      // BEFORE the profile write, so the patch must not land either.
+      await expect(
+        service.updateUserAccount(
+          'user-9',
+          ['teacher'],
+          { full_name: 'Renamed By Nobody' },
+          'tenant-1',
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(tx.profiles.updateMany).not.toHaveBeenCalled();
+      expect(tx.user_roles.createMany).not.toHaveBeenCalled();
     });
   });
 });

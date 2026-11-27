@@ -1,7 +1,24 @@
 // Edge Function: Send Email
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 import { corsHeaders, handleCors } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  completeRetryableDeliveryReplay,
+  DeliveryIdempotencyError,
+  deliveryReplayResponse,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
+import { emailProviderRejection } from "./provider-rejection.ts";
+
+const PROVIDER_RETRY_BACKOFF_MS = 30_000;
 
 interface SendEmailRequest {
   to: string | string[];
@@ -23,23 +40,16 @@ serve(async (req: Request) => {
     // because `from` was caller-controlled, spoof the school's verified sender
     // domain for phishing. Below we (a) reject unauthenticated callers and
     // (b) only honor a caller-supplied `from` for trusted service callers.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(JSON.stringify({ error: auth.error }), {
         status: auth.status,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
-    if (auth.kind === "user" && !checkRateLimit(`email:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ error: "Too many requests. Please try again later." }),
-        {
-          status: 429,
-          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-        }
-      );
-    }
-
     const body: SendEmailRequest = await req.json();
     const { to, subject, html, text, from, reply_to } = body;
 
@@ -50,8 +60,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -60,32 +73,90 @@ serve(async (req: Request) => {
     // SECURITY (R9-24): never let a USER caller choose the From address (sender
     // spoofing). Only the trusted service-role caller may override the sender;
     // every other caller is pinned to the server-configured FROM_EMAIL.
-    const fromEmail =
-      (auth.kind === "service" && from) ||
-      Deno.env.get("FROM_EMAIL") ||
+    const fromEmail = from || Deno.env.get("FROM_EMAIL") ||
       "noreply@brightpath.edu";
 
     const recipients = Array.isArray(to) ? to : [to];
 
     if (!resendApiKey && !sendgridApiKey) {
-      // Simulation mode
-      console.warn("SIMULATED EMAIL:", {
-        to: recipients,
-        subject,
-        body: html || text,
-      });
       return new Response(
-        JSON.stringify({
-          success: true,
-          simulation: true,
-          message: "Email simulated",
-        }),
+        JSON.stringify(unconfiguredDelivery("Email")),
         {
-          status: 200,
-          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-        }
+          status: PROVIDER_UNAVAILABLE_STATUS,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
+
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-email",
+      requestKey,
+      payload: { recipients, subject, html, text, fromEmail, reply_to },
+    });
+    const replayDb = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(replayDb, replayIdentity, "/send-email"),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+    const completedResponse = async (
+      body: Record<string, unknown>,
+      status = 200,
+    ) => {
+      await completeDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-email",
+        status,
+        body,
+      );
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    };
+    const rejectedResponse = async (
+      provider: "Resend" | "SendGrid",
+      providerStatus: number,
+    ) => {
+      const rejection = emailProviderRejection(provider, providerStatus);
+      if (rejection.retryable) {
+        await completeRetryableDeliveryReplay(
+          replayDb,
+          replayIdentity,
+          "/send-email",
+          rejection.status,
+          rejection.body,
+          PROVIDER_RETRY_BACKOFF_MS,
+        );
+        return new Response(JSON.stringify(rejection.body), {
+          status: rejection.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+            "Retry-After": String(PROVIDER_RETRY_BACKOFF_MS / 1000),
+          },
+        });
+      }
+      return completedResponse(rejection.body, rejection.status);
+    };
 
     if (resendApiKey) {
       const response = await fetch("https://api.resend.com/emails", {
@@ -104,15 +175,12 @@ serve(async (req: Request) => {
         }),
       });
 
-      const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || "Resend error");
+        return await rejectedResponse("Resend", response.status);
       }
+      const data = await response.json();
 
-      return new Response(JSON.stringify({ success: true, id: data.id }), {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      });
+      return await completedResponse({ success: true, id: data.id });
     }
 
     if (sendgridApiKey) {
@@ -136,34 +204,43 @@ serve(async (req: Request) => {
       });
 
       if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`SendGrid error: ${error}`);
+        return await rejectedResponse("SendGrid", response.status);
       }
 
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      });
+      return await completedResponse({ success: true });
     }
 
-    // Unreachable in practice (the no-provider case returns in simulation mode
+    // Unreachable in practice (the no-provider case returns an unavailable
     // above), but makes the handler's return type total — `serve` requires every
     // path to resolve to a Response, never undefined.
     return new Response(
       JSON.stringify({ error: "No email provider configured" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Send email error:", error);
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
-      JSON.stringify({ error: "Failed to send email" }),
+      JSON.stringify({
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send email",
+      }),
       {
-        status: 500,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      }
+        status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

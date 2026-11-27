@@ -23,7 +23,6 @@ import {
   approveAllocation,
   createAllocation,
   fetchHostelAttendance,
-  markHostelAttendance,
 } from '@/lib/api/warden';
 
 const mockGet = vi.mocked(backendApi.get);
@@ -99,6 +98,13 @@ describe('Warden API', () => {
         params: { status: 'pending' },
       });
       expect(result[0].status).toBe('pending');
+    });
+
+    it('propagates read failures instead of reporting no pending requests', async () => {
+      const outage = new Error('allocation database unavailable');
+      mockGet.mockRejectedValue(outage);
+
+      await expect(fetchPendingAllocations(TENANT)).rejects.toBe(outage);
     });
   });
 
@@ -202,76 +208,21 @@ describe('Warden API', () => {
     });
   });
 
-  describe('markHostelAttendance', () => {
-    it('marks student as present', async () => {
-      const record = {
-        id: 'att2',
-        tenant_id: 't1',
-        student_id: 'stu-1',
-        date: '2026-04-09',
-        status: 'present' as const,
-        marked_at: '',
-      };
-      mockPost.mockResolvedValue({ data: record });
-      const result = await markHostelAttendance('stu-1', '2026-04-09', 'present');
-      expect(mockPost).toHaveBeenCalledWith('/boarding/attendance', {
-        student_id: 'stu-1',
-        date: '2026-04-09',
-        status: 'present',
-      });
-      expect(result.status).toBe('present');
-    });
-
-    it('marks student as absent', async () => {
-      const record = {
-        id: 'att3',
-        tenant_id: 't1',
-        student_id: 'stu-2',
-        date: '2026-04-09',
-        status: 'absent' as const,
-        marked_at: '',
-      };
-      mockPost.mockResolvedValue({ data: record });
-      const result = await markHostelAttendance('stu-2', '2026-04-09', 'absent');
-      expect(result.status).toBe('absent');
-    });
-
-    it('marks student as late', async () => {
-      const record = {
-        id: 'att4',
-        tenant_id: 't1',
-        student_id: 'stu-3',
-        date: '2026-04-09',
-        status: 'late' as const,
-        marked_at: '',
-      };
-      mockPost.mockResolvedValue({ data: record });
-      const result = await markHostelAttendance('stu-3', '2026-04-09', 'late');
-      expect(result.status).toBe('late');
-    });
-  });
-
   // ============================================================================
   // Error propagation
   // ============================================================================
 
   describe('error propagation', () => {
-    it('degrades gracefully on a failed stats fetch (R5-05: empty, no throw)', async () => {
-      // Read GETs swallow errors and return the zeroed fallback so the dashboard
-      // renders an empty state (e.g. before the warden migration is applied)
-      // instead of crashing. Writes still propagate.
+    it('propagates a failed stats fetch instead of reporting four zeroes (INV-TRUTH-001)', async () => {
+      // This assertion previously pinned the DEFECT: the read swallowed the
+      // failure and resolved with a zeroed WardenStats, so an outage rendered
+      // "0 hostels / 0 capacity / 0% occupancy / 0 pending requests" for a
+      // hostel holding 300 boarders. WardenDashboard.tsx reads this query's
+      // `error` and renders an ErrorState, so propagating is what makes the
+      // failure visible AS a failure.
       mockGet.mockRejectedValue(new Error('Forbidden'));
-      await expect(fetchWardenStats()).resolves.toEqual({
-        hostels: 0,
-        capacity: 0,
-        occupancy: 0,
-        pendingRequests: 0,
-      });
-    });
-
-    it('propagates API errors from post', async () => {
-      mockPost.mockRejectedValue(new Error('Conflict'));
-      await expect(markHostelAttendance('stu-1', '2026-04-09', 'present')).rejects.toThrow('Conflict');
+      await expect(fetchWardenStats()).rejects.toThrow('Forbidden');
     });
   });
 });
+

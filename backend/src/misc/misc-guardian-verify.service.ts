@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,12 +8,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { enforceGuardianOtpCooldown } from './misc-guardian-otp-cooldown.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { MiscGuardianOtpDeliveryService } from './misc-guardian-otp-delivery.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateParentVerificationDto,
   SendOtpDto,
   ValidateOtpDto,
 } from './dto/misc-guardian-verify.dto';
+import { resolveGuardianProfileId } from './misc-guardian-parent-key.helper';
+import { createOrResetGuardianVerification } from './misc-guardian-verification-create.helper';
+import { authorizeGuardianVerificationStudent } from './misc-guardian-verification-scope.helper';
+import { persistGuardianOtpIssuance } from './misc-guardian-otp-issuance.helper';
 
 /**
  * Links a guardian to a student via OTP (parent_verifications).
@@ -22,14 +24,10 @@ import {
  */
 @Injectable()
 export class MiscGuardianVerifyService {
-  // Brute-force lockout on the 6-digit OTP (mirrors the sibling OTP services:
-  // OnboardingOtpService / MiscAuthOtpChallengeService) — 5 verify attempts per
-  // pending verification id within a 15-minute window, Postgres-backed so it
-  // holds across serverless instances.
+  // Postgres-backed brute-force lockout: 5 attempts per pending verification.
   private static readonly VERIFY_MAX_ATTEMPTS = 5;
   private static readonly VERIFY_WINDOW_SEC = 15 * 60;
 
-  // OTP expiry window (kept in sync with the out-of-band delivery help-text).
   private static readonly EXPIRY_MINUTES =
     MiscGuardianOtpDeliveryService.EXPIRY_MINUTES;
 
@@ -39,66 +37,26 @@ export class MiscGuardianVerifyService {
     private readonly delivery: MiscGuardianOtpDeliveryService,
   ) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new ForbiddenException('User does not have a tenant assigned');
-    }
-    return profile.tenant_id;
-  }
-
   /** Create (or reset) a pending verification linking parent to student. */
   async createVerification(userId: string, dto: CreateParentVerificationDto) {
-    const tenantId = await this.resolveTenant(userId);
-    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
-    // bypasses RLS, so confirm it belongs to the caller's tenant before linking a
-    // parent to it (404 on miss) — otherwise a foreign student could be linked.
-    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-    // Symmetric cross-tenant FK guard for the client-supplied parent_id. It is
-    // an FK to the tenant-scoped `guardians` table (there is no `parents` model)
-    // and Prisma bypasses RLS, so confirm the guardian belongs to the caller's
-    // tenant before linking — otherwise a foreign guardian could be stamped onto
-    // a verification (uniform 404 for missing/foreign — no existence oracle).
-    const guardian = await this.prisma.guardians.findFirst({
-      where: { id: dto.parent_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!guardian) {
-      throw new NotFoundException('Guardian not found');
-    }
-    const existing = await this.prisma.parent_verifications.findFirst({
-      where: {
-        tenant_id: tenantId,
-        parent_id: dto.parent_id,
-        student_id: dto.student_id,
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      return this.prisma.parent_verifications.update({
-        where: { id: existing.id },
-        // Clear any prior code/expiry on reset — a stale (consumed/superseded)
-        // OTP left on the row would otherwise be re-accepted (OTP replay).
-        data: {
-          status: 'pending',
-          verified_at: null,
-          verification_code: null,
-          expires_at: null,
-          updated_at: new Date(),
-        },
-      });
-    }
-    return this.prisma.parent_verifications.create({
-      data: {
-        tenant_id: tenantId,
-        parent_id: dto.parent_id,
-        student_id: dto.student_id,
-        status: 'pending',
-      },
-    });
+    const { tenantId, organizationId } =
+      await authorizeGuardianVerificationStudent(
+        this.prisma,
+        userId,
+        dto.student_id,
+      );
+    const parentProfileId = await resolveGuardianProfileId(
+      this.prisma,
+      tenantId,
+      dto.parent_id,
+    );
+    return createOrResetGuardianVerification(
+      this.prisma,
+      tenantId,
+      parentProfileId,
+      dto.student_id,
+      organizationId,
+    );
   }
 
   /**
@@ -109,42 +67,69 @@ export class MiscGuardianVerifyService {
    * guardian controls the phone/email (mirrors OnboardingOtpService).
    */
   async sendOtp(userId: string, dto: SendOtpDto): Promise<{ success: true }> {
-    const tenantId = await this.resolveTenant(userId);
-    // 60s resend cooldown (429) — each send is a REAL SMS/email (anti-bomb).
-    await enforceGuardianOtpCooldown(this.prisma, tenantId, dto.parent_id);
-    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    const expiresAt = new Date(
-      Date.now() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
+    const { tenantId, organizationId } =
+      await authorizeGuardianVerificationStudent(
+        this.prisma,
+        userId,
+        dto.student_id,
+      );
+    const parentProfileId = await resolveGuardianProfileId(
+      this.prisma,
+      tenantId,
+      dto.parent_id,
     );
-
-    const updated = await this.prisma.parent_verifications.updateMany({
-      where: {
-        tenant_id: tenantId,
-        parent_id: dto.parent_id,
-        status: 'pending',
-      },
-      data: {
-        verification_code: code,
-        expires_at: expiresAt,
-        updated_at: new Date(),
-      },
-    });
-    if (updated.count === 0) {
-      throw new NotFoundException('No pending verification for this parent');
-    }
-
+    // 60s resend cooldown (429) — each send is a REAL SMS/email (anti-bomb).
+    await enforceGuardianOtpCooldown(
+      this.prisma,
+      tenantId,
+      parentProfileId,
+      dto.student_id,
+    );
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const issuedAt = new Date();
+    const expiresAt = new Date(
+      issuedAt.getTime() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
+    );
+    // Persist this generation; its durable row id and stamp anchor the intent.
+    const verificationId = await persistGuardianOtpIssuance(
+      this.prisma,
+      tenantId,
+      parentProfileId,
+      dto.student_id,
+      code,
+      issuedAt,
+      expiresAt,
+    );
     // Deliver OUT-OF-BAND only; the code is never returned to the caller.
-    await this.delivery.deliver(tenantId, dto, code);
+    await this.delivery.deliver(tenantId, dto, code, {
+      tenantId,
+      organizationId,
+      actorId: userId,
+      parentProfileId,
+      studentId: dto.student_id,
+      verificationId,
+      issuedAt,
+    });
     return { success: true };
   }
 
   /** Validate the OTP and mark the verification as verified. */
   async validateOtp(userId: string, dto: ValidateOtpDto) {
-    const tenantId = await this.resolveTenant(userId);
+    const { tenantId } = await authorizeGuardianVerificationStudent(
+      this.prisma,
+      userId,
+      dto.student_id,
+    );
+    const parentProfileId = await resolveGuardianProfileId(
+      this.prisma,
+      tenantId,
+      dto.parent_id,
+    );
     const record = await this.prisma.parent_verifications.findFirst({
       where: {
         tenant_id: tenantId,
-        parent_id: dto.parent_id,
+        parent_id: parentProfileId,
+        student_id: dto.student_id,
         status: 'pending',
       },
       orderBy: { created_at: 'desc' },
@@ -169,15 +154,28 @@ export class MiscGuardianVerifyService {
       throw new BadRequestException('Invalid verification code');
     }
     if (record.expires_at && record.expires_at.getTime() < Date.now()) {
-      await this.prisma.parent_verifications.update({
-        where: { id: record.id },
+      await this.prisma.parent_verifications.updateMany({
+        where: {
+          id: record.id,
+          tenant_id: tenantId,
+          parent_id: parentProfileId,
+          student_id: dto.student_id,
+          status: 'pending',
+        },
         data: { status: 'expired', updated_at: new Date() },
       });
       throw new BadRequestException('Verification code has expired');
     }
     const verifiedAt = new Date();
-    const verified = await this.prisma.parent_verifications.update({
-      where: { id: record.id },
+    const consumed = await this.prisma.parent_verifications.updateMany({
+      where: {
+        id: record.id,
+        tenant_id: tenantId,
+        parent_id: parentProfileId,
+        student_id: dto.student_id,
+        status: 'pending',
+        verification_code: dto.code,
+      },
       data: {
         status: 'verified',
         verified_at: verifiedAt,
@@ -187,14 +185,16 @@ export class MiscGuardianVerifyService {
         updated_at: verifiedAt,
       },
     });
+    if (consumed.count !== 1) {
+      throw new BadRequestException('Invalid verification code');
+    }
     return {
-      id: verified.id,
+      id: record.id,
       code: dto.code,
-      expires_at: verified.expires_at?.toISOString() ?? null,
+      expires_at: null,
       used: true,
       verification_method: 'phone' as const,
-      created_at:
-        verified.created_at?.toISOString() ?? verifiedAt.toISOString(),
+      created_at: record.created_at?.toISOString() ?? verifiedAt.toISOString(),
     };
   }
 }

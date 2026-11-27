@@ -1,0 +1,60 @@
+import { applyDecorators } from '@nestjs/common';
+import {
+  ApiBody,
+  ApiExtraModels,
+  ApiResponse,
+  getSchemaPath,
+} from '@nestjs/swagger';
+import {
+  ApiAssessmentUnavailable,
+  ASSESSMENT_MAX_CONFLICT_DESCRIPTION,
+  ASSESSMENT_NOT_FOUND_DESCRIPTION,
+} from '../assessments/assessment-delete-responses.decorator';
+import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
+import { SyncPushAttendanceDto } from './dto/sync-push-attendance.dto';
+import { SyncPushGradeDto } from './dto/sync-push-grade.dto';
+import { SyncPushRecordDto } from './dto/sync-push-record.dto';
+import { SyncPushSecurityRoundDto } from './dto/sync-push-security-round.dto';
+
+/**
+ * Publish the generated operation record as the body of every sync write
+ * route (FR-008). The grade operation writes through the assessments
+ * soft-delete gate, so the route can answer 503 while that migration is
+ * pending, and a grade write for a deleted or unknown assessment answers 404
+ * or 409. Only those grade-specific statuses are added: the route owns its
+ * 400/401/403, so the generic guard wording never overrides the explicit sync
+ * 403.
+ */
+export function ApiSyncPushBody(options: { legacyRecord?: boolean } = {}) {
+  // The legacy, profile-denied /sync/record/:table routes still publish their
+  // own table-record union until Flutter migrates (feature 57 migration step
+  // 4). clinic_visits is not in it: clinical writes are refused (feature 07).
+  const schema = options.legacyRecord
+    ? {
+        oneOf: [
+          { $ref: getSchemaPath(SyncPushAttendanceDto) },
+          { $ref: getSchemaPath(SyncPushGradeDto) },
+          { $ref: getSchemaPath(SyncPushSecurityRoundDto) },
+        ],
+      }
+    : { $ref: getSchemaPath(SyncOperationRecordDto) };
+  return applyDecorators(
+    ApiResponse({
+      status: 404,
+      description: `Grade table only: ${ASSESSMENT_NOT_FOUND_DESCRIPTION}`,
+    }),
+    ApiResponse({
+      status: 409,
+      description: `Grade table only: ${ASSESSMENT_MAX_CONFLICT_DESCRIPTION}`,
+    }),
+    ApiAssessmentUnavailable(),
+    ApiExtraModels(
+      SyncOperationRecordDto,
+      SyncPushRecordDto,
+      SyncPushAttendanceDto,
+      SyncPushGradeDto,
+      SyncPushSecurityRoundDto,
+    ),
+    ApiBody({ required: true, schema }),
+  );
+}

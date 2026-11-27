@@ -139,7 +139,7 @@ export function DeleteSubjectDialog({ open, onOpenChange, onDelete, isPending }:
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={onDelete}
-                        sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+                        color="error"
                     >
                         {isPending ? 'Deleting...' : 'Delete'}
                     </AlertDialogAction>

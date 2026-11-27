@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, type ComponentProps } from 'react';
 import BarChartIcon from "@mui/icons-material/BarChart";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
@@ -18,6 +18,23 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { backendApi } from '@/lib/backend-api';
 import { KCSEGradeDistribution } from './KCSEGradeDistribution';
+import { KCSETrendCard } from './KCSETrendCard';
+import type { TrendPoint } from './kcse-trend';
+
+/** Response of GET /analytics/kcse/:year (KcseAnalyticsService.getAnalytics). */
+interface KCSEAnalyticsData {
+  totalCandidates: number;
+  meanScore: number;
+  meanGrade: string;
+  universityQualified: number;
+  collegeQualified: number;
+  topScore: string;
+  improvement: string;
+  subjectAnalysis: { subject: string; mean: number; grade: string; improvement: string }[];
+  gradeDistribution: ComponentProps<typeof KCSEGradeDistribution>['gradeDistribution'];
+  streamPerformance: { stream: string; mean: number; candidates: number; topGrade: string }[];
+  yearlyTrend: TrendPoint[];
+}
 
 import Box from "@mui/material/Box";
 
@@ -28,7 +45,7 @@ function useKCSEAnalytics(year: string) {
   return useQuery({
     queryKey: ['kcse-analytics', profile?.tenant_id, year],
     queryFn: async () => {
-      const response = await backendApi.get(`/analytics/kcse/${year}`);
+      const response = await backendApi.get<KCSEAnalyticsData>(`/analytics/kcse/${year}`);
       return response.data;
     },
     enabled: !!profile?.tenant_id,
@@ -36,37 +53,20 @@ function useKCSEAnalytics(year: string) {
 }
 
 const KCSEAnalytics: React.FC = () => {
-  const { profile } = useAuth();
-  const _tenantId = profile?.tenant_id;
   const [selectedYear, setSelectedYear] = useState('2025');
 
   // Fetch KCSE data from API
   const { data: kcseData, isLoading, error } = useKCSEAnalytics(selectedYear);
 
-  // Use API data if available, otherwise show empty state
-  const kcseStats = kcseData || {
-    totalCandidates: 185, meanScore: 62.5, meanGrade: 'B+', universityQualified: 142,
-    collegeQualified: 35, topScore: 'A (87 points)', improvement: '+2.3',
-    subjectAnalysis: [
-      { subject: 'Mathematics', mean: 58.2, grade: 'C+', improvement: '+1.5' }, { subject: 'English', mean: 62.4, grade: 'B', improvement: '+0.8' },
-      { subject: 'Kiswahili', mean: 65.1, grade: 'B', improvement: '+2.1' }, { subject: 'Physics', mean: 55.8, grade: 'C+', improvement: '-0.5' },
-      { subject: 'Chemistry', mean: 54.2, grade: 'C', improvement: '+1.2' }, { subject: 'Biology', mean: 61.5, grade: 'B-', improvement: '+3.0' },
-      { subject: 'History', mean: 68.4, grade: 'B+', improvement: '+1.8' }, { subject: 'Geography', mean: 64.2, grade: 'B', improvement: '+0.5' },
-    ],
-    gradeDistribution: [
-      { grade: 'A', plain: 5, count: 8 }, { grade: 'A-', plain: 4, count: 15 }, { grade: 'B+', plain: 3, count: 28 },
-      { grade: 'B', plain: 2, count: 35 }, { grade: 'B-', plain: 1, count: 32 }, { grade: 'C+', plain: 0, count: 24 },
-      { grade: 'C', plain: -1, count: 18 }, { grade: 'C-', plain: -2, count: 12 }, { grade: 'D+', plain: -3, count: 8 },
-      { grade: 'D', plain: -4, count: 4 }, { grade: 'D-', plain: -5, count: 1 }, { grade: 'E', plain: -6, count: 0 },
-    ],
-    streamPerformance: [
-      { stream: 'Form 4A (Sciences)', mean: 65.2, candidates: 42, topGrade: 'A' }, { stream: 'Form 4B (Sciences)', mean: 63.8, candidates: 40, topGrade: 'A-' },
-      { stream: 'Form 4C (Arts)', mean: 61.5, candidates: 52, topGrade: 'A-' }, { stream: 'Form 4D (Commerce)', mean: 59.2, candidates: 51, topGrade: 'B+' },
-    ],
-    yearlyTrend: [
-      { year: '2021', mean: 54.2 }, { year: '2022', mean: 56.8 }, { year: '2023', mean: 58.5 }, { year: '2024', mean: 60.2 }, { year: '2025', mean: 62.5 },
-    ],
-  };
+  /*
+   * `kcseStats` used to be `kcseData || { totalCandidates: 185, meanScore:
+   * 62.5, … }` — a whole invented cohort: eight subject means, a twelve-band
+   * grade distribution, four streams and a five-year trend. It was unreachable
+   * only because the render block below gates on `kcseData`; one gate change
+   * away from painting a school's KCSE results out of thin air. There is no
+   * fallback now: the empty state is the answer when there is no data.
+   */
+  const kcseStats = kcseData;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -120,7 +120,7 @@ const KCSEAnalytics: React.FC = () => {
       )}
 
       {/* Main Content - only show when we have data */}
-      {!isLoading && !error && kcseData && (
+      {!isLoading && !error && kcseStats && (
         <>
       {/* Key Metrics */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -256,36 +256,7 @@ const KCSEAnalytics: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="trends" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
-                5-Year Performance Trend
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: '256px' }}>
-                {kcseStats.yearlyTrend.map((year) => (
-                  <Box key={year.year} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                    <Box
-                      sx={{ width: '100%', bgcolor: 'primary.main', borderTopLeftRadius: 4, borderTopRightRadius: 4, transition: 'all 150ms', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: `${year.mean * 3}px` }}
-                    >
-                      <Box component="span" sx={{ color: 'common.white', fontSize: '0.875rem', fontWeight: 700, mb: 1 }}>{year.mean}%</Box>
-                    </Box>
-                    <Box sx={{ mt: 1, fontWeight: 500 }}>{year.year}</Box>
-                  </Box>
-                ))}
-              </Box>
-              <Box sx={{ mt: 3, p: 2, bgcolor: 'green.50', borderRadius: '8px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.700' }}>
-                  <TrendingUpIcon sx={{ height: 20, width: 20 }} />
-                  <Box component="span" sx={{ fontWeight: 500 }}>
-                    Consistent improvement over 5 years: +8.3 points from 2021 to 2025
-                  </Box>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
+          <KCSETrendCard yearlyTrend={kcseStats.yearlyTrend} />
         </TabsContent>
       </Tabs>
         </>

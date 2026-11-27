@@ -1,19 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   SMS_SETTINGS_SELECT,
-  MPESA_SETTINGS_SELECT,
   WHATSAPP_SETTINGS_SELECT,
   safeApiKeyView,
-  safeMpesaView,
 } from './settings-comms-secrets.util';
+import {
+  MetaFetch,
+  WHATSAPP_META_FETCH,
+} from './settings-comms-whatsapp-claim.helper';
+import { upsertWhatsappSettingsWithClaimLock } from './settings-comms-whatsapp-write.helper';
 
 /**
- * SMS / M-Pesa / WhatsApp integration settings.
+ * SMS / WhatsApp integration settings. M-Pesa is written only by the
+ * canonical finance route (POST /finance/settings/mpesa).
  *
- * SECRETS ARE WRITE-ONLY (R11-10): provider credentials (M-Pesa consumer_secret
- * + passkey, SMS/WhatsApp api_key) are encrypted at rest via EncryptionService
+ * SECRETS ARE WRITE-ONLY (R11-10): provider credentials (SMS/WhatsApp
+ * api_key) are encrypted at rest via EncryptionService
  * (AES-256-GCM, ENCRYPTION_KEY) on write and are NEVER returned to the client on
  * read. The find* methods return a SAFE view (non-secret identifiers + an
  * is_configured flag), so GET /settings/integrations/* never echoes secrets.
@@ -23,6 +27,9 @@ export class SettingsCommsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly encryption: EncryptionService,
+    @Optional()
+    @Inject(WHATSAPP_META_FETCH)
+    private readonly metaFetch?: MetaFetch,
   ) {}
 
   async findSmsSettings(tenantId: string) {
@@ -80,61 +87,6 @@ export class SettingsCommsService {
     return this.findSmsSettings(tenantId);
   }
 
-  async findMpesaSettings(tenantId: string) {
-    return safeMpesaView(
-      await this.prisma.mpesa_settings.findFirst({
-        where: { tenant_id: tenantId },
-        select: MPESA_SETTINGS_SELECT,
-      }),
-    );
-  }
-
-  async upsertMpesaSettings(
-    tenantId: string,
-    data: {
-      consumer_key: string;
-      consumer_secret?: string;
-      passkey?: string;
-      environment?: string;
-      shortcode?: string;
-    },
-  ) {
-    const existing = await this.prisma.mpesa_settings.findFirst({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-    });
-    const secret = this.encryption.encryptIfPresent(data.consumer_secret);
-    const passkey = this.encryption.encryptIfPresent(data.passkey);
-
-    if (existing) {
-      await this.prisma.mpesa_settings.update({
-        where: { id: existing.id },
-        data: {
-          consumer_key: data.consumer_key,
-          ...(secret && { consumer_secret: secret }),
-          ...(passkey && { passkey }),
-          ...(data.environment !== undefined && {
-            environment: data.environment,
-          }),
-          ...(data.shortcode !== undefined && { shortcode: data.shortcode }),
-          updated_at: new Date(),
-        },
-      });
-    } else {
-      await this.prisma.mpesa_settings.create({
-        data: {
-          tenant_id: tenantId,
-          consumer_key: data.consumer_key,
-          consumer_secret: secret ?? '',
-          passkey,
-          environment: data.environment || 'sandbox',
-          shortcode: data.shortcode || null,
-        },
-      });
-    }
-    return this.findMpesaSettings(tenantId);
-  }
-
   async findWhatsappSettings(tenantId: string) {
     return safeApiKeyView(
       await this.prisma.whatsapp_settings.findFirst({
@@ -154,40 +106,17 @@ export class SettingsCommsService {
       is_active?: boolean;
     },
   ) {
-    const existing = await this.prisma.whatsapp_settings.findFirst({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-    });
-    const apiKey = this.encryption.encryptIfPresent(data.api_key);
-
-    if (existing) {
-      await this.prisma.whatsapp_settings.update({
-        where: { id: existing.id },
-        data: {
-          ...(data.provider !== undefined && { provider: data.provider }),
-          ...(apiKey && { api_key_encrypted: apiKey }),
-          ...(data.phone_number_id !== undefined && {
-            phone_number_id: data.phone_number_id,
-          }),
-          ...(data.business_account_id !== undefined && {
-            business_account_id: data.business_account_id,
-          }),
-          ...(data.is_active !== undefined && { is_active: data.is_active }),
-          updated_at: new Date(),
-        },
-      });
-    } else {
-      await this.prisma.whatsapp_settings.create({
-        data: {
-          tenant_id: tenantId,
-          provider: data.provider || 'meta',
-          api_key_encrypted: apiKey,
-          phone_number_id: data.phone_number_id || null,
-          business_account_id: data.business_account_id || null,
-          is_active: data.is_active ?? false,
-        },
-      });
-    }
+    // phone_number_id is the inbound-routing key whatsapp-webhook resolves
+    // tenants by, and this endpoint is the writer a real user reaches. Claiming a
+    // new one must prove it is unclaimed AND Meta-owned, and the final absence
+    // check + write are serialized by the database. See the claim/write helpers.
+    await upsertWhatsappSettingsWithClaimLock(
+      this.prisma,
+      this.encryption,
+      this.metaFetch,
+      tenantId,
+      data,
+    );
     return this.findWhatsappSettings(tenantId);
   }
 

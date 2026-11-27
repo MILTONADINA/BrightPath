@@ -15,18 +15,28 @@ import {
   ApiTags,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import {
+  AssetJourneyAdmissionGuard,
+  AssetJourneyOperation,
+} from './journeys/asj-admission.guard';
+import {
+  ASSET_PATCH_FORBIDDEN_FIELDS,
+  LegacyPatchForbids,
+} from './journeys/asj-legacy-patch.guard';
 import { Prisma } from '@prisma/client';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import {
   CreateAssetDto,
   UpdateAssetDto,
   AssetsQueryDto,
 } from './dto/assets.dto';
+import { ASSET_ADMIN_ROLES, ASSET_READ_ROLES } from './assets-policy.roles';
 
 @ApiTags('Assets')
 @ApiBearerAuth('supabase-jwt')
@@ -37,7 +47,7 @@ export class AssetsController {
 
   // ========== ASSETS ==========
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSET_READ_ROLES)
   @ApiOperation({ summary: 'List assets with filters and pagination' })
   async findAll(
     @Request() req: { user: { sub: string } },
@@ -69,7 +79,7 @@ export class AssetsController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ASSET_READ_ROLES)
   @ApiOperation({ summary: 'Get asset by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   findOne(
@@ -80,7 +90,7 @@ export class AssetsController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Create an asset' })
   create(
     @Body() data: CreateAssetDto,
@@ -92,9 +102,12 @@ export class AssetsController {
     );
   }
 
+  // FR-016: custody, location, status and value change only via journeys.
+  @LegacyPatchForbids(ASSET_PATCH_FORBIDDEN_FIELDS)
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update an asset' })
+  @Roles(...ASSET_ADMIN_ROLES)
+  @ApiOperation({ summary: 'Update descriptive asset fields' })
+  @ApiResponse({ status: 200, description: 'Asset updated' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -104,8 +117,11 @@ export class AssetsController {
     return this.assetsService.update(id, data, req.user.sub);
   }
 
+  // FR-016 / O-58-5 (O-48-6): legacy writer disabled until the journey is admitted.
+  @UseGuards(AssetJourneyAdmissionGuard)
+  @AssetJourneyOperation('legacy.asset.delete')
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...ASSET_ADMIN_ROLES)
   @ApiOperation({ summary: 'Delete an asset' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   remove(

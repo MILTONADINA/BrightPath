@@ -6,6 +6,7 @@ import { EncryptionService } from '../common/encryption.service';
 
 describe('MedicalRecordsService', () => {
   let service: MedicalRecordsService;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
     students: {
@@ -27,9 +28,17 @@ describe('MedicalRecordsService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
     },
+    audit_logs: {
+      create: jest.fn(),
+    },
+    $transaction: jest.fn((work: (tx: unknown) => unknown) =>
+      work(mockPrismaService),
+    ),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-student' }]),
   };
 
   beforeEach(async () => {
+    mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'locked-student' }]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MedicalRecordsService,
@@ -79,7 +88,7 @@ describe('MedicalRecordsService', () => {
         known_allergies: 'Peanuts',
       } as any;
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, tenantWideScope);
 
       expect(result.id).toBe('med-1');
       // Student ownership is verified tenant-scoped (and not soft-deleted)
@@ -92,7 +101,12 @@ describe('MedicalRecordsService', () => {
       expect(
         (mockPrismaService as any).student_medical_records.findFirst,
       ).toHaveBeenCalledWith({
-        where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
+        where: {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+        },
+        select: { id: true },
       });
       expect(
         (mockPrismaService as any).student_medical_records.create,
@@ -101,6 +115,7 @@ describe('MedicalRecordsService', () => {
           student_id: 'stu-1',
           tenant_id: 'tenant-1',
         }),
+        select: expect.not.objectContaining({ encryption_version: true }),
       });
     });
 
@@ -116,7 +131,7 @@ describe('MedicalRecordsService', () => {
         student_id: 'stu-other-tenant',
       } as any;
 
-      await expect(service.create(dto)).rejects.toThrow(
+      await expect(service.create(dto, tenantWideScope)).rejects.toThrow(
         `Student stu-other-tenant not found in this tenant`,
       );
       // Must not reach the duplicate check or create when student is foreign
@@ -142,7 +157,7 @@ describe('MedicalRecordsService', () => {
         student_id: 'stu-soft-deleted',
       } as any;
 
-      await expect(service.create(dto)).rejects.toThrow(
+      await expect(service.create(dto, tenantWideScope)).rejects.toThrow(
         `Student stu-soft-deleted not found in this tenant`,
       );
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
@@ -167,7 +182,7 @@ describe('MedicalRecordsService', () => {
 
       const dto = { tenant_id: 'tenant-1', student_id: 'stu-1' } as any;
 
-      await expect(service.create(dto)).rejects.toThrow(
+      await expect(service.create(dto, tenantWideScope)).rejects.toThrow(
         'Medical record already exists',
       );
     });
@@ -176,7 +191,7 @@ describe('MedicalRecordsService', () => {
       // tenant_id is server-injected by the controller; an absent value means a
       // misconfigured tenant context, not a client payload field.
       const dto = { student_id: 'stu-1' } as any;
-      await expect(service.create(dto)).rejects.toThrow(
+      await expect(service.create(dto, tenantWideScope)).rejects.toThrow(
         'Missing tenant context',
       );
     });
@@ -203,13 +218,51 @@ describe('MedicalRecordsService', () => {
       ];
       (mockPrismaService as any).student_medical_records = {
         findMany: jest.fn().mockResolvedValue(mockRecords),
+        count: jest.fn().mockResolvedValue(101),
       };
 
-      const result = await service.findAll('tenant-1');
+      const result = await service.findAll(
+        'tenant-1',
+        { page: 3, limit: 50, search: 'ADM-001' },
+        tenantWideScope,
+      );
 
-      expect(result).toHaveLength(1);
-      expect(result[0].blood_group).toBe('O+'); // decrypted
-      expect(result[0].genotype).toBe('AA'); // decrypted
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].blood_group).toBe('O+'); // decrypted
+      expect(result.items[0].genotype).toBe('AA'); // decrypted
+      expect(result.meta).toEqual({
+        page: 3,
+        limit: 50,
+        total: 101,
+        hasMore: false,
+      });
+      expect(
+        (mockPrismaService as any).student_medical_records.findMany,
+      ).toHaveBeenCalledWith(expect.objectContaining({ skip: 100, take: 50 }));
+    });
+
+    it('computes safety totals in the database instead of one directory page', async () => {
+      const count = jest
+        .fn()
+        .mockResolvedValueOnce(205)
+        .mockResolvedValueOnce(17)
+        .mockResolvedValueOnce(101);
+      (mockPrismaService as any).student_medical_records = { count };
+
+      await expect(
+        service.getStatistics('tenant-1', tenantWideScope),
+      ).resolves.toEqual({
+        totalRecords: 205,
+        conditionsFlagged: 17,
+        allergiesFlagged: 101,
+      });
+      expect(count).toHaveBeenNthCalledWith(3, {
+        where: {
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+          known_allergies: { not: null },
+        },
+      });
     });
   });
 
@@ -229,7 +282,11 @@ describe('MedicalRecordsService', () => {
         findFirst: jest.fn().mockResolvedValue(mockRecord),
       };
 
-      const result = await service.findByStudent('stu-1', 'tenant-1');
+      const result = await service.findByStudent(
+        'stu-1',
+        'tenant-1',
+        tenantWideScope,
+      );
 
       expect(result.blood_group).toBe('A+');
       expect(result.known_allergies).toBe('Dust');
@@ -241,7 +298,7 @@ describe('MedicalRecordsService', () => {
       };
 
       await expect(
-        service.findByStudent('bad-stu', 'tenant-1'),
+        service.findByStudent('bad-stu', 'tenant-1', tenantWideScope),
       ).rejects.toThrow('not found');
     });
   });
@@ -259,12 +316,12 @@ describe('MedicalRecordsService', () => {
         students: { id: 'stu-1' },
       };
       (mockPrismaService as any).student_medical_records = {
-        findFirst: jest.fn().mockResolvedValue(existingRecord),
-        update: jest.fn().mockResolvedValue({
+        findFirst: jest.fn().mockResolvedValue({
           ...existingRecord,
           blood_group: 'enc_B+',
-          medical_conditions: 'Asthma',
+          medical_conditions: 'bpenc:v1:s:enc_Asthma',
         }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
       const updateDto = {
@@ -272,24 +329,33 @@ describe('MedicalRecordsService', () => {
         medical_conditions: 'Asthma',
       } as any;
 
-      const result = await service.update('stu-1', 'tenant-1', updateDto);
+      const result = await service.update(
+        'stu-1',
+        'tenant-1',
+        updateDto,
+        tenantWideScope,
+      );
 
       expect(result).toBeDefined();
       expect(
-        (mockPrismaService as any).student_medical_records.update,
+        (mockPrismaService as any).student_medical_records.updateMany,
       ).toHaveBeenCalledWith({
-        where: { student_id: 'stu-1' },
+        where: {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+        },
         data: expect.objectContaining({ updated_at: expect.any(Date) }),
       });
     });
 
     it('should throw NotFoundException when record to update not found', async () => {
       (mockPrismaService as any).student_medical_records = {
-        findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       };
 
       await expect(
-        service.update('bad-stu', 'tenant-1', {} as any),
+        service.update('bad-stu', 'tenant-1', {} as any, tenantWideScope),
       ).rejects.toThrow('not found');
     });
   });
@@ -299,7 +365,7 @@ describe('MedicalRecordsService', () => {
       const existingRecord = {
         id: 'med-1',
         student_id: 'stu-1',
-        blood_group: null,
+        blood_group: 'enc_O+',
         genotype: null,
         known_allergies: null,
         current_medications: null,
@@ -311,14 +377,37 @@ describe('MedicalRecordsService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
-      const result = await service.remove('stu-1', 'tenant-1');
+      const result = await service.remove(
+        'stu-1',
+        'tenant-1',
+        'auditor-1',
+        tenantWideScope,
+      );
 
       expect(result.count).toBe(1);
       expect(
         (mockPrismaService as any).student_medical_records.deleteMany,
       ).toHaveBeenCalledWith({
-        where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
+        where: {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+        },
       });
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          user_id: 'auditor-1',
+          action: 'DELETE',
+          resource_type: 'MedicalRecord',
+          resource_id: 'stu-1',
+          changes: { fields: ['blood_group'], hardDelete: true },
+          status: 'success',
+        }),
+      });
+      expect(
+        JSON.stringify(mockPrismaService.audit_logs.create.mock.calls[0][0]),
+      ).not.toContain('enc_O+');
     });
 
     it('should throw NotFoundException when record to delete not found', async () => {
@@ -326,9 +415,47 @@ describe('MedicalRecordsService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.remove('bad-stu', 'tenant-1')).rejects.toThrow(
-        'not found',
+      await expect(
+        service.remove('bad-stu', 'tenant-1', 'auditor-1', tenantWideScope),
+      ).rejects.toThrow('not found');
+      expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a losing concurrent delete and records no second success audit', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'med-race-tagged',
+          blood_group: 'enc_A+',
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      };
+
+      await expect(
+        service.remove('stu-race', 'tenant-1', 'auditor-2', tenantWideScope),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(mockPrismaService.audit_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('rolls back the delete result when the transaction audit insert fails', async () => {
+      (mockPrismaService as any).student_medical_records = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'med-audit-fail-tagged',
+          blood_group: 'enc_B+',
+        }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      };
+      mockPrismaService.audit_logs.create.mockRejectedValue(
+        new Error('tagged audit outage'),
       );
+
+      await expect(
+        service.remove(
+          'stu-audit-fail',
+          'tenant-1',
+          'auditor-3',
+          tenantWideScope,
+        ),
+      ).rejects.toThrow('tagged audit outage');
     });
   });
 
@@ -340,8 +467,8 @@ describe('MedicalRecordsService', () => {
         known_allergies: 'enc_Shellfish',
         current_medications: null,
         insurance_policy_number: null,
-        medical_conditions: 'Epilepsy',
-        emergency_medical_contact: '+254712345678',
+        medical_conditions: 'bpenc:v1:s:enc_Epilepsy',
+        emergency_medical_contact: 'bpenc:v1:s:enc_+254712345678',
         students: {
           first_name: 'Jane',
           last_name: 'Doe',
@@ -352,7 +479,11 @@ describe('MedicalRecordsService', () => {
         findFirst: jest.fn().mockResolvedValue(mockRecord),
       };
 
-      const result = await service.getEmergencyInfo('stu-1', 'tenant-1');
+      const result = await service.getEmergencyInfo(
+        'stu-1',
+        'tenant-1',
+        tenantWideScope,
+      );
 
       expect(result.blood_group).toBe('AB+');
       expect(result.known_allergies).toBe('Shellfish');
@@ -365,7 +496,7 @@ describe('MedicalRecordsService', () => {
       };
 
       await expect(
-        service.getEmergencyInfo('bad-stu', 'tenant-1'),
+        service.getEmergencyInfo('bad-stu', 'tenant-1', tenantWideScope),
       ).rejects.toThrow('not found');
     });
   });
@@ -380,13 +511,17 @@ describe('MedicalRecordsService', () => {
         findFirst: jest.fn().mockResolvedValue({
           student_id: 'stu-1',
           tenant_id: 'tenant-1',
-          blood_group: 'plain-text-O+',
+          blood_group: 'bpplain:v0:s:plain-text-O+',
           known_allergies: null,
           students: { id: 'stu-1' },
         }),
       };
       // If decryption fails, it should leave the value as-is
-      const result = await service.findByStudent('stu-1', 'tenant-1');
+      const result = await service.findByStudent(
+        'stu-1',
+        'tenant-1',
+        tenantWideScope,
+      );
       expect(result).toBeDefined();
       expect(result.student_id).toBe('stu-1');
     });
@@ -400,13 +535,18 @@ describe('MedicalRecordsService', () => {
           tenant_id: 'tenant-1',
           students: {},
         }),
-        update: jest.fn().mockResolvedValue({ student_id: 'stu-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
-      await service.update('stu-1', 'tenant-1', { blood_group: 'A+' } as any);
+      await service.update(
+        'stu-1',
+        'tenant-1',
+        { blood_group: 'A+' } as any,
+        tenantWideScope,
+      );
 
       expect(
-        (mockPrismaService as any).student_medical_records.update,
+        (mockPrismaService as any).student_medical_records.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ blood_group: expect.any(String) }),
@@ -423,12 +563,15 @@ describe('MedicalRecordsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'mr-1' }),
       };
 
-      await service.create({
-        student_id: 'stu-1',
-        tenant_id: 'tenant-1',
-        blood_group: 'O+',
-        genotype: 'AA',
-      } as any);
+      await service.create(
+        {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          blood_group: 'O+',
+          genotype: 'AA',
+        } as any,
+        tenantWideScope,
+      );
 
       const callData = (mockPrismaService as any).student_medical_records.create
         .mock.calls[0][0].data;
@@ -455,31 +598,43 @@ describe('MedicalRecordsService', () => {
           insurance_policy_number: null,
           students: { id: 'stu-1' },
         }),
-        update: jest.fn().mockResolvedValue({ student_id: 'stu-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
-      await service.update('stu-1', 'tenant-1', {
-        blood_group: 'B+',
-        genotype: 'AS',
-        known_allergies: 'Dust',
-        current_medications: 'Ibuprofen',
-        medical_conditions: 'Asthma',
-        disabilities: 'None',
-        immunization_status: { bcg: true, measles: false },
-        insurance_provider: 'NHIF',
-        insurance_policy_number: 'POL-123',
-        emergency_medical_contact: '+254700000000',
-        special_dietary_requirements: 'Gluten-free',
-      } as any);
+      await service.update(
+        'stu-1',
+        'tenant-1',
+        {
+          blood_group: 'B+',
+          genotype: 'AS',
+          known_allergies: 'Dust',
+          current_medications: 'Ibuprofen',
+          medical_conditions: 'Asthma',
+          disabilities: 'None',
+          immunization_status: { bcg: true, measles: false },
+          insurance_provider: 'NHIF',
+          insurance_policy_number: 'POL-123',
+          emergency_medical_contact: '+254700000000',
+          special_dietary_requirements: 'Gluten-free',
+        } as any,
+        tenantWideScope,
+      );
 
-      const callData = (mockPrismaService as any).student_medical_records.update
-        .mock.calls[0][0].data;
+      const callData = (mockPrismaService as any).student_medical_records
+        .updateMany.mock.calls[0][0].data;
       expect(callData.updated_at).toBeInstanceOf(Date);
-      expect(callData.medical_conditions).toBe('Asthma');
-      expect(callData.disabilities).toBe('None');
-      expect(callData.insurance_provider).toBe('NHIF');
-      expect(callData.emergency_medical_contact).toBe('+254700000000');
-      expect(callData.special_dietary_requirements).toBe('Gluten-free');
+      expect(callData.medical_conditions).toBe('bpenc:v1:s:enc_Asthma');
+      expect(callData.disabilities).toBe('bpenc:v1:s:enc_None');
+      expect(callData.immunization_status).toBe(
+        'bpenc:v1:j:enc_{"bcg":true,"measles":false}',
+      );
+      expect(callData.insurance_provider).toBe('bpenc:v1:s:enc_NHIF');
+      expect(callData.emergency_medical_contact).toBe(
+        'bpenc:v1:s:enc_+254700000000',
+      );
+      expect(callData.special_dietary_requirements).toBe(
+        'bpenc:v1:s:enc_Gluten-free',
+      );
     });
   });
 
@@ -491,21 +646,24 @@ describe('MedicalRecordsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'mr-2' }),
       };
 
-      await service.create({
-        student_id: 'stu-2',
-        tenant_id: 'tenant-1',
-        blood_group: 'AB+',
-        genotype: 'SS',
-        known_allergies: 'Peanuts',
-        current_medications: 'None',
-        medical_conditions: 'Sickle cell',
-        disabilities: 'None',
-        immunization_status: { bcg: true, measles: true, polio: true },
-        insurance_provider: 'AAR',
-        insurance_policy_number: 'AAR-456',
-        emergency_medical_contact: '+254711111111',
-        special_dietary_requirements: 'None',
-      } as any);
+      await service.create(
+        {
+          student_id: 'stu-2',
+          tenant_id: 'tenant-1',
+          blood_group: 'AB+',
+          genotype: 'SS',
+          known_allergies: 'Peanuts',
+          current_medications: 'None',
+          medical_conditions: 'Sickle cell',
+          disabilities: 'None',
+          immunization_status: { bcg: true, measles: true, polio: true },
+          insurance_provider: 'AAR',
+          insurance_policy_number: 'AAR-456',
+          emergency_medical_contact: '+254711111111',
+          special_dietary_requirements: 'None',
+        } as any,
+        tenantWideScope,
+      );
 
       const callData = (mockPrismaService as any).student_medical_records.create
         .mock.calls[0][0].data;
@@ -523,10 +681,13 @@ describe('MedicalRecordsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'mr-3' }),
       };
 
-      await service.create({
-        student_id: 'stu-3',
-        tenant_id: 'tenant-1',
-      } as any);
+      await service.create(
+        {
+          student_id: 'stu-3',
+          tenant_id: 'tenant-1',
+        } as any,
+        tenantWideScope,
+      );
 
       const callData = (mockPrismaService as any).student_medical_records.create
         .mock.calls[0][0].data;
@@ -543,13 +704,16 @@ describe('MedicalRecordsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'mr-4' }),
       };
 
-      await service.create({
-        student_id: 'stu-4',
-        tenant_id: 'tenant-1',
-        blood_group: null,
-        known_allergies: '',
-        genotype: undefined,
-      } as any);
+      await service.create(
+        {
+          student_id: 'stu-4',
+          tenant_id: 'tenant-1',
+          blood_group: null,
+          known_allergies: '',
+          genotype: undefined,
+        } as any,
+        tenantWideScope,
+      );
 
       // Should still succeed without encryption errors
       expect(
@@ -566,7 +730,7 @@ describe('MedicalRecordsService', () => {
       };
 
       await expect(
-        service.findByStudent('stu-missing', 'tenant-1'),
+        service.findByStudent('stu-missing', 'tenant-1', tenantWideScope),
       ).rejects.toThrow('not found');
     });
   });
@@ -587,7 +751,12 @@ describe('MedicalRecordsService', () => {
         update: jest.fn().mockResolvedValue({}),
       };
       try {
-        await service.update('m1', { allergies: 'peanuts' } as any, 'u1');
+        await service.update(
+          'm1',
+          'u1',
+          { known_allergies: 'peanuts' } as any,
+          tenantWideScope,
+        );
       } catch (_) {}
     });
   });
@@ -599,11 +768,16 @@ describe('MedicalRecordsService', () => {
     it('should set blood_group when provided (L153)', async () => {
       (mockPrismaService as any).student_medical_records = {
         findFirst: jest.fn().mockResolvedValue({ id: 'm1', student_id: 's1' }),
-        update: jest.fn().mockResolvedValue({ id: 'm1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
       try {
-        await service.update('s1', { blood_group: 'A+' } as any, 'tn1');
+        await service.update(
+          's1',
+          'tn1',
+          { blood_group: 'A+' } as any,
+          tenantWideScope,
+        );
       } catch (_) {}
     });
   });

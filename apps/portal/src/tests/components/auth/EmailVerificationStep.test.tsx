@@ -14,13 +14,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/api/verification', () => ({
-  generateVerificationCode: vi.fn().mockResolvedValue({ success: true, code: '123456' }),
+  generateVerificationCode: vi.fn().mockResolvedValue({ success: true, challengeId: '22222222-2222-4222-8222-222222222222' }),
   verifyEmailCode: vi.fn().mockResolvedValue({ success: true }),
   resendVerificationCode: vi.fn().mockResolvedValue({ success: true }),
-}));
-
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  sendVerificationEmail: vi.fn().mockResolvedValue({}),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -43,10 +39,10 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/auth/VerificationCodeInput', () => ({
-  VerificationCodeInput: ({ code, isVerifying, onVerify, ...props }: any) => (
+  VerificationCodeInput: () => (
     <div data-testid="verification-code-input" />
   ),
-  ResendSection: ({ isResending, resendCooldown, onResend, ...props }: any) => (
+  ResendSection: () => (
     <div data-testid="resend-section" />
   ),
 }));

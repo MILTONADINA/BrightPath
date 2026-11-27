@@ -1,6 +1,13 @@
-import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+import { counselingAuditFact } from './counseling-audit-fact.helper';
+import { COUNSELING_CAPABILITY } from './counseling-capability.service';
+
+interface CounselingAuditRequest {
+  user?: { sub?: string; tenant_id?: string };
+}
 
 /** Roles allowed to read/write counseling + welfare data. */
 export const COUNSELING_ROLES = [
@@ -18,25 +25,43 @@ export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
  */
 function auditResource(
   audit: AuditService,
-  req: Request,
+  req: CounselingAuditRequest,
   resourceType: string,
   action: AuditAction,
   scope: string,
   id?: string,
 ): void {
   audit.log({
-    tenantId: req.user?.tenant_id ?? '',
-    userId: req.user?.sub ?? '',
+    tenantId: requireTenantId(req.user?.tenant_id),
+    userId: requireActorId(req.user?.sub),
     action,
     resourceType,
     resourceId: id,
-    changes: { scope },
+    changes: counselingAuditFact({
+      category:
+        resourceType === 'WelfareRecord'
+          ? 'welfare'
+          : scope === 'statistics'
+            ? 'statistics'
+            : 'session',
+      scope,
+      purpose:
+        resourceType === 'WelfareRecord'
+          ? action === 'READ'
+            ? COUNSELING_CAPABILITY.WELFARE_READ
+            : COUNSELING_CAPABILITY.WELFARE_WRITE
+          : scope === 'statistics'
+            ? COUNSELING_CAPABILITY.STATISTICS_READ
+            : action === 'READ'
+              ? COUNSELING_CAPABILITY.SESSION_READ
+              : COUNSELING_CAPABILITY.SESSION_WRITE,
+    }),
   });
 }
 
 export function auditCounseling(
   audit: AuditService,
-  req: Request,
+  req: CounselingAuditRequest,
   action: AuditAction,
   scope: string,
   id?: string,
@@ -46,7 +71,7 @@ export function auditCounseling(
 
 export function auditWelfare(
   audit: AuditService,
-  req: Request,
+  req: CounselingAuditRequest,
   action: AuditAction,
   scope: string,
   id?: string,

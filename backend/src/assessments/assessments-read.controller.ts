@@ -6,34 +6,40 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  DefaultValuePipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssessmentsService } from './assessments.service';
+import { AssessmentStatisticsResponseDto } from './dto/assessment-statistics-response.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { requireTenantId } from '../common/require-tenant-id';
+import {
+  AssessmentListRead,
+  AssessmentReadRoles,
+} from './assessments-read-route.decorator';
+import type { AssessmentListReadRequest } from './assessments-list-read.guard';
+import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
+@ApiAssessmentUnavailable()
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assessments')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class AssessmentsReadController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
-
   @Get()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @AssessmentListRead()
   @ApiOperation({ summary: 'List all assessments with optional filters' })
   @ApiResponse({
     status: 200,
@@ -52,26 +58,25 @@ export class AssessmentsReadController {
     // Free-form assessment category (exam/quiz/homework…); the AssessmentsManager
     // Type dropdown forwards this and it filters assessments.type server-side.
     @Query('type') type: string,
-    @Req() req: AuthenticatedRequest,
+    @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+    @Query('after') after: string,
+    @Req() req: AssessmentListReadRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.findAll(tenantId, {
-      classId,
-      termId,
-      subjectId,
-      status,
-      type,
-    });
+    const tenantId = requireTenantId(req.user.tenant_id);
+    // INV-AUTHZ-046: the granted schools ride along ONLY on the grant path, so
+    // the label caller's scope is the caller object it always was.
+    const caller = {
+      ...this.caller(req),
+      grantedSchoolIds: req.assessmentsListGrantSchools,
+    };
+    return this.assessmentsService.findAll(
+      tenantId,
+      { classId, termId, subjectId, status, type, limit, after },
+      caller,
+    );
   }
-
   @Get(':id')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @AssessmentReadRoles()
   @ApiOperation({ summary: 'Get a single assessment by ID' })
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -80,22 +85,17 @@ export class AssessmentsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.findOne(id, tenantId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.assessmentsService.findOne(id, tenantId, this.caller(req));
   }
 
   @Get(':id/statistics')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @AssessmentReadRoles()
   @ApiOperation({ summary: 'Get assessment statistics' })
   @ApiResponse({
     status: 200,
     description: 'Assessment statistics returned successfully',
+    type: AssessmentStatisticsResponseDto,
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
@@ -103,18 +103,16 @@ export class AssessmentsReadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.getStatistics(id, tenantId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.assessmentsService.getStatistics(
+      id,
+      tenantId,
+      this.caller(req),
+    );
   }
 
   @Get(':id/grades')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @AssessmentReadRoles()
   @ApiOperation({ summary: 'Get grades for an assessment' })
   @ApiResponse({
     status: 200,
@@ -124,9 +122,24 @@ export class AssessmentsReadController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   findGrades(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
+    @Query('after') after: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.assessmentsService.findGrades(id, tenantId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.assessmentsService.findGrades(
+      id,
+      tenantId,
+      this.caller(req),
+      limit,
+      after,
+    );
+  }
+
+  private caller(req: AuthenticatedRequest) {
+    return {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
   }
 }

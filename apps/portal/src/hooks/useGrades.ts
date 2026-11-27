@@ -36,14 +36,14 @@ export function useStudentAcademicPerformance(studentId: string, termId: string)
 }
 
 /**
- * Hook for fetching student GPA records
- * Used by AcademicStanding page for tertiary students
+ * Hook for fetching student GPA records.
+ * Feature 90 (US-90.12): AcademicStanding no longer reads GPA records; this hook
+ * currently has no page consumer.
  */
-export function useStudentGPARecords(userId: string | undefined) {
+export function useStudentGPARecords() {
   return useQuery({
-    queryKey: ['gpa-records', userId],
-    queryFn: () => fetchStudentGPARecords(userId!),
-    enabled: !!userId,
+    queryKey: ['gpa-records', 'me'],
+    queryFn: () => fetchStudentGPARecords(),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -135,4 +135,3 @@ export function useStudentAssignments(studentId: string) {
     enabled: !!studentId,
   });
 }
-

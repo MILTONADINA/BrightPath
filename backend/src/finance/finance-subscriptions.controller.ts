@@ -14,6 +14,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
@@ -23,20 +25,22 @@ import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-
+import { PlatformInvoicesQueryDto } from './dto/platform-invoices-query.dto';
+import { requireActorId } from '../common/require-actor-id';
+import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
+import { PaymentPageQueryDto } from './dto/payment-page-query.dto';
+import { ApiCursorPage } from './dto/finance-cursor-pages.dto';
 const BILLING_ROLES = [
   UserRole.ADMIN,
+  UserRole.OWNER,
   UserRole.FINANCE,
-  UserRole.PLATFORM_ADMIN,
+  UserRole.BURSAR,
 ];
-
-/**
- * Platform-billing subscription endpoints. Tenant-scoped reads (a school's own
- * subscription) derive tenant from the JWT; the catalog (plans/addons) is global;
- * GET /finance/tenants is PLATFORM_ADMIN-only (cross-tenant).
- */
+/** Tenant subscription reads plus guarded global catalog aliases. */
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceSubscriptionsController {
@@ -45,23 +49,21 @@ export class FinanceSubscriptionsController {
     private readonly catalog: FinanceSubscriptionCatalogService,
     private readonly pdf: FinancePdfService,
   ) {}
-
   private sub(req: Request): string {
-    return req.user?.sub ?? '';
+    return requireActorId(req.user?.sub);
   }
-
   @Get('subscription-invoices')
   @Roles(...BILLING_ROLES)
-  @ApiOperation({ summary: "Current tenant's subscription invoices" })
-  invoices(@Req() req: Request) {
-    return this.subs.listInvoices(this.sub(req));
+  @ApiCursorPage("Current tenant's invoices (cursor page)", 'invoice')
+  invoices(@Req() req: Request, @Query() query: CursorListQueryDto) {
+    return this.subs.invoicePage(this.sub(req), query);
   }
 
   @Get('subscription-invoices/all')
   @Roles(...BILLING_ROLES)
-  @ApiOperation({ summary: 'All subscription invoices (current tenant)' })
-  allInvoices(@Req() req: Request) {
-    return this.subs.listInvoices(this.sub(req), 500);
+  @ApiCursorPage('All subscription invoices (cursor page)', 'invoice')
+  allInvoices(@Req() req: Request, @Query() query: CursorListQueryDto) {
+    return this.subs.invoicePage(this.sub(req), query);
   }
 
   @Get('subscription-invoices/:id/pdf')
@@ -79,10 +81,8 @@ export class FinanceSubscriptionsController {
   @ApiQuery({ name: 'limit', required: false })
   recentInvoices(@Req() req: Request, @Query('limit') limit?: string) {
     const nLimit = limit ? parseInt(limit, 10) : 10;
-    return this.subs.listInvoices(
-      this.sub(req),
-      Number.isNaN(nLimit) ? 10 : nLimit,
-    );
+    const size = Number.isNaN(nLimit) ? 10 : nLimit;
+    return this.subs.listInvoices(this.sub(req), size);
   }
 
   @Get('subscription-invoices/upcoming')
@@ -99,10 +99,9 @@ export class FinanceSubscriptionsController {
 
   @Get('subscription-payments')
   @Roles(...BILLING_ROLES)
-  @ApiOperation({ summary: 'Subscription payments (current tenant)' })
-  @ApiQuery({ name: 'status', required: false })
-  payments(@Req() req: Request, @Query('status') status?: string) {
-    return this.subs.listPayments(this.sub(req), status);
+  @ApiCursorPage('Subscription payments (cursor page)', 'payment')
+  payments(@Req() req: Request, @Query() query: PaymentPageQueryDto) {
+    return this.subs.paymentPage(this.sub(req), query);
   }
 
   @Get('plan-instances')
@@ -144,7 +143,7 @@ export class FinanceSubscriptionsController {
   @Get('tenants')
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'All tenants (platform admin)' })
-  tenants() {
-    return this.catalog.listTenants();
+  tenants(@Query() query: PlatformInvoicesQueryDto) {
+    return this.catalog.listTenants(query.page, query.limit);
   }
 }

@@ -33,14 +33,10 @@ export interface UpsertPaymentGatewayPayload {
 export async function fetchPaymentGateway(
   provider: string
 ): Promise<PaymentGatewaySettings | null> {
-  try {
-    const { data } = await backendApi.get<PaymentGatewaySettings | null>(
-      `/finance/settings/gateways/${encodeURIComponent(provider)}`
-    );
-    return data;
-  } catch {
-    return null;
-  }
+  const { data } = await backendApi.get<PaymentGatewaySettings | null>(
+    `/finance/settings/gateways/${encodeURIComponent(provider)}`
+  );
+  return data;
 }
 
 export async function upsertPaymentGateway(

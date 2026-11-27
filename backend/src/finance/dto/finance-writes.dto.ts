@@ -3,14 +3,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsNumber,
   IsBoolean,
   IsUUID,
   IsDateString,
-  Min,
-  Max,
+  IsIn,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // Shared monetary cap mirroring create-invoice.dto.ts / create-payment.dto.ts
 // (MONEY_MAX). These amounts feed fee/invoice ledger rows; without an upper
@@ -25,11 +24,9 @@ export class CreateFeeProfileDto {
   @MaxLength(200)
   name!: string;
 
-  @ApiProperty({ example: 15000, maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @ApiProperty({ example: '15000.00', maximum: MONEY_MAX, type: String })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount!: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -50,11 +47,16 @@ export class CreateFeeProfileDto {
 
 /** Generate a subscription invoice for a tenant (platform admin). */
 export class CreateTenantInvoiceDto {
-  @ApiProperty({ example: 100, maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'One client-minted UUID per logical invoice creation intent',
+  })
+  @IsUUID('4')
+  clientRequestId!: string;
+
+  @ApiProperty({ example: '100.00', maximum: MONEY_MAX, type: String })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount!: string;
 
   @ApiProperty()
   @IsNotEmpty()
@@ -62,11 +64,25 @@ export class CreateTenantInvoiceDto {
   @MaxLength(500)
   description!: string;
 
-  @ApiProperty({ example: '2026-07-15' })
+  @ApiProperty({
+    example: '2026-07-15',
+    description:
+      'Tenant-local calendar day (YYYY-MM-DD). Legacy date-time input is normalized to the tenant timezone before storage.',
+  })
   @IsNotEmpty()
   @IsDateString()
   due_date!: string;
 }
+
+export const SUBSCRIPTION_PAYMENT_METHODS = [
+  'cash',
+  'bank',
+  'bank_transfer',
+  'cheque',
+  'card',
+  'mpesa',
+  'manual_adjustment',
+] as const;
 
 /**
  * Record a payment against a subscription invoice (tenant derived from the JWT,
@@ -74,21 +90,22 @@ export class CreateTenantInvoiceDto {
  * { amount, method, transactionId } — forbidNonWhitelisted rejects anything else.
  */
 export class RecordSubscriptionPaymentDto {
-  @ApiProperty({ example: 100, maximum: MONEY_MAX })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0.01, { message: 'amount must be greater than zero' })
-  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
-  amount!: number;
+  @ApiProperty({ example: '100.00', maximum: MONEY_MAX, type: String })
+  @IsExactMoney({ min: '0.01', max: '10000000' })
+  amount!: string;
 
-  @ApiProperty({ example: 'mpesa' })
+  @ApiProperty({ example: 'mpesa', enum: SUBSCRIPTION_PAYMENT_METHODS })
   @IsNotEmpty()
   @IsString()
+  @IsIn(SUBSCRIPTION_PAYMENT_METHODS)
   @MaxLength(50)
   method!: string;
 
-  @ApiPropertyOptional({ description: 'External transaction / reference id' })
-  @IsOptional()
+  @ApiProperty({
+    description: 'Stable external transaction or client operation id',
+  })
+  @IsNotEmpty()
   @IsString()
   @MaxLength(200)
-  transactionId?: string;
+  transactionId!: string;
 }

@@ -128,6 +128,7 @@ export interface DailyActivityReport {
   bathroom_notes?: string;
   sent_to_parent: boolean;
   sent_at?: string;
+  created_at?: string; // daily_activity_reports.created_at (@db.Timestamptz)
   students?: {
     first_name: string;
     last_name: string;
@@ -276,7 +277,7 @@ export async function fetchECDAttendanceToday(
   date: string
 ): Promise<ECDAttendanceStats> {
   // Build-decision (GUARD): no teacher-callable ECD attendance-summary route
-  // (the school-wide /attendance/stats/school is ADMIN/PRINCIPAL-only → 403).
+  // (the school-wide /attendance/stats/school is school-leadership-only → 403).
   // Return an honest empty summary; ECDDashboard falls back to children.length.
   return { total: 0, present: 0, absent: 0, date };
 }

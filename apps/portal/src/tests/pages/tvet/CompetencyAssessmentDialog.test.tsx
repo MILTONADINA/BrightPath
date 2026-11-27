@@ -9,6 +9,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ getCurrentOrganizationId: () => 't1', hasRole: () => true, profile: { id: 'u1', tenant_id: 't1' } }),
+}));
+
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
@@ -49,93 +53,30 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const defaultFormData = {
-  student_id: '',
-  enrollment_id: '',
-  competency_unit_id: '',
-  theory_result: '',
-  practical_result: '',
-  remarks: '',
-};
-
+// Feature 91 (FR-006, FR-008): the dialog owns the attempt and component-outcome
+// flow itself, so it takes only open/onOpenChange. The legacy theory/practical
+// form (formData, units, onSubmit, isPending) and its Save Assessment button
+// are gone.
 describe('CompetencyAssessmentDialog', () => {
   it('renders without crashing when closed', () => {
     const { container } = wrap(
-      <CompetencyAssessmentDialog
-        open={false}
-        onOpenChange={vi.fn()}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        units={[]}
-        onSubmit={vi.fn()}
-        isPending={false}
-      />
+      <CompetencyAssessmentDialog open={false} onOpenChange={vi.fn()} />
     );
     expect(container).toBeTruthy();
   });
 
   it('renders dialog content when open', () => {
-    const { getByTestId } = wrap(
-      <CompetencyAssessmentDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        units={[]}
-        onSubmit={vi.fn()}
-        isPending={false}
-      />
+    const { getAllByRole } = wrap(
+      <CompetencyAssessmentDialog open={true} onOpenChange={vi.fn()} />
     );
-    expect(getByTestId('dialog')).toBeTruthy();
+    expect(getAllByRole('dialog').length).toBeGreaterThan(0);
   });
 
-  it('shows Save Assessment button when not pending', () => {
-    const { getAllByTestId } = wrap(
-      <CompetencyAssessmentDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        units={[]}
-        onSubmit={vi.fn()}
-        isPending={false}
-      />
+  it('no longer renders the legacy theory/practical Save Assessment form (FR-006)', () => {
+    const { queryAllByTestId } = wrap(
+      <CompetencyAssessmentDialog open={true} onOpenChange={vi.fn()} />
     );
-    const buttons = getAllByTestId('button');
-    const saveBtn = buttons.find((b) => b.textContent === 'Save Assessment');
-    expect(saveBtn).toBeTruthy();
-  });
-
-  it('shows Saving... when isPending is true', () => {
-    const { getAllByTestId } = wrap(
-      <CompetencyAssessmentDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        units={[]}
-        onSubmit={vi.fn()}
-        isPending={true}
-      />
-    );
-    const buttons = getAllByTestId('button');
-    const saveBtn = buttons.find((b) => b.textContent === 'Saving...');
-    expect(saveBtn).toBeTruthy();
-  });
-
-  it('renders units when provided', () => {
-    const units = [{ id: 'u1', code: 'ICT-101', title: 'Intro to ICT' }];
-    const { container } = wrap(
-      <CompetencyAssessmentDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        formData={defaultFormData}
-        onFormDataChange={vi.fn()}
-        units={units}
-        onSubmit={vi.fn()}
-        isPending={false}
-      />
-    );
-    expect(container).toBeTruthy();
+    const legacySave = queryAllByTestId('button').find((b) => b.textContent === 'Save Assessment');
+    expect(legacySave).toBeUndefined();
   });
 });

@@ -12,19 +12,20 @@ part 'update_driver_dto.g.dart';
 ///
 /// Properties:
 /// * [firstName] - Driver first name
-/// * [lastName] - Driver last name
+/// * [lastName] - Driver last name (may be empty)
 /// * [phone] - Phone number
 /// * [licenseNumber] - License number
 /// * [licenseExpiry] - License expiry date
 /// * [status] - Driver status
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateDriverDto implements Built<UpdateDriverDto, UpdateDriverDtoBuilder> {
+abstract class UpdateDriverDto
+    implements Built<UpdateDriverDto, UpdateDriverDtoBuilder> {
   /// Driver first name
   @BuiltValueField(wireName: r'first_name')
   String? get firstName;
 
-  /// Driver last name
+  /// Driver last name (may be empty)
   @BuiltValueField(wireName: r'last_name')
   String? get lastName;
 
@@ -50,16 +51,19 @@ abstract class UpdateDriverDto implements Built<UpdateDriverDto, UpdateDriverDto
 
   UpdateDriverDto._();
 
-  factory UpdateDriverDto([void updates(UpdateDriverDtoBuilder b)]) = _$UpdateDriverDto;
+  factory UpdateDriverDto([void updates(UpdateDriverDtoBuilder b)]) =
+      _$UpdateDriverDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateDriverDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateDriverDto> get serializer => _$UpdateDriverDtoSerializer();
+  static Serializer<UpdateDriverDto> get serializer =>
+      _$UpdateDriverDtoSerializer();
 }
 
-class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto> {
+class _$UpdateDriverDtoSerializer
+    implements PrimitiveSerializer<UpdateDriverDto> {
   @override
   final Iterable<Type> types = const [UpdateDriverDto, _$UpdateDriverDto];
 
@@ -128,7 +132,11 @@ class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto
     UpdateDriverDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -220,4 +228,3 @@ class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto
     return result.build();
   }
 }
-

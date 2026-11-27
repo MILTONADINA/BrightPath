@@ -55,7 +55,7 @@ export function SMSIntegrationCard() {
       return upsertSmsSettings(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
       toast.success("SMS settings saved successfully");
     },
     onError: (error: Error) => {
@@ -63,8 +63,8 @@ export function SMSIntegrationCard() {
     },
   });
 
-  const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({
+  const handleToggle = (enabled: boolean) => {
+    saveMutation.mutate({
       api_key: formData.api_key || undefined,
       sender_id: formData.sender_id,
       is_active: enabled
@@ -92,7 +92,7 @@ export function SMSIntegrationCard() {
       });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
+        toast.error(error.issues[0]?.message ?? "Invalid configuration");
       } else {
         toast.error("Invalid configuration");
       }
@@ -132,7 +132,7 @@ export function SMSIntegrationCard() {
             )}
             <Switch
               checked={settings?.is_active ?? false}
-              onCheckedChange={handleToggle}
+              onCheckedChange={(e) => handleToggle(e)}
               disabled={!isConfigured || saveMutation.isPending}
             />
           </Box>

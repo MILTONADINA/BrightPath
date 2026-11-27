@@ -2,6 +2,9 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssetCategoriesService } from './asset-categories.service';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { ASSET_ADMIN_ROLES, ASSET_READ_ROLES } from './assets-policy.roles';
+import { purchaseValueByCurrency } from './asset-money-totals.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -14,16 +17,28 @@ interface FindAllOptions {
 }
 
 // Read paths + stats aggregator extracted from AssetsService for Q-10.
-// All three methods resolve the tenant via the categories sub-service
-// (which holds the user→tenant lookup helper) and only read from the
-// assets / asset_categories tables.
-
 @Injectable()
 export class AssetsReadsService {
   constructor(
     private prisma: PrismaService,
     private readonly categories: AssetCategoriesService,
   ) {}
+
+  private async organizationWhere(
+    tenantId: string,
+    userId: string,
+    roles: readonly string[],
+  ): Promise<Prisma.assetsWhereInput> {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      roles,
+    );
+    return scope.tenantWide
+      ? {}
+      : { organization_id: { in: scope.organizationIds } };
+  }
 
   async findAll(options: FindAllOptions) {
     const tenantId = await this.categories.getUserTenant(options.userId);
@@ -36,7 +51,14 @@ export class AssetsReadsService {
       limit = 20,
     } = options;
 
-    const where: Prisma.assetsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.assetsWhereInput = {
+      tenant_id: tenantId,
+      ...(await this.organizationWhere(
+        tenantId,
+        options.userId,
+        ASSET_READ_ROLES,
+      )),
+    };
     if (categoryId) where.asset_category_id = categoryId;
     if (status) where.status = status;
     if (assignedTo) where.assigned_to = assignedTo;
@@ -73,9 +95,22 @@ export class AssetsReadsService {
   }
 
   async findOne(id: string, userId: string) {
+    return this.findOneForCapability(id, userId, ASSET_READ_ROLES);
+  }
+
+  async findOneForCapability(
+    id: string,
+    userId: string,
+    capabilityRoles: readonly string[],
+  ) {
     const tenantId = await this.categories.getUserTenant(userId);
+    const organization = await this.organizationWhere(
+      tenantId,
+      userId,
+      capabilityRoles,
+    );
     const asset = await this.prisma.assets.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...organization },
       include: { asset_categories: true },
     });
     if (!asset) throw new NotFoundException('Asset not found');
@@ -84,12 +119,21 @@ export class AssetsReadsService {
 
   async getStats(userId: string) {
     const tenantId = await this.categories.getUserTenant(userId);
+    const organization = await this.organizationWhere(
+      tenantId,
+      userId,
+      ASSET_ADMIN_ROLES,
+    );
+    const assetWhere: Prisma.assetsWhereInput = {
+      tenant_id: tenantId,
+      ...organization,
+    };
     // Count the status vocabulary that is actually written: assign/unassign
     // stamp 'assigned'/'available'; the form + create-default use the
     // in_use/in_storage/under_repair/disposed/missing set. There is no
     // 'maintenance'/'retired' status anywhere, so those buckets are dropped.
     const countByStatus = (status: string) =>
-      this.prisma.assets.count({ where: { tenant_id: tenantId, status } });
+      this.prisma.assets.count({ where: { ...assetWhere, status } });
     const [
       total,
       available,
@@ -100,7 +144,7 @@ export class AssetsReadsService {
       disposed,
       missing,
     ] = await Promise.all([
-      this.prisma.assets.count({ where: { tenant_id: tenantId } }),
+      this.prisma.assets.count({ where: assetWhere }),
       countByStatus('available'),
       countByStatus('assigned'),
       countByStatus('in_use'),
@@ -112,15 +156,21 @@ export class AssetsReadsService {
 
     const byCategory = await this.prisma.assets.groupBy({
       by: ['asset_category_id'],
-      where: { tenant_id: tenantId },
+      where: assetWhere,
       _count: true,
     });
 
-    const categoryNames = await this.prisma.asset_categories.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, category_name: true },
-      take: 200,
-    });
+    const categoryIds = byCategory.map((item) => item.asset_category_id);
+    const categoryNames = categoryIds.length
+      ? await this.prisma.asset_categories.findMany({
+          // INV-TRUTH-004: enrich the complete aggregate through its exact id
+          // set. The former tenant-wide take:200 made valid later categories
+          // indistinguishable from deleted categories labelled "Unknown".
+          where: { tenant_id: tenantId, id: { in: categoryIds } },
+          select: { id: true, category_name: true },
+          take: categoryIds.length,
+        })
+      : [];
 
     const categoriesWithCounts = byCategory.map((item) => {
       const category = categoryNames.find(
@@ -133,6 +183,7 @@ export class AssetsReadsService {
       };
     });
 
+    const totals = await purchaseValueByCurrency(this.prisma, assetWhere);
     return {
       total,
       available,
@@ -143,6 +194,7 @@ export class AssetsReadsService {
       disposed,
       missing,
       byCategory: categoriesWithCounts,
+      purchaseValueByCurrency: totals,
     };
   }
 }

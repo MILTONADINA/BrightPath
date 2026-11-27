@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,9 +17,13 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { GradeLevelsService } from './academic/grade-levels.service';
+import { requireActorId } from './common/require-actor-id';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -26,9 +31,12 @@ import {
   AcademicCreateGradeLevelDto,
   AcademicUpdateGradeLevelDto,
 } from './academic/dto/academic.dto';
+import { PaginationQueryDto } from './common/dto/pagination.dto';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicGradeLevelsController {
@@ -44,7 +52,7 @@ export class AcademicGradeLevelsController {
     @Body() data: AcademicCreateGradeLevelDto,
   ) {
     return this.gradeLevelsService.create(
-      req.user!.sub,
+      requireActorId(req.user?.sub),
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
     );
   }
@@ -63,8 +71,14 @@ export class AcademicGradeLevelsController {
   )
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of grade levels' })
-  findAllGradeLevels(@Request() req: Express.Request) {
-    return this.gradeLevelsService.findAll(req.user!.sub);
+  findAllGradeLevels(
+    @Request() req: Express.Request,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.gradeLevelsService.findAll(
+      requireActorId(req.user?.sub),
+      query,
+    );
   }
 
   @Get('grade-levels/:id')
@@ -87,7 +101,11 @@ export class AcademicGradeLevelsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.findOne(id, req.user!.tenant_id || '');
+    return this.gradeLevelsService.findOne(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Patch('grade-levels/:id')
@@ -101,7 +119,12 @@ export class AcademicGradeLevelsController {
     @Body() data: AcademicUpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data);
+    return this.gradeLevelsService.update(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      data,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Delete('grade-levels/:id')
@@ -113,6 +136,10 @@ export class AcademicGradeLevelsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.remove(id, req.user!.tenant_id || '');
+    return this.gradeLevelsService.remove(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+    );
   }
 }

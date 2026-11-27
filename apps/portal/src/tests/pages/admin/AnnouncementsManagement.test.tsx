@@ -9,14 +9,22 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const h = vi.hoisted(() => ({ announcements: [] as Array<Record<string, unknown>>, isLoading: true }));
+const h = vi.hoisted(() => ({
+  announcements: [] as Array<Record<string, unknown>>,
+  pagination: { total: 0, page: 1, limit: 25, hasMore: false },
+  requested: undefined as { page?: number; limit?: number } | undefined,
+  isLoading: true,
+}));
 
 vi.mock('@/hooks/useAnnouncements', () => ({
-  useAnnouncements: () => ({ announcements: h.announcements, isLoading: h.isLoading, error: null, createAnnouncement: vi.fn(), isCreating: false })
+  useAnnouncements: (_target: string | undefined, page: { page?: number; limit?: number }) => {
+    h.requested = page;
+    return { announcements: h.announcements, pagination: h.pagination, isLoading: h.isLoading, error: null, createAnnouncement: vi.fn(), isCreating: false };
+  }
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -90,6 +98,8 @@ const wrap = (ui: React.ReactElement) => render(
 describe('AnnouncementsManagement', () => {
   beforeEach(() => {
     h.announcements = [];
+    h.pagination = { total: 0, page: 1, limit: 25, hasMore: false };
+    h.requested = undefined;
     h.isLoading = true;
   });
 
@@ -111,12 +121,20 @@ describe('AnnouncementsManagement', () => {
       created_at: '2026-01-01T00:00:00.000Z',
       updated_at: '2026-01-01T00:00:00.000Z',
     }];
+    h.pagination = { total: 80, page: 1, limit: 25, hasMore: true };
 
     const { getByText, queryByText } = wrap(<AnnouncementsManagement />);
-    const activeCard = getByText('Active').closest('[data-testid="card"]');
+    const activeCard = getByText('Active on this page (25 maximum)').closest<HTMLElement>('[data-testid="card"]');
+    const totalCard = getByText('Total announcements').closest<HTMLElement>('[data-testid="card"]');
 
     expect(activeCard).not.toBeNull();
     expect(within(activeCard!).getByText('1')).toBeTruthy();
+    expect(totalCard).not.toBeNull();
+    expect(within(totalCard!).getByText('80')).toBeTruthy();
+    expect(getByText('Published on this page (25 maximum)')).toBeTruthy();
+    expect(getByText('High priority on this page (25 maximum)')).toBeTruthy();
+    expect(getByText('Showing 1 of 80 announcements (page 1)')).toBeTruthy();
+    expect(h.requested).toEqual({ page: 1, limit: 25 });
     expect(queryByText('Type')).toBeNull();
     expect(queryByText('Info')).toBeNull();
   });

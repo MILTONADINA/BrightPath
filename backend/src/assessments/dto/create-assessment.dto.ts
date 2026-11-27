@@ -59,9 +59,10 @@ export class CreateAssessmentDto {
   @MaxLength(255)
   name!: string;
 
-  @ApiPropertyOptional({ description: 'Assessment description' })
+  @ApiPropertyOptional({ description: 'Assessment description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiProperty({ enum: AssessmentType, description: 'Type of assessment' })
@@ -92,6 +93,11 @@ export class CreateAssessmentDto {
   @IsUUID()
   term_id?: string;
 
+  @ApiPropertyOptional({ description: 'Course identifier', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  course_id?: string;
+
   @ApiPropertyOptional({
     description: 'Total marks for the assessment',
     minimum: 1,
@@ -112,6 +118,22 @@ export class CreateAssessmentDto {
   @Min(0)
   @Max(100)
   weight?: number;
+
+  @ApiPropertyOptional({
+    description: 'Passing mark',
+    minimum: 0,
+    maximum: 999.99,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999.99)
+  passing_marks?: number;
+
+  @ApiPropertyOptional({ description: 'Assessment date in ISO 8601 format' })
+  @IsOptional()
+  @IsDateString()
+  date?: string;
 
   @ApiPropertyOptional({ description: 'Due date in ISO 8601 format' })
   @IsOptional()

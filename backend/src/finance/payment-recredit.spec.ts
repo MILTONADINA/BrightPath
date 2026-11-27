@@ -1,4 +1,9 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { applyPaymentUpdate } from './payment-recredit';
 
 const T = 'tenant-1';
@@ -20,28 +25,65 @@ const makeTx = (overrides: {
   existing: unknown;
   // ids of invoices that exist under the tenant (the increment claims a row);
   // each maps to its starting {amount_paid,total_amount}. Absent → count 0.
-  invoices?: Record<string, { amount_paid: number; total_amount: number }>;
+  invoices?: Record<
+    string,
+    {
+      amount_paid: number; // justified: mutable test-double ledger only.
+      total_amount: number; // justified: mutable test-double ledger only.
+    }
+  >;
   // a re-pointed target invoice's existence check (creditInvoice-independent)
   target?: unknown;
   processedRefund?: unknown;
+  // a requested or applied payment reversal (BP-PAYMENT-REVERSAL-001)
+  liveReversal?: unknown;
 }): {
   $queryRaw: jest.Mock;
   payments: { findFirst: jest.Mock; update: jest.Mock };
   refunds: { findFirst: jest.Mock };
+  payment_reversals: { findFirst: jest.Mock };
+  credit_notes: { updateMany: jest.Mock };
   invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
 } => {
   const present = overrides.invoices ?? {};
-  const paid: Record<string, number> = Object.fromEntries(
-    Object.entries(present).map(([id, v]) => [id, v.amount_paid]),
+  // amount_paid is @db.Decimal, and R122 made creditInvoice credit an exact
+  // Prisma.Decimal. Model the ledger in Decimal so the post-increment re-read
+  // returns the same type a real row does and applying an increment is exact
+  // Decimal addition rather than JS `+` (which would concatenate).
+  const paid: Record<string, Prisma.Decimal> = Object.fromEntries(
+    Object.entries(present).map(([id, v]) => [
+      id,
+      new Prisma.Decimal(v.amount_paid),
+    ]),
   );
   return {
-    $queryRaw: jest.fn().mockResolvedValue([]),
+    $queryRaw: jest.fn().mockImplementation((query) => {
+      const sql = query.strings.join(' ');
+      if (sql.includes('locked_payment AS MATERIALIZED')) {
+        return [{ payments: 1n }];
+      }
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return [{ invoices: 1n }];
+      }
+      return [
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ];
+    }),
     payments: {
       findFirst: jest.fn().mockResolvedValue(overrides.existing),
       update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
     },
     refunds: {
       findFirst: jest.fn().mockResolvedValue(overrides.processedRefund ?? null),
+    },
+    payment_reversals: {
+      findFirst: jest.fn().mockResolvedValue(overrides.liveReversal ?? null),
+    },
+    credit_notes: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     invoices: {
       // Used for the re-pointed-target tenant validation AND for
@@ -50,8 +92,11 @@ const makeTx = (overrides: {
         const id = where.id;
         if (present[id]) {
           return Promise.resolve({
+            id,
             amount_paid: paid[id],
-            total_amount: present[id].total_amount,
+            total_amount: new Prisma.Decimal(present[id].total_amount),
+            // FR-009: every invoice in this ledger double records its unit.
+            currency: 'KES',
           });
         }
         // default re-pointed-target lookup falls back to the explicit override
@@ -64,12 +109,14 @@ const makeTx = (overrides: {
           data,
         }: {
           where: { id: string };
-          data: { amount_paid?: { increment: number } };
+          data: { amount_paid?: { increment: Prisma.Decimal } };
         }) => {
           const id = where.id;
           if (!present[id]) return Promise.resolve({ count: 0 });
           if (data.amount_paid?.increment !== undefined) {
-            paid[id] = (paid[id] ?? 0) + data.amount_paid.increment;
+            paid[id] = (paid[id] ?? new Prisma.Decimal(0)).plus(
+              data.amount_paid.increment,
+            );
           }
           return Promise.resolve({ count: 1 });
         },
@@ -105,29 +152,46 @@ describe('applyPaymentUpdate (R6-20)', () => {
         metadata: null,
         currency: 'KES',
       },
-      invoicePaid: 100,
+      invoicePaid: new Prisma.Decimal(100),
     };
     let lockHeld = false;
     const waiters: Array<() => void> = [];
 
     function concurrentTx() {
       let release: (() => void) | undefined;
+      let ownsPaymentLock = false;
       return {
-        $queryRaw: jest.fn(
-          () =>
-            new Promise<void>((resolve) => {
-              const acquire = () => {
-                lockHeld = true;
-                release = () => {
-                  lockHeld = false;
-                  waiters.shift()?.();
-                };
-                resolve();
+        $queryRaw: jest.fn((query: { strings: readonly string[] }) => {
+          const sql = query.strings.join(' ');
+          if (!sql.includes('locked_payment AS MATERIALIZED')) {
+            if (sql.includes('locked_invoice AS MATERIALIZED')) {
+              return Promise.resolve([{ invoices: 1n }]);
+            }
+            return Promise.resolve([
+              {
+                poisoned_invoice_relation: false,
+                poisoned_payment_relation: false,
+              },
+            ]);
+          }
+          if (ownsPaymentLock) {
+            return Promise.resolve([{ payments: 1n }]);
+          }
+          return new Promise<unknown>((resolve) => {
+            const acquire = () => {
+              lockHeld = true;
+              ownsPaymentLock = true;
+              release = () => {
+                ownsPaymentLock = false;
+                lockHeld = false;
+                waiters.shift()?.();
               };
-              if (lockHeld) waiters.push(acquire);
-              else acquire();
-            }),
-        ),
+              resolve([{ payments: 1n }]);
+            };
+            if (lockHeld) waiters.push(acquire);
+            else acquire();
+          });
+        }),
         payments: {
           findFirst: jest.fn(async () => ({ ...shared.payment })),
           update: jest.fn(
@@ -143,10 +207,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
           ),
         },
         refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+        payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
         invoices: {
           findFirst: jest.fn(async () => ({
             amount_paid: shared.invoicePaid,
-            total_amount: 1000,
+            total_amount: new Prisma.Decimal(1000),
           })),
           update: jest.fn(),
           updateMany: jest.fn(
@@ -154,17 +219,19 @@ describe('applyPaymentUpdate (R6-20)', () => {
               where,
               data,
             }: {
-              where: { amount_paid?: { gte: number } };
-              data: { amount_paid?: { increment: number } };
+              where: { amount_paid?: { gte: Prisma.Decimal } };
+              data: { amount_paid?: { increment: Prisma.Decimal } };
             }) => {
               if (
                 where.amount_paid?.gte !== undefined &&
-                shared.invoicePaid < where.amount_paid.gte
+                shared.invoicePaid.lessThan(where.amount_paid.gte)
               ) {
                 return { count: 0 };
               }
               if (data.amount_paid?.increment !== undefined) {
-                shared.invoicePaid += data.amount_paid.increment;
+                shared.invoicePaid = shared.invoicePaid.plus(
+                  data.amount_paid.increment,
+                );
               }
               return { count: 1 };
             },
@@ -189,12 +256,15 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     await Promise.all([run(first, 80), run(second, 70)]);
 
-    expect(shared.invoicePaid).toBe(shared.payment.amount);
-    expect(first.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(second.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(shared.invoicePaid.toNumber()).toBe(shared.payment.amount);
+    expect(first.$queryRaw.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(second.$queryRaw.mock.calls.length).toBeGreaterThanOrEqual(2);
     const lockSql = first.$queryRaw.mock.calls[0][0];
     expect(lockSql.strings.join(' ')).toMatch(/tenant_id[\s\S]*FOR UPDATE/i);
-    expect(lockSql.values).toEqual(['p-1', T]);
+    expect(lockSql.values.slice(0, 2)).toEqual([T, 'p-1']);
+    expect(lockSql.values.slice(2)).toEqual(
+      Array(lockSql.values.length - 2).fill(T),
+    );
     expect([70, 80]).toContain(shared.payment.amount);
   });
 
@@ -277,7 +347,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
       }),
     ).rejects.toThrow(/terminal|payable|available/i);
     expect(tx.invoices.findFirst).toHaveBeenCalledWith({
-      where: { id: 'inv-cancelled', tenant_id: T, deleted_at: null },
+      where: expect.objectContaining({
+        id: 'inv-cancelled',
+        tenant_id: T,
+        deleted_at: null,
+      }),
       select: { id: true, student_id: true, currency: true, status: true },
     });
     expect(tx.payments.update).not.toHaveBeenCalled();
@@ -333,15 +407,14 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.invoices.findFirst).not.toHaveBeenCalled();
   });
 
-  it('treats a null/zero old amount and a non-crediting old status as no reversal', async () => {
-    // existing.amount null => Number(null)||0 === 0; status 'pending' =>
-    // oldCredits false, so the reverse block is skipped.
+  it('fails closed on a null/zero legacy payment amount', async () => {
     const tx = makeTx({
       existing: { amount: null, status: 'pending', invoice_id: 'inv-1' },
       invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
     });
-    await applyPaymentUpdate(tx as never, T, 'p-1', { amount: 200 });
-    // status still 'pending' (omitted) => newCredits false => no re-apply.
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: 200 }),
+    ).rejects.toThrow(/amount is not exact and positive/);
     expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
@@ -350,8 +423,16 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // re-pointed to inv-new => exercises the `!== undefined` value branches and
     // the re-point validation + re-apply.
     const tx = makeTx({
-      existing: { amount: 999, status: 'failed', invoice_id: 'inv-old' },
-      invoices: { 'inv-new': { amount_paid: 0, total_amount: 1000 } },
+      existing: {
+        amount: 999,
+        status: 'failed',
+        invoice_id: 'inv-old',
+        currency: 'KES',
+      },
+      invoices: {
+        'inv-old': { amount_paid: 0, total_amount: 1000 },
+        'inv-new': { amount_paid: 0, total_amount: 1000 },
+      },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', {
       invoice_id: 'inv-new',
@@ -367,28 +448,24 @@ describe('applyPaymentUpdate (R6-20)', () => {
         tenant_id: T,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
-      data: { amount_paid: { increment: 1000 } },
+      // R122: an exact Prisma.Decimal reaches the ledger, not a JS float.
+      data: { amount_paid: { increment: new Prisma.Decimal(1000) } },
     });
   });
 
-  it('coerces a null new invoice_id and a non-numeric new amount to defaults', async () => {
-    // data.invoice_id explicitly null => `?? null`; data.amount NaN-ish => `|| 0`.
+  it('rejects a non-numeric replacement amount before reversing the old credit', async () => {
     const tx = makeTx({
       existing: { amount: 300, status: 'completed', invoice_id: 'inv-1' },
       invoices: { 'inv-1': { amount_paid: 300, total_amount: 300 } },
     });
-    await applyPaymentUpdate(tx as never, T, 'p-1', {
-      invoice_id: null,
-      amount: 'not-a-number' as unknown as number,
-      status: 'paid',
-    });
-    // old credited inv-1 (-300 reverse). new invoice_id null => no re-apply.
-    const incs = incrementCalls(tx.invoices.updateMany);
-    expect(incs).toHaveLength(1);
-    expect(incs[0]).toMatchObject({
-      where: { id: 'inv-1', tenant_id: T },
-      data: { amount_paid: { increment: -300 } },
-    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', {
+        invoice_id: null,
+        amount: 'not-a-number' as unknown as number,
+        status: 'paid',
+      }),
+    ).rejects.toThrow(/amount is not exact and positive/);
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
   it('404s when a re-pointed crediting invoice is not in the caller tenant', async () => {
@@ -430,8 +507,13 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // The legitimate counterpart: an in-tenant re-point with a non-crediting
     // status passes validation and writes, but never credits the ledger.
     const tx = makeTx({
-      existing: { amount: 100, status: 'pending', invoice_id: 'inv-old' },
-      target: { id: 'inv-new' }, // in-tenant target
+      existing: {
+        amount: 100,
+        status: 'pending',
+        invoice_id: 'inv-old',
+        currency: 'KES',
+      },
+      target: { id: 'inv-new', currency: 'KES' }, // in-tenant target
     });
     const updated = await applyPaymentUpdate(tx as never, T, 'p-1', {
       invoice_id: 'inv-new',
@@ -478,11 +560,25 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // atomic increment serializes, so our +800 pushes the row to 1300 > 1000.
     // Only the post-increment backstop (re-reading the serialized total) catches
     // it; without the backstop this PATCH silently over-credits past total.
-    const total = 1000;
-    let paid = 0;
+    const total = new Prisma.Decimal(1000);
+    let paid = new Prisma.Decimal(0);
     let concurrentApplied = false;
     const tx = {
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('locked_payment AS MATERIALIZED')) {
+          return [{ payments: 1n }];
+        }
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return [{ invoices: 1n }];
+        }
+        return [
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ];
+      }),
       payments: {
         findFirst: jest.fn().mockResolvedValue({
           amount: 800,
@@ -493,6 +589,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
         update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
       },
       refunds: { findFirst: jest.fn().mockResolvedValue(null) },
+      payment_reversals: { findFirst: jest.fn().mockResolvedValue(null) },
       invoices: {
         findFirst: jest.fn(() => {
           const snapshot = { amount_paid: paid, total_amount: total };
@@ -500,15 +597,19 @@ describe('applyPaymentUpdate (R6-20)', () => {
           // pre-check reads the stale total (before our increment serializes).
           if (!concurrentApplied) {
             concurrentApplied = true;
-            paid += 500;
+            paid = paid.plus(500);
           }
           return Promise.resolve(snapshot);
         }),
         update: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn(
-          ({ data }: { data: { amount_paid?: { increment: number } } }) => {
+          ({
+            data,
+          }: {
+            data: { amount_paid?: { increment: Prisma.Decimal } };
+          }) => {
             if (data.amount_paid?.increment !== undefined) {
-              paid += data.amount_paid.increment;
+              paid = paid.plus(data.amount_paid.increment);
             }
             return Promise.resolve({ count: 1 });
           },
@@ -572,12 +673,15 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // Exactly two reversals: A -3000 and B -2000, each returning to 0.
     expect(byId).toEqual(
       expect.arrayContaining([
-        { id: 'A', inc: -3000 },
-        { id: 'B', inc: -2000 },
+        { id: 'A', inc: new Prisma.Decimal(-3000) },
+        { id: 'B', inc: new Prisma.Decimal(-2000) },
       ]),
     );
     // NOT a -5000 reversal against A (the pre-fix over-reversal bug).
-    expect(byId).not.toContainEqual({ id: 'A', inc: -5000 });
+    expect(byId).not.toContainEqual({
+      id: 'A',
+      inc: new Prisma.Decimal(-5000),
+    });
   });
 
   // R79: an amount change invalidates the recorded split (step 3 re-credits ONE
@@ -611,7 +715,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     const patched = tx.payments.update.mock.calls[0][0].data;
     expect(patched.metadata).toEqual({
       receipt_no: 'R-1',
-      invoice_allocations: [{ invoice_id: 'A', amount: 3000 }],
+      invoice_allocations: [{ invoice_id: 'A', amount: '3000.00' }],
     });
   });
 
@@ -645,7 +749,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(patched.metadata).toEqual({ invoice_allocations: [] });
   });
 
-  it('R79: a status-only correction KEEPS the split (it is still valid)', async () => {
+  it('R79: a status-only downgrade clears the split after reversing its credit', async () => {
     const tx = makeTx({
       existing: {
         amount: 5000,
@@ -667,9 +771,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' });
 
-    // useAllocations stays true (same invoice + same amount) → untouched.
+    // A non-crediting status cannot retain active allocation metadata: the
+    // final relation proof requires the authoritative allocation cohort to be
+    // empty after the downgrade.
     const patched = tx.payments.update.mock.calls[0][0].data;
-    expect(patched.metadata).toBeUndefined();
+    expect(patched.metadata).toEqual({ invoice_allocations: [] });
   });
 
   it('preserves all existing metadata on an empty metadata patch', async () => {
@@ -886,6 +992,58 @@ describe('applyPaymentUpdate (R6-20)', () => {
     },
   );
 
+  it('BP-PAYMENT-REVERSAL-001: refuses amount or status changes while a reversal is live or applied, with no write', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {},
+      },
+      invoices: { A: { amount_paid: 1000, total_amount: 2000 } },
+      liveReversal: { id: 'reversal-1' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: 900 }),
+    ).rejects.toThrow(ConflictException);
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.payment_reversals.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: T,
+        payment_id: 'p-1',
+        status: { in: ['requested', 'applied'] },
+      },
+      select: { id: true },
+    });
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('BP-PAYMENT-REVERSAL-001 (R3): refuses a payment_method change while a reversal is live or applied, with no write', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        payment_method: 'cheque',
+        metadata: {},
+      },
+      invoices: { A: { amount_paid: 1000, total_amount: 2000 } },
+      liveReversal: { id: 'reversal-1' },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { payment_method: 'cash' }),
+    ).rejects.toThrow(ConflictException);
+    expect(tx.payment_reversals.findFirst).toHaveBeenCalled();
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
   it('rejects ledger changes when processed refund history exists, even if soft-deleted', async () => {
     const tx = makeTx({
       existing: {
@@ -945,7 +1103,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     expect(tx.payments.update.mock.calls[0][0].data.metadata).toEqual({
       receipt_no: 'R-1',
-      invoice_allocations: [{ invoice_id: 'A', amount: 3000 }],
+      invoice_allocations: [{ invoice_id: 'A', amount: '3000.00' }],
     });
   });
 
@@ -965,6 +1123,319 @@ describe('applyPaymentUpdate (R6-20)', () => {
       id: a.where.id,
       inc: a.data.amount_paid.increment,
     }));
-    expect(incs).toContainEqual({ id: 'inv-1', inc: -1000 });
+    expect(incs).toContainEqual({
+      id: 'inv-1',
+      inc: new Prisma.Decimal(-1000),
+    });
+  });
+
+  it.each(['pending', 'cancelled', 'verified'])(
+    'rejects an irreversible overpayment correction to %s before ledger writes',
+    async (status) => {
+      const tx = makeTx({
+        existing: {
+          amount: '150.00',
+          status: 'completed',
+          invoice_id: 'inv-1',
+          student_id: 'stu-1',
+          currency: 'KES',
+          metadata: {
+            invoice_allocations: [{ invoice_id: 'inv-1', amount: '100.00' }],
+            overpayment_allocation: {
+              invoice_id: 'inv-1',
+              invoice_amount: '100.00',
+              credit_note_id: 'cn-1',
+              credit_note_amount: '50.00',
+            },
+          },
+        },
+        invoices: { 'inv-1': { amount_paid: 100, total_amount: 100 } },
+      });
+
+      await expect(
+        applyPaymentUpdate(tx as never, T, 'p-1', { status }),
+      ).rejects.toThrow(/only be corrected.*failed/i);
+      expect(tx.payments.update).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(tx.credit_notes.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('commits the exact completed-overpayment to failed correction', async () => {
+    const correctionPaymentId = '11111111-1111-4111-8111-111111111111';
+    const tx = makeTx({
+      existing: {
+        amount: '150.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          invoice_allocations: [{ invoice_id: 'inv-1', amount: '100.00' }],
+          overpayment_allocation: {
+            invoice_id: 'inv-1',
+            invoice_amount: '100.00',
+            credit_note_id: 'cn-1',
+            credit_note_amount: '50.00',
+          },
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 100, total_amount: 100 } },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, correctionPaymentId, {
+        status: 'failed',
+      }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    expect(tx.credit_notes.updateMany).toHaveBeenCalledTimes(1);
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(1);
+    expect(tx.payments.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects re-crediting an irreversibly corrected overpayment before writes', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: '150.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          invoice_allocations: [],
+          overpayment_debits: [{ kind: 'correction', source_id: 'p-1' }],
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' }),
+    ).rejects.toThrow(/cannot be re-credited/);
+    expect(tx.payments.update).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a present installment reversal marker that is not a complete record', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: { payment_installment_reversal: { installment_id: 'only' } },
+      },
+      invoices: { 'inv-1': { amount_paid: 10, total_amount: 10 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).rejects.toThrow(/reversal marker is malformed/);
+  });
+
+  it('rejects restoring a credit when the reversal constituent cannot be locked', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          payment_installment_reversal: {
+            installment_id: 'inst-1',
+            plan_id: 'plan-1',
+            amount: '10.00',
+            currency: 'KES',
+          },
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 10 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' }),
+    ).rejects.toThrow(/could not be restored/);
+  });
+
+  it('rejects an amount change on a payment that is a linked installment', async () => {
+    const installment = await import('./payment-installment-reversal.helper');
+    jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue({
+      installment: {
+        id: 'inst-1',
+        payment_plan_id: 'plan-1',
+        amount: new Prisma.Decimal('10.00'),
+        paid_amount: new Prisma.Decimal('10.00'),
+        status: 'paid',
+        paid_date: new Date('2026-11-01T00:00:00Z'),
+        payment_id: 'p-1',
+      },
+      plan: {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        organization_id: 'org-1',
+      },
+    });
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: null,
+      },
+      invoices: { 'inv-1': { amount_paid: 10, total_amount: 10 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: '11.00' }),
+    ).rejects.toThrow(/cannot change its invoice or amount/);
+    jest.restoreAllMocks();
+  });
+
+  it('reverses each split allocation and re-credits a single invoice on a status round trip', async () => {
+    const failed = makeTx({
+      existing: {
+        amount: '100.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'inv-1', amount: '60.00' },
+            { invoice_id: 'inv-2', amount: '40.00' },
+          ],
+        },
+      },
+      invoices: {
+        'inv-1': { amount_paid: 60, total_amount: 100 },
+        'inv-2': { amount_paid: 40, total_amount: 40 },
+      },
+    });
+    await expect(
+      applyPaymentUpdate(failed as never, T, 'p-1', { status: 'failed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    expect(incrementCalls(failed.invoices.updateMany).length).toBeGreaterThan(0);
+
+    const restored = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        payment_date: new Date('2026-11-01T00:00:00Z'),
+        metadata: null,
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(restored as never, T, 'p-1', { status: 'completed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+  });
+
+  it('records an installment reversal marker when a linked receipt is failed', async () => {
+    const installment = await import('./payment-installment-reversal.helper');
+    const plans = await import('./finance-exact-payment-plan-guard.helper');
+    const linked = {
+      installment: {
+        id: 'inst-1',
+        payment_plan_id: 'plan-1',
+        amount: new Prisma.Decimal('10.00'),
+        paid_amount: new Prisma.Decimal('10.00'),
+        status: 'paid',
+        paid_date: new Date('2026-11-01T00:00:00Z'),
+        payment_id: 'p-1',
+      },
+      plan: {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: null,
+        student_id: 'stu-1',
+        currency: 'KES',
+        organization_id: 'org-1',
+      },
+    };
+    jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue(linked);
+    jest.spyOn(installment, 'reverseLinkedInstallment').mockResolvedValue(undefined);
+    jest.spyOn(plans, 'lockAndAssertPaymentPlanRelations').mockResolvedValue(linked.plan);
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: { note: 'keep' },
+      },
+      invoices: { 'inv-1': { amount_paid: 10, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    const written = tx.payments.update.mock.calls[0][0].data.metadata;
+    expect(written.payment_installment_reversal).toMatchObject({
+      installment_id: 'inst-1',
+      plan_id: 'plan-1',
+      currency: 'KES',
+    });
+    jest.restoreAllMocks();
+  });
+
+  it('drops the reversal marker and restores the installment when credit returns', async () => {
+    const installment = await import('./payment-installment-reversal.helper');
+    const plans = await import('./finance-exact-payment-plan-guard.helper');
+    const linked = {
+      installment: {
+        id: 'inst-1',
+        payment_plan_id: 'plan-1',
+        amount: new Prisma.Decimal('10.00'),
+        paid_amount: new Prisma.Decimal('0.00'),
+        status: 'pending',
+        paid_date: null,
+        payment_id: null,
+      },
+      plan: {
+        id: 'plan-1',
+        status: 'active',
+        invoice_id: null,
+        student_id: 'stu-1',
+        currency: 'KES',
+        organization_id: 'org-1',
+      },
+    };
+    jest.spyOn(installment, 'lockLinkedInstallment').mockResolvedValue(linked);
+    jest.spyOn(installment, 'restoreLinkedInstallment').mockResolvedValue(undefined);
+    jest.spyOn(plans, 'lockAndAssertPaymentPlanRelations').mockResolvedValue(linked.plan);
+    const tx = makeTx({
+      existing: {
+        amount: '10.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        payment_date: new Date('2026-11-01T00:00:00Z'),
+        metadata: {
+          note: 'keep',
+          payment_installment_reversal: {
+            installment_id: 'inst-1',
+            plan_id: 'plan-1',
+            amount: '10.00',
+            currency: 'KES',
+          },
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    const written = tx.payments.update.mock.calls[0][0].data.metadata;
+    expect(written.payment_installment_reversal).toBeUndefined();
+    expect(written.note).toBe('keep');
+    jest.restoreAllMocks();
   });
 });

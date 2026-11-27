@@ -127,17 +127,8 @@ export interface CheckInVisitorInput {
   vehicle_registration?: string;
 }
 
-/**
- * Visitor check-in / check-out writes are not yet implemented on the backend:
- * the on-prem security module only exposes read routes (GET /security/visitors,
- * /security/visitors/current). There is NO POST /security/visitors/check-in or
- * POST /security/visitors/:id/check-out handler in any security controller, so
- * these calls would 404. Surfaces consuming these should disable their controls
- * via VISITOR_WRITE_AVAILABLE until the backend write routes land, rather than
- * presenting an action that always fails. The functions are kept (and will work
- * once the routes exist) so re-enabling is a one-line flag flip.
- */
-export const VISITOR_WRITE_AVAILABLE = false;
+/** Both visitor writes are registered in SecurityVisitorsController for SECURITY. */
+export const VISITOR_WRITE_AVAILABLE = true;
 
 export async function checkInVisitor(
   _tenantId: string,

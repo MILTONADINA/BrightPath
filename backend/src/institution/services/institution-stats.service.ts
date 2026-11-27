@@ -1,6 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
+import {
+  ACTIVE_RELEASE_PROFILE,
+  ActiveReleaseProfile,
+  UNSIGNED_EMPTY_RELEASE_PROFILE,
+  admittedLevelsOf,
+} from '../../common/active-release-profile';
+import type { InstitutionSchoolLevel } from '../../common/full-platform-coverage-census.catalogue';
+import { assertInstitutionLevelAdmitted } from '../institution-level-admission.helper';
+import { learnerListScopeWhere } from './institution-learner-scope.helper';
 
 /** University-application statuses that count as "awaiting a decision". */
 const PENDING_APPLICATION_STATUSES = [
@@ -35,15 +44,28 @@ export interface SecondaryStats {
  * has no tenant — never a fabricated count.
  *
  * Notes on honest derivations:
- *  - JSS activePathways is always 0: there is no subject-pathway-selection table
- *    in the schema, so no pathways can be "active". clubCount is real.
+ *  - JSS activePathways counts approved student pathway selections; pending or
+ *    rejected choices are not active.
  *  - Primary activePrefects counts prefect_board (the only prefect store in the
  *    schema; primary schools reuse it). activeHomework counts lms_assignments
  *    that are open (no due date, or due date in the future).
  */
 @Injectable()
 export class InstitutionStatsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(ACTIVE_RELEASE_PROFILE)
+    private readonly profile: ActiveReleaseProfile = UNSIGNED_EMPTY_RELEASE_PROFILE,
+  ) {}
+
+  /** Feature 61 FR-003: refuse a non-admitted level before any domain read. */
+  private admit(level: InstitutionSchoolLevel): void {
+    assertInstitutionLevelAdmitted(
+      level,
+      admittedLevelsOf(this.profile ?? UNSIGNED_EMPTY_RELEASE_PROFILE),
+    );
+  }
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -53,17 +75,28 @@ export class InstitutionStatsService {
     return u?.tenant_id ?? null;
   }
 
+  /** SEC-F8-SIB: learner-linked counters cover only the caller's schools. */
+  private learners(tenantId: string, userId: string) {
+    return learnerListScopeWhere(this.prisma, tenantId, userId);
+  }
+
   async juniorSecondaryStats(userId: string): Promise<JuniorSecondaryStats> {
+    this.admit('JUNIOR_SECONDARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activePathways: 0, clubCount: 0 };
-    const clubCount = await this.prisma.student_clubs.count({
-      where: { tenant_id: tenantId, is_active: true },
-    });
-    // No subject-pathway-selection table exists → no pathways can be active.
-    return { activePathways: 0, clubCount };
+    const [activePathways, clubCount] = await Promise.all([
+      this.prisma.student_pathway_selections.count({
+        where: { tenant_id: tenantId, status: 'approved' },
+      }),
+      this.prisma.student_clubs.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
+    ]);
+    return { activePathways, clubCount };
   }
 
   async prePrimaryStats(userId: string): Promise<PrePrimaryStats> {
+    this.admit('PRE_PRIMARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { totalMilestoneRecords: 0, todayReports: 0 };
     // report_date is @db.Date; "today" must be the TENANT-LOCAL calendar day.
@@ -73,18 +106,18 @@ export class InstitutionStatsService {
     const start = new Date(`${todayLocal}T00:00:00.000Z`);
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + 1);
+    const scope = await this.learners(tenantId, userId);
     const [totalMilestoneRecords, todayReports] = await Promise.all([
-      this.prisma.child_milestone_progress.count({
-        where: { tenant_id: tenantId },
-      }),
+      this.prisma.child_milestone_progress.count({ where: scope }),
       this.prisma.daily_activity_reports.count({
-        where: { tenant_id: tenantId, report_date: { gte: start, lt: end } },
+        where: { ...scope, report_date: { gte: start, lt: end } },
       }),
     ]);
     return { totalMilestoneRecords, todayReports };
   }
 
   async primaryStats(userId: string): Promise<PrimaryStats> {
+    this.admit('PRIMARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activeHomework: 0, activePrefects: 0 };
     const [activeHomework, activePrefects] = await Promise.all([
@@ -95,19 +128,20 @@ export class InstitutionStatsService {
         },
       }),
       this.prisma.prefect_board.count({
-        where: { tenant_id: tenantId, is_active: true },
+        where: { ...(await this.learners(tenantId, userId)), is_active: true },
       }),
     ]);
     return { activeHomework, activePrefects };
   }
 
   async secondaryStats(userId: string): Promise<SecondaryStats> {
+    this.admit('SECONDARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { pendingApplications: 0, activeCombinations: 0 };
     const [pendingApplications, activeCombinations] = await Promise.all([
       this.prisma.university_applications.count({
         where: {
-          tenant_id: tenantId,
+          ...(await this.learners(tenantId, userId)),
           status: { in: PENDING_APPLICATION_STATUSES },
         },
       }),

@@ -31,6 +31,7 @@ describe('TeacherActivityService', () => {
 
     service = module.get<TeacherActivityService>(TeacherActivityService);
     jest.clearAllMocks();
+    jest.spyOn((service as any).logger, 'error').mockImplementation(() => {});
   });
 
   it('returns empty when no tenant resolves', async () => {
@@ -105,8 +106,8 @@ describe('TeacherActivityService', () => {
     );
     expect(result[0]).toEqual(
       expect.objectContaining({
-        tenant_id: '',
-        user_id: '',
+        tenant_id: 'tenant-1',
+        user_id: null,
         entity_id: '',
         details: undefined,
       }),
@@ -121,13 +122,21 @@ describe('TeacherActivityService', () => {
     );
   });
 
-  it('returns empty and logs on Error rejection', async () => {
-    mockPrisma.audit_logs.findMany.mockRejectedValue(new Error('db down'));
-    await expect(service.getFeed('user-1', 'tenant-1')).resolves.toEqual([]);
+  it('propagates an activity-feed database failure instead of returning []', async () => {
+    const databaseFailure = new Error('db down');
+    mockPrisma.audit_logs.findMany.mockRejectedValue(databaseFailure);
+
+    await expect(service.getFeed('user-1', 'tenant-1')).rejects.toBe(
+      databaseFailure,
+    );
+    expect((service as any).logger.error).toHaveBeenCalledWith(
+      'teacher activity-feed query failed',
+      'db down',
+    );
   });
 
-  it('returns empty and logs on non-Error rejection', async () => {
+  it('propagates a non-Error activity-feed rejection unchanged', async () => {
     mockPrisma.audit_logs.findMany.mockRejectedValue('boom');
-    await expect(service.getFeed('user-1', 'tenant-1')).resolves.toEqual([]);
+    await expect(service.getFeed('user-1', 'tenant-1')).rejects.toBe('boom');
   });
 });

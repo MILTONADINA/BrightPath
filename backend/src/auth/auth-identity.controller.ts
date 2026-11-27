@@ -10,6 +10,7 @@ import {
   Logger,
   InternalServerErrorException,
   ForbiddenException,
+  HttpException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -18,16 +19,18 @@ import { RolesGuard } from './roles.guard';
 import { SkipRoles } from './skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SetUsernameDto } from './dto/auth.dto';
+import type { AuthenticatedRequest } from './authenticated-request.interface';
 import {
+  assertReauthSubject,
   findIdentityById,
   findIdentityByUsername,
-  recordReauth,
   setIdentityUsername,
 } from './auth-identity.helpers';
-
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-}
+import { consumeFreshReauthProof } from './auth-reauth-proof.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { rethrowLogged } from './auth-response-logging.helper';
+import * as R from './dto/auth-identity-response.dto';
+import * as C from './dto/auth-common-response.dto';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -44,6 +47,7 @@ export class AuthIdentityController {
   // Declared BEFORE @Get('identity/:userId') — else :userId swallows this path.
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Get identity by username (own tenant only)' })
+  @ProjectedResponse(R.ApiDtoErrorsIdentityByUsernameResponseDto)
   @SkipRoles()
   async getIdentityByUsername(
     @Request() req: AuthenticatedRequest,
@@ -54,24 +58,18 @@ export class AuthIdentityController {
     if (!tenantId || typeof username !== 'string' || username.length === 0) {
       return null;
     }
-    try {
-      return await findIdentityByUsername(
-        this.prisma,
-        tenantId,
-        req.user.sub,
-        username,
-      );
-    } catch (error) {
-      this.logger.error(
-        'getIdentityByUsername failed',
-        (error as Error)?.message || error,
-      );
-      return null;
-    }
+    // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
+    return findIdentityByUsername(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      username,
+    ).catch(rethrowLogged(this.logger, 'getIdentityByUsername failed'));
   }
 
   @Get('identity/:userId')
   @ApiOperation({ summary: 'Get identity by user ID (own tenant only)' })
+  @ProjectedResponse(R.ApiDtoErrorsIdentityResponseDto)
   @SkipRoles()
   async getIdentityById(
     @Request() req: AuthenticatedRequest,
@@ -85,19 +83,15 @@ export class AuthIdentityController {
         'Identity lookup is limited to your account',
       );
     }
-    try {
-      return await findIdentityById(this.prisma, tenantId, userId);
-    } catch (error) {
-      this.logger.error(
-        'getIdentityById failed',
-        (error as Error)?.message || error,
-      );
-      return null;
-    }
+    // INV-TRUTH-001: a failed lookup is distinct from a successful not-found.
+    return findIdentityById(this.prisma, tenantId, userId).catch(
+      rethrowLogged(this.logger, 'getIdentityById failed'),
+    );
   }
 
   @Post('identity/set-username')
   @ApiOperation({ summary: 'Set username for a user' })
+  @ProjectedResponse(C.ApiDtoErrorsSuccessResponseDto, { created: true })
   // Self-only by construction (keys on req.user.sub); @SkipRoles is the policy.
   @SkipRoles()
   async setUsername(
@@ -123,22 +117,22 @@ export class AuthIdentityController {
 
   @Post('identity/:userId/reauth')
   @ApiOperation({ summary: 'Record a fresh re-authentication for the caller' })
-  // SECURITY (R4-25): MUST persist the timestamp (else the 15-min re-auth
-  // window never holds). Target is ALWAYS the caller, never the path :userId.
+  @ProjectedResponse(C.ApiDtoErrorsSuccessMessageResponseDto, { created: true })
   @SkipRoles()
   async triggerReauth(
     @Request() req: AuthenticatedRequest,
-    @Param('userId') _userId: string,
+    @Param('userId') userId: string,
   ) {
-    const userId = req.user?.sub;
+    assertReauthSubject(req.user?.sub, userId);
     const tenantId = req.user?.tenant_id;
-    if (!userId || !tenantId) {
+    if (!req.user?.sub || !tenantId) {
       return { success: false, message: 'Re-authentication required' };
     }
     try {
-      await recordReauth(this.prisma, tenantId, userId);
+      await consumeFreshReauthProof(this.prisma, req.user, tenantId);
       return { success: true, message: 'Re-authentication recorded' };
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error(
         'triggerReauth failed',
         (error as Error)?.message || error,

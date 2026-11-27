@@ -4,6 +4,8 @@
  */
 
 import { IconButton, Tooltip } from "@mui/material";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import BusinessIcon from "@mui/icons-material/Business";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -14,6 +16,11 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { tenantRestrictionPath } from "./tenantLifecycleLinks";
 
 import { useTenants } from "@/hooks/useTenants";
 import { format } from "date-fns";
@@ -23,7 +30,17 @@ import Box from "@mui/material/Box";
 interface Tenant { id: string; name: string; subdomain?: string; tier?: string; institution_level?: string; active?: boolean; country_code?: string; created_at: string }
 
 export default function TenantsManager() {
-  const { tenants, isLoading, deleteTenant, error } = useTenants();
+  const { tenants, isLoading, error } = useTenants();
+  const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null);
+  const [confirmationName, setConfirmationName] = useState("");
+  const navigate = useNavigate();
+  // FR-022: decommission is a catalogued restriction (reason, effective time,
+  // audit fact) on the restriction screen, never a status PATCH from here.
+  const openRestriction = (tenantId: string) => {
+    setSelectedTenant(null);
+    setConfirmationName("");
+    void navigate(tenantRestrictionPath(tenantId));
+  };
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -89,7 +106,7 @@ export default function TenantsManager() {
             <Table>
               <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Subdomain</TableHead><TableHead sx={{ textAlign: 'center' }}>Tier</TableHead><TableHead sx={{ textAlign: 'center' }}>Level</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead>Created</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedTenants.slice(0, 15).map((t) => (
+                {typedTenants.map((t) => (
                   <TableRow key={t.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
                     <TableCell>{t.subdomain || "-"}</TableCell>
@@ -98,11 +115,11 @@ export default function TenantsManager() {
                     <TableCell sx={{ textAlign: 'center' }}>{t.active ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <CancelIcon sx={{ height: 20, width: 20, color: 'error.main', display: 'inline' }} />}</TableCell>
                     <TableCell>{format(new Date(t.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Tooltip title="Delete Tenant">
+                      <Tooltip title="Decommission Tenant">
                         <IconButton
                           size="small"
-                          aria-label={`Delete ${t.name}`}
-                          onClick={() => deleteTenant.mutate(t.id)}
+                          aria-label={`Decommission ${t.name}`}
+                          onClick={() => { setSelectedTenant(t); setConfirmationName(""); }}
                           color="error"
                         >
                           <DeleteIcon fontSize="small" />
@@ -116,6 +133,36 @@ export default function TenantsManager() {
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No tenants</p></Box>)}
         </CardContent>
       </Card>
+
+      <Dialog open={!!selectedTenant} onOpenChange={(open) => { if (!open) setSelectedTenant(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Decommission tenant</DialogTitle>
+            <DialogDescription>
+              Decommissioning restricts access without deleting tenant data. It is recorded as a restriction with a reason and an effective time on the next screen. Type <strong>{selectedTenant?.name}</strong> to continue.
+            </DialogDescription>
+          </DialogHeader>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <Label htmlFor="tenant-confirmation-name">Tenant name</Label>
+            <Input
+              id="tenant-confirmation-name"
+              value={confirmationName}
+              onChange={(event) => setConfirmationName(event.target.value)}
+              autoComplete="off"
+            />
+          </Box>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSelectedTenant(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              disabled={confirmationName !== selectedTenant?.name}
+              onClick={() => selectedTenant && openRestriction(selectedTenant.id)}
+            >
+              Continue to restriction
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }

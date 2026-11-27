@@ -73,20 +73,18 @@ describe('useOnlineStatus', () => {
     expect(result.current).toBe(true);
   });
 
-  it('registers background sync on reconnect without referencing self.registration', async () => {
-    // self.registration is intentionally undefined (window scope); the hook
-    // must not throw when the online event fires.
+  it('does not register a background-sync replay on reconnect (LB-18: no replay queue)', async () => {
+    // The portal admits no replay queue, so reconnecting must not trigger one.
     Object.defineProperty(navigator, 'onLine', { writable: true, value: false });
     renderHook(() => useOnlineStatus());
 
     await act(async () => {
       window.dispatchEvent(new Event('online'));
-      // allow navigator.serviceWorker.ready microtask to resolve
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    expect(syncRegister).toHaveBeenCalledWith('sync-pending-operations');
+    expect(syncRegister).not.toHaveBeenCalled();
   });
 
   it('does not throw on reconnect when the registration lacks sync support', async () => {

@@ -1,4 +1,6 @@
 ﻿import React, { useState } from 'react';
+import { useDeferredValue } from 'react';
+import { fetchActiveStudentCount } from "@/lib/api/students-count";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -11,20 +13,33 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useQuery } from '@tanstack/react-query';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  _type } from '@/lib/api/institution';
 import { useKCPEPrep } from "@/hooks/primary/useKCPEPrep";
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
+import { ErrorState } from '@/components/shared/ErrorState';
+import {
+  kcpeProgressActionLabel,
+  nextKCPEProgressStatus,
+} from './kcpe-progress-view';
+import { KCPEStudentPicker } from './KCPEStudentPicker';
 
 import Box from "@mui/material/Box";
 
 const KCPEPrep: React.FC = () => {
+  // The real tenant-wide figure, not the length of a capped picker page.
+  const { data: activeStudentCount, error: countError, refetch: refetchCount } = useQuery({
+    queryKey: ['active-student-count'],
+    queryFn: fetchActiveStudentCount,
+  });
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id ?? undefined;
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [selectedStudent, setSelectedStudent] = useState<string>('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [studentPage, setStudentPage] = useState(1);
+  const deferredStudentSearch = useDeferredValue(studentSearch.trim());
 
   // Subjects for KCPE
   const subjects = [
@@ -39,15 +54,24 @@ const KCPEPrep: React.FC = () => {
 
   // Use custom hook
   const { 
-    students, 
+    students,
+    studentTotal,
+    studentHasMore,
     modules, 
     studentProgress, 
     stats, 
     isLoading: hookLoading, 
+    isModulesLoading,
+    isStatsLoading,
+    isStudentProgressLoading,
+    error: prepError,
+    refetch: refetchPrep,
     updateProgressMutation 
-  } = useKCPEPrep(tenantId, selectedSubject, selectedStudent);
+  } = useKCPEPrep(
+    tenantId, selectedSubject, selectedStudent, deferredStudentSearch, studentPage,
+  );
   
-  const modulesLoading = hookLoading;
+  const modulesLoading = isModulesLoading ?? hookLoading;
 
   const getSubjectColor = (subject: string) => {
     const colors: Record<string, string> = {
@@ -65,6 +89,10 @@ const KCPEPrep: React.FC = () => {
     const progress = studentProgress?.find(p => p.module_id === moduleId);
     return progress?.status || 'not_started';
   };
+
+  const readError = countError || prepError;
+  // INV-TRUTH-001: failed prep/count reads are unavailable, not zero modules or students.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchCount(), refetchPrep()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -88,7 +116,7 @@ const KCPEPrep: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Modules</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalModules || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isStatsLoading ? '—' : (stats?.totalModules ?? 0)}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -96,7 +124,7 @@ const KCPEPrep: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.completedModules || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{isStatsLoading ? '—' : (stats?.completedModules ?? 0)}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -104,16 +132,20 @@ const KCPEPrep: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats?.progressPercent || 0}%</Box>
-            <Progress value={stats?.progressPercent || 0} sx={{ mt: 1 }} />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
+              {isStatsLoading ? '—' : `${stats?.progressPercent ?? 0}%`}
+            </Box>
+            {!isStatsLoading && <Progress value={stats?.progressPercent ?? 0} sx={{ mt: 1 }} />}
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students</CardTitle>
+            {/* Was `students?.length` — the length of a PICKER page capped at
+                take:100, so any school past 100 read exactly 100 forever. */}
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{students?.length || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{activeStudentCount ?? '—'}</Box>
           </CardContent>
         </Card>
       </Box>
@@ -122,20 +154,13 @@ const KCPEPrep: React.FC = () => {
       <Card>
         <CardContent sx={{ pt: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
-            <Box sx={{ flex: 1 }}>
-              <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select student to track..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {students?.map(student => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.first_name} {student.last_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
+            <KCPEStudentPicker
+              students={students ?? []} selectedStudent={selectedStudent}
+              search={studentSearch} page={studentPage} total={studentTotal}
+              hasMore={studentHasMore} onSelectedStudentChange={setSelectedStudent}
+              onSearchChange={(value) => { setStudentSearch(value); setStudentPage(1); }}
+              onPageChange={setStudentPage}
+            />
             <Select value={selectedSubject} onValueChange={setSelectedSubject}>
               <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Subject" />
@@ -170,8 +195,10 @@ const KCPEPrep: React.FC = () => {
         </TabsList>
 
         <TabsContent value="modules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {modulesLoading ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>Loading modules...</Box>
+          {modulesLoading || isStudentProgressLoading ? (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              {modulesLoading ? 'Loading modules...' : 'Loading student progress...'}
+            </Box>
           ) : modules?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
@@ -206,21 +233,24 @@ const KCPEPrep: React.FC = () => {
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Badge variant="secondary">{module.difficulty_level}</Badge>
                         {selectedStudent && (
-                          <Button 
+                          <Button
                             size="sm"
                             variant={status === 'completed' ? 'outline' : 'default'}
-                            onClick={() => updateProgressMutation.mutate({
-                              moduleId: module.id,
-                              status: status === 'completed' ? 'in_progress' : 'completed'
-                            })}
-                            disabled={updateProgressMutation.isPending}
+                            onClick={() => {
+                              const nextStatus = nextKCPEProgressStatus(status);
+                              if (nextStatus) updateProgressMutation.mutate({
+                                moduleId: module.id,
+                                status: nextStatus,
+                              });
+                            }}
+                            disabled={updateProgressMutation.isPending || status === 'completed'}
                           >
-                            {status === 'completed' ? 'Completed' : (
+                            {status === 'not_started' && (
                               <>
                                 <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                                Start
                               </>
                             )}
+                            {kcpeProgressActionLabel(status)}
                           </Button>
                         )}
                       </Box>

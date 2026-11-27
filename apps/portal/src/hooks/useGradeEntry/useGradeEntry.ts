@@ -3,26 +3,44 @@ import {
   useAssessment,
   useAssessmentGrades,
   useBulkUpsertGrades,
-  calculateLetterGrade,
   useAssessmentStats,
   useUpdateAssessmentStatus,
 } from "@/hooks/useGrades";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
-import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { exportAssessmentGrades } from "@/lib/exportUtils";
+import { useNetworkStatus } from "@/hooks/useOffline";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
+import type { GradeScaleItem } from "@/lib/api/grades";
+import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import type { GradeData, StudentInfo } from "./helpers";
+import type { ValidatedGradeRow } from "@/components/grades/gradeValidation";
+import { useAssessmentGradeExport } from "@/hooks/useGradeExportActions";
 import {
   buildGradeEntryEvent,
   buildGradesToSave,
   computeGradeOnScoreChange,
-  queueGradesOffline,
   resolveMaxMarks,
   toGradeData,
 } from "./helpers";
 
-export function useGradeEntry(assessmentId: string | undefined) {
+const GRADES_NOT_SAVED_OFFLINE =
+  "Grades not saved: you are offline. Reconnect and save again.";
+const GRADES_NOT_SAVED_CONNECTION_LOST =
+  "Grades not saved: the connection was lost. Reconnect and save again.";
+
+/**
+ * @param gradeBands the SCHOOL'S grade scale (GET /grading/scale/effective),
+ * supplied by the page. Every letter this hook produces — the preview beside a
+ * typed mark and the letter attached to an imported row — is read off these
+ * bands, because buildGradesToSave PERSISTS `letter_grade` and the backend
+ * treats a caller-supplied letter as authoritative. Undefined (no scale
+ * configured, or the read failed) means NO letter is produced and the server
+ * stamps one from the tenant's own ranges (INV-CONTRACT-006).
+ */
+export function useGradeEntry(
+  assessmentId: string | undefined,
+  gradeBands?: GradeScaleItem[] | null
+) {
   const { data: assessment, isLoading: assessmentLoading } = useAssessment(
     assessmentId || ""
   );
@@ -33,7 +51,12 @@ export function useGradeEntry(assessmentId: string | undefined) {
   const { data: stats } = useAssessmentStats(assessmentId || "");
   const bulkUpsertMutation = useBulkUpsertGrades();
   const updateStatusMutation = useUpdateAssessmentStatus();
-  const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  const { isOnline } = useNetworkStatus();
+  const { handleExport, isExporting } = useAssessmentGradeExport(
+    existingGrades,
+    assessment,
+    stats
+  );
 
   const [grades, setGrades] = useState<Record<string, GradeData>>({});
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -65,7 +88,8 @@ export function useGradeEntry(assessmentId: string | undefined) {
         studentId,
         score,
         resolveMaxMarks(assessment),
-        prev[studentId]
+        prev[studentId],
+        gradeBands
       ),
     }));
   };
@@ -91,17 +115,15 @@ export function useGradeEntry(assessmentId: string | undefined) {
     if (gradesToSave.length === 0) return;
 
     if (!isOnline) {
-      // One queued op PER grade: the sync worker POSTs each op's `data` as a
-      // single record, so an array batch 400s and is dropped after 3 retries.
-      await queueGradesOffline(queueOperation, gradesToSave);
-      toast.info("Grades saved offline", { description: "Will sync when back online" });
+      // LB-18: online-only. Nothing is queued; the user is told the save did not happen.
+      toast.error(GRADES_NOT_SAVED_OFFLINE);
       return;
     }
 
     try {
       await bulkUpsertMutation.mutateAsync(gradesToSave);
 
-      if (revertToDraft && assessment?.workflow_status === "submitted") {
+      if (revertToDraft && assessment?.status === "submitted") {
         await updateStatusMutation.mutateAsync({ id: assessmentId, status: "draft" });
         toast.info("Assessment recalled to draft", {
           description: "It has been removed from the verification queue.",
@@ -113,8 +135,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
         !navigator.onLine ||
         (error instanceof Error && error.message?.includes("fetch"))
       ) {
-        await queueGradesOffline(queueOperation, gradesToSave);
-        toast.info("Network error - saved offline");
+        toast.error(GRADES_NOT_SAVED_CONNECTION_LOST);
       } else {
         toast.error(`Failed to save draft: ${errorMessage}`);
       }
@@ -123,7 +144,6 @@ export function useGradeEntry(assessmentId: string | undefined) {
     assessmentId,
     grades,
     isOnline,
-    queueOperation,
     bulkUpsertMutation,
     assessment,
     updateStatusMutation,
@@ -138,7 +158,9 @@ export function useGradeEntry(assessmentId: string | undefined) {
         ([, gradeData]) => gradeData.score !== null
       );
       if (hasGrades) {
-        handleSaveDraft();
+        handleSaveDraft().catch((error: unknown) => {
+          toast.error(`Auto-save failed: ${error instanceof Error ? error.message : String(error)}`);
+        });
       }
     }, 30000);
 
@@ -175,15 +197,8 @@ export function useGradeEntry(assessmentId: string | undefined) {
     }
 
     if (!isOnline) {
-      await queueGradesOffline(queueOperation, gradesToSave);
-      if (submitForVerification) {
-        queueOperation({
-          type: "update",
-          table: "assessments",
-          data: { id: assessmentId, workflow_status: "submitted" },
-        });
-      }
-      toast.success("Grades saved offline", { description: "Will sync when back online" });
+      // LB-18: online-only. Nothing is queued; the user is told the save did not happen.
+      toast.error(GRADES_NOT_SAVED_OFFLINE);
       return;
     }
 
@@ -205,8 +220,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
         !navigator.onLine ||
         (error instanceof Error && error.message?.includes("fetch"))
       ) {
-        await queueGradesOffline(queueOperation, gradesToSave);
-        toast.info("Network error - saved offline");
+        toast.error(GRADES_NOT_SAVED_CONNECTION_LOST);
       } else {
         toast.error(`Failed to save grades: ${errorMessage}`);
       }
@@ -214,38 +228,24 @@ export function useGradeEntry(assessmentId: string | undefined) {
   };
 
   const handleImportSuccess = (
-    importedGrades: Array<{
-      student_id: string;
-      score: number;
-      grade?: string;
-      remarks?: string;
-    }>
+    importedGrades: Array<Pick<ValidatedGradeRow, "student_id" | "score" | "remarks">>
   ) => {
     const newGrades = { ...grades };
 
     importedGrades.forEach((grade) => {
-      const letterGrade = calculateLetterGrade(grade.score, resolveMaxMarks(assessment) ?? 100);
+      const maxMarks = resolveMaxMarks(assessment) ?? 100;
+      const percentage = maxMarks > 0 ? (grade.score / maxMarks) * 100 : 0;
       newGrades[grade.student_id] = {
         score: grade.score,
-        grade: letterGrade,
+        // `calculateLetterGrade` was imported from @/hooks/useGrades, which
+        // exports no such symbol — importing a CSV threw "not a function".
+        // The school's own band, or none.
+        grade: letterFromScale(percentage, gradeBands) ?? "",
         remarks: grade.remarks || "",
       };
     });
 
     setGrades(newGrades);
-  };
-
-  const handleExport = () => {
-    try {
-      if (!existingGrades || existingGrades.length === 0) {
-        toast.error("No grades to export");
-        return;
-      }
-      exportAssessmentGrades(existingGrades, assessment, stats);
-      toast.success("Grades exported successfully");
-    } catch {
-      toast.error("Failed to export grades");
-    }
   };
 
   const students: StudentInfo[] =
@@ -266,7 +266,6 @@ export function useGradeEntry(assessmentId: string | undefined) {
     grades,
     students,
     isOnline,
-    pendingCount,
     importDialogOpen,
     setImportDialogOpen,
     bulkUpsertMutation,
@@ -277,5 +276,6 @@ export function useGradeEntry(assessmentId: string | undefined) {
     handleSaveGrades,
     handleImportSuccess,
     handleExport,
+    isExporting,
   };
 }

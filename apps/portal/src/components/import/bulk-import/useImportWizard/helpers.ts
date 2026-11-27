@@ -15,6 +15,13 @@ import {
   FIELD_ALIASES,
 } from "../importTypes";
 
+export function createBulkImportUploadIntent(
+  fileDigest: string,
+  nonce: string = crypto.randomUUID(),
+): string {
+  return `${fileDigest}:${nonce}`;
+}
+
 export function buildAutoMapping(
   entityType: EntityType,
   detectedHeaders: string[]
@@ -57,7 +64,7 @@ export function downloadImportTemplate(
 ) {
   const templates = {
     students:
-      "full_name,admission_number,email,phone,date_of_birth,gender,guardian_name,guardian_phone,guardian_email,guardian_relationship\nJohn Doe,STU2025001,john@example.com,+254712345678,2010-01-15,male,Jane Doe,+254723456789,jane@example.com,Mother",
+      "full_name,admission_number,date_of_birth,gender,guardian_name,guardian_phone,guardian_email,guardian_relationship\nJohn Doe,STU2025001,2010-01-15,male,Jane Doe,+254723456789,jane@example.com,Mother",
     staff:
       "full_name,role,email,phone,date_of_birth,gender,department_name,hire_date\nJohn Smith,teacher,john@school.com,+254712345678,1990-05-14,male,Mathematics,2025-01-01",
   };
@@ -74,7 +81,9 @@ export function buildErrorsCSV(
   if (!validationResult || validationResult.errors.length === 0) return null;
 
   const errorRowNums = new Set(validationResult.errors.map((e) => e.row));
-  const failedRows = rows.filter((_, idx) => errorRowNums.has(idx + 2));
+  const failedRows = rows
+    .map((row, index) => ({ row, sourceRow: index + 2 }))
+    .filter(({ sourceRow }) => errorRowNums.has(sourceRow));
 
   const errorMap = new Map<number, typeof validationResult.errors>();
   validationResult.errors.forEach((err) => {
@@ -82,9 +91,8 @@ export function buildErrorsCSV(
     errorMap.get(err.row)!.push(err);
   });
 
-  const csvRows = failedRows.map((row, idx) => {
-    const rowNum = Array.from(errorRowNums)[idx];
-    const errors = errorMap.get(rowNum) || [];
+  const csvRows = failedRows.map(({ row, sourceRow }) => {
+    const errors = errorMap.get(sourceRow) || [];
     const errorDesc = errors.map((e) => `${e.field}: ${e.message}`).join("; ");
     return { _ERROR: errorDesc, ...row };
   });
@@ -103,26 +111,4 @@ export function buildErrorsCSV(
     )
     .join("\n");
   return `${csvHeaders}\n${csvData}`;
-}
-
-/**
- * Release an import lock (used in error recovery after handleCommit fails).
- */
-export async function safeReleaseLock(
-  entityType: string,
-  logError: (err: unknown) => void
-) {
-  try {
-    const { getCurrentUserForImport, getTenantIdForUser, releaseImportLock } =
-      await import("@/lib/api/imports");
-    const user = await getCurrentUserForImport();
-    if (user) {
-      const tenantId = await getTenantIdForUser(user.id);
-      if (tenantId) {
-        await releaseImportLock(tenantId, entityType, user.id);
-      }
-    }
-  } catch (error) {
-    logError(error);
-  }
 }

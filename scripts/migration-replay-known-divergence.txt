@@ -1,0 +1,65 @@
+# Forward drift the gate tolerates (RATCHET: may only shrink; the gate fails on a
+# listed line that no longer drifts, and on any new drift).
+#
+# Each *_mismatch line is PINNED: "<kind> <object> expected=[..] actual=[..]" exactly as
+# the FORWARD line of a real replay prints it; a bare entry is blocking. Missing-*
+# entries (none today) are "<kind> <object>". Objects as printed by scripts/lib/prisma-schema-drift.mjs.
+# These are columns / FKs that exist in BOTH the migration-built schema and
+# backend/prisma/schema.prisma but with a different nullability, default, type
+# or ON DELETE action. Do NOT add lines here to make the gate pass.
+# See docs/architecture/ADR/ADR-008-MIGRATION-REPLAY-PARITY.md.
+#
+# ======================================================================
+# SECTION 1 - DECIDED BY THE REPO (no hosted dump needed)
+# ======================================================================
+# A committed migration states the target definition; schema.prisma
+# (introspected 2026-07-14) disagrees. The repo already answers "what should it
+# be"; what is open is a decision, not a fact-finding:
+#   - refresh backend/prisma/schema.prisma to match the migration (backend path,
+#     not editable by the replay work), or
+#   - confirm the migration was applied on hosted.
+# Delete a line here as soon as schema.prisma agrees with its migration.
+missing_index public.behavior_incidents @@index([deleted_at])  # 20260612120000_behavior_incidents_soft_delete.sql:13 states idx_behavior_incidents_deleted_at as a partial index (deleted_at) WHERE deleted_at IS NOT NULL; schema.prisma:960 has a plain @@index([deleted_at])
+missing_index public.transport_trips @@index([tenant_id,trip_date])  # 20260714091000_create_transport_trips_fuel_logs.sql:32 drops and recreates the table, :63 states idx_transport_trips_date ON (tenant_id, trip_date DESC); schema.prisma:5396 has ascending @@index([tenant_id, trip_date])
+missing_index public.academic_programs @@index([department_id]) (copy 2)  # 20260117000005_lint_fixes.sql:14 DROPs idx_academic_programs_dept; schema.prisma:230 (hosted-introspected 2026-07-14) still declares it. Owner decision: refresh schema.prisma or confirm hosted state
+column_mismatch public.student_pathway_selections.selection_date expected=[DateTime @default(now()) @db.Date] actual=[DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date]  # 20260714100000_create_curriculum_tables.sql:53 DROP TABLE IF EXISTS then CREATE TABLE states selection_date date NOT NULL DEFAULT CURRENT_DATE (:61); schema.prisma disagrees
+column_mismatch public.visitor_logs.check_in_time expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:7108 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.visitor_logs.status expected=[String] actual=[String @default("checked_in")]  # 20260117000000_baseline.sql:7110 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.visitor_logs.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:7113 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.visitor_logs.updated_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:7114 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.gate_passes.status expected=[String] actual=[String @default("pending")]  # 20260117000000_baseline.sql:2639 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.gate_passes.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:2644 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.gate_passes.updated_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:2645 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.security_incidents.severity expected=[String] actual=[String @default("low")]  # 20260117000000_baseline.sql:5145 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.security_incidents.status expected=[String] actual=[String @default("open")]  # 20260117000000_baseline.sql:5154 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.security_incidents.attachments expected=[Json?] actual=[Json? @default("[]")]  # 20260117000000_baseline.sql:5158 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.security_incidents.created_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:5159 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.security_incidents.updated_at expected=[DateTime @db.Timestamptz(6)] actual=[DateTime @default(now()) @db.Timestamptz(6)]  # 20260117000000_baseline.sql:5160 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.api_keys.scopes expected=[String[]] actual=[String[] @default([])]  # 20260117000000_baseline.sql:346 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.api_keys.rate_limit_per_hour expected=[Int?] actual=[Int? @default(1000)]  # 20260117000000_baseline.sql:347 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.tenant_security_settings.session_timeout_minutes expected=[Int? @default(60)] actual=[Int? @default(480)]  # 20260117000000_baseline.sql:6345 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.tenant_security_settings.lockout_duration_minutes expected=[Int? @default(15)] actual=[Int? @default(30)]  # 20260117000000_baseline.sql:6347 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.communications.priority expected=[String?] actual=[String? @default("normal")]  # 20260117000000_baseline.sql:1316 plain CREATE TABLE states this column; schema.prisma disagrees
+column_mismatch public.communications.status expected=[String?] actual=[String? @default("draft")]  # 20260117000000_baseline.sql:1317 plain CREATE TABLE states this column; schema.prisma disagrees
+#
+# ======================================================================
+# SECTION 2 - UNKNOWN-NEEDS-HOSTED-DUMP (the only section that needs a hosted dump)
+# ======================================================================
+# Only columns whose definition the repo does NOT state outright, or whose table the repo
+# itself says pre-existed on hosted with a different shape. Two causes are indistinguishable
+# from the repo alone: (a) schema.prisma is stale (introspected 2026-07-14, migrations run to
+# 2026-08-03), or (b) the hosted DB diverged from the migrations. Per table:
+#   - attachment_logbooks.hours_worked: only ADD COLUMN IF NOT EXISTS (20260620000000:13),
+#     no CREATE TABLE statement defines it, so on hosted it may have been a no-op.
+#   - inventory_items (8 lines): the baseline plain CREATE TABLE states these, BUT
+#     20260607193000 and 20260607193100 say the table pre-existed on hosted with a different
+#     shape, so the baseline definition cannot be assumed to be what hosted has.
+#   - user_security_preferences created_at/updated_at: only CREATE TABLE IF NOT EXISTS
+#     (20260701090000:26); no other migration defines the table.
+# Resolving each needs `pg_dump --schema-only` of the HOSTED db - owner-only.
+column_mismatch public.attachment_logbooks.hours_worked expected=[Int?] actual=[Int? @default(0)]
+column_mismatch public.inventory_items.item_code expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
+column_mismatch public.inventory_items.category expected=[String? @db.VarChar] actual=[String? @db.VarChar(100)]
+column_mismatch public.inventory_items.unit_of_measure expected=[String? @db.VarChar] actual=[String? @db.VarChar(50)]
+column_mismatch public.inventory_items.item_name expected=[String @db.VarChar] actual=[String @db.VarChar(255)]
+column_mismatch public.inventory_items.supplier expected=[String? @db.VarChar] actual=[String? @db.VarChar(255)]

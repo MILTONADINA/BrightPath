@@ -7,25 +7,34 @@
 // the authentication handler can later verify assertion signatures. A
 // challenge-only check (the previous behaviour) is the same class of bypass as
 // the auth handler: clientDataJSON is attacker-controlled. Fails closed.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import {
   ChallengeConsumptionError,
   consumeChallengeBeforeCommit,
 } from "../_shared/webauthn-challenge-consumption.ts";
 import {
   allowedWebAuthnOrigins,
-  b64ToBytes,
   bytesEqual,
-  decodeFirstCbor,
+  decodeAttestationObjectB64,
+  decodeClientDataJsonB64,
   expectedRpId,
-  parseAuthenticatorData,
   sha256,
   timingSafeEqualStr,
   toB64Url,
 } from "../_shared/webauthn.ts";
+import {
+  completeRegistrationReceipt,
+  findRegistrationReceipt,
+  registeredCredentialDisposition,
+  type RegistrationReceipt,
+  RegistrationReceiptError,
+  type RegistrationReceiptPayload,
+  reserveRegistrationReceipt,
+} from "./registration-receipt.ts";
 
 interface VerifyRequest {
   // Portal sends these top-level; we also accept the nested shape.
@@ -63,23 +72,17 @@ serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return json(req, { error: "Missing authorization header" }, 401);
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return json(req, { error: caller.error }, caller.status);
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return json(req, { error: "Unauthorized" }, 401);
-    }
+    const user = { id: caller.userId };
 
     const body: VerifyRequest = await req.json();
 
@@ -95,7 +98,7 @@ serve(async (req: Request) => {
     }
 
     // Verify challenge.
-    const { data: challenge, error: challengeError } = await supabase
+    const { data: challenge, error: challengeError } = await serviceClient
       .from("webauthn_challenges")
       .select("*")
       .eq("user_id", user.id)
@@ -105,30 +108,18 @@ serve(async (req: Request) => {
     if (challengeError) {
       return json(req, { error: "Challenge lookup unavailable" }, 503);
     }
-    if (!challenge || new Date(challenge.expires_at) < new Date()) {
-      return json(req, { error: "Invalid or expired challenge" }, 400);
-    }
-
     // ---- Validate clientDataJSON (ceremony type, challenge, origin) ----
-    const clientDataBytes = b64ToBytes(clientDataJSONB64);
-    let clientData: { type?: string; challenge?: string; origin?: string };
-    try {
-      clientData = JSON.parse(new TextDecoder().decode(clientDataBytes));
-    } catch {
+    const parsedClientData = decodeClientDataJsonB64(clientDataJSONB64);
+    if (!parsedClientData.ok) {
       return json(req, { error: "Malformed clientDataJSON" }, 400);
     }
+    const clientData = parsedClientData.value.value;
 
     if (clientData.type !== "webauthn.create") {
       return json(req, { error: "Invalid ceremony type" }, 400);
     }
 
-    if (
-      !clientData.challenge ||
-      !timingSafeEqualStr(
-        toB64Url(clientData.challenge),
-        toB64Url(challenge.challenge),
-      )
-    ) {
+    if (!clientData.challenge) {
       return json(req, { error: "Challenge mismatch" }, 400);
     }
 
@@ -141,17 +132,13 @@ serve(async (req: Request) => {
     }
 
     // ---- Validate attestationObject authData (rpIdHash, UP, attested key) ----
-    const attBytes = b64ToBytes(attestationObjectB64);
-    let authData;
-    try {
-      const decoded = decodeFirstCbor(attBytes);
-      if (!(decoded instanceof Map) || !decoded.has("authData")) {
-        throw new Error("attestationObject missing authData");
-      }
-      authData = parseAuthenticatorData(decoded.get("authData") as Uint8Array);
-    } catch {
+    const parsedAttestation = decodeAttestationObjectB64(
+      attestationObjectB64,
+    );
+    if (!parsedAttestation.ok) {
       return json(req, { error: "Malformed attestationObject" }, 400);
     }
+    const authData = parsedAttestation.value;
 
     const rpId = expectedRpId();
     const expectedRpIdHash = await sha256(rpId);
@@ -169,34 +156,113 @@ serve(async (req: Request) => {
       );
     }
 
-    // Consume the exact verified challenge before storing the credential. A
-    // failed storage commit leaves the ceremony safely consumed, so the client
-    // must request a new challenge rather than replaying this one.
+    const payload: RegistrationReceiptPayload = {
+      kind: "webauthn_registration_v1",
+      user_id: user.id,
+      tenant_id: caller.tenantId,
+      credential_id: credentialId,
+      challenge: toB64Url(clientData.challenge),
+      public_key: attestationObjectB64,
+      counter: authData.signCount,
+      name: name || "Passkey",
+    };
+    const liveChallengeMatches = Boolean(
+      challenge && new Date(challenge.expires_at) >= new Date() &&
+        timingSafeEqualStr(
+          payload.challenge,
+          toB64Url(challenge.challenge),
+        ),
+    );
+
+    // An exact retry may arrive after the challenge was consumed and the
+    // credential committed. Only a receipt that was durably reserved after the
+    // original challenge validation authorizes that recovery path.
+    let receipt: RegistrationReceipt | null;
+    try {
+      receipt = await findRegistrationReceipt({
+        db: serviceClient,
+        payload,
+      });
+      if (!receipt) {
+        if (!liveChallengeMatches) {
+          return json(req, { error: "Invalid or expired challenge" }, 400);
+        }
+        receipt = await reserveRegistrationReceipt({
+          db: serviceClient,
+          payload,
+        });
+      }
+    } catch (receiptError) {
+      if (receiptError instanceof RegistrationReceiptError) {
+        return json(
+          req,
+          { error: receiptError.message },
+          receiptError.code === "unavailable" ? 503 : 409,
+        );
+      }
+      throw receiptError;
+    }
+
+    const priorCredential = await registeredCredentialDisposition({
+      db: serviceClient,
+      payload,
+    });
+    if (priorCredential === "conflict") {
+      return json(req, { error: "Credential is already registered" }, 409);
+    }
+    if (priorCredential === "exact") {
+      await completeRegistrationReceipt({ db: serviceClient, receipt });
+      return json(req, {
+        success: true,
+        recovered: true,
+        message: "Passkey registered successfully",
+      }, 200);
+    }
+
+    // Consume the exact challenge before the first storage attempt. A pending
+    // immutable receipt lets the identical request resume after an ambiguous
+    // commit without authorizing a changed credential or a new ceremony.
     let credentialInsert;
     try {
-      credentialInsert = await consumeChallengeBeforeCommit(
-        async () =>
-          await supabase
-            .from("webauthn_challenges")
-            .delete()
-            .eq("user_id", user.id)
-            .eq("type", "registration")
-            .eq("challenge", challenge.challenge)
-            .select("user_id"),
-        async () =>
-          await supabase
-            .from("webauthn_credentials")
-            .insert({
-              user_id: user.id,
-              credential_id: credentialId,
-              public_key: attestationObjectB64,
-              name: name || "Passkey",
-              counter: authData.signCount,
-              created_at: new Date().toISOString(),
-            }),
-      );
+      const insertCredential = async () =>
+        await serviceClient
+          .from("webauthn_credentials")
+          .insert({
+            user_id: payload.user_id,
+            tenant_id: payload.tenant_id,
+            credential_id: payload.credential_id,
+            public_key: payload.public_key,
+            name: payload.name,
+            counter: payload.counter,
+            created_at: new Date().toISOString(),
+          });
+      credentialInsert = liveChallengeMatches
+        ? await consumeChallengeBeforeCommit(
+          async () =>
+            await serviceClient
+              .from("webauthn_challenges")
+              .delete()
+              .eq("user_id", user.id)
+              .eq("type", "registration")
+              .eq("challenge", challenge.challenge)
+              .select("user_id"),
+          insertCredential,
+        )
+        : await insertCredential();
     } catch (consumeError) {
       if (consumeError instanceof ChallengeConsumptionError) {
+        const concurrentCredential = await registeredCredentialDisposition({
+          db: serviceClient,
+          payload,
+        });
+        if (concurrentCredential === "exact") {
+          await completeRegistrationReceipt({ db: serviceClient, receipt });
+          return json(req, {
+            success: true,
+            recovered: true,
+            message: "Passkey registered successfully",
+          }, 200);
+        }
         return json(
           req,
           {
@@ -212,8 +278,16 @@ serve(async (req: Request) => {
     const { error: credError } = credentialInsert;
 
     if (credError) {
-      throw new Error(`Failed to store credential: ${credError.message}`);
+      const committedCredential = await registeredCredentialDisposition({
+        db: serviceClient,
+        payload,
+      });
+      if (committedCredential !== "exact") {
+        return json(req, { error: "Credential storage unavailable" }, 503);
+      }
     }
+
+    await completeRegistrationReceipt({ db: serviceClient, receipt });
 
     return json(req, {
       success: true,
@@ -221,6 +295,13 @@ serve(async (req: Request) => {
     }, 200);
   } catch (error) {
     console.error("WebAuthn verify error:", error);
+    if (error instanceof RegistrationReceiptError) {
+      return json(
+        req,
+        { error: error.message },
+        error.code === "unavailable" ? 503 : 409,
+      );
+    }
     return json(req, { error: "Verification failed" }, 500);
   }
 });

@@ -25,6 +25,7 @@ describe('OrganizationService', () => {
     tenants: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      count: jest.fn(),
       update: jest.fn(),
     },
     onboarding_state: {
@@ -47,6 +48,7 @@ describe('OrganizationService', () => {
     },
     user_roles: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       create: jest.fn(),
     },
     country_presets: {
@@ -90,11 +92,23 @@ describe('OrganizationService', () => {
 
   describe('getOrgMetrics', () => {
     it('should return org metrics with school, student and staff counts', async () => {
-      mockPrismaService.schools.findMany.mockResolvedValue([
-        { id: 'school-1', name: 'Main Campus' },
-        { id: 'school-2', name: 'Branch Campus' },
+      mockPrismaService.organizations.findMany.mockResolvedValue([
+        {
+          id: 'school-1',
+          name: 'Main Campus',
+          is_active: true,
+          _count: { students: 200, staff: 15 },
+        },
+        {
+          id: 'school-2',
+          name: 'Branch Campus',
+          is_active: true,
+          _count: { students: 100, staff: 10 },
+        },
       ]);
-      mockPrismaService.schools.count.mockResolvedValue(2);
+      mockPrismaService.organizations.count
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(2);
       mockPrismaService.students.count.mockResolvedValue(300);
       mockPrismaService.staff.count.mockResolvedValue(25);
 
@@ -107,8 +121,10 @@ describe('OrganizationService', () => {
     });
 
     it('should return zero counts when organisation has no data', async () => {
-      mockPrismaService.schools.findMany.mockResolvedValue([]);
-      mockPrismaService.schools.count.mockResolvedValue(0);
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
+      mockPrismaService.organizations.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.staff.count.mockResolvedValue(0);
 
@@ -122,21 +138,25 @@ describe('OrganizationService', () => {
     // Sample-then-aggregate (LOW): a tenant with >100 schools must report the
     // TRUE total (DB-side count), not the take:100 display page's length.
     it('reports the full school count when the tenant has >100 schools', async () => {
-      mockPrismaService.schools.findMany.mockResolvedValue(
+      mockPrismaService.organizations.findMany.mockResolvedValue(
         Array.from({ length: 100 }, (_, i) => ({
           id: `school-${i}`,
           name: `School ${i}`,
+          is_active: true,
+          _count: { students: 60, staff: 7 },
         })),
       );
-      mockPrismaService.schools.count.mockResolvedValue(150);
+      mockPrismaService.organizations.count
+        .mockResolvedValueOnce(150)
+        .mockResolvedValueOnce(149);
       mockPrismaService.students.count.mockResolvedValue(9000);
       mockPrismaService.staff.count.mockResolvedValue(700);
 
       const result = await service.getOrgMetrics('tenant-1');
 
       expect(result.totalSchools).toBe(150); // full count, not the 100-page length
-      expect(result.activeSchools).toBe(150);
-      expect(mockPrismaService.schools.count).toHaveBeenCalledWith({
+      expect(result.activeSchools).toBe(149);
+      expect(mockPrismaService.organizations.count).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
       });
     });
@@ -146,23 +166,44 @@ describe('OrganizationService', () => {
     it('should return tenant onboarding status list', async () => {
       const createdAt = new Date('2025-01-01');
       mockPrismaService.tenants.findMany.mockResolvedValue([
-        { id: 'tenant-1', name: 'Greenfield School', created_at: createdAt },
+        {
+          id: 'tenant-1',
+          name: 'Greenfield School',
+          created_at: createdAt,
+          onboarding_state: [
+            {
+              completed_steps: ['all'],
+              total_steps: 1,
+              completed_at: createdAt,
+              last_updated_at: createdAt,
+              started_at: createdAt,
+            },
+          ],
+        },
       ]);
+      mockPrismaService.tenants.count.mockResolvedValue(1);
 
       const result = await service.getTenantOnboardingStatus();
 
-      expect(result).toHaveLength(1);
-      expect(result[0].tenant_id).toBe('tenant-1');
-      expect(result[0].tenant_name).toBe('Greenfield School');
-      expect(result[0].status).toBe('complete');
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].tenant_id).toBe('tenant-1');
+      expect(result.items[0].tenant_name).toBe('Greenfield School');
+      expect(result.items[0].status).toBe('complete');
+      expect(result).toMatchObject({ total: 1, hasMore: false });
     });
 
     it('should return empty array when no tenants exist', async () => {
       mockPrismaService.tenants.findMany.mockResolvedValue([]);
+      mockPrismaService.tenants.count.mockResolvedValue(0);
 
       const result = await service.getTenantOnboardingStatus();
 
-      expect(result).toHaveLength(0);
+      expect(result).toEqual({
+        items: [],
+        total: 0,
+        hasMore: false,
+        nextCursor: null,
+      });
     });
   });
 
@@ -368,6 +409,136 @@ describe('OrganizationService', () => {
   });
 
   describe('getSchoolBasic', () => {
+    const actor = 'user-1';
+    beforeEach(() => {
+      // Tenant-wide role row (organization_id NULL): no school predicate.
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
+    });
+
+    // INV-TENANCY-013: a school-scoped actor reads only its own school, and the
+    // predicate is part of the organizations query (not applied after it).
+    it('binds the read to the schools of the actor role rows', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'parent', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'school-2',
+        actor,
+      );
+
+      expect(result).toBeNull();
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'school-2',
+            tenant_id: 'tenant-1',
+            AND: [{ id: { in: ['school-1'] } }],
+          },
+        }),
+      );
+    });
+
+    it('does not let a school-less learner or parent row become tenant-wide', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'student', organization_id: null },
+        { role: 'parent', organization_id: null },
+        { role: 'parent', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'school-2',
+            tenant_id: 'tenant-1',
+            AND: [{ id: { in: ['school-1'] } }],
+          },
+        }),
+      );
+    });
+
+    it.each(['driver', 'cook', 'nurse', 'librarian', 'not-a-role'])(
+      'does not let a school-less %s row become tenant-wide',
+      async (role) => {
+        mockPrismaService.user_roles.findMany.mockResolvedValue([
+          { role, organization_id: null },
+          { role: 'teacher', organization_id: 'school-1' },
+        ]);
+        mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+        await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+        expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              id: 'school-2',
+              tenant_id: 'tenant-1',
+              AND: [{ id: { in: ['school-1'] } }],
+            },
+          }),
+        );
+      },
+    );
+
+    it('keeps a school-less governance row tenant-wide', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: null },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-1', 'school-2', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'school-2', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('returns a school-scoped actor its own school', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockImplementation(
+        async ({ where }: { where: any }) =>
+          where.id === 'school-1' &&
+          where.AND[0].id.in.includes('school-1') &&
+          where.tenant_id === 'tenant-1'
+            ? { id: 'school-1', name: 'One', settings: null }
+            : null,
+      );
+
+      await expect(
+        service.getSchoolBasic('tenant-1', 'school-1', actor),
+      ).resolves.toMatchObject({ id: 'school-1' });
+      await expect(
+        service.getSchoolBasic('tenant-1', 'school-2', actor),
+      ).resolves.toBeNull();
+    });
+
+    it('matches nothing for an actor without role rows in the tenant', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+
+      await service.getSchoolBasic('tenant-b', 'school-1', actor);
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-b',
+            AND: [{ id: { in: [] } }],
+          }),
+        }),
+      );
+    });
+
     it('should return mapped basic info scoped to the caller tenant', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue({
         id: 'school-1',
@@ -378,7 +549,11 @@ describe('OrganizationService', () => {
         settings: { logo_url: 'https://cdn/logo.png', motto: 'Learn' },
       });
 
-      const result = await service.getSchoolBasic('tenant-1', 'school-1');
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'school-1',
+        actor,
+      );
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: { id: 'school-1', tenant_id: 'tenant-1' },
@@ -414,7 +589,11 @@ describe('OrganizationService', () => {
     it('should return null when the school is not in the caller tenant', async () => {
       mockPrismaService.organizations.findFirst.mockResolvedValue(null);
 
-      const result = await service.getSchoolBasic('tenant-1', 'other-school');
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'other-school',
+        actor,
+      );
 
       expect(result).toBeNull();
     });
@@ -429,7 +608,11 @@ describe('OrganizationService', () => {
         settings: null,
       });
 
-      const result = await service.getSchoolBasic('tenant-1', 'school-2');
+      const result = await service.getSchoolBasic(
+        'tenant-1',
+        'school-2',
+        actor,
+      );
 
       expect(result).toEqual({
         id: 'school-2',
@@ -940,7 +1123,11 @@ describe('OrganizationService', () => {
         'John',
       );
 
-      expect(result).toEqual({ success: true, tenant_id: 'tenant-1' });
+      expect(result).toEqual({
+        success: true,
+        tenant_id: 'tenant-1',
+        organization_id: 'org-1',
+      });
       expect(mockPrismaService.user_roles.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ role: 'owner' }),
@@ -1083,13 +1270,14 @@ describe('OrganizationService', () => {
       );
     });
 
-    it('should use dto.currency when provided instead of preset default', async () => {
+    it('uses canonical country currency and timezone despite a crafted client override', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue({
         id: 'NG',
         currency: 'NGN',
+        timezone: 'Africa/Lagos',
       });
       mockPrismaService.$queryRaw.mockResolvedValue([
-        { tenant_id: 'tenant-1' },
+        { tenant_id: 'tenant-1', organization_id: 'org-1' },
       ]);
       mockPrismaService.tenants.update.mockResolvedValue({});
       mockPrismaService.organizations.findMany.mockResolvedValue([]);
@@ -1113,24 +1301,43 @@ describe('OrganizationService', () => {
         'John',
       );
 
-      // The $queryRaw should have been called with 'USD' not 'NGN'
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      const rpcValues = mockPrismaService.$queryRaw.mock.calls[0].slice(1);
+      expect(rpcValues).toContain('NGN');
+      expect(rpcValues).not.toContain('USD');
+      expect(mockPrismaService.tenants.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tenant-1' },
+          data: expect.objectContaining({
+            currency: 'NGN',
+            timezone: 'Africa/Lagos',
+          }),
+        }),
+      );
     });
   });
 
   // ============================================
-  // getTenantOnboardingStatus — null created_at
+  // getTenantOnboardingStatus — no state yet
   // ============================================
-  describe('getTenantOnboardingStatus (null date)', () => {
-    it('should use current date when created_at is null', async () => {
+  describe('getTenantOnboardingStatus (no state yet)', () => {
+    it('uses the real tenant creation time as the initial activity', async () => {
+      const createdAt = new Date('2026-08-17T01:02:03.000Z');
       mockPrismaService.tenants.findMany.mockResolvedValue([
-        { id: 'tenant-1', name: 'School', created_at: null },
+        {
+          id: 'tenant-1',
+          name: 'School',
+          created_at: createdAt,
+          onboarding_state: [],
+        },
       ]);
+      mockPrismaService.tenants.count.mockResolvedValue(1);
 
       const result = await service.getTenantOnboardingStatus();
 
-      expect(result[0].created_at).toBeDefined();
-      expect(result[0].last_activity_at).toBeDefined();
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].created_at).toBe(createdAt.toISOString());
+      expect(result.items[0].last_activity_at).toBe(createdAt.toISOString());
     });
   });
 
@@ -1345,7 +1552,7 @@ describe('OrganizationService', () => {
 
   // Branch coverage: L433 arm=1 — initData.message is undefined
   describe('initializeOrganization branch: no message in error', () => {
-    it('should show Unknown error when initData has no message', async () => {
+    it('does not expose a database diagnostic when initData has no tenant', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue({
         id: 'KE',
         currency: 'KES',
@@ -1365,7 +1572,8 @@ describe('OrganizationService', () => {
           'User',
         );
       } catch (e) {
-        expect(String(e)).toContain('Unknown error');
+        expect(String(e)).toContain('Failed to initialize tenant');
+        expect(String(e)).not.toContain('Unknown error');
       }
     });
   });

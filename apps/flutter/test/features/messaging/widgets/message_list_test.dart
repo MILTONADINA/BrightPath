@@ -7,7 +7,8 @@ import 'package:brightpath/features/messaging/models/message_models.dart';
 void main() {
   final now = DateTime.now();
 
-  Message makeMessage(String id, {String content = 'Hello', bool isMe = false}) {
+  Message makeMessage(String id,
+      {String content = 'Hello', bool isMe = false,}) {
     return Message(
       id: id,
       conversationId: 'conv-1',
@@ -54,11 +55,17 @@ void main() {
 
   testWidgets('shows error message and retry button when error and no messages',
       (tester) async {
-    await tester.pumpWidget(buildWidget(
-      error: 'Network error',
-      messages: [],
-    ),);
-    expect(find.textContaining('Error: Network error'), findsOneWidget);
+    await tester.pumpWidget(
+      buildWidget(
+        error: 'Network error',
+        messages: [],
+      ),
+    );
+    expect(
+      find.text('Could not load messages. Check your connection.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Network error'), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
   });
 
@@ -80,11 +87,13 @@ void main() {
 
   testWidgets('calls onRetry when retry button tapped', (tester) async {
     bool retried = false;
-    await tester.pumpWidget(buildWidget(
-      error: 'Server down',
-      messages: [],
-      onRetry: () => retried = true,
-    ),);
+    await tester.pumpWidget(
+      buildWidget(
+        error: 'Server down',
+        messages: [],
+        onRetry: () => retried = true,
+      ),
+    );
     await tester.tap(find.text('Retry'));
     await tester.pump();
     expect(retried, isTrue);
@@ -111,7 +120,8 @@ void main() {
       ),
     ];
     await tester.pumpWidget(
-        buildWidget(messages: messages, currentUserId: 'me'),);
+      buildWidget(messages: messages, currentUserId: 'me'),
+    );
     // CircularProgressIndicator from pending spinner in MessageBubble
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });

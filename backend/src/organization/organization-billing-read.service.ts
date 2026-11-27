@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
+import { explicitCurrencyOrNull } from '../finance/currency-default';
+import { Prisma } from '@prisma/client';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 export interface InvoiceRecord {
   id: string;
   tenant_id: string;
   invoice_number: string;
-  amount: number;
-  currency: string;
+  amount: string;
+  currency: string | null;
   status: string;
   due_date: string;
   paid_at?: string;
@@ -77,13 +79,15 @@ export class OrganizationBillingReadService {
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: 1000,
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     return rows.map((r) => ({
       id: r.id,
       tenant_id: r.tenant_id,
       invoice_number: r.invoice_number,
-      amount: Number(r.total_amount ?? r.amount),
-      currency: r.currency ?? PLATFORM_DEFAULT_CURRENCY,
+      amount: new Prisma.Decimal(r.total_amount ?? r.amount).toFixed(2),
+      // FR-009: the row's own unit, or null when unrecorded — never USD.
+      currency: explicitCurrencyOrNull(r.currency),
       status: r.status ?? 'draft',
       due_date: iso(r.due_date),
       ...(r.paid_at ? { paid_at: iso(r.paid_at) } : {}),

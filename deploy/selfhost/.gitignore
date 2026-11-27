@@ -1,0 +1,35 @@
+# Local secrets and runtime data. Never commit these.
+.env
+.env.*
+!.env.example
+volumes/db/data/
+volumes/db/data.prev-*/
+volumes/storage/
+backups/
+# Portal build copied from apps/portal/dist (README "Portal build"). A build output, never committed.
+portal-dist/
+
+# Backup key material and archives must not live in the repository.
+*.key
+*.tar.enc
+*.tar.enc.sha256
+*.tar.enc.hmac
+
+# Filled copies of the backup templates (backup/walg.env.example, backup/rclone.conf.example).
+backup/walg.env
+backup/rclone.conf
+
+# Local staging TLS material (gen-staging-certs.sh) and the generated BFF keys (gen-staging-bff-env.sh).
+staging/certs/
+staging/*.env
+
+# Synthetic test-account passwords written by seed.sh, plus its temp files. Local only: never committed, never printed.
+seed-credentials*
+# Non-secret list A journey values (ids, names) written by seed/e2e-principals.mjs. Local stack state, never committed.
+e2e-fixtures.local.env
+e2e-fixtures.local.env.*.tmp
+.seed-credentials.*
+.seed-errors.*
+
+# Local staging release-root overlay (absolute host paths + staging policy digest). Generated per host, never committed.
+docker-compose.release-local.yml

@@ -19,6 +19,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
@@ -28,6 +30,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { EXAM_TIMETABLE_SLOT_ROLES } from './exam-timetable-slot-roles';
 import {
   CreateExamSlotDto,
   ListExamSlotsQueryDto,
@@ -35,17 +38,11 @@ import {
   SubmitPracticeTestResultDto,
   UpdateExamSlotDto,
 } from './dto/exam-timetable-slots.dto';
-
-const SLOT_ROLES = [
-  UserRole.ADMIN,
-  UserRole.TEACHER,
-  UserRole.EXAM_OFFICER,
-  UserRole.PRINCIPAL,
-] as const;
+import { requireActorId } from '../common/require-actor-id';
 
 // Student-facing prep reads: staff + the students/parents who sit the tests.
 const PRACTICE_READ_ROLES = [
-  ...SLOT_ROLES,
+  ...EXAM_TIMETABLE_SLOT_ROLES,
   UserRole.STUDENT,
   UserRole.PARENT,
 ] as const;
@@ -58,6 +55,8 @@ const PRACTICE_READ_ROLES = [
  */
 @ApiTags('Exams')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamTimetableSlotsController {
@@ -69,25 +68,25 @@ export class ExamTimetableSlotsController {
 
   // ---- Term-scoped exam slots ----
   @Get('timetable/slots')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @ApiOperation({ summary: 'List term-scoped exam timetable slots' })
   @ApiResponse({ status: 200, description: 'Slots returned' })
   listSlots(@Query() query: ListExamSlotsQueryDto, @Req() req: Request) {
-    return this.slots.list(req.user?.sub ?? '', query);
+    return this.slots.list(requireActorId(req.user?.sub), query);
   }
 
   @Post('timetable/slots')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a term-scoped exam timetable slot' })
   @ApiResponse({ status: 201, description: 'Slot created' })
   @ApiResponse({ status: 404, description: 'Term or course not found' })
   createSlot(@Body() dto: CreateExamSlotDto, @Req() req: Request) {
-    return this.slots.create(req.user?.sub ?? '', dto);
+    return this.slots.create(requireActorId(req.user?.sub), dto);
   }
 
   @Patch('timetable/slots/:slotId')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @ApiOperation({ summary: 'Update a term-scoped exam timetable slot' })
   @ApiParam({ name: 'slotId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Slot updated' })
@@ -97,11 +96,11 @@ export class ExamTimetableSlotsController {
     @Body() dto: UpdateExamSlotDto,
     @Req() req: Request,
   ) {
-    return this.slots.update(req.user?.sub ?? '', slotId, dto);
+    return this.slots.update(requireActorId(req.user?.sub), slotId, dto);
   }
 
   @Delete('timetable/slots/:slotId')
-  @Roles(...SLOT_ROLES)
+  @Roles(...EXAM_TIMETABLE_SLOT_ROLES)
   @ApiOperation({ summary: 'Soft-delete a term-scoped exam timetable slot' })
   @ApiParam({ name: 'slotId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Slot deleted' })
@@ -110,7 +109,7 @@ export class ExamTimetableSlotsController {
     @Param('slotId', ParseUUIDPipe) slotId: string,
     @Req() req: Request,
   ) {
-    return this.slots.remove(req.user?.sub ?? '', slotId);
+    return this.slots.remove(requireActorId(req.user?.sub), slotId);
   }
 
   // ---- Practice tests: list modules (KCPE/BECE prep) + submit a result ----
@@ -122,7 +121,7 @@ export class ExamTimetableSlotsController {
     @Query() q: ListPracticeTestsQueryDto,
     @Req() req: Request,
   ) {
-    return this.practiceTests.list(req.user?.sub ?? '', q.subject);
+    return this.practiceTests.list(requireActorId(req.user?.sub), q.subject);
   }
 
   @Post('practice-tests/results')
@@ -130,6 +129,7 @@ export class ExamTimetableSlotsController {
     UserRole.ADMIN,
     UserRole.TEACHER,
     UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
   // ParentChildGuard forces a STUDENT caller to own the body studentId (read
@@ -145,6 +145,6 @@ export class ExamTimetableSlotsController {
     @Body() dto: SubmitPracticeTestResultDto,
     @Req() req: Request,
   ) {
-    return this.practice.submit(req.user?.sub ?? '', dto);
+    return this.practice.submit(requireActorId(req.user?.sub), dto);
   }
 }

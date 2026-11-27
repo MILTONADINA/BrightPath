@@ -1,9 +1,31 @@
 import {
+  ConflictException,
   ForbiddenException,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { StaffCoreService } from './staff-core.service';
+import { BackendProvisioningPending } from '../common/provisioning-saga.helper';
+
+// Feature 36 FR-002: the staff seat is held/committed through the quota
+// reservation helper inside the staff transaction; this spec fakes the seat
+// ledger and asserts staff behaviour only.
+jest.mock('../tenancy-lifecycle/quota-reservation.helper', () => ({
+  ...jest.requireActual('../tenancy-lifecycle/quota-reservation.helper'),
+  holdSeatsInTransaction: jest.fn().mockResolvedValue({ id: 'seat-held-1' }),
+  commitHeldSeatsInTransaction: jest.fn().mockResolvedValue(undefined),
+}));
+
+/** Feature 36 FR-002 seat reservation, faked as an always-granted hold. */
+const passThroughSeats = {
+  holdOrCloseSaga: jest.fn().mockResolvedValue('seat-held-1'),
+  guardEffect: jest.fn(
+    (_tenantId: string, _reservationId: string, _sagaId: string, effect: () => Promise<unknown>) =>
+      effect(),
+  ),
+  settleQuietly: jest.fn().mockResolvedValue(undefined),
+};
 
 describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask)', () => {
   const $transaction = jest.fn();
@@ -12,11 +34,24 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     profiles: { findUnique: jest.fn() },
     organizations: { findFirst: jest.fn() },
     user_roles: { findMany: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    security_audit_events: {
+      create: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
   } as never;
   const inviteUserByEmail = jest.fn();
   const deleteUser = jest.fn();
+  const listUsers = jest.fn();
   const supabase = {
-    auth: { admin: { inviteUserByEmail, deleteUser } },
+    auth: {
+      admin: {
+        inviteUserByEmail,
+        deleteUser,
+        listUsers,
+      },
+    },
   } as never;
   const auditLog = jest.fn();
   const svc = new StaffCoreService(
@@ -24,6 +59,7 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     supabase,
     { log: auditLog } as never,
     {} as never,
+    passThroughSeats as never,
   );
   const dto = {
     email: 'a@b.c',
@@ -36,12 +72,24 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     $transaction.mockReset();
     inviteUserByEmail.mockReset();
     deleteUser.mockReset();
+    listUsers.mockReset();
     (prisma as any).profiles.findUnique.mockReset();
     (prisma as any).organizations.findFirst.mockReset();
     (prisma as any).user_roles.findMany.mockReset();
+    (prisma as any).staff.findFirst.mockReset();
     auditLog.mockReset();
+    (prisma as any).security_audit_events.create.mockClear();
+    (prisma as any).security_audit_events.findFirst.mockReset();
+    (prisma as any).security_audit_events.updateMany.mockClear();
+    (prisma as any).security_audit_events.updateMany.mockResolvedValue({
+      count: 1,
+    });
     inviteUserByEmail.mockResolvedValue({
       data: { user: { id: 'u1' } },
+      error: null,
+    });
+    listUsers.mockResolvedValue({
+      data: { users: [], nextPage: null },
       error: null,
     });
     (prisma as any).profiles.findUnique.mockResolvedValue({
@@ -64,9 +112,11 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     const roleCreate = jest.fn().mockResolvedValue({ id: 'role-1' });
     $transaction.mockImplementation(async (operation) =>
       operation({
+        security_audit_events: (prisma as any).security_audit_events,
         profiles: { upsert: profileUpsert },
         public_users: { upsert: publicUserUpsert },
         staff: { create: staffCreate },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
       }),
     );
@@ -88,14 +138,16 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'creator-1', tenant_id: 'tenant-1' },
-      select: { role: true },
-      take: 100,
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
     });
     expect(inviteUserByEmail).toHaveBeenCalledWith('a@b.c', {
       data: {
         full_name: 'A B',
         tenant_id: 'tenant-1',
-        role: 'teacher',
+        // US-17.2 / FR-013: the requested role is never sent as provider
+        // metadata; access comes only from the separate grant path.
+        provisioning_attempt_id: expect.any(String),
       },
     });
     expect(profileUpsert).toHaveBeenCalledWith(
@@ -142,14 +194,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
         }),
       }),
     );
-    expect(roleCreate).toHaveBeenCalledWith({
-      data: {
-        user_id: 'u1',
-        tenant_id: 'tenant-1',
-        organization_id: 'org-1',
-        role: 'teacher',
-      },
-    });
+    // FR-013: hiring creates no user_roles row.
+    expect(roleCreate).not.toHaveBeenCalled();
   });
 
   it('uses an explicit in-tenant organization without choosing a tenant default', async () => {
@@ -160,9 +206,11 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     });
     $transaction.mockImplementation(async (operation) =>
       operation({
+        security_audit_events: (prisma as any).security_audit_events,
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: { create: jest.fn().mockResolvedValue({ id: 'staff-2' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
         user_roles: { create: roleCreate },
       }),
     );
@@ -175,12 +223,8 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
       where: { id: organizationId, tenant_id: 'tenant-1' },
       select: { id: true },
     });
-    expect(roleCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 'tenant-1',
-        organization_id: organizationId,
-      }),
-    });
+    // FR-013: hiring creates no user_roles row in any school.
+    expect(roleCreate).not.toHaveBeenCalled();
   });
 
   it('rejects an explicit foreign organization before role checks or invitations', async () => {
@@ -237,29 +281,54 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect((prisma as any).user_roles.findMany).toHaveBeenCalledWith({
       where: { user_id: 'creator-1', tenant_id: 'tenant-1' },
-      select: { role: true },
-      take: 100,
+      select: { role: true, organization_id: true },
+      distinct: ['role', 'organization_id'],
     });
     expect(inviteUserByEmail).not.toHaveBeenCalled();
     expect($transaction).not.toHaveBeenCalled();
   });
 
-  it('rolls back the provisioned auth user when the authoritative role row fails', async () => {
-    const roleError = new Error('role write failed');
+  it('rolls back the provisioned auth user when the staff employment row fails', async () => {
+    const staffError = new Error('staff write failed');
     $transaction.mockImplementation(async (operation) =>
       operation({
+        security_audit_events: (prisma as any).security_audit_events,
         profiles: { upsert: jest.fn().mockResolvedValue({}) },
         public_users: { upsert: jest.fn().mockResolvedValue({}) },
         staff: {
-          create: jest.fn().mockResolvedValue({ id: 'staff-1' }),
+          create: jest.fn().mockRejectedValue(staffError),
         },
-        user_roles: { create: jest.fn().mockRejectedValue(roleError) },
       }),
     );
 
     await expect(
       svc.create(dto, 'creator-1', 'tenant-1'),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
+    expect(deleteUser).toHaveBeenCalledWith('u1');
+  });
+
+  it('compensates from the durable pre-transaction stage after a commit rollback', async () => {
+    $transaction.mockImplementation(async (operation) => {
+      await operation({
+        security_audit_events: (prisma as any).security_audit_events,
+        profiles: { upsert: jest.fn().mockResolvedValue({}) },
+        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        staff: { create: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
+        user_roles: { create: jest.fn().mockResolvedValue({}) },
+      });
+      throw new Error('transaction commit rolled back');
+    });
+
+    await expect(
+      svc.create(dto, 'creator-1', 'tenant-1'),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
+    const cleanup = (prisma as any).security_audit_events.updateMany.mock.calls
+      .map(([arg]: any[]) => arg)
+      .find((arg: any) => arg.data.metadata.stage === 'cleanup_pending');
+    expect(cleanup.where.AND).toContainEqual({
+      metadata: { path: ['stage'], equals: 'auth_created' },
+    });
     expect(deleteUser).toHaveBeenCalledWith('u1');
   });
 
@@ -318,15 +387,201 @@ describe('StaffCoreService.create — catch re-throws HttpException (no 500 mask
     expect(inviteUserByEmail).not.toHaveBeenCalled();
   });
 
-  it('surfaces an unconfirmed auth rollback instead of masking the orphan', async () => {
+  it('returns the durable cleanup identity when auth rollback is unconfirmed', async () => {
     $transaction.mockRejectedValue(new Error('db exploded'));
     deleteUser.mockResolvedValue({
       data: { user: null },
       error: { message: 'delete denied' },
     });
 
-    await expect(svc.create(dto, 'creator-1', 'tenant-1')).rejects.toThrow(
-      'auth rollback could not be confirmed',
+    const error = await svc
+      .create(dto, 'creator-1', 'tenant-1')
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(BackendProvisioningPending);
+    expect(error.getStatus()).toBe(202);
+    expect(error.getResponse()).toEqual(
+      expect.objectContaining({
+        code: 'PROVISIONING_RECONCILIATION_REQUIRED',
+        reconciliation_id: expect.any(String),
+        stage: 'cleanup_pending',
+      }),
     );
+  });
+
+  it('does not bind fallback staff-number randomness into retry intent', async () => {
+    inviteUserByEmail.mockRejectedValueOnce(new Error('invite response lost'));
+    const first = await svc
+      .create(dto, 'creator-1', 'tenant-1', 'stable-staff-operation')
+      .catch((caught: unknown) => caught);
+    expect(first).toBeInstanceOf(BackendProvisioningPending);
+    const inserted = (prisma as any).security_audit_events.create.mock
+      .calls[0][0].data;
+    const authDispatching = (
+      prisma as any
+    ).security_audit_events.updateMany.mock.calls.at(-1)[0].data.metadata;
+    (prisma as any).security_audit_events.create.mockRejectedValueOnce(
+      new Error('duplicate'),
+    );
+    (prisma as any).security_audit_events.findFirst.mockResolvedValueOnce({
+      metadata: authDispatching,
+      resolved: false,
+    });
+
+    const retried = await svc
+      .create(dto, 'creator-1', 'tenant-1', 'stable-staff-operation')
+      .catch((caught: unknown) => caught);
+    expect(retried).toBeInstanceOf(BackendProvisioningPending);
+    expect(retried.getResponse()).toEqual(
+      expect.objectContaining({
+        reconciliation_id: inserted.id,
+        stage: 'auth_dispatching',
+      }),
+    );
+    expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('replays a completed provisioning receipt without inviting twice', async () => {
+    const stableDto = { ...(dto as any), staffNumber: 'STF-REPLAY' };
+    $transaction.mockImplementation(async (operation) =>
+      operation({
+        security_audit_events: (prisma as any).security_audit_events,
+        profiles: { upsert: jest.fn().mockResolvedValue({}) },
+        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        staff: { create: jest.fn().mockResolvedValue({ id: 'staff-replay' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
+        user_roles: { create: jest.fn().mockResolvedValue({}) },
+      }),
+    );
+    await svc.create(
+      stableDto,
+      'creator-1',
+      'tenant-1',
+      'staff-operation-replay',
+    );
+    const completedMetadata = (
+      prisma as any
+    ).security_audit_events.updateMany.mock.calls.at(-1)[0].data.metadata;
+    (prisma as any).security_audit_events.create.mockRejectedValueOnce(
+      new Error('duplicate'),
+    );
+    (prisma as any).security_audit_events.findFirst.mockResolvedValueOnce({
+      metadata: completedMetadata,
+      resolved: true,
+    });
+    (prisma as any).staff.findFirst.mockResolvedValueOnce({
+      id: 'staff-replay',
+    });
+
+    await expect(
+      svc.create(stableDto, 'creator-1', 'tenant-1', 'staff-operation-replay'),
+    ).resolves.toEqual({ id: 'staff-replay' });
+    expect(inviteUserByEmail).toHaveBeenCalledTimes(1);
+    expect($transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed when a completed receipt has no tenant-scoped staff row', async () => {
+    const stableDto = { ...(dto as any), staffNumber: 'STF-MISSING' };
+    $transaction.mockImplementation(async (operation) =>
+      operation({
+        security_audit_events: (prisma as any).security_audit_events,
+        profiles: { upsert: jest.fn().mockResolvedValue({}) },
+        public_users: { upsert: jest.fn().mockResolvedValue({}) },
+        staff: { create: jest.fn().mockResolvedValue({ id: 'staff-missing' }) },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) }, // FR-004 in-tx audit
+        user_roles: { create: jest.fn().mockResolvedValue({}) },
+      }),
+    );
+    await svc.create(
+      stableDto,
+      'creator-1',
+      'tenant-1',
+      'staff-operation-missing',
+    );
+    const completedMetadata = (
+      prisma as any
+    ).security_audit_events.updateMany.mock.calls.at(-1)[0].data.metadata;
+    (prisma as any).security_audit_events.create.mockRejectedValueOnce(
+      new Error('duplicate'),
+    );
+    (prisma as any).security_audit_events.findFirst.mockResolvedValueOnce({
+      metadata: completedMetadata,
+      resolved: true,
+    });
+    (prisma as any).staff.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      svc.create(stableDto, 'creator-1', 'tenant-1', 'staff-operation-missing'),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('maps a tenant-scoped duplicate staff number to a conflict', async () => {
+    $transaction.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate staff number', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+
+    await expect(
+      svc.create(dto, 'creator-1', 'tenant-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(deleteUser).toHaveBeenCalledWith('u1');
+  });
+
+  it('forwards the optional organization scope to the stats implementation', async () => {
+    const getStats = jest.fn().mockResolvedValue({ total: 3 });
+    const scopedService = new StaffCoreService(
+      prisma,
+      supabase,
+      { log: auditLog } as never,
+      { getStats } as never,
+    );
+
+    await expect(
+      scopedService.getStats('tenant-1', 'school-a'),
+    ).resolves.toEqual({ total: 3 });
+    expect(getStats).toHaveBeenCalledWith('tenant-1', 'school-a');
+  });
+});
+
+describe('StaffCoreService reads and update (feature 17 FR-017)', () => {
+  const crud = {
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    update: jest.fn(),
+  };
+
+  it('serves GET /staff and GET /staff/:id from the minimized SELECT, not the whole-row include', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const count = jest.fn().mockResolvedValue(0);
+    const svc = new StaffCoreService(
+      { staff: { findMany, findFirst, count } } as never,
+      {} as never,
+      {} as never,
+      crud as never,
+    );
+    await svc.findAll({ tenantId: 'tenant-1' });
+    await svc.findOne('staff-1', 'tenant-1');
+    expect(crud.findAll).not.toHaveBeenCalled();
+    expect(crud.findOne).not.toHaveBeenCalled();
+    expect(findMany.mock.calls[0][0].include).toBeUndefined();
+    expect(findMany.mock.calls[0][0].select).toBeDefined();
+    expect(findFirst.mock.calls[0][0].select).toBeDefined();
+  });
+
+  it('rejects a V1-excluded PATCH field before opening a transaction', () => {
+    const $transaction = jest.fn();
+    const svc = new StaffCoreService(
+      { $transaction } as never,
+      {} as never,
+      {} as never,
+      crud as never,
+    );
+    expect(() =>
+      svc.update('staff-1', 'tenant-1', { phone: '+254700000000' } as never),
+    ).toThrow();
+    expect($transaction).not.toHaveBeenCalled();
+    expect(crud.update).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,7 @@ import 'dart:io' show SocketException;
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_owner_scope.dart';
 import 'package:brightpath/features/messaging/data/message_mappers.dart';
 import 'package:brightpath/features/messaging/data/message_offline_queue.dart';
 
@@ -75,9 +76,13 @@ void main() {
         () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(queue, () => 'user-42');
+      final enqueue = buildMessageOfflineEnqueue(queue, admit: (op) => op);
 
       await enqueue(
+        owner: SyncOwnerScope.require(
+          tenantId: 'tenant-7',
+          userId: 'user-42',
+        ),
         conversationId: 'conv-1',
         content: 'hi there',
         clientMessageId: 'cmid-1',
@@ -93,6 +98,7 @@ void main() {
       expect(op.entityId, 'cmid-1');
       expect(op.id, 'message_cmid-1');
       expect(op.userId, 'user-42'); // F-008 shared-device fence
+      expect(op.tenantId, 'tenant-7');
       expect(op.data['conversationId'], 'conv-1');
       expect(op.data['content'], 'hi there');
       expect(op.data['clientMessageId'], 'cmid-1');
@@ -101,24 +107,26 @@ void main() {
       expect(op.data['replyToId'], 'parent-1');
     });
 
-    test(
-        'omits null optional fields and stamps an empty user id when signed out',
-        () async {
+    test('rejects enqueue while user ownership is unavailable', () async {
       final queue = SyncQueueManager(storage: FakeSecureStorage());
       await queue.init();
-      final enqueue = buildMessageOfflineEnqueue(queue, () => '');
-
-      await enqueue(
-        conversationId: 'conv-2',
-        content: 'plain',
-        clientMessageId: 'cmid-2',
-        contentType: 'text',
+      expect(
+        () => SyncOwnerScope.require(tenantId: 'tenant-7', userId: ''),
+        throwsStateError,
       );
 
-      final op = queue.pending.single;
-      expect(op.userId, '');
-      expect(op.data.containsKey('attachmentUrl'), isFalse);
-      expect(op.data.containsKey('replyToId'), isFalse);
+      expect(queue.pending, isEmpty);
+    });
+
+    test('rejects enqueue while tenant ownership is unavailable', () async {
+      final queue = SyncQueueManager(storage: FakeSecureStorage());
+      await queue.init();
+      expect(
+        () => SyncOwnerScope.require(tenantId: '', userId: 'user-42'),
+        throwsStateError,
+      );
+
+      expect(queue.pending, isEmpty);
     });
   });
 

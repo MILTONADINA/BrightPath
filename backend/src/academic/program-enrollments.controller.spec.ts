@@ -37,9 +37,9 @@ describe('ProgramEnrollmentsController', () => {
     mockService.findAll.mockResolvedValue(rows);
     const req = { user: { sub: 'user-1' } } as unknown as AuthenticatedRequest;
 
-    const result = await controller.findAll(req);
+    const result = await controller.findAll(req, {});
 
-    expect(mockService.findAll).toHaveBeenCalledWith('user-1');
+    expect(mockService.findAll).toHaveBeenCalledWith('user-1', {});
     expect(result).toBe(rows);
   });
 });

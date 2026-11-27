@@ -22,12 +22,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
+import { ApiAssessmentUnavailable } from '../assessments/assessment-delete-responses.decorator';
 
 const REPORT_ROLES = [
   UserRole.TEACHER,
   UserRole.ADMIN,
   UserRole.SCHOOL_ADMIN,
   UserRole.PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.HOD,
   UserRole.PARENT,
   UserRole.STUDENT,
@@ -38,6 +41,7 @@ const REPORT_ROLES = [
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
+@ApiAssessmentUnavailable()
 export class GradesStudentReportController {
   constructor(
     private readonly reportService: GradesStudentReportService,
@@ -56,18 +60,25 @@ export class GradesStudentReportController {
     @Query() query: StudentStatsQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
+    const caller = {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.statsService.studentStats(
         req.user.sub,
         studentId,
         query.termId,
         true,
+        caller,
       );
     }
     return this.statsService.studentStats(
       req.user.sub,
       studentId,
       query.termId,
+      false,
+      caller,
     );
   }
 
@@ -80,28 +91,47 @@ export class GradesStudentReportController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
-      return this.reportService.gradeCard(req.user.sub, studentId, true);
+    const caller = {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
+      return this.reportService.gradeCard(
+        req.user.sub,
+        studentId,
+        true,
+        caller,
+      );
     }
-    return this.reportService.gradeCard(req.user.sub, studentId);
+    return this.reportService.gradeCard(req.user.sub, studentId, false, caller);
   }
 
   @Get('student/:studentId/subject-performance')
   @Roles(...REPORT_ROLES)
   @UseGuards(ParentChildGuard)
-  @ApiOperation({ summary: 'Per-subject term performance + class position' })
+  @ApiOperation({ summary: 'Per-subject term performance (no class position, FR-001)' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   studentSubjectPerformance(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
+    const caller = {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.reportService.subjectPerformance(
         req.user.sub,
         studentId,
         true,
+        caller,
       );
     }
-    return this.reportService.subjectPerformance(req.user.sub, studentId);
+    return this.reportService.subjectPerformance(
+      req.user.sub,
+      studentId,
+      false,
+      caller,
+    );
   }
 }

@@ -17,8 +17,25 @@ type SubmissionInfo = {
   grade?: string | null;
 } | null | undefined;
 
-export function getStatusInfo(submission: SubmissionInfo, dueDate: string) {
-  const isOverdue = isPast(new Date(dueDate));
+const SUBMISSION_STATUSES: readonly SubmissionStatus[] = [
+  "pending", "submitted", "graded", "returned", "not_started", "in_progress", "late",
+];
+
+/**
+ * The parent feed (GET /assignments/parent/:id/children) carries the child's
+ * row as `my_submission` with a free-text `status`; narrow it to the card's shape.
+ */
+export function toChildSubmission(
+  row: { status: string; score: number | null } | null | undefined,
+): SubmissionInfo {
+  if (!row) return null;
+  const status = SUBMISSION_STATUSES.find((s) => s === row.status);
+  return status ? { status, score: row.score } : null;
+}
+
+/** `lms_assignments.due_date` is nullable; an undated assignment is never overdue. */
+export function getStatusInfo(submission: SubmissionInfo, dueDate: string | null) {
+  const isOverdue = dueDate !== null && isPast(new Date(dueDate));
 
   if (!submission || submission.status === "not_started") {
     if (isOverdue) {
@@ -50,7 +67,8 @@ export function getStatusInfo(submission: SubmissionInfo, dueDate: string) {
   }
 }
 
-export function getDueInfo(dueDate: string) {
+export function getDueInfo(dueDate: string | null) {
+  if (dueDate === null) return { text: "No due date", urgent: false };
   const due = new Date(dueDate);
   const now = new Date();
   const diff = differenceInDays(due, now);

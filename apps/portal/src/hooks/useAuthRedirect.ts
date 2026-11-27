@@ -8,15 +8,23 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/production-logger";
+import { isMfaRequired } from "@/lib/web-session/mfa-requirement";
+import { useCapabilityProjection } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { grantHomeRoute } from "@/components/navigation/capability-projection/grantRouting";
 
-export function useAuthRedirect() {
-  const { user, hasRole, isLoading, roles, profile } = useAuth();
+/** @param holdForMfa US-05.4: no redirect while the two-step sign-in is open. */
+export function useAuthRedirect(holdForMfa = false) {
+  const { user, hasRole, isLoading, roles, profile, refreshUserData } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
   const [showRedirectMessage, setShowRedirectMessage] = useState(false);
   // Track how long we've been waiting for profile/roles to settle
   const [profileWaitExpired, setProfileWaitExpired] = useState(false);
+  // OWNER-GRANT-001 A: with no legacy role, live access grants (projected by
+  // GET /me/capabilities, never a role label) decide the landing route.
+  const noLegacyRoles = !roles || roles.length === 0;
+  const projection = useCapabilityProjection(noLegacyRoles);
 
   // Give profile + roles up to 6 seconds to load before we make redirect decisions
   // with incomplete data. This prevents premature /setup-required redirects.
@@ -37,10 +45,13 @@ export function useAuthRedirect() {
   }, [isLoading, user, profile]);
 
   useEffect(() => {
+    if (holdForMfa) return;
     if (isLoading || !user) {
       if (isLoading) prodConsole.log("[Auth] Loading state...");
       return;
     }
+    // Feature 42 FR-001: the MFA ceremony page owns navigation until MFA is done.
+    if (isMfaRequired()) return;
 
     // Wait for profile to be loaded (with timeout fallback)
     if (!profile && !profileWaitExpired) {
@@ -60,11 +71,18 @@ export function useAuthRedirect() {
     const hasNoRolesYet = !roles || roles.length === 0;
 
     if ((isOnboardingComplete || hasTenantId) && hasNoRolesYet) {
+      if (projection.status === "loading") return; // grants not known yet
+      const grantHome = grantHomeRoute(projection);
+      if (grantHome) {
+        setShowRedirectMessage(true);
+        void navigate(grantHome, { replace: true }); // void: router navigation does not reject unhandled
+        return;
+      }
       prodConsole.warn(
         "[Auth] Role loading settled empty for a tenant user; opening account diagnosis"
       );
       setShowRedirectMessage(true);
-      navigate("/setup-required", { replace: true });
+      void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
       return;
     }
 
@@ -90,12 +108,12 @@ export function useAuthRedirect() {
 
       // PLATFORM ADMIN
       if (hasRole && hasRole("platform_admin")) {
-        navigate("/platform-admin/dashboard", { replace: true });
+        void navigate("/platform-admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
       if (hasRole && hasRole("org_admin")) {
-        navigate("/org/dashboard", { replace: true });
+        void navigate("/org/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
@@ -121,20 +139,20 @@ export function useAuthRedirect() {
       // The SetupChecklist on the dashboard guides them through remaining steps.
       if (requiresOnboarding && !isComplete && !hasTenantId) {
         prodConsole.log("[Auth] Redirecting to setup-required (no tenant_id)");
-        navigate("/setup-required", { replace: true });
+        void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
       // Owner redirect — users with tenant_id go to admin dashboard
       if (hasRole && (hasRole("school_owner") || hasRole("owner"))) {
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
       // Handle "from" redirect
       const from = getRedirectPath();
       if (from && !from.includes("/auth") && !from.includes("/login")) {
-        navigate(from, { replace: true });
+        void navigate(from, { replace: true }); // void: router navigation does not reject unhandled
         return;
       }
 
@@ -142,41 +160,52 @@ export function useAuthRedirect() {
       // (school_admin normalizes to admin upstream, so this branch is latent;
       // point it at the real admin dashboard so it is never a dead-end.)
       if (hasRole && hasRole("school_admin")) {
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("admin")) {
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("principal")) {
-        navigate("/principal/dashboard", { replace: true });
+        void navigate("/principal/dashboard", { replace: true }); // void: router navigation does not reject unhandled
+      } else if (hasRole && hasRole("university_bursar")) {
+        void navigate("/finance/dashboard", { replace: true }); // void: router navigation does not reject unhandled
+      } else if (hasRole && hasRole("bursar")) {
+        void navigate("/bursar/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (
         hasRole &&
         (hasRole("finance_officer") || hasRole("finance"))
       ) {
-        navigate("/finance/dashboard", { replace: true });
+        void navigate("/finance/dashboard", { replace: true }); // void: router navigation does not reject unhandled
+      } else if (
+        hasRole &&
+        (hasRole("chief_instructor") ||
+          hasRole("instructor") ||
+          hasRole("tvet_instructor"))
+      ) {
+        void navigate("/tvet/instructor/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("teacher")) {
-        navigate("/teacher/home", { replace: true });
+        void navigate("/teacher/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("exam_officer")) {
-        navigate("/teacher/home", { replace: true });
+        void navigate("/teacher/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (
         hasRole &&
         (hasRole("head_of_department") || hasRole("hod"))
       ) {
-        navigate("/teacher/home", { replace: true });
+        void navigate("/teacher/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("student")) {
-        navigate("/student/home", { replace: true });
+        void navigate("/student/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasRole && hasRole("parent")) {
-        navigate("/parent/home", { replace: true });
+        void navigate("/parent/home", { replace: true }); // void: router navigation does not reject unhandled
       } else if (hasTenantId) {
         // User has a tenant_id but no recognized portal role — send to admin dashboard.
         // The dashboard's SetupChecklist will guide them through remaining setup.
         prodConsole.log(
           "[Auth] No roles matched but user has tenant_id, redirecting to admin dashboard"
         );
-        navigate("/admin/dashboard", { replace: true });
+        void navigate("/admin/dashboard", { replace: true }); // void: router navigation does not reject unhandled
       } else {
         prodConsole.log(
           "[Auth] No roles matched and no tenant_id, defaulting to setup-required"
         );
-        navigate("/setup-required", { replace: true });
+        void navigate("/setup-required", { replace: true }); // void: router navigation does not reject unhandled
       }
     } catch (error) {
       prodConsole.error("[Auth] Navigation/Redirect error:", error);
@@ -188,7 +217,8 @@ export function useAuthRedirect() {
         });
       }, 0);
     }
-  }, [user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired]);
+  }, [holdForMfa, user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired, projection]);
 
-  return { user, isLoading, showRedirectMessage };
+  // refreshUserData: the sign-in challenge reloads the aal1-refused profile/roles.
+  return { user, isLoading, showRedirectMessage, refreshUserData };
 }

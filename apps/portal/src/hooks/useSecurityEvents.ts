@@ -9,7 +9,7 @@ export type { SecurityAuditEvent as SecurityEvent } from "@/lib/api/sessions";
 
 export function useSecurityEvents(filters?: {
   // Real backend severity vocabulary (see SecurityEvent.severity in lib/api/security).
-  // Only used as a query-key discriminator here; severity filtering is client-side.
+  // Forwarded to the backend so filtering occurs before each bounded page read.
   severity?: "low" | "medium" | "high" | "critical";
   resolved?: boolean;
 }) {
@@ -19,20 +19,23 @@ export function useSecurityEvents(filters?: {
 
   const { data: events, isLoading, error } = useQuery({
     queryKey: ["security-events", filters],
-    // The list endpoint returns recent tenant-scoped events; severity/resolved
-    // filtering is applied client-side in the consuming page.
-    queryFn: async () => sessionsApi.fetchSecurityAuditEvents(),
+    queryFn: async () => sessionsApi.fetchAllSecurityAuditEvents({
+      resolved: filters?.resolved,
+      severity: filters?.severity,
+    }),
   });
 
   const createEvent = useMutation({
-    mutationFn: async (event: Partial<sessionsApi.SecurityAuditEvent>) => {
+    mutationFn: async (
+      event: Parameters<typeof sessionsApi.createSecurityAuditEvent>[0],
+    ) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "security_events");
       const result = await sessionsApi.createSecurityAuditEvent(event);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "security_event.created", entityType: "security_event", entityId: result?.id, details: { event_type: event.event_type } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["security-events"] }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["security-events"] }); },
   });
 
   const resolveEvent = useMutation({
@@ -43,7 +46,7 @@ export function useSecurityEvents(filters?: {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "security_event.resolved", entityType: "security_event", entityId: id, details: { resolved: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["security-events"] }); toast({ title: "Event Resolved", description: "Security event has been marked as resolved" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["security-events"] }); toast({ title: "Event Resolved", description: "Security event has been marked as resolved" }); },
     onError: (error: Error) => { toast({ title: "Error resolving event", description: error.message, variant: "destructive" }); },
   });
 

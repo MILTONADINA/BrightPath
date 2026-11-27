@@ -15,6 +15,8 @@ type Row = {
   id: string;
   tenant_id: string;
   invoice_id: string;
+  payment_reference: string;
+  payment_method: "mpesa";
   status: string;
   processed_at: string | null;
 };
@@ -33,6 +35,8 @@ function fakeClient(
     id: "sub-pay-1",
     tenant_id: "11111111-1111-1111-1111-111111111111",
     invoice_id: "22222222-2222-2222-2222-222222222222",
+    payment_reference: "ws_CO_123",
+    payment_method: "mpesa",
     status: "pending",
     processed_at: null,
   };
@@ -46,14 +50,11 @@ function fakeClient(
     values: Record<string, unknown>;
     filters: Array<[string, unknown]>;
   }> = [];
-  const rpcCalls: Array<{
-    functionName: string;
-    args: Record<string, unknown>;
-  }> = [];
+  const rpcCalls: Array<Record<string, unknown>> = [];
 
   const client = {
-    rpc(functionName: string, args: Record<string, unknown>) {
-      rpcCalls.push({ functionName, args });
+    settleMobileMoney(args: Record<string, unknown>) {
+      rpcCalls.push(args);
       if (options.claimError) {
         return Promise.resolve({ data: null, error: options.claimError });
       }
@@ -68,9 +69,10 @@ function fakeClient(
       }
 
       payment.status = "completed";
-      payment.processed_at = String(args.p_processed_at);
+      payment.processed_at = String(args.processed_at);
       if (["paid", "cancelled", "void", "refunded"].includes(invoice.status)) {
         payment.status = "refund_required";
+        return Promise.resolve({ data: "quarantined", error: null });
       } else {
         invoice.status = "paid";
       }
@@ -130,31 +132,30 @@ const PENDING = {
   id: "sub-pay-1",
   tenant_id: "11111111-1111-1111-1111-111111111111",
   invoice_id: "22222222-2222-2222-2222-222222222222",
+  payment_reference: "ws_CO_123",
+  payment_method: "mpesa" as const,
 };
 
 Deno.test("completed subscription payment and invoice settle together", async () => {
   const fake = fakeClient();
   assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    true,
+    await settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
+    "settled",
   );
   assertEquals(fake.payment.status, "completed");
   assertEquals(fake.invoice.status, "paid");
   assertEquals(fake.calls.length, 0);
-  assertEquals(
-    fake.rpcCalls[0].functionName,
-    "settle_mobile_money_subscription_payment",
-  );
-  assertEquals(fake.rpcCalls[0].args.p_payment_id, PENDING.id);
-  assertEquals(fake.rpcCalls[0].args.p_tenant_id, PENDING.tenant_id);
+  assertEquals(fake.rpcCalls[0].kind, "subscription");
+  assertEquals(fake.rpcCalls[0].payment_id, PENDING.id);
+  assertEquals(fake.rpcCalls[0].tenant_id, PENDING.tenant_id);
 });
 
 Deno.test("late completed subscription payment preserves a terminal invoice", async () => {
   const fake = fakeClient({ invoiceStatus: "refunded" });
 
   assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    true,
+    await settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
+    "quarantined",
   );
   assertEquals(fake.payment.status, "refund_required");
   assertEquals(fake.invoice.status, "refunded");
@@ -163,7 +164,7 @@ Deno.test("late completed subscription payment preserves a terminal invoice", as
 Deno.test("resolved completed-flip { error } throws before invoice settlement", async () => {
   const fake = fakeClient({ claimError: { message: "connection reset" } });
   await assertRejects(
-    () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
     RetryableMpesaSettlementError,
     "subscription payment settlement failed for sub-pay-1: connection reset",
   );
@@ -174,9 +175,10 @@ Deno.test("resolved completed-flip { error } throws before invoice settlement", 
 
 Deno.test("zero-row completed claim is an idempotent no-op", async () => {
   const fake = fakeClient({ claimMatches: false });
-  assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    false,
+  await assertRejects(
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
+    RetryableMpesaSettlementError,
+    "had no canonical settlement claim",
   );
   assertEquals(fake.invoice.status, "open");
   assertEquals(fake.calls.length, 0);
@@ -185,7 +187,7 @@ Deno.test("zero-row completed claim is an idempotent no-op", async () => {
 Deno.test("transactional settlement failure leaves pending before surfacing the error", async () => {
   const fake = fakeClient({ invoiceError: { message: "invoice unavailable" } });
   await assertRejects(
-    () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
     RetryableMpesaSettlementError,
     "subscription payment settlement failed for sub-pay-1: invoice unavailable",
   );
@@ -199,7 +201,7 @@ Deno.test("invalid transactional settlement outcome is retryable", async () => {
     invalidRpcOutcome: true,
   });
   await assertRejects(
-    () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
     RetryableMpesaSettlementError,
     "invalid outcome",
   );
@@ -211,24 +213,84 @@ Deno.test("handler requests provider retry before its generic accepted ACK", asy
   const retryBranch = src.indexOf(
     "if (error instanceof RetryableMpesaSettlementError)",
   );
-  const acceptedAck = src.indexOf(
-    "JSON.stringify({ ResultCode: 0, ResultDesc: 'Accepted' })",
+  const acceptedAck = src.search(
+    /JSON\.stringify\(\{\s*ResultCode:\s*0,\s*ResultDesc:\s*["']Accepted["']\s*\}\)/,
   );
   assertEquals(retryBranch >= 0 && retryBranch < acceptedAck, true);
   assertEquals(
     src.match(/await settleSubscriptionPayment\(/g)?.length,
     2,
-    "normal and amount-mismatch subscription paths must use checked writes",
+    "ordinary subscription callbacks must use the checked settlement write",
   );
+  assertEquals(src.includes("providerAmount: details?.amount"), false);
 });
 
 Deno.test("non-completed callbacks never mutate a subscription invoice", async () => {
   const fake = fakeClient();
   assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "failed"),
-    true,
+    await settleSubscriptionPayment(fake.client, PENDING, "failed", null),
+    "updated",
   );
   assertEquals(fake.payment.status, "failed");
   assertEquals(fake.invoice.status, "open");
   assertEquals(fake.calls.length, 1);
+});
+
+Deno.test("a failure callback cannot overwrite an already settled subscription payment", async () => {
+  const fake = fakeClient();
+  fake.payment.status = "completed";
+  const outcome = await settleSubscriptionPayment(
+    fake.client,
+    PENDING,
+    "failed",
+    null,
+  );
+  assertEquals(outcome === "updated", false, "no row may transition");
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.calls.length, 1);
+  assertEquals(fake.calls[0].filters, [
+    ["id", "sub-pay-1"],
+    ["tenant_id", PENDING.tenant_id],
+    ["payment_reference", "ws_CO_123"],
+    ["payment_method", "mpesa"],
+    ["status", "pending"],
+  ]);
+});
+
+Deno.test("a subscription payment with no provider reference is retryable and settles nothing, never coerced to an empty reference", async () => {
+  const fake = fakeClient();
+  for (const payment_reference of [undefined, null, ""]) {
+    await assertRejects(
+      () =>
+        settleSubscriptionPayment(
+          fake.client,
+          { ...PENDING, payment_reference },
+          "completed",
+          "10.00",
+        ),
+      RetryableMpesaSettlementError,
+      "no provider reference",
+    );
+  }
+  assertEquals(fake.rpcCalls.length, 0);
+  assertEquals(fake.calls.length, 0);
+});
+
+Deno.test("a subscription payment with no tenant is never settled (round 22)", async () => {
+  for (const tenant_id of ["", null]) {
+    const fake = fakeClient();
+    await assertRejects(
+      () =>
+        settleSubscriptionPayment(
+          fake.client,
+          { ...PENDING, tenant_id } as typeof PENDING,
+          "completed",
+          "10.00",
+        ),
+      RetryableMpesaSettlementError,
+      "has no tenant",
+    );
+    assertEquals(fake.rpcCalls.length, 0);
+    assertEquals(fake.calls.length, 0);
+  }
 });

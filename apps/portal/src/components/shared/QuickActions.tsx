@@ -20,11 +20,11 @@ export const QuickActions = React.memo(function QuickActions() {
   const { hasRole } = useAuth();
 
   const actions = [
-    { title: "Invite Users", description: "Create username-based invitations", icon: MailIcon, action: () => navigate("/admin/users-roles"), roles: ["admin", "principal"] },
-    { title: "Manage Subjects", description: "Configure subject catalog", icon: MenuBookIcon, action: () => navigate("/admin/subjects"), roles: ["admin", "principal"] },
-    { title: "View Subscription", description: "Manage your plan and usage", icon: AttachMoneyIcon, action: () => navigate("/settings/subscription"), roles: ["admin", "principal", "school_admin"] },
-    { title: "Add Students", description: "Enroll new students", icon: PeopleIcon, action: () => navigate("/students"), roles: ["admin", "principal"] },
-    { title: "View Calendar", description: "Check upcoming events", icon: CalendarTodayIcon, action: () => navigate("/calendar"), roles: ["admin", "principal", "teacher"] },
+    { title: "Invite Users", description: "Create username-based invitations", icon: MailIcon, action: () => { void navigate("/admin/users-roles"); /* router handles navigation */ }, roles: ["admin", "principal"] },
+    { title: "Manage Subjects", description: "Configure subject catalog", icon: MenuBookIcon, action: () => { void navigate("/admin/subjects"); /* router handles navigation */ }, roles: ["admin", "principal"] },
+    { title: "View Subscription", description: "Manage your plan and usage", icon: AttachMoneyIcon, action: () => { void navigate("/settings/subscription"); /* router handles navigation */ }, roles: ["admin", "principal", "school_admin"] },
+    { title: "Add Students", description: "Enroll new students", icon: PeopleIcon, action: () => { void navigate("/students"); /* router handles navigation */ }, roles: ["admin", "principal"] },
+    { title: "View Calendar", description: "Check upcoming events", icon: CalendarTodayIcon, action: () => { void navigate("/calendar"); /* router handles navigation */ }, roles: ["admin", "principal", "teacher"] },
   ];
 
   const visibleActions = actions.filter((action) => action.roles.some((role) => hasRole(role)));

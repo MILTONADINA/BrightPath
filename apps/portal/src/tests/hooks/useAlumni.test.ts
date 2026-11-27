@@ -19,7 +19,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -35,11 +35,16 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+// Feature 46: "upcoming" is the school-local today in the tenant zone. With no
+// zone configured the hook sends no date filter rather than guessing one.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: null, isLoading: false }),
+}));
+
 import {
   useAlumniStats,
   useAlumni,
   useCreateAlumni,
-  useAlumniDirectory,
   useAlumniEvents,
   useCreateAlumniEvent,
   useAlumniDonations,
@@ -68,7 +73,7 @@ describe('useAlumni', () => {
 
   it('accepts filter options', () => {
     const { result } = renderHook(
-      () => useAlumni({ search: 'Alice', graduationYear: 2020, limit: 10 }),
+      () => useAlumni({ graduationYear: 2020, limit: 10 }),
       { wrapper }
     );
     expect(result.current).toBeDefined();
@@ -111,18 +116,8 @@ describe('useCreateAlumni', () => {
   });
 });
 
-describe('useAlumniDirectory', () => {
-  it('returns query result', () => {
-    const { result } = renderHook(() => useAlumniDirectory(), { wrapper });
-    expect(result.current).toBeDefined();
-    expect(result.current).toHaveProperty('data');
-  });
-
-  it('accepts search term and limit', () => {
-    const { result } = renderHook(() => useAlumniDirectory('Bob', 20), { wrapper });
-    expect(result.current).toBeDefined();
-  });
-});
+// useAlumniDirectory was removed (feature 45 FR-001/FR-002/US-45.1): directory
+// search is the grant-bound GET /alumni/directory, not GET /alumni?search=.
 
 describe('useAlumniEvents', () => {
   it('returns query result', () => {
@@ -136,7 +131,12 @@ describe('useAlumniEvents', () => {
     const { result } = renderHook(() => useAlumniEvents(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(fetchAlumniEventsMock).toHaveBeenCalledWith({ upcoming: true });
+    expect(fetchAlumniEventsMock).toHaveBeenCalledTimes(1);
+    expect(fetchAlumniEventsMock).toHaveBeenCalledWith({
+      upcoming: true,
+      fromDate: undefined,
+      limit: 10,
+    });
   });
 });
 

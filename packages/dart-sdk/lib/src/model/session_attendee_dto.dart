@@ -14,7 +14,8 @@ part 'session_attendee_dto.g.dart';
 /// * [studentId] - Student ID
 /// * [present] - Whether student was present
 @BuiltValue()
-abstract class SessionAttendeeDto implements Built<SessionAttendeeDto, SessionAttendeeDtoBuilder> {
+abstract class SessionAttendeeDto
+    implements Built<SessionAttendeeDto, SessionAttendeeDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
@@ -25,16 +26,19 @@ abstract class SessionAttendeeDto implements Built<SessionAttendeeDto, SessionAt
 
   SessionAttendeeDto._();
 
-  factory SessionAttendeeDto([void updates(SessionAttendeeDtoBuilder b)]) = _$SessionAttendeeDto;
+  factory SessionAttendeeDto([void updates(SessionAttendeeDtoBuilder b)]) =
+      _$SessionAttendeeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SessionAttendeeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<SessionAttendeeDto> get serializer => _$SessionAttendeeDtoSerializer();
+  static Serializer<SessionAttendeeDto> get serializer =>
+      _$SessionAttendeeDtoSerializer();
 }
 
-class _$SessionAttendeeDtoSerializer implements PrimitiveSerializer<SessionAttendeeDto> {
+class _$SessionAttendeeDtoSerializer
+    implements PrimitiveSerializer<SessionAttendeeDto> {
   @override
   final Iterable<Type> types = const [SessionAttendeeDto, _$SessionAttendeeDto];
 
@@ -64,7 +68,11 @@ class _$SessionAttendeeDtoSerializer implements PrimitiveSerializer<SessionAtten
     SessionAttendeeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -121,4 +129,3 @@ class _$SessionAttendeeDtoSerializer implements PrimitiveSerializer<SessionAtten
     return result.build();
   }
 }
-

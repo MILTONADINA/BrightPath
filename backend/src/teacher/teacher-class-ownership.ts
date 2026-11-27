@@ -1,6 +1,13 @@
 import { ForbiddenException } from '@nestjs/common';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherCaller } from './teacher-caller';
+import {
+  classSectionScopeWhere,
+  loadTeacherAudienceSectionIds,
+  resolveTeachingTarget,
+  teacherScopeForCapabilities,
+} from './teacher-effective-assignment.helper';
 
 /**
  * Object-level authorization for teacher CLASS reads (roster / enrollments /
@@ -16,7 +23,7 @@ import { TeacherCaller } from './teacher-caller';
  * GradesOwnershipService, gated at class granularity for these class-level reads.
  */
 
-const PRIVILEGED_CLASS_READ_ROLES = [
+const LEADERSHIP_CLASS_READ_ROLES = [
   'admin',
   'school_admin',
   'principal',
@@ -24,14 +31,18 @@ const PRIVILEGED_CLASS_READ_ROLES = [
   'owner',
   'org_admin',
   'platform_admin',
-  'hod',
-  'hod_tvet',
   'exam_officer',
 ];
-
-function isPrivileged(roles?: string[]): boolean {
-  return (roles ?? []).some((r) => PRIVILEGED_CLASS_READ_ROLES.includes(r));
-}
+const TEACHING_CLASS_READ_ROLES = [
+  'teacher',
+  'class_teacher',
+  'lecturer',
+  'professor',
+  'associate_professor',
+  'senior_lecturer',
+  'assistant_lecturer',
+  'tutorial_assistant',
+];
 
 /**
  * Throw unless `caller` may read the given class. `undefined` caller means an
@@ -45,22 +56,31 @@ export async function assertCallerOwnsClass(
   tenantId: string,
   caller?: TeacherCaller,
 ): Promise<void> {
-  if (!caller || isPrivileged(caller.roles)) return;
-  const staff = await prisma.staff.findFirst({
-    where: { user_id: caller.userId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
-  });
-  if (staff) {
-    const owns = await prisma.timetable_entries.findFirst({
-      where: {
-        teacher_id: staff.id,
-        tenant_id: tenantId,
-        class_section_id: classId,
-      },
-      select: { id: true },
-    });
-    if (owns) return;
+  if (!caller) return;
+  const target = await resolveTeachingTarget(prisma, tenantId, classId);
+  const leadership = await teacherScopeForCapabilities(
+    prisma,
+    tenantId,
+    caller,
+    LEADERSHIP_CLASS_READ_ROLES,
+  );
+  if (scopeCoversOrganization(leadership, target.organizationId)) return;
+  const teaching = await teacherScopeForCapabilities(
+    prisma,
+    tenantId,
+    caller,
+    TEACHING_CLASS_READ_ROLES,
+  );
+  if (!scopeCoversOrganization(teaching, target.organizationId)) {
+    throw new ForbiddenException('You can only view a class in your school');
   }
+  const sections = await loadTeacherAudienceSectionIds(
+    prisma,
+    tenantId,
+    caller.userId,
+    teaching,
+  );
+  if (target.classSectionId && sections.includes(target.classSectionId)) return;
   throw new ForbiddenException('You can only view a class you teach');
 }
 
@@ -77,23 +97,37 @@ export async function filterClassIdsToCallerOwned(
   tenantId: string,
   caller?: TeacherCaller,
 ): Promise<string[]> {
-  if (!caller || isPrivileged(caller.roles)) return classIds;
-  const staff = await prisma.staff.findFirst({
-    where: { user_id: caller.userId, tenant_id: tenantId, deleted_at: null },
+  if (!caller) return classIds;
+  const leadership = await teacherScopeForCapabilities(
+    prisma,
+    tenantId,
+    caller,
+    LEADERSHIP_CLASS_READ_ROLES,
+  );
+  if (leadership.tenantWide) return classIds;
+  const leadershipSections = await prisma.class_sections.findMany({
+    // prisma-scan-allow-unbounded: bounded by the request's <=100 id list.
+    where: {
+      tenant_id: tenantId,
+      id: { in: classIds },
+      ...classSectionScopeWhere(leadership),
+    },
     select: { id: true },
   });
-  if (!staff) return [];
-  const owned = await prisma.timetable_entries.findMany({
-    // prisma-scan-allow-unbounded: bounded by the in:classIds set (the caller's
-    // request list, capped at @ArrayMaxSize(100) on ClassStudentCountsDto).
-    where: {
-      teacher_id: staff.id,
-      tenant_id: tenantId,
-      class_section_id: { in: classIds },
-    },
-    select: { class_section_id: true },
-    distinct: ['class_section_id'],
-  });
-  const ownedIds = new Set(owned.map((o) => o.class_section_id));
+  const teaching = await teacherScopeForCapabilities(
+    prisma,
+    tenantId,
+    caller,
+    TEACHING_CLASS_READ_ROLES,
+  );
+  const ownedIds = new Set([
+    ...leadershipSections.map(({ id }) => id),
+    ...(await loadTeacherAudienceSectionIds(
+      prisma,
+      tenantId,
+      caller.userId,
+      teaching,
+    )),
+  ]);
   return classIds.filter((id) => ownedIds.has(id));
 }

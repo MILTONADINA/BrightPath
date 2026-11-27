@@ -107,35 +107,35 @@ describe('TimetableCard', () => {
 describe('StudentStatsCards', () => {
   it('renders without crashing', () => {
     const { container } = wrap(
-      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees={0} />
+      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="0.00" />
     );
     expect(container).toBeTruthy();
   });
 
   it('renders courses count', () => {
     const { getByText } = wrap(
-      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees={0} />
+      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="0.00" />
     );
     expect(getByText('5')).toBeTruthy();
   });
 
   it('renders outstanding fees', () => {
     const { getByText } = wrap(
-      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees={1500} />
+      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="1500.00" outstandingFeesCurrency="KES" />
     );
-    expect(getByText('1,500')).toBeTruthy();
+    expect(getByText('KSh 1,500')).toBeTruthy();
   });
 
   it('renders None when no outstanding fees', () => {
     const { getByText } = wrap(
-      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees={0} />
+      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="0.00" />
     );
     expect(getByText('None')).toBeTruthy();
   });
 
   it('renders four stat cards', () => {
     const { getAllByTestId } = wrap(
-      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees={0} />
+      <StudentStatsCards coursesCount={5} todaySlotsCount={3} recentGradesCount={8} outstandingFees="0.00" />
     );
     expect(getAllByTestId('card').length).toBe(4);
   });

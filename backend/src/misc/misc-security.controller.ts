@@ -30,12 +30,7 @@ import {
   ErrorLogsQueryDto,
 } from './dto/misc-security.dto';
 
-const SEC_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.OWNER,
-  UserRole.PLATFORM_ADMIN,
-] as const;
+const SEC_ROLES = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER] as const;
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -56,8 +51,7 @@ export class MiscSecurityController {
     @Query() query: ErrorLogsQueryDto,
     @CurrentUser() user: { sub: string },
   ) {
-    const limit = query.limit ? parseInt(query.limit, 10) : 100;
-    return this.errorLogs.list(user.sub, Number.isNaN(limit) ? 100 : limit);
+    return this.errorLogs.list(user.sub, query.limit ?? 100);
   }
 
   @Post('error-logs')

@@ -53,6 +53,7 @@ const makeInvite = (overrides: Partial<Invite> = {}): Invite => ({
   role: 'teacher',
   status: 'pending',
   full_name: 'Test Teacher',
+  hire_date: new Date('2025-01-15T00:00:00.000Z'),
   ...overrides,
 });
 

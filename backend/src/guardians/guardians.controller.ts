@@ -14,10 +14,10 @@ import {
 import {
   ApiTags,
   ApiOperation,
-  ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { GuardiansService } from './guardians.service';
 import { CreateGuardianDto } from './dto/create-guardian.dto';
 import { UpdateGuardianDto } from './dto/update-guardian.dto';
@@ -25,9 +25,16 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { GuardianListQueryDto } from './dto/guardian-list-query.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { operationDisabled } from '../identity/identity-requirement-gate';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Guardians')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('guardians')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GuardiansController {
@@ -36,103 +43,99 @@ export class GuardiansController {
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a new guardian' })
-  @ApiResponse({ status: 201, description: 'Guardian created successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
-  create(@Body() createGuardianDto: CreateGuardianDto, @Req() req: Request) {
-    // Always enforce tenant_id from authenticated user's token
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.create(createGuardianDto, tenantId);
+  create(
+    @Body() createGuardianDto: CreateGuardianDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.create(
+      createGuardianDto,
+      tenantId,
+      req.organizationScope,
+    );
   }
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all guardians for an organization' })
-  @ApiResponse({ status: 200, description: 'List of guardians returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
-  findAll(
-    @Query('organizationId') organizationId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.findAll(tenantId, organizationId);
+  findAll(@Query() query: GuardianListQueryDto, @Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.findAll(
+      tenantId,
+      query.organizationId,
+      query,
+      req.organizationScope,
+    );
   }
 
   @Get('student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT)
-  // R62-01: a PARENT may read ONLY their own child's guardians. ParentChildGuard
-  // reads the :studentId param and verifies the caller's guardian link (staff
-  // roles < hierarchy 80 short-circuit); without it a parent could enumerate any
-  // in-tenant classmate's studentId and read other families' guardian PII.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get guardians for a specific student' })
-  @ApiResponse({
-    status: 200,
-    description: 'List of guardians for the student',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Student not found' })
   findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.findByStudentId(studentId, tenantId);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.findByStudentId(
+      studentId,
+      tenantId,
+      requireActorId(req.user?.sub),
+      req.authorizedRoleRows ?? [],
+    );
   }
 
+  /**
+   * O-21-2 / FR-005 / FR-010 (feature 21): lookup by contact is an enumeration
+   * and merge path, so this legacy route answers the registered disabled
+   * response before any read until the contract step removes it.
+   */
   @Get('phone/:phone')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Find a guardian by phone number' })
-  @ApiResponse({ status: 200, description: 'Guardian details returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Guardian not found' })
-  findByPhone(@Param('phone') phone: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.findByPhone(phone, tenantId);
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Disabled: guardian lookup by phone (O-21-2)' })
+  findByPhone(
+    @Param('phone') _phone: string,
+    @Req() _req: RoleScopedRequest,
+  ): never {
+    throw operationDisabled();
   }
 
   @Get(':id')
-  // R62-01: staff-only. `:id` is a GUARDIAN id (not a studentId), so
-  // ParentChildGuard cannot scope it; and the parent self-service flow reads its
-  // child's guardians via GET /guardians/student/:studentId, never an arbitrary
-  // guardian by id. Dropping PARENT here closes the cross-family PII enumeration
-  // (GET /guardians/:id returned any in-tenant guardian + joined student names).
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get a guardian by ID' })
-  @ApiResponse({ status: 200, description: 'Guardian details returned' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Guardian not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.findOne(id, tenantId);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.findOne(id, tenantId, req.organizationScope);
   }
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update a guardian record' })
-  @ApiResponse({ status: 200, description: 'Guardian updated successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid input data' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Guardian not found' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateGuardianDto: UpdateGuardianDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.update(id, tenantId, updateGuardianDto);
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.update(
+      id,
+      tenantId,
+      updateGuardianDto,
+      req.organizationScope,
+    );
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Delete a guardian record' })
-  @ApiResponse({ status: 200, description: 'Guardian deleted successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Guardian not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.guardiansService.remove(id, tenantId);
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.guardiansService.remove(id, tenantId, req.organizationScope);
   }
 }

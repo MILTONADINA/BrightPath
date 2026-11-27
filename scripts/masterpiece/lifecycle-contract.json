@@ -1,0 +1,355 @@
+{
+  "schema_version": 2,
+  "contract_id": "brightpath-masterpiece-lifecycle-v2",
+  "status": "ACTIVE",
+  "normative_spec": "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md",
+  "operational_workflow": "docs/architecture/MASTERPIECE_WORKFLOW.md",
+  "specification_integrity_question": "What objective evidence shows that the proposed specification is the correct, current, complete-enough expression of the approved user and operational outcome—and what evidence would prove that specification wrong?",
+  "permanent_question": "What objective evidence proves this change satisfies the approved specification in the real target environment—and how will we detect, contain, and reverse it if it is wrong?",
+  "always_on_questions": [
+    {
+      "id": "MP-Q-001",
+      "question": "What exact user or business outcome am I advancing?"
+    },
+    {
+      "id": "MP-Q-002",
+      "question": "What is the authoritative source of truth, and what proves that it still represents the intended outcome?"
+    },
+    {
+      "id": "MP-Q-003",
+      "question": "What do I know from evidence, what am I assuming, and what evidence would falsify the current specification?"
+    },
+    {
+      "id": "MP-Q-004",
+      "question": "Is anything ambiguous, contradictory, stale, incomplete, unverified, or shaped around the current implementation rather than the user outcome?"
+    },
+    {
+      "id": "MP-Q-005",
+      "question": "What invariants, contracts, data, security boundaries, and existing behaviours must remain intact?"
+    },
+    {
+      "id": "MP-Q-006",
+      "question": "What can fail, including partial failure, timeout, retry, duplication, concurrency, overload, malicious input, migration, and recovery?"
+    },
+    {
+      "id": "MP-Q-007",
+      "question": "Is this a reversible implementation choice, or a material decision the engineer must approve?"
+    },
+    {
+      "id": "MP-Q-008",
+      "question": "What is the smallest safe, reviewable, reversible vertical step?"
+    },
+    {
+      "id": "MP-Q-009",
+      "question": "What independent executable check will prove the intended behaviour and fail when it is broken?"
+    },
+    {
+      "id": "MP-Q-010",
+      "question": "How will production detect the failure, and how will operators contain and recover from it?"
+    },
+    {
+      "id": "MP-Q-011",
+      "question": "Does new evidence require a change to the specification, acceptance criteria, decision, plan, tests, detector, documentation, or runbook?"
+    },
+    {
+      "id": "MP-Q-012",
+      "question": "Am I production-complete, or have I merely finished writing code?"
+    }
+  ],
+  "phases": [
+    {
+      "id": "MP-PHASE-01",
+      "name": "Ground truth",
+      "exit_evidence": [
+        "content-addressed repository, branch, source, tool, and target-environment baseline",
+        "verified build, test, package, migration, deployment, and rollback commands",
+        "facts, assumptions, unknowns, risks, pre-existing changes, and authority boundaries"
+      ]
+    },
+    {
+      "id": "MP-PHASE-02",
+      "name": "Product outcome",
+      "exit_evidence": [
+        "approved actors, workflows, outcome, scope, non-goals, prohibited outcomes, glossary, and success measures",
+        "independent semantic review of material assumptions, contradictions, adverse cases, operational constraints, and evidence that would falsify the specification"
+      ]
+    },
+    {
+      "id": "MP-PHASE-03",
+      "name": "Executable requirements",
+      "exit_evidence": [
+        "stable requirement and acceptance-criterion IDs",
+        "observable normal, empty, invalid, unauthorized, interrupted, degraded, concurrent, and recovery behaviour where applicable",
+        "measurable security, privacy, accessibility, compatibility, reliability, performance, scale, and cost thresholds or justified N/A records"
+      ]
+    },
+    {
+      "id": "MP-PHASE-04",
+      "name": "Architecture",
+      "exit_evidence": [
+        "accepted decisions and alternatives",
+        "interface, data, module, process, tenant, and trust boundaries",
+        "failure, migration, coexistence, idempotency, transaction, compensation, locking, queue, and recovery design where applicable",
+        "prototype or benchmark evidence for high-risk uncertainty"
+      ]
+    },
+    {
+      "id": "MP-PHASE-05",
+      "name": "Delivery plan",
+      "exit_evidence": [
+        "living vertical-slice plan with dependencies, safe parallelism, requirement IDs, affected boundaries, tests, risks, recovery, and definition of done"
+      ]
+    },
+    {
+      "id": "MP-PHASE-06",
+      "name": "Implementation",
+      "exit_evidence": [
+        "smallest coherent reversible diff",
+        "traceability-linked tests, documentation, and focused checks",
+        "handled errors, cancellation, cleanup, retries, concurrency, authorization, migration, and compatibility where applicable"
+      ]
+    },
+    {
+      "id": "MP-PHASE-07",
+      "name": "Verification",
+      "exit_evidence": [
+        "independent exact-tree evidence for every acceptance criterion",
+        "mutation and preservation proof",
+        "applicable positive, negative, boundary, authorization, concurrency, failure, retry, recovery, migration, compatibility, and production-build checks",
+        "complete diff review with no hidden skip, mask, weakening, placeholder, or unexplained warning"
+      ]
+    },
+    {
+      "id": "MP-PHASE-08",
+      "name": "Security and supply chain",
+      "exit_evidence": [
+        "threat-model coverage and sensitive-code independent review",
+        "secret, dependency, static, and abuse-case checks",
+        "dependency inventory or SBOM when required",
+        "reviewed-source-to-artifact provenance"
+      ]
+    },
+    {
+      "id": "MP-PHASE-09",
+      "name": "Release preparation",
+      "exit_evidence": [
+        "exact tested artifact identity",
+        "staging rehearsal and configuration, secret, infrastructure, migration, backup, flag, rollout, abort, rollback, and forward-recovery readiness"
+      ]
+    },
+    {
+      "id": "MP-PHASE-10",
+      "name": "Production readiness",
+      "exit_evidence": [
+        "critical-journey signals, SLOs, capacity, dashboards, alerts, health checks, redaction, ownership, RTO, and RPO",
+        "synthetic checks and tested operational procedures"
+      ]
+    },
+    {
+      "id": "MP-PHASE-11",
+      "name": "Deployment and aftercare",
+      "exit_evidence": [
+        "staged or canary rollout and post-deploy journey results bound to the deployed artifact",
+        "healthy user outcomes, errors, latency, traffic, saturation, and business signals through the risk window",
+        "go/no-go decision, containment readiness, retrospective, temporary-control removal, and owned follow-ups"
+      ]
+    }
+  ],
+  "traceability_chain": [
+    "approved_user_or_operational_outcome_and_supporting_evidence",
+    "reviewed_falsifiable_requirement",
+    "acceptance_criterion",
+    "architecture_decision",
+    "implementation_task_and_changed_boundary",
+    "independent_test_or_review_evidence",
+    "production_signal_and_threshold",
+    "rollback_containment_or_forward_recovery"
+  ],
+  "decision_boundary": {
+    "agent_may_decide_if_all": [
+      "low risk",
+      "internal",
+      "conventional for this repository",
+      "consistent with approved requirements",
+      "readily reversible",
+      "recorded transparently"
+    ],
+    "engineer_must_decide_if_any": [
+      "product behaviour or scope",
+      "architecture or public interface",
+      "user data, privacy, or retention",
+      "authentication or authorization",
+      "regulatory or contractual obligation",
+      "significant cost or schedule",
+      "destructive migration",
+      "backward compatibility",
+      "production access",
+      "irreversible external action"
+    ]
+  },
+  "loop": {
+    "steps": [
+      "DETECT",
+      "CLASSIFY",
+      "SPECIFY",
+      "FIX",
+      "VERIFY",
+      "RECORD"
+    ],
+    "learning_is": "version-controlled improvement of clauses, criteria, plans, tests, canaries, detectors, risks, and runbooks; it is not a claim of model-weight training or cross-session memory",
+    "history_policy": "historical findings may classify or deduplicate only after detection and may never suppress a recurrence"
+  },
+  "convergence": {
+    "anchor": {
+      "mode": "fresh_sweep",
+      "required_result": "ZERO_ACTIONABLE_FINDINGS",
+      "counts_as_repeat": false
+    },
+    "stopping_condition": "INV-VERIFY-053 ledger integrity on the frozen commit H; a detector zero never stops the loop",
+    "ledger_rule": "zero open binding findings at high or critical; zero open binding medium findings from full cycles; at most three enumerated residual mediums; zero unadjudicated critical-category hypotheses; at most one redesign; every CLOSED regression test unchanged since CLOSE and revert-proven",
+    "frozen_inputs": [
+      "source tree and target environment",
+      "approved clauses and acceptance criteria",
+      "complete corpus classification and byte assignments",
+      "semantic lens-to-clause map and deterministic gates",
+      "detector executable, model, configuration, prompt, canaries, and thresholds",
+      "canonical verification commands and artifact identities",
+      "trusted computing base and independent-review boundary",
+      "production-owner exclusions and justified N/A records"
+    ],
+    "reset_on": [
+      "actionable finding",
+      "missing or unreviewed admitted byte",
+      "failed, partial, interrupted, killed, timed-out, stale, or uncalibrated execution",
+      "source, specification, criterion, architecture, corpus, lens, detector, gate, canary, threshold, tool, environment, TCB, owner-boundary, or N/A change",
+      "new material evidence that changes the approved contract or its proof"
+    ],
+    "claim": "conformance to the frozen approved contract within the admitted environment and declared trusted computing base"
+  },
+  "completion_states": [
+    "IMPLEMENTED",
+    "VERIFIED",
+    "CODE_CONVERGED",
+    "RELEASE_READY",
+    "PRODUCTION_COMPLETE",
+    "FIXED_NOT_LIVE"
+  ],
+  "tool_adapters": [
+    {
+      "tool": "Codex",
+      "path": "AGENTS.md"
+    },
+    {
+      "tool": "Claude Code",
+      "path": "CLAUDE.md"
+    },
+    {
+      "tool": "Cursor",
+      "path": ".cursor/rules/brightpath-masterpiece.mdc"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "MP-AC-001",
+      "phase": "MP-PHASE-01",
+      "criterion": "The exact repository, source tree, instructions, tools, target environments, baseline behaviour, unknowns, risks, existing changes, and authority boundaries are content-addressed before implementation.",
+      "failure_action": "Stop or return to ground truth; do not edit from an assumed baseline."
+    },
+    {
+      "id": "MP-AC-002",
+      "phase": "MP-PHASE-02",
+      "criterion": "The responsible engineer has approved a version-controlled product outcome, actors, scope, non-goals, prohibited outcomes, glossary, and measurable success conditions, and an independent semantic review has challenged material assumptions, contradictions, staleness, adverse cases, operational constraints, and falsifying evidence.",
+      "failure_action": "Request the material product decision or repair the inaccurate specification; approval alone and implementation-shaped inference are not evidence of correctness."
+    },
+    {
+      "id": "MP-AC-003",
+      "phase": "MP-PHASE-03",
+      "criterion": "Every in-scope requirement is stable-ID, observable, falsifiable, justified by the approved outcome and supporting evidence, and connected to measurable acceptance criteria for applicable success, failure, boundary, degraded, and recovery paths.",
+      "failure_action": "Specify the missing requirement or record a justified approved N/A before implementation."
+    },
+    {
+      "id": "MP-AC-004",
+      "phase": "MP-PHASE-04",
+      "criterion": "Material design choices, boundaries, alternatives, failure modes, compatibility, migration, and recovery are decided and evidenced before dependent implementation.",
+      "failure_action": "Prototype, measure, write or amend the ADR, and obtain approval when the decision is material."
+    },
+    {
+      "id": "MP-AC-005",
+      "phase": "MP-PHASE-05",
+      "criterion": "The living plan decomposes work into reversible vertical slices and maps every task to requirements, boundaries, evidence, risk, and recovery.",
+      "failure_action": "Re-plan from the earliest broken dependency; do not continue a stale plan."
+    },
+    {
+      "id": "MP-AC-006",
+      "phase": "MP-PHASE-06",
+      "criterion": "Each implementation is the smallest sufficient coherent diff, preserves applicable invariants and existing behaviour, and updates tests, specifications, decisions, plans, and documentation when evidence changes them.",
+      "failure_action": "Split, revert, or correct the slice before broadening scope."
+    },
+    {
+      "id": "MP-AC-007",
+      "phase": "MP-PHASE-07",
+      "criterion": "Every acceptance criterion has independent, exact-tree, mutation-sensitive evidence and every applicable verification dimension and production-mode build is green without skips, masks, weakened checks, or self-attestation.",
+      "failure_action": "Treat the result as RED or INDETERMINATE and return to the earliest affected phase."
+    },
+    {
+      "id": "MP-AC-008",
+      "phase": "MP-PHASE-08",
+      "criterion": "Threats, sensitive boundaries, dependencies, secrets, abuse cases, build inputs, provenance, and artifact traceability have proportionate independent evidence.",
+      "failure_action": "Block promotion and remediate or obtain an explicit owner-approved exception with containment and expiry."
+    },
+    {
+      "id": "MP-AC-009",
+      "phase": "MP-PHASE-09",
+      "criterion": "The exact tested artifact has a rehearsed configuration, migration, backup, flag, staged rollout, abort, rollback, and forward-recovery path.",
+      "failure_action": "Block release; rehearse recovery or create a new tested artifact."
+    },
+    {
+      "id": "MP-AC-010",
+      "phase": "MP-PHASE-10",
+      "criterion": "Critical journeys, SLOs, capacity, health, alerts, dashboards, log redaction, ownership, RTO, RPO, synthetic probes, and runbooks are ready and actionable.",
+      "failure_action": "Block production promotion or record the work as FIXED_NOT_LIVE."
+    },
+    {
+      "id": "MP-AC-011",
+      "phase": "MP-PHASE-11",
+      "criterion": "Deployment evidence binds the production artifact and environment, remains healthy through the relevant observation window, and records go/no-go, containment, retrospective, temporary-control removal, and follow-up ownership.",
+      "failure_action": "Abort, contain, roll back or recover forward according to the approved threshold and runbook."
+    },
+    {
+      "id": "MP-AC-012",
+      "phase": "MP-PHASE-07",
+      "criterion": "Every important requirement has a complete requirement-to-recovery traceability chain; every N/A has a reason and approver; every exception has scope, risk, containment, owner, and expiry.",
+      "failure_action": "Keep the requirement open until the missing link or governed exception exists."
+    },
+    {
+      "id": "MP-AC-013",
+      "phase": "MP-PHASE-07",
+      "criterion": "The detector reviews every admitted source byte under a clause-relevant semantic lens or named mechanical proof, reports a clause ID or NEW-CLAUSE for every real finding, and preserves all emitted evidence.",
+      "failure_action": "Mark the sweep INDETERMINATE, repair corpus/lens/proof coverage, and establish a new anchor."
+    },
+    {
+      "id": "MP-AC-014",
+      "phase": "MP-PHASE-07",
+      "criterion": "One complete calibrated fresh zero sweep freezes the exact source, lifecycle contract, specification, corpus, lenses, detector, gates, canaries, evidence contract, TCB, environment, and owner boundary without incrementing the repeat count.",
+      "failure_action": "Remain in the mutable improvement phase until a new zero anchor qualifies."
+    },
+    {
+      "id": "MP-AC-015",
+      "phase": "MP-PHASE-07",
+      "criterion": "A complete fresh-process repeat returns zero against the byte-identical frozen anchor; it is recorded as evidence and never stops the loop by its count.",
+      "failure_action": "Invalidate the anchor on any finding, change, or indeterminate evidence and return to the mutable improvement phase."
+    },
+    {
+      "id": "MP-AC-016",
+      "phase": "MP-PHASE-07",
+      "criterion": "The finish line is the INV-VERIFY-053 module convergence decision (COMPLETE) on the frozen commit; no repeat count is an input.",
+      "failure_action": "Invalidate the anchor on any finding, change, or indeterminate evidence and return to the mutable improvement phase."
+    },
+    {
+      "id": "MP-AC-017",
+      "phase": "MP-PHASE-11",
+      "criterion": "Claims use the exact completion state: the INV-VERIFY-053 decision proves CODE_CONVERGED only; PRODUCTION_COMPLETE additionally requires deployment, production signals, recovery readiness, observation-window evidence, documentation, and ownership; unresolved owner-gated work remains FIXED_NOT_LIVE.",
+      "failure_action": "Downgrade the claim to the last evidenced state and surface every owner-gated action as FIXED_NOT_LIVE."
+    }
+  ]
+}

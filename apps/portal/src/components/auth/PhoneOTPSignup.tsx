@@ -4,7 +4,7 @@ import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ export function PhoneOTPSignup() {
   const navigate = useNavigate();
 
   const form = useForm<PhoneFormData>({
-    resolver: zodResolver(phoneSchema),
+    resolver: zodFormResolver(phoneSchema),
     defaultValues: {
       phone: "",
       email: "",
@@ -86,7 +86,7 @@ export function PhoneOTPSignup() {
         // (audit MED crypto-secrets: replaced non-CSPRNG Math.random()).
         const password = crypto.randomUUID();
 
-        const authData = await signUpWithPhone({
+        await signUpWithPhone({
           email: email || `${phoneNumber.replace(/\D/g, "")}@temp.local`,
           password,
           fullName: form.getValues("fullName"),
@@ -94,20 +94,18 @@ export function PhoneOTPSignup() {
           phoneVerified: true,
         });
 
-        if (authData.user) {
-          // Phone verification is recorded at sign-up (phoneVerified: true) and
-          // stamped server-side by /auth/otp/verify after the real OTP
-          // challenge — no separate mark-verified call (audit MED
-          // auth-control-bypass).
-          setStep("complete");
-          toast({
-            title: "Account created",
-            description: "Your phone has been verified successfully",
-          });
+        // Phone verification is recorded at sign-up (phoneVerified: true) and
+        // stamped server-side by /auth/otp/verify after the real OTP
+        // challenge — no separate mark-verified call (audit MED
+        // auth-control-bypass).
+        setStep("complete");
+        toast({
+          title: "Account created",
+          description: "Your phone has been verified successfully",
+        });
 
-          // Redirect to onboarding
-          setTimeout(() => navigate("/onboarding/welcome"), 1500);
-        }
+        // Redirect to onboarding
+        setTimeout(() => { void navigate("/onboarding/welcome"); /* void: router navigation does not reject unhandled */ }, 1500);
       } else {
         throw new Error(result.error || "Invalid code");
       }
@@ -148,7 +146,7 @@ export function PhoneOTPSignup() {
           </Box>
           <Button
             sx={{ width: '100%' }}
-            onClick={onVerifyOTP}
+            onClick={() => { void onVerifyOTP(); }}
             disabled={isLoading || otpCode.length !== 6}
           >
             {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
@@ -191,7 +189,7 @@ export function PhoneOTPSignup() {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmitPhone)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmitPhone)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="fullName"
@@ -255,7 +253,7 @@ export function PhoneOTPSignup() {
               <Button
                 variant="link"
                 sx={{ p: 0, height: 'auto' }}
-                onClick={() => navigate("/auth")}
+                onClick={() => { void navigate("/auth"); /* void: router navigation does not reject unhandled */ }}
               >
                 Continue with email
               </Button>

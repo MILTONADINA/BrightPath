@@ -3,7 +3,7 @@ import { TransportOfficerStatsController } from './transport-officer-stats.contr
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { transportRequest } from '../../test/fixtures/transport-request';
 
 describe('TransportOfficerStatsController', () => {
   let controller: TransportOfficerStatsController;
@@ -11,7 +11,7 @@ describe('TransportOfficerStatsController', () => {
   const mockService = { officerStats: jest.fn() };
 
   const mockReq = (sub = 'user-1') =>
-    ({ user: { sub } }) as unknown as AuthenticatedRequest;
+    transportRequest({ user: { sub, tenant_id: 'tenant-1' } });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -44,7 +44,10 @@ describe('TransportOfficerStatsController', () => {
       };
       mockService.officerStats.mockReturnValue(result);
       expect(controller.officerStats(mockReq('officer-9'))).toBe(result);
-      expect(mockService.officerStats).toHaveBeenCalledWith('officer-9');
+      expect(mockService.officerStats).toHaveBeenCalledWith({
+        tenantId: 'tenant-1',
+        userId: 'officer-9',
+      });
     });
   });
 });

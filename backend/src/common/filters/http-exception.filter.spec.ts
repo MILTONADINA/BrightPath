@@ -6,12 +6,47 @@ import {
   ForbiddenException,
   InternalServerErrorException,
   Logger,
+  UnauthorizedException,
+  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { HttpExceptionFilter } from './http-exception.filter';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { SentryService } from '../monitoring/sentry.service';
+import {
+  OUTCOME_SAFE_ACTION,
+  PENDING_TEXT,
+  outcomeForCode,
+  presentsAsSaved,
+  survivesReload,
+  viewStateForList,
+} from '../graph-ux-journeys-policy-helper';
+import { errorProjectionTable } from '../errors/error-user-keys';
+import {
+  isPreAuthCeremonyPath,
+  offersChargeAgain,
+  unknownProviderOutcome,
+} from '../ux/ux-error-recovery.helper';
+import { isBlameFree } from '../ux/ux-plain-content.helper';
+
+const UUID_SHAPE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+/** Every key of the versioned typed error envelope, and nothing else. */
+const TYPED_ENVELOPE_KEYS = [
+  'client_transition',
+  'code',
+  'correlation_id',
+  'envelope_version',
+  'message',
+  'message_key',
+  'next_action',
+  'reconciliation',
+  'request_id',
+  'retryability',
+  'retryable',
+  'user_key',
+];
 
 describe('HttpExceptionFilter', () => {
   let filter: HttpExceptionFilter;
@@ -97,6 +132,47 @@ describe('HttpExceptionFilter', () => {
   // =========================================================================
 
   describe('HttpException', () => {
+    it('preserves a structured machine-readable code from an HttpException', () => {
+      const exception = new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'MFA_REQUIRED',
+        message: 'Complete MFA verification.',
+      });
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.json.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'MFA_REQUIRED',
+            message: 'Complete MFA verification.',
+          }),
+        }),
+      );
+    });
+
+    it('puts the SubscriptionGuard denial code in the { error: { code } } envelope with 402', () => {
+      const exception = new HttpException(
+        {
+          statusCode: HttpStatus.PAYMENT_REQUIRED,
+          error: 'Payment Required',
+          code: ErrorCode.SUBSCRIPTION_INACTIVE,
+          message: 'Your subscription is not active.',
+        },
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(402);
+      expect(mockResponse.json.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'SUBSCRIPTION.INACTIVE' }),
+        }),
+      );
+    });
+
     it('should handle string response exceptions', () => {
       const exception = new HttpException('Not found', HttpStatus.NOT_FOUND);
 
@@ -288,7 +364,7 @@ describe('HttpExceptionFilter', () => {
       expect(mockResponse.json.mock.calls[0][0].error.code).toBe('BAD_REQUEST');
     });
 
-    it('leaves a genuine server-fault Prisma code (P2024 pool timeout) at 500', () => {
+    it('keeps a pool timeout (P2024) a server fault: 5xx SERVICE.OVERLOADED, never a 4xx client fault (SCALE-5)', () => {
       const exception = new Prisma.PrismaClientKnownRequestError(
         'Timed out fetching a new connection from the pool',
         { code: 'P2024', clientVersion: 'test' },
@@ -296,7 +372,14 @@ describe('HttpExceptionFilter', () => {
 
       filter.catch(exception, mockHost);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      // INV-SCALE-004: saturation sheds with 503 + Retry-After (still a 5xx,
+      // still reported) instead of an opaque 500.
+      expect(mockResponse.status).toHaveBeenCalledWith(503);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({ code: 'SERVICE.OVERLOADED' }),
+        }),
+      );
     });
 
     it('should handle non-Error thrown values', () => {
@@ -500,7 +583,7 @@ describe('HttpExceptionFilter', () => {
   describe('httpStatusToCode', () => {
     it.each([
       [400, 'BAD_REQUEST'],
-      [401, 'UNAUTHORIZED'],
+      [401, 'AUTH.SESSION.REQUIRED'],
       [403, 'FORBIDDEN'],
       [404, 'NOT_FOUND'],
       [409, 'CONFLICT'],
@@ -619,5 +702,416 @@ describe('HttpExceptionFilter', () => {
         /* guard */
       }
     });
+  });
+
+  // Feature 79 D3 anchor (BP-BLUEPRINT-0424-AC-001).
+  it('error responses carry no-store cache control, nosniff and the typed envelope without stack or internal paths', () => {
+    const headers: Record<string, string> = { 'cache-control': 'public, max-age=600' };
+    const response = {
+      headersSent: false,
+      setHeader: jest.fn((k: string, v: string) => {
+        headers[k.toLowerCase()] = v;
+      }),
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ method: 'GET', path: '/api/v1/x', url: '/api/v1/x?sig=s3cret', headers: {} }),
+      }),
+    };
+    const err = new Error('boom at /var/task/dist/main.js:1:1');
+    new HttpExceptionFilter().catch(err, host as never);
+    expect(headers['cache-control']).toMatch(/\bno-store\b/);
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    const body = response.json.mock.calls[0][0];
+    expect(body).toMatchObject({ success: false, data: null, error: { code: 'INTERNAL_SERVER_ERROR' } });
+    expect(JSON.stringify(body)).not.toMatch(/\/var\/task|main\.js|s3cret/);
+  });
+});
+
+describe('HttpExceptionFilter', () => {
+  it('BP-BLUEPRINT-0466-AC-001 renders unknown state, transition and version refusals as the typed envelope without revealing the state graph', () => {
+    const cases: Array<[ErrorCode, number]> = [
+      [ErrorCode.WORKFLOW_STATE_UNKNOWN, 422],
+      [ErrorCode.WORKFLOW_TRANSITION_UNKNOWN, 422],
+      [ErrorCode.WORKFLOW_VERSION_UNKNOWN, 422],
+      [ErrorCode.WORKFLOW_VERSION_STALE, 409],
+      [ErrorCode.WORKFLOW_TRANSITION_NOT_ALLOWED, 409],
+    ];
+    for (const [code, status] of cases) {
+      const json = jest.fn();
+      const res = { status: jest.fn().mockReturnThis(), json };
+      const host = {
+        switchToHttp: () => ({
+          getResponse: () => res,
+          getRequest: () => ({
+            url: '/api/v1/attendance/policies/x/publish',
+            path: '/api/v1/attendance/policies/x/publish',
+            method: 'POST',
+          }),
+        }),
+      };
+      new HttpExceptionFilter().catch(
+        new DomainException(code, 'This action is no longer available.'),
+        host as never,
+      );
+      expect(res.status).toHaveBeenCalledWith(status);
+      const body = json.mock.calls[0][0] as {
+        success: boolean;
+        error: Record<string, unknown>;
+      };
+      expect(body.success).toBe(false);
+      // The typed envelope carries only the versioned contract fields; no
+      // `details` (states, versions) ever leaves.
+      expect(body.error).toMatchObject({
+        code,
+        message: 'This action is no longer available.',
+      });
+      expect(Object.keys(body.error).sort()).toEqual(TYPED_ENVELOPE_KEYS);
+      expect(JSON.stringify(body)).not.toMatch(
+        /from_state|to_state|draft|superseded|states/,
+      );
+    }
+  });
+});
+
+// Feature 40 D4 anchor, rows FR-009, FR-010 (BP-UX-ERROR-RECOVERY-001): server-supplied facet only; the UI
+// half of the criterion is carried by the D3 Playwright/Vitest/Dart cases.
+describe('BPA-UX-ACCESSIBILITY D4', () => {
+  const send = (exception: unknown, path: string, method = 'POST') => {
+    const json = jest.fn();
+    const response = { status: jest.fn().mockReturnThis(), json };
+    const host: any = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ url: path, path, method, headers: {} }),
+      }),
+    };
+    new HttpExceptionFilter().catch(exception, host);
+    const body = json.mock.calls[0][0];
+    // The envelope mints a fresh per-request correlation id (no inbound
+    // header here); it must be a UUID echoed as request_id, then is pinned so
+    // two answers can be compared for byte equality.
+    const error = body.error ? { ...body.error } : body.error;
+    if (error) {
+      expect(error.correlation_id).toMatch(UUID_SHAPE);
+      expect(error.request_id).toBe(error.correlation_id);
+      error.correlation_id = 'CID';
+      error.request_id = 'CID';
+    }
+    return {
+      status: response.status.mock.calls[0][0] as number,
+      body: { ...body, error, meta: { ...body.meta, timestamp: 'T' } },
+    };
+  };
+
+  beforeEach(() => {
+    jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('BP-UX-ERROR-RECOVERY-AC-001: errors retain work and hide account existence; unknown outcome offers reconcile, not charge-again', () => {
+    // 1. A validation error names each field as {path, code} and never echoes
+    //    the entered input, so the client keeps the work and points at fields.
+    const secret = 'S3cret-Passw0rd!';
+    const phone = '+254700000001';
+    const validation = new BadRequestException({
+      message: 'Validation failed',
+      errors: [
+        { property: 'email', value: 'amina@', target: { email: 'amina@', password: secret }, constraints: { isEmail: 'email must be an email' } },
+        { property: 'password', value: undefined, constraints: { isNotEmpty: 'password should not be empty' } },
+        {
+          property: 'guardian',
+          value: { phone },
+          children: [{ property: 'phone', value: phone, constraints: { isPhoneNumber: 'phone must be a valid phone number' } }],
+        },
+      ],
+    });
+    const v = send(validation, '/api/v1/students');
+    expect(v.status).toBe(400);
+    expect(v.body.error).toMatchObject({
+      code: 'VALIDATION.FAILED',
+      user_key: 'errors.validation.failed',
+      next_action: 'CORRECT_FIELDS',
+      fields: [
+        { path: 'email', code: ErrorCode.VALIDATION_FIELD_INVALID },
+        { path: 'password', code: ErrorCode.VALIDATION_FIELD_REQUIRED },
+        { path: 'guardian.phone', code: ErrorCode.VALIDATION_FIELD_INVALID },
+      ],
+    });
+    for (const f of v.body.error.fields) expect(Object.keys(f).sort()).toEqual(['code', 'path']);
+    const served = JSON.stringify(v.body);
+    expect(served).not.toContain(secret);
+    expect(served).not.toContain(phone);
+    expect(served).not.toContain('amina@"');
+    expect(served).not.toContain('"target"');
+    expect(served).not.toContain('"value"');
+
+    // 2. Pre-auth: an unknown account and a wrong credential are one identical
+    //    envelope (status, code, message, key, action); so is a consumed
+    //    ceremony or an existence-revealing domain answer.
+    const login = '/api/v1/auth/web-session/login';
+    const wrongCredential = send(new UnauthorizedException('Authentication failed'), login);
+    const unknownAccount = send(
+      new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No account for amina@school.example', { email: 'amina@school.example' }),
+      login,
+    );
+    const consumed = send(new ConflictException('Passkey ceremony has already been consumed'), '/api/v1/auth/passkeys/authentication/verify');
+    expect(unknownAccount).toEqual(wrongCredential);
+    expect({ ...consumed, body: { ...consumed.body, meta: null } }).toEqual({
+      ...wrongCredential,
+      body: { ...wrongCredential.body, meta: null },
+    });
+    expect(wrongCredential.status).toBe(401);
+    expect(wrongCredential.body.error).toEqual({
+      code: 'UNAUTHORIZED',
+      message: 'We could not sign you in with those details. Check them and try again.',
+      user_key: 'errors.pre_auth.not_completed',
+      next_action: 'SIGN_IN_AGAIN',
+      // Later envelope fields (versioned error contract).
+      client_transition: 'sign_in_again',
+      correlation_id: 'CID',
+      request_id: 'CID',
+      envelope_version: 1,
+      message_key: 'error.auth.sign_in_again',
+      reconciliation: 'replay_same_intent',
+      retryability: 'after_user_action',
+      retryable: false,
+    });
+    expect(JSON.stringify(unknownAccount.body)).not.toContain('amina@school.example');
+    expect(isBlameFree(wrongCredential.body.error.message)).toBe(true);
+    // Account-independent answers keep their own envelope on the ceremony...
+    expect(send(new HttpException('Too many attempts', HttpStatus.TOO_MANY_REQUESTS), login).status).toBe(429);
+    // ...and outside the closed ceremony set nothing is rewritten.
+    expect(send(new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found'), '/api/v1/students/s1', 'GET').status).toBe(404);
+    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/login/')).toBe(true);
+    expect(isPreAuthCeremonyPath('/api/v1/auth/web-session/status')).toBe(false);
+
+    // 3. An unknown provider outcome maps to CHECK_STATUS and never offers a
+    //    charge-again action; the same holds for every registered code.
+    const reconcile = send(new DomainException(ErrorCode.UX_RECONCILE_REQUIRED, 'The payment result is not known yet'), '/api/v1/finance/payments');
+    expect(reconcile.status).toBe(409);
+    expect(reconcile.body.error).toMatchObject({
+      code: 'UX.OUTCOME.RECONCILE_REQUIRED',
+      user_key: 'errors.ux.outcome.reconcile_required',
+      next_action: 'CHECK_STATUS',
+    });
+    const gateway = send(new DomainException(ErrorCode.PAYMENT_GATEWAY_ERROR, 'Gateway timeout'), '/api/v1/finance/payments');
+    expect(gateway.body.error.next_action).toBe('CHECK_STATUS');
+    expect(offersChargeAgain([reconcile.body.error.next_action, gateway.body.error.next_action])).toBe(false);
+    for (const p of errorProjectionTable()) {
+      expect(offersChargeAgain([p.next_action])).toBe(false);
+    }
+    const outcome = unknownProviderOutcome('PAY-REF-9');
+    expect(outcome.actions).toEqual(['CHECK_STATUS']);
+    expect(outcome.reference).toBe('PAY-REF-9');
+  });
+});
+
+// BPB-API-REPLAY D4 anchor (features/feature-56-api-replay.md Test Coverage
+// Map): the full test name below is the anchor title.
+describe('BPB-API-REPLAY journey BP-BLUEPRINT-0393-AC-001', () => {
+  const {
+    GatewayTimeoutException,
+    BadGatewayException,
+  } = require('@nestjs/common');
+  const mark = {
+    catalogueOperationId: 'TEST.PROVIDER.SEND',
+    intentId: '33333333-3333-4333-8333-333333333333',
+  };
+
+  function run(exception: unknown, request: Record<string, unknown>) {
+    const response = {
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn(),
+      removeHeader: jest.fn(),
+    };
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ url: '/api/v1/x', method: 'POST', ...request }),
+      }),
+    };
+    new HttpExceptionFilter().catch(exception, host as never);
+    return {
+      response,
+      status: response.status.mock.calls[0][0] as number,
+      body: response.json.mock.calls[0][0],
+    };
+  }
+
+  it('a timeout after a possible effect maps to an indeterminate reconciliation identity and never to a generic gateway failure or a resend instruction', () => {
+    const failures: unknown[] = [
+      new GatewayTimeoutException(),
+      new BadGatewayException(),
+      Object.assign(new Error('socket hang up'), { name: 'TimeoutError' }),
+      new Error('connect ETIMEDOUT 10.0.0.1:443'),
+    ];
+    for (const failure of failures) {
+      const { response, status, body } = run(failure, {
+        apiReplayIntent: mark,
+      });
+      expect(status).toBe(409);
+      expect(body.error.code).toBe(ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE);
+      expect(body.error.code).not.toMatch(/GATEWAY|UNAVAILABLE|INTERNAL/);
+      expect(body.error.details).toEqual({
+        reconciliation_identity: {
+          catalogue_operation_id: mark.catalogueOperationId,
+          intent_id: mark.intentId,
+        },
+        client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+      });
+      expect(response.removeHeader).toHaveBeenCalledWith('Retry-After');
+      expect(JSON.stringify(body)).not.toMatch(/retry the request|resend/i);
+    }
+
+    // A DomainException already carrying the identity is surfaced verbatim.
+    const thrown = new DomainException(
+      ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+      'We could not confirm this action. Check its status before retrying.',
+      {
+        reconciliation_identity: {
+          catalogue_operation_id: mark.catalogueOperationId,
+          intent_id: mark.intentId,
+          effect_id: 'effect-1',
+        },
+        client_replay_policy: 'RECONCILE_BEFORE_RETRY',
+      },
+    );
+    const verbatim = run(thrown, {});
+    expect(verbatim.status).toBe(409);
+    expect(verbatim.body.error.details).toEqual(thrown.details);
+    expect(verbatim.response.removeHeader).toHaveBeenCalledWith('Retry-After');
+
+    // A validation failure on a declared route is not an indeterminate effect.
+    const invalid = run(new BadRequestException('bad'), {
+      apiReplayIntent: mark,
+    });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).not.toBe(
+      ErrorCode.IDEMPOTENCY_EFFECT_INDETERMINATE,
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 41 Test Coverage Map anchors (graph-ux-journeys D3).
+// ---------------------------------------------------------------------------
+function ux41Emit(exception: unknown): {
+  status: number;
+  body: { success: boolean; data: unknown; error: { code: string } };
+} {
+  const json = jest.fn();
+  const status = jest.fn().mockReturnValue({ json });
+  const host = {
+    switchToHttp: () => ({
+      getResponse: () => ({ status }),
+      getRequest: () => ({
+        path: '/api/v1/classes',
+        url: '/api/v1/classes',
+        method: 'GET',
+        headers: {},
+      }),
+    }),
+  } as never;
+  new HttpExceptionFilter().catch(exception, host);
+  return {
+    status: status.mock.calls[0][0] as number,
+    body: json.mock.calls[0][0] as {
+      success: boolean;
+      data: unknown;
+      error: { code: string };
+    },
+  };
+}
+
+describe('graph-ux-journeys D3 contract', () => {
+  it('BP-UX-STATE-MODEL-AC-001 Load failure is not empty and pending is not committed', () => {
+    const errorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    const failed = ux41Emit(new Error('db pool exhausted'));
+    errorSpy.mockRestore();
+    // A failed list read never answers an empty list.
+    expect(failed.status).toBe(500);
+    expect(failed.body.success).toBe(false);
+    expect(failed.body.data).toBeNull();
+    expect(Array.isArray(failed.body.data)).toBe(false);
+    expect(viewStateForList({ ok: false })).toBe('error');
+    expect(viewStateForList({ ok: true, itemCount: 0 })).toBe('error');
+    expect(
+      viewStateForList({
+        ok: true,
+        itemCount: 0,
+        completeness: { complete: true },
+      }),
+    ).toBe('empty');
+    // Pending is device-only and never presented as saved.
+    expect(presentsAsSaved('pending_intent')).toBe(false);
+    expect(presentsAsSaved('committed')).toBe(true);
+    expect(PENDING_TEXT).toBe('Waiting to sync, on this device only');
+    expect(survivesReload('conflicted')).toBe(true);
+    expect(survivesReload('indeterminate')).toBe(true);
+  });
+
+  it('BP-UX-STATE-MODEL-AC-002 Side states render distinct safe actions', () => {
+    const emitted = [
+      ux41Emit(new UnauthorizedException()),
+      ux41Emit(
+        new DomainException(ErrorCode.AUTH_AUTHORITY_REVOKED, 'Access changed'),
+      ),
+      ux41Emit(
+        new HttpException(
+          {
+            message: 'Release authority unavailable',
+            code: 'RELEASE_AUTHORITY_UNAVAILABLE',
+          },
+          HttpStatus.SERVICE_UNAVAILABLE,
+        ),
+      ),
+      ux41Emit(
+        new DomainException(
+          ErrorCode.PROVIDER_SERVICE_DEGRADED,
+          'Provider slow',
+        ),
+      ),
+      ux41Emit(
+        new DomainException(
+          ErrorCode.RECORD_VERSION_CONFLICT,
+          'Changed elsewhere',
+        ),
+      ),
+    ];
+    expect(emitted.map((e) => [e.status, e.body.error.code])).toEqual([
+      [401, 'AUTH.SESSION.REQUIRED'],
+      [403, 'AUTH.AUTHORITY.REVOKED'],
+      [503, 'RELEASE_AUTHORITY_UNAVAILABLE'],
+      [503, 'PROVIDER.SERVICE.DEGRADED'],
+      [409, 'RECORD.VERSION.CONFLICT'],
+    ]);
+    const actions = emitted.map(
+      (e) => OUTCOME_SAFE_ACTION[outcomeForCode(e.body.error.code)],
+    );
+    expect(new Set(actions).size).toBe(actions.length);
+    expect(actions).toEqual([
+      'sign_in_keep_draft',
+      'lock_quarantine_purge_then_redirect',
+      'explain_unavailable_no_retry',
+      'wait_and_reconcile',
+      'show_both_versions',
+    ]);
+    // An explicit code an exception carries is preserved, never overwritten.
+    expect(
+      ux41Emit(new ForbiddenException({ message: 'MFA', code: 'MFA_REQUIRED' }))
+        .body.error.code,
+    ).toBe('MFA_REQUIRED');
+    // CLIENT.VERSION.UNSUPPORTED is registered for clients but not emitted
+    // (forced update stays disabled); it still maps to its own action.
+    expect(
+      OUTCOME_SAFE_ACTION[outcomeForCode('CLIENT.VERSION.UNSUPPORTED')],
+    ).toBe('update_required_preserve_intent');
   });
 });

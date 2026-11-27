@@ -6,7 +6,7 @@
 
 // Core definitions
 export { PERMISSIONS, PERMISSION_CATEGORIES, PERMISSION_TO_CATEGORY } from './permissions';
-export { ROLES, ROLE_DEFINITIONS, getRoleDefinition, getRolePermissions, canManageRole, getManageableRoles, getCombinedPermissions } from './roles';
+export { ROLES, ROLE_DEFINITIONS, getRoleDefinition, getRolePermissions, getCombinedPermissions } from './roles';
 
 // Utility functions
 export { permissionImplies, hasAllPermissions, hasAnyPermission } from './permissions';

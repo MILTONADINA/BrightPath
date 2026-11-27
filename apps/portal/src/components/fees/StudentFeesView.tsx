@@ -15,6 +15,9 @@ import {
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney, subtractExactMoney, sumExactMoney } from '@/lib/exact-money';
 
 export function StudentFeesView() {
   const { profile } = useAuth();
@@ -57,8 +60,20 @@ export function StudentFeesView() {
     );
   }
 
-  const totalDue = invoices?.reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0) || 0;
-  const totalPaid = invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
+  // INV-MONEY-001/002: invoice totals may only be added when every row names the same unit.
+  const invoiceCurrency = resolveFeeAggregateCurrency(invoices ?? []);
+  const canAggregate = invoiceCurrency.kind === "single" || invoiceCurrency.kind === "empty";
+  const totalDue = canAggregate
+    ? sumExactMoney(
+        (invoices ?? []).map(
+          (invoice) => subtractExactMoney(invoice.total_amount, invoice.paid_amount ?? '0') ?? '0',
+        ),
+        'student invoice balance',
+      )
+    : '0.00';
+  const totalPaid = canAggregate
+    ? sumExactMoney((invoices ?? []).map((invoice) => invoice.paid_amount ?? '0'), 'paid total')
+    : '0.00';
   const pendingInvoices = invoices?.filter(inv => inv.status === 'pending').length || 0;
 
   return (
@@ -72,7 +87,7 @@ export function StudentFeesView() {
           </CardHeader>
           <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
             <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'error.main' }}>
-              KES {totalDue.toLocaleString()}
+              {formatFeeAggregate(totalDue, invoiceCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -83,7 +98,7 @@ export function StudentFeesView() {
           </CardHeader>
           <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
             <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
-              KES {totalPaid.toLocaleString()}
+              {formatFeeAggregate(totalPaid, invoiceCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -114,7 +129,7 @@ export function StudentFeesView() {
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 2 } }}>
               {invoices.map((invoice) => {
-                const balance = invoice.total_amount - (invoice.paid_amount || 0);
+                const balance = subtractExactMoney(invoice.total_amount, invoice.paid_amount ?? '0');
                 return (
                   <Box key={invoice.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'all 0.2s' }}>
                     <Box sx={{ flex: 1 }}>
@@ -123,17 +138,17 @@ export function StudentFeesView() {
                         <Badge variant={invoice.status === 'paid' ? 'default' : 'destructive'}>{invoice.status}</Badge>
                       </Box>
                       <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {invoice.terms?.name} - Due: {invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : 'No due date'}
+                        {invoice.terms?.name} - Due: {formatDbDate(invoice.due_date, "PP", "No due date")}
                       </Typography>
                       <Box sx={{ fontSize: '0.875rem', mt: 0.5 }}>Items: {invoice.invoice_items?.length || 0}</Box>
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
                       <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total</Box>
-                      <Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>KES {invoice.total_amount.toLocaleString()}</Box>
-                      {balance > 0 && (
+                      <Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</Box>
+                      {compareExactMoney(balance, '0') === 1 && (
                         <Box sx={{ mt: 1 }}>
                           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Balance</Box>
-                          <Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'error.main' }}>KES {balance.toLocaleString()}</Box>
+                          <Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'error.main' }}>{formatStoredFeeMoney(balance, invoice.currency)}</Box>
                         </Box>
                       )}
                     </Box>
@@ -157,13 +172,15 @@ export function StudentFeesView() {
               {payments.slice(0, 5).map((payment) => (
                 <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
                   <Box>
-                    <Typography sx={{ fontWeight: 500 }}>{payment.payment_reference}</Typography>
+                    {/* The by-invoices row carries payment_reference; the
+                        summary-derived row coalesces it into reference_number. */}
+                    <Typography sx={{ fontWeight: 500 }}>{payment.payment_reference ?? payment.reference_number}</Typography>
                     <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {payment.payment_method} - {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : 'No date'}
+                      {payment.payment_method} - {formatDbDate(payment.payment_date, "PP", "No date")}
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Box sx={{ fontWeight: 700, color: 'success.main' }}>KES {payment.amount.toLocaleString()}</Box>
+                    <Box sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(payment.amount, payment.currency)}</Box>
                     <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>{payment.status}</Badge>
                   </Box>
                 </Box>

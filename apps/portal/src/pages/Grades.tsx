@@ -10,7 +10,7 @@ const Grades = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
         {/* Header */}
         <div>
-          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Grades & Assessments</Box>
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Grades &amp; Assessments</Box>
           <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
             Manage exams, tests, and student grades
           </Box>

@@ -85,7 +85,7 @@ class PerformanceMonitor {
       { name: 'dns_lookup_time', value: entry.domainLookupEnd - entry.domainLookupStart },
       { name: 'tcp_connect_time', value: entry.connectEnd - entry.connectStart },
       { name: 'server_response_time', value: entry.responseEnd - entry.requestStart },
-      { name: 'dom_processing_time', value: entry.domComplete - entry.domLoading },
+      { name: 'dom_processing_time', value: entry.domComplete - entry.responseEnd },
     ];
     for (const metric of metrics) {
       if (metric.value > 0) this.recordMetric({ name: metric.name, value: metric.value, unit: 'ms', tags: { page: window.location.pathname } });
@@ -104,7 +104,7 @@ class PerformanceMonitor {
     if ('navigator' in window && 'connection' in navigator) {
       const connection = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
       if (connection) {
-        this.recordMetric({ name: 'network_effective_type', value: connection.effectiveType === '4g' ? 4 : connection.effectiveType === '3g' ? 3 : 2, unit: 'count', tags: { type: connection.effectiveType } });
+        this.recordMetric({ name: 'network_effective_type', value: connection.effectiveType === '4g' ? 4 : connection.effectiveType === '3g' ? 3 : 2, unit: 'count', tags: { type: connection.effectiveType ?? 'unknown' } });
       }
     }
     window.addEventListener('load', () => {
@@ -127,25 +127,34 @@ class PerformanceMonitor {
 
   private monitorAPIPerformance(): void {
     const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
+    // The wrapper below needs the instance, and its own `this` is the caller's
+    // receiver, so capture the recording path in a closure.
+    const record = (metric: Omit<PerformanceMetric, 'timestamp'>): void => this.recordMetric(metric);
+    // A normal function, not an arrow: it must forward the receiver the caller
+    // used. Native fetch is a Window operation, so it throws an Illegal
+    // invocation TypeError when `this` is not the Window; the wrapper keeps
+    // whatever `window.fetch(...)` supplies (INV-SEC-047 forbids naming a global
+    // object as a value, so `this` is the only way to carry it).
+    window.fetch = async function (this: unknown, ...args: Parameters<typeof fetch>) {
       const startTime = performance.now();
-      const url = typeof args[0] === 'string' ? args[0] : args[0].url;
+      const target = args[0];
+      const url = typeof target === 'string' ? target : target instanceof URL ? target.href : target.url;
       try {
-        const response = await originalFetch(...args);
+        const response: Response = await originalFetch.call(this, ...args);
         const duration = performance.now() - startTime;
-        this.recordMetric({ name: 'api_response_time', value: duration, unit: 'ms', tags: { url: url.split('?')[0], status: response.status.toString(), method: args[1]?.method || 'GET' } });
+        record({ name: 'api_response_time', value: duration, unit: 'ms', tags: { url: url.split('?')[0], status: response.status.toString(), method: args[1]?.method || 'GET' } });
         return response;
       } catch (error) {
         const duration = performance.now() - startTime;
-        this.recordMetric({ name: 'api_error', value: duration, unit: 'ms', tags: { url: url.split('?')[0], error: 'network_error' } });
+        record({ name: 'api_error', value: duration, unit: 'ms', tags: { url: url.split('?')[0], error: 'network_error' } });
         throw error;
       }
     };
   }
 
   private monitorMemoryUsage(): void {
-    if ('memory' in performance) {
-      const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+    if (memory) {
       this.memoryIntervalId = setInterval(() => {
         this.recordMetric({ name: 'memory_used', value: memory.usedJSHeapSize, unit: 'bytes' });
         this.recordMetric({ name: 'memory_total', value: memory.totalJSHeapSize, unit: 'bytes' });
@@ -164,7 +173,7 @@ class PerformanceMonitor {
       const violation = { metric: metric.name, actual: metric.value, budget: budget.budget, severity: budget.severity };
       prodConsole.warn(`Performance budget violation: ${metric.name}`, violation);
       if (budget.severity === 'error') {
-        errorReporter.reportError(
+        void errorReporter.reportError( // reportError catches its own errors
           new Error(`Performance budget exceeded: ${metric.name} = ${metric.value}${metric.unit} (budget: ${budget.budget}${budget.unit})`),
           { severity: 'medium', tags: { component: 'performance', metric: metric.name }, extra: { violation } }
         );

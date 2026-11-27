@@ -6,6 +6,9 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreService } from './staff-core.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { requireActorId } from '../common/require-actor-id';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class StaffService {
@@ -17,12 +20,38 @@ export class StaffService {
     private readonly assignments: StaffAssignmentsService,
   ) {}
 
-  create(createStaffDto: CreateStaffDto, creatorId: string, tenantId?: string) {
-    return this.core.create(createStaffDto, creatorId, tenantId);
+  create(
+    createStaffDto: CreateStaffDto,
+    creatorId: string,
+    tenantId?: string,
+    operationId?: string,
+    authorizingRoles?: readonly string[],
+  ) {
+    return this.core.create(
+      createStaffDto,
+      creatorId,
+      tenantId,
+      operationId,
+      authorizingRoles,
+    );
   }
 
-  getStats(tenantId: string) {
-    return this.core.getStats(tenantId);
+  async getStats(
+    tenantId: string,
+    organizationId?: string,
+    actorUserId?: string,
+    organizationScope?: ActorOrganizationScope,
+  ) {
+    if (organizationId) {
+      await assertOrganizationInTenant(
+        this.prisma,
+        tenantId,
+        organizationId,
+        requireActorId(actorUserId),
+        ['admin', 'principal', 'deputy_principal'],
+      );
+    }
+    return this.core.getStats(tenantId, organizationId, organizationScope);
   }
 
   findAll(params: {
@@ -35,20 +64,31 @@ export class StaffService {
     search?: string;
     page?: number;
     limit?: number;
+    organizationScope?: ActorOrganizationScope;
   }) {
     return this.core.findAll(params);
   }
 
-  findOne(id: string, tenantId: string) {
-    return this.core.findOne(id, tenantId);
+  findOne(
+    id: string,
+    tenantId: string,
+    organizationScope?: ActorOrganizationScope,
+  ) {
+    return this.core.findOne(id, tenantId, organizationScope);
   }
 
-  update(id: string, tenantId: string, dto: UpdateStaffDto) {
-    return this.core.update(id, tenantId, dto);
+  update(
+    id: string,
+    tenantId: string,
+    dto: UpdateStaffDto,
+    organizationScope?: ActorOrganizationScope,
+    actorUserId?: string,
+  ) {
+    return this.core.update(id, tenantId, dto, organizationScope, actorUserId);
   }
 
-  remove(id: string, tenantId: string, actorUserId: string) {
-    return this.core.remove(id, tenantId, actorUserId);
+  remove(...args: Parameters<StaffCoreService['remove']>) {
+    return this.core.remove(...args);
   }
 
   assignSubject(data: {

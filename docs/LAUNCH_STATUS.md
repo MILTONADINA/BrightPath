@@ -1,5 +1,12 @@
 # BrightPath — Launch Status
 
+> **HISTORICAL SNAPSHOT — not current launch authority.** This file preserves
+> the 2026-05-28 state and former Render blockers. Current backend hosting is
+> Vercel serverless under
+> [`ADR-002`](architecture/ADR/ADR-002-BACKEND-HOSTING-VERCEL.md); current code
+> health comes only from [`VERIFICATION.md`](audit/VERIFICATION.md) evidence
+> bound to the exact tree.
+
 > **Last revised: 2026-05-28** by Claude under `/goal` directive.
 > Companion docs: [`CTO_QUALITY_STATE.md`](CTO_QUALITY_STATE.md) (gates + Q-items),
 > [`Q10_INVENTORY.md`](Q10_INVENTORY.md) (god-files list),
@@ -49,7 +56,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Portal | `bright-path-ten.vercel.app` | Vercel | 🟡 Deployed but data-dependent on backend |
 | Marketing | `marketing-plum-sigma.vercel.app` | Vercel | ✅ Static — works independently |
 | Database | `goyccjlekcczyyjipcqx.supabase.co` | Supabase | ✅ Healthy, 340+ tables, RLS enforced |
-| Error tracking | Sentry project `4510372980981760` | Sentry | ✅ Wired backend + portal + Flutter |
+| Error tracking | Sentry project `4510372980981760` | Sentry | ✅ Wired backend + Flutter; portal browser telemetry off (OWNER-TELEMETRY-001 Option A) |
 | SMS | Africa's Talking | sandbox | 🟡 sandbox only — production keys not active |
 | AI insights | Google Gemini 1.5 Flash | Google AI | ✅ free tier wired |
 | Push notifications | Firebase `brghtpath-e1f46` | Firebase | ✅ wired (FCM) |
@@ -123,7 +130,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | CORS locked to `FRONTEND_URL` | ✅ |
 | Rate limiting (3-tier: 5/sec, 30/10sec, 120/min) | ✅ |
 | Certificate pinning (Flutter release) | ✅ |
-| Webhook signature validation (M-Pesa IP allowlist, Stripe sig, Airtel/MTN secret) | ✅ |
+| Webhook authentication: Stripe sig; Airtel/MTN secret ✅. M-Pesa (Daraja status re-query + stored-payment binding + mandatory path secret, IP allowlist as defence in depth, no signature) | ⚠️ Implemented on a branch, NOT deployed; owner gates 1-4 in `docs/audit/SIGN_OFF.md` open |
 | RLS tenant isolation | ✅ 340+ tables |
 | `strictNullChecks` | ✅ Enabled (103 errors fixed historically) |
 | Non-root Docker container | ✅ |
@@ -135,7 +142,7 @@ Until both lift, no code path that requires the backend or CI verification can a
 | Nuclei scan | 🟡 Workflow configured (`nuclei-scan.yml`), not run against current state |
 | ZAP scan | 🟡 Workflow configured (`zap-scan.yml`), not run against current state |
 | Supabase HIBP password protection | 🔴 Project setting — not enabled (1-click pending) |
-| Portal CSP `script-src` (Q-11) | ✅ `'unsafe-inline'` removed 2026-05-28; tightened to `'self' + cdn.jsdelivr.net + us-assets.i.posthog.com` |
+| Portal CSP `script-src` (Q-11) | ✅ `'unsafe-inline'` removed 2026-05-28; tightened to `'self' + cdn.jsdelivr.net` plus the payment-provider origins (no PostHog or Sentry host, OWNER-TELEMETRY-001) |
 
 ---
 
@@ -202,9 +209,10 @@ See `docs/deployment/DOMAIN_SETUP.md`:
 
 - [ ] Purchase production domain
 - [ ] Configure DNS (3 CNAME records)
-- [ ] Update `FRONTEND_URL` on Render
+- [ ] Update `FRONTEND_URL` on the Vercel backend
 - [ ] Update `VITE_API_URL` on Vercel
-- [ ] Update Flutter cert pins + rebuild
+- [ ] Verify Flutter platform TLS on supported real devices, run gate `[58]`,
+      then rebuild; do not add pins without an accepted transport-trust ADR
 - [ ] Update M-Pesa callback URL
 
 ---

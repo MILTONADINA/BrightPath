@@ -13,7 +13,7 @@ export function useAutomationWorkflows() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: workflows, isLoading } = useQuery({
+  const { data: workflows, isLoading, error, refetch } = useQuery({
     queryKey: ["automation-workflows", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -56,7 +56,7 @@ export function useAutomationWorkflows() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: "Workflow Created", description: "Automation workflow has been set up" });
     },
     onError: (error: Error) => {
@@ -84,7 +84,7 @@ export function useAutomationWorkflows() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: "Workflow Updated", description: "Automation workflow has been updated" });
     },
     onError: (error: Error) => {
@@ -93,27 +93,27 @@ export function useAutomationWorkflows() {
   });
 
   const toggleWorkflow = useMutation({
-    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "automation_workflows", id);
 
-      const result = await communicationApi.toggleAutomationWorkflow(id, is_active);
+      const result = await communicationApi.toggleAutomationWorkflow(id, enabled);
 
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
-        action: is_active ? "automation_workflow.activated" : "automation_workflow.deactivated",
+        action: enabled ? "automation_workflow.activated" : "automation_workflow.deactivated",
         entityType: "automation_workflow",
         entityId: id,
-        details: { is_active },
+        details: { is_enabled: enabled },
       });
 
       return result;
     },
-    onSuccess: (_, { is_active }) => {
-      queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
-      toast({ title: is_active ? "Workflow Activated" : "Workflow Deactivated", description: `Workflow has been ${is_active ? "enabled" : "disabled"}` });
+    onSuccess: (_, { enabled }) => {
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+      toast({ title: enabled ? "Workflow Activated" : "Workflow Deactivated", description: `Workflow has been ${enabled ? "enabled" : "disabled"}` });
     },
     onError: (error: Error) => {
       toast({ title: "Error toggling workflow", description: error.message, variant: "destructive" });
@@ -138,7 +138,7 @@ export function useAutomationWorkflows() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
+      void queryClient.invalidateQueries({ queryKey: ["automation-workflows"] });
       toast({ title: "Workflow Deleted", description: "Automation workflow has been removed" });
     },
     onError: (error: Error) => {
@@ -149,6 +149,12 @@ export function useAutomationWorkflows() {
   return {
     workflows,
     isLoading,
+    // INV-TRUTH-001: consumers must render a rejected list read as an error,
+    // never as the same zero-workflow state as a successful empty response.
+    error,
+    // INV-TRUTH-001: an error state without a real retry path strands the
+    // viewer on false-empty infrastructure; expose the query refetch contract.
+    refetch,
     createWorkflow: createWorkflow.mutate,
     updateWorkflow: updateWorkflow.mutate,
     toggleWorkflow: toggleWorkflow.mutate,

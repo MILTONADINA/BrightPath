@@ -13,23 +13,27 @@ part 'end_allocation_dto.g.dart';
 /// Properties:
 /// * [endDate] - End date of allocation
 @BuiltValue()
-abstract class EndAllocationDto implements Built<EndAllocationDto, EndAllocationDtoBuilder> {
+abstract class EndAllocationDto
+    implements Built<EndAllocationDto, EndAllocationDtoBuilder> {
   /// End date of allocation
   @BuiltValueField(wireName: r'endDate')
   String get endDate;
 
   EndAllocationDto._();
 
-  factory EndAllocationDto([void updates(EndAllocationDtoBuilder b)]) = _$EndAllocationDto;
+  factory EndAllocationDto([void updates(EndAllocationDtoBuilder b)]) =
+      _$EndAllocationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(EndAllocationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<EndAllocationDto> get serializer => _$EndAllocationDtoSerializer();
+  static Serializer<EndAllocationDto> get serializer =>
+      _$EndAllocationDtoSerializer();
 }
 
-class _$EndAllocationDtoSerializer implements PrimitiveSerializer<EndAllocationDto> {
+class _$EndAllocationDtoSerializer
+    implements PrimitiveSerializer<EndAllocationDto> {
   @override
   final Iterable<Type> types = const [EndAllocationDto, _$EndAllocationDto];
 
@@ -54,7 +58,11 @@ class _$EndAllocationDtoSerializer implements PrimitiveSerializer<EndAllocationD
     EndAllocationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,4 +112,3 @@ class _$EndAllocationDtoSerializer implements PrimitiveSerializer<EndAllocationD
     return result.build();
   }
 }
-

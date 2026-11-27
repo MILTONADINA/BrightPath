@@ -1,8 +1,29 @@
 import 'reflect-metadata';
+import { Body, Controller, Patch, Post } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { DECORATORS } from '@nestjs/swagger';
+import { DECORATORS, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { CreateGradeDto } from './create-grade.dto';
+import { UpdateGradeDto } from './update-grade.dto';
+
+type GeneratedSchema = {
+  properties?: Record<string, Record<string, unknown>>;
+  required?: string[];
+};
+
+@Controller('_grade-contract-test')
+class GradeContractTestController {
+  @Post()
+  create(@Body() dto: CreateGradeDto): CreateGradeDto {
+    return dto;
+  }
+
+  @Patch()
+  update(@Body() dto: UpdateGradeDto): UpdateGradeDto {
+    return dto;
+  }
+}
 
 /**
  * Numeric bounds guard for CreateGradeDto. marks_obtained is Decimal(6,2) and
@@ -32,8 +53,108 @@ describe('CreateGradeDto numeric bounds', () => {
     return (await validate(build(overrides))).some((e) => e.property === field);
   }
 
+  async function generatedSchema(name = 'CreateGradeDto') {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [GradeContractTestController],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    await app.close();
+    return document.components?.schemas?.[name] as GeneratedSchema;
+  }
+
+  it('publishes every enforced grade bound in the generated OpenAPI schema', async () => {
+    const schema = await generatedSchema();
+
+    expect(schema.properties).toEqual(
+      expect.objectContaining({
+        marks_obtained: expect.objectContaining({
+          type: 'number',
+          minimum: 0,
+          maximum: 9999.99,
+          multipleOf: 0.01,
+        }),
+        max_marks: expect.objectContaining({
+          type: 'integer',
+          format: 'int32',
+          minimum: 1,
+          maximum: 9999,
+        }),
+        letter_grade: expect.objectContaining({
+          type: 'string',
+          maxLength: 5,
+        }),
+        points: expect.objectContaining({
+          type: 'integer',
+          format: 'int32',
+          minimum: 0,
+          maximum: 2147483647,
+        }),
+        remarks: expect.objectContaining({
+          type: 'string',
+          maxLength: 2000,
+        }),
+      }),
+    );
+    expect(schema.required).toEqual([
+      'tenant_id',
+      'student_id',
+      'subject_id',
+      'assessment_id',
+      'class_id',
+      'term_id',
+      'marks_obtained',
+      'max_marks',
+    ]);
+  });
+
+  it('inherits the same bounds into the optional update contract', async () => {
+    const schema = await generatedSchema('UpdateGradeDto');
+
+    expect(schema.properties?.marks_obtained).toEqual(
+      expect.objectContaining({
+        type: 'number',
+        minimum: 0,
+        maximum: 9999.99,
+        multipleOf: 0.01,
+      }),
+    );
+    expect(schema.properties?.max_marks).toEqual(
+      expect.objectContaining({
+        type: 'integer',
+        minimum: 1,
+        maximum: 9999,
+      }),
+    );
+    expect(schema.properties?.letter_grade).toEqual(
+      expect.objectContaining({ maxLength: 5 }),
+    );
+    expect(schema.properties?.points).toEqual(
+      expect.objectContaining({ minimum: 0, maximum: 2147483647 }),
+    );
+    expect(schema.properties?.remarks).toEqual(
+      expect.objectContaining({ maxLength: 2000 }),
+    );
+    expect(schema.required).toBeUndefined();
+  });
+
   it('accepts a valid grade row', async () => {
     expect(await validate(build({}))).toHaveLength(0);
+  });
+
+  it('accepts a valid fractional mark at Decimal(6,2) precision', async () => {
+    expect(await errorsFor('marks_obtained', { marks_obtained: 85.25 })).toBe(
+      false,
+    );
+  });
+
+  it('rejects marks_obtained beyond Decimal(6,2) precision', async () => {
+    expect(await errorsFor('marks_obtained', { marks_obtained: 85.123 })).toBe(
+      true,
+    );
   });
 
   it('rejects a negative marks_obtained', async () => {

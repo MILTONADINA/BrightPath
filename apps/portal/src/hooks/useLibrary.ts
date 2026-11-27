@@ -4,18 +4,21 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { decodeLibraryReturn } from "@/lib/api/library/return-money";
 
-// Types
 interface LibraryBook {
   id: string;
   title: string;
   author: string;
   isbn?: string;
   category?: string;
-  total_copies: number;
-  available_copies: number;
+  /** FR-008: derived from registered copies, open loans and reservations. */
+  copies_total: number;
+  copies_available: number;
   publisher?: string;
   publication_year?: number;
+  /** @db.Decimal + @IsExactMoney — exact decimal STRING, never a number. */
+  purchase_price?: string | null;
   location?: string;
   tenant_id: string;
   created_at: string;
@@ -30,7 +33,7 @@ interface LibraryBorrowing {
   borrowed_date: string;
   due_date: string;
   returned_date?: string | null;
-  fine_amount?: number;
+  fine_amount?: string;
   library_books?: LibraryBook;
 }
 
@@ -39,7 +42,7 @@ interface LibraryStats {
   totalBorrowed: number;
   overdueBorrowings: number;
   pendingFinesCount: number;
-  pendingFinesAmount: number;
+  pendingFinesAmount: string;
 }
 
 // ========== BOOKS ==========
@@ -55,7 +58,7 @@ export function useLibraryBooks(filters?: {
       if (filters?.category) params.append("category", filters.category);
       if (filters?.available !== undefined) params.append("available", String(filters.available));
       if (filters?.search) params.append("search", filters.search);
-      
+
       const { data } = await backendApi.get(`/library/books?${params}`);
       // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
       return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBook[];
@@ -100,7 +103,7 @@ export function useCreateBook() {
       return data?.data ?? data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book added successfully" });
     },
     onError: () => {
@@ -134,7 +137,7 @@ export function useUpdateBook() {
       return response.data?.data ?? response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book updated successfully" });
     },
     onError: () => {
@@ -166,7 +169,7 @@ export function useDeleteBook() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book deleted successfully" });
     },
     onError: () => {
@@ -188,7 +191,7 @@ export function useLibraryBorrowings(filters?: {
       if (filters?.borrowerId) params.append("borrowerId", filters.borrowerId);
       if (filters?.bookId) params.append("bookId", filters.bookId);
       if (filters?.status) params.append("status", filters.status);
-      
+
       const { data } = await backendApi.get(`/library/borrowings?${params}`);
       // Endpoint returns a raw array; tolerate a paginated {data,meta} shape too.
       return (Array.isArray(data) ? data : (data?.data ?? [])) as LibraryBorrowing[];
@@ -196,77 +199,39 @@ export function useLibraryBorrowings(filters?: {
   });
 }
 
-export function useBorrowBook() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (data: {
-      bookId: string;
-      borrowerId: string;
-      borrowerType: 'student' | 'staff';
-      dueDate: string;
-    }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "create", "library_borrowings");
-
-      const response = await backendApi.post("/library/borrow", data);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "book.borrowed",
-        entityType: "library_borrowing",
-        entityId: (response.data?.data ?? response.data)?.id,
-        details: { bookId: data.bookId, borrowerId: data.borrowerId },
-      });
-
-      return response.data?.data ?? response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      toast({ title: "Book borrowed successfully" });
-    },
-    onError: () => {
-      toast({ title: "Failed to borrow book", variant: "destructive" });
-    },
-  });
-}
+// FR-021 / FR-008: the legacy POST /library/borrow is retired (410). Loans are
+// committed against one copy at the circulation desk (lib/api/library/circulation-desk.ts).
 
 export function useReturnBook() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { profile } = useAuth();
-
   return useMutation({
     mutationFn: async (borrowingId: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
       await requirePermission(profile.id, "update", "library_borrowings", borrowingId);
-
       const { data } = await backendApi.post(`/library/return/${borrowingId}`);
-
+      const returned = decodeLibraryReturn<{
+        id: string;
+        conditionDisputed: boolean;
+      }>(data?.data ?? data);
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
         action: "book.returned",
         entityType: "library_borrowing",
         entityId: borrowingId,
-        details: { fineAmount: (data?.data ?? data)?.fineAmount },
+        details: { conditionDisputed: returned.conditionDisputed },
       });
-
-      return data?.data ?? data;
+      return returned;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      if (data?.fineAmount > 0) {
+      void queryClient.invalidateQueries({ queryKey: ["library-books"] });
+      void queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+      if (data?.conditionDisputed) {
         toast({
-          title: "Book returned with fine",
-          description: `Fine amount: ${data.fineAmount}`
+          title: "Book returned; condition disputed",
+          description: "The disputed condition is recorded separately. The return creates no fine.",
         });
       } else {
         toast({ title: "Book returned successfully" });
@@ -294,5 +259,3 @@ export function useLibraryStats() {
 // Alias for backwards compatibility
 export const useAddBook = useCreateBook;
 export const useLibraryTransactions = useLibraryBorrowings;
-
-

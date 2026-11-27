@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -11,19 +12,20 @@ part 'create_student_dto.g.dart';
 /// CreateStudentDto
 ///
 /// Properties:
-/// * [firstName] - Student first name
+/// * [firstName] - Student given name. May be empty only when last_name is given; at least one name part is required.
 /// * [middleName] - Student middle name
-/// * [lastName] - Student last name
+/// * [lastName] - Student family name (optional; single-part names are valid)
 /// * [preferredName] - Preferred / nickname
 /// * [admissionNumber] - Unique admission number
 /// * [dateOfBirth] - Date of birth (ISO 8601)
 /// * [gender] - Gender
-/// * [nationality] - Nationality
+/// * [nationality] - Nationality (ISO 3166-1 alpha-2)
 /// * [nationalId] - National ID or birth certificate number
 /// * [email] - Student email address
 /// * [phone] - Student phone number
 /// * [specialNeeds] - Special needs description
 /// * [enrollmentDate] - Enrollment date (ISO 8601)
+/// * [guardianId] - Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).
 /// * [guardianTitle] - Guardian title
 /// * [guardianFirstName] - Guardian first name
 /// * [guardianLastName] - Guardian last name
@@ -46,11 +48,12 @@ part 'create_student_dto.g.dart';
 /// * [specialDietaryRequirements] - Special dietary requirements
 /// * [classSectionId] - Class section UUID
 /// * [academicYearId] - Academic year UUID
-/// * [tenantId] - Tenant UUID
-/// * [organizationId] - Organization UUID
+/// * [tenantId] - Tenant UUID — ignored if supplied; derived from authenticated user
+/// * [organizationId] - Organization UUID — ignored if supplied; derived from authenticated user
 @BuiltValue()
-abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudentDtoBuilder> {
-  /// Student first name
+abstract class CreateStudentDto
+    implements Built<CreateStudentDto, CreateStudentDtoBuilder> {
+  /// Student given name. May be empty only when last_name is given; at least one name part is required.
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
 
@@ -58,9 +61,9 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
   @BuiltValueField(wireName: r'middle_name')
   String? get middleName;
 
-  /// Student last name
+  /// Student family name (optional; single-part names are valid)
   @BuiltValueField(wireName: r'last_name')
-  String get lastName;
+  String? get lastName;
 
   /// Preferred / nickname
   @BuiltValueField(wireName: r'preferred_name')
@@ -76,9 +79,10 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
 
   /// Gender
   @BuiltValueField(wireName: r'gender')
-  String get gender;
+  CreateStudentDtoGenderEnum get gender;
+  // enum genderEnum {  male,  female,  other,  prefer_not_to_say,  };
 
-  /// Nationality
+  /// Nationality (ISO 3166-1 alpha-2)
   @BuiltValueField(wireName: r'nationality')
   String? get nationality;
 
@@ -101,6 +105,10 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
   /// Enrollment date (ISO 8601)
   @BuiltValueField(wireName: r'enrollment_date')
   String get enrollmentDate;
+
+  /// Existing guardian to link. Must already be linked to a student of the same school; otherwise 404. Required to reuse a guardian whose phone or email matches (otherwise 409).
+  @BuiltValueField(wireName: r'guardian_id')
+  String? get guardianId;
 
   /// Guardian title
   @BuiltValueField(wireName: r'guardian_title')
@@ -144,11 +152,13 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
 
   /// Blood group
   @BuiltValueField(wireName: r'blood_group')
-  String? get bloodGroup;
+  CreateStudentDtoBloodGroupEnum? get bloodGroup;
+  // enum bloodGroupEnum {  A+,  A-,  B+,  B-,  AB+,  AB-,  O+,  O-,  };
 
   /// Genotype
   @BuiltValueField(wireName: r'genotype')
-  String? get genotype;
+  CreateStudentDtoGenotypeEnum? get genotype;
+  // enum genotypeEnum {  AA,  AS,  AC,  SS,  SC,  };
 
   /// Known allergies
   @BuiltValueField(wireName: r'known_allergies')
@@ -190,26 +200,29 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
   @BuiltValueField(wireName: r'academic_year_id')
   String? get academicYearId;
 
-  /// Tenant UUID
+  /// Tenant UUID — ignored if supplied; derived from authenticated user
   @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
+  String? get tenantId;
 
-  /// Organization UUID
+  /// Organization UUID — ignored if supplied; derived from authenticated user
   @BuiltValueField(wireName: r'organization_id')
-  String get organizationId;
+  String? get organizationId;
 
   CreateStudentDto._();
 
-  factory CreateStudentDto([void updates(CreateStudentDtoBuilder b)]) = _$CreateStudentDto;
+  factory CreateStudentDto([void updates(CreateStudentDtoBuilder b)]) =
+      _$CreateStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateStudentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateStudentDto> get serializer => _$CreateStudentDtoSerializer();
+  static Serializer<CreateStudentDto> get serializer =>
+      _$CreateStudentDtoSerializer();
 }
 
-class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentDto> {
+class _$CreateStudentDtoSerializer
+    implements PrimitiveSerializer<CreateStudentDto> {
   @override
   final Iterable<Type> types = const [CreateStudentDto, _$CreateStudentDto];
 
@@ -233,11 +246,13 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
         specifiedType: const FullType(String),
       );
     }
-    yield r'last_name';
-    yield serializers.serialize(
-      object.lastName,
-      specifiedType: const FullType(String),
-    );
+    if (object.lastName != null) {
+      yield r'last_name';
+      yield serializers.serialize(
+        object.lastName,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.preferredName != null) {
       yield r'preferred_name';
       yield serializers.serialize(
@@ -258,7 +273,7 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
     yield r'gender';
     yield serializers.serialize(
       object.gender,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(CreateStudentDtoGenderEnum),
     );
     if (object.nationality != null) {
       yield r'nationality';
@@ -300,6 +315,13 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
       object.enrollmentDate,
       specifiedType: const FullType(String),
     );
+    if (object.guardianId != null) {
+      yield r'guardian_id';
+      yield serializers.serialize(
+        object.guardianId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.guardianTitle != null) {
       yield r'guardian_title';
       yield serializers.serialize(
@@ -374,14 +396,14 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
       yield r'blood_group';
       yield serializers.serialize(
         object.bloodGroup,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreateStudentDtoBloodGroupEnum),
       );
     }
     if (object.genotype != null) {
       yield r'genotype';
       yield serializers.serialize(
         object.genotype,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreateStudentDtoGenotypeEnum),
       );
     }
     if (object.knownAllergies != null) {
@@ -454,16 +476,20 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
         specifiedType: const FullType(String),
       );
     }
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
-    yield r'organization_id';
-    yield serializers.serialize(
-      object.organizationId,
-      specifiedType: const FullType(String),
-    );
+    if (object.tenantId != null) {
+      yield r'tenant_id';
+      yield serializers.serialize(
+        object.tenantId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -472,7 +498,11 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
     CreateStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -532,8 +562,8 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
         case r'gender':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(CreateStudentDtoGenderEnum),
+          ) as CreateStudentDtoGenderEnum;
           result.gender = valueDes;
           break;
         case r'nationality':
@@ -577,6 +607,13 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
             specifiedType: const FullType(String),
           ) as String;
           result.enrollmentDate = valueDes;
+          break;
+        case r'guardian_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.guardianId = valueDes;
           break;
         case r'guardian_title':
           final valueDes = serializers.deserialize(
@@ -651,15 +688,15 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
         case r'blood_group':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(CreateStudentDtoBloodGroupEnum),
+          ) as CreateStudentDtoBloodGroupEnum;
           result.bloodGroup = valueDes;
           break;
         case r'genotype':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(CreateStudentDtoGenotypeEnum),
+          ) as CreateStudentDtoGenotypeEnum;
           result.genotype = valueDes;
           break;
         case r'known_allergies':
@@ -775,3 +812,123 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
   }
 }
 
+class CreateStudentDtoGenderEnum extends EnumClass {
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'male')
+  static const CreateStudentDtoGenderEnum male =
+      _$createStudentDtoGenderEnum_male;
+
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'female')
+  static const CreateStudentDtoGenderEnum female =
+      _$createStudentDtoGenderEnum_female;
+
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'other')
+  static const CreateStudentDtoGenderEnum other =
+      _$createStudentDtoGenderEnum_other;
+
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'prefer_not_to_say')
+  static const CreateStudentDtoGenderEnum preferNotToSay =
+      _$createStudentDtoGenderEnum_preferNotToSay;
+
+  static Serializer<CreateStudentDtoGenderEnum> get serializer =>
+      _$createStudentDtoGenderEnumSerializer;
+
+  const CreateStudentDtoGenderEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoGenderEnum> get values =>
+      _$createStudentDtoGenderEnumValues;
+  static CreateStudentDtoGenderEnum valueOf(String name) =>
+      _$createStudentDtoGenderEnumValueOf(name);
+}
+
+class CreateStudentDtoBloodGroupEnum extends EnumClass {
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'A+')
+  static const CreateStudentDtoBloodGroupEnum aPlus =
+      _$createStudentDtoBloodGroupEnum_aPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'A-')
+  static const CreateStudentDtoBloodGroupEnum A_ =
+      _$createStudentDtoBloodGroupEnum_A_;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'B+')
+  static const CreateStudentDtoBloodGroupEnum bPlus =
+      _$createStudentDtoBloodGroupEnum_bPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'B-')
+  static const CreateStudentDtoBloodGroupEnum B_ =
+      _$createStudentDtoBloodGroupEnum_B_;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'AB+')
+  static const CreateStudentDtoBloodGroupEnum aBPlus =
+      _$createStudentDtoBloodGroupEnum_aBPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'AB-')
+  static const CreateStudentDtoBloodGroupEnum AB_ =
+      _$createStudentDtoBloodGroupEnum_AB_;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'O+')
+  static const CreateStudentDtoBloodGroupEnum oPlus =
+      _$createStudentDtoBloodGroupEnum_oPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'O-')
+  static const CreateStudentDtoBloodGroupEnum O_ =
+      _$createStudentDtoBloodGroupEnum_O_;
+
+  static Serializer<CreateStudentDtoBloodGroupEnum> get serializer =>
+      _$createStudentDtoBloodGroupEnumSerializer;
+
+  const CreateStudentDtoBloodGroupEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoBloodGroupEnum> get values =>
+      _$createStudentDtoBloodGroupEnumValues;
+  static CreateStudentDtoBloodGroupEnum valueOf(String name) =>
+      _$createStudentDtoBloodGroupEnumValueOf(name);
+}
+
+class CreateStudentDtoGenotypeEnum extends EnumClass {
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'AA')
+  static const CreateStudentDtoGenotypeEnum AA =
+      _$createStudentDtoGenotypeEnum_AA;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'AS')
+  static const CreateStudentDtoGenotypeEnum AS =
+      _$createStudentDtoGenotypeEnum_AS;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'AC')
+  static const CreateStudentDtoGenotypeEnum AC =
+      _$createStudentDtoGenotypeEnum_AC;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'SS')
+  static const CreateStudentDtoGenotypeEnum SS =
+      _$createStudentDtoGenotypeEnum_SS;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'SC')
+  static const CreateStudentDtoGenotypeEnum SC =
+      _$createStudentDtoGenotypeEnum_SC;
+
+  static Serializer<CreateStudentDtoGenotypeEnum> get serializer =>
+      _$createStudentDtoGenotypeEnumSerializer;
+
+  const CreateStudentDtoGenotypeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoGenotypeEnum> get values =>
+      _$createStudentDtoGenotypeEnumValues;
+  static CreateStudentDtoGenotypeEnum valueOf(String name) =>
+      _$createStudentDtoGenotypeEnumValueOf(name);
+}

@@ -16,17 +16,19 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
+import { useAuth } from "@/contexts/AuthContext";
 
 const PlatformTransfers = () => {
+  const canReview = useAuth().hasRole("platform_admin");
   const { data: requests, isLoading, error } = usePendingTransferRequests();
   const decideTransfer = useDecideTransferRequest();
 
-  const handleApprove = (requestId: string) => {
-    decideTransfer.mutate({ requestId, decision: "APPROVED" });
+  const handleApprove = (requestId: string, tenantId: string) => {
+    decideTransfer.mutate({ requestId, tenantId, decision: "APPROVED" });
   };
 
-  const handleDeny = (requestId: string) => {
-    decideTransfer.mutate({ requestId, decision: "REJECTED" });
+  const handleDeny = (requestId: string, tenantId: string) => {
+    decideTransfer.mutate({ requestId, tenantId, decision: "REJECTED" });
   };
 
   if (isLoading) {
@@ -53,7 +55,7 @@ const PlatformTransfers = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader 
         title="Principal Transfer Requests" 
-        description="Approve or deny principal transfers with audit trail" 
+        description={canReview ? "Approve or deny principal transfers with audit trail" : "View principal transfer requests"}
       />
 
       <Card>
@@ -88,25 +90,27 @@ const PlatformTransfers = () => {
                     {request.reason && ` • Reason: ${request.reason}`}
                   </Box>
                 </Box>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => handleDeny(request.id)}
-                    disabled={decideTransfer.isPending}
-                  >
-                    <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Deny
-                  </Button>
-                  <Button 
-                    size="sm"
-                    onClick={() => handleApprove(request.id)}
-                    disabled={decideTransfer.isPending}
-                  >
-                    <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Approve
-                  </Button>
-                </Box>
+                {canReview && (
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDeny(request.id, request.tenant_id)}
+                      disabled={decideTransfer.isPending}
+                    >
+                      <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                      Deny
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => handleApprove(request.id, request.tenant_id)}
+                      disabled={decideTransfer.isPending}
+                    >
+                      <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                      Approve
+                    </Button>
+                  </Box>
+                )}
               </Box>
             ))
           )}

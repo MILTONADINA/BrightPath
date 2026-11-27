@@ -36,8 +36,8 @@ describe('MiscAdminController', () => {
 
   it('listWhitelist delegates with the caller sub', () => {
     whitelist.list.mockReturnValue([]);
-    expect(controller.listWhitelist(user)).toEqual([]);
-    expect(whitelist.list).toHaveBeenCalledWith('u1');
+    expect(controller.listWhitelist({ limit: 25 }, user)).toEqual([]);
+    expect(whitelist.list).toHaveBeenCalledWith('u1', { limit: 25 });
   });
 
   it('createWhitelist delegates with the dto', () => {
@@ -66,16 +66,22 @@ describe('MiscAdminController', () => {
     expect(overrides.create).toHaveBeenCalledWith('u1', dto);
   });
 
-  it('updateOverride delegates with the caller sub, id and dto', () => {
+  it('updateOverride delegates the caller sub, id, target tenant and dto', () => {
     overrides.update.mockReturnValue({ id: 'o1' });
     const dto: any = { value: 5 };
-    expect(controller.updateOverride('o1', dto, user)).toEqual({ id: 'o1' });
-    expect(overrides.update).toHaveBeenCalledWith('u1', 'o1', dto);
+    const target = { tenantId: 't9' };
+    expect(controller.updateOverride('o1', target, dto, user)).toEqual({
+      id: 'o1',
+    });
+    expect(overrides.update).toHaveBeenCalledWith('u1', 'o1', 't9', dto);
   });
 
-  it('removeOverride delegates with the caller sub and id', () => {
+  it('removeOverride delegates the caller sub, id and target tenant', () => {
     overrides.remove.mockReturnValue({ success: true });
-    expect(controller.removeOverride('o1', user)).toEqual({ success: true });
-    expect(overrides.remove).toHaveBeenCalledWith('u1', 'o1');
+    const target = { tenantId: 't9' };
+    expect(controller.removeOverride('o1', target, user)).toEqual({
+      success: true,
+    });
+    expect(overrides.remove).toHaveBeenCalledWith('u1', 'o1', 't9');
   });
 });

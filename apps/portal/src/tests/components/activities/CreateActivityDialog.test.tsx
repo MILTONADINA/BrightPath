@@ -24,8 +24,13 @@ vi.mock('@/hooks/useActivities', () => ({
   useUpdateActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+// The wire shape: GET /staff returns the joined identity rows
+// (STAFF_RECORD_INCLUDE = users + profiles), never flat first_name/last_name
+// columns on the staff row itself.
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useStaff: () => ({ data: [{ id: 's1', first_name: 'Jane', last_name: 'Smith' }] }),
+  useStaff: () => ({
+    data: [{ id: 's1', staff_number: 'STF-001', users: { first_name: 'Jane', last_name: 'Smith' }, profiles: null }],
+  }),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -94,10 +99,10 @@ describe('CreateActivityDialog', () => {
       status: 'active' as const,
       tenant_id: 't1',
       description: '',
-      coordinator_id: null,
-      meeting_schedule: null,
-      location: null,
-      max_participants: null,
+      coordinator_id: undefined,
+      meeting_schedule: undefined,
+      location: undefined,
+      max_participants: undefined,
       created_at: '',
       updated_at: '',
     };
@@ -118,10 +123,10 @@ describe('CreateActivityDialog', () => {
       status: 'active' as const,
       tenant_id: 't1',
       description: '',
-      coordinator_id: null,
-      meeting_schedule: null,
-      location: null,
-      max_participants: null,
+      coordinator_id: undefined,
+      meeting_schedule: undefined,
+      location: undefined,
+      max_participants: undefined,
       created_at: '',
       updated_at: '',
     };
@@ -159,10 +164,10 @@ describe('CreateActivityDialog', () => {
       status: 'active' as const,
       tenant_id: 't1',
       description: '',
-      coordinator_id: null,
-      meeting_schedule: null,
-      location: null,
-      max_participants: null,
+      coordinator_id: undefined,
+      meeting_schedule: undefined,
+      location: undefined,
+      max_participants: undefined,
       created_at: '',
       updated_at: '',
     };

@@ -1,10 +1,27 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
-import { buildInvoiceListWhere } from './invoice-list-where.helper';
-import { computeInvoiceStats, emptyInvoiceStats } from './invoice-stats.helper';
+import type { InvoiceStatsScope } from './invoice-stats.helper';
+import { getActorScopedInvoiceStats } from './invoice-stats-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
+import {
+  findUnpaidInvoiceCandidates,
+  type ReconciliationPageRequest,
+} from './reconciliation-candidates-page.helper';
+import { readCompleteSet } from '../common/complete-read.helper';
+import { findRecentInvoices } from './invoice-recent-read.helper';
+import { assertInvoicePaymentRelationIdentity } from './invoice-relation-identity.helper';
+import { findInvoiceListPage } from './invoice-list-page.helper';
+import { Prisma } from '@prisma/client';
+import {
+  assertFinanceCohortRelationIntegrity,
+  readFinanceCohortSnapshot,
+} from './finance-relation-integrity-preflight.helper';
 
-/** InvoicesQueryService — read-side methods (findAll/findOne/findRecent/findUnpaid/getStats) split from InvoicesService. */
 @Injectable()
 export class InvoicesQueryService {
   constructor(private prisma: PrismaService) {}
@@ -14,144 +31,157 @@ export class InvoicesQueryService {
     studentId?: string,
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
+    pagination?: { limit: number; after?: string },
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return findInvoiceListPage(
+      this.prisma,
+      userId,
+      { studentId, status, ...filters },
+      pagination,
+      actorScope,
+    );
+  }
+
+  async findOne(
+    userId: string,
+    id: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) {
+      return null;
+    }
+    const tenantId = user.tenant_id;
+    const invoice = await readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId,
+        context: 'Invoice detail',
+        actorScope,
+        invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${id}::uuid`,
+        paymentFilter: Prisma.sql`AND integrity_base_payment.invoice_id = ${id}::uuid`,
+      },
+      (tx) =>
+        tx.invoices.findFirst({
+          where: {
+            id,
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...invoiceOrganizationWhere(actorScope, tenantId),
+          },
+          include: {
+            students: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                admission_number: true,
+                guardian_name: true,
+                guardian_phone: true,
+              },
+            },
+            terms: { select: { id: true, name: true } },
+            academic_years: { select: { id: true, name: true } },
+            invoiceItems: { where: { tenant_id: tenantId } },
+            payments: {
+              where: paymentOrganizationWhere(actorScope, tenantId),
+            },
+          },
+        }),
+    );
+    if (invoice) assertInvoicePaymentRelationIdentity(invoice);
+    return invoice;
+  }
+
+  async findRecent(
+    userId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return findRecentInvoices(this.prisma, userId, limit, actorScope);
+  }
+
+  findUnpaid(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+    pagination?: ReconciliationPageRequest,
+  ) {
+    return findUnpaidInvoiceCandidates(
+      this.prisma,
+      userId,
+      actorScope,
+      pagination,
+    );
+  }
+
+  async findUnpaidByStudent(
+    userId: string,
+    studentId: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
-    const where = buildInvoiceListWhere(user.tenant_id, {
-      studentId,
-      status,
-      ...filters,
-    });
-    return this.prisma.invoices.findMany({
-      where,
-      take: 100,
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        // Term / academic-year labels power the invoice sub-label on the student fees page.
-        terms: { select: { name: true } },
-        academic_years: { select: { name: true } },
-        invoiceItems: true,
+    const tenantId = user.tenant_id;
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        await assertFinanceCohortRelationIntegrity(tx, {
+          tenantId,
+          context: 'Outstanding student invoices',
+          actorScope,
+          invoiceFilter: Prisma.sql`
+            AND integrity_base_invoice.student_id = ${studentId}::uuid
+            AND integrity_base_invoice.status IN (${Prisma.join(
+              OUTSTANDING_INVOICE_STATUSES,
+            )})
+          `,
+        });
+        return readCompleteSet(
+          "this student's outstanding invoices for payment matching",
+          (take, cursorId) =>
+            tx.invoices.findMany({
+              where: {
+                tenant_id: tenantId,
+                student_id: studentId,
+                deleted_at: null,
+                status: { in: OUTSTANDING_INVOICE_STATUSES },
+                ...invoiceOrganizationWhere(actorScope, tenantId),
+              },
+              take,
+              ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+              include: {
+                students: {
+                  select: {
+                    first_name: true,
+                    last_name: true,
+                    admission_number: true,
+                  },
+                },
+              },
+              orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
+            }),
+          { pageSize: 100, ceiling: 5_000 },
+        );
       },
-      orderBy: { issue_date: 'desc' },
-    });
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 30_000,
+      },
+    );
   }
 
-  async findOne(userId: string, id: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
-      return null;
-    }
-
-    return this.prisma.invoices.findUnique({
-      where: { id, tenant_id: user.tenant_id, deleted_at: null },
-      include: {
-        // Detail page renders student name/admission/guardian + term label.
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-            guardian_name: true,
-            guardian_phone: true,
-          },
-        },
-        terms: { select: { name: true } },
-        invoiceItems: true,
-        payments: true,
-      },
-    });
-  }
-
-  async findRecent(userId: string, limit: number) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    return this.prisma.invoices.findMany({
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-      take: Math.min(Math.max(Number(limit) || 10, 1), 100),
-      orderBy: { created_at: 'desc' },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-    });
-  }
-
-  async findUnpaid(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    return this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        status: { in: OUTSTANDING_INVOICE_STATUSES },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { due_date: 'asc' },
-    });
-  }
-
-  /** Outstanding invoices for one student (payment-matching / parent fee views). */
-  async findUnpaidByStudent(userId: string, studentId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    return this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        student_id: studentId,
-        deleted_at: null,
-        status: { in: OUTSTANDING_INVOICE_STATUSES },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { due_date: 'asc' },
-    });
-  }
-
-  async getStats(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) return emptyInvoiceStats();
-
-    return computeInvoiceStats(this.prisma, user.tenant_id);
+  getStats(
+    userId: string,
+    scope: InvoiceStatsScope = {},
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return getActorScopedInvoiceStats(this.prisma, userId, scope, actorScope);
   }
 }

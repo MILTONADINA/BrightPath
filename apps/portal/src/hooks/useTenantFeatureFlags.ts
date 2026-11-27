@@ -12,7 +12,7 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: flags, isLoading } = useQuery({
+  const { data: flags, isLoading, error, refetch } = useQuery({
     queryKey: ["tenant-feature-flags", tenantId],
     queryFn: async () => { return tenantApi.fetchTenantFeatureFlags(tenantId); },
   });
@@ -25,7 +25,7 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.toggled", entityType: "feature_flag", entityId: id, details: { is_enabled } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag updated" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag updated" }); },
     onError: (error: Error) => { toast({ title: "Error", description: `Failed to update flag: ${error.message}`, variant: "destructive" }); },
   });
 
@@ -34,12 +34,12 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "feature_flags");
       const result = await tenantApi.createFeatureFlag(flag);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.created", entityType: "feature_flag", entityId: result?.id, details: { flag_key: flag.flag_key } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.created", entityType: "feature_flag", entityId: result?.id, details: { feature_key: flag.feature_key } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag created" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag created" }); },
     onError: (error: Error) => { toast({ title: "Error", description: `Failed to create flag: ${error.message}`, variant: "destructive" }); },
   });
 
-  return { flags, isLoading, toggleFlag: toggleFlag.mutate, createFlag: createFlag.mutate };
+  return { flags, isLoading, error, refetch, toggleFlag: toggleFlag.mutate, createFlag: createFlag.mutate };
 };

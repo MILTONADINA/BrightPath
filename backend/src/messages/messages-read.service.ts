@@ -1,18 +1,25 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   ConversationResponseDto,
   ConversationParticipantDto,
-  MessageResponseDto,
+  PaginatedConversationsResponseDto,
 } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
+import type { ConversationListQueryDto } from './dto/conversation-list-query.dto';
+import {
+  countUnreadConversationMessages,
+  listConversationPage,
+} from './messages-conversation-list-page.helper';
+import {
+  projectMessagesForViewer,
+  visibleConversationHistoryWhere,
+} from './message-visibility.helper';
 
 @Injectable()
 export class MessagesReadService {
-  private readonly logger = new Logger(MessagesReadService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly conversationsService: MessagesConversationsService,
@@ -21,95 +28,19 @@ export class MessagesReadService {
   async listConversations(
     userId: string,
     tenantId: string,
-  ): Promise<ConversationResponseDto[]> {
-    const participations = await this.prisma.conversation_participants.findMany(
-      {
-        where: { user_id: userId, tenant_id: tenantId, left_at: null },
-        select: { conversation_id: true },
-        take: 100,
-      },
+    query: ConversationListQueryDto = {},
+  ): Promise<PaginatedConversationsResponseDto> {
+    return listConversationPage(
+      this.prisma,
+      this.conversationsService,
+      userId,
+      tenantId,
+      query,
     );
+  }
 
-    const conversationIds = participations.map((p) => p.conversation_id);
-    if (conversationIds.length === 0) return [];
-
-    const conversations = await this.prisma.conversations.findMany({
-      where: {
-        id: { in: conversationIds },
-        tenant_id: tenantId,
-        is_archived: false,
-      },
-      include: {
-        conversation_participants: {
-          where: { left_at: null },
-          include: { users: true },
-        },
-        conversation_messages: {
-          where: { is_deleted: false },
-          orderBy: { created_at: 'desc' },
-          take: 1,
-          include: { users: true },
-        },
-      },
-      orderBy: { last_message_at: { sort: 'desc', nulls: 'last' } },
-    });
-
-    // Single grouped query instead of one count per conversation (BDB-6: the
-    // old shape issued up to 100 COUNTs to render the messaging home screen).
-    // The per-conversation last_read_at lives on the caller's participant row,
-    // so the join expresses "unread for THIS user" in one round trip.
-    const unreadRows = await this.prisma.$queryRaw<
-      { conversation_id: string; unread: number }[]
-    >`
-      SELECT cm.conversation_id, COUNT(*)::int AS unread
-      FROM conversation_messages cm
-      JOIN conversation_participants cp
-        ON cp.conversation_id = cm.conversation_id
-       AND cp.user_id = ${userId}::uuid
-       AND cp.left_at IS NULL
-      WHERE cm.tenant_id = ${tenantId}::uuid
-        AND cm.is_deleted = false
-        AND cm.sender_id <> ${userId}::uuid
-        AND cm.conversation_id = ANY(${conversationIds}::uuid[])
-        AND (cp.last_read_at IS NULL OR cm.created_at > cp.last_read_at)
-      GROUP BY cm.conversation_id
-    `;
-    const unreadByConversation = new Map(
-      unreadRows.map((r) => [r.conversation_id, r.unread]),
-    );
-
-    return conversations.map((conv) => {
-      {
-        const unreadCount = unreadByConversation.get(conv.id) ?? 0;
-
-        const lastMsg =
-          conv.conversation_messages.length > 0
-            ? this.toMessageResponse(conv.conversation_messages[0])
-            : null;
-
-        return {
-          id: conv.id,
-          type: conv.type || 'direct',
-          title: conv.title,
-          participants: conv.conversation_participants.map(
-            (p): ConversationParticipantDto => ({
-              userId: p.user_id,
-              displayName: undefined,
-              role: p.role || 'member',
-              joinedAt: (
-                p.joined_at ||
-                p.created_at ||
-                new Date()
-              ).toISOString(),
-            }),
-          ),
-          lastMessage: lastMsg,
-          lastMessageAt: conv.last_message_at?.toISOString() || null,
-          unreadCount,
-          createdAt: (conv.created_at || new Date()).toISOString(),
-        };
-      }
-    });
+  unreadCount(userId: string, tenantId: string) {
+    return countUnreadConversationMessages(this.prisma, userId, tenantId);
   }
 
   async getConversation(
@@ -117,10 +48,17 @@ export class MessagesReadService {
     userId: string,
     tenantId: string,
   ): Promise<ConversationResponseDto> {
-    await this.conversationsService.verifyParticipant(
+    await this.conversationsService.verifyCurrentReader(
       conversationId,
       userId,
       tenantId,
+    );
+    // FR-001: the last message and unread count use the same visibility as history.
+    const visible = await visibleConversationHistoryWhere(
+      this.prisma,
+      tenantId,
+      conversationId,
+      userId,
     );
 
     const conv = await this.prisma.conversations.findFirst({
@@ -128,13 +66,32 @@ export class MessagesReadService {
       include: {
         conversation_participants: {
           where: { left_at: null },
-          include: { users: true },
+          include: {
+            users: {
+              include: {
+                profiles: {
+                  where: { tenant_id: tenantId },
+                  select: { full_name: true },
+                },
+              },
+            },
+          },
         },
         conversation_messages: {
-          where: { is_deleted: false },
+          where: { is_deleted: false, ...visible },
           orderBy: { created_at: 'desc' },
           take: 1,
-          include: { users: true },
+          include: {
+            users: {
+              select: {
+                id: true,
+                profiles: {
+                  where: { tenant_id: tenantId },
+                  select: { full_name: true },
+                },
+              },
+            },
+          },
         },
       },
     });
@@ -158,14 +115,19 @@ export class MessagesReadService {
         tenant_id: tenantId,
         is_deleted: false,
         sender_id: { not: userId },
+        AND: [visible],
         ...(lastReadAt ? { created_at: { gt: lastReadAt } } : {}),
       },
     });
 
-    const lastMsg =
-      conv.conversation_messages.length > 0
-        ? this.toMessageResponse(conv.conversation_messages[0])
-        : null;
+    // FR-006: a restricted last message is returned only as its moderated projection.
+    const [lastMsg = null] = await projectMessagesForViewer(
+      this.prisma,
+      tenantId,
+      conv.conversation_messages,
+      (m, moderated) =>
+        this.conversationsService.toMessageResponse(m, tenantId, moderated),
+    );
 
     return {
       id: conv.id,
@@ -174,7 +136,7 @@ export class MessagesReadService {
       participants: conv.conversation_participants.map(
         (p): ConversationParticipantDto => ({
           userId: p.user_id,
-          displayName: undefined,
+          displayName: p.users?.profiles?.full_name ?? undefined,
           role: p.role || 'member',
           joinedAt: (p.joined_at || p.created_at || new Date()).toISOString(),
         }),
@@ -184,11 +146,5 @@ export class MessagesReadService {
       unreadCount,
       createdAt: (conv.created_at || new Date()).toISOString(),
     };
-  }
-
-  private toMessageResponse(
-    message: Record<string, unknown>,
-  ): MessageResponseDto {
-    return this.conversationsService.toMessageResponse(message);
   }
 }

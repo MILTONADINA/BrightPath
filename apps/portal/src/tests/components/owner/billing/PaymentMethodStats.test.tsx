@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
@@ -52,11 +52,12 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockPayments: Payment[] = [
+const mockPayments: Array<Payment & { currency: string }> = [
   {
     id: 'pay1',
     invoice_id: 'inv1',
-    amount: 10000,
+    amount: '10000.00',
+    currency: 'ZAR',
     payment_method: 'mpesa',
     method: 'mpesa',
     reference: null,
@@ -70,7 +71,8 @@ const mockPayments: Payment[] = [
   {
     id: 'pay2',
     invoice_id: 'inv2',
-    amount: 5000,
+    amount: '5000.00',
+    currency: 'ZAR',
     payment_method: 'bank_transfer',
     method: 'bank_transfer',
     reference: null,
@@ -121,8 +123,8 @@ describe('PaymentMethodStats', () => {
 
   it('shows formatted amounts in method breakdown', () => {
     const { container } = wrap(<PaymentMethodStats payments={mockPayments} />);
-    // Amounts formatted via Intl.NumberFormat; verify some numeric content in KES
-    expect(container.textContent).toMatch(/10[,.]?000|5[,.]?000/);
+    expect(container.textContent).toMatch(/R 10\s000/);
+    expect(container.textContent).toMatch(/R 5\s000/);
   });
 
   it('renders description text', () => {

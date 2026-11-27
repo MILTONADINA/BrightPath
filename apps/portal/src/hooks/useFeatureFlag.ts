@@ -17,7 +17,9 @@ type FeatureFlagKey =
   | "advanced-analytics"
   | "bulk-sms"
   | "mobile-money-payments"
-  | "parent-portal";
+  | "parent-portal"
+  // Feature 52 cohort exports (OFF by default; no V1 profile enables exports)
+  | "cohort-exports";
 
 export function useFeatureFlag(key: FeatureFlagKey) {
   return useQuery({
@@ -43,8 +45,10 @@ export function useToggleFeatureFlag() {
     mutationFn: ({ key, value }: { key: FeatureFlagKey; value: boolean }) =>
       featureFlags.toggle(key, value),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
-      queryClient.invalidateQueries({ queryKey: ["feature-flag"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] }),
+        queryClient.invalidateQueries({ queryKey: ["feature-flag"] }),
+      ]);
     },
   });
 }

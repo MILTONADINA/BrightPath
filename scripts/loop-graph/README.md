@@ -19,7 +19,7 @@ No `npm install` is needed. The implementation uses only `node:` built-ins.
 # Run or re-run one numbered round
 node scripts/loop-graph/run.mjs --round 12
 
-# Keep creating rounds until two consecutive rounds are conclusively ZERO
+# Decide module convergence (INV-VERIFY-053); zero-finding rounds never converge
 node scripts/loop-graph/run.mjs --until-clean
 
 # Resume the current round; only persisted SUCCEEDED nodes are skipped
@@ -44,8 +44,8 @@ The default concurrency is 5. The default scopes are `backend`, `portal`,
 `flutter`, `edge`, `db`, and `security`. A persisted round cannot be resumed
 with a different scope list or DAG shape.
 
-`--until-clean` can run indefinitely when findings or infrastructure failures
-continue. `Ctrl-C`/`SIGTERM` stops new scheduling, kills active child process
+`--until-clean` runs no rounds: it reports the INV-VERIFY-053 decision from
+`scripts/masterpiece/convergence_decision.py` and exits 1 unless that decision is COMPLETE. `Ctrl-C`/`SIGTERM` stops new scheduling, kills active child process
 groups, records the interrupted round as indeterminate, and leaves it resumable.
 
 ## DAG and worktree safety
@@ -54,7 +54,7 @@ For every selected scope, the graph creates:
 
 ```text
 detect:<scope> -> verify:<scope> -> fix:<scope>
-all fix:*      -> gate:{backend,local,deno,flutter}
+all fix:*      -> gate:{backend,portal,local,deno,flutter}
 all gate:*     -> report
 ```
 
@@ -131,8 +131,8 @@ Outcomes are deliberately distinct:
 
 An indeterminate round resets the consecutive-zero counter to zero. It never
 increments or preserves a prior streak. This prevents
-`ZERO -> killed run -> ZERO` from being misreported as two consecutive clean
-rounds.
+`ZERO -> killed run -> ZERO` from being misreported as a clean streak. The streak counter never
+converges a module (INV-VERIFY-053).
 
 The streak is tied to the persisted DAG fingerprint. Changing scopes resets it
 to zero. A later numbered round cannot bypass an unfinished current round; the
@@ -229,7 +229,7 @@ report depends on a final receipt re-check after all parallel gates:
 ```bash
 node scripts/canonical-backend-verification.mjs run
 bash scripts/ci-local-gates.sh
-deno test --no-lock --no-check --allow-all supabase/functions/
+bash scripts/test-edge-functions.sh supabase/functions/
 cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test
 ```
 

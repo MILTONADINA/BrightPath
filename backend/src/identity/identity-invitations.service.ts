@@ -1,0 +1,93 @@
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  INVITATION_POLICY_PORTS,
+  UNCONFIGURED_INVITATION_PORTS,
+  type InvitationPolicyPorts,
+} from './identity-invitation.ports';
+import {
+  issueIdentityInvitation,
+  type InvitationIssueContext,
+} from './identity-invitation-issue.helper';
+import {
+  issuePlatformAdministratorInvitation,
+  type PlatformInvitationActor,
+} from './platform-administrator-invitation.helper';
+import type { PlatformAdministratorInvitationIssueDto } from './dto/platform-administrator-invitation.dto';
+import {
+  acceptIdentityInvitation,
+  type InvitationAcceptSession,
+} from './identity-invitation-accept.helper';
+import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
+import { RelationshipReleaseGate } from './learner-relationships-release.guard';
+import { guardianInvitationAdmitted } from './identity-guardian-invitation-gate.helper';
+import type {
+  IdentityInvitationAcceptDto,
+  IdentityInvitationIssueDto,
+  IdentityInvitationIssuedDto,
+  IdentityInvitationRevokeDto,
+} from './dto/identity-invitation.dto';
+
+/**
+ * US-21.2 / US-21.3 / FR-019 / FR-020 / FR-025 / FR-026 invitation lifecycle
+ * on identity_invitations (DC-3). Controllers apply the release gate, the
+ * deny-by-default capability and the purpose-bound step-up first.
+ */
+@Injectable()
+export class IdentityInvitationsService {
+  private readonly ports: InvitationPolicyPorts;
+  private readonly relationships: RelationshipReleaseGate;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() @Inject(INVITATION_POLICY_PORTS) ports?: InvitationPolicyPorts,
+    @Optional() relationships?: RelationshipReleaseGate,
+  ) {
+    this.ports = ports ?? UNCONFIGURED_INVITATION_PORTS;
+    this.relationships = relationships ?? new RelationshipReleaseGate();
+  }
+
+  issue(ctx: InvitationIssueContext, body: IdentityInvitationIssueDto) {
+    return issueIdentityInvitation(
+      { prisma: this.prisma, ports: this.ports },
+      ctx,
+      body,
+    );
+  }
+
+  /** Platform-scope: an operator invites the first school administrator. */
+  issuePlatformAdministrator(
+    actor: PlatformInvitationActor,
+    tenantId: string,
+    body: PlatformAdministratorInvitationIssueDto,
+  ) {
+    return issuePlatformAdministratorInvitation(
+      { prisma: this.prisma, ports: this.ports },
+      actor,
+      tenantId,
+      body,
+    );
+  }
+
+  accept(session: InvitationAcceptSession, body: IdentityInvitationAcceptDto) {
+    return acceptIdentityInvitation(
+      {
+        prisma: this.prisma,
+        ports: this.ports,
+        guardianPurposeAdmitted: () =>
+          guardianInvitationAdmitted(this.relationships),
+      },
+      session,
+      body,
+    );
+  }
+
+  /** Revoke one pending invitation (compare-and-set; audited in the same tx). */
+  revoke(
+    ctx: InvitationIssueContext,
+    invitationId: string,
+    body: IdentityInvitationRevokeDto,
+  ): Promise<IdentityInvitationIssuedDto> {
+    return revokeIdentityInvitation(this.prisma, ctx, invitationId, body);
+  }
+}

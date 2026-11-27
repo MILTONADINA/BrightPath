@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import axios from 'axios';
 
 // ============================================================================
 // TYPES
@@ -50,6 +51,9 @@ export interface PWAInstallation {
   created_at: string;
 }
 
+/** The backend currently records download analytics only; no bytes are served. */
+export const OFFLINE_PACK_DOWNLOAD_AVAILABLE = false;
+
 // ============================================================================
 // OFFLINE PACKS
 // ============================================================================
@@ -57,9 +61,7 @@ export interface PWAInstallation {
 /**
  * Fetch published offline packs with optional class filter.
  */
-export async function fetchOfflinePacks(
-  classId?: string
-): Promise<OfflinePack[]> {
+export async function fetchOfflinePacks(classId?: string): Promise<OfflinePack[]> {
   const { data } = await backendApi.get<OfflinePack[]>('/lms/offline/packs', {
     params: classId ? { classId } : undefined,
   });
@@ -70,12 +72,15 @@ export async function fetchOfflinePacks(
  * Create an offline pack.
  */
 export async function createOfflinePack(
-  pack: Omit<OfflinePack, 'id' | 'created_at' | 'download_count' | 'version'>
+  pack: Omit<OfflinePack, 'id' | 'created_at' | 'download_count' | 'version'>,
+  idempotencyKey: string = crypto.randomUUID(),
 ): Promise<OfflinePack> {
-  const { data } = await backendApi.post<OfflinePack>(
-    '/lms/offline/packs',
-    pack
-  );
+  // POST /lms/offline/packs requires an Idempotency-Key naming one intent and a
+  // school_id (the pack's school scope; part of the pack shape).
+  if (!pack.school_id) throw new Error('An offline pack needs its school');
+  const { data } = await backendApi.post<OfflinePack>('/lms/offline/packs', pack, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  });
   return data;
 }
 
@@ -83,13 +88,12 @@ export async function createOfflinePack(
  * Record a pack download and increment download count.
  */
 export async function recordPackDownload(
-  packId: string,
+  _packId: string,
   _userId: string,
   deviceInfo: Record<string, unknown>
 ): Promise<void> {
-  await backendApi.post(`/lms/offline/packs/${packId}/download`, {
-    device_info: deviceInfo,
-  });
+  void deviceInfo;
+  throw new Error('Offline pack content download is not available');
 }
 
 // ============================================================================
@@ -115,54 +119,38 @@ export async function logPWAInstallation(
 // OFFLINE SYNC OPERATIONS
 // ============================================================================
 
-/**
- * Tables whose current server state is exposed by POST /sync/offline-pack.
- * These mirror ALLOWED_READ_TABLES in backend/src/sync/sync-offline.controller.ts.
- * Any other table has no server read route, so conflict detection cannot run
- * for it and must be treated as "no conflict" rather than firing a guaranteed
- * 404 against a non-existent GET endpoint.
- */
-const CONFLICT_READABLE_TABLES = new Set([
-  'students',
-  'classes',
-  'subjects',
-  'staff',
-]);
+/** Tables with an authorized current-row conflict contract on the backend. */
+const CONFLICT_READABLE_TABLES = new Set(['attendance_records', 'grades']);
 
 /**
  * Fetch a record from a table by ID for offline-sync conflict detection.
  *
- * The backend sync module exposes NO `GET /sync/record/:table/:id` route — only
- * POST/PATCH/DELETE record routes plus the `POST /sync/offline-pack` read route
- * (sync-offline.controller.ts). The previous GET call therefore 404'd on every
- * queued op, so detectConflict() always swallowed it as "no conflict" and the
- * conflict-resolution subsystem was dead (R4-13).
- *
- * This now reads the real offline-pack endpoint and resolves the single record
- * client-side. For tables the pack route does not serve, it returns null (no
- * server copy available → treat as no conflict) instead of a doomed request.
+ * Unsupported tables fail closed before replay. A 404 from the admitted route
+ * means the tenant-authorized row does not currently exist; every other read
+ * failure remains indeterminate and must stop the replay.
  */
 export async function fetchRecordById(
   table: string,
   recordId: string
 ): Promise<Record<string, unknown> | null> {
   if (!CONFLICT_READABLE_TABLES.has(table)) {
-    return null;
+    throw new Error(`Conflict evidence is unavailable for offline table '${table}'`);
   }
-  const { data } = await backendApi.post<{
-    data?: Record<string, Array<Record<string, unknown>>>;
-  }>('/sync/offline-pack', { tables: [table] });
-  const rows = data?.data?.[table] ?? [];
-  return rows.find((row) => row.id === recordId) ?? null;
+  try {
+    const { data } = await backendApi.get<Record<string, unknown>>(
+      `/sync/conflicts/${table}/${recordId}`
+    );
+    return data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
 }
 
 /**
  * Insert a record into a table.
  */
-export async function insertRecord(
-  table: string,
-  data: Record<string, unknown>
-): Promise<void> {
+export async function insertRecord(table: string, data: Record<string, unknown>): Promise<void> {
   await backendApi.post(`/sync/record/${table}`, data);
 }
 

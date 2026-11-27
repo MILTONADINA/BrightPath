@@ -3,9 +3,19 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
+import {
+  currentWebSessionPrincipal,
+  webSessionLogin,
+  webSessionLogout,
+} from "@/lib/api/auth/web-session";
+import { getUser } from "./authService";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
+import {
+  elevateBffSession,
+  type BffElevationInput,
+} from "@/lib/web-session/bff-elevation";
+import { PROVIDER_AUTH_DISABLED_MESSAGE } from "@/lib/web-session/provider-auth-gate";
 
 export interface ReauthResult {
   required: boolean;
@@ -27,7 +37,7 @@ export async function checkReauthRequired(
 
     // Log the check
     if (required) {
-      await logSensitiveAction(userId, actionType, entityType, null, false);
+      await logSensitiveAction(actionType, entityType, null);
     }
 
     return required;
@@ -38,64 +48,64 @@ export async function checkReauthRequired(
   }
 }
 
+/** Second factor and purpose the NestJS elevation ceremony needs (feature 42). */
+export type ReauthElevation = Omit<BffElevationInput, "password">;
+
 /**
- * Perform re-authentication
+ * Feature 42 FR-002: step-up for one purpose is the NestJS elevation ceremony
+ * (current password + TOTP); there is no weaker browser provider fallback.
+ */
+async function performBffElevation(
+  password: string,
+  elevation: ReauthElevation,
+): Promise<ReauthResult> {
+  const outcome = await elevateBffSession({ ...elevation, password });
+  if (outcome.kind === "elevated") return { required: false, success: true };
+  const error =
+    outcome.kind === "rate_limited"
+      ? "Too many attempts. Please wait and try again."
+      : outcome.kind === "unavailable"
+        ? PROVIDER_AUTH_DISABLED_MESSAGE
+        : "Re-authentication failed";
+  return { required: true, success: false, error };
+}
+
+/**
+ * Perform re-authentication (FR-011): the fresh password proof goes through
+ * the NestJS BFF login ceremony, never a browser provider call. The rotated
+ * session must belong to the SAME principal; otherwise the new session is
+ * revoked at once and the step-up fails (no identity switch by re-auth).
  */
 export async function performReauth(
-  password: string
+  password: string,
+  elevation?: ReauthElevation,
 ): Promise<ReauthResult> {
+  if (elevation) return performBffElevation(password, elevation);
+  const failed = (error: string): ReauthResult => ({ required: true, success: false, error });
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const before = currentWebSessionPrincipal();
+    const user = await getUser();
+    if (!before || !user) return failed('Not authenticated');
+    if (!user.email) return failed('User email not found');
 
-    if (error || !user) {
-      return {
-        required: true,
-        success: false,
-        error: 'Not authenticated'
-      };
+    let after;
+    try {
+      after = await webSessionLogin(user.email, password);
+    } catch {
+      return failed('Invalid password');
+    }
+    if (after.userId !== before.userId) {
+      await webSessionLogout().catch(() => undefined);
+      return failed('Re-authentication failed');
     }
 
-    // Get user email from auth user (email is available on the auth user object)
-    const email = user.email;
-
-    if (!email) {
-      return {
-        required: true,
-        success: false,
-        error: 'User email not found'
-      };
-    }
-
-    // Verify password by attempting sign in (auth call - allowed)
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (signInError) {
-      return {
-        required: true,
-        success: false,
-        error: 'Invalid password'
-      };
-    }
-
-    // Update last reauth timestamp
-    await updateLastReauth(user.id);
-
-    return {
-      required: false,
-      success: true
-    };
+    // Record the fresh proof server-side through the cookie session.
+    await updateLastReauth(after.userId);
+    return { required: false, success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Reauth error:', error);
-    const message = error instanceof Error ? error.message : 'Re-authentication failed';
-    return {
-      required: true,
-      success: false,
-      error: message
-    };
+    prodConsole.error('Reauth error:', error instanceof Error ? error.name : 'unknown');
+    return failed('Re-authentication failed');
   }
 }
 
@@ -103,21 +113,15 @@ export async function performReauth(
  * Log sensitive action (for audit trail)
  */
 export async function logSensitiveAction(
-  userId: string,
   actionType: 'view' | 'modify',
   entityType: string,
-  entityId: string | null,
-  reauthCompleted: boolean
+  entityId: string | null
 ): Promise<void> {
   try {
     await backendApi.post('/security/sensitive-action-log', {
-      user_id: userId,
       action_type: actionType,
       entity_type: entityType,
       entity_id: entityId,
-      last_reauth_at: new Date().toISOString(),
-      reauth_method: 'password',
-      reauth_completed: reauthCompleted,
     });
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");

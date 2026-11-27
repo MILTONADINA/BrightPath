@@ -6,13 +6,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-// Use the SAME base URL as the main API client (backend-api-client.ts), which
-// reads VITE_API_URL and already includes the /api/v1 prefix in production
-// (e.g. https://brightpath-backend-delta.vercel.app/api/v1). The old code read
-// VITE_BACKEND_URL — a var that is never set — so it fell back to the
-// portal-relative '/api/health', which 404s on the SPA and made the header
-// permanently show "Backend Offline" even when the backend was healthy.
-const API_URL = import.meta.env.VITE_API_URL;
+// Health and version probe the same-origin BFF the portal API client uses
+// (ADR-005), never VITE_API_URL. Measured on local staging 2026-11-19: the build
+// inherited VITE_API_URL from .env.production, so the probe hit the hosted
+// backend, failed, and every signed-in page showed "Backend Offline".
 
 export interface HealthStatus {
     status: 'ok' | 'error';
@@ -28,8 +25,10 @@ export function useBackendHealth() {
         queryKey: ['backend-health'],
         queryFn: async (): Promise<HealthStatus> => {
             try {
-                const url = API_URL ? `${API_URL}/health` : '/api/v1/health';
-                const response = await fetch(url);
+                // Member call: native fetch needs its Window receiver, and the
+                // performance monitor's wrapper forwards it (bare fetch() would
+                // forward `undefined`).
+                const response = await window.fetch('/api/v1/health');
                 if (!response.ok) throw new Error('Backend unhealthy');
                 const json = await response.json();
                 return json.data || json;
@@ -51,8 +50,7 @@ export function useBackendVersion() {
         queryKey: ['backend-version'],
         queryFn: async () => {
             try {
-                const url = API_URL ? `${API_URL}/version` : '/api/v1/version';
-                const response = await fetch(url);
+                const response = await window.fetch('/api/v1/version');
                 if (!response.ok) return { version: 'unknown' };
                 return response.json();
             } catch {

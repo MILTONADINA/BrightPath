@@ -35,7 +35,7 @@ export class InstitutionPrimaryHomeworkController {
   }
 
   @Post('primary/homework')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a primary homework assignment' })
   createHomework(
     @Req() req: AuthenticatedRequest,

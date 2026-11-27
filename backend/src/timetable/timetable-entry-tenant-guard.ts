@@ -1,5 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  ActorOrganizationScope,
+  assertScopeCoversOrganization,
+} from '../common/organization-scope.helper';
 
 /**
  * R9-01 tenant guard for the timetable-entry create / bulk-create paths.
@@ -42,29 +46,31 @@ export async function assertTimetableEntryFksInTenant(
   prisma: Prisma.TransactionClient,
   tenantId: string,
   entries: EntryFks[],
+  organizationScope?: ActorOrganizationScope,
 ): Promise<void> {
   const timetableIds = uniq(entries.map((e) => e.timetable_id));
   const sectionIds = uniq(entries.map((e) => e.class_section_id));
   const subjectIds = uniq(entries.map((e) => e.subject_id));
   const teacherIds = uniq(entries.map((e) => e.teacher_id));
 
-  const requireAll = async (
+  const requireAll = async <T extends { id: string }>(
     ids: string[],
-    find: (ids: string[]) => Promise<{ id: string }[]>,
+    find: (ids: string[]) => Promise<T[]>,
     message: string,
-  ) => {
-    if (ids.length === 0) return;
+  ): Promise<T[]> => {
+    if (ids.length === 0) return [];
     const found = await find(ids);
     if (found.length !== ids.length) throw new NotFoundException(message);
+    return found;
   };
 
-  await Promise.all([
+  const [timetables, sections, subjects, teachers] = await Promise.all([
     requireAll(
       timetableIds,
       (ids) =>
         prisma.timetables.findMany({
           where: { id: { in: ids }, tenant_id: tenantId },
-          select: { id: true },
+          select: { id: true, organization_id: true },
           take: ids.length,
         }),
       'Timetable not found',
@@ -74,7 +80,11 @@ export async function assertTimetableEntryFksInTenant(
       (ids) =>
         prisma.class_sections.findMany({
           where: { id: { in: ids }, tenant_id: tenantId },
-          select: { id: true },
+          select: {
+            id: true,
+            classes: { select: { organization_id: true } },
+            programs: { select: { organization_id: true } },
+          },
           take: ids.length,
         }),
       'Class section not found',
@@ -84,7 +94,10 @@ export async function assertTimetableEntryFksInTenant(
       (ids) =>
         prisma.subjects.findMany({
           where: { id: { in: ids }, tenant_id: tenantId },
-          select: { id: true },
+          select: {
+            id: true,
+            departments: { select: { organization_id: true } },
+          },
           take: ids.length,
         }),
       'Subject not found',
@@ -94,10 +107,61 @@ export async function assertTimetableEntryFksInTenant(
       (ids) =>
         prisma.staff.findMany({
           where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
-          select: { id: true },
+          select: { id: true, organization_id: true },
           take: ids.length,
         }),
       'Teacher not found',
     ),
   ]);
+
+  if (!organizationScope) return;
+  const timetableById = new Map(
+    timetables.map((row) => [row.id, row.organization_id]),
+  );
+  const sectionById = new Map(
+    sections.map((row) => [
+      row.id,
+      row.classes?.organization_id ?? row.programs?.organization_id ?? null,
+    ]),
+  );
+  const subjectById = new Map(
+    subjects.map((row) => [row.id, row.departments?.organization_id ?? null]),
+  );
+  const teacherById = new Map(
+    teachers.map((row) => [row.id, row.organization_id]),
+  );
+
+  for (const entry of entries) {
+    const organizationId =
+      typeof entry.timetable_id === 'string'
+        ? timetableById.get(entry.timetable_id)
+        : undefined;
+    if (!organizationId) throw new NotFoundException('Timetable not found');
+    assertScopeCoversOrganization(
+      organizationScope,
+      organizationId,
+      'this timetable school',
+    );
+    const sectionOrganization =
+      typeof entry.class_section_id === 'string'
+        ? sectionById.get(entry.class_section_id)
+        : null;
+    const subjectOrganization =
+      typeof entry.subject_id === 'string'
+        ? subjectById.get(entry.subject_id)
+        : null;
+    const teacherOrganization =
+      typeof entry.teacher_id === 'string'
+        ? teacherById.get(entry.teacher_id)
+        : null;
+    if (
+      (sectionOrganization && sectionOrganization !== organizationId) ||
+      (subjectOrganization && subjectOrganization !== organizationId) ||
+      (teacherOrganization && teacherOrganization !== organizationId)
+    ) {
+      throw new NotFoundException(
+        'Timetable entry resources must belong to the same school',
+      );
+    }
+  }
 }

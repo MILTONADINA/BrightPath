@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -59,7 +59,7 @@ vi.mock('@/components/ui/checkbox', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs">{children}</div>,
+  Tabs: ({ children }: any) => <div data-testid="tabs">{children}</div>,
   TabsList: ({ children, ...props }: any) => <div data-testid="tabs-list" {...props}>{children}</div>,
   TabsTrigger: ({ children, value, ...props }: any) => <button data-testid={`tabs-trigger-${value}`} {...props}>{children}</button>,
   TabsContent: ({ children, value, ...props }: any) => <div data-testid={`tabs-content-${value}`} {...props}>{children}</div>,
@@ -141,6 +141,26 @@ describe('CommunicationRecipientSelect', () => {
     wrap(<CommunicationRecipientSelect {...props} />);
     const matches = screen.getAllByText(/Students/);
     expect(matches.length).toBeGreaterThan(0);
+  });
+
+  it('renders flat student and staff recipient fields returned by the backend', () => {
+    const props = {
+      ...defaultProps,
+      recipientTab: 'individuals',
+      getFilteredStudents: () => [{
+        id: 'student-row', recipient_id: 'student-profile', full_name: 'Kofi Mensah', admission_number: 'ADM-7',
+      }],
+      getFilteredStaff: () => [{
+        id: 'staff-row', recipient_id: 'staff-profile', full_name: 'Amina Yusuf', staff_number: 'ST-9',
+      }],
+    } as any;
+
+    wrap(<CommunicationRecipientSelect {...props} />);
+
+    expect(screen.getByText('Kofi Mensah')).toBeTruthy();
+    expect(screen.getByText('ADM-7')).toBeTruthy();
+    expect(screen.getByText('Amina Yusuf')).toBeTruthy();
+    expect(screen.getByText('ST-9')).toBeTruthy();
   });
 
   // R32-08: the backend exposes no class/department recipient-resolution route,

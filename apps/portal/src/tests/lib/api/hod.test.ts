@@ -16,6 +16,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   fetchHodDepartment,
+  fetchHodCapabilities,
   fetchHodStats,
   fetchDepartmentStaff,
   fetchDepartmentCourses,
@@ -53,6 +54,17 @@ describe('api/hod', () => {
       mockGet.mockResolvedValue({ data: { id: 'd1', name: 'Science' } });
       const result = await fetchHodDepartment();
       expect(result?.id).toBe('d1');
+    });
+  });
+
+  describe('fetchHodCapabilities', () => {
+    it('uses the server-authoritative capability endpoint', async () => {
+      mockGet.mockResolvedValue({
+        data: { verifyGrades: true, departmentIds: ['dept-MATH'] },
+      });
+      const result = await fetchHodCapabilities();
+      expect(mockGet).toHaveBeenCalledWith('/hod/capabilities');
+      expect(result.departmentIds).toEqual(['dept-MATH']);
     });
   });
 
@@ -109,13 +121,13 @@ describe('api/hod', () => {
       await createDelegationSimple({
         departmentId: 'd1',
         delegateId: 'u1',
-        permission: 'view_reports',
+        permission: 'verify_grades',
         expiresAt: null,
         notes: null,
       });
       expect(mockPost).toHaveBeenCalledWith('/hod/department/d1/delegations', {
         delegate_id: 'u1',
-        permission_scope: { permission: 'view_reports' },
+        permission_scope: { permission: 'verify_grades' },
         end_date: undefined,
         reason: undefined,
       });
@@ -147,18 +159,31 @@ describe('api/hod', () => {
   });
 
   describe('fetchHODAnnouncements', () => {
-    it('calls GET /hod/announcements', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+    it('resolves and includes the authoritative department id', async () => {
+      mockGet
+        .mockResolvedValueOnce({ data: { id: 'dept-MATH' } })
+        .mockResolvedValueOnce({ data: [{ id: 'announcement-MATH' }] });
       await fetchHODAnnouncements();
-      expect(mockGet).toHaveBeenCalledWith('/hod/announcements');
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/hod/department');
+      expect(mockGet).toHaveBeenNthCalledWith(
+        2,
+        '/hod/department/dept-MATH/announcements',
+      );
+    });
+
+    it('returns an empty list when no department is assigned', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      await expect(fetchHODAnnouncements()).resolves.toEqual([]);
+      expect(mockGet).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('createHODAnnouncement', () => {
-    it('calls POST /hod/announcements with mapped fields', async () => {
+    it('POSTs to the resolved department-scoped route', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'dept-MATH' } });
       const input = { title: 'Notice', content: 'Content here', targetAudience: 'staff' };
       await createHODAnnouncement(input);
-      expect(mockPost).toHaveBeenCalledWith('/hod/announcements', {
+      expect(mockPost).toHaveBeenCalledWith('/hod/department/dept-MATH/announcements', {
         title: 'Notice',
         content: 'Content here',
         target_audience: 'staff',

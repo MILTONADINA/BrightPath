@@ -6,9 +6,13 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PlaceIcon from "@mui/icons-material/Place";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format, isFuture, isToday, differenceInDays } from "date-fns";
+import { format, isToday, differenceInDays, parseISO } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { useUpcomingEvents } from "@/hooks/queries/useEvents";
+import type { Event as CalendarEvent } from "@/lib/api/events";
 
 interface Event {
   id: string;
@@ -19,41 +23,29 @@ interface Event {
   location?: string;
 }
 
+function toCardEvent(event: CalendarEvent): Event {
+  const type: Event["type"] =
+    event.event_type === "exam"
+      ? "exam"
+      : event.event_type === "meeting" || event.event_type === "parent_teacher"
+        ? "meeting"
+        : event.event_type === "holiday"
+          ? "holiday"
+          : "event";
+  return {
+    id: event.id,
+    title: event.title,
+    date: parseISO(event.start_date),
+    time: event.start_time || (event.start_time === null ? "All day" : "All day"),
+    type,
+    location: event.location || undefined,
+  };
+}
+
 export function UpcomingEventsCard() {
   const navigate = useNavigate();
-  
-  // Mock data - replace with actual query
-  const allEvents: Event[] = [
-    {
-      id: "1",
-      title: "Parent-Teacher Meeting",
-      date: new Date(2025, 9, 10),
-      time: "14:00",
-      type: "meeting",
-      location: "Main Hall",
-    },
-    {
-      id: "2",
-      title: "Mid-Term Exams Begin",
-      date: new Date(2025, 9, 15),
-      time: "08:00",
-      type: "exam",
-    },
-    {
-      id: "3",
-      title: "Sports Day",
-      date: new Date(2025, 9, 20),
-      time: "09:00",
-      type: "event",
-      location: "Sports Field",
-    },
-  ];
-
-  // Sort events by date and filter to show only upcoming events
-  const events = allEvents
-    .filter(event => isFuture(event.date) || isToday(event.date))
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(0, 3); // Show only 3 upcoming events
+  const { data, isLoading, error, refetch } = useUpcomingEvents(3);
+  const events = (data ?? []).map(toCardEvent);
 
   const getEventBadge = (type: Event["type"]) => {
     const variants: Record<Event["type"], { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
@@ -74,9 +66,42 @@ export function UpcomingEventsCard() {
     return `in ${days} days`;
   };
 
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Upcoming Events</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Important dates and schedules</CardDescription>
+        </CardHeader>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          {[1, 2, 3].map((item) => <Skeleton key={item} sx={{ height: 72, width: '100%' }} />)}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Upcoming Events</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Important dates and schedules</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            error={error}
+            title="Events unavailable"
+            message="We couldn't verify the upcoming calendar events."
+            retry={() => void refetch()}
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
   const handleEventClick = (eventId: string) => {
     // Navigate to calendar with event highlighted
-    navigate(`/calendar?event=${eventId}`);
+    void navigate(`/calendar?event=${eventId}`); // void: router navigation does not reject unhandled
   };
 
   return (
@@ -93,11 +118,11 @@ export function UpcomingEventsCard() {
               <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary' }}>
                 No upcoming events
               </Box>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 sx={{ minHeight: { lg: '36px' }, fontSize: { lg: '0.875rem' }, px: { md: 2 } }}
-                onClick={() => navigate("/calendar")}
+                onClick={() => { void navigate("/calendar"); /* void: router navigation does not reject unhandled */ }}
               >
                 View Calendar
               </Button>
@@ -148,10 +173,10 @@ export function UpcomingEventsCard() {
                 </Box>
               ))}
 
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 sx={{ width: '100%', minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
-                onClick={() => navigate("/calendar")}
+                onClick={() => { void navigate("/calendar"); /* void: router navigation does not reject unhandled */ }}
               >
                 View All Events
                 <ArrowForwardIcon sx={{ ml: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />

@@ -17,7 +17,7 @@ vi.mock('@/components/ui/button', () => ({ Button: ({ children, onClick, disable
 vi.mock('@/components/ui/input', () => ({ Input: ({ onChange, value, id, ...p }: any) => <input onChange={onChange} value={value} id={id} {...p} /> }));
 vi.mock('@/components/ui/label', () => ({ Label: ({ children, htmlFor, ...p }: any) => <label htmlFor={htmlFor} {...p}>{children}</label> }));
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, value }: any) => <div data-value={value}>{children}</div>,
+  Select: ({ children, value }: any) => <div data-value={value}>{children}</div>,
   SelectContent: ({ children }: any) => <div>{children}</div>,
   SelectItem: ({ children, value }: any) => <button data-value={value} onClick={() => {}}>{children}</button>,
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
@@ -96,13 +96,14 @@ describe('CreateGuardianDialog', () => {
         isPending={false}
       />
     );
-    expect(screen.getByText('Title')).toBeTruthy();
-    expect(screen.getByText('First Name')).toBeTruthy();
-    expect(screen.getByText('Last Name')).toBeTruthy();
-    expect(screen.getByText('Phone (Primary)')).toBeTruthy();
-    // Email appears as both label and input type — use label check
-    expect(screen.getAllByText('Email').length).toBeGreaterThan(0);
-    expect(screen.getByText('Preferred Contact Method')).toBeTruthy();
+    // FR-011: the required rule is stated in the label text itself, so it
+    // survives with colour removed. Optional fields say "(optional)".
+    expect(screen.getByText('Title (optional)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Given name or names', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Family name (optional)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Phone (Primary) (required)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Guardian email (optional)', { selector: 'label' })).toBeTruthy();
+    expect(screen.getByText('Preferred Contact Method', { selector: 'label' })).toBeTruthy();
   });
 
   it('Add Guardian button is disabled when required fields are empty', () => {

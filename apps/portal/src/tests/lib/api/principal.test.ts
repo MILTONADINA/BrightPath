@@ -59,7 +59,14 @@ describe('api/principal', () => {
   it('fetchRecentCommunications calls GET /principal/recent-communications', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'c1', subject: 'Fee Reminder', channel: 'email', status: 'sent', created_at: '2026-01-10', metadata: {} },
+        {
+          id: 'c1',
+          subject: 'Fee Reminder',
+          channel: 'email',
+          status: 'sent',
+          created_at: '2026-01-10',
+          metadata: {},
+        },
       ],
     });
     const result = await fetchRecentCommunications();
@@ -72,7 +79,13 @@ describe('api/principal', () => {
   it('fetchUpcomingEvents calls GET /calendar/events/upcoming', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'ev1', title: 'Sports Day', start_date: '2026-02-01', end_date: '2026-02-01', event_type: 'sports' },
+        {
+          id: 'ev1',
+          title: 'Sports Day',
+          start_date: '2026-02-01',
+          end_date: '2026-02-01',
+          event_type: 'sports',
+        },
       ],
     });
     const result = await fetchUpcomingEvents();
@@ -85,7 +98,11 @@ describe('api/principal', () => {
   it('fetchSystemAlerts calls GET /principal/system-alerts', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { type: 'warning', message: 'SMS integration not configured', action: '/settings/integrations' },
+        {
+          type: 'warning',
+          message: 'SMS integration not configured',
+          action: '/settings/integrations',
+        },
       ],
     });
     const result = await fetchSystemAlerts();
@@ -97,19 +114,25 @@ describe('api/principal', () => {
 
   it('fetchOverdueFees calls GET /finance/overdue-fees and returns count and total', async () => {
     mockGet.mockResolvedValue({
-      data: { count: 15, total: 45000 },
+      data: { count: 15, total: '45000.00', currency: 'KES' },
     });
     const result = await fetchOverdueFees();
     expect(mockGet).toHaveBeenCalledWith('/finance/overdue-fees');
     expect(result.count).toBe(15);
-    expect(result.total).toBe(45000);
+    expect(result.total).toBe('45000.00');
+    expect(result.currency).toBe('KES');
   });
 
   // ---- fetchCurrentTermForRelease ----
 
   it('fetchCurrentTermForRelease calls GET /principal/grade-release/current-term', async () => {
     mockGet.mockResolvedValue({
-      data: { id: 'term1', name: 'Term 1 2026', start_date: '2026-01-10', end_date: '2026-04-05' },
+      data: {
+        id: 'term1',
+        name: 'Term 1 2026',
+        start_date: '2026-01-10',
+        end_date: '2026-04-05',
+      },
     });
     const result = await fetchCurrentTermForRelease();
     expect(mockGet).toHaveBeenCalledWith('/principal/grade-release/current-term');
@@ -127,7 +150,14 @@ describe('api/principal', () => {
   it('fetchTermAssessments calls GET /principal/grade-release/terms/:termId/assessments', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'a1', name: 'Mid-term Exam', type: 'exam', max_marks: 100, due_date: null, is_published: false },
+        {
+          id: 'a1',
+          name: 'Mid-term Exam',
+          type: 'exam',
+          max_marks: 100,
+          due_date: null,
+          is_published: false,
+        },
       ],
     });
     const result = await fetchTermAssessments('t1', 'term1');
@@ -175,7 +205,15 @@ describe('api/principal', () => {
   it('fetchPendingAssessmentsForApproval calls GET /principal/approvals/assessments', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 'a1', name: 'Quiz 1', type: 'quiz', max_marks: 20, due_date: null, is_published: false, created_at: '2026-01-05' },
+        {
+          id: 'a1',
+          name: 'Quiz 1',
+          type: 'quiz',
+          max_marks: 20,
+          due_date: null,
+          is_published: false,
+          created_at: '2026-01-05',
+        },
       ],
     });
     const result = await fetchPendingAssessmentsForApproval();
@@ -210,20 +248,20 @@ describe('api/principal', () => {
   it('approveAssessment posts to /grades/assessments/:id/verify-hod', async () => {
     // Approval maps to the HOD verification route on the grades module.
     await approveAssessment('a1');
-    expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/verify-hod', { approved: true });
+    expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/verify-hod', {
+      approved: true,
+    });
   });
 
-  // ---- approveLeaveRequest ----
+  // ---- approveLeaveRequest / denyLeaveRequest (feature 43) ----
 
-  it('approveLeaveRequest posts to /staff/leave/requests/:id/approve', async () => {
-    await approveLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/approve');
+  it('approveLeaveRequest refuses locally: the approve route was retired', async () => {
+    await expect(approveLeaveRequest('lr1')).rejects.toThrow('manager leave queue');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
-  // ---- denyLeaveRequest ----
-
-  it('denyLeaveRequest posts to /staff/leave/requests/:id/deny', async () => {
-    await denyLeaveRequest('lr1');
-    expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests/lr1/deny');
+  it('denyLeaveRequest refuses locally: the deny route was retired', async () => {
+    await expect(denyLeaveRequest('lr1')).rejects.toThrow('manager leave queue');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });

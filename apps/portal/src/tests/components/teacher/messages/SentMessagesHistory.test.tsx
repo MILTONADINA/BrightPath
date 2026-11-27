@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('date-fns', () => ({
-  format: (date: any, fmt: string) => `2024-01-01 10:00`,
+  format: () => `2024-01-01 10:00`,
 }));
 
 vi.mock('@mui/icons-material/AccessTime', () => ({ default: () => <span>time</span> }));

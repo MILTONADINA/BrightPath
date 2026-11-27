@@ -7,7 +7,6 @@ import {
   Request,
   Patch,
   Delete,
-  BadRequestException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -17,34 +16,38 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { OfflineRecoveryOperationGate } from '../offline/offline-recovery.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { SYNC_WRITE_ROLES } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { ApiSyncReplayIdentity } from '../auth/sync-replay.decorator';
-import {
-  SyncHelperService,
-  ALLOWED_SYNC_TABLES,
-  SyncableTable,
-} from './sync-helper.service';
+import { SyncHelperService, SyncableTable } from './sync-helper.service';
+import { requireSyncRecordTenant } from './sync-record-scope.helper';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import {
+  definedSyncPushPayload,
+  SyncPushRecordDto,
+} from './dto/sync-push-record.dto';
+import { ApiSyncPushBody } from './sync-push-body.decorator';
+import {
+  ApiSyncOperationDisabled,
+  assertSyncReplayAdmitted,
+} from './sync-offline-admission.helper';
 
 /**
- * Sync Record Controller
- * Handles the Flutter native sync record endpoints (POST/PATCH/DELETE
- * /sync/record/:table[/:id]). Shares the @Controller('sync') prefix with
- * SyncController (legacy PWA route) and SyncOfflineController (offline pack).
- * Uses parameterized Prisma queries — no raw SQL to prevent injection.
+ * Legacy Flutter POST/PATCH/DELETE /sync/record/:table[/:id]. Profile-denied
+ * (feature 28 gate + feature 27 admission, RELEASE.OPERATION.DISABLED before
+ * any read); kept until Flutter migrates to generated intents (feature 57
+ * migration step 4). clinic_visits is never admitted (feature 07).
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @ApiSyncReplayIdentity()
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
-// Offline writes (attendance/grades/students/classes) are staff-only. Was
-// @SkipRoles() — any authenticated student/parent could forge grades or
-// soft-delete records.
+// Offline writes are staff-only (was @SkipRoles(): students/parents could forge).
 @Roles(...SYNC_WRITE_ROLES)
 export class SyncRecordController {
   constructor(
@@ -55,55 +58,58 @@ export class SyncRecordController {
 
   // Flutter sync: POST /sync/record/:table (create)
   @Post('record/:table')
+  @OfflineRecoveryOperationGate('sync.replay')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync record (Flutter create)' })
   @ApiResponse({ status: 201, description: 'Sync record pushed' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled('push')
+  @ApiSyncPushBody({ legacyRecord: true })
   async syncRecordCreate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    // Loose body type on purpose: the global ValidationPipe would strip every
-    // field not on a DTO, so the per-table whitelist DTO is applied inside
-    // SyncUpsertService instead (where it knows which table's DTO to use).
-    @Body() data: Record<string, unknown>,
+    // Aggregate DTO whitelist; the upsert applies the table's stricter DTO.
+    @Body() data: SyncPushRecordDto,
   ) {
     return this.handleSyncPush(req, table, data);
   }
 
   // Flutter sync: PATCH /sync/record/:table/:id (update)
   @Patch('record/:table/:id')
+  @OfflineRecoveryOperationGate('sync.replay')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync update (Flutter update)' })
   @ApiResponse({ status: 200, description: 'Sync record updated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled('push')
+  @ApiSyncPushBody({ legacyRecord: true })
   async syncRecordUpdate(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
     @Param('id') id: string,
-    @Body() data: Record<string, unknown>,
+    @Body() data: SyncPushRecordDto,
   ) {
     return this.handleSyncPush(req, table, { ...data, id });
   }
 
   // Flutter sync: DELETE /sync/record/:table/:id (delete)
   @Delete('record/:table/:id')
+  @OfflineRecoveryOperationGate('sync.replay')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync delete (Flutter delete)' })
   @ApiResponse({ status: 200, description: 'Sync record deleted' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiSyncOperationDisabled()
   async syncRecordDelete(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
     @Param('id') id: string,
   ) {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
-      throw new BadRequestException(`Table '${table}' not allowed for sync`);
-    }
+    assertSyncReplayAdmitted(table); // feature 27: admission before any read
+    const tenantId = requireSyncRecordTenant(req, table);
     // The coarse @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for
     // THIS row: mirror the online REST DELETE per-table role gate + per-record
     // ownership (and tenant scope) before deleting (foreign-tenant id → 404).
@@ -114,30 +120,28 @@ export class SyncRecordController {
       req.user.sub,
       req.userRoles,
     );
-    // Errors propagate to the global filter so the client gets a real non-2xx
-    // status and the queue can retry (no {success:false} swallow).
-    await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
+    // Errors propagate to the global filter (real non-2xx; no swallow).
+    await this.helper.softDeleteSafe(
+      table as SyncableTable,
+      id,
+      tenantId,
+      req.user.sub,
+    );
     return { success: true };
   }
 
   private async handleSyncPush(
     req: AuthenticatedRequest,
     table: string,
-    data: Record<string, unknown>,
+    data: SyncPushRecordDto,
   ): Promise<SyncUpsertResult> {
-    const tenantId = req.user.tenant_id;
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
-      throw new BadRequestException(`Table '${table}' not allowed for sync`);
-    }
-    // Persist the offline record. DomainException (409 conflict / 400 missing-FK
-    // / validation) propagates to the global exception filter so the client
-    // receives the correct status (the Flutter queue handles 409 specially) —
-    // no more swallowing failures into a {success:false} envelope that the
-    // client treated as success and so silently dropped the record.
+    assertSyncReplayAdmitted(table); // feature 27: admission before any read
+    const tenantId = requireSyncRecordTenant(req, table);
+    // DomainException (409 / 400 missing-FK / validation) propagates to the
+    // global filter, so the client gets the real status (never swallowed).
     return this.upsertService.upsert(
       table as SyncableTable,
-      data,
+      definedSyncPushPayload(data),
       req.user.sub,
       tenantId,
       req.userRoles,

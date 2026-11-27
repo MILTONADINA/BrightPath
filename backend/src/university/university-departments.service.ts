@@ -1,17 +1,34 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { deleteDepartmentLocked } from './university-department-delete.helper';
+import {
+  chairCourses,
+  chairStaff,
+  chairStats,
+} from './university-chair-dashboard.helper';
+import { UniversityPageQueryDto } from './dto/university-page.dto';
+import {
+  chairCoursesPage,
+  chairStaffPage,
+} from './university-chair-page.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 
 @Injectable()
 export class UniversityDepartmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async getDepartments(tenantId: string) {
+  async getDepartments(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const departments = await this.prisma.academic_departments.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        faculties: {
+          tenant_id: tenantId,
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.read')),
+        },
+      },
       include: {
         faculties: { select: { faculty_name: true } },
         users_academic_departments_chair_idTousers: {
@@ -43,9 +60,17 @@ export class UniversityDepartmentsService {
     }));
   }
 
-  async getDepartmentById(tenantId: string, id: string) {
+  async getDepartmentById(context: UniversityAuthorizationContext, id: string) {
+    const { tenantId } = context;
     const department = await this.prisma.academic_departments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        faculties: {
+          tenant_id: tenantId,
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.read')),
+        },
+      },
       include: {
         faculties: { select: { faculty_name: true } },
         users_academic_departments_chair_idTousers: {
@@ -81,83 +106,57 @@ export class UniversityDepartmentsService {
     };
   }
 
-  async deleteDepartment(tenantId: string, id: string) {
-    const existing = await this.prisma.academic_departments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException(`Department with ID ${id} not found`);
-    const [programCount, courseCount] = await Promise.all([
-      this.prisma.academic_programs.count({ where: { department_id: id } }),
-      this.prisma.university_courses.count({ where: { department_id: id } }),
-    ]);
-    if (programCount > 0 || courseCount > 0) {
-      throw new ConflictException(
-        `Cannot delete department with ${programCount} programs and ${courseCount} courses. Remove them first.`,
-      );
-    }
-    await this.prisma.academic_departments.deleteMany({
-      where: { id, tenant_id: tenantId },
-    });
-    return { success: true, message: 'Department deleted successfully' };
-  }
-
-  async getDeptChairStats(tenantId: string) {
-    const [courses, sections, staff, students] = await Promise.all([
-      // Chair dashboard operates on university_courses (course_sections.course_id
-      // FKs there); counting prisma.courses reported a different table's rows.
-      this.prisma.university_courses.count({ where: { tenant_id: tenantId } }),
-      this.prisma.course_sections.count({ where: { tenant_id: tenantId } }),
-      this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      }),
-      this.prisma.students.count({
-        where: {
+  /**
+   * academic_programs.department_id and university_courses.department_id are
+   * both ON DELETE CASCADE in the live schema, so the dependency counts and the
+   * delete must run inside ONE transaction that holds the department row
+   * locked — see university-department-delete.helper.ts.
+   */
+  async deleteDepartment(context: UniversityAuthorizationContext, id: string) {
+    const { tenantId } = context;
+    const authorized = await this.prisma.academic_departments.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        faculties: {
           tenant_id: tenantId,
-          deleted_at: null,
-          current_status: 'active',
-        },
-      }),
-    ]);
-    return { courses, sections, staff, students };
-  }
-
-  async getDeptCourses(tenantId: string) {
-    // Read university_courses so the id the UI hands back to createCourseSection
-    // resolves against the same table university-chair-sections validates against
-    // (course_sections.course_id FKs university_courses). Reading prisma.courses
-    // returned ids from a disjoint UUID space → Create Section 404'd every time.
-    return this.prisma.university_courses.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { code: 'asc' },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        credits: true,
-        is_active: true,
-        // StaffAllocationTab renders per-course sections; without the include the
-        // Sections column was always empty.
-        course_sections: {
-          select: {
-            id: true,
-            section_number: true,
-            status: true,
-            current_enrollment: true,
-            max_enrollment: true,
-            instructor_id: true,
-          },
+          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
         },
       },
-      take: 100,
+      select: { id: true },
     });
+    if (!authorized)
+      throw new NotFoundException(`Department with ID ${id} not found`);
+    return deleteDepartmentLocked(this.prisma, tenantId, id);
   }
 
-  async getDeptStaff(tenantId: string) {
-    return this.prisma.staff.findMany({
-      where: { tenant_id: tenantId, deleted_at: null },
-      select: { id: true, user_id: true, users: { select: { email: true } } },
-      take: 100,
-    });
+  async getDeptChairStats(tenantId: string, userId: string, roles: string[]) {
+    return chairStats(this.prisma, tenantId, userId, roles);
+  }
+
+  async getDeptCourses(tenantId: string, userId: string, roles: string[]) {
+    return chairCourses(this.prisma, tenantId, userId, roles);
+  }
+
+  async getDeptStaff(tenantId: string, userId: string, roles: string[]) {
+    return chairStaff(this.prisma, tenantId, userId, roles);
+  }
+
+  getDeptCoursesPage(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+    query: UniversityPageQueryDto,
+  ) {
+    return chairCoursesPage(this.prisma, tenantId, userId, roles, query);
+  }
+
+  getDeptStaffPage(
+    tenantId: string,
+    userId: string,
+    roles: string[],
+    query: UniversityPageQueryDto,
+  ) {
+    return chairStaffPage(this.prisma, tenantId, userId, roles, query);
   }
 }

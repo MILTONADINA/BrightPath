@@ -31,7 +31,7 @@ export type { TimetableSlot, ScheduleClass, ScheduleSubject, ScheduleTeacher, Sc
 export function useScheduleClasses(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['schedule-classes', tenantId],
-    queryFn: () => fetchScheduleClasses(tenantId!),
+    queryFn: () => fetchScheduleClasses(),
     enabled: !!tenantId,
   });
 }
@@ -39,7 +39,7 @@ export function useScheduleClasses(tenantId: string | undefined) {
 export function useScheduleSubjects(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['schedule-subjects', tenantId],
-    queryFn: () => fetchScheduleSubjects(tenantId!),
+    queryFn: () => fetchScheduleSubjects(),
     enabled: !!tenantId,
   });
 }
@@ -47,7 +47,7 @@ export function useScheduleSubjects(tenantId: string | undefined) {
 export function useScheduleTeachers(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['schedule-teachers', tenantId],
-    queryFn: () => fetchScheduleTeachers(tenantId!),
+    queryFn: () => fetchScheduleTeachers(),
     enabled: !!tenantId,
   });
 }
@@ -55,7 +55,7 @@ export function useScheduleTeachers(tenantId: string | undefined) {
 export function useScheduleRooms(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['schedule-rooms', tenantId],
-    queryFn: () => fetchScheduleRooms(tenantId!),
+    queryFn: () => fetchScheduleRooms(),
     enabled: !!tenantId,
   });
 }
@@ -63,7 +63,7 @@ export function useScheduleRooms(tenantId: string | undefined) {
 export function useTimetableSlots(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['timetable-slots', tenantId],
-    queryFn: () => fetchTimetableSlots(tenantId!),
+    queryFn: () => fetchTimetableSlots(),
     enabled: !!tenantId,
   });
 }
@@ -72,7 +72,7 @@ export function useTimetableSlots(tenantId: string | undefined) {
 export function useTransportRoutes(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['transport-routes', tenantId],
-    queryFn: () => fetchTransportRoutes(tenantId!),
+    queryFn: () => fetchTransportRoutes(),
     enabled: !!tenantId,
   });
 }
@@ -80,7 +80,7 @@ export function useTransportRoutes(tenantId: string | undefined) {
 export function useTransportVehicles(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['transport-vehicles', tenantId],
-    queryFn: () => fetchTransportVehicles(tenantId!),
+    queryFn: () => fetchTransportVehicles(),
     enabled: !!tenantId,
   });
 }
@@ -88,7 +88,7 @@ export function useTransportVehicles(tenantId: string | undefined) {
 export function useTransportAssignments(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['transport-assignments', tenantId],
-    queryFn: () => fetchTransportAssignments(tenantId!),
+    queryFn: () => fetchTransportAssignments(),
     enabled: !!tenantId,
   });
 }

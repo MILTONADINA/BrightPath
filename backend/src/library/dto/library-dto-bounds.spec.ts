@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateBookDto, UpdateBookDto, WaiveFineDto } from './library.dto';
+import { CreateBookDto, UpdateBookDto } from './library.dto';
 
 /**
  * Regression guard for the "Unbounded money DTOs" audit finding (MED): the book
@@ -8,6 +8,11 @@ import { CreateBookDto, UpdateBookDto, WaiveFineDto } from './library.dto';
  * column (books.purchase_price — db.Decimal(10,2)). It stays @IsOptional() but
  * must be bounded (0 .. 10M, max 2 decimals) when present, matching the finance
  * module's policy.
+ *
+ * The transport type is an EXACT DECIMAL STRING (@IsExactMoney), not a number:
+ * a JSON number is parsed through IEEE-754 before any validator sees it, so a
+ * float can never be a faithful carrier for a Decimal(10,2) column. These cases
+ * therefore feed strings, and a raw JSON number is now an explicit rejection.
  */
 describe('library book DTO money bounds (purchase_price)', () => {
   const createBase = {
@@ -36,19 +41,23 @@ describe('library book DTO money bounds (purchase_price)', () => {
     ['UpdateBookDto', updateErrorsFor],
   ] as const)('%s.purchase_price', (_name, errorsFor) => {
     it('rejects a negative value', async () => {
-      expect(await errorsFor(-1)).not.toHaveLength(0);
+      expect(await errorsFor('-1')).not.toHaveLength(0);
     });
 
     it('rejects a value over the 10M cap', async () => {
-      expect(await errorsFor(10_000_001)).not.toHaveLength(0);
+      expect(await errorsFor('10000001')).not.toHaveLength(0);
     });
 
     it('rejects a value with more than 2 decimal places', async () => {
-      expect(await errorsFor(50.123)).not.toHaveLength(0);
+      expect(await errorsFor('50.123')).not.toHaveLength(0);
+    });
+
+    it('rejects a JSON number (money must not round through IEEE-754)', async () => {
+      expect(await errorsFor(49.99)).not.toHaveLength(0);
     });
 
     it('accepts a normal in-bounds value', async () => {
-      expect(await errorsFor(49.99)).toHaveLength(0);
+      expect(await errorsFor('49.99')).toHaveLength(0);
     });
 
     it('accepts an omitted value (optional)', async () => {
@@ -127,26 +136,6 @@ describe('library book DTO free-text bounds (cover_image_url / notes) (R39-03)',
         await errorsFor({ notes: 'n'.repeat(2000) }, 'notes'),
       ).toHaveLength(0);
     });
-  });
-});
-
-describe('WaiveFineDto.reason bounds (R39-03)', () => {
-  async function errorsFor(value: unknown) {
-    const dto = plainToInstance(WaiveFineDto, { reason: value });
-    const errors = await validate(dto);
-    return errors.filter((e) => e.property === 'reason');
-  }
-
-  it('rejects an empty reason', async () => {
-    expect(await errorsFor('')).not.toHaveLength(0);
-  });
-
-  it('rejects an over-length reason (>1000)', async () => {
-    expect(await errorsFor('r'.repeat(1001))).not.toHaveLength(0);
-  });
-
-  it('accepts an at-cap reason (1000)', async () => {
-    expect(await errorsFor('r'.repeat(1000))).toHaveLength(0);
   });
 });
 

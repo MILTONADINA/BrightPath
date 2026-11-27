@@ -9,22 +9,28 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { GdprService } from './gdpr.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateConsentDto } from './dto/create-consent.dto';
 import { UpdateConsentDto } from './dto/update-consent.dto';
 import { RequestDataExportDto } from './dto/request-data-export.dto';
 import { RequestDataErasureDto } from './dto/request-data-erasure.dto';
-
-interface AuthenticatedRequest {
-  user?: { sub?: string; tenant_id?: string };
-}
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('GDPR')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('gdpr')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GdprController {
@@ -39,9 +45,9 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async findConsentsByUser(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.findConsentsByUser(userId, tenantId);
   }
 
@@ -50,9 +56,9 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async createConsent(
     @Body() dto: CreateConsentDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.upsertConsent(
       dto.userId,
       dto.consentType,
@@ -67,9 +73,9 @@ export class GdprController {
   async updateConsent(
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: UpdateConsentDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.updateConsent(consentId, dto.granted, tenantId);
   }
 
@@ -82,28 +88,40 @@ export class GdprController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async requestDataExport(
     @Body() dto: RequestDataExportDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.requestDataExport(
       dto.userId,
       dto.format ?? 'json',
       tenantId,
+      {
+        actorUserId: requireActorId(req.user?.sub),
+        organizationScope: req.organizationScope,
+      },
     );
   }
 
   @Post('data-erasure')
-  @ApiOperation({ summary: 'Request data erasure for a user' })
+  @ApiOperation({
+    summary:
+      'Execute an approved erasure case for a user (attendance, grades and financial records are retained)',
+  })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async requestDataErasure(
     @Body() dto: RequestDataErasureDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.gdprService.requestDataErasure(
       dto.userId,
       dto.reason ?? null,
       tenantId,
+      {
+        actorUserId: requireActorId(req.user?.sub),
+        organizationScope: req.organizationScope,
+      },
+      dto.caseId,
     );
   }
 }

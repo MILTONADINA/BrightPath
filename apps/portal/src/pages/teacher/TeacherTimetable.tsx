@@ -15,12 +15,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from '@/components/shared/ErrorState';
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import { TimetableSlotCard, type TimetableSlot } from "./TimetableSlotCard";
+import { toTimetableSlot } from "./timetableSlotAdapter";
+import { useTenantTimetableClock } from "@/hooks/useTenantTimetableClock";
 
 const DAYS_OF_WEEK = [
   { value: 1, label: "Monday", short: "Mon" },
@@ -34,18 +36,16 @@ const DAYS_OF_WEEK = [
 
 const TeacherTimetable = () => {
   const { user } = useAuth();
-  const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const day = new Date().getDay();
-    return day === 0 ? 7 : day;
-  });
+  const tenantClock = useTenantTimetableClock();
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   // Get teacher's timetable
-  const { data: timetableSlots, isLoading } = useTeacherTimetable(user?.id || "");
+  const { data: timetableEntries, isLoading, error, refetch } = useTeacherTimetable(user?.id || "");
+  const timetableSlots = useMemo(() => timetableEntries?.map(toTimetableSlot), [timetableEntries]);
 
   // Get today's info
-  const today = new Date();
-  const currentDayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
-  const currentTime = today.getHours() * 60 + today.getMinutes();
+  const currentDayOfWeek = tenantClock.weekday;
+  const currentTime = tenantClock.minuteOfDay;
 
   // Group slots by day
   const slotsByDay = useMemo(() => {
@@ -113,6 +113,9 @@ const TeacherTimetable = () => {
     };
   }, [timetableSlots]);
 
+  // INV-TRUTH-001: a failed timetable read is unavailable, not no assigned timetable.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
+
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -143,7 +146,7 @@ const TeacherTimetable = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="My Timetable"
-        description={`Your schedule - ${format(today, "EEEE, MMMM d, yyyy")}`}
+        description={`Your schedule - ${tenantClock.dateLabel}`}
       />
 
       {/* Weekly Summary */}
@@ -247,7 +250,7 @@ const TeacherTimetable = () => {
           <CardDescription>Your teaching schedule and room assignments</CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs value={String(selectedDay)} onValueChange={(v) => setSelectedDay(Number(v))}>
+          <Tabs value={String(selectedDay ?? currentDayOfWeek)} onValueChange={(v) => setSelectedDay(Number(v))}>
             <TabsList sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(7, 1fr)' }, mb: 3 }}>
               {DAYS_OF_WEEK.map((day) => (
                 <TabsTrigger

@@ -12,10 +12,39 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { messBillPeriod, messBillStudentName } from './mess-bill-row';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
 export function TertiaryHostelTab() {
-    const { data: hostels } = useUniversityHostels();
-    const { data: messBills } = useMessBills();
+    const hostelsQuery = useUniversityHostels();
+    const messBillsQuery = useMessBills();
+    const { data: hostels } = hostelsQuery;
+    const { data: messBills } = messBillsQuery;
+    // mess_bills has no currency column, so the tenant's configured unit is
+    // the honest label — not the "KES" literal this table used to print.
+    const { currency } = useTenantConfig();
+    const tenantCurrency = currency.code;
+
+    if (hostelsQuery.isLoading || messBillsQuery.isLoading) {
+        return <LoadingSpinner text="Loading hostel records..." />;
+    }
+
+    const readError = hostelsQuery.error ?? messBillsQuery.error;
+    if (readError) {
+        return (
+            <ErrorState
+                error={readError}
+                title="Hostel records unavailable"
+                retry={() => void Promise.all([
+                    hostelsQuery.refetch(),
+                    messBillsQuery.refetch(),
+                ])}
+            />
+        );
+    }
 
     return (
         <Box sx={{ display: 'grid', gap: 3 }}>
@@ -63,7 +92,14 @@ export function TertiaryHostelTab() {
                                 <TableCell>{hostel.hostel_type || '-'}</TableCell>
                                 <TableCell>{hostel.total_capacity || '-'}</TableCell>
                                 <TableCell>
-                                    {hostel.fee_per_semester ? `KES ${hostel.fee_per_semester.toLocaleString()}` : '-'}
+                                    {/* fee_per_semester is @db.Decimal(10,2): a STRING on the
+                                        wire, so .toLocaleString() on it printed the raw
+                                        digits ungrouped. And there is no currency column
+                                        on university_hostels — the tenant's unit is the
+                                        honest label, not a "KES" literal. */}
+                                    {hostel.fee_per_semester == null
+                                        ? '-'
+                                        : formatStoredFeeMoney(hostel.fee_per_semester, tenantCurrency)}
                                 </TableCell>
                                 <TableCell>
                                     <Badge variant={hostel.is_active ? 'default' : 'secondary'}>
@@ -94,9 +130,16 @@ export function TertiaryHostelTab() {
                     <TableBody>
                         {messBills?.slice(0, 10).map((bill) => (
                             <TableRow key={bill.id}>
-                                <TableCell>Student Name</TableCell>
-                                <TableCell>{bill.month}</TableCell>
-                                <TableCell>KES {bill.amount.toLocaleString()}</TableCell>
+                                {/* Was the literal string "Student Name" in every row.
+                                    The endpoint now reaches through the hostel
+                                    allocation to the enrolled student. */}
+                                <TableCell>{messBillStudentName(bill)}</TableCell>
+                                {/* billing_period_start is @db.Date — a calendar day.
+                                    `bill.month` and `bill.amount` are names the
+                                    endpoint has never sent; reading .amount on
+                                    undefined threw for any tenant with a bill. */}
+                                <TableCell>{messBillPeriod(bill)}</TableCell>
+                                <TableCell>{formatStoredFeeMoney(bill.total_amount, tenantCurrency)}</TableCell>
                                 <TableCell>
                                     <Badge variant={bill.payment_status === 'paid' ? 'default' : 'secondary'}>
                                         {bill.payment_status}

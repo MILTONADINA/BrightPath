@@ -5,6 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const navigateMock = vi.fn();
+const tenantTodayAsLocalDateMock = vi.hoisted(() =>
+  vi.fn(() => new Date(2026, 7, 22)),
+);
+const localDateToCalendarDayMock = vi.hoisted(() =>
+  vi.fn(() => '2026-08-22'),
+);
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => navigateMock, useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -12,16 +18,27 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, isLoading: false }),
+}));
+
+vi.mock('@/lib/date/calendar-day-value', () => ({
+  tenantTodayAsLocalDate: tenantTodayAsLocalDateMock,
+  localDateToCalendarDay: localDateToCalendarDayMock,
+}));
+
 vi.mock('@/lib/api/attendance', () => ({
   fetchClassSectionsForAttendance: vi.fn().mockResolvedValue([]),
-  fetchCoursesForAttendance: vi.fn().mockResolvedValue([]),
   createAttendanceSession: vi.fn().mockResolvedValue({ id: 'session-1' }),
 }));
 
 // Passthrough resolver so handleSubmit reaches onSubmit (the mocked FormFields
 // don't wire real values), letting us exercise the mutation's onSuccess guard.
-vi.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: () => async (values: Record<string, unknown>) => ({ values, errors: {} }),
+vi.mock('@/lib/forms/zodFormResolver', () => ({
+  zodFormResolver: () => async (values: Record<string, unknown>) => ({
+    values: { ...values, class_section_id: 'class-section-1' },
+    errors: {},
+  }),
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -56,7 +73,7 @@ vi.mock('@/components/ui/form', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, value }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
   SelectContent: ({ children, ...props }: any) => <div data-testid="select-content" {...props}>{children}</div>,
   SelectItem: ({ children, value, ...props }: any) => <div data-testid={`select-item-${value}`} {...props}>{children}</div>,
   SelectTrigger: ({ children, ...props }: any) => <div data-testid="select-trigger" {...props}>{children}</div>,
@@ -116,14 +133,14 @@ describe('CreateSessionDialog', () => {
     expect(getByText(/set up a new attendance session/i)).toBeTruthy();
   });
 
-  it('renders form fields for class, course, date, and session type', () => {
-    const { getByTestId } = wrap(
+  it('renders only fields the backend persists', () => {
+    const { getByTestId, queryByTestId } = wrap(
       <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
     );
     expect(getByTestId('form-field-class_section_id')).toBeTruthy();
-    expect(getByTestId('form-field-course_id')).toBeTruthy();
     expect(getByTestId('form-field-date')).toBeTruthy();
-    expect(getByTestId('form-field-session_type')).toBeTruthy();
+    expect(queryByTestId('form-field-course_id')).toBeNull();
+    expect(queryByTestId('form-field-session_type')).toBeNull();
   });
 
   it('renders cancel and submit buttons', () => {
@@ -141,21 +158,39 @@ describe('CreateSessionDialog', () => {
     expect(getByText(/Create & Mark Attendance/i)).toBeTruthy();
   });
 
-  it('navigates to the mark page when a session id is returned', async () => {
+  it('routes with the submitted class id and date, never the returned session id', async () => {
     navigateMock.mockClear();
     vi.mocked(createAttendanceSession).mockResolvedValueOnce({ id: 'session-1' } as never);
     const { getAllByTestId } = wrap(
       <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
     );
     submit(getAllByTestId);
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/attendance/mark/session-1'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(
+      '/attendance/mark/class-section-1?date=2026-08-22',
+    ));
   });
 
-  it('does NOT navigate when the response has no session id (missing backend resource — no crash)', async () => {
+  it('submits the tenant calendar day rather than formatting the browser instant', async () => {
+    vi.mocked(createAttendanceSession).mockClear();
+    tenantTodayAsLocalDateMock.mockClear();
+    localDateToCalendarDayMock.mockClear();
+    const { getAllByTestId } = wrap(
+      <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
+    );
+    submit(getAllByTestId);
+
+    await waitFor(() => expect(createAttendanceSession).toHaveBeenCalled());
+    expect(tenantTodayAsLocalDateMock).toHaveBeenCalledWith('Africa/Nairobi');
+    expect(localDateToCalendarDayMock).toHaveBeenCalled();
+    expect(createAttendanceSession).toHaveBeenCalledWith(
+      { class_section_id: 'class-section-1', date: '2026-08-22' },
+    );
+  });
+
+  it('does NOT navigate when a malformed success response has no session id', async () => {
     navigateMock.mockClear();
     const onOpenChange = vi.fn();
-    // POST /attendance/sessions is not a real backend resource yet; simulate an
-    // id-less response. The onSuccess guard must skip the navigate, not crash.
+    // An id-less response must skip navigation rather than routing to undefined.
     vi.mocked(createAttendanceSession).mockResolvedValueOnce({} as never);
     const { getAllByTestId } = wrap(
       <CreateSessionDialog open={true} onOpenChange={onOpenChange} />

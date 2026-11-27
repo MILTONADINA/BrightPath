@@ -1,10 +1,19 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   OnboardingCaller,
   OnboardingEvent,
   persistOnboardingEvent,
 } from './onboarding-event-write.helper';
+import {
+  getScopedNetworkAnalytics,
+  type NetworkAnalyticsCaller,
+} from './network-analytics-scope.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
+import {
+  scopedStudentEnrollmentStats,
+  tenantEngagementMetrics,
+} from './stats-engagement-metrics.helper';
 
 @Injectable()
 export class StatsMetricsService {
@@ -59,14 +68,27 @@ export class StatsMetricsService {
   recordPerformanceMetric() {
     return { success: true };
   }
-  async fetchLatestUsageSnapshot() {
+  // INV-TENANCY-001: these are per-school usage figures over PII-bearing and
+  // money tables, so the caller's tenant is part of the predicate. Unscoped
+  // counts were platform-wide totals that any wiring of this method would have
+  // returned as one tenant's usage.
+  async fetchLatestUsageSnapshot(tenantId: string) {
+    if (!tenantId) throw new BadRequestException('Tenant context required');
     try {
       const [students, staff, invoices] = await Promise.all([
         this.prisma.students.count({
-          where: { current_status: 'active', deleted_at: null },
+          where: {
+            tenant_id: tenantId,
+            current_status: 'active',
+            deleted_at: null,
+          },
         }),
-        this.prisma.staff.count({ where: { deleted_at: null } }),
-        this.prisma.invoices.count({ where: { deleted_at: null } }),
+        this.prisma.staff.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
+        this.prisma.invoices.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        }),
       ]);
       return { students, staff, invoices, timestamp: new Date().toISOString() };
     } catch (error) {
@@ -77,72 +99,49 @@ export class StatsMetricsService {
       return null;
     }
   }
-  async getNetworkAnalytics() {
+  async getNetworkAnalytics(
+    userId: string,
+    organizationId: string,
+    caller?: NetworkAnalyticsCaller,
+  ) {
     try {
-      const [tenants, schools, totalStudents] = await Promise.all([
-        this.prisma.tenants.count(),
-        this.prisma.schools.count(),
-        this.prisma.students.count({
-          where: { current_status: 'active', deleted_at: null },
-        }),
-      ]);
-      return { tenants, schools, totalStudents };
+      return await getScopedNetworkAnalytics(
+        this.prisma,
+        userId,
+        organizationId,
+        caller,
+      );
     } catch (error) {
       this.logger.error(
         'getNetworkAnalytics failed',
         error instanceof Error ? error.message : error,
       );
-      return null;
+      throw error; // INV-TRUTH-001: a failed aggregate is not a successful null report.
     }
   }
   async fetchEngagementMetrics(tenantId: string) {
     try {
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      const [logins, assignments] = await Promise.all([
-        this.prisma.audit_logs.count({
-          where: {
-            tenant_id: tenantId,
-            action: { contains: 'login' },
-            created_at: { gte: thirtyDaysAgo },
-          },
-        }),
-        this.prisma.assignment_submissions.count({
-          where: { tenant_id: tenantId, submitted_at: { gte: thirtyDaysAgo } },
-        }),
-      ]);
-      return { logins, assignmentSubmissions: assignments, period: '30d' };
+      return await tenantEngagementMetrics(this.prisma, tenantId);
     } catch (error) {
       this.logger.error(
         'fetchEngagementMetrics failed',
         error instanceof Error ? error.message : error,
       );
-      return [];
+      throw error;
     }
   }
-  async getStudentEnrollmentStats(tenantId: string) {
+  async getStudentEnrollmentStats(
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
     try {
-      const countByStatus = (status: string) =>
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            current_status: status,
-            deleted_at: null,
-          },
-        });
-      const [active, graduated, withdrawn, transferred] = await Promise.all([
-        countByStatus('active'),
-        countByStatus('graduated'),
-        countByStatus('withdrawn'),
-        countByStatus('transferred'),
-      ]);
-      return { active, graduated, withdrawn, transferred };
+      return await scopedStudentEnrollmentStats(this.prisma, tenantId, context);
     } catch (error) {
       this.logger.error(
         'getStudentEnrollmentStats failed',
         error instanceof Error ? error.message : error,
       );
-      return { active: 0, graduated: 0, withdrawn: 0, transferred: 0 };
+      throw error;
     }
   }
   async getOnboardingFunnelData(tenantId: string) {
@@ -190,7 +189,7 @@ export class StatsMetricsService {
         'getOnboardingFunnelData failed',
         error instanceof Error ? error.message : error,
       );
-      return null;
+      throw error; // INV-TRUTH-001: a failed funnel read is not an empty funnel.
     }
   }
   trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {

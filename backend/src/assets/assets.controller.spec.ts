@@ -8,6 +8,19 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { AssetCategoriesService } from './asset-categories.service';
+import { AssetsReadsService } from './assets-reads.service';
+import { AssetCustodyController } from './asset-custody.controller';
+import { AssetCustodyService } from './asset-custody.service';
+import { AssetOwnershipController } from './asset-ownership.controller';
+import {
+  CreateAssetCategoryDto,
+  CreateAssetDto,
+  UpdateAssetDto,
+} from './dto/assets.dto';
+import { CustodyHandoverDto } from './dto/asset-custody.dto';
 
 describe('AssetsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -340,4 +353,292 @@ describe('AssetsController', () => {
       } catch (_) {}
     });
   });
+});
+
+// ===================================================================
+// Feature 59 D4 anchors (FR-016). TOP-LEVEL so each Jest fullName equals the
+// Test Coverage Map anchor. Each case runs the real global ValidationPipe
+// configuration (app-setup.ts: whitelist + forbidNonWhitelisted + transform)
+// over the DTO, then the real controller -> service path over a Prisma double.
+// ===================================================================
+
+const D4_TENANT = '10000000-0000-4000-8000-000000000001';
+const D4_SCHOOL_A = '20000000-0000-4000-8000-000000000001';
+const D4_SCHOOL_B = '20000000-0000-4000-8000-000000000002';
+const D4_ACTOR = '40000000-0000-4000-8000-000000000001';
+const D4_ASSET = '80000000-0000-4000-8000-000000000001';
+const D4_REQ = { user: { sub: D4_ACTOR } };
+
+const d4Pipe = new ValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+});
+const d4Body = <T>(metatype: new () => T, value: Record<string, unknown>) =>
+  d4Pipe.transform(value, { type: 'body', metatype }) as Promise<T>;
+
+/** Prisma double: explicit delegates, auto-mocks for anything else. */
+function d4Db(models: Record<string, unknown>) {
+  const auto: Record<string, Record<string, jest.Mock>> = {};
+  const db: any = new Proxy(models, {
+    get: (target, key) => {
+      if (key in target) return (target as any)[key];
+      if (typeof key !== 'string' || key === 'then' || key.startsWith('$'))
+        return undefined;
+      return new Proxy(
+        {},
+        {
+          get: (_t, op: string) => {
+            const ops = (auto[key] ??= {});
+            return (ops[op] ??= jest.fn(() =>
+              Promise.resolve(
+                op.startsWith('find') ? null : op === 'count' ? 0 : { id: key },
+              ),
+            ));
+          },
+        },
+      );
+    },
+  });
+  (models as any).$transaction = jest.fn((fn: (tx: unknown) => unknown) =>
+    fn(db),
+  );
+  return db;
+}
+
+function d4Models(roles: Array<{ role: string; organization_id: string }>) {
+  return {
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({
+        id: D4_ACTOR,
+        tenant_id: D4_TENANT,
+        organization_id: D4_SCHOOL_A,
+        status: 'active',
+      }),
+      findFirst: jest.fn().mockResolvedValue({ id: D4_ACTOR }),
+    },
+    user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: D4_SCHOOL_A }),
+    },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
+  };
+}
+
+function d4AssetControllers(db: PrismaService) {
+  const categories = new AssetCategoriesService(db);
+  const service = new AssetsService(
+    db,
+    categories,
+    new AssetsReadsService(db, categories),
+  );
+  return {
+    assets: new AssetsController(service),
+    categories: new AssetCategoriesController(service),
+  };
+}
+
+const D4_COMPLETE_CATEGORY = {
+  measure_unit: 'each',
+  valuation_currency: 'ZAR',
+  maintenance_rule: 'annual-inspection',
+  data_class: 'business-record',
+  effective_from: new Date('2026-01-01T00:00:00Z'),
+  effective_to: null,
+};
+
+it('BP-BLUEPRINT-0749-001 BP-BLUEPRINT-0749-AC-001: Furniture can be enabled without enabling hazardous or clinical stock', async () => {
+  // DTO: the class vocabulary is closed; an unknown class is a 400.
+  await expect(
+    d4Body(CreateAssetCategoryDto, {
+      category_name: 'Misc',
+      asset_class_code: 'GENERIC',
+    }),
+  ).rejects.toBeInstanceOf(BadRequestException);
+
+  const models = {
+    ...d4Models([{ role: 'admin', organization_id: D4_SCHOOL_A }]),
+    asset_categories: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'cat-desks', ...data }),
+      ),
+    },
+    asset_class_policy_versions: {
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    assets: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
+  };
+  const db = d4Db(models);
+  const { assets, categories } = d4AssetControllers(db);
+
+  // POST /assets/categories with furniture: created.
+  const furniture = await d4Body(CreateAssetCategoryDto, {
+    category_name: 'Desks',
+    asset_class_code: 'ORDINARY_FURNITURE',
+  });
+  await expect(
+    categories.createCategory(furniture, D4_REQ),
+  ).resolves.toMatchObject({ asset_class_code: 'ORDINARY_FURNITURE' });
+
+  // POST /assets/categories with hazardous or medical: a valid body, refused
+  // with 403 ASSET.CLASS.NOT_ENABLED, nothing written.
+  models.asset_categories.create.mockClear();
+  for (const code of ['HAZARDOUS', 'MEDICAL']) {
+    const body = await d4Body(CreateAssetCategoryDto, {
+      category_name: code,
+      asset_class_code: code,
+    });
+    await expect(categories.createCategory(body, D4_REQ)).rejects.toMatchObject(
+      { status: 403, response: { code: 'ASSET.CLASS.NOT_ENABLED' } },
+    );
+  }
+  expect(models.asset_categories.create).not.toHaveBeenCalled();
+
+  // POST /assets under a clinical category: refused at registration.
+  models.asset_categories.findFirst.mockResolvedValue({
+    ...D4_COMPLETE_CATEGORY,
+    id: 'cat-med',
+    asset_class_code: 'MEDICAL',
+  });
+  const asset = await d4Body(CreateAssetDto, {
+    asset_name: 'Autoclave',
+    asset_category_id: '90000000-0000-4000-8000-000000000001',
+  });
+  await expect(assets.create(asset, D4_REQ)).rejects.toMatchObject({
+    status: 403,
+    response: { code: 'ASSET.CLASS.NOT_ENABLED' },
+  });
+  expect(models.assets.create).not.toHaveBeenCalled();
+  expect(db.$transaction).not.toHaveBeenCalled();
+
+  // Only an administrator reaches either write route.
+  const reflector = new Reflector();
+  expect(
+    reflector.get<AppRole[]>(ROLES_KEY, AssetsController.prototype.create),
+  ).toEqual([UserRole.ADMIN]);
+  expect(
+    reflector.get<AppRole[]>(
+      ROLES_KEY,
+      AssetCategoriesController.prototype.createCategory,
+    ),
+  ).toEqual([UserRole.ADMIN]);
+});
+
+it('BP-BLUEPRINT-0751-001 BP-BLUEPRINT-0751-AC-001: Value and evidence cannot be overwritten', async () => {
+  // DTO contract (SC-003): carrying value and photo evidence are not request
+  // properties of either write; the global pipe answers 400.
+  for (const forbidden of [
+    { current_value: '999999.00' },
+    { photo_url: 'https://public.example/x.jpg' },
+  ]) {
+    await expect(
+      d4Body(UpdateAssetDto, { asset_name: 'Desk', ...forbidden }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      d4Body(CreateAssetDto, { asset_name: 'Desk', ...forbidden }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  }
+
+  // PATCH /assets/:id with a whitelisted body persists only that body, inside
+  // the caller's tenant and school, and never the derived fields.
+  const models = {
+    ...d4Models([{ role: 'admin', organization_id: D4_SCHOOL_A }]),
+    asset_categories: { findFirst: jest.fn().mockResolvedValue(null) },
+    assets: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: D4_ASSET,
+        tenant_id: D4_TENANT,
+        organization_id: D4_SCHOOL_A,
+      }),
+      update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: D4_ASSET, ...data }),
+      ),
+    },
+  };
+  const db = d4Db(models);
+  const { assets } = d4AssetControllers(db);
+  const body = await d4Body(UpdateAssetDto, { asset_name: 'Teacher desk' });
+  await assets.update(D4_ASSET, body, D4_REQ);
+  const call = models.assets.update.mock.calls[0][0] as {
+    where: Record<string, unknown>;
+    data: Record<string, unknown>;
+  };
+  expect(call.where).toEqual({
+    id: D4_ASSET,
+    tenant_id: D4_TENANT,
+    organization_id: D4_SCHOOL_A,
+  });
+  expect(call.data.asset_name).toBe('Teacher desk');
+  expect(call.data).not.toHaveProperty('current_value');
+  expect(call.data).not.toHaveProperty('photo_url');
+});
+
+it('BP-BLUEPRINT-0753-001 BP-BLUEPRINT-0753-AC-001: Custody handover never changes legal ownership', async () => {
+  const valid = {
+    intent_id: '50000000-0000-4000-8000-000000000001',
+    assetId: D4_ASSET,
+    baseCustodyVersion: 1,
+    sourceOrganizationId: D4_SCHOOL_A,
+    destinationOrganizationId: D4_SCHOOL_B,
+  };
+  // DTO: a handover body cannot carry a legal owner.
+  for (const owner of [
+    { legal_owner_organization_id: D4_SCHOOL_B },
+    { legalOwnerOrganizationId: D4_SCHOOL_B },
+  ]) {
+    await expect(
+      d4Body(CustodyHandoverDto, { ...valid, ...owner }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  }
+
+  const models = {
+    ...d4Models([
+      { role: 'admin', organization_id: D4_SCHOOL_A },
+      { role: 'admin', organization_id: D4_SCHOOL_B },
+    ]),
+    asset_custody_handovers: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'handover-1', ...data }),
+      ),
+    },
+    asset_custody_events: { create: jest.fn().mockResolvedValue({}) },
+    asset_ownership_transactions: { create: jest.fn() },
+    assets: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValueOnce({
+          organization_id: D4_SCHOOL_A,
+          custody_version: 1,
+          asset_code: 'D-1',
+          barcode: null,
+          serial_number: null,
+        })
+        .mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      update: jest.fn(),
+    },
+  };
+  const db = d4Db(models);
+  const controller = new AssetCustodyController(
+    new AssetCustodyService(db, new AssetCategoriesService(db)),
+  );
+  const body = await d4Body(CustodyHandoverDto, valid);
+  await expect(controller.handover(D4_REQ, body)).resolves.toMatchObject({
+    replayed: false,
+  });
+  const move = models.assets.updateMany.mock.calls[0][0] as {
+    data: Record<string, unknown>;
+  };
+  expect(move.data).toMatchObject({ organization_id: D4_SCHOOL_B });
+  expect(move.data).not.toHaveProperty('legal_owner_organization_id');
+  expect(models.assets.update).not.toHaveBeenCalled();
+  expect(models.asset_ownership_transactions.create).not.toHaveBeenCalled();
+
+  // Custody and ownership are separate routes on separate controllers.
+  expect(AssetCustodyController.prototype).not.toHaveProperty('transfer');
+  expect(Object.getOwnPropertyNames(AssetOwnershipController.prototype)).not.toContain(
+    'handover',
+  );
 });

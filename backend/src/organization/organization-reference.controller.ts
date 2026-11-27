@@ -27,7 +27,7 @@ export class OrganizationReferenceController {
     return [
       {
         id: '1',
-        tenant_id: '',
+        tenant_id: null,
         locale_code: 'en',
         locale_name: 'English',
         is_default: true,
@@ -36,7 +36,7 @@ export class OrganizationReferenceController {
       },
       {
         id: '2',
-        tenant_id: '',
+        tenant_id: null,
         locale_code: 'sw',
         locale_name: 'Swahili',
         is_default: false,
@@ -45,7 +45,7 @@ export class OrganizationReferenceController {
       },
       {
         id: '3',
-        tenant_id: '',
+        tenant_id: null,
         locale_code: 'fr',
         locale_name: 'French',
         is_default: false,

@@ -73,16 +73,6 @@ export class SettingsService {
   }
 
   // M-Pesa settings
-  findMpesaSettings(tenantId: string) {
-    return this.commsService.findMpesaSettings(tenantId);
-  }
-  upsertMpesaSettings(
-    tenantId: string,
-    data: Parameters<SettingsCommsService['upsertMpesaSettings']>[1],
-  ) {
-    return this.commsService.upsertMpesaSettings(tenantId, data);
-  }
-
   // WhatsApp settings
   findWhatsappSettings(tenantId: string) {
     return this.commsService.findWhatsappSettings(tenantId);

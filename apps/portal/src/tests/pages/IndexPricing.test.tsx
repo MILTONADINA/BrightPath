@@ -9,12 +9,14 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/components/pricing/CustomPlanBuilder', () => ({ CustomPlanBuilder: () => <div>CustomPlanBuilder</div> }));
-vi.mock('@/lib/pricing/constants', () => ({ STANDALONE_BASE_PRICES: { free: 0, basic: 2000, premium: 5000 } }));
+vi.mock('@/lib/pricing/constants', () => ({
+  STANDALONE_BASE_PRICES: { free: '0.00', basic: '2000.00', premium: '5000.00' },
+}));
 
 vi.mock('@/components/ui/button', () => ({ Button: ({ children, ...props }: any) => <button {...props}>{children}</button> }));
 vi.mock('@/components/ui/card', () => ({ Card: ({ children, ...props }: any) => <div {...props}>{children}</div> }));
@@ -70,5 +72,14 @@ describe('IndexPricing', () => {
     const plans = [{ id: 'p1', name: 'Basic', features: { attendance: true, grades: true } }];
     const { container } = wrap(<IndexPricing {...baseProps} standalonePlans={plans} groupPlans={plans} />);
     expect(container).toBeTruthy();
+  });
+
+  it('labels the canonical plan catalogue in USD', () => {
+    const plans = [{ id: 'p1', name: 'Basic', features: {} }];
+    const { getByText, queryByText } = wrap(
+      <IndexPricing {...baseProps} standalonePlans={plans} />
+    );
+    expect(getByText('$ 2,000')).toBeTruthy();
+    expect(queryByText(/KES 2,000/)).toBeNull();
   });
 });

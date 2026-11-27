@@ -2,10 +2,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
+  IsInt,
   IsOptional,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 
 export class IncrementUsageDto {
@@ -18,29 +19,34 @@ export class IncrementUsageDto {
    * another tenant's usage_counters. Do NOT read this value in any service.
    */
   @ApiPropertyOptional({
+    maxLength: 64,
     description:
       'IGNORED. Tenant is always derived from the authenticated JWT (R6-05).',
     deprecated: true,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   tenantId?: string;
 
   /**
    * Accepted-but-ignored client correlation id (portal sends it). Whitelisted
    * to keep `forbidNonWhitelisted` from rejecting the legitimate request.
    */
-  @ApiPropertyOptional({ description: 'Client correlation id (optional).' })
+  @ApiPropertyOptional({ description: 'Client correlation id (optional).', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   requestId?: string;
 
   @ApiProperty({
+    maxLength: 100,
     description: 'Feature key to increment',
     example: 'bulk_import',
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   featureKey!: string;
 
   @ApiProperty({
@@ -50,16 +56,17 @@ export class IncrementUsageDto {
     maximum: 100000,
   })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(100000)
   increment!: number;
 }
 
 export class CheckRateLimitDto {
-  @ApiProperty({ description: 'Operation to check', example: 'bulk_import' })
+  @ApiProperty({ description: 'Operation to check', example: 'bulk_import', maxLength: 100 })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   operation!: string;
 
   @ApiProperty({
@@ -68,15 +75,17 @@ export class CheckRateLimitDto {
     minimum: 1,
   })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
   @Min(1)
+  @Max(100000)
   count!: number;
 }
 
 export class RecordUsageDto {
-  @ApiProperty({ description: 'Operation to record', example: 'export' })
+  @ApiProperty({ description: 'Operation to record', example: 'export', maxLength: 100 })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   operation!: string;
 
   @ApiProperty({
@@ -85,7 +94,8 @@ export class RecordUsageDto {
     minimum: 1,
   })
   @IsNotEmpty()
-  @IsNumber()
+  @IsInt()
   @Min(1)
+  @Max(100000)
   count!: number;
 }

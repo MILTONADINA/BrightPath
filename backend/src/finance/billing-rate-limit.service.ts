@@ -1,6 +1,20 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRateLimitDto, RecordUsageDto } from './dto/billing.dto';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
+import {
+  usageCounterBigInt,
+  usageCounterNumber,
+} from './usage-counter-value.helper';
+
+const DEFAULT_OPERATION_LIMIT = 100;
 
 /**
  * Billing Rate Limit Service (extracted from BillingRateLimitController)
@@ -20,25 +34,42 @@ export class BillingRateLimitService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async checkRateLimit(tenantId: string | undefined, data: CheckRateLimitDto) {
-    if (!tenantId) return { allowed: true };
+  /**
+   * INV-CONC-043: check and reserve MUST apply the same limit. Unknown
+   * operations fall back to the default quota on both paths.
+   */
+  private limitFor(operation: string): number {
+    return Object.prototype.hasOwnProperty.call(this.limits, operation)
+      ? this.limits[operation]
+      : DEFAULT_OPERATION_LIMIT;
+  }
 
-    const limit = this.limits[data.operation] || 100;
+  async checkRateLimit(tenantId: string | undefined, data: CheckRateLimitDto) {
+    if (!tenantId) throw new ForbiddenException('No tenant context');
+
+    const limit = this.limitFor(data.operation);
 
     try {
+      const { periodStart } = await tenantLocalMonthInstantBounds(
+        this.prisma,
+        tenantId,
+      );
       const result = await this.prisma.$queryRaw<
-        Array<{ current_value: number }>
+        Array<{ current_value: bigint }>
       >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${tenantId}
         AND counter_key = ${data.operation}
-        AND period_end >= NOW()
+        AND period_start = ${periodStart}
         LIMIT 1
       `;
-      const currentUsage = result?.[0]?.current_value ?? 0;
-      const available = limit - currentUsage;
+      const currentUsage = usageCounterBigInt(result?.[0]?.current_value ?? 0n);
+      const exactLimit = BigInt(limit);
+      const requested = BigInt(data.count);
+      const available =
+        currentUsage >= exactLimit ? 0 : Number(exactLimit - currentUsage); // justified: usage-counter difference bounded by the small configured quota, not money.
 
-      if (currentUsage + data.count <= limit)
+      if (currentUsage + requested <= exactLimit)
         return { allowed: true, available, limit };
 
       return {
@@ -48,70 +79,84 @@ export class BillingRateLimitService {
         reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
       };
     } catch (error) {
-      // Availability first: an infra blip must not block all billing traffic.
-      // But `degraded` keeps "we could not check" distinguishable from a
-      // confident under-quota allow, for callers and for monitoring.
       this.logger.error(
-        `checkRateLimit failed (degraded-open) tenant=${tenantId} operation=${data.operation} count=${data.count}`,
+        `checkRateLimit failed tenant=${tenantId} operation=${data.operation} count=${data.count}`,
         (error as Error)?.stack || (error as Error)?.message || error,
       );
-      return {
-        allowed: true,
-        limit,
-        degraded: true,
-        reason: 'Quota could not be verified — usage counters unavailable.',
-      };
+      throw new ServiceUnavailableException('Usage quota is unavailable');
     }
   }
 
   async recordUsage(tenantId: string | undefined, data: RecordUsageDto) {
-    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false
-    // (portal recordUsage treats any failure as non-critical and swallows it).
+    // Usage is reserved before the billable effect. Missing tenant context is
+    // a 403, never a successful no-op.
     if (!tenantId) throw new ForbiddenException('No tenant context');
 
     try {
-      await this.prisma.$executeRaw`
+      const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+        this.prisma,
+        tenantId,
+      );
+      const limit = this.limitFor(data.operation);
+      // INV-CONC-043: a reservation larger than the whole quota can never fit,
+      // so refuse it on the same terms as checkRateLimit.
+      if (data.count > limit) throw this.quotaExceeded(data.operation, limit);
+      const result = await this.prisma.$executeRaw`
         INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
-        VALUES (${tenantId}, ${data.operation}, ${data.count},
-                date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day'))
+        SELECT ${tenantId}, ${data.operation}, ${data.count},
+               ${periodStart}, ${periodEnd}
+        WHERE ${data.count} <= ${limit}
         ON CONFLICT (tenant_id, counter_key, period_start)
         DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
+          WHERE usage_counters.current_value + ${data.count} <= ${limit}
       `;
+      if (result === 0) throw this.quotaExceeded(data.operation, limit);
       return { success: true };
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error(
         'recordUsage failed',
         (error as Error)?.message || error,
       );
-      return { success: true, note: 'Usage tracking not configured' };
+      throw new ServiceUnavailableException('Usage could not be recorded');
     }
   }
 
+  private quotaExceeded(operation: string, limit: number): HttpException {
+    return new HttpException(
+      `Quota exceeded for ${operation}. Limit: ${limit} per month.`,
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+
   async getUsageStats(tenantId: string | undefined, operation?: string) {
-    if (!tenantId)
-      return { current: 0, limit: null, percent_used: 0, unlimited: true };
+    if (!tenantId) throw new ForbiddenException('No tenant context');
 
     const limit = operation ? this.limits[operation] || null : null;
 
     try {
+      const { periodStart } = await tenantLocalMonthInstantBounds(
+        this.prisma,
+        tenantId,
+      );
       const result = await this.prisma.$queryRaw<
-        Array<{ current_value: number }>
+        Array<{ current_value: bigint }>
       >`
         SELECT current_value FROM usage_counters
         WHERE tenant_id = ${tenantId}
         AND counter_key = ${operation}
-        AND period_end >= NOW()
+        AND period_start = ${periodStart}
         LIMIT 1
       `;
-      const current = result?.[0]?.current_value ?? 0;
-      const percentUsed = limit ? Math.round((current / limit) * 100) : 0;
+      const current = usageCounterNumber(result?.[0]?.current_value ?? 0n);
+      const percentUsed = limit ? Math.round((current / limit) * 100) : 0; // justified: dimensionless usage percentage over exact counters.
       return { current, limit, percent_used: percentUsed, unlimited: !limit };
     } catch (error) {
       this.logger.error(
         'getUsageStats failed',
         (error as Error)?.message || error,
       );
-      return { current: 0, limit, percent_used: 0, unlimited: !limit };
+      throw new ServiceUnavailableException('Usage statistics are unavailable');
     }
   }
 }

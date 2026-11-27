@@ -4,6 +4,8 @@ import { MiscErrorLogsService } from './misc-error-logs.service';
 import { MiscIpWhitelistService } from './misc-ip-whitelist.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('MiscSecurityController', () => {
   let controller: MiscSecurityController;
@@ -34,21 +36,15 @@ describe('MiscSecurityController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listErrorLogs parses a numeric limit', () => {
+  it('listErrorLogs passes the pipe-validated numeric limit (FR-014)', () => {
     errorLogs.list.mockReturnValue([]);
-    expect(controller.listErrorLogs({ limit: '25' } as any, user)).toEqual([]);
+    expect(controller.listErrorLogs({ limit: 25 }, user)).toEqual([]);
     expect(errorLogs.list).toHaveBeenCalledWith('u1', 25);
   });
 
   it('listErrorLogs defaults the limit when missing', () => {
     errorLogs.list.mockReturnValue([]);
-    controller.listErrorLogs({} as any, user);
-    expect(errorLogs.list).toHaveBeenCalledWith('u1', 100);
-  });
-
-  it('listErrorLogs falls back to 100 for a non-numeric limit', () => {
-    errorLogs.list.mockReturnValue([]);
-    controller.listErrorLogs({ limit: 'abc' } as any, user);
+    controller.listErrorLogs({}, user);
     expect(errorLogs.list).toHaveBeenCalledWith('u1', 100);
   });
 
@@ -90,4 +86,23 @@ describe('MiscSecurityController', () => {
     expect(controller.removeIp('ip1', user)).toEqual({ success: true });
     expect(ipWhitelist.remove).toHaveBeenCalledWith('u1', 'ip1');
   });
+
+  it.each([
+    'listErrorLogs',
+    'createErrorLog',
+    'resolveErrorLog',
+    'listIps',
+    'createIp',
+    'checkIp',
+    'removeIp',
+  ] as const)(
+    'does not advertise tenant-only %s to PLATFORM_ADMIN',
+    (handler) => {
+      const roles = new Reflector().get<string[]>(
+        ROLES_KEY,
+        MiscSecurityController.prototype[handler],
+      );
+      expect(roles).not.toContain(UserRole.PLATFORM_ADMIN);
+    },
+  );
 });

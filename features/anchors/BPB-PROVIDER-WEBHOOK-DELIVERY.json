@@ -1,0 +1,137 @@
+{
+  "feature": "BPB-PROVIDER-WEBHOOK-DELIVERY",
+  "tasks": {
+    "PRODUCT-D1-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      {
+        "requirement": "BP-BLUEPRINT-0459-001",
+        "acceptance": "BP-BLUEPRINT-0459-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0460-001",
+        "acceptance": "BP-BLUEPRINT-0460-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0461-001",
+        "acceptance": "BP-BLUEPRINT-0461-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0462-001",
+        "acceptance": "BP-BLUEPRINT-0462-AC-001",
+        "anchor": "SPEC-CASE requirement-trace"
+      }
+    ],
+    "PRODUCT-D2-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      {
+        "requirement": "BP-BLUEPRINT-0459-001",
+        "acceptance": "BP-BLUEPRINT-0459-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0459-AC-001 Rebinding to a metadata address at dispatch is denied and redirects are not followed"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0460-001",
+        "acceptance": "BP-BLUEPRINT-0460-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0460-AC-001 Expired lease and rotated key keep one event identity and use the current destination"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0461-001",
+        "acceptance": "BP-BLUEPRINT-0461-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0461-AC-001 A tenant webhook signature cannot authenticate an inbound settlement callback"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0462-001",
+        "acceptance": "BP-BLUEPRINT-0462-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts::providerWebhookDeliveryPolicy BP-BLUEPRINT-0462-AC-001 Sandbox substitution, ordering, replay, quota and revocation cases are recorded"
+      }
+    ],
+    "PRODUCT-D3-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      {
+        "requirement": "BP-BLUEPRINT-0459-001",
+        "acceptance": "BP-BLUEPRINT-0459-AC-001",
+        "anchor": "JEST-CASE backend/src/queues/processors/webhook.processor.spec.ts::WebhookProcessor denies a delivery whose hostname resolves to a metadata or link-local address at dispatch and never follows a redirect"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0460-001",
+        "acceptance": "BP-BLUEPRINT-0460-AC-001",
+        "anchor": "JEST-CASE backend/src/queues/job-reaper.service.spec.ts::JobReaperService reclaims an expired webhook lease after response loss and keeps one event and delivery identity"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0461-001",
+        "acceptance": "BP-BLUEPRINT-0461-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::IntegrationsService tenant outbound webhook signature cannot authenticate or correlate an inbound provider callback"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0462-001",
+        "acceptance": "BP-BLUEPRINT-0462-AC-001",
+        "anchor": "JEST-CASE backend/src/queues/queue-edge-contracts.spec.ts::queue durable-result edge contracts records each sandbox denial and reconciliation for account substitution, callback-before-request, replay, quota exhaustion and revocation"
+      }
+    ],
+    "PRODUCT-D4-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      {
+        "requirement": "BP-BLUEPRINT-0459-001",
+        "acceptance": "BP-BLUEPRINT-0459-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations-management.controller.spec.ts::IntegrationsManagementController webhook destination redirect is not followed and a metadata address at dispatch is denied"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0460-001",
+        "acceptance": "BP-BLUEPRINT-0460-AC-001",
+        "anchor": "JEST-CASE backend/src/queues/job-result.controller.spec.ts::JobResultController reports webhook delivery history with the published retry semantics and current signing key"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0461-001",
+        "acceptance": "BP-BLUEPRINT-0461-AC-001",
+        "anchor": "JEST-CASE backend/src/integrations/integrations.controller.spec.ts::IntegrationsController rejects a tenant webhook signature presented to an inbound settlement endpoint"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0462-001",
+        "acceptance": "BP-BLUEPRINT-0462-AC-001",
+        "anchor": "JEST-CASE backend/src/queues/queue-status.controller.spec.ts::QueueStatusController exposes each recorded sandbox denial and reconciliation independently"
+      }
+    ],
+    "PRODUCT-D5-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      {
+        "requirement": "BP-BLUEPRINT-0459-001",
+        "acceptance": "BP-BLUEPRINT-0459-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0459-AC-001 Rebinding to a metadata address at dispatch is denied and redirects are not followed"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0460-001",
+        "acceptance": "BP-BLUEPRINT-0460-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0460-AC-001 Expired lease and rotated key keep one event identity and use the current destination"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0461-001",
+        "acceptance": "BP-BLUEPRINT-0461-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0461-AC-001 A tenant webhook signature cannot authenticate an inbound settlement callback"
+      },
+      {
+        "requirement": "BP-BLUEPRINT-0462-001",
+        "acceptance": "BP-BLUEPRINT-0462-AC-001",
+        "anchor": "JEST-CASE backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts::provider webhook delivery acceptance BP-BLUEPRINT-0462-AC-001 Sandbox substitution, ordering, replay, quota and revocation cases are recorded"
+      }
+    ]
+  },
+  "new_paths": {
+    "PRODUCT-D3-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      "backend/src/queues/processors/webhook.processor.spec.ts"
+    ],
+    "PRODUCT-D2-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      "backend/src/common/graph-provider-webhook-delivery-policy-helper.spec.ts"
+    ],
+    "PRODUCT-D5-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      "backend/src/common/graph-provider-webhook-delivery-acceptance.spec.ts"
+    ]
+  },
+  "implementation_paths": {
+    "PRODUCT-D3-BPB-PROVIDER-WEBHOOK-DELIVERY": [
+      "backend/src/queues/processors/webhook.processor.ts",
+      "backend/src/queues/provider-webhook-delivery.controller.ts",
+      "backend/src/queues/provider-webhook-delivery.helper.ts",
+      "backend/src/queues/dto/provider-webhook-delivery.dto.ts",
+      "backend/src/integrations/integrations-webhooks.controller.ts",
+      "backend/src/integrations/integrations-webhooks.service.ts",
+      "backend/src/integrations/dto/webhook-subscription.dto.ts"
+    ]
+  }
+}

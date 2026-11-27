@@ -52,6 +52,11 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
       icon: QuizIcon,
     });
     addItem({
+      label: "Define Assessment",
+      href: "/academic/assessment-definitions",
+      icon: QuizIcon,
+    });
+    addItem({
       label: "Grade Entry",
       href: "/teacher/grade-entry",
       icon: DescriptionIcon,
@@ -81,11 +86,8 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
   // Parent
   if (canAccessRoute("/parent/home")) {
     addItem({ label: "Parent", href: "/parent/home", icon: DashboardIcon });
-    addItem({
-      label: "Grades",
-      href: "/parent/child-grades",
-      icon: DescriptionIcon,
-    });
+    // Feature-01 FR-014: no guardian grades screen exists in the first profile,
+    // so there is no navigation entry to it (matrix X-01).
     addItem({
       label: "Attendance",
       href: "/parent/child-attendance",

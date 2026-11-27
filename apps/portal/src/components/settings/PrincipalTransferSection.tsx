@@ -32,20 +32,25 @@ export function PrincipalTransferSection() {
   const [reason, setReason] = useState("");
   const [cancelConfirmation, setCancelConfirmation] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmail.trim()) return;
 
-    await createMutation.mutateAsync({
-      newEmail: newEmail.trim(),
-      reason: reason.trim() || undefined,
-    });
-
-    setNewEmail("");
-    setReason("");
+    createMutation.mutate(
+      {
+        newEmail: newEmail.trim(),
+        reason: reason.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          setNewEmail("");
+          setReason("");
+        },
+      },
+    );
   };
 
-  const handleCancel = async () => {
+  const handleCancel = () => {
     if (!currentRequest?.id) return;
     setCancelConfirmation(true);
   };
@@ -107,7 +112,10 @@ export function PrincipalTransferSection() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Request</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    Requested on {format(new Date(currentRequest.created_at), "MMM d, yyyy 'at' h:mm a")}
+                    Requested on{" "}
+                    {currentRequest.created_at
+                      ? format(new Date(currentRequest.created_at), "MMM d, yyyy 'at' h:mm a")
+                      : "an unknown date"}
                   </Box>
                 </Box>
                 {getStatusBadge(currentRequest.status)}
@@ -237,6 +245,7 @@ export function PrincipalTransferSection() {
         cancelText="Keep Request"
         variant="destructive"
         onConfirm={confirmCancel}
+        errorReported
       />
     </>
   );

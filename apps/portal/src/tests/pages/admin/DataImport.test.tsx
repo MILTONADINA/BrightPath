@@ -9,14 +9,19 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const stepProps: { current: Record<string, unknown> | null } = { current: null };
+
 vi.mock('@/components/onboarding/steps/DataImportStep', () => ({
-  DataImportStep: ({ children, ...props }: any) => <div data-testid="dataimportstep" {...props}>{children}</div>
+  DataImportStep: (props: any) => {
+    stepProps.current = props;
+    return <div data-testid="dataimportstep" />;
+  }
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -42,5 +47,16 @@ describe('DataImportPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DataImportPage />);
     expect(container).toBeTruthy();
+  });
+
+  // INV-TRUTH-003: DataImportStep renders its "Skip for Now" button only when a
+  // skip handler is supplied. The standalone admin page has nothing to skip, so
+  // it must not hand the step a no-op handler: that rendered an operable button
+  // with no effect. The onNext assertion proves props reach the step at all, so
+  // the onSkip absence is a real absence and not an unmounted mock.
+  it('does not hand the import step a skip handler', () => {
+    wrap(<DataImportPage />);
+    expect(typeof stepProps.current?.onNext).toBe('function');
+    expect(Object.prototype.hasOwnProperty.call(stepProps.current ?? {}, 'onSkip')).toBe(false);
   });
 });

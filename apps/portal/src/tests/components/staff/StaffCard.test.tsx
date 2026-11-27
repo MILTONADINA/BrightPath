@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, sx }: { children: React.ReactNode; sx?: object }) => <div data-testid="staff-card">{children}</div>,
+  Card: ({ children }: { children: React.ReactNode; sx?: object }) => <div data-testid="staff-card">{children}</div>,
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -53,6 +53,7 @@ const wrap = (ui: React.ReactElement) =>
 
 const baseMember = {
   id: 'staff-1',
+  user_id: 'user-1',
   full_name: 'Jane Smith',
   username: 'jane.smith',
   email: 'jane@school.com',
@@ -118,11 +119,23 @@ describe('StaffCard', () => {
     expect(screen.queryByText('Roles')).toBeNull();
   });
 
-  it('calls onManageRoles with staff id when Roles button clicked', () => {
+  it('calls onManageRoles with the linked auth user id when Roles is clicked', () => {
     const onManageRoles = vi.fn();
     wrap(<StaffCard member={baseMember} onManageRoles={onManageRoles} />);
     fireEvent.click(screen.getByText('Roles'));
-    expect(onManageRoles).toHaveBeenCalledWith('staff-1');
+    expect(onManageRoles).toHaveBeenCalledWith('user-1');
+  });
+
+  it('preserves the organization namespace when managing roles', () => {
+    const onManageRoles = vi.fn();
+    wrap(
+      <StaffCard
+        member={{ ...baseMember, organization_id: 'organization-1' }}
+        onManageRoles={onManageRoles}
+      />,
+    );
+    fireEvent.click(screen.getByText('Roles'));
+    expect(onManageRoles).toHaveBeenCalledWith('user-1', 'organization-1');
   });
 
   it('renders View button', () => {

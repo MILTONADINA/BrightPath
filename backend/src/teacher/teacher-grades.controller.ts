@@ -12,16 +12,22 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { teacherCallerFromRequest } from './teacher-caller';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherGradesController {
@@ -31,18 +37,23 @@ export class TeacherGradesController {
   ) {}
 
   @Get('cats')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({
     summary: 'List continuous assessment tests for a class and term',
   })
   @ApiResponse({ status: 200, description: 'List of CATs' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCATs(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('classId') classId?: string,
     @Query('termId') termId?: string,
   ) {
-    return this.teacherService.getCATs(classId, termId, req.tenantId ?? '');
+    return this.teacherService.getCATs(
+      classId,
+      termId,
+      requireTenantId(req.tenantId),
+      teacherCallerFromRequest(req),
+    );
   }
 
   @Get('grade-status')
@@ -55,11 +66,11 @@ export class TeacherGradesController {
     description: 'Not assigned to this class/subject',
   })
   async getGradeStatus(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('classId') classId: string,
     @Query('subjectId') subjectId: string,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = requireTenantId(req.tenantId);
     // Object-level auth (parity with getClassGrades/saveGrades): a plain teacher
     // may only read grade-status for a (class, subject) they teach; privileged
     // roles bypass inside assertCanImport.
@@ -68,7 +79,7 @@ export class TeacherGradesController {
       subjectId,
       tenantId,
       req.user.sub,
-      req.userRoles ?? [],
+      teacherCallerFromRequest(req).roles,
     );
     return this.teacherService.getGradeStatus(classId, subjectId, tenantId);
   }
@@ -86,7 +97,7 @@ export class TeacherGradesController {
   })
   @ApiResponse({ status: 404, description: 'Class or subject not found' })
   async getClassGrades(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('classId') classId: string,
     @Param('subjectId') subjectId: string,
     @Query('termId') termId?: string,
@@ -97,8 +108,8 @@ export class TeacherGradesController {
     return this.teacherService.getClassGrades(
       classId,
       subjectId,
-      req.tenantId ?? '',
-      { userId: req.user.sub, roles: req.userRoles ?? [] },
+      requireTenantId(req.tenantId),
+      teacherCallerFromRequest(req),
       termId,
     );
   }

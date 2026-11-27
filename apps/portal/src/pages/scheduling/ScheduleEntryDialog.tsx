@@ -5,24 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
-
-const DAYS_OF_WEEK = [
-  { value: "monday", label: "Monday" },
-  { value: "tuesday", label: "Tuesday" },
-  { value: "wednesday", label: "Wednesday" },
-  { value: "thursday", label: "Thursday" },
-  { value: "friday", label: "Friday" },
-];
-
-const TIME_SLOTS = [
-  { start: "08:00", end: "09:00", period: 1 },
-  { start: "09:00", end: "10:00", period: 2 },
-  { start: "10:00", end: "11:00", period: 3 },
-  { start: "11:00", end: "12:00", period: 4 },
-  { start: "13:00", end: "14:00", period: 5 },
-  { start: "14:00", end: "15:00", period: 6 },
-  { start: "15:00", end: "16:00", period: 7 },
-];
+import TextField from "@mui/material/TextField";
+import { DAYS_OF_WEEK } from "@/types/timetable";
 
 interface ScheduleFormData {
   class_id: string;
@@ -42,7 +26,7 @@ interface ScheduleEntryDialogProps {
   setFormData: React.Dispatch<React.SetStateAction<ScheduleFormData>>;
   timetableName: string;
   classes: Array<{ id: string; name: string }> | undefined;
-  subjects: Array<{ id: string; code: string; name: string }> | undefined;
+  subjects: Array<{ id: string; code?: string; name: string }> | undefined;
   teachers: Array<{ id: string; profiles?: { full_name?: string } }> | undefined;
   onSubmit: (e: React.FormEvent) => void;
   isPending: boolean;
@@ -156,32 +140,31 @@ export function ScheduleEntryDialog({
               </Select>
             </Box>
 
-            <Box sx={{ display: 'grid', gap: 1 }}>
-              <Label>Time Slot *</Label>
-              <Select
-                value={`${formData.start_time}-${formData.end_time}-${formData.period_number}`}
-                onValueChange={(value) => {
-                  const [start, end, period] = value.split("-");
-                  setFormData({
-                    ...formData,
-                    start_time: start,
-                    end_time: end,
-                    period_number: parseInt(period) || 1
-                  });
-                }}
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <TextField
+                label="Start time"
+                type="time"
                 required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select time" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIME_SLOTS.map((slot) => (
-                    <SelectItem key={`${slot.start}-${slot.end}`} value={`${slot.start}-${slot.end}-${slot.period}`}>
-                      Period {slot.period}: {slot.start} - {slot.end}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                value={formData.start_time}
+                onChange={(event) => setFormData({ ...formData, start_time: event.target.value })}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                label="End time"
+                type="time"
+                required
+                value={formData.end_time}
+                onChange={(event) => setFormData({ ...formData, end_time: event.target.value })}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
+              <TextField
+                label="Period number"
+                type="number"
+                required
+                value={formData.period_number}
+                onChange={(event) => setFormData({ ...formData, period_number: Math.max(1, Number(event.target.value) || 1) })}
+                slotProps={{ htmlInput: { min: 1 } }}
+              />
             </Box>
           </Box>
           <DialogFooter>
@@ -198,5 +181,5 @@ export function ScheduleEntryDialog({
   );
 }
 
-export { DAYS_OF_WEEK, TIME_SLOTS };
+export { DAYS_OF_WEEK };
 export type { ScheduleFormData };

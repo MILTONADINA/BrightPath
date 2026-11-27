@@ -6,7 +6,41 @@ part of 'serializers.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
-Serializers _$serializers =
-    (Serializers().toBuilder()..add(CreateGradeDto.serializer)).build();
+Serializers _$serializers = (Serializers().toBuilder()
+      ..add(AppRole.serializer)
+      ..add(AttendanceCommitReadControllerCommitted200Response.serializer)
+      ..add(BrightPathResponseMeta.serializer)
+      ..add(CommitConfiguredSessionDto.serializer)
+      ..add(CommitMarkDto.serializer)
+      ..add(CommitMarkDtoStatusEnum.serializer)
+      ..add(CommittedMarkVersionDto.serializer)
+      ..add(CommittedMarkVersionDtoCommittedStatusEnum.serializer)
+      ..add(CommittedMarkVersionDtoCurrentStatusEnum.serializer)
+      ..add(CommittedMarkVersionPageDto.serializer)
+      ..add(CommittedSessionViewDto.serializer)
+      ..add(CommittedSessionViewDtoStatusEnum.serializer)
+      ..add(CreateGradeDto.serializer)
+      ..add(EventFeedItemDto.serializer)
+      ..add(EventFeedItemDtoTypeEnum.serializer)
+      ..add(EventFeedResponseDto.serializer)
+      ..add(EventsControllerList200Response.serializer)
+      ..add(PageMetaDto.serializer)
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(CommitMarkDto)]),
+          () => ListBuilder<CommitMarkDto>())
+      ..addBuilderFactory(
+          const FullType(
+              BuiltList, const [const FullType(CommittedMarkVersionDto)]),
+          () => ListBuilder<CommittedMarkVersionDto>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(EventFeedItemDto)]),
+          () => ListBuilder<EventFeedItemDto>())
+      ..addBuilderFactory(
+          const FullType(BuiltMap, const [
+            const FullType(String),
+            const FullType.nullable(JsonObject)
+          ]),
+          () => MapBuilder<String, JsonObject?>()))
+    .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

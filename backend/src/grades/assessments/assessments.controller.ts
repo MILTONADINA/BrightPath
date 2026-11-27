@@ -11,23 +11,32 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { GradesAssessmentsPageDto } from '../dto/capped-list-response.dto';
 import { GradesService } from '../grades.service';
 import { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from '../dto/update-assessment.dto';
 import { GradesUpdateAssessmentStatusDto } from '../dto/update-assessment-status.dto';
+import { GradesAssessmentsQueryDto } from '../dto/capped-list-query.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import {
+  assessmentRouteCaller,
+  authorizedAssessmentRoles,
+  GRADES_ASSESSMENT_READ_ROLES,
+  ApiAssessmentUpdate,
+  ApiGradesAssessments,
+} from '../grades-assessment-route-caller.helper';
+import { requireTenantId } from '../../common/require-tenant-id';
+import { ApiAssessmentDelete } from '../../assessments/assessment-delete-responses.decorator';
 
-@ApiTags('Grade Assessments')
-@ApiBearerAuth('supabase-jwt')
+@ApiGradesAssessments()
 @Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesAssessmentsController {
   constructor(private readonly gradesService: GradesService) {}
-
   @Post()
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
@@ -36,104 +45,103 @@ export class GradesAssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
-    return this.gradesService.createAssessment(createDto, userId);
+    return this.gradesService.createAssessment(
+      createDto,
+      userId,
+      authorizedAssessmentRoles(req),
+    );
   }
-
   @Get()
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'List all assessments' })
+  @ApiResponse({ status: 200, type: GradesAssessmentsPageDto })
   findAll(
-    @Query('termId') termId: string,
-    @Query('classId') classId: string,
-    @Query('subjectId') subjectId: string,
+    @Query() query: GradesAssessmentsQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.gradesService.findAllAssessments(tenantId, {
-      termId,
-      classId,
-      subjectId,
-    });
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.gradesService.findAllAssessments(
+      tenantId,
+      {
+        termId: query.termId,
+        classId: query.classId,
+        subjectId: query.subjectId,
+      },
+      assessmentRouteCaller(req),
+      { limit: query.limit, after: query.after },
+    );
   }
-
   @Get(':id')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get an assessment by ID' })
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.gradesService.findAssessmentById(id, tenantId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.gradesService.findAssessmentById(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
-
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an assessment' })
+  @ApiAssessmentUpdate('Update an assessment')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: GradesUpdateAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.updateAssessment(id, tenantId, updateDto, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: authorizedAssessmentRoles(req),
     });
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete an assessment' })
+  @ApiAssessmentDelete('Delete an assessment')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.gradesService.deleteAssessment(id, tenantId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.gradesService.deleteAssessment(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 
   @Get(':id/statistics')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get assessment statistics' })
   getStatistics(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    return this.gradesService.getAssessmentStatistics(id, tenantId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.gradesService.getAssessmentStatistics(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 
   @Patch(':id/status')
-  @ApiOperation({ summary: 'Update assessment status' })
+  @ApiAssessmentUpdate('Update assessment status')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: GradesUpdateAssessmentStatusDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: authorizedAssessmentRoles(req),
     });
   }
 }

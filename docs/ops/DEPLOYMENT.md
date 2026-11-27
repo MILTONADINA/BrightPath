@@ -28,7 +28,7 @@ npm run build
 ```bash
 # Verify before deploy
 npm run lint
-npm run typecheck
+bash scripts/portal-typecheck-ratchet.sh
 npm test
 npm run build
 ```
@@ -82,7 +82,6 @@ VITE_SUPABASE_URL=https://xxx.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=eyJhb...
 
 # Optional
-VITE_SENTRY_DSN=***REMOVED***
 ```
 
 See [Environment Guide](../dev/ENVIRONMENT.md)

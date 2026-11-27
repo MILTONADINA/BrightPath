@@ -23,7 +23,7 @@ vi.mock('@/components/ui/textarea', () => ({
     React.createElement('textarea', { id, value, onChange, placeholder, rows }),
 }));
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) =>
+  Select: ({ children, value }: any) =>
     React.createElement('div', { 'data-testid': 'select', 'data-value': value }, children),
   SelectTrigger: ({ children }: any) =>
     React.createElement('div', { 'data-testid': 'select-trigger' }, children),
@@ -36,9 +36,12 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 import { EventFormFields } from '@/components/calendar/EventFormFields';
-import { DEFAULT_FORM_DATA, EventFormData } from '@/components/calendar/calendarEventTypes';
+import { createDefaultEventFormData, EventFormData } from '@/components/calendar/calendarEventTypes';
 
-const defaultFormData: EventFormData = { ...DEFAULT_FORM_DATA };
+const defaultFormData: EventFormData = createDefaultEventFormData(
+  'UTC',
+  new Date('2026-04-11T12:00:00Z'),
+);
 
 const wrap = (formData = defaultFormData, onFormDataChange = vi.fn(), classes?: any[]) =>
   render(React.createElement(EventFormFields, { formData, onFormDataChange, classes }));

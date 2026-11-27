@@ -2,20 +2,19 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsOptional,
   IsString,
-  IsNumber,
   IsUUID,
   IsDateString,
   IsObject,
   IsIn,
-  Min,
-  Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
+import { PAYMENT_RESPONSE_METHODS } from './payment-response-vocabulary';
 
 /**
- * Whitelisted payment statuses — MUST match the DB CHECK chk_payments_status
- * (migration 20260216000001) exactly, or an accepted-but-unpersistable value
- * raises Postgres 23514 (surfaced as an unhandled 500). R70: the prior set
+ * Whitelisted correction statuses — every value MUST be a subset of DB CHECK
+ * chk_payments_status, or an accepted-but-unpersistable value raises Postgres
+ * 23514. R70: the prior set
  * advertised 'paid'/'rejected'/'flagged', none of which the CHECK permits — a
  * finance user sending those documented values got an opaque 500. 'completed'
  * is the payment money-received state (isMoneyReceived / contributesToInvoice);
@@ -26,22 +25,25 @@ export const PAYMENT_UPDATE_STATUSES = [
   'completed',
   'failed',
   'cancelled',
-  'refunded',
   'verified',
 ] as const;
 
 /**
  * Partial update of a payment (status corrections, reference back-fill, etc).
+ * `refunded` is intentionally absent: that financial event may be authored
+ * only by the dedicated refund workflow, which preserves approval/evidence and
+ * provider state before reversing invoice credit.
  * tenant_id is never accepted from the body — it is derived from the JWT.
  */
 export class UpdatePaymentDto {
-  @ApiPropertyOptional({ description: 'Payment amount', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal payment amount',
+    example: '5000.00',
+    type: String,
+  })
   @IsOptional()
-  // Money is stored to 2dp — reject sub-cent precision.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(1)
-  @Max(10000000)
-  amount?: number;
+  @IsExactMoney({ min: '1', max: '10000000' })
+  amount?: string;
 
   @ApiPropertyOptional({
     description: 'Payment status',
@@ -54,11 +56,16 @@ export class UpdatePaymentDto {
   @IsIn(PAYMENT_UPDATE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Payment method', example: 'mpesa' })
+  @ApiPropertyOptional({
+    description: 'Payment method',
+    example: 'mpesa',
+    enum: PAYMENT_RESPONSE_METHODS,
+  })
   @IsOptional()
   @IsString()
   // Matches payments.payment_method VarChar(50) — overlong → 400, not DB 500.
   @MaxLength(50)
+  @IsIn(PAYMENT_RESPONSE_METHODS)
   payment_method?: string;
 
   @ApiPropertyOptional({ description: 'External payment reference' })
@@ -85,9 +92,10 @@ export class UpdatePaymentDto {
   @IsDateString()
   payment_date?: string;
 
-  @ApiPropertyOptional({ description: 'Free-text notes' })
+  @ApiPropertyOptional({ description: 'Free-text notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @ApiPropertyOptional({

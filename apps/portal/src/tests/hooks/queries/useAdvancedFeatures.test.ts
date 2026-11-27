@@ -56,7 +56,7 @@ vi.mock('@/lib/api/health', () => ({
   fetchClinicVisitsForTenant: vi.fn().mockResolvedValue([]),
   createClinicVisitWithTenant: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, user: { id: 'u1' } }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', organization_id: 'org-1' }, user: { id: 'u1' }, isLoading: false }) }));
 vi.mock('@/lib/authorization/checkPermissions', () => ({ requirePermission: vi.fn().mockResolvedValue(true) }));
 vi.mock('@/lib/audit/auditLogger', () => ({ logAuditEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: toastErrorMock } }));

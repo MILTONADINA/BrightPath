@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   SmsMessagesQueryDto,
@@ -22,7 +23,7 @@ export interface SmsMessageView {
   status: SmsStatus;
   sent_at?: string;
   template_id?: string;
-  sent_by: string;
+  sent_by?: string;
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +59,40 @@ export class SmsMessagesService {
     return 'pending';
   }
 
+  private static statusWhere(
+    status?: SmsStatus,
+  ): Prisma.broadcast_logsWhereInput | undefined {
+    const deliveredNotPositive: Prisma.broadcast_logsWhereInput = {
+      OR: [{ delivered_count: null }, { delivered_count: { lte: 0 } }],
+    };
+    const sentNotPositive: Prisma.broadcast_logsWhereInput = {
+      OR: [{ sent_count: null }, { sent_count: { lte: 0 } }],
+    };
+    if (status === 'delivered') return { delivered_count: { gt: 0 } };
+    if (status === 'sent') {
+      return { AND: [deliveredNotPositive, { sent_count: { gt: 0 } }] };
+    }
+    if (status === 'failed') {
+      return {
+        AND: [
+          deliveredNotPositive,
+          sentNotPositive,
+          { failed_count: { gt: 0 } },
+        ],
+      };
+    }
+    if (status === 'pending') {
+      return {
+        AND: [
+          deliveredNotPositive,
+          sentNotPositive,
+          { OR: [{ failed_count: null }, { failed_count: { lte: 0 } }] },
+        ],
+      };
+    }
+    return undefined;
+  }
+
   /** Logged SMS broadcasts for the caller's tenant, newest first. */
   async messages(
     userId: string,
@@ -65,10 +100,17 @@ export class SmsMessagesService {
   ): Promise<SmsMessageView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    const statusWhere = SmsMessagesService.statusWhere(query.status);
     const rows = await this.prisma.broadcast_logs.findMany({
-      where: { tenant_id: tenantId, broadcast_type: 'sms' },
+      // INV-TRUTH-004: the derived status predicate must run before `take`;
+      // filtering a capped mixed-status page made a short result look complete.
+      where: {
+        tenant_id: tenantId,
+        broadcast_type: 'sms',
+        ...(statusWhere ? { AND: [statusWhere] } : {}),
+      },
       orderBy: { created_at: 'desc' },
-      take: Math.min(query.limit ?? 100, 1000),
+      take: Math.min(query.limit ?? 100, 100),
       select: {
         id: true,
         tenant_id: true,
@@ -83,7 +125,7 @@ export class SmsMessagesService {
         updated_at: true,
       },
     });
-    const mapped = rows.map<SmsMessageView>((r) => ({
+    return rows.map<SmsMessageView>((r) => ({
       id: r.id,
       tenant_id: r.tenant_id,
       recipient_type: 'custom',
@@ -92,14 +134,10 @@ export class SmsMessagesService {
       status: SmsMessagesService.status(r),
       sent_at: r.sent_at?.toISOString(),
       template_id: r.template_id ?? undefined,
-      sent_by: r.initiated_by ?? '',
+      sent_by: r.initiated_by ?? undefined,
       created_at: (r.created_at ?? new Date(0)).toISOString(),
       updated_at: (r.updated_at ?? new Date(0)).toISOString(),
     }));
-    // recipientType has no backing column, so it is not filterable server-side.
-    return query.status
-      ? mapped.filter((m) => m.status === query.status)
-      : mapped;
   }
 
   /** Aggregate SMS delivery counters for the caller's tenant. */

@@ -6,6 +6,8 @@ import { prodConsole } from "@/lib/production-logger";
 import { paymentRateLimiter } from "@/lib/rate-limiter";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { exactMoneyMinorUnits, toExactMoneyString } from "@/lib/exact-money";
+import { useSubscriptionBillingReads } from "./useSubscriptionBillingReads";
 
 // Re-export types from API
 export type {
@@ -18,46 +20,26 @@ export function useSubscriptionBilling() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch invoices (backend scopes to the caller's tenant from the JWT)
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
-    queryKey: ["subscription-invoices", profile?.tenant_id],
-    queryFn: async () => {
-      return financialApi.fetchSubscriptionInvoices();
-    },
-    enabled: !!profile?.tenant_id || !!profile?.id,
-  });
+  const reads = useSubscriptionBillingReads(
+    profile?.tenant_id,
+    !!profile?.tenant_id || !!profile?.id,
+  );
 
-  // Fetch payments for the current tenant
-  const { data: payments, isLoading: paymentsLoading } = useQuery({
-    queryKey: ["subscription-payments", profile?.tenant_id],
-    queryFn: async () => {
-      return financialApi.fetchSubscriptionPayments(profile?.tenant_id ?? undefined);
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Fetch billing history
-  const { data: billingHistory } = useQuery({
-    queryKey: ["billing-history", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return financialApi.fetchBillingHistory(profile.tenant_id);
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Generate invoice mutation
+  // Generate invoice mutation. `amount` is TEXT end-to-end:
+  // CreateTenantInvoiceDto.amount is @IsExactMoney and rejects a JSON number.
   const generateInvoice = useMutation({
     mutationFn: async ({
       tenantId,
       amount,
       description,
       due_date,
+      clientRequestId,
     }: {
       tenantId: string;
-      amount: number;
+      amount: string;
       description: string;
       due_date: string;
+      clientRequestId: string;
     }) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
@@ -68,6 +50,7 @@ export function useSubscriptionBilling() {
         amount,
         description,
         due_date,
+        clientRequestId,
       });
 
       // Audit log
@@ -77,16 +60,18 @@ export function useSubscriptionBilling() {
         action: "invoice.generated",
         entityType: "subscription_invoice",
         entityId: result?.invoiceId,
-        details: { tenantId, amount, description, due_date },
+        details: { tenantId, amount, description, due_date, clientRequestId },
       });
 
       return result;
     },
     onSuccess: () => {
       toast.success("Invoice generated successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
       // The Activity tab reads the combined invoice+payment feed under this key.
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoice: ${error.message}`);
@@ -96,6 +81,8 @@ export function useSubscriptionBilling() {
   // Record payment mutation. The backend owns balance validation, invoice
   // status transitions and idempotency for POST /finance/invoices/:id/payments,
   // so the hook only forwards the validated DTO fields.
+  // `amount` is the text the bursar typed: RecordSubscriptionPaymentDto.amount
+  // is @IsExactMoney and rejects a JSON number (INV-MONEY-002).
   const recordPayment = useMutation({
     mutationFn: async ({
       invoiceId,
@@ -104,9 +91,9 @@ export function useSubscriptionBilling() {
       transactionId,
     }: {
       invoiceId: string;
-      amount: number;
+      amount: string;
       method: string;
-      transactionId?: string;
+      transactionId: string;
     }) => {
       try {
         // Rate limiting check
@@ -117,23 +104,28 @@ export function useSubscriptionBilling() {
           );
         }
 
-        if (amount <= 0) {
+        // Compare in integer minor units — never by coercing the typed text
+        // back to a float. An unrepresentable amount throws here.
+        const exactAmount = toExactMoneyString(amount, "Payment amount");
+        if ((exactMoneyMinorUnits(exactAmount) ?? 0n) <= 0n) {
           throw new Error("Payment amount must be greater than zero");
         }
 
         // Record payment (backend computes balance + status server-side)
         const paymentData = await financialApi.recordSubscriptionPayment(invoiceId, {
-          amount,
+          amount: exactAmount,
           method,
           transactionId,
         });
 
         // Log audit event for payment processing
         const { logPaymentProcessing } = await import("@/lib/audit/auditLogger");
+        // The audit trail records the same figure that was sent; the wire
+        // value stays the exact string.
         await logPaymentProcessing(
           paymentData.paymentId,
           invoiceId,
-          amount,
+          exactAmount,
           method,
           transactionId
         );
@@ -146,9 +138,12 @@ export function useSubscriptionBilling() {
     },
     onSuccess: () => {
       toast.success("Payment recorded successfully");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["subscription-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-payments-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to record payment: ${error.message}`);
@@ -179,8 +174,10 @@ export function useSubscriptionBilling() {
     },
     onSuccess: () => {
       toast.success("Invoice cancelled");
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to cancel invoice: ${error.message}`);
@@ -210,8 +207,10 @@ export function useSubscriptionBilling() {
       await financialApi.updateSubscriptionInvoice(id, payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices-complete"] });
+      void queryClient.invalidateQueries({ queryKey: ["subscription-billing-summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["billing-history"] });
       toast.success("Invoice updated");
     },
     onError: (error: Error) => {
@@ -220,10 +219,7 @@ export function useSubscriptionBilling() {
   });
 
   return {
-    invoices,
-    payments,
-    billingHistory,
-    isLoading: invoicesLoading || paymentsLoading,
+    ...reads,
     generateInvoice,
     recordPayment,
     cancelInvoice,
@@ -235,15 +231,40 @@ export function useSubscriptionBilling() {
  * Platform-level invoice hook for platform admins
  * Fetches all invoices across all tenants
  */
-export function usePlatformInvoices() {
+export function usePlatformInvoices(page = 1) {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
 
-  return useQuery({
-    queryKey: ["platform-invoices"],
+  const query = useQuery({
+    queryKey: ["platform-invoices", page],
     queryFn: async () => {
-      // Platform admins can view all invoices
-      return financialApi.fetchAllSubscriptionInvoices();
+      return financialApi.fetchPlatformSubscriptionInvoicePage(page, 100);
     },
     enabled: !!profile?.id,
   });
+
+  const updateInvoice = useMutation({
+    mutationFn: ({
+      id,
+      status,
+      due_date,
+    }: {
+      id: string;
+      status?: "pending" | "cancelled";
+      due_date?: string;
+    }) =>
+      financialApi.updatePlatformSubscriptionInvoice(id, {
+        ...(status === undefined ? {} : { status }),
+        ...(due_date === undefined ? {} : { due_date }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["platform-invoices"] });
+      toast.success("Invoice updated");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to update invoice: ${error.message}`);
+    },
+  });
+
+  return { ...query, updateInvoice };
 }

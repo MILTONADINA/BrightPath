@@ -1,4 +1,16 @@
+import { plainToInstance as f62PlainToInstance } from 'class-transformer';
+import { validate as f62Validate } from 'class-validator';
+import { InstitutionModelPublishPolicyDto as F62PublishPolicyDto } from '../organization/dto/organization-institutions.dto';
+import { OrganizationInstitutionPolicyController as F62PolicyController } from '../organization/organization-institution-policy.controller';
+import { OrganizationInstitutionsController as F62InstitutionsController } from '../organization/organization-institutions.controller';
+import * as F62 from '../organization/organization-institutions-spec-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
+import {
+  BadRequestException,
+  ParseIntPipe,
+  type ArgumentMetadata,
+} from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { InstitutionController } from './institution.controller';
 import { InstitutionPrePrimaryController } from './institution-pre-primary.controller';
 import { InstitutionPrePrimaryLogsController } from './institution-pre-primary-logs.controller';
@@ -399,7 +411,10 @@ describe('InstitutionController', () => {
   describe('getKCPEStats', () => {
     it('should call service with user sub', () => {
       controller.getKCPEStats(mockReq());
-      expect(mockPrimaryService.getStats).toHaveBeenCalledWith('user-1');
+      expect(mockPrimaryService.getStats).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
     });
   });
 
@@ -449,7 +464,12 @@ describe('InstitutionController', () => {
   describe('getSubjectPathways', () => {
     it('should call service with user sub', () => {
       controller.getSubjectPathways(mockReq());
-      expect(mockJssService.getSubjectPathways).toHaveBeenCalledWith('user-1');
+      expect(mockJssService.getSubjectPathways).toHaveBeenCalledWith(
+        'user-1',
+        1,
+        25,
+        undefined,
+      );
     });
 
     it('allows PRINCIPAL (the page is routed for principals)', () => {
@@ -512,6 +532,7 @@ describe('InstitutionController', () => {
       expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
         'user-1',
         's1',
+        undefined,
       );
     });
   });
@@ -523,6 +544,7 @@ describe('InstitutionController', () => {
       expect(mockJssService.recordCareerInterest).toHaveBeenCalledWith(
         'user-1',
         data,
+        undefined,
       );
     });
   });
@@ -530,8 +552,41 @@ describe('InstitutionController', () => {
   // ========== Clubs ==========
   describe('getStudentClubs', () => {
     it('should call service with user sub and optional category', () => {
-      controller.getStudentClubs(mockReq(), 'sports');
-      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', 'sports');
+      controller.getStudentClubs(mockReq(), { category: 'sports' });
+      expect(mockJssService.getClubs).toHaveBeenCalledWith(
+        'user-1',
+        'sports',
+        1,
+        100,
+        undefined,
+        undefined,
+      );
+    });
+
+    it('threads RolesGuard organization scope into club operations', () => {
+      const organizationScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
+      const req = { ...mockReq(), organizationScope } as any;
+      controller.getStudentClubs(req, { category: 'sports' });
+      expect(mockJssService.getClubs).toHaveBeenCalledWith(
+        'user-1',
+        'sports',
+        1,
+        100,
+        undefined,
+        organizationScope,
+      );
+
+      const data = { name: 'Scoped Club' } as any;
+      controller.updateClub(req, 'club1', data);
+      expect(mockJssService.updateClub).toHaveBeenCalledWith(
+        'user-1',
+        'club1',
+        data,
+        organizationScope,
+      );
     });
   });
 
@@ -542,6 +597,7 @@ describe('InstitutionController', () => {
         'user-1',
         'club1',
         's1',
+        undefined,
       );
     });
   });
@@ -550,7 +606,11 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { club_id: 'club1', student_id: 's1' } as any;
       controller.joinClub(mockReq(), data);
-      expect(mockJssService.joinClub).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.joinClub).toHaveBeenCalledWith(
+        'user-1',
+        data,
+        undefined,
+      );
     });
   });
 
@@ -558,7 +618,11 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { name: 'Chess Club', category: 'academic' } as any;
       controller.createClub(mockReq(), data);
-      expect(mockJssService.createClub).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.createClub).toHaveBeenCalledWith(
+        'user-1',
+        data,
+        undefined,
+      );
     });
   });
 
@@ -570,6 +634,7 @@ describe('InstitutionController', () => {
         'user-1',
         'club1',
         data,
+        undefined,
       );
     });
   });
@@ -577,7 +642,11 @@ describe('InstitutionController', () => {
   describe('deleteClub', () => {
     it('should call service with user sub and id', () => {
       controller.deleteClub(mockReq(), 'club1');
-      expect(mockJssService.deleteClub).toHaveBeenCalledWith('user-1', 'club1');
+      expect(mockJssService.deleteClub).toHaveBeenCalledWith(
+        'user-1',
+        'club1',
+        undefined,
+      );
     });
   });
 
@@ -585,7 +654,11 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { club_id: 'club1', student_id: 's1' } as any;
       controller.leaveClub(mockReq(), data);
-      expect(mockJssService.leaveClub).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.leaveClub).toHaveBeenCalledWith(
+        'user-1',
+        data,
+        undefined,
+      );
     });
   });
 
@@ -716,6 +789,7 @@ describe('InstitutionController', () => {
       expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith(
         'user-1',
         's1',
+        undefined,
       );
     });
   });
@@ -729,12 +803,36 @@ describe('InstitutionController', () => {
       );
     });
 
-    it('should coerce the limit query param to a number', () => {
-      controller.listCareerAssessments(mockReq(), '25');
+    it('passes the parsed numeric limit to the service', () => {
+      controller.listCareerAssessments(mockReq(), 25);
       expect(mockSecondaryService.listCareerAssessments).toHaveBeenCalledWith(
         'user-1',
         25,
       );
+    });
+
+    it('binds an optional ParseIntPipe that rejects malformed limits', async () => {
+      const args = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        InstitutionSecondaryUniController,
+        'listCareerAssessments',
+      ) as Record<string, { pipes?: unknown[] }> | undefined;
+      const pipe = Object.values(args ?? {})
+        .flatMap((meta) => meta.pipes ?? [])
+        .find((value) => value instanceof ParseIntPipe) as
+        ParseIntPipe | undefined;
+      expect(pipe).toBeDefined();
+      const metadata = {
+        type: 'query',
+        data: 'limit',
+      } as ArgumentMetadata;
+      await expect(pipe!.transform('all', metadata)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(pipe!.transform('25', metadata)).resolves.toBe(25);
+      await expect(
+        pipe!.transform(undefined as unknown as string, metadata),
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -775,7 +873,7 @@ describe('InstitutionController', () => {
       controller.getStudentSubjectRegistrations(mockReq(), 's1');
       expect(
         mockSecondaryService.getStudentSubjectRegistrations,
-      ).toHaveBeenCalledWith('user-1', 's1');
+      ).toHaveBeenCalledWith('user-1', 's1', undefined);
     });
   });
 
@@ -785,7 +883,7 @@ describe('InstitutionController', () => {
       controller.registerSubjectCombination(mockReq(), data);
       expect(
         mockSecondaryService.registerSubjectCombination,
-      ).toHaveBeenCalledWith('user-1', data);
+      ).toHaveBeenCalledWith('user-1', data, undefined);
     });
   });
 
@@ -969,23 +1067,39 @@ describe('InstitutionController', () => {
       expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
         'user-1',
         undefined,
+        undefined,
       );
     });
 
     it('getStudentClubs without category', () => {
       controller.getStudentClubs(mockReq());
-      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.getClubs).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        1,
+        25,
+        undefined,
+        undefined,
+      );
     });
 
     it('getStudentClubs with category', () => {
-      controller.getStudentClubs(mockReq(), 'sports');
-      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', 'sports');
+      controller.getStudentClubs(mockReq(), { category: 'sports' });
+      expect(mockJssService.getClubs).toHaveBeenCalledWith(
+        'user-1',
+        'sports',
+        1,
+        100,
+        undefined,
+        undefined,
+      );
     });
 
     it('getClubMemberships without clubId or studentId', () => {
       controller.getClubMemberships(mockReq());
       expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
         'user-1',
+        undefined,
         undefined,
         undefined,
       );
@@ -997,6 +1111,7 @@ describe('InstitutionController', () => {
         'user-1',
         'c1',
         's1',
+        undefined,
       );
     });
 
@@ -1041,7 +1156,7 @@ describe('InstitutionController', () => {
       controller.getStudentSubjectRegistrations(mockReq());
       expect(
         mockSecondaryService.getStudentSubjectRegistrations,
-      ).toHaveBeenCalledWith('user-1', undefined);
+      ).toHaveBeenCalledWith('user-1', undefined, undefined);
     });
   });
 
@@ -1236,6 +1351,7 @@ describe('InstitutionController', () => {
       expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
         'user-1',
         'stu-1',
+        undefined,
       );
     });
 
@@ -1244,18 +1360,33 @@ describe('InstitutionController', () => {
       expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
         'user-1',
         undefined,
+        undefined,
       );
     });
 
     // ── getStudentClubs: with and without category ──
     it('getStudentClubs with category', () => {
-      controller.getStudentClubs(mockReq(), 'sports');
-      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', 'sports');
+      controller.getStudentClubs(mockReq(), { category: 'sports' });
+      expect(mockJssService.getClubs).toHaveBeenCalledWith(
+        'user-1',
+        'sports',
+        1,
+        100,
+        undefined,
+        undefined,
+      );
     });
 
     it('getStudentClubs without category', () => {
       controller.getStudentClubs(mockReq());
-      expect(mockJssService.getClubs).toHaveBeenCalledWith('user-1', undefined);
+      expect(mockJssService.getClubs).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+        1,
+        25,
+        undefined,
+        undefined,
+      );
     });
 
     // ── getClubMemberships: with and without clubId/studentId ──
@@ -1265,6 +1396,7 @@ describe('InstitutionController', () => {
         'user-1',
         'club-1',
         'stu-1',
+        undefined,
       );
     });
 
@@ -1272,6 +1404,7 @@ describe('InstitutionController', () => {
       controller.getClubMemberships(mockReq());
       expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
         'user-1',
+        undefined,
         undefined,
         undefined,
       );
@@ -1302,7 +1435,7 @@ describe('InstitutionController', () => {
       controller.getStudentSubjectRegistrations(mockReq(), 'stu-1');
       expect(
         mockSecondaryService.getStudentSubjectRegistrations,
-      ).toHaveBeenCalledWith('user-1', 'stu-1');
+      ).toHaveBeenCalledWith('user-1', 'stu-1', undefined);
     });
   });
 
@@ -2663,6 +2796,7 @@ describe('InstitutionController', () => {
       expect(mockJssService.getCareerInterests).toHaveBeenCalledWith(
         'parent-1',
         'child-1',
+        undefined,
       );
     });
   });
@@ -2710,6 +2844,7 @@ describe('InstitutionController', () => {
         'parent-1',
         undefined,
         'child-1',
+        undefined,
       );
     });
 
@@ -2717,6 +2852,7 @@ describe('InstitutionController', () => {
       clubsController().getClubMemberships(staffReq);
       expect(mockJssService.getClubMemberships).toHaveBeenCalledWith(
         'teacher-1',
+        undefined,
         undefined,
         undefined,
       );
@@ -2811,6 +2947,7 @@ describe('InstitutionController', () => {
     controller.createUniversityApplication(req, application as any);
     controller.updateUniversityApplication(req, 'application-1', update);
     controller.withdrawSubjectCombination(req, withdrawal);
+    controller.getCareerAssessments(req, 'peer-1');
 
     expect(mockSecondaryService.getUniversityApplications).toHaveBeenCalledWith(
       'student-1',
@@ -2827,5 +2964,103 @@ describe('InstitutionController', () => {
     expect(
       mockSecondaryService.withdrawSubjectCombination,
     ).toHaveBeenCalledWith('student-1', withdrawal, ['student']);
+    expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith(
+      'student-1',
+      'peer-1',
+      ['student'],
+    );
   });
+});
+
+// ── Feature 62 D4 anchor (features/feature-62-institution-model.md) ──────────
+// The institution-level routes above are split by education level for
+// legacy screens; none of them sets policy. Per-institution policy is
+// published through PUT /organization/institutions/:id/policy, whose DTO has
+// no institution-type input and rejects one, and it resolves per subject.
+// Written, not run.
+it('BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0497-AC-001: Policy follows the subject, not the institution type', async () => {
+  const s = F62.buildServices(
+    F62.OWNER_TENANT_WIDE,
+    F62.activationSource([
+      ...F62.ALL_SETUP_OPERATIONS,
+      'institution_model.tier.university',
+    ]),
+  );
+  const institutions = new F62InstitutionsController(s.institutions, s.taxonomy);
+  const policy = new F62PolicyController(s.policy);
+  const req = { user: { sub: F62.USER, tenant_id: F62.TENANT } } as never;
+
+  const university = (
+    await institutions.create(
+      req,
+      F62.createDto({ institution_type: 'UNIVERSITY' }),
+      'f62-0497-d4-university',
+    )
+  ).organization_id;
+  const school = (
+    await institutions.create(
+      req,
+      F62.createDto({
+        intent_id: '8b000000-0000-4000-8000-000000000001',
+        name: 'Example Day School',
+        institution_type: 'SECONDARY',
+      }),
+      'f62-0497-d4-school',
+    )
+  ).organization_id;
+
+  const v1 = await policy.publish(req, university, F62.completePolicy(), 'f62-0497-d4-p1');
+  expect(v1).toMatchObject({ version_no: 1 });
+  await policy.publish(
+    req,
+    school,
+    F62.completePolicy({ intent_id: '8b000000-0000-4000-8000-000000000002' }),
+    undefined,
+    'f62-0497-d4-p2',
+  );
+  const history = await policy.history(req, school, { limit: 100 } as never);
+  expect(history.items.map((i: { version_no: number }) => i.version_no)).toEqual([1]);
+
+  // The publish DTO carries no institution type: a client cannot key policy to one.
+  const withType = await f62Validate(
+    f62PlainToInstance(F62PublishPolicyDto, {
+      ...F62.completePolicy(),
+      institution_type: 'UNIVERSITY',
+    }),
+    { whitelist: true, forbidNonWhitelisted: true },
+  );
+  expect(withType.map((e) => e.property)).toContain('institution_type');
+
+  const at = new Date('2026-06-01T00:00:00Z');
+  const enrolled = { kind: 'student', active: true };
+  await expect(
+    s.policy.resolveForSubject(
+      F62.actor,
+      university,
+      { dateOfBirth: new Date('2009-09-01T00:00:00Z'), relationship: enrolled, guardianGrant: { active: true } },
+      at,
+    ),
+  ).resolves.toMatchObject({ resolved: true, is_minor: true, guardian_access: 'allowed' });
+  await expect(
+    s.policy.resolveForSubject(
+      F62.actor,
+      school,
+      { dateOfBirth: new Date('2006-01-01T00:00:00Z'), relationship: enrolled, guardianGrant: null },
+      at,
+    ),
+  ).resolves.toMatchObject({ resolved: true, is_minor: false, guardian_access: 'denied' });
+
+  // A publish without an Idempotency-Key writes no version.
+  expect(() =>
+    policy.publish(
+      req,
+      school,
+      F62.completePolicy({ intent_id: '8b000000-0000-4000-8000-000000000003', base_version_no: 1 }),
+      undefined,
+      undefined,
+    ),
+  ).toThrow();
+  expect(
+    s.tables.institution_policy_versions.filter((r) => r.organization_id === school),
+  ).toHaveLength(1);
 });

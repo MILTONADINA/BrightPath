@@ -18,6 +18,7 @@ import {
   BulkPlanDto,
   BulkFeatureDto,
 } from './dto/bulk-operations.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -29,13 +30,13 @@ export class PlatformBulkController {
   @Post('email')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mass-email the admins of the selected tenants' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles()
   sendBulkEmail(@Req() req: Request, @Body() dto: BulkEmailDto) {
     return this.bulkService.sendBulkEmail(
       dto.tenantIds,
       dto.subject,
       dto.body,
-      req.user?.sub,
+      requireActorId(req.user?.sub),
     );
   }
 

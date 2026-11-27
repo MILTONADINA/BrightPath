@@ -8,6 +8,7 @@ import { EntitlementsService } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 
 describe('EntitlementsController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -168,14 +169,11 @@ describe('EntitlementsController', () => {
       const request = {
         user: { sub: 'teacher-1', tenant_id: 'tenant-1' },
       };
-      const prisma = {
-        user_roles: {
-          findMany: jest
-            .fn()
-            .mockResolvedValue([{ role: 'teacher', tenant_id: 'tenant-1' }]),
-          findFirst: jest.fn(),
-        },
-      };
+      // FR-014: RolesGuard decides on the live request snapshot (profile,
+      // tenant, roles, session); the teacher's live role is the only authority.
+      const prisma = requestSnapshotReads({
+        roles: [{ role: 'teacher', tenant_id: 'tenant-1', organization_id: null }],
+      });
       const context = {
         getHandler: () => EntitlementsQuotaController.prototype.incrementUsage,
         getClass: () => EntitlementsQuotaController,
@@ -198,14 +196,14 @@ describe('EntitlementsController', () => {
     });
 
     it('should increment usage with provided incrementBy', async () => {
-      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+      getSvc().incrementUsageRequired = jest.fn().mockResolvedValue(undefined);
 
       const result = await controller.incrementUsage(mockReq(), {
         counterKey: 'students',
         incrementBy: 5,
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+      expect(getSvc().incrementUsageRequired).toHaveBeenCalledWith(
         'tenant-1',
         'students',
         5,
@@ -214,18 +212,31 @@ describe('EntitlementsController', () => {
     });
 
     it('should default incrementBy to 1', async () => {
-      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+      getSvc().incrementUsageRequired = jest.fn().mockResolvedValue(undefined);
 
       const result = await controller.incrementUsage(mockReq(), {
         counterKey: 'students',
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+      expect(getSvc().incrementUsageRequired).toHaveBeenCalledWith(
         'tenant-1',
         'students',
         1,
       );
       expect(result).toEqual({ success: true });
+    });
+
+    it('does not acknowledge success when the required meter write fails', async () => {
+      getSvc().incrementUsageRequired = jest
+        .fn()
+        .mockRejectedValue(new Error('usage counter write failed'));
+
+      await expect(
+        controller.incrementUsage(mockReq(), {
+          counterKey: 'max_students',
+          incrementBy: 1,
+        } as any),
+      ).rejects.toThrow('usage counter write failed');
     });
   });
 
@@ -233,13 +244,13 @@ describe('EntitlementsController', () => {
   // getCurrentUsage
   // =========================================================================
   describe('getCurrentUsage', () => {
-    it('should return 0 when no tenant', async () => {
-      const result = await controller.getCurrentUsage(
-        mockReq({ tenant_id: undefined as any }),
-        'students',
-      );
-
-      expect(result).toEqual({ usage: 0 });
+    it('should reject missing tenant instead of fabricating zero usage', async () => {
+      await expect(
+        controller.getCurrentUsage(
+          mockReq({ tenant_id: undefined as any }),
+          'students' as any,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should return current usage value', async () => {
@@ -252,6 +263,15 @@ describe('EntitlementsController', () => {
         'students',
       );
       expect(result).toEqual({ usage: 42 });
+    });
+
+    it('propagates a usage lookup outage instead of returning measured zero', async () => {
+      getSvc().getCurrentUsage = jest
+        .fn()
+        .mockRejectedValue(new Error('usage lookup failed'));
+      await expect(
+        controller.getCurrentUsage(mockReq(), 'max_students' as any),
+      ).rejects.toThrow('usage lookup failed');
     });
   });
 
@@ -466,14 +486,14 @@ describe('EntitlementsController', () => {
   // =========================================================================
   describe('branch coverage — incrementUsage incrementBy fallback', () => {
     it('should use incrementBy when provided', async () => {
-      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+      getSvc().incrementUsageRequired = jest.fn().mockResolvedValue(undefined);
 
       await controller.incrementUsage(mockReq(), {
         counterKey: 'students',
         incrementBy: 5,
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+      expect(getSvc().incrementUsageRequired).toHaveBeenCalledWith(
         'tenant-1',
         'students',
         5,
@@ -481,14 +501,14 @@ describe('EntitlementsController', () => {
     });
 
     it('should default to 1 when incrementBy is 0', async () => {
-      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+      getSvc().incrementUsageRequired = jest.fn().mockResolvedValue(undefined);
 
       await controller.incrementUsage(mockReq(), {
         counterKey: 'students',
         incrementBy: 0,
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+      expect(getSvc().incrementUsageRequired).toHaveBeenCalledWith(
         'tenant-1',
         'students',
         1,
@@ -496,13 +516,13 @@ describe('EntitlementsController', () => {
     });
 
     it('should default to 1 when incrementBy is undefined', async () => {
-      getSvc().incrementUsage = jest.fn().mockResolvedValue(undefined);
+      getSvc().incrementUsageRequired = jest.fn().mockResolvedValue(undefined);
 
       await controller.incrementUsage(mockReq(), {
         counterKey: 'students',
       } as any);
 
-      expect(getSvc().incrementUsage).toHaveBeenCalledWith(
+      expect(getSvc().incrementUsageRequired).toHaveBeenCalledWith(
         'tenant-1',
         'students',
         1,

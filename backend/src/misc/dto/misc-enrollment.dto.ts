@@ -1,7 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  ArrayMaxSize,
-  IsArray,
   IsDateString,
   IsEnum,
   IsObject,
@@ -79,21 +77,6 @@ const BATCH_TYPES = [
   'withdrawal',
 ] as const;
 
-export class CreateBatchOperationDto {
-  @ApiProperty({ enum: BATCH_TYPES })
-  @IsEnum(BATCH_TYPES)
-  type!: (typeof BATCH_TYPES)[number];
-
-  @ApiProperty({
-    description: 'Records the batch operation will process',
-    type: [Object],
-    maxItems: 1000,
-  })
-  @IsArray()
-  @ArrayMaxSize(1000)
-  records!: Array<Record<string, unknown>>;
-}
-
 export class BatchOperationsQueryDto {
   @ApiPropertyOptional({ enum: BATCH_TYPES })
   @IsOptional()
@@ -102,9 +85,11 @@ export class BatchOperationsQueryDto {
 
   @ApiPropertyOptional({
     enum: ['pending', 'processing', 'completed', 'failed', 'cancelled'],
+    maxLength: 50,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 }
 

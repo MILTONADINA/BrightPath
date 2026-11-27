@@ -2,8 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../communication/sms/sms.service';
+import { createSmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
-import { isOtpSendTooSoon } from './misc-auth-otp-send-guard.helper';
+import {
+  consumePhoneOtpChallenge,
+  issuePhoneOtpChallenge,
+} from './misc-auth-otp-challenge-write.helper';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+import { matchesOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
 export interface SendOtpResult {
   /** verification_codes row id the client echoes back on verify. */
@@ -61,37 +67,44 @@ export class MiscAuthOtpChallengeService {
   ): Promise<SendOtpResult | { tooSoon: true } | { smsNotConfigured: true }> {
     const identifier = this.identifier(userId, tenantId, phone);
 
-    // Abuse guard keyed on the CALLER, not the destination phone: a 60s resend
-    // cooldown plus an hourly send cap, so swapping dto.phone cannot mint a
-    // fresh window and SMS-bomb arbitrary numbers. 429 at the controller.
-    if (await isOtpSendTooSoon(this.prisma, this.rateLimit, userId, tenantId)) {
-      return { tooSoon: true };
-    }
-
     const code = randomInt(100000, 1000000).toString();
     const expiresAt = new Date(
       Date.now() + MiscAuthOtpChallengeService.EXPIRY_MS,
     );
 
-    // Replace any prior unexpired challenge for this user+phone so only the
-    // latest code is valid (upsert/replace semantics).
-    await this.prisma.verification_codes.deleteMany({
-      where: { identifier, verified: false },
-    });
-    const row = await this.prisma.verification_codes.create({
-      data: { identifier, code, expires_at: expiresAt },
-    });
+    // The database lock covers the cooldown decision and replacement together;
+    // two instances cannot both pass the read and mint competing live codes.
+    const row = await issuePhoneOtpChallenge(
+      this.prisma,
+      this.rateLimit,
+      userId,
+      tenantId,
+      identifier,
+      code,
+      expiresAt,
+    );
+    if (!row) return { tooSoon: true };
 
     // Dispatch SMS. The sender is fail-closed: in production with no provider
     // configured it returns success:false / SMS_NOT_CONFIGURED. We must NOT
     // claim success in that case — drop the just-minted challenge and signal
     // 503 to the controller.
-    const results = await this.sms.sendSms(
+    const args: Parameters<SmsService['sendSms']> = [
       [{ phone }],
       `Your BrightPath verification code is ${code}`,
       undefined,
       tenantId,
-    );
+    ];
+    if (!isExplicitDevelopmentOrTest()) {
+      args.push(
+        createSmsDispatchContext({
+          actorId: `otp:user:${userId}`,
+          actorKind: 'otp',
+          audience: 'send',
+        }),
+      );
+    }
+    const results = await this.sms.sendSms(...args);
     const delivered = results.length > 0 && results[0].success;
     if (!delivered) {
       this.logger.error(
@@ -159,25 +172,22 @@ export class MiscAuthOtpChallengeService {
       };
     }
 
-    if (record.code !== code) return { success: false, error: 'Invalid code' };
+    if (!matchesOnboardingOtpCode(record.code, code))
+      return { success: false, error: 'Invalid code' };
 
-    // Mark the challenge consumed and stamp the phone-verified audit trail.
+    // Compare-and-set consumption precedes both verification side effects.
+    // A concurrent verifier that loses the CAS must not write a second audit.
     const phone = record.identifier.split(':').slice(3).join(':');
-    await this.prisma.$transaction(async (tx) => {
-      await tx.verification_codes.update({
-        where: { id: record.id },
-        data: { verified: true },
-      });
-      const now = new Date();
-      await tx.public_users.updateMany({
-        where: { id: userId },
-        data: { phone_verified_at: now, phone, updated_at: now },
-      });
-      await tx.user_phone_verifications.create({
-        data: { tenant_id: tenantId, user_id: userId, phone, verified_at: now },
-      });
-    });
-
-    return { success: true };
+    const consumed = await consumePhoneOtpChallenge(
+      this.prisma,
+      record,
+      code,
+      userId,
+      tenantId,
+      phone,
+    );
+    return consumed
+      ? { success: true }
+      : { success: false, error: 'Already verified or expired' };
   }
 }

@@ -51,12 +51,13 @@ vi.mock('@/pages/teacher/hooks/useTeacherMessagesLogic', () => ({
 }));
 
 vi.mock('@/pages/teacher/MessageComposerSidebar', () => ({
-  MessageComposerSidebar: (props: any) => <div data-testid="MessageComposerSidebar" />
+  MessageComposerSidebar: () => <div data-testid="MessageComposerSidebar" />
 }));
 
 import { TeacherMessageComposer } from '@/pages/teacher/TeacherMessageComposer';
+import type { TeacherMessageComposerProps } from '@/pages/teacher/TeacherMessageComposer.types';
 
-const defaultProps = {
+const defaultProps: TeacherMessageComposerProps = {
   channel: 'email',
   setChannel: vi.fn(),
   recipientType: 'all_parents',
@@ -77,6 +78,9 @@ const defaultProps = {
   recipientCount: 0,
   quotaBlocked: false,
   aiLoading: false,
+  aiAvailable: true,
+  aiCapabilityLoading: false,
+  aiCapabilityError: null,
   handleAISuggest: vi.fn(),
   handleTemplateSelect: vi.fn(),
   handleSend: vi.fn(),

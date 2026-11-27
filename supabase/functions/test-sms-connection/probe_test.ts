@@ -5,9 +5,7 @@
 //
 // Run: deno test --allow-env --allow-read \
 //   supabase/functions/test-sms-connection/probe_test.ts
-import {
-  assertEquals,
-} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { probeSms } from "./probe.ts";
 
 function fetchStub(
@@ -87,7 +85,9 @@ Deno.test("probeSms: AT failure falls through to a working Infobip", async () =>
       infobipKey: "ib-key",
       infobipBaseUrl: "https://x.api.infobip.com",
     },
-    fetchStub((url) => (url.includes("africastalking") ? { ok: false } : { ok: true })),
+    fetchStub((
+      url,
+    ) => (url.includes("africastalking") ? { ok: false } : { ok: true })),
   );
   assertEquals((res as { provider: string }).provider, "infobip");
 });
@@ -106,4 +106,22 @@ Deno.test("probeSms: both providers unreachable -> configured:true failure", asy
     configured: true,
     message: "SMS connection test failed",
   });
+});
+
+Deno.test("INV-SEC-044: probeSms percent-encodes the username and account_sid in the provider URL", async () => {
+  const calls: string[] = [];
+  const stub = fetchStub((url) => {
+    calls.push(url);
+    return { ok: false };
+  });
+  await probeSms({
+    africasTalkingKey: "k",
+    africasTalkingUsername: "a&apiKey=x#../y",
+    twilioAccountSid: "AC/../Accounts/ACother?x=1",
+    twilioAuthToken: "t",
+  }, stub);
+  assertEquals(calls, [
+    "https://api.africastalking.com/version1/user?username=a%26apiKey%3Dx%23..%2Fy",
+    "https://api.twilio.com/2010-04-01/Accounts/AC%2F..%2FAccounts%2FACother%3Fx%3D1.json",
+  ]);
 });

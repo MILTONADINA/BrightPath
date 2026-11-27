@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
-import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect } from 'react';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -9,21 +9,21 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useAssignSubject, useStaff } from "@/hooks/queries/useStaff";
-import { useCourses } from "@/hooks/useAcademicData";
-import { useClassSections } from "@/hooks/useAcademicData";
-import { useAcademicYears } from "@/hooks/useAcademicData";
-import { prodConsole } from "@/lib/production-logger";
+} from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useAssignSubject, useAllStaff } from '@/hooks/queries/useStaff';
+import { useCourses } from '@/hooks/useAcademicData';
+import { useClassSections } from '@/hooks/useAcademicData';
+import { useAcademicYears } from '@/hooks/useAcademicData';
+import { prodConsole } from '@/lib/production-logger';
 
 interface CreateAssignmentDialogProps {
   open: boolean;
@@ -43,34 +43,34 @@ export function CreateAssignmentDialog({
   assignment,
 }: CreateAssignmentDialogProps) {
   const createMutation = useAssignSubject();
-  const { data: staff } = useStaff();
+  const { data: staff } = useAllStaff();
   const { data: courses } = useCourses();
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();
 
   const [formData, setFormData] = useState({
-    staff_id: "",
-    course_id: "",
-    class_section_id: "",
-    academic_year_id: "",
+    staff_id: '',
+    course_id: '',
+    class_section_id: '',
+    academic_year_id: '',
     is_primary: false,
   });
 
   useEffect(() => {
     if (assignment) {
       setFormData({
-        staff_id: assignment.staff_id || "",
-        course_id: assignment.course_id || "",
-        class_section_id: assignment.class_section_id || "",
-        academic_year_id: assignment.academic_year_id || "",
+        staff_id: assignment.staff_id || '',
+        course_id: assignment.course_id || '',
+        class_section_id: assignment.class_section_id || '',
+        academic_year_id: assignment.academic_year_id || '',
         is_primary: assignment.is_primary || false,
       });
     } else if (!open) {
       setFormData({
-        staff_id: "",
-        course_id: "",
-        class_section_id: "",
-        academic_year_id: "",
+        staff_id: '',
+        course_id: '',
+        class_section_id: '',
+        academic_year_id: '',
         is_primary: false,
       });
     }
@@ -109,7 +109,7 @@ export function CreateAssignmentDialog({
       });
       onOpenChange(false);
     } catch (error) {
-      prodConsole.error("Failed to create assignment:", error);
+      prodConsole.error('Failed to create assignment:', error);
     }
   };
 
@@ -117,14 +117,10 @@ export function CreateAssignmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            {assignment ? "Edit Assignment" : "Create Teacher Assignment"}
-          </DialogTitle>
-          <DialogDescription>
-            Assign a teacher to a course and class section
-          </DialogDescription>
+          <DialogTitle>{assignment ? 'Edit Assignment' : 'Create Teacher Assignment'}</DialogTitle>
+          <DialogDescription>Assign a teacher to a course and class section</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="staff_id">Teacher *</Label>
@@ -137,9 +133,9 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select teacher" />
                 </SelectTrigger>
                 <SelectContent>
-                  {staff?.map((s: unknown) => (
+                  {staff?.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.profiles?.full_name || "N/A"}
+                      {s.profiles?.full_name || 'N/A'}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -157,7 +153,7 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select course" />
                 </SelectTrigger>
                 <SelectContent>
-                  {courses?.map((course: unknown) => (
+                  {courses?.map((course) => (
                     <SelectItem key={course.id} value={course.id}>
                       {course.code} - {course.name}
                     </SelectItem>
@@ -177,7 +173,7 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select class section" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classSections?.map((section: unknown) => (
+                  {classSections?.map((section) => (
                     <SelectItem key={section.id} value={section.id}>
                       {section.name}
                     </SelectItem>
@@ -220,11 +216,7 @@ export function CreateAssignmentDialog({
             </Box>
           </Box>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button
@@ -237,10 +229,8 @@ export function CreateAssignmentDialog({
                 !formData.academic_year_id
               }
             >
-              {createMutation.isPending && (
-                <CircularProgress size={16} sx={{ mr: 1 }} />
-              )}
-              {assignment ? "Update" : "Create"}
+              {createMutation.isPending && <CircularProgress size={16} sx={{ mr: 1 }} />}
+              {assignment ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>
         </form>

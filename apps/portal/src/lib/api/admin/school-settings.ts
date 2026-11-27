@@ -4,6 +4,8 @@
 
 import axios from 'axios';
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
+import { readCommunicationSettings } from '../communication/tenant-wide-refusal';
 
 /** Return a fallback when the backend responds 404 (endpoint not implemented). */
 function nullOn404<T>(error: unknown, fallback: T): T {
@@ -77,12 +79,11 @@ export async function updateSchoolProfile(schoolId: string, profile: Partial<Sch
 }
 
 /**
- * Fetch academic years for school settings
+ * Fetch tenant-wide academic years for school settings.
+ * Academic years have no organization/school key in the canonical schema.
  */
-export async function fetchAcademicYearsForSettings(schoolId: string) {
-    const { data } = await backendApi.get('/academic/years', {
-        params: { schoolId, limit: 1 }
-    });
+export async function fetchAcademicYearsForSettings() {
+    const { data } = await backendApi.get('/academic/years');
     return data;
 }
 
@@ -90,29 +91,23 @@ export async function fetchAcademicYearsForSettings(schoolId: string) {
  * Fetch terms for an academic year
  */
 export async function fetchTermsForAcademicYear(academicYearId: string) {
-    const { data } = await backendApi.get('/academic/terms', {
+    const { data } = await backendApi.get<{ data: unknown[] }>('/academic/terms', {
         params: { academic_year_id: academicYearId }
     });
-    return data;
+    return data.data;
 }
 
 /**
  * Fetch communication settings for tenant
  */
-export async function fetchCommunicationSettings(tenantId: string): Promise<CommunicationSettings | null> {
+export async function fetchCommunicationSettings(_tenantId: string): Promise<CommunicationSettings | null> {
     // A 402 (subscription gate) means the communications add-on is not on this
     // tenant's plan — degrade to null so the tab shows defaults, not an error.
-    try {
-        const { data } = await backendApi.get('/communication/settings', {
-            params: { tenantId }
-        });
-        return data ?? null;
-    } catch (error) {
-        if (axios.isAxiosError(error) && (error.response?.status === 402 || error.response?.status === 404)) {
-            return null;
-        }
-        throw error;
-    }
+    // GET /communication/settings requires a tenant-wide grant (ADR-006), so a
+    // school-scoped admin gets a deliberate 403 whose message says so; that one
+    // refusal degrades to defaults. Any other 403 (role denial, missing tenant
+    // context) is a real fault and is rethrown. The tenant comes from the JWT.
+    return readCommunicationSettings<CommunicationSettings>([402, 404]);
 }
 
 /**
@@ -203,8 +198,14 @@ export interface ResearchProjectInput {
  * Fetch research projects
  */
 export async function fetchResearchProjects(_tenantId?: string): Promise<ResearchProject[]> {
-  const { data } = await backendApi.get<ResearchProject[]>('/academic/research-projects');
-  return data;
+  // Pages hold at most 100 rows; walk the cursor so rows past page 1 are not
+  // silently dropped (INV-TRUTH-004).
+  return fetchAllRows<ResearchProject>((after) =>
+    backendApi.get<{ data: ResearchProject[] }>('/academic/research-projects', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'research projects' },
+  );
 }
 
 /**
@@ -217,14 +218,15 @@ interface StaffResponse {
 }
 
 export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSupervisor[]> {
-    const { data } = await backendApi.get('/staff', {
-        params: { role: 'supervisor' }
-    });
-    // GET /staff paginates ({ data, meta }); the interceptor unwraps only the
-    // outer envelope, so unwrap the inner array before mapping or this crashes.
-    const rows: StaffResponse[] = Array.isArray(data)
-        ? data
-        : ((data as { data?: StaffResponse[] })?.data ?? []);
+    // "supervisor" is not a StaffQueryDto role and therefore made the entire
+    // request fail validation. Any staff member can be selected as a research
+    // supervisor; materialize the bounded tenant-scoped staff catalogue.
+    const rows = await fetchAllRows<StaffResponse>((after) =>
+      backendApi.get<StaffResponse[]>('/staff', {
+        params: { limit: 100, ...(after ? { after } : {}) },
+      }),
+      { resource: 'staff supervisor candidates' },
+    );
     return rows.map((s) => ({
         id: s.id,
         profiles: { full_name: `${s.first_name} ${s.last_name}` }
@@ -235,8 +237,13 @@ export async function fetchStaffSupervisors(_tenantId: string): Promise<StaffSup
  * Fetch program enrollments
  */
 export async function fetchProgramEnrollments(_tenantId?: string): Promise<ProgramEnrollment[]> {
-  const { data } = await backendApi.get<ProgramEnrollment[]>('/academic/program-enrollments');
-  return data;
+  // A selection list must reach every student, not only the first page.
+  return fetchAllRows<ProgramEnrollment>((after) =>
+    backendApi.get<{ data: ProgramEnrollment[] }>('/academic/program-enrollments', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'program enrollments' },
+  );
 }
 
 /**

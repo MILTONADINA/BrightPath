@@ -1,11 +1,11 @@
 import { useState } from "react";
 
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { uploadCourseMaterial } from "@/lib/services/storageService";
 import { backendApi } from "@/lib/backend-api";
+import { buildCourseMaterialFormData } from "@/lib/api/course-material-form";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +36,7 @@ import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
+import { fetchCoursesWithRelations } from "@/lib/api/classes";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -45,7 +46,7 @@ const formSchema = z.object({
   is_published: z.boolean(),
 });
 
-type FormData = z.infer<typeof formSchema>;
+export type UploadMaterialFormData = z.infer<typeof formSchema>;
 
 interface UploadMaterialDialogProps {
   open: boolean;
@@ -63,8 +64,8 @@ export function UploadMaterialDialog({
   const queryClient = useQueryClient();
   const { checkQuota } = useQuotaCheck();
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<UploadMaterialFormData>({
+    resolver: zodFormResolver(formSchema),
     defaultValues: {
       title: "",
       description: "",
@@ -74,21 +75,15 @@ export function UploadMaterialDialog({
     },
   });
 
-  // Fetch courses for dropdown using backendApi
+  // The selector is an exhaustive, bounded catalogue read.
   const { data: courses } = useQuery({
     queryKey: ["courses-for-upload"],
-    queryFn: async () => {
-      const response = await backendApi.get("/academic/courses", {
-        params: { select: "id,name,code" }
-      });
-      const b = response.data;
-      return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
-    },
+    queryFn: () => fetchCoursesWithRelations(),
     enabled: open,
   });
 
   const uploadMaterialMutation = useMutation({
-    mutationFn: async (values: FormData) => {
+    mutationFn: async (values: UploadMaterialFormData) => {
       if (!selectedFile || !user || !profile) {
         throw new Error("File and user data required");
       }
@@ -104,30 +99,38 @@ export function UploadMaterialDialog({
         throw new Error("Storage quota exceeded");
       }
 
-      // Upload file to storage using storageService
-      const { filePath } = await uploadCourseMaterial(profile.tenant_id, selectedFile);
-
-      // Insert material record via backend API.
-      // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
-      // whitelist them, so forbidNonWhitelisted would 400 (after the file is
-      // already stored). The backend derives both from req.user (JWT).
-      await backendApi.post("/course-materials", {
+      // One durable key per submit: the retry below reuses it, so a lost
+      // success response cannot create a second material row.
+      const idempotencyKey = `course-material:${crypto.randomUUID()}`;
+      // Multipart POST: the server stores the bytes and mints the Storage key
+      // after authorization, and purges them if the row write fails. The client
+      // keeps no file record to compensate. tenant_id/uploaded_by come from the JWT.
+      const formData = buildCourseMaterialFormData(selectedFile, {
         title: values.title,
-        description: values.description || undefined,
-        course_id: values.course_id,
+        description: values.description,
         category: values.category,
-        file_name: selectedFile.name,
-        file_path: filePath,
-        file_type: selectedFile.type,
-        file_size: selectedFile.size,
+        course_id: values.course_id,
         is_published: values.is_published,
       });
+      const config = {
+        headers: {
+          "Idempotency-Key": idempotencyKey,
+          "Content-Type": "multipart/form-data",
+        },
+      };
+      try {
+        // A retry with the same durable key recovers a lost success response
+        // without creating a second material row.
+        await backendApi.post("/course-materials", formData, config);
+      } catch {
+        await backendApi.post("/course-materials", formData, config);
+      }
     },
     onSuccess: () => {
       // The materials list (CourseMaterialsTable via useCourseMaterials) is keyed
       // ["course_materials", tenant_id] (UNDERSCORE). The previous hyphenated key
       // invalidated nothing, so an uploaded material never appeared on /courses.
-      queryClient.invalidateQueries({ queryKey: ["course_materials"] });
+      void queryClient.invalidateQueries({ queryKey: ["course_materials"] });
       toast.success("Material uploaded successfully");
       form.reset();
       setSelectedFile(null);
@@ -138,7 +141,7 @@ export function UploadMaterialDialog({
     },
   });
 
-  const onSubmit = (values: FormData) => {
+  const onSubmit = (values: UploadMaterialFormData) => {
     uploadMaterialMutation.mutate(values);
   };
 
@@ -153,7 +156,7 @@ export function UploadMaterialDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="title"
@@ -199,11 +202,20 @@ export function UploadMaterialDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {courses?.map((course) => (
-                          <SelectItem key={course.id} value={course.id}>
-                            {course.course_code} - {course.course_name}
-                          </SelectItem>
-                        ))}
+                        {courses?.flatMap((course) => {
+                          if (
+                            typeof course.id !== "string" ||
+                            typeof course.course_code !== "string" ||
+                            typeof course.course_name !== "string"
+                          ) {
+                            return [];
+                          }
+                          return [
+                            <SelectItem key={course.id} value={course.id}>
+                              {course.course_code} - {course.course_name}
+                            </SelectItem>,
+                          ];
+                        })}
                       </SelectContent>
                     </Select>
                     <FormMessage />

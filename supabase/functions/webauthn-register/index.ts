@@ -1,42 +1,36 @@
 // Edge Function: WebAuthn Registration Options
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { persistRegistrationChallenge } from "./persist-challenge.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response("ok", {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
-      );
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
     });
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      });
-    }
+    const user = { id: caller.userId, email: caller.email };
 
     // Generate registration challenge
     const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -45,7 +39,7 @@ serve(async (req: Request) => {
     // Confirm persistence BEFORE returning options. supabase-js resolves DB
     // failures as `{ error }`; returning an unpersisted challenge makes the
     // authenticator ceremony succeed locally but verification always dead-end.
-    await persistRegistrationChallenge(supabase, {
+    await persistRegistrationChallenge(serviceClient, {
       user_id: user.id,
       challenge: challengeB64,
       type: "registration",
@@ -53,14 +47,25 @@ serve(async (req: Request) => {
     });
 
     // Get existing credentials to exclude
-    const { data: existingCreds } = await supabase
+    const { data: existingCreds, error: credentialsError } = await serviceClient
       .from("webauthn_credentials")
       .select("credential_id")
       .eq("user_id", user.id);
+    if (credentialsError) {
+      return new Response(
+        JSON.stringify({ error: "Credential lookup unavailable" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     const rpName = Deno.env.get("WEBAUTHN_RP_NAME") || "BrightPath";
-    const rpId =
-      Deno.env.get("WEBAUTHN_RP_ID") ||
+    const rpId = Deno.env.get("WEBAUTHN_RP_ID") ||
       new URL(Deno.env.get("FRONTEND_URL") || "https://app.brightpath.edu")
         .hostname;
 
@@ -86,18 +91,20 @@ serve(async (req: Request) => {
         userVerification: "preferred",
         residentKey: "preferred",
       },
-      excludeCredentials:
-        existingCreds?.map((c) => ({
-          id: c.credential_id,
-          type: "public-key",
-        })) || [],
+      excludeCredentials: existingCreds?.map((c) => ({
+        id: c.credential_id,
+        type: "public-key",
+      })) || [],
     };
 
     // Wrap under `publicKey` so the emitted shape matches the client contract
     // (navigator.credentials.create expects CredentialCreationOptions.publicKey).
     return new Response(JSON.stringify({ options: { publicKey: options } }), {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
+      },
     });
   } catch (error) {
     console.error("WebAuthn register error:", error);
@@ -105,8 +112,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Failed to generate registration options" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

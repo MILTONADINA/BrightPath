@@ -45,8 +45,8 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
-    <div data-testid="select" data-value={value}>{children}</div>
+  Select: ({ children, value, disabled }: any) => (
+    <div data-testid="select" data-value={value} data-disabled={String(!!disabled)}>{children}</div>
   ),
   SelectTrigger: ({ children, id }: any) => <div id={id} data-testid="select-trigger">{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
@@ -55,13 +55,13 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open, onOpenChange }: any) => (
+  Dialog: ({ children, open }: any) => (
     <div data-testid="dialog" data-open={open}>{children}</div>
   ),
   DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
   DialogHeader: ({ children }: any) => <div data-testid="dialog-header">{children}</div>,
   DialogTitle: ({ children }: any) => <h2 data-testid="dialog-title">{children}</h2>,
-  DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
 import { DepartmentFormDialog } from '@/components/university/DepartmentFormDialog';
@@ -82,6 +82,9 @@ const defaultProps = {
     { id: 'f1', name: 'Faculty of Engineering' },
     { id: 'f2', name: 'Faculty of Science' },
   ],
+  facultiesError: null,
+  isFetchingFaculties: false,
+  onRetryFaculties: vi.fn(),
   onOpenCreate: vi.fn(),
   onCloseDialog: vi.fn(),
   onSubmit: vi.fn(),
@@ -160,6 +163,25 @@ describe('DepartmentFormDialog', () => {
     wrap(<DepartmentFormDialog {...defaultProps} isDialogOpen={true} />);
     expect(screen.getByTestId('select-item-f1')).toBeTruthy();
     expect(screen.getByTestId('select-item-f2')).toBeTruthy();
+  });
+
+  it('renders a retryable error and blocks saving when faculties fail to load', () => {
+    const onRetryFaculties = vi.fn();
+    wrap(
+      <DepartmentFormDialog
+        {...defaultProps}
+        isDialogOpen={true}
+        faculties={[]}
+        facultiesError={new Error('network down')}
+        onRetryFaculties={onRetryFaculties}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Faculties could not be loaded');
+    expect(screen.getByTestId('select')).toHaveAttribute('data-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Create Department' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetryFaculties).toHaveBeenCalledOnce();
   });
 
   it('calls onSubmit when form submitted', () => {

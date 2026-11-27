@@ -11,6 +11,8 @@ import {
   fetchQuotaBreaches,
   QuotaBreach,
 } from './platform-quota-breaches.helper';
+import { sumCatalogMrr } from './platform-mrr.helper';
+import { fixedMoney } from './revenue-math.util';
 
 @Injectable()
 export class PlatformStatsService {
@@ -25,7 +27,8 @@ export class PlatformStatsService {
    * Fast approximate row count via pg_class.reltuples. An exact COUNT(*) on
    * platform-wide tables (profiles/students/staff) does a full scan and times
    * out at scale; the planner-maintained estimate is instant and accurate
-   * enough for a platform dashboard. Falls back to 0 on any error.
+   * enough for a platform dashboard. Query failures propagate so an
+   * unavailable estimate cannot be published as a real zero.
    */
   private async approxCount(table: string): Promise<number> {
     try {
@@ -37,7 +40,7 @@ export class PlatformStatsService {
       this.logger.warn(
         `approxCount(${table}) failed: ${(error as Error)?.message || String(error)}`,
       );
-      return 0;
+      throw error;
     }
   }
 
@@ -52,7 +55,7 @@ export class PlatformStatsService {
       totalTenants,
       activeTenants,
       totalUsers,
-      monthlyRevenue: 0,
+      monthlyRevenue: '0.00',
     };
   }
 
@@ -74,9 +77,10 @@ export class PlatformStatsService {
     startDate?: string,
     endDate?: string,
   ): Promise<ConvertedRevenue> {
+    const now = new Date();
     const gte =
       toValidDate(startDate, 'startDate') ??
-      new Date(new Date().getFullYear(), 0, 1);
+      new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
     const lte = toValidDate(endDate, 'endDate') ?? new Date();
     return this.fx.paymentRevenue({
       status: 'completed',
@@ -102,10 +106,12 @@ export class PlatformStatsService {
       total_revenue_currency: revenue.currency,
       total_revenue_by_currency: revenue.byCurrency,
       total_revenue_unconverted_currencies: revenue.unconvertedCurrencies,
-      mrr,
-      arr: Math.round(mrr * 12 * 100) / 100,
-      churn_rate: 0,
-      growth_rate: 0,
+      mrr: fixedMoney(mrr),
+      arr: fixedMoney(mrr.times(12)),
+      // This endpoint has no comparable-period aggregate. `null` is the
+      // truthful contract until churn/growth are measured canonically.
+      churn_rate: null,
+      growth_rate: null,
     };
   }
 
@@ -115,17 +121,13 @@ export class PlatformStatsService {
    * agree. Deliberately NOT year-to-date payments/12: that understates MRR ~12x
    * early in the year and only reconciles with ARR on Dec 31.
    */
-  private async getActiveSubscriptionMrr(): Promise<number> {
+  private async getActiveSubscriptionMrr(): Promise<Prisma.Decimal> {
     const subs = await this.prisma.tenant_subscription.findMany({
       // prisma-scan-allow-unbounded: MRR must aggregate ALL active subscriptions platform-wide
       where: { status: 'active' },
       select: { plan_catalog: { select: { monthly_price_cents: true } } },
     });
-    const mrr = subs.reduce(
-      (sum, s) => sum + (s.plan_catalog?.monthly_price_cents ?? 0) / 100,
-      0,
-    );
-    return Math.round(mrr * 100) / 100;
+    return sumCatalogMrr(subs);
   }
 
   async getPaymentIssues() {
@@ -148,9 +150,9 @@ export class PlatformStatsService {
           tenant_id: p.tenant_id,
           tenant_name: p.tenants?.name || 'Unknown',
           issue_type: 'failed',
-          amount: Number(p.amount),
+          amount: fixedMoney(p.amount),
           // Each row is a single payment in its OWN currency — no conversion is
-          // needed or wanted here, but the code must travel with the number:
+          // needed or wanted here, but the code must travel with the amount:
           // the portal formats these with a KES-defaulting formatter, so a
           // failed 500,000 NGN charge was displayed as "KES 500,000".
           currency: normaliseCurrency(p.currency),

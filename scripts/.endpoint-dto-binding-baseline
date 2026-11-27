@@ -1,0 +1,19 @@
+0
+# scripts/check-endpoint-dto-binding.mjs — unvalidated endpoint input bindings.
+#
+# Measured 2026-08-23 over 440 controllers / 1692 handlers / 1056 @Body+@Query
+# bindings / 1685 operations joined to backend/openapi.json.
+#
+# The 3 admitted sites are all LYING_TYPE: a named @Query whose declared union
+# type promises a constraint nothing enforces, while @ApiQuery publishes the
+# same enum to every generated client.
+#   backend/src/library/library-circulation.controller.ts:92  'student' | 'staff'
+#   backend/src/library/library-circulation.controller.ts:93  'borrowed' | 'returned' | 'overdue'
+#   backend/src/library/library-fines.controller.ts:50        'pending' | 'paid' | 'waived'
+# Each is fixed by adding `new ParseEnumPipe(...)` (the shape already used at
+# entitlements-quota.controller.ts:53) — after which run
+# `node scripts/check-endpoint-dto-binding.mjs --update` to tighten this to 0.
+#
+# Every other verdict class is already at zero and must stay there:
+# NO_METATYPE, NO_VALIDATORS, ERASED, RAW_KEY_BODY, UNKNOWN_PIPE, GLOBAL_PIPE,
+# PIPE_OVERRIDE, UNPUBLISHED_BODY, PHANTOM_BODY, FREEFORM_SCHEMA.

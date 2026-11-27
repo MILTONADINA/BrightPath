@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -31,6 +31,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { useCreateExamPeriod } from "@/hooks/useTertiaryExams";
 import { Box } from "@mui/material";
+import { OfflineFormBoundary } from "@/components/offline/OfflineFormBoundary";
 
 const periodSchema = z
   .object({
@@ -53,7 +54,7 @@ export default function CreateExamPeriodDialog() {
   const createPeriod = useCreateExamPeriod();
 
   const form = useForm<PeriodFormData>({
-    resolver: zodResolver(periodSchema),
+    resolver: zodFormResolver(periodSchema),
     defaultValues: {
       name: "",
       semester_id: "",
@@ -98,7 +99,7 @@ export default function CreateExamPeriodDialog() {
         <Form {...form}>
           <Box
             component="form"
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(handleSubmit)(e); }}
             sx={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
             <FormField
@@ -208,9 +209,9 @@ export default function CreateExamPeriodDialog() {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={createPeriod.isPending}>
+              <OfflineFormBoundary workflowId="exams.period.create" dataClass="exam_schedule"><Button type="submit" disabled={createPeriod.isPending}>
                 {createPeriod.isPending ? "Creating..." : "Create Period"}
-              </Button>
+              </Button></OfflineFormBoundary>
             </Box>
           </Box>
         </Form>

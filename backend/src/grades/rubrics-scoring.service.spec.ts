@@ -36,7 +36,31 @@ describe('RubricsScoringService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
       assignment_submissions: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'teacher', organization_id: 'school-a' },
+          ]),
+      },
+      subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ department_id: 'dept-science' }),
+      },
       class_subjects: { findFirst: jest.fn() },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
       rubric_criteria: { findFirst: jest.fn(), findMany: jest.fn() },
       rubric_levels: { findFirst: jest.fn(), findMany: jest.fn() },
       submission_rubric_scores: {
@@ -45,6 +69,7 @@ describe('RubricsScoringService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'atomic-score' }]),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -65,7 +90,9 @@ describe('RubricsScoringService', () => {
 
   describe('listScores', () => {
     it('returns scores joined with criteria and level, tenant-scoped', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.submission_rubric_scores.findMany.mockResolvedValue([
         { id: 'sc1', criteria_id: 'c1', level_id: 'l1' },
         { id: 'sc2', criteria_id: 'c2', level_id: null },
@@ -81,7 +108,11 @@ describe('RubricsScoringService', () => {
 
       expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
         where: { id: 's1', tenant_id: 't1' },
-        select: { id: true },
+        include: {
+          lms_assignments: {
+            select: { created_by: true, class_id: true, subject_id: true },
+          },
+        },
       });
       expect(result[0].criteria).toEqual({ id: 'c1' });
       expect(result[0].level).toEqual({ id: 'l1' });
@@ -142,7 +173,7 @@ describe('RubricsScoringService', () => {
       prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
 
       await service.saveScore('s1', baseDto, 'u1', ['teacher']);
-      expect(prisma.submission_rubric_scores.create).toHaveBeenCalled();
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
       expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
     });
 
@@ -159,13 +190,32 @@ describe('RubricsScoringService', () => {
       prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
 
       await service.saveScore('s1', baseDto, 'teaching-teacher', ['teacher']);
-      expect(prisma.submission_rubric_scores.create).toHaveBeenCalled();
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
-    it('lets a privileged role (hod) score any assignment, no ownership query', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue(
-        gradableSubmission({ created_by: 'someone-else' }),
-      );
+    it('lets an HOD score an assignment in the department they head', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'school-a' },
+      ]);
+      prisma.assignment_submissions.findFirst
+        .mockResolvedValueOnce(
+          gradableSubmission({ created_by: 'someone-else' }),
+        )
+        .mockResolvedValueOnce(
+          gradableSubmission({ created_by: 'someone-else' }),
+        )
+        .mockResolvedValueOnce({
+          lms_assignments: { subject_id: 'subj-1' },
+        });
+      prisma.hod_assignments.findMany.mockResolvedValue([
+        { department_id: 'dept-science' },
+      ]);
+      prisma.staff_subject_assignments.findMany.mockResolvedValue([
+        { staff_id: 'science-teacher' },
+      ]);
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-science' },
+      ]);
       prisma.rubric_criteria.findFirst.mockResolvedValue({
         id: 'c1',
         max_points: 10,
@@ -174,8 +224,7 @@ describe('RubricsScoringService', () => {
       prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
 
       await service.saveScore('s1', baseDto, 'hod-user', ['hod']);
-      expect(prisma.submission_rubric_scores.create).toHaveBeenCalled();
-      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a cross-tenant criteria_id', async () => {
@@ -260,18 +309,14 @@ describe('RubricsScoringService', () => {
         'u1',
       );
 
-      const createArg = prisma.submission_rubric_scores.create.mock.calls[0][0];
-      expect(createArg.data).toMatchObject({
-        tenant_id: 't1',
-        submission_id: 's1',
-        criteria_id: 'c1',
-        level_id: null,
-        points_awarded: 8,
-        feedback: 'good',
-        graded_by: 'u1',
-      });
-      expect(createArg.data.graded_at).toBeInstanceOf(Date);
-      expect(result).toEqual({ id: 'new' });
+      const sql = prisma.$queryRaw.mock.calls[0][0];
+      expect(sql.strings.join('')).toContain(
+        'ON CONFLICT (submission_id, criteria_id)',
+      );
+      expect(sql.values).toEqual(
+        expect.arrayContaining(['t1', 's1', 'c1', 8, 'good', 'u1']),
+      );
+      expect(result).toEqual({ id: 'atomic-score' });
     });
 
     it('updates the existing score on the (submission, criteria) key', async () => {
@@ -283,8 +328,7 @@ describe('RubricsScoringService', () => {
         max_points: 10,
       });
       prisma.rubric_levels.findFirst.mockResolvedValue({ id: 'l1', points: 8 });
-      prisma.submission_rubric_scores.findFirst.mockResolvedValue({ id: 'ex' });
-      prisma.submission_rubric_scores.update.mockResolvedValue({ id: 'ex' });
+      prisma.$queryRaw.mockResolvedValue([{ id: 'ex' }]);
 
       const result = await service.saveScore(
         's1',
@@ -292,9 +336,8 @@ describe('RubricsScoringService', () => {
         'u1',
       );
 
-      const updateArg = prisma.submission_rubric_scores.update.mock.calls[0][0];
-      expect(updateArg.where).toEqual({ id: 'ex' });
-      expect(updateArg.data).toMatchObject({ level_id: 'l1', graded_by: 'u1' });
+      const sql = prisma.$queryRaw.mock.calls[0][0];
+      expect(sql.values).toEqual(expect.arrayContaining(['l1', 8, 'u1']));
       expect(prisma.submission_rubric_scores.create).not.toHaveBeenCalled();
       expect(result).toEqual({ id: 'ex' });
     });
@@ -302,7 +345,9 @@ describe('RubricsScoringService', () => {
 
   describe('calculate', () => {
     it('sums points_awarded across the submission scores', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.submission_rubric_scores.findMany.mockResolvedValue([
         { points_awarded: 4 },
         { points_awarded: 6 },

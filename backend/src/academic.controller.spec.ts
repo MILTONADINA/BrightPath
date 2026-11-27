@@ -1,3 +1,10 @@
+import { CreateTermDto } from './academic/dto/academic.dto';
+import { UpdateAcademicYearDto } from './academic/dto/academic.dto';
+import { UpdateTermDto } from './academic/dto/academic.dto';
+import { AcademicUpdateGradeLevelDto } from './academic/dto/academic.dto';
+import { UpdateProgramDto } from './academic/dto/academic.dto';
+import { UpdateCourseDto } from './academic/dto/academic.dto';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AcademicController } from './academic.controller';
 import { AcademicTermsController } from './academic-terms.controller';
@@ -11,6 +18,8 @@ import { CoursesService } from './academic/courses.service';
 import { ProgramsService } from './academic/programs.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { ValidationPipe } from '@nestjs/common';
+import { CreateAcademicYearDto } from './academic/dto/academic.dto';
 
 describe('AcademicController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -154,19 +163,72 @@ describe('AcademicController', () => {
     expect(controller.removeCourse).toBeDefined();
   });
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as any;
 
   // ── Academic Years ──────────────────────────────────────────────────
   describe('createYear', () => {
     it('should delegate to yearsService.create', () => {
       mockYearsService.create.mockResolvedValue({ id: 'ay-1' });
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as any;
       const result = controller.createYear({ name: '2025' } as any, req);
       // tenant_id is forced from the JWT, never the body.
       expect(mockYearsService.create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 'tenant-1' }),
       );
       return expect(result).resolves.toEqual({ id: 'ay-1' });
+    });
+
+    it('accepts a complete create body without a client-owned tenant_id', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      const body = {
+        name: '2026-2027',
+        start_date: '2026-09-01',
+        end_date: '2027-07-31',
+        status: 'active',
+      };
+
+      await expect(
+        pipe.transform(body, {
+          type: 'body',
+          metatype: CreateAcademicYearDto,
+        }),
+      ).resolves.toMatchObject(body);
+    });
+
+    it('rejects a supplied tenant_id instead of advertising it as authoritative', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      await expect(
+        pipe.transform(
+          {
+            tenant_id: '11111111-1111-4111-8111-111111111111',
+            name: '2026-2027',
+            start_date: '2026-09-01',
+            end_date: '2027-07-31',
+            status: 'active',
+          },
+          { type: 'body', metatype: CreateAcademicYearDto },
+        ),
+      ).rejects.toMatchObject({
+        response: {
+          message: expect.arrayContaining([
+            'property tenant_id should not exist',
+          ]),
+        },
+      });
     });
   });
 
@@ -208,6 +270,22 @@ describe('AcademicController', () => {
     });
   });
 
+  it('rejects school-scoped writes to tenant-global years and terms', () => {
+    const scopedReq = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+    } as any;
+
+    expect(() => controller.updateYear('ay-1', {} as any, scopedReq)).toThrow(
+      'Tenant-wide authority is required',
+    );
+    expect(() =>
+      controller.createTerm({ name: 'Term 1' } as any, scopedReq),
+    ).toThrow('Tenant-wide authority is required');
+    expect(mockYearsService.update).not.toHaveBeenCalled();
+    expect(mockTermsService.create).not.toHaveBeenCalled();
+  });
+
   // ── Terms ───────────────────────────────────────────────────────────
   describe('createTerm', () => {
     it('should delegate to termsService.create with JWT-stamped tenant_id', () => {
@@ -233,13 +311,19 @@ describe('AcademicController', () => {
       expect(arg.tenant_id).toBe('tenant-1');
     });
 
-    it('createTerm with missing tenant_id falls back to empty string', () => {
+    it('createTerm with missing tenant_id is refused (403)', () => {
       mockTermsService.create.mockResolvedValue({ id: 't-1' });
-      const reqNoTenant = { user: { sub: 'u1' } } as any;
-      controller.createTerm({ name: 'Term 1' } as any, reqNoTenant);
-      expect(mockTermsService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
-      );
+      const reqNoTenant = {
+        user: { sub: 'u1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as any;
+      expect(() =>
+        controller.createTerm(
+          Object.assign(new CreateTermDto(), { name: 'Term 1' }),
+          reqNoTenant,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockTermsService.create).not.toHaveBeenCalled();
     });
   });
 
@@ -247,7 +331,11 @@ describe('AcademicController', () => {
     it('should delegate to termsService.findAll with optional academicYearId', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(mockReq, 'ay-1');
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', 'ay-1');
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'ay-1',
+        {},
+      );
     });
   });
 
@@ -274,8 +362,8 @@ describe('AcademicController', () => {
   describe('findAllGradeLevels', () => {
     it('should delegate to gradeLevelsService.findAll', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
-      controller.findAllGradeLevels(mockReq);
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllGradeLevels(mockReq, {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
     });
   });
 
@@ -306,8 +394,13 @@ describe('AcademicController', () => {
   describe('findAllCourses', () => {
     it('should delegate to coursesService.findAll', () => {
       mockCoursesService.findAll.mockResolvedValue([]);
-      controller.findAllCourses(mockReq);
-      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllCourses(mockReq, {});
+      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1', {
+        programId: undefined,
+        search: undefined,
+        page: undefined,
+        limit: undefined,
+      });
     });
   });
 
@@ -323,6 +416,7 @@ describe('AcademicController', () => {
         'c-1',
         'tenant-1',
         expect.any(Object),
+        'user-1',
       );
     });
   });
@@ -354,6 +448,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
         'gl-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -366,6 +461,7 @@ describe('AcademicController', () => {
         'gl-1',
         'tenant-1',
         expect.any(Object),
+        'user-1',
       );
     });
   });
@@ -377,6 +473,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
         'gl-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -384,8 +481,11 @@ describe('AcademicController', () => {
   describe('findAllPrograms', () => {
     it('should delegate to programsService.findAll', () => {
       mockProgramsService.findAll.mockResolvedValue([]);
-      controller.findAllPrograms(mockReq);
-      expect(mockProgramsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllPrograms(mockReq, 'org-school-a');
+      expect(mockProgramsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'org-school-a',
+      );
     });
   });
 
@@ -396,6 +496,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.findOne).toHaveBeenCalledWith(
         'p-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -408,6 +509,7 @@ describe('AcademicController', () => {
         'p-1',
         'tenant-1',
         expect.any(Object),
+        'user-1',
       );
     });
   });
@@ -419,6 +521,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.remove).toHaveBeenCalledWith(
         'p-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -430,6 +533,7 @@ describe('AcademicController', () => {
       expect(mockCoursesService.findOne).toHaveBeenCalledWith(
         'c-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -446,140 +550,161 @@ describe('AcademicController', () => {
     });
   });
 
-  // ========== Branch coverage: || '' falsy paths (missing tenant_id) ==========
+  // ========== Branch coverage: refusal paths (missing tenant_id) ==========
   describe('branch coverage — missing tenant_id triggers || falsy path', () => {
-    const reqNoTenant = { user: { sub: 'u1' } } as any;
+    const reqNoTenant = {
+      user: { sub: 'u1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
-    // findOneYear — tenant_id || ''
+    // findOneYear — missing tenant_id is refused
     it('findOneYear with missing tenant_id', () => {
       mockYearsService.findOne.mockResolvedValue({});
-      controller.findOneYear('ay1', reqNoTenant);
-      expect(mockYearsService.findOne).toHaveBeenCalledWith('ay1', '');
+      expect(() => controller.findOneYear('ay1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockYearsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateYear — tenant_id || ''
+    // updateYear — missing tenant_id is refused
     it('updateYear with missing tenant_id', () => {
       mockYearsService.update.mockResolvedValue({});
-      controller.updateYear('ay1', {} as any, reqNoTenant);
-      expect(mockYearsService.update).toHaveBeenCalledWith(
-        'ay1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateYear('ay1', new UpdateAcademicYearDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockYearsService.update).not.toHaveBeenCalled();
     });
 
-    // removeYear — tenant_id || ''
+    // removeYear — missing tenant_id is refused
     it('removeYear with missing tenant_id', () => {
       mockYearsService.remove.mockResolvedValue({});
-      controller.removeYear('ay1', reqNoTenant);
-      expect(mockYearsService.remove).toHaveBeenCalledWith('ay1', '');
+      expect(() => controller.removeYear('ay1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockYearsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneTerm — tenant_id || ''
+    // findOneTerm — missing tenant_id is refused
     it('findOneTerm with missing tenant_id', () => {
       mockTermsService.findOne.mockResolvedValue({});
-      controller.findOneTerm('t1', reqNoTenant);
-      expect(mockTermsService.findOne).toHaveBeenCalledWith('t1', '');
+      expect(() => controller.findOneTerm('t1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockTermsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateTerm — tenant_id || ''
+    // updateTerm — missing tenant_id is refused
     it('updateTerm with missing tenant_id', () => {
       mockTermsService.update.mockResolvedValue({});
-      controller.updateTerm('t1', {} as any, reqNoTenant);
-      expect(mockTermsService.update).toHaveBeenCalledWith(
-        't1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateTerm('t1', new UpdateTermDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockTermsService.update).not.toHaveBeenCalled();
     });
 
-    // removeTerm — tenant_id || ''
+    // removeTerm — missing tenant_id is refused
     it('removeTerm with missing tenant_id', () => {
       mockTermsService.remove.mockResolvedValue({});
-      controller.removeTerm('t1', reqNoTenant);
-      expect(mockTermsService.remove).toHaveBeenCalledWith('t1', '');
+      expect(() => controller.removeTerm('t1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockTermsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneGradeLevel — tenant_id || ''
+    // findOneGradeLevel — missing tenant_id is refused
     it('findOneGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.findOne.mockResolvedValue({});
-      controller.findOneGradeLevel('gl1', reqNoTenant);
-      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl1', '');
+      expect(() => controller.findOneGradeLevel('gl1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockGradeLevelsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateGradeLevel — tenant_id || ''
+    // updateGradeLevel — missing tenant_id is refused
     it('updateGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.update.mockResolvedValue({});
-      controller.updateGradeLevel('gl1', {} as any, reqNoTenant);
-      expect(mockGradeLevelsService.update).toHaveBeenCalledWith(
-        'gl1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateGradeLevel(
+          'gl1',
+          new AcademicUpdateGradeLevelDto(),
+          reqNoTenant,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockGradeLevelsService.update).not.toHaveBeenCalled();
     });
 
-    // removeGradeLevel — tenant_id || ''
+    // removeGradeLevel — missing tenant_id is refused
     it('removeGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.remove.mockResolvedValue({});
-      controller.removeGradeLevel('gl1', reqNoTenant);
-      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl1', '');
+      expect(() => controller.removeGradeLevel('gl1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockGradeLevelsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneProgram — tenant_id || ''
+    // findOneProgram — missing tenant_id is refused
     it('findOneProgram with missing tenant_id', () => {
       mockProgramsService.findOne.mockResolvedValue({});
-      controller.findOneProgram('p1', reqNoTenant);
-      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', '');
+      expect(() => controller.findOneProgram('p1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockProgramsService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateProgram — tenant_id || ''
+    // updateProgram — missing tenant_id is refused
     it('updateProgram with missing tenant_id', () => {
       mockProgramsService.update.mockResolvedValue({});
-      controller.updateProgram('p1', {} as any, reqNoTenant);
-      expect(mockProgramsService.update).toHaveBeenCalledWith(
-        'p1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateProgram('p1', new UpdateProgramDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockProgramsService.update).not.toHaveBeenCalled();
     });
 
-    // removeProgram — tenant_id || ''
+    // removeProgram — missing tenant_id is refused
     it('removeProgram with missing tenant_id', () => {
       mockProgramsService.remove.mockResolvedValue({});
-      controller.removeProgram('p1', reqNoTenant);
-      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', '');
+      expect(() => controller.removeProgram('p1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockProgramsService.remove).not.toHaveBeenCalled();
     });
 
-    // findOneCourse — tenant_id || ''
+    // findOneCourse — missing tenant_id is refused
     it('findOneCourse with missing tenant_id', () => {
       mockCoursesService.findOne.mockResolvedValue({});
-      controller.findOneCourse('c1', reqNoTenant);
-      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', '');
+      expect(() => controller.findOneCourse('c1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockCoursesService.findOne).not.toHaveBeenCalled();
     });
 
-    // updateCourse — tenant_id || ''
+    // updateCourse — missing tenant_id is refused
     it('updateCourse with missing tenant_id', () => {
       mockCoursesService.update.mockResolvedValue({});
-      controller.updateCourse('c1', {} as any, reqNoTenant);
-      expect(mockCoursesService.update).toHaveBeenCalledWith(
-        'c1',
-        '',
-        expect.anything(),
-      );
+      expect(() =>
+        controller.updateCourse('c1', new UpdateCourseDto(), reqNoTenant),
+      ).toThrow(ForbiddenException);
+      expect(mockCoursesService.update).not.toHaveBeenCalled();
     });
 
-    // removeCourse — tenant_id || ''
+    // removeCourse — missing tenant_id is refused
     it('removeCourse with missing tenant_id', () => {
       mockCoursesService.remove.mockResolvedValue({});
-      controller.removeCourse('c1', reqNoTenant);
-      expect(mockCoursesService.remove).toHaveBeenCalledWith('c1', '');
+      expect(() => controller.removeCourse('c1', reqNoTenant)).toThrow(
+        ForbiddenException,
+      );
+      expect(mockCoursesService.remove).not.toHaveBeenCalled();
     });
 
     // findAllTerms with academic_year_id param (optional)
     it('findAllTerms without academicYearId', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(reqNoTenant);
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('u1', undefined);
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        {},
+      );
     });
   });
 
@@ -589,7 +714,11 @@ describe('AcademicController', () => {
     it('findAllTerms with academicYearId', () => {
       mockTermsService.findAll.mockResolvedValue([]);
       controller.findAllTerms(mockReq, 'ay-1');
-      expect(mockTermsService.findAll).toHaveBeenCalledWith('user-1', 'ay-1');
+      expect(mockTermsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'ay-1',
+        {},
+      );
     });
 
     it('findAllTerms without academicYearId uses tenant req', () => {
@@ -598,6 +727,7 @@ describe('AcademicController', () => {
       expect(mockTermsService.findAll).toHaveBeenCalledWith(
         'user-1',
         undefined,
+        {},
       );
     });
 
@@ -652,6 +782,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
         'gl1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -662,6 +793,7 @@ describe('AcademicController', () => {
         'gl1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -671,6 +803,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
         'gl1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -680,6 +813,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.findOne).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -690,19 +824,28 @@ describe('AcademicController', () => {
         'p1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
     it('removeProgram with tenant present', () => {
       mockProgramsService.remove.mockResolvedValue({});
       controller.removeProgram('p1', mockReq);
-      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockProgramsService.remove).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('findOneCourse with tenant present', () => {
       mockCoursesService.findOne.mockResolvedValue({});
       controller.findOneCourse('c1', mockReq);
-      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', 'tenant-1');
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith(
+        'c1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('updateCourse with tenant present', () => {
@@ -712,6 +855,7 @@ describe('AcademicController', () => {
         'c1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -730,20 +874,28 @@ describe('AcademicController', () => {
 
     it('findAllGradeLevels with tenant present', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
-      controller.findAllGradeLevels(mockReq);
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllGradeLevels(mockReq, {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
     });
 
     it('findAllPrograms with tenant present', () => {
       mockProgramsService.findAll.mockResolvedValue([]);
-      controller.findAllPrograms(mockReq);
-      expect(mockProgramsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllPrograms(mockReq, undefined, 'org-legacy-school');
+      expect(mockProgramsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        'org-legacy-school',
+      );
     });
 
     it('findAllCourses with tenant present', () => {
       mockCoursesService.findAll.mockResolvedValue([]);
-      controller.findAllCourses(mockReq);
-      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllCourses(mockReq, {});
+      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1', {
+        programId: undefined,
+        search: undefined,
+        page: undefined,
+        limit: undefined,
+      });
     });
 
     // ── create methods use sub ──
@@ -783,40 +935,32 @@ describe('AcademicController', () => {
   // handler forwards the (empty) tenant to the service rather than inventing one.
   const EMPTY_PRINCIPAL = {
     user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
   } as any;
   const YEAR_ID = '00000000-0000-0000-0000-000000000001';
 
-  it('findOneYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+  it('findOneYear — refuses the EMPTY tenant, never forwards it', async () => {
     mockYearsService.findOne.mockResolvedValue(undefined as never);
-    await Promise.resolve(
-      controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL),
-    ).catch(() => undefined);
-    expect(mockYearsService.findOne).toHaveBeenCalled();
-    // The empty tenant must reach the service verbatim — a handler that
-    // substituted a default here would silently cross tenant scope.
-    expect(mockYearsService.findOne.mock.calls[0]).toContain('');
+    expect(() => controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL)).toThrow(
+      ForbiddenException,
+    );
+    expect(mockYearsService.findOne).not.toHaveBeenCalled();
   });
 
-  it('updateYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+  it('updateYear — refuses the EMPTY tenant, never forwards it', async () => {
     mockYearsService.update.mockResolvedValue(undefined as never);
-    await Promise.resolve(
+    expect(() =>
       controller.updateYear(YEAR_ID, {} as any, EMPTY_PRINCIPAL),
-    ).catch(() => undefined);
-    expect(mockYearsService.update).toHaveBeenCalled();
-    // The empty tenant must reach the service verbatim — a handler that
-    // substituted a default here would silently cross tenant scope.
-    expect(mockYearsService.update.mock.calls[0]).toContain('');
+    ).toThrow(ForbiddenException);
+    expect(mockYearsService.update).not.toHaveBeenCalled();
   });
 
-  it('removeYear — forwards the EMPTY tenant, never a fabricated one', async () => {
+  it('removeYear — refuses the EMPTY tenant, never forwards it', async () => {
     mockYearsService.remove.mockResolvedValue(undefined as never);
-    await Promise.resolve(
-      controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL),
-    ).catch(() => undefined);
-    expect(mockYearsService.remove).toHaveBeenCalled();
-    // The empty tenant must reach the service verbatim — a handler that
-    // substituted a default here would silently cross tenant scope.
-    expect(mockYearsService.remove.mock.calls[0]).toContain('');
+    expect(() => controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL)).toThrow(
+      ForbiddenException,
+    );
+    expect(mockYearsService.remove).not.toHaveBeenCalled();
   });
 
   it('findOneTerm — falsy tenant/sub', async () => {

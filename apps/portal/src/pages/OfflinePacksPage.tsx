@@ -8,34 +8,31 @@ import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import { useOfflinePacks } from "@/hooks/useOfflinePacks";
 import { OfflinePackCard } from "@/components/offline/OfflinePackCard";
+import { PwaOfflineStoragePanel } from "@/components/offline/PwaOfflineStoragePanel";
 import { Input } from "@/components/ui/input";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 
 export default function OfflinePacksPage() {
-  const { packs, isLoading, downloadPack } = useOfflinePacks();
+  const { packs, isLoading, error, refetch, canDownload } = useOfflinePacks();
   const [searchQuery, setSearchQuery] = useState("");
-  const [downloadingPackId, setDownloadingPackId] = useState<string | null>(null);
 
   const filteredPacks = packs.filter((pack) =>
     pack.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     pack.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleDownload = (packId: string) => {
-    setDownloadingPackId(packId);
-    downloadPack(
-      {
-        packId,
-        deviceInfo: {
-          userAgent: navigator.userAgent,
-          platform: navigator.platform,
-        },
-      },
-      {
-        onSettled: () => setDownloadingPackId(null),
-      }
+  // INV-TRUTH-001: a rejected catalog read is not "No offline packs available".
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Failed to load offline packs"
+        message="Offline packs are unavailable. Please try again."
+        retry={() => void refetch()}
+      />
     );
-  };
+  }
 
   return (
     <Box sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>
@@ -45,9 +42,12 @@ export default function OfflinePacksPage() {
           Offline Content Packs
         </Box>
         <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
-          Download course materials for offline access – perfect for low-bandwidth areas
+          Browse planned offline content packs for low-bandwidth areas
         </Box>
       </Box>
+
+      {/* Feature 27 US-27.3: renders nothing while PWA mode is off. */}
+      <PwaOfflineStoragePanel />
 
       {/* Search */}
       <Box sx={{ mb: { xs: 4, sm: 3 } }}>
@@ -83,8 +83,7 @@ export default function OfflinePacksPage() {
             <OfflinePackCard
               key={pack.id}
               pack={pack}
-              onDownload={handleDownload}
-              isDownloading={downloadingPackId === pack.id}
+              downloadAvailable={canDownload}
             />
           ))}
         </Box>
@@ -94,10 +93,8 @@ export default function OfflinePacksPage() {
       <Box sx={{ mt: 8, p: 4, bgcolor: 'action.hover', borderRadius: '8px' }}>
         <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>About Offline Packs</Box>
         <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.5 }, fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
-          <li>• Download once and access content without internet</li>
-          <li>• Perfect for areas with limited or expensive data connectivity</li>
-          <li>• Packs include PDFs, videos, and reading materials</li>
-          <li>• Check for updates regularly to get the latest content</li>
+          <li>• Pack records describe content planned for offline access</li>
+          <li>• Content download will appear only after files can be served and cached</li>
         </Box>
       </Box>
     </Box>

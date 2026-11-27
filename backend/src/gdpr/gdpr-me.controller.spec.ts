@@ -1,5 +1,8 @@
+import { SelfDataExportDto } from './dto/self-data-export.dto';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
+import { SelfDataErasureDto } from './dto/self-data-erasure.dto';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { GdprMeController } from './gdpr-me.controller';
 import { GdprService } from './gdpr.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -11,6 +14,7 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
   const mockService = {
     requestDataExport: jest.fn().mockResolvedValue({ requestId: 'r1' }),
     requestDataErasure: jest.fn().mockResolvedValue({ requestId: 'r2' }),
+    requestSelfDataErasure: jest.fn().mockResolvedValue({ requestId: 'r3' }),
   };
 
   const req = { user: { sub: 'subject-1', tenant_id: 't1' } } as any;
@@ -72,18 +76,16 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
       expect(mockService.requestDataExport).not.toHaveBeenCalled();
     });
 
-    it('falls back to empty tenantId when absent', async () => {
-      await controller.requestMyDataExport(
-        {} as any,
-        {
-          user: { sub: 'subject-1' },
-        } as any,
-      );
-      expect(mockService.requestDataExport).toHaveBeenCalledWith(
-        'subject-1',
-        'json',
-        '',
-      );
+    it('rejects with 403 and never calls the service when tenantId is absent', async () => {
+      await expect(
+        controller.requestMyDataExport(
+          new SelfDataExportDto(),
+          authenticatedRequestFixture({
+            user: { sub: 'subject-1' },
+          }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.requestDataExport).not.toHaveBeenCalled();
     });
   });
 
@@ -93,16 +95,19 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
         { reason: 'I want out' } as any,
         req,
       );
-      expect(mockService.requestDataErasure).toHaveBeenCalledWith(
+      // SEC-F14: the subject path is the reviewed self-service entry point,
+      // never the privileged cascade directly.
+      expect(mockService.requestSelfDataErasure).toHaveBeenCalledWith(
         'subject-1',
         'I want out',
         't1',
       );
+      expect(mockService.requestDataErasure).not.toHaveBeenCalled();
     });
 
     it('defaults reason to null', async () => {
       await controller.requestMyDataErasure({} as any, req);
-      expect(mockService.requestDataErasure).toHaveBeenCalledWith(
+      expect(mockService.requestSelfDataErasure).toHaveBeenCalledWith(
         'subject-1',
         null,
         't1',
@@ -116,18 +121,16 @@ describe('GdprMeController (audit #39 — subject-initiated rights)', () => {
       expect(mockService.requestDataErasure).not.toHaveBeenCalled();
     });
 
-    it('falls back to empty tenantId when absent', async () => {
-      await controller.requestMyDataErasure(
-        {} as any,
-        {
-          user: { sub: 'subject-1' },
-        } as any,
-      );
-      expect(mockService.requestDataErasure).toHaveBeenCalledWith(
-        'subject-1',
-        null,
-        '',
-      );
+    it('rejects with 403 and never calls the service when tenantId is absent', async () => {
+      await expect(
+        controller.requestMyDataErasure(
+          new SelfDataErasureDto(),
+          authenticatedRequestFixture({
+            user: { sub: 'subject-1' },
+          }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.requestDataErasure).not.toHaveBeenCalled();
     });
   });
 });

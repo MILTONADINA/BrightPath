@@ -101,20 +101,22 @@ export async function showLocalNotification(payload: PushNotificationPayload): P
 
     const registration = await navigator.serviceWorker.ready;
 
-    await registration.showNotification(payload.title, {
+    // `vibrate` is honoured by service-worker notifications but absent from the DOM lib typings.
+    const options: NotificationOptions & { vibrate?: number[] } = {
         body: payload.body,
         icon: payload.icon || '/icon-192.png',
         badge: payload.badge || '/badge-72.png',
         tag: payload.tag,
         data: payload.url || payload.data,
         vibrate: [200, 100, 200],
-    });
+    };
+    await registration.showNotification(payload.title, options);
 }
 
 /**
  * Convert VAPID key
  */
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
     const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
 

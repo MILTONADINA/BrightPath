@@ -158,7 +158,7 @@ export function PrivacyThirdPartySection() {
       </Typography>
       <BulletList
         items={[
-          "Sentry: Application error monitoring and crash reporting. Sentry receives error context, stack traces, and device metadata. No student academic or financial records are sent to Sentry.",
+          "Error reporting: browser error monitoring is off (LB-26 / OWNER-TELEMETRY-001). Application errors are logged server-side with scrubbed details; no error context or device metadata is sent to a third-party error service.",
         ]}
       />
 

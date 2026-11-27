@@ -23,9 +23,11 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { InitializeOrgDto } from './dto/initialize-org.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 interface AuthenticatedUser {
   sub: string;
+  email?: string;
   tenant_id?: string;
 }
 
@@ -39,6 +41,7 @@ export class OrganizationController {
   constructor(private readonly organizationService: OrganizationService) {}
 
   @Get('metrics')
+  @UseGuards(OrganizationTenantRootGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get organization metrics' })
   @ApiResponse({
@@ -70,6 +73,11 @@ export class OrganizationController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: InitializeOrgDto,
   ) {
+    if (!user.email) {
+      throw new BadRequestException(
+        'An authenticated account email is required for organization setup',
+      );
+    }
     // Do NOT serialize the full user object or DTO — both carry PII
     // (email, phone, address, principalName, postalCode) / auth identifiers
     // that must not land in plaintext application logs. Log a non-PII
@@ -80,7 +88,7 @@ export class OrganizationController {
     return this.organizationService.initializeOrganization(
       dto,
       user.sub,
-      dto.email || 'unknown@example.com',
+      user.email,
       dto.principalName || 'Admin',
     );
   }
@@ -91,6 +99,10 @@ export class OrganizationController {
   @ApiResponse({
     status: 200,
     description: 'School basic info returned successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed school id or missing tenant context',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
@@ -107,6 +119,7 @@ export class OrganizationController {
     const school = await this.organizationService.getSchoolBasic(
       user.tenant_id,
       id,
+      user.sub,
     );
     if (!school) {
       throw new NotFoundException('School not found');

@@ -9,13 +9,18 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { assertStudentOwned } from './institution-student-guard';
 import {
-  resolveRestrictedRoles as rolesFor,
-  assertOwnStudentScope,
-} from './secondary-university-idor-guard';
+  requireCallerStudentId,
+  resolveCallerStudentId,
+} from './primary-student-resolve.helper';
+import { APP_ROLES } from '../../auth/app-roles';
+import { assertStudentReachableByActor as assertReachable } from './student-school-access.helper';
 import {
   RegisterSubjectCombinationDto,
   WithdrawSubjectCombinationDto,
 } from '../dto/institution.dto';
+
+/** SEC-F8-SIB: staff rows that reach a learner's registrations (ADR-006). */
+const STAFF = [APP_ROLES.ADMIN, APP_ROLES.TEACHER] as const;
 
 @Injectable()
 export class SecondarySubjectCombinationService {
@@ -29,9 +34,21 @@ export class SecondarySubjectCombinationService {
     return profile.tenant_id;
   }
 
-  async getStudentSubjectRegistrations(userId: string, studentId?: string) {
+  async getStudentSubjectRegistrations(
+    userId: string,
+    studentId?: string,
+    roles?: string[],
+  ) {
     const tenantId = await this.requireTenantId(userId);
-    const targetStudentId = studentId ?? userId;
+    // SEC-F8-SIB: a named learner must be the caller's own/child, or in the
+    // school of a staff row; ParentChildGuard waves every staff role through.
+    if (studentId) {
+      await assertReachable(this.prisma, tenantId, userId, studentId, STAFF, roles); // prettier-ignore
+    }
+    const targetStudentId =
+      studentId ??
+      (await resolveCallerStudentId(this.prisma, userId, tenantId));
+    if (!targetStudentId) return [];
 
     return this.prisma.student_subject_combinations.findMany({
       where: { tenant_id: tenantId, student_id: targetStudentId },
@@ -44,27 +61,18 @@ export class SecondarySubjectCombinationService {
   async registerSubjectCombination(
     userId: string,
     data: RegisterSubjectCombinationDto,
+    rolesOverride?: string[],
   ) {
     const tenantId = await this.requireTenantId(userId);
 
-    const targetStudentId = data.student_id ?? userId;
-    // Cross-tenant FK guard: a client-supplied student_id must be the caller's
-    // before the write (Prisma bypasses RLS; unique key is student_id+year).
+    const targetStudentId =
+      data.student_id ??
+      (await requireCallerStudentId(this.prisma, userId, tenantId));
     if (data.student_id) {
       await assertStudentOwned(this.prisma, targetStudentId, tenantId);
     }
 
-    // Horizontal IDOR guard (@Roles includes STUDENT; assertStudentOwned checks
-    // only tenant): a parent/student-only caller may register only their own /
-    // their child's combination — staff short-circuit inside the helper.
-    const roles = await rolesFor(this.prisma, userId, tenantId);
-    await assertOwnStudentScope(
-      this.prisma,
-      userId,
-      targetStudentId,
-      roles,
-      tenantId,
-    );
+    await assertReachable(this.prisma, tenantId, userId, targetStudentId, STAFF, rolesOverride); // prettier-ignore
 
     let academicYearId = data.academic_year_id;
     if (!academicYearId) {
@@ -127,8 +135,7 @@ export class SecondarySubjectCombinationService {
       }
     }
 
-    // @db.Date: store tenant-local calendar date at UTC-midnight, not the raw
-    // UTC instant (which truncates to the UTC day = off-by-one east of UTC).
+    // @db.Date: store the tenant-local calendar date at UTC midnight.
     const enrolledDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
@@ -174,16 +181,9 @@ export class SecondarySubjectCombinationService {
     if (!registration) throw new NotFoundException('Registration not found');
 
     // Horizontal IDOR guard: the lookup is tenant-only, so a parent/student-only
-    // caller may withdraw only their own / their child's registration (else a
-    // classmate's could be tampered); staff short-circuit inside the helper.
-    const roles = await rolesFor(this.prisma, userId, tenantId, rolesOverride);
-    await assertOwnStudentScope(
-      this.prisma,
-      userId,
-      registration.student_id,
-      roles,
-      tenantId,
-    );
+    // caller may withdraw only their own / their child's registration, and a
+    // staff caller only one in its own school (SEC-F8-SIB, ADR-006).
+    await assertReachable(this.prisma, tenantId, userId, registration.student_id, STAFF, rolesOverride); // prettier-ignore
 
     return this.prisma.student_subject_combinations.update({
       where: { id: data.registration_id },

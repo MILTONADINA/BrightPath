@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows, type PageResponse } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -12,11 +13,13 @@ export interface SubjectPathway {
   id: string;
   tenant_id: string;
   name: string;
-  code: string;
   description?: string;
   required_subjects?: string[];
-  elective_subjects?: string[];
-  career_paths?: string[];
+  elective_groups?: unknown;
+  min_subjects?: number;
+  max_subjects?: number;
+  grade_levels?: number[];
+  code?: string;
   is_active: boolean;
   created_at: string;
 }
@@ -59,6 +62,17 @@ export interface StudentClub {
   meeting_schedule?: string;
   is_active: boolean;
   created_at: string;
+}
+
+export interface StudentClubPage {
+  data: StudentClub[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+    summary: { total: number; byCategory: Record<string, number> };
+  };
 }
 
 export interface ClubMembership {
@@ -143,11 +157,13 @@ export interface BECEPrepModule {
 export async function fetchSubjectPathways(
   _tenantId?: string
 ): Promise<SubjectPathway[]> {
-  // Backend route: GET /institution/jss/subject-pathways (InstitutionJssController).
-  const { data } = await backendApi.get<SubjectPathway[]>(
-    '/institution/jss/subject-pathways'
+  return fetchAllNumberedRows(
+    (page) => backendApi.get<SubjectPathway[]>(
+      '/institution/jss/subject-pathways',
+      { params: { page, limit: 100 } },
+    ) as unknown as Promise<PageResponse<SubjectPathway[]>>,
+    { resource: 'JSS subject pathway directory' },
   );
-  return data;
 }
 
 export async function fetchStudentPathwaySelection(
@@ -193,11 +209,39 @@ export async function createPracticalAssessment(
 export async function fetchStudentClubs(
   category?: StudentClub['category']
 ): Promise<StudentClub[]> {
-  const { data } = await backendApi.get<StudentClub[]>(
-    '/institution/junior-secondary/clubs',
-    { params: category ? { category } : undefined }
+  return fetchAllNumberedRows(
+    (page) => fetchStudentClubPage({ category, page, limit: 100 }),
+    { resource: 'student club directory' },
   );
-  return data;
+}
+
+export async function fetchStudentClubPage({
+  category,
+  search,
+  page = 1,
+  limit = 25,
+}: {
+  category?: StudentClub['category'];
+  search?: string;
+  page?: number;
+  limit?: number;
+} = {}): Promise<StudentClubPage> {
+  const response = await backendApi.get<StudentClub[]>(
+    '/institution/junior-secondary/clubs',
+    {
+      params: {
+        ...(category ? { category } : {}),
+        ...(search?.trim() ? { search: search.trim() } : {}),
+        page,
+        limit,
+      },
+    },
+  );
+  const meta = (response as typeof response & { meta?: StudentClubPage['meta'] }).meta;
+  if (!Array.isArray(response.data) || !meta || typeof meta.total !== 'number') {
+    throw new Error('Student-club endpoint omitted authoritative pagination metadata');
+  }
+  return { data: response.data, meta };
 }
 
 export async function fetchClubMemberships(

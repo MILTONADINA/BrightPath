@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import BusinessIcon from "@mui/icons-material/Business";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 import {
     Dialog,
@@ -37,7 +37,7 @@ import { prodConsole } from "@/lib/production-logger";
 const dormitorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
     capacity: z.coerce
-        .number({ invalid_type_error: 'Capacity is required' })
+        .number({ error: 'Capacity is required' })
         .int('Capacity must be a whole number')
         .min(1, 'Capacity must be at least 1'),
     gender: z.enum(['male', 'female', 'mixed']).optional(),
@@ -47,11 +47,16 @@ const dormitorySchema = z.object({
 });
 
 type DormitoryFormData = z.infer<typeof dormitorySchema>;
+// The row carries the real column, `gender_restriction`, as a plain string
+// (the write side renames `gender` -> `gender_restriction`); narrow it here.
+const genderFromApi = dormitorySchema.shape.gender.catch(undefined);
 
 interface AddDormitoryDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    dormitory?: Dormitory | null;
+    // `description` is a real `dormitories` column (see CreateDormitoryDto) that
+    // the shared Dormitory type does not declare yet.
+    dormitory?: (Dormitory & { description?: string }) | null;
 }
 
 export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormitoryDialogProps) {
@@ -59,7 +64,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
     const createMutation = useCreateDormitory();
     const updateMutation = useUpdateDormitory();
     const { data: staff, error: staffError } = useStaff();
-    
+
     // Log staff error but don't block dialog rendering
     if (staffError) {
         prodConsole.warn('Failed to load staff for warden selection:', staffError);
@@ -73,7 +78,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
         reset,
         formState: { errors },
     } = useForm<DormitoryFormData>({
-        resolver: zodResolver(dormitorySchema),
+        resolver: zodFormResolver(dormitorySchema),
         defaultValues: {
             name: '',
             capacity: undefined,
@@ -90,10 +95,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
             reset({
                 name: dormitory.name,
                 capacity: dormitory.capacity || undefined,
-                gender: dormitory.gender || undefined,
+                gender: genderFromApi.parse(dormitory.gender_restriction),
                 description: dormitory.description || '',
                 warden_id: dormitory.warden_id || '',
-                is_active: dormitory.is_active,
+                is_active: dormitory.is_active ?? true,
             });
         } else if (!open) {
             reset({
@@ -107,18 +112,19 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
         }
     }, [dormitory, open, reset]);
 
-    const onSubmit = async (data: DormitoryFormData) => {
+    const onSubmit = (data: DormitoryFormData) => {
         const payload = {
             ...data,
             warden_id: data.warden_id || undefined,
         };
 
+        // The dormitory mutations' onError handlers show the failure toast.
+        const onSuccess = () => { onOpenChange(false); };
         if (isEditMode && dormitory) {
-            await updateMutation.mutateAsync({ id: dormitory.id, data: payload });
+            updateMutation.mutate({ id: dormitory.id, data: payload }, { onSuccess });
         } else {
-            await createMutation.mutateAsync(payload);
+            createMutation.mutate(payload, { onSuccess });
         }
-        onOpenChange(false);
     };
 
     const isSubmitting = createMutation.isPending || updateMutation.isPending;
@@ -127,7 +133,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
+            <DialogContent maxWidth="sm">
                 <DialogHeader>
                     <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <BusinessIcon sx={{ height: 20, width: 20 }} />
@@ -140,7 +146,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                     </DialogDescription>
                 </DialogHeader>
 
-                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'grid', gap: 2 }}>
                         {/* Name */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -213,9 +219,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                 <SelectContent>
                                     <SelectItem value="none">No warden assigned</SelectItem>
                                     {staff?.map((member) => {
-                                        const fullName = (member as unknown as { users?: { profiles?: { full_name?: string } } })?.users?.profiles?.full_name || 
-                                                         member.staff_number || 
-                                                         'Unknown';
+                                        const fullName = member.profiles?.full_name?.trim()
+                                            || [member.users?.first_name, member.users?.last_name].filter(Boolean).join(' ')
+                                            || member.staff_number
+                                            || 'Unknown';
                                         return (
                                             <SelectItem key={member.id} value={member.id}>
                                                 {fullName}

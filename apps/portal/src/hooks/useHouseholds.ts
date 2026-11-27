@@ -18,7 +18,7 @@ export function useHouseholds() {
 
   const { data: households, isLoading, error } = useQuery({
     queryKey: ["households", profile?.tenant_id],
-    queryFn: async () => { if (!profile?.tenant_id) return []; return financialApi.fetchHouseholds(profile.tenant_id); },
+    queryFn: async () => { if (!profile?.tenant_id) return []; return financialApi.fetchHouseholds(); },
     enabled: !!profile?.tenant_id,
   });
 
@@ -26,11 +26,11 @@ export function useHouseholds() {
     mutationFn: async (householdData: Omit<financialApi.Household, 'id' | 'created_at' | 'tenant_id'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "households");
-      const result = await financialApi.createHousehold(householdData, profile.tenant_id);
+      const result = await financialApi.createHousehold(householdData);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "household.created", entityType: "household", entityId: result?.id, details: { name: householdData.name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["households"] }); toast({ title: "Household created", description: "You can now link students to this household." }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["households"] }); toast({ title: "Household created", description: "You can now link students to this household." }); },
     onError: (error: unknown) => { toast({ title: "Failed to create household", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 
@@ -42,7 +42,7 @@ export function useHouseholds() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "household.updated", entityType: "household", entityId: id, details: { updates: Object.keys(updates) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["households"] }); toast({ title: "Household updated" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["households"] }); toast({ title: "Household updated" }); },
     onError: (error: unknown) => { toast({ title: "Failed to update household", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 
@@ -54,7 +54,7 @@ export function useHouseholds() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "household.student_linked", entityType: "household", entityId: householdId, details: { studentId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["students"] }); toast({ title: "Student linked to household" }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["students"] }); toast({ title: "Student linked to household" }); },
     onError: (error: unknown) => { toast({ title: "Failed to link student", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" }); },
   });
 

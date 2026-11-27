@@ -1,27 +1,38 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
-import { EmailService } from '../communication/email/email.service';
-import { escapeHtml } from '../common/escape-html';
 import {
-  cancelPendingInvitation,
-  extendPendingInvitationForResend,
-} from './invitation-resend.guard';
+  requiredOrganizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import { APP_ROLES } from '../auth/app-roles';
+import type { OnboardingListQueryDto } from './dto/list-query.dto';
+import { findInvitationPage } from './invitations-list-page.helper';
+
+/** Capability rows that authorize the invitation-management routes. */
+const INVITATION_MANAGEMENT_ROLES = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.OWNER,
+];
 
 /**
- * Tenant-scoped invitation listing + resend for the staff-management UI.
+ * Tenant-scoped invitation listing for the staff-management UI.
+ *
+ * Feature 96 FR-007/FR-010/FR-011/FR-012: the legacy soft-cancel
+ * (cancelInvitation, status='cancelled', tenant-only predicate) is retired;
+ * revocation is POST /invitations/:id/revoke (InvitationRevokeService) only.
+ *
+ * Feature 96 FR-009: the legacy same-row resend (token rotation + expiry
+ * reset) is removed; re-send is POST /invitations/:id/reissue (revoke plus a
+ * NEW invitation, InvitationReissueService). No path here rotates a token.
  *
  * Backed by public.user_invitations_v2. The caller's JWT tenant is the only
- * tenant ever read or written, so an admin can never list or resend another
+ * tenant ever read, so an admin can never list another
  * tenant's invitations by guessing an id.
  */
 @Injectable()
 export class InvitationsManagementService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly emailService: EmailService,
-    private readonly configService: ConfigService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private assertTenant(tenantId?: string): string {
     if (!tenantId) {
@@ -30,98 +41,38 @@ export class InvitationsManagementService {
     return tenantId;
   }
 
-  /** List invitations for the caller's tenant, optionally filtered by status. */
-  async list(tenantId: string | undefined, status?: string) {
-    const tenant = this.assertTenant(tenantId);
-    return this.prisma.user_invitations_v2.findMany({
-      where: { tenant_id: tenant, ...(status ? { status } : {}) },
-      omit: { invitation_token: true }, // SEC R65: never surface the acceptance credential
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-  }
-
   /**
-   * Resend an invitation: preserve the last delivered token, extend expiry by
-   * 7 days, and report the provider result truthfully. Tenant-scoped.
+   * List invitations for the caller's tenant, optionally filtered by status.
+   * INV-TENANCY-002: a school-scoped actor sees only invitations filed under a
+   * school their own capability row (ADMIN/PRINCIPAL/OWNER) covers. Revoke,
+   * re-issue apply the same school check, so a listed row is always actionable.
    */
-  async resend(id: string, tenantId: string | undefined, actorUserId?: string) {
-    const tenant = this.assertTenant(tenantId);
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const invitation = await extendPendingInvitationForResend(
-      this.prisma,
-      id,
-      tenant,
-      actorUserId,
-      expiresAt,
-    );
-    const result = await this.sendResendEmail(
-      invitation.email,
-      invitation.displayName,
-      invitation.role,
-      invitation.token,
-    );
-    const error =
-      result.error ??
-      (result.success ? null : 'Invitation email was not delivered');
-    return {
-      success: result.success,
-      invitation_id: invitation.id,
-      expires_at: expiresAt,
-      notification_sent: result.success,
-      notification_error: error,
-      ...(error ? { error } : {}),
-    };
-  }
-
-  /**
-   * Cancel an invitation: soft-cancel by flipping status to 'cancelled'. Only
-   * invitations in the caller's tenant can be cancelled, so an admin can never
-   * cancel another tenant's invitation by guessing an id. The current actor
-   * must also retain authority to grant the invitation's stored role.
-   */
-  async cancelInvitation(
-    id: string,
+  async list(
     tenantId: string | undefined,
+    status?: string,
     actorUserId?: string,
+    query: OnboardingListQueryDto = {},
   ) {
     const tenant = this.assertTenant(tenantId);
-    const invitationId = await cancelPendingInvitation(
+    if (!actorUserId) {
+      throw new ForbiddenException(
+        'Cannot resolve the caller organization scope',
+      );
+    }
+    const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
-      id,
       tenant,
       actorUserId,
+      INVITATION_MANAGEMENT_ROLES,
     );
-    return { success: true, invitation_id: invitationId };
-  }
-
-  private sendResendEmail(
-    email: string,
-    displayName: string,
-    role: string,
-    token: string,
-  ) {
-    const frontendUrl =
-      this.configService.get<string>('FRONTEND_URL') ||
-      'https://bright-path-ten.vercel.app';
-    const schoolName =
-      this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
-    const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
-
-    // display_name and role are client-controlled — escape before interpolating
-    // into HTML to prevent stored/reflected HTML injection in the email body.
-    const html = `
-      <p>Hello ${escapeHtml(displayName ?? '')},</p>
-      <p>Your invitation to join <strong>${escapeHtml(schoolName)}</strong> as a
-      <strong>${escapeHtml(role ?? '')}</strong> has been resent.</p>
-      <p><a href="${invitationUrl}">Accept your invitation</a></p>
-      <p>This invitation expires in 7 days.</p>
-    `;
-
-    return this.emailService.sendEmail({
-      to: email,
-      subject: `Your ${schoolName} invitation (resent)`,
-      html,
-    });
+    return findInvitationPage(
+      this.prisma,
+      {
+        tenant_id: tenant,
+        ...requiredOrganizationRecordScopeWhere(scope),
+        ...(status ? { status } : {}),
+      },
+      query,
+    );
   }
 }

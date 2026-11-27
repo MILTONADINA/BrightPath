@@ -2,7 +2,7 @@
  * Tests for StudentsTable component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
@@ -95,7 +95,7 @@ vi.mock('@/hooks/useStudents', () => ({
 
 // Mock child components
 vi.mock('@/components/students/StudentCard', () => ({
-  StudentCard: ({ student, onSelect, onDelete }: { student: { id: string; firstName: string; lastName: string }; onSelect: (id: string, checked: boolean) => void; onDelete: (id: string) => void }) =>
+  StudentCard: ({ student, onDelete }: { student: { id: string; firstName: string; lastName: string }; onSelect: (id: string, checked: boolean) => void; onDelete: (id: string) => void }) =>
     React.createElement('div', { 'data-testid': `student-card-${student.id}` },
       React.createElement('span', null, `${student.firstName} ${student.lastName}`),
       React.createElement('button', { onClick: () => onDelete(student.id) }, 'Delete'),

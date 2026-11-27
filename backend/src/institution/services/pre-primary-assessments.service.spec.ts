@@ -8,6 +8,12 @@ describe('PrePrimaryAssessmentsService', () => {
   const userId = 'user-1';
 
   const mockPrisma = {
+    // SEC-F8-SIB: default caller is tenant-wide staff (role row, no school).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     profiles: { findUnique: jest.fn() },
     tenants: { findUnique: jest.fn() },
     activity_assessments: { count: jest.fn() },
@@ -47,9 +53,11 @@ describe('PrePrimaryAssessmentsService', () => {
     });
     mockPrisma.activity_assessments.count
       .mockResolvedValueOnce(5) // totalAssessments
-      .mockResolvedValueOnce(2); // recentActivity
+      .mockResolvedValueOnce(2) // recentActivity
+      .mockResolvedValueOnce(1) // todayActivities
+      .mockResolvedValueOnce(3); // highEngagement
 
-    await service.getStats(userId);
+    const result = await service.getStats(userId);
 
     const recentCall = mockPrisma.activity_assessments.count.mock.calls[1][0];
     const lowerBound: Date = recentCall.where.assessment_date.gte;
@@ -61,6 +69,21 @@ describe('PrePrimaryAssessmentsService', () => {
     expect(lowerBound.getUTCMinutes()).toBe(0);
     expect(lowerBound.getUTCSeconds()).toBe(0);
     expect(lowerBound.getUTCMilliseconds()).toBe(0);
+    expect(result).toEqual({
+      totalAssessments: 5,
+      recentActivity: 2,
+      todayActivities: 1,
+      highEngagement: 3,
+    });
+    expect(mockPrisma.activity_assessments.count).toHaveBeenNthCalledWith(3, {
+      where: {
+        tenant_id: tenantId,
+        assessment_date: new Date('2026-07-19T00:00:00.000Z'),
+      },
+    });
+    expect(mockPrisma.activity_assessments.count).toHaveBeenNthCalledWith(4, {
+      where: { tenant_id: tenantId, engagement_level: 'high' },
+    });
 
     jest.useRealTimers();
   });

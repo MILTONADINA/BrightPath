@@ -19,7 +19,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/calendar', () => ({
-  Calendar: ({ onSelect, selected }: any) => (
+  Calendar: ({ onSelect }: any) => (
     <div data-testid="calendar">
       <button onClick={() => onSelect && onSelect(new Date('2026-03-01'))}>Pick Date</button>
     </div>

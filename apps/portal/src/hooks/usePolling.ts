@@ -1,7 +1,7 @@
 /**
  * Reusable hook for polling with retry logic
  * Extracted from SchoolAdminSignup to avoid duplication
- * 
+ *
  * Usage:
  * const { data, isPolling } = usePolling(
  *   async () => await backendApi.get(`/onboarding/profile-status`),
@@ -23,6 +23,13 @@ interface PollingResult<T> {
     isPolling: boolean;
     error: Error | null;
     retryCount: number;
+}
+
+function errorMessage(error: unknown): string {
+    if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+        return error.message;
+    }
+    return '';
 }
 
 export function usePolling<T>(
@@ -55,7 +62,7 @@ export function usePolling<T>(
                 const result = await queryFn();
 
                 if (result.error) {
-                    setError(new Error(result.error.message));
+                    setError(new Error(errorMessage(result.error)));
                     setIsPolling(false);
                     return;
                 }
@@ -84,7 +91,7 @@ export function usePolling<T>(
 
     useEffect(() => {
         if (enabled) {
-            poll();
+            void poll(); // poll catches its own errors
         }
     }, [poll, enabled]);
 
@@ -122,7 +129,7 @@ export function useManualPolling<T>(
                 const result = await queryFn();
 
                 if (result.error) {
-                    setError(new Error(result.error.message));
+                    setError(new Error(errorMessage(result.error)));
                     setIsPolling(false);
                     return { success: false, data: null };
                 }

@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffByUserService } from './staff-by-user.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  STAFF_DIRECTORY_PROFILE_SELECT,
+  STAFF_DIRECTORY_SELECT,
+} from './staff-directory-select';
 
 describe('StaffByUserService', () => {
   let service: StaffByUserService;
@@ -13,7 +17,10 @@ describe('StaffByUserService', () => {
         {
           provide: PrismaService,
           useValue: {
-            staff: { findFirst: jest.fn(), findMany: jest.fn() },
+            staff: {
+              findFirst: jest.fn(),
+              findMany: jest.fn().mockResolvedValue([]),
+            },
             subject_assignments: {
               findMany: jest
                 .fn()
@@ -45,18 +52,19 @@ describe('StaffByUserService', () => {
     const result = await service.findByUserId('u-1', 't-1');
     expect(result).toEqual({ id: 'staff-1' });
     expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-      where: {
+      where: expect.objectContaining({
         tenant_id: 't-1',
         deleted_at: null,
+        users: { is: { tenant_id: 't-1' } },
         OR: [{ user_id: 'u-1' }, { profile_id: 'u-1' }],
-      },
-      select: expect.objectContaining({
-        id: true,
-        staff_number: true,
-        designation: true,
-        profiles: { select: { id: true, full_name: true, email: true } },
       }),
+      // FR-017: the shared minimized directory projection (designation is
+      // an HR column outside the section 5 staff-account class).
+      select: STAFF_DIRECTORY_SELECT,
     });
+    const select = prisma.staff.findFirst.mock.calls[0][0].select;
+    expect(select).toMatchObject({ id: true, staff_number: true });
+    expect(select.designation).toBeUndefined();
   });
 
   it('PII clamp: never selects salary / national_id / bank / tax_pin', async () => {
@@ -85,8 +93,17 @@ describe('StaffByUserService', () => {
     }
     // The relation projection must also stay minimal (no full profiles row).
     expect(arg.select.profiles).toEqual({
-      select: { id: true, full_name: true, email: true },
+      select: STAFF_DIRECTORY_PROFILE_SELECT,
     });
+    expect(Object.keys(arg.select.profiles.select).sort()).toEqual([
+      'avatar_url',
+      'email',
+      'full_name',
+      'id',
+      'organization_id',
+      'status',
+      'tenant_id',
+    ]);
   });
 
   it('returns null when no staff record is found', async () => {
@@ -100,32 +117,53 @@ describe('StaffByUserService', () => {
       expect(prisma.staff.findMany).not.toHaveBeenCalled();
     });
 
-    it('scopes to tenant + the teaching-staff user_ids from subject_assignments', async () => {
-      prisma.subject_assignments.findMany.mockResolvedValue([
-        { teacher_user_id: 'u-teach' },
-      ]);
+    it('qualifies teaching staff through tenant-scoped subject assignments', async () => {
       prisma.staff.findMany.mockResolvedValue([]);
       await service.listTeachers('t-1');
-      // subject_assignments (the populated table) drives the teacher set.
-      expect(prisma.subject_assignments.findMany).toHaveBeenCalledWith(
+      expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
+      const arg = prisma.staff.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual(
         expect.objectContaining({
-          where: { tenant_id: 't-1' },
-          distinct: ['teacher_user_id'],
+          tenant_id: 't-1',
+          deleted_at: null,
+          users: {
+            is: {
+              tenant_id: 't-1',
+              subject_assignments: { some: { tenant_id: 't-1' } },
+            },
+          },
         }),
       );
-      const arg = prisma.staff.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        tenant_id: 't-1',
-        deleted_at: null,
-        user_id: { in: ['u-teach'] },
-      });
+      expect(arg.where.AND).toBeDefined();
       expect(arg.take).toBe(100);
     });
 
-    it('returns [] without a staff lookup when no subject_assignments exist', async () => {
-      prisma.subject_assignments.findMany.mockResolvedValue([]);
+    it('returns [] when no staff have subject assignments', async () => {
       expect(await service.listTeachers('t-1')).toEqual([]);
-      expect(prisma.staff.findMany).not.toHaveBeenCalled();
+      expect(prisma.staff.findMany).toHaveBeenCalled();
+    });
+
+    it('INV-TRUTH-004 caps final teachers rather than duplicate assignments', async () => {
+      prisma.subject_assignments.findMany.mockResolvedValue(
+        Array.from({ length: 500 }, () => ({ teacher_user_id: 'u-1' })),
+      );
+      prisma.staff.findMany.mockImplementation(async (args) =>
+        args.where.users
+          ? [
+              {
+                user_id: 'u-after-cap',
+                profile_id: null,
+                profiles: { full_name: 'Late Teacher' },
+              },
+            ]
+          : [],
+      );
+
+      const result = await service.listTeachers('t-1');
+
+      expect(result).toEqual([
+        { id: 'u-after-cap', full_name: 'Late Teacher' },
+      ]);
     });
 
     it('maps id to the AUTH USER id (user_id), not the staff record id', async () => {

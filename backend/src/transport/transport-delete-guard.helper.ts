@@ -1,5 +1,13 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { TRANSPORT_SCHEMA } from './transport-core.helper';
+
+/** Delegate surface the driver guard needs — satisfied by PrismaService or a tx. */
+type TransportGuardClient = Pick<
+  PrismaService,
+  'transport_trips' | 'driver_vehicle_assignments'
+>;
 
 /**
  * Shared cascade/SET-NULL guards for the transport module's hard deletes.
@@ -46,7 +54,8 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 
 /**
- * Vehicle hard-delete guard: refuse while fuel spend or trip history exists.
+ * Vehicle hard-delete guard: refuse while fuel spend, trip history or safety
+ * evidence exists.
  *
  * `transport_vehicles` has NO deleted_at column (schema.prisma:5457-5487) so a
  * soft delete is not available. It does carry `status VARCHAR(50) DEFAULT
@@ -71,7 +80,7 @@ export async function assertVehicleHasNoHistory(
   vehicleId: string,
   tenantId: string,
 ): Promise<void> {
-  const [fuelLogs, trips] = await Promise.all([
+  const [fuelLogs, trips, evidence, writeIntents] = await Promise.all([
     // Both children carry a NOT NULL tenant_id that is always the vehicle's own
     // tenant (transport-fuel.service.ts:68-72 and transport-trips.service.ts
     // assertVehicleInTenant reject a cross-tenant vehicle_id at write time), so
@@ -84,13 +93,33 @@ export async function assertVehicleHasNoHistory(
     prisma.transport_trips.count({
       where: { vehicle_id: vehicleId, tenant_id: tenantId },
     }),
+    // Safety evidence (insurance, inspection, ...). Its FK is NO ACTION
+    // (20261023000100_transport_evidence_history_and_guards.sql), so an
+    // uncounted row would surface as a raw FK error instead of this typed 409.
+    // The table exists only after the transport migration: 503, not 500.
+    requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      prisma.transport_vehicle_evidence.count({
+        where: { vehicle_id: vehicleId, tenant_id: tenantId },
+      }),
+    ),
+    // Append-only write-intent ledger: one row per vehicle create/update
+    // (transport-vehicle-records.helper.ts recordVehicleWrite), FK ON DELETE
+    // NO ACTION and immutable by trigger, so every API-touched vehicle has
+    // rows here.
+    requireAppliedSchema(...TRANSPORT_SCHEMA, () =>
+      prisma.transport_vehicle_write_intents.count({
+        where: { vehicle_id: vehicleId, tenant_id: tenantId },
+      }),
+    ),
   ]);
 
-  if (fuelLogs + trips > 0) {
+  if (fuelLogs + trips + evidence + writeIntents > 0) {
     throw new ConflictException(
       `Cannot delete vehicle: ${fuelLogs} fuel log(s) and ${trips} trip ` +
-        `record(s) reference it. Deleting the vehicle cascade-deletes them, ` +
-        `destroying recorded fuel spend and the trip/safety history. Retire ` +
+        `record(s) and ${evidence} safety evidence record(s) and ` +
+        `${writeIntents} vehicle write record(s) reference it. ` +
+        `Deleting the vehicle would destroy recorded fuel spend and the ` +
+        `trip/safety history (trips and fuel logs cascade; evidence blocks). Retire ` +
         `the vehicle instead by setting its status (e.g. "retired"); its ` +
         `history stays intact.`,
     );
@@ -109,14 +138,50 @@ export async function assertRouteHasNoAssignments(
   routeId: string,
   tenantId: string,
 ): Promise<void> {
-  const assignments = await prisma.transport_assignments.count({
-    where: { route_id: routeId, tenant_id: tenantId },
-  });
-  if (assignments > 0) {
+  const [assignments, legacyRiders] = await Promise.all([
+    prisma.transport_assignments.count({
+      where: { route_id: routeId, tenant_id: tenantId },
+    }),
+    // student_transport is a SECOND rider table:
+    //   student_transport_route_id_fkey … ON DELETE CASCADE
+    //   (0_baseline/migration.sql:13764; applied-ddl.sql only adds RLS to it,
+    //   never a DROP TABLE)
+    // with NO model in schema.prisma, so the typed client cannot see it and the
+    // count above could never include it. Its columns are student-level state
+    // that outlives a route — student_id, pickup_stop_id, dropoff_stop_id,
+    // uses_morning, uses_afternoon, start_date, end_date, is_active — and there
+    // is no deleted_at, so the route delete returned 200 and erased it.
+    // Raw, tenant-scoped count until the model is introspected (same pattern as
+    // library-delete-guard.ts's book_loans count).
+    countLegacyStudentTransport(prisma, routeId, tenantId),
+  ]);
+  const total = assignments + legacyRiders;
+  if (total > 0) {
     throw new ConflictException(
-      `Cannot delete route: ${assignments} student transport assignment(s) reference it. Reassign or remove those first.`,
+      `Cannot delete route: ${assignments} student transport assignment(s) and ` +
+        `${legacyRiders} legacy student_transport record(s) reference it. ` +
+        'Reassign or remove those first.',
     );
   }
+}
+
+/**
+ * route_stops and transport_stops are deliberately NOT counted here: like
+ * dormitory_rooms in boarding-rooms.service.ts, they are the route's own
+ * definition — pure lifecycle children that exist only to describe it — and
+ * blocking on them would make every route undeletable.
+ */
+async function countLegacyStudentTransport(
+  prisma: PrismaService,
+  routeId: string,
+  tenantId: string,
+): Promise<number> {
+  const rows = await prisma.$queryRaw<Array<{ n: bigint }>>`
+    SELECT COUNT(*)::bigint AS n
+    FROM public.student_transport
+    WHERE route_id = ${routeId}::uuid AND tenant_id = ${tenantId}::uuid
+  `;
+  return Number(rows[0]?.n ?? 0);
 }
 
 /**
@@ -158,6 +223,48 @@ export async function assertStopHasNoAssignments(
         `${active} active rider(s) to another stop first. The historical ` +
         `assignments are retained on purpose, so a stop that has ever been ` +
         `used cannot be deleted — there is no retire flag on route_stops yet.`,
+    );
+  }
+}
+
+/**
+ * Refuse to hard-delete a driver whose work is still referenced.
+ *
+ * deleteDriver had NO guard of any kind, and the two children fail in
+ * different ways, so both are counted:
+ *
+ *   transport_trips.driver_id            ON DELETE SET NULL
+ *   driver_vehicle_assignments.driver_id ON DELETE CASCADE
+ *
+ * The trip rows survive with driver_id silently nulled — the completed journey
+ * is still there but nobody can say who drove it, which is exactly the record
+ * an incident investigation needs. The vehicle assignments are erased outright.
+ * Neither raises an error, so the delete reported success either way.
+ *
+ * Counted tenant-scoped: both children carry the driver's own tenant_id, and
+ * Prisma runs as service_role and bypasses RLS, so the scope must be explicit.
+ */
+export async function assertDriverHasNoHistory(
+  prisma: TransportGuardClient,
+  driverId: string,
+  tenantId: string,
+): Promise<void> {
+  const [trips, assignments] = await Promise.all([
+    prisma.transport_trips.count({
+      where: { driver_id: driverId, tenant_id: tenantId },
+    }),
+    prisma.driver_vehicle_assignments.count({
+      where: { driver_id: driverId, tenant_id: tenantId },
+    }),
+  ]);
+
+  if (trips > 0 || assignments > 0) {
+    throw new ConflictException(
+      `Cannot delete driver: ${trips} trip record(s) and ${assignments} ` +
+        `vehicle assignment(s) reference them. Deleting the driver clears ` +
+        `driver_id on every trip (the journey survives with no driver) and ` +
+        `erases the vehicle assignments outright. Mark the driver inactive ` +
+        `instead so the history stays attributable.`,
     );
   }
 }

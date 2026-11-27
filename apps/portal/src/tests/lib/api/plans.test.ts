@@ -56,8 +56,8 @@ describe('api/plans', () => {
     expect(result).toHaveLength(2);
     expect(result[0].tier_name).toBe('starter');
     // cents -> currency units; annual derived from monthly * 12
-    expect(result[1].monthly_price).toBe(79);
-    expect(result[1].annual_price).toBe(948);
+    expect(result[1].monthly_price).toBe('79.00');
+    expect(result[1].annual_price).toBe('948.00');
     expect(result[0].sort_order).toBe(0);
   });
 
@@ -152,11 +152,14 @@ describe('api/plans', () => {
   it('upgradeTenantPlan posts the planId + billingCycle to /organization/plan/upgrade', async () => {
     mockPost.mockResolvedValue({
       data: {
-        id: 'sub1',
-        tenant_id: 't1',
-        plan_tier: 'professional',
-        status: 'active',
-        billing_cycle: 'monthly',
+        kind: 'changed',
+        subscription: {
+          id: 'sub1',
+          tenant_id: 't1',
+          plan_tier: 'professional',
+          status: 'active',
+          billing_cycle: 'monthly',
+        },
       },
     });
     const result = await upgradeTenantPlan('plan-prof-uuid', 'monthly');
@@ -164,18 +167,53 @@ describe('api/plans', () => {
       planId: 'plan-prof-uuid',
       billingCycle: 'monthly',
     });
-    expect(result.plan_tier).toBe('professional');
+    expect(result.kind).toBe('changed');
+    if (result.kind === 'changed') {
+      expect(result.subscription.plan_tier).toBe('professional');
+    }
   });
 
   it('upgradeTenantPlan supports yearly billing cycle', async () => {
     mockPost.mockResolvedValue({
-      data: { id: 'sub2', tenant_id: 't2', plan_tier: 'enterprise', status: 'active', billing_cycle: 'yearly' },
+      data: {
+        kind: 'changed',
+        subscription: {
+          id: 'sub2',
+          tenant_id: 't2',
+          plan_tier: 'enterprise',
+          status: 'active',
+          billing_cycle: 'yearly',
+        },
+      },
     });
     const result = await upgradeTenantPlan('plan-ent-uuid', 'yearly');
     expect(mockPost).toHaveBeenCalledWith('/organization/plan/upgrade', {
       planId: 'plan-ent-uuid',
       billingCycle: 'yearly',
     });
-    expect(result.billing_cycle).toBe('yearly');
+    expect(result.kind).toBe('changed');
+    if (result.kind === 'changed') {
+      expect(result.subscription.billing_cycle).toBe('yearly');
+    }
+  });
+
+  it('preserves an exact paid-checkout invoice response for provider collection', async () => {
+    mockPost.mockResolvedValue({
+      data: {
+        kind: 'checkout',
+        invoice_id: 'invoice-1',
+        amount: '90071992547409.91',
+        currency: 'KES',
+      },
+    });
+
+    await expect(
+      upgradeTenantPlan('plan-paid', 'monthly'),
+    ).resolves.toEqual({
+      kind: 'checkout',
+      invoice_id: 'invoice-1',
+      amount: '90071992547409.91',
+      currency: 'KES',
+    });
   });
 });

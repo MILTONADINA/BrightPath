@@ -1,5 +1,5 @@
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
@@ -29,6 +29,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { useAuth } from "@/contexts/AuthContext";
+import { getProgramsForImport } from "@/lib/api/course-import";
 
 const formSchema = z.object({
   code: z.string().min(2, "Course code is required"),
@@ -49,16 +51,13 @@ interface CreateCourseDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-interface ProgramOption {
-  id: string;
-  program_name: string;
-}
-
 export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogProps) {
   const queryClient = useQueryClient();
+  const { hasRole } = useAuth();
+  const canCreateCourse = hasRole("admin");
 
   const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+    resolver: zodFormResolver(formSchema),
     defaultValues: {
       code: "",
       name: "",
@@ -70,11 +69,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
 
   const { data: programs } = useQuery({
     queryKey: ["programs"],
-    queryFn: async () => {
-      const response = await backendApi.get<ProgramOption[] | { data?: ProgramOption[] }>('/academic/programs');
-      const b = response.data;
-      return Array.isArray(b) ? b : (b.data ?? []);
-    },
+    queryFn: () => getProgramsForImport(),
   });
 
   const createCourseMutation = useMutation({
@@ -92,7 +87,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
       form.reset();
       onOpenChange(false);
@@ -106,6 +101,24 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
     createCourseMutation.mutate(values);
   };
 
+  if (!canCreateCourse) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent sx={{ maxWidth: '2xl' }}>
+          <DialogHeader>
+            <DialogTitle>Course changes unavailable</DialogTitle>
+            <DialogDescription>
+              Course creation is restricted to school administrators.
+            </DialogDescription>
+          </DialogHeader>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: 2 }}>
+            <Button onClick={() => onOpenChange(false)}>Close</Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: '2xl' }}>
@@ -117,7 +130,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
         </DialogHeader>
 
         <Form {...form}>
-          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <FormField
                 control={form.control}
@@ -203,7 +216,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                     <SelectContent>
                       {programs?.map((program) => (
                         <SelectItem key={program.id} value={program.id}>
-                          {program.program_name}
+                          {program.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -3,9 +3,13 @@ import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
-import { updateMyOnboardingState } from "@/lib/api/onboarding";
+import { getMyOnboardingState } from "@/lib/api/onboarding";
+import {
+  fetchTenantConfigTable,
+  updateTenantConfig,
+} from "@/lib/api/tenant";
 import { useToast } from "@/hooks/useToast";
 import {
   Card,
@@ -23,7 +27,6 @@ import { BrandingPreview } from "./BrandingPreview";
 const brandingSchema = z.object({
   primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
   secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
-  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
 });
 
 type BrandingForm = z.infer<typeof brandingSchema>;
@@ -39,11 +42,10 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
     setValue,
     formState: { errors },
   } = useForm<BrandingForm>({
-    resolver: zodResolver(brandingSchema),
+    resolver: zodFormResolver(brandingSchema),
     defaultValues: {
       primaryColor: "#0066cc",
       secondaryColor: "#4f46e5",
-      accentColor: "#db2777",
     },
     mode: "onChange",
   });
@@ -69,24 +71,23 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
     return validateContrast(colors.secondaryColor, "#ffffff", "normal");
   }, [colors.secondaryColor]);
 
-  const accentContrast = useMemo(() => {
-    if (!colors.accentColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.accentColor)) return null;
-    return validateContrast(colors.accentColor, "#ffffff", "normal");
-  }, [colors.accentColor]);
-
-  const hasContrastIssues = primaryContrast?.isCritical || secondaryContrast?.isCritical || accentContrast?.isCritical;
+  const hasContrastIssues = primaryContrast?.isCritical || secondaryContrast?.isCritical;
 
   const onSubmit = async (data: BrandingForm) => {
     setIsSaving(true);
     try {
-      await updateMyOnboardingState({
-        metadata: {
-          branding: {
-            primaryColor: data.primaryColor,
-            secondaryColor: data.secondaryColor,
-            accentColor: data.accentColor,
-          },
-        },
+      const state = await getMyOnboardingState();
+      if (!state?.tenant_id) throw new Error("No tenant is available for branding");
+      const current = await fetchTenantConfigTable();
+      const config = current && typeof current === "object"
+        ? { ...(current as Record<string, unknown>) }
+        : {};
+      delete config.id;
+      delete config.tenant_id;
+      await updateTenantConfig(state.tenant_id, {
+        ...config,
+        primary_color: data.primaryColor,
+        secondary_color: data.secondaryColor,
       });
       toast({ title: "Success", description: "Branding settings saved successfully" });
       onNext();
@@ -111,11 +112,11 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
     <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Customize Your Branding</CardTitle>
-        <CardDescription>Set your school's brand colors to personalize the platform</CardDescription>
+        <CardDescription>Set your school's primary and secondary theme colors</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
-          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+        <form onSubmit={(e) => { void handleSubmit(onSubmit, onInvalid)(e); }}>
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
             <ColorPickerField
               id="primaryColor"
               label="Primary Color"
@@ -148,18 +149,6 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
               ariaLabel="Secondary color hex value"
             />
 
-            <ColorPickerField
-              id="accentColor"
-              label="Accent Color"
-              colorValue={colors.accentColor}
-              textValue={colors.accentColor}
-              onColorChange={(v) => setValue("accentColor", v, { shouldDirty: true, shouldValidate: true })}
-              onTextChange={(v) => setValue("accentColor", v, { shouldDirty: true, shouldValidate: true })}
-              placeholder="#ec4899"
-              error={errors.accentColor?.message}
-              contrastResult={accentContrast}
-              ariaLabel="Accent color hex value"
-            />
           </Box>
 
           {hasContrastIssues && (
@@ -178,7 +167,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
           <BrandingPreview
             primaryColor={colors.primaryColor}
             secondaryColor={colors.secondaryColor}
-            accentColor={colors.accentColor}
+            accentColor={colors.secondaryColor}
             activeFilled={activeFilled}
             onSetActiveFilled={setActiveFilled}
           />

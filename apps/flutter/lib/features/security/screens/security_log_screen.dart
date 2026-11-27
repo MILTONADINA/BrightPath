@@ -3,15 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/performance/optimized_list.dart';
+import '../../../shared/widgets/data_load_error.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_incident.dart';
 import '../models/security_round.dart';
 import '../providers/security_providers.dart';
 import 'security_log_tiles.dart';
+import '../widgets/security_outage_panel.dart';
 
 /// Security log. Route: /security/log. Two tabs — Rounds and Incidents — each
-/// with a calm empty state (the providers swallow errors to an empty list, so
-/// no error wall). Each tab has a FAB to its form.
+/// with a calm empty state after an authoritative empty response. Failed reads
+/// remain visibly retryable. Each tab has a FAB to its form.
 class SecurityLogScreen extends ConsumerWidget {
   const SecurityLogScreen({super.key});
 
@@ -30,8 +32,16 @@ class SecurityLogScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [_RoundsTab(), _IncidentsTab()],
+        body: const Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: SecurityOutagePanel(),
+            ),
+            Expanded(
+              child: TabBarView(children: [_RoundsTab(), _IncidentsTab()]),
+            ),
+          ],
         ),
       ),
     );
@@ -59,7 +69,9 @@ class _RoundsTab extends ConsumerWidget {
       ),
       body: roundsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => empty,
+        error: (_, __) => DataLoadError(
+          onRetry: () => ref.invalidate(roundsProvider),
+        ),
         data: (rounds) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(roundsProvider),
           child: OptimizedList<SecurityRound>(
@@ -95,7 +107,9 @@ class _IncidentsTab extends ConsumerWidget {
       ),
       body: incidentsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => empty,
+        error: (_, __) => DataLoadError(
+          onRetry: () => ref.invalidate(incidentsProvider),
+        ),
         data: (incidents) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(incidentsProvider),
           child: OptimizedList<SecurityIncident>(

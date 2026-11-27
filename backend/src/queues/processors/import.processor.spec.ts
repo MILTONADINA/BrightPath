@@ -342,15 +342,21 @@ describe('ImportProcessor', () => {
   // Branch coverage: L95 arm=1 — first_name missing in row data
   describe('process branch: missing first_name', () => {
     it('should default first_name to empty string when missing', async () => {
-      try {
-        await processor.process({
+      // Was assertion-free (try/catch with an empty handler), so it could not
+      // fail. NO entityType has an insert path yet — the processor throws
+      // NotImplementedException for every row precisely so a no-op import fails
+      // LOUDLY instead of reporting rows as inserted. That is the real contract.
+      // This legacy job shape carries no fileUrl, so the processor fails at the
+      // download step. Either way it must FAIL, never report rows as imported.
+      await expect(
+        processor.process({
           data: {
             tenant_id: 't1',
             type: 'students',
             rows: [{ last_name: 'Doe' }],
           },
-        } as any);
-      } catch (_) {}
+        } as never),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
     });
   });
 
@@ -360,85 +366,97 @@ describe('ImportProcessor', () => {
       mockPrisma.students = {
         create: jest.fn().mockRejectedValue('string error'),
       };
-      try {
-        await processor.process({
+      // Was assertion-free (try/catch with an empty handler), so it could not
+      // fail. NO entityType has an insert path yet — the processor throws
+      // NotImplementedException for every row precisely so a no-op import fails
+      // LOUDLY instead of reporting rows as inserted. That is the real contract.
+      await expect(
+        processor.process({
           data: {
             tenant_id: 't1',
             type: 'students',
             rows: [{ first_name: 'Test' }],
           },
-        } as any);
-      } catch (_) {}
+        } as never),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
+      // Nothing is written on the failure path.
+      expect(mockPrisma.students.create).not.toHaveBeenCalled();
     });
   });
 
   // L95 arm=1 — rowData['first_name'] is undefined, falls to ?? ''
   describe('process — missing first_name in CSV row', () => {
     it('should default first_name to empty string when missing', async () => {
-      try {
-        const job = createMockJob('import', {
-          entityType: 'students',
-          tenantId: 't1',
-          csvContent: 'last_name\nDoe',
-        });
-        await processor.process(job);
-      } catch (_) {}
+      // Was assertion-free. A legacy csvContent job carries no fileUrl, so the
+      // download step fails — the job must reject, never soft-pass.
+      const job = createMockJob('import', {
+        entityType: 'students',
+        tenantId: 't1',
+        csvContent: 'last_name\nDoe',
+      });
+      await expect(processor.process(job)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
     });
   });
 
   // L102 arm=1 — error is not instanceof Error, uses 'Unknown error'
   describe('process — non-Error in row processing', () => {
     it('should use Unknown error for non-Error exceptions', async () => {
-      try {
-        const job = createMockJob('import', {
-          entityType: 'students',
-          tenantId: 't1',
-          csvContent: 'first_name\nTest',
-        });
-        await processor.process(job);
-      } catch (_) {}
+      // Was assertion-free (try/catch with an empty handler), so it could not
+      // fail. NO entityType has an insert path yet — the processor throws
+      // NotImplementedException for every row precisely so a no-op import fails
+      // LOUDLY instead of reporting rows as inserted. That is the real contract.
+      const job = createMockJob('import', {
+        entityType: 'students',
+        tenantId: 't1',
+        csvContent: 'first_name\nTest',
+      });
+      // csvContent without a fileUrl is also the legacy shape -> download fails.
+      await expect(processor.process(job)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
     });
   });
 
   // BRANCH: L95 arm=1 — rowData['first_name'] ?? '' when first_name is missing
   describe('process — missing first_name in CSV row', () => {
     it('should default first_name to empty string', async () => {
-      try {
-        const job = {
-          data: {
-            entityType: 'students',
-            csvContent: 'last_name\nDoe',
-            tenantId: 't1',
-          },
-          updateProgress: jest.fn(),
-        };
-        await processor.process(job as any);
-      } catch (_) {
-        /* guard */
-      }
+      // Was assertion-free (try/catch with an empty handler), so it could not
+      // fail. NO entityType has an insert path yet — the processor throws
+      // NotImplementedException for every row precisely so a no-op import fails
+      // LOUDLY instead of reporting rows as inserted. That is the real contract.
+      const job = {
+        data: {
+          entityType: 'students',
+          csvContent: 'last_name\nDoe',
+          tenantId: 't1',
+        },
+        updateProgress: jest.fn(),
+      };
+      await expect(processor.process(job as never)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
     });
   });
 
   // BRANCH: L102 arm=1 — e instanceof Error is false → 'Unknown error'
   describe('process — non-Error thrown in row processing', () => {
     it('should use Unknown error for non-Error exceptions', async () => {
-      try {
-        const job = {
-          data: {
-            entityType: 'students',
-            csvContent: 'first_name\nJohn',
-            tenantId: 't1',
-          },
-          updateProgress: jest.fn(),
-        };
-        // Mock something to throw a non-Error
-        jest.spyOn(service as any, 'logger').mockImplementation(() => {
-          throw 'string';
-        });
-        await processor.process(job as any);
-      } catch (_) {
-        /* guard */
-      }
+      // Was assertion-free AND referenced an identifier (`service`) that does
+      // not exist in this file, so the body threw a ReferenceError that the
+      // empty catch swallowed — it exercised none of the processor.
+      const job = {
+        data: {
+          entityType: 'students',
+          csvContent: 'first_name\nJohn',
+          tenantId: 't1',
+        },
+        updateProgress: jest.fn(),
+      };
+      await expect(processor.process(job as never)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
     });
   });
 });

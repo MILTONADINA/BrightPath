@@ -1,25 +1,46 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
 });
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
+
+const accessState = vi.hoisted(() => ({
+  feature: {
+    hasAccess: false,
+    isLoading: false,
+    error: null as Error | null,
+    isKnown: true,
+    refetch: vi.fn(),
+  },
+}));
 
 vi.mock('@/hooks/useEntitlements', () => ({
   useEntitlements: () => ({
     hasPlan: vi.fn().mockReturnValue(false),
     planCatalog: { tier_name: 'Free' },
+    isLoading: false,
+    error: null,
+    isKnown: true,
+    refetch: vi.fn(),
   }),
 }));
 
 vi.mock('@/hooks/usePlanGating', () => ({
-  useFeatureAccess: () => ({ hasAccess: false }),
+  useFeatureAccess: () => accessState.feature,
 }));
 
 vi.mock('@/lib/features/featureRegistry', () => ({
@@ -27,7 +48,11 @@ vi.mock('@/lib/features/featureRegistry', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="plan-gate-card" {...props}>{children}</div>,
+  Card: ({ children, ...props }: any) => (
+    <div data-testid="plan-gate-card" {...props}>
+      {children}
+    </div>
+  ),
   CardContent: ({ children }: any) => <div>{children}</div>,
   CardDescription: ({ children }: any) => <p>{children}</p>,
   CardHeader: ({ children }: any) => <div>{children}</div>,
@@ -35,17 +60,33 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, ...props }: any) => <button onClick={onClick} {...props}>{children}</button>,
+  Button: ({ children, onClick, ...props }: any) => (
+    <button onClick={onClick} {...props}>
+      {children}
+    </button>
+  ),
 }));
 
 import { PlanGate } from '@/components/auth/PlanGate';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 describe('PlanGate', () => {
+  beforeEach(() => {
+    Object.assign(accessState.feature, {
+      hasAccess: false,
+      isLoading: false,
+      error: null,
+      isKnown: true,
+    });
+  });
+
   it('renders children when no featureKey or plan is specified (open access)', () => {
     // Need to override useEntitlements to grant access via hasPlan for this case
     const { getByText } = wrap(
@@ -153,5 +194,18 @@ describe('PlanGate', () => {
       </PlanGate>
     );
     expect(getByText(/Available on/)).toBeTruthy();
+  });
+
+  it('renders authoritative unknown access as unavailable, not as an upgrade claim', () => {
+    accessState.feature.isKnown = false;
+    wrap(
+      <PlanGate featureKey="analytics">
+        <span>Premium Content</span>
+      </PlanGate>
+    );
+
+    expect(screen.getByText('Feature access unavailable')).toBeTruthy();
+    expect(screen.queryByText('Request Upgrade')).toBeNull();
+    expect(screen.queryByText(/Available on/)).toBeNull();
   });
 });

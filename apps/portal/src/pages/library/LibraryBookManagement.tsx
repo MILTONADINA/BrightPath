@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLibraryBooks, useLibraryStats, useCreateBook } from "@/hooks/useLibrary";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 import Box from "@mui/material/Box";
 
@@ -36,16 +37,17 @@ const BOOK_CATEGORIES = [
 
 interface LibraryBook {
   id: string; title: string; author: string; isbn?: string; category?: string;
-  total_copies: number; available_copies: number; publisher?: string; location?: string;
+  copies_total: number; copies_available: number; publisher?: string; location?: string;
 }
 
 export default function LibraryBookManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newBook, setNewBook] = useState({ title: "", author: "", isbn: "", category: "textbook", total_copies: 1 });
+  const [newBook, setNewBook] = useState({ title: "", author: "", isbn: "", category: "textbook" });
 
   const { data: books, isLoading, error } = useLibraryBooks();
   const { data: stats, error: statsError } = useLibraryStats();
   const createBook = useCreateBook();
+  const { formatCurrency } = useTenantConfig();
 
   const handleCreate = () => {
     const trimmedIsbn = newBook.isbn.trim();
@@ -54,12 +56,10 @@ export default function LibraryBookManagement() {
       title: newBook.title.trim(),
       author: newBook.author.trim(),
       category: newBook.category,
-      total_copies: newBook.total_copies,
-      available_copies: newBook.total_copies,
       ...(trimmedIsbn ? { isbn: trimmedIsbn } : {}),
     };
     createBook.mutate(payload, {
-      onSuccess: () => { setShowCreateDialog(false); setNewBook({ title: "", author: "", isbn: "", category: "textbook", total_copies: 1 }); },
+      onSuccess: () => { setShowCreateDialog(false); setNewBook({ title: "", author: "", isbn: "", category: "textbook" }); },
     });
   };
 
@@ -114,7 +114,7 @@ export default function LibraryBookManagement() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Fines</CardTitle>
             <MenuBookIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>KES {stats?.pendingFinesAmount || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{formatCurrency(stats?.pendingFinesAmount ?? '0.00')}</Box></CardContent>
         </Card>
       </Box>
 
@@ -134,7 +134,7 @@ export default function LibraryBookManagement() {
                     <TableCell><Badge variant="outline">{b.category || "General"}</Badge></TableCell>
                     <TableCell>{b.isbn || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge variant={b.available_copies > 0 ? "default" : "destructive"}>{b.available_copies}/{b.total_copies}</Badge>
+                      <Badge variant={b.copies_available > 0 ? "default" : "destructive"}>{b.copies_available}/{b.copies_total}</Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -173,8 +173,7 @@ export default function LibraryBookManagement() {
                   </SelectContent>
                 </Select>
               </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Copies</Label><Input type="number" value={newBook.total_copies} onChange={(e) => setNewBook({ ...newBook, total_copies: parseInt(e.target.value) || 1 })} /></Box>
-            </Box>
+                          </Box>
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>

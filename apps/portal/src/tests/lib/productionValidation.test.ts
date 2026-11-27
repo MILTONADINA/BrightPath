@@ -3,13 +3,19 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Session, User } from '@supabase/supabase-js';
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     },
   },
+}));
+
+const webSessionStatus = vi.hoisted(() => vi.fn(async () => null));
+vi.mock('@/lib/api/auth/web-session', () => ({
+  webSessionStatus: () => webSessionStatus(),
 }));
 
 vi.mock('@/lib/api/backendApi', () => ({
@@ -19,19 +25,27 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import { ProductionValidator, validator, type ValidationResult } from '@/lib/productionValidation';
+import { checkAuthenticationSetup } from '@/lib/productionValidation/backend-checks';
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 const mockBackendApi = vi.mocked(backendApi);
-const mockSupabase = vi.mocked(supabase);
+const mockSupabase = vi.mocked(supabase, true);
 
-function makeApiResponse(data: unknown) {
-  return Promise.resolve({ data });
-}
-
-function makeApiError(message: string) {
-  return Promise.reject(new Error(message));
-}
+const testUser: User = {
+  id: 'u-001',
+  app_metadata: {},
+  user_metadata: {},
+  aud: 'authenticated',
+  created_at: '2026-01-01T00:00:00.000Z',
+};
+const testSession: Session = {
+  access_token: 'test-access',
+  refresh_token: 'test-refresh',
+  expires_in: 3600,
+  token_type: 'bearer',
+  user: testUser,
+};
 
 describe('ProductionValidator', () => {
   let validator: ProductionValidator;
@@ -45,6 +59,16 @@ describe('ProductionValidator', () => {
     it('creates a ProductionValidator instance', () => {
       expect(validator).toBeInstanceOf(ProductionValidator);
     });
+  });
+
+  it('reports a resolved Supabase Auth error as an authentication failure', async () => {
+    webSessionStatus.mockRejectedValueOnce(new Error('auth unavailable'));
+
+    await expect(checkAuthenticationSetup()).resolves.toEqual(expect.objectContaining({
+      category: 'Authentication',
+      status: 'fail',
+      details: 'auth unavailable',
+    }));
   });
 
   describe('runAllChecks', () => {
@@ -216,7 +240,7 @@ describe('ProductionValidator', () => {
         .mockResolvedValueOnce({ data: { slowQueries: 0, totalChecked: 20 } })
         .mockResolvedValueOnce({ data: { passed: 5, total: 5, checks: [] } })
         .mockResolvedValueOnce({ data: { integrations: [], sandboxCount: 0 } });
-      mockSupabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'u-001' } } }, error: null });
+      mockSupabase.auth.getSession.mockResolvedValue({ data: { session: testSession }, error: null });
 
       await validator.runAllChecks();
       // Score depends on DOM checks too (accessibility, responsiveness) so just check range

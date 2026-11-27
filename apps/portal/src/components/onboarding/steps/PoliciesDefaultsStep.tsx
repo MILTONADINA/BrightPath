@@ -1,11 +1,10 @@
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { useToast } from "@/hooks/useToast";
 import { setupGradingSystems } from "@/lib/api/grades";
-import { updateMyOnboardingState } from "@/lib/api/onboarding";
 import {
   Card,
   CardContent,
@@ -20,35 +19,34 @@ import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import {
   GradingTabPanel,
-  AttendanceTabPanel,
-  FeesTabPanel,
-  NotificationsTabPanel,
 } from "./PoliciesTabPanels";
 
 const policiesSchema = z.object({
   gradingSystems: z.array(z.enum(["percentage", "letter", "points"])).min(1, "Select at least one grading system"),
   passingGrade: z.number().min(0).max(100),
-  attendanceGracePeriod: z.number().min(0).max(60),
-  lateArrivalThreshold: z.number().min(0).max(60),
+  // FR-005 / US-86.4: no grace or late default exists; an empty field means
+  // no grace interval or late state. Tertiary late policy is per session policy.
+  attendanceGracePeriod: z.number().min(0).max(60).optional(),
+  lateArrivalThreshold: z.number().min(0).max(60).optional(),
   feeReminderDays: z.array(z.number()),
   notifyParentsGrades: z.boolean(),
   notifyParentsAttendance: z.boolean(),
   notifyParentsFees: z.boolean(),
 });
 
-type PoliciesForm = z.infer<typeof policiesSchema>;
+export type PoliciesForm = z.infer<typeof policiesSchema>;
 
 export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<PoliciesForm>({
-    resolver: zodResolver(policiesSchema),
+    resolver: zodFormResolver(policiesSchema),
     defaultValues: {
       gradingSystems: ["percentage"],
       passingGrade: 50,
-      attendanceGracePeriod: 10,
-      lateArrivalThreshold: 15,
+      attendanceGracePeriod: undefined,
+      lateArrivalThreshold: undefined,
       feeReminderDays: [7, 3, 1],
       notifyParentsGrades: true,
       notifyParentsAttendance: true,
@@ -68,16 +66,11 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
           is_default: index === 0,
         })),
       };
-      const metadataUpdate = { policies: data };
-
-      await Promise.all([
-        setupGradingSystems(gradingSystemsInput),
-        updateMyOnboardingState({ metadata: metadataUpdate }),
-      ]);
+      await setupGradingSystems(gradingSystemsInput);
 
       toast({
         title: "Success",
-        description: `Policies saved successfully. ${data.gradingSystems.length} grading ${data.gradingSystems.length === 1 ? 'system' : 'systems'} activated.`,
+        description: `${data.gradingSystems.length} grading ${data.gradingSystems.length === 1 ? 'system' : 'systems'} activated. Other policy groups remain unchanged.`,
       });
       onNext();
     } catch (error: unknown) {
@@ -95,11 +88,11 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   return (
     <Card sx={{ maxWidth: '4xl', mx: 'auto' }}>
       <CardHeader>
-        <CardTitle>Policies & Defaults</CardTitle>
+        <CardTitle>Policies &amp; Defaults</CardTitle>
         <CardDescription>Configure grading, attendance, fees, and notification policies</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Tabs defaultValue="grading" sx={{ width: '100%' }}>
             <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(4, 1fr)' }}>
               <TabsTrigger value="grading">Grading</TabsTrigger>
@@ -112,13 +105,13 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
               <GradingTabPanel form={form} formValues={formValues} />
             </TabsContent>
             <TabsContent value="attendance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <AttendanceTabPanel form={form} formValues={formValues} />
+              <UnavailablePolicyPanel area="Attendance rules" />
             </TabsContent>
             <TabsContent value="fees" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <FeesTabPanel form={form} formValues={formValues} />
+              <UnavailablePolicyPanel area="Fee reminder schedules" />
             </TabsContent>
             <TabsContent value="notifications" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <NotificationsTabPanel form={form} formValues={formValues} />
+              <UnavailablePolicyPanel area="Parent notification rules" />
             </TabsContent>
           </Tabs>
 
@@ -128,11 +121,19 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
             )}
             <Button type="submit" disabled={isSaving}>
               {isSaving && <CircularProgress size={16} sx={{ mr: 1 }} />}
-              Save & Continue
+              Save &amp; Continue
             </Button>
           </Box>
         </Box>
       </CardContent>
     </Card>
+  );
+}
+
+function UnavailablePolicyPanel({ area }: { area: string }) {
+  return (
+    <Box role="status" sx={{ p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}>
+      {area} cannot be configured during onboarding yet. Existing organisation settings will not be changed.
+    </Box>
   );
 }

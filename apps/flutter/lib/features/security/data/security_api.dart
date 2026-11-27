@@ -1,8 +1,27 @@
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/strict_data_list.dart';
 import '../models/security_incident.dart';
 import '../models/security_round.dart';
+import 'security_log_pager.dart';
+
+/// Today's bounded server preview and its uncapped persisted-row count.
+class TodayRoundsSummary {
+  final List<SecurityRound> rounds;
+  final int total;
+  final int pendingCount;
+  final bool hasMore;
+  final bool serverTotalAvailable;
+
+  const TodayRoundsSummary({
+    required this.rounds,
+    required this.total,
+    this.pendingCount = 0,
+    this.hasMore = false,
+    this.serverTotalAvailable = true,
+  });
+}
 
 /// Typed access to the security-ops endpoints. All business data flows through
 /// the NestJS backend (never Supabase directly).
@@ -13,39 +32,64 @@ class SecurityApi {
 
   const SecurityApi(this._api);
 
-  /// Fetches patrol rounds for the tenant, most recent first. When [today] is
-  /// true, hits the today-only endpoint. Parses both the `{ data: [...] }`
-  /// envelope and a bare list, matching the other features.
-  Future<List<SecurityRound>> fetchRounds({bool today = false}) async {
-    final path = today ? '/security-ops/rounds/today' : '/security-ops/rounds';
-    final response = await _api.get<dynamic>(path);
-    return _parseList(response.data).map(SecurityRound.fromJson).toList();
+  /// Fetches the complete patrol-round audit log through bounded server pages.
+  Future<List<SecurityRound>> fetchRounds() async {
+    final rows = await loadAllSecurityLogRows(
+      fetchPage: (page, limit) async => (await _api.get<dynamic>(
+        '/security-ops/rounds',
+        queryParameters: {'page': page, 'limit': limit},
+      ))
+          .data,
+      responseName: 'Security rounds response',
+    );
+    return rows.map(SecurityRound.fromJson).toList(growable: false);
+  }
+
+  /// Fetches today's preview with the server's uncapped total. A malformed or
+  /// legacy bare-list response is an error because its length is not a total.
+  Future<TodayRoundsSummary> fetchTodayRounds() async {
+    final response = await _api.get<dynamic>('/security-ops/rounds/today');
+    final page = decodeSecurityDataPage(
+      response.data,
+      responseName: 'Today-round response',
+    );
+    final meta = page.meta;
+    final total = meta['total'];
+    final hasMore = meta['hasMore'];
+    final rounds = parseStrictDataList(
+      page.rows,
+      responseName: 'Today-round response',
+    ).map(SecurityRound.fromJson).toList(growable: false);
+    if (total is! int || total < rounds.length || hasMore is! bool) {
+      throw const FormatException('Today-round metadata is invalid');
+    }
+    return TodayRoundsSummary(
+      rounds: rounds,
+      total: total,
+      hasMore: hasMore,
+    );
   }
 
   /// Fetches security incidents for the tenant, most recent first.
   Future<List<SecurityIncident>> fetchIncidents() async {
-    final response = await _api.get<dynamic>('/security-ops/incidents');
-    return _parseList(response.data).map(SecurityIncident.fromJson).toList();
+    final rows = await loadAllSecurityLogRows(
+      fetchPage: (page, limit) async => (await _api.get<dynamic>(
+        '/security-ops/incidents',
+        queryParameters: {'page': page, 'limit': limit},
+      ))
+          .data,
+      responseName: 'Security incidents response',
+    );
+    return rows.map(SecurityIncident.fromJson).toList(growable: false);
   }
 
   /// Creates a security incident. `tenant_id` + `officer_id` are server-derived
-  /// (never sent). Incidents are online-only: guards report from areas with
-  /// signal, so failures must surface — they are not queued offline.
+  /// (never sent). The caller supplies a stable id for offline replay.
   ///
-  /// R19-06: idempotency hinges on a STABLE client `id` that survives a re-tap.
-  /// Incidents are online-only on a 3G-target app, so the server can COMMIT the
-  /// row and then drop the response (connection lost after commit); the guard
-  /// sees a failure and re-taps Report. The backend keys dedupe on this id
-  /// (CreateIncidentDto.id → security_incidents upserts on it scoped to tenant),
-  /// so the re-tap MUST re-send the SAME id to dedupe instead of double-
-  /// inserting. The id is therefore minted ONCE in the form state
-  /// (IncidentFormScreen._incidentId) and passed in `body` so every re-tap of
-  /// the same submission reuses it — mirroring the clinic-visit/patrol-round
-  /// stable visitId/roundId held above the API layer (R8-15/R8-16). The internal
-  /// `_uuid.v4()` is a LAST-RESORT fallback only for a caller that supplies no
-  /// id; a caller-supplied `id` always wins, so it must never be re-minted here
-  /// (the round-16 fix minted inside this method per call, which defeated dedupe
-  /// for the only real retry vector — a re-tap — because each call got a new id).
+  /// R19-06: the form mints one id and the save service preserves it across an
+  /// attempted POST and offline replay. The backend deduplicates that id, so a
+  /// response lost after commit cannot insert a second incident. `_uuid` is a
+  /// last-resort fallback only for callers that do not supply an id.
   Future<void> createIncident(Map<String, dynamic> body) async {
     final payload = <String, dynamic>{
       // Fallback for a caller with no id; the form always supplies a stable one.
@@ -53,16 +97,5 @@ class SecurityApi {
       ...body,
     };
     await _api.post<dynamic>('/security-ops/incidents', data: payload);
-  }
-
-  /// Normalises either a bare list or a `{ data: [...] }` envelope into a list
-  /// of JSON maps.
-  List<Map<String, dynamic>> _parseList(dynamic data) {
-    final list = data is List
-        ? data
-        : (data is Map && data['data'] is List
-            ? data['data'] as List
-            : <dynamic>[]);
-    return list.whereType<Map<String, dynamic>>().toList();
   }
 }

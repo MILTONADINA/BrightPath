@@ -5,8 +5,13 @@
 import { backendApi } from "../backendApi";
 import { principalPortalService } from './dashboard';
 
+/** Leave decisions moved to the manager leave queue (feature 43). */
+export const LEAVE_DECISION_MOVED =
+  'Leave decisions are made in the manager leave queue (Work and leave > Leave queue).';
+
 // Extend the service with approvals and broadcast methods
-Object.assign(principalPortalService, {
+// Object.assign mutates the dashboard service and returns it typed with these methods.
+const extended = Object.assign(principalPortalService, {
   async getPendingAssessments(_tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
     // This endpoint applies pending/unpublished predicates before its cap.
@@ -24,25 +29,25 @@ Object.assign(principalPortalService, {
     await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, { approved: true });
   },
 
-  async approveLeaveRequest(_tenantId: string, requestId: string, _approverId: string): Promise<void> {
-    // Canonical route is POST /staff/leave/requests/:id/approve — tenant &
-    // approver are derived server-side from the JWT, not sent by the client.
-    await backendApi.post(`/staff/leave/requests/${requestId}/approve`, {});
+  // Feature 43 retired POST /staff/leave/requests/:id/approve, /reject and
+  // /deny. A leave decision is now the single versioned /decisions operation
+  // (expected_version + intent_id + reason) made from the manager leave queue
+  // (/hr/work-leave/leave/queue). These refuse locally and call no route
+  // until this screen is re-pointed (open question s43).
+  async approveLeaveRequest(_tenantId: string, _requestId: string, _approverId: string): Promise<void> {
+    throw new Error(LEAVE_DECISION_MOVED);
   },
 
-  async denyLeaveRequest(_tenantId: string, requestId: string, _approverId: string, reason?: string): Promise<void> {
-    // Canonical route is POST /staff/leave/requests/:id/reject (the backend
-    // models a denial as a rejection). tenant & approver come from the JWT.
-    // The reject DTO requires a non-empty reason, so fall back to a default
-    // when the UI does not collect one.
-    await backendApi.post(`/staff/leave/requests/${requestId}/reject`, {
-      reason: reason?.trim() || 'Denied by approver',
-    });
+  async denyLeaveRequest(_tenantId: string, _requestId: string, _approverId: string, _reason: string): Promise<void> {
+    throw new Error(LEAVE_DECISION_MOVED);
   },
 
   async getRecipientCounts(_tenantId: string): Promise<{ staff: number; students: number; parents: number }> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    try { const { data } = await backendApi.get<{ staff: number; students: number; parents: number }>('/principal/recipient-counts'); return data || { staff: 0, students: 0, parents: 0 }; } catch { return { staff: 0, students: 0, parents: 0 }; }
+    // INV-TRUTH-001: a failed count read must reject, never become three
+    // authoritative-looking zero-recipient measurements.
+    const { data } = await backendApi.get<{ staff: number; students: number; parents: number }>('/principal/recipient-counts');
+    return data;
   },
 
   async getRecentAnnouncements(_tenantId: string, limit = 10): Promise<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]> {
@@ -66,4 +71,4 @@ Object.assign(principalPortalService, {
   },
 });
 
-export { principalPortalService as principalPortalServiceExtended };
+export { extended as principalPortalServiceExtended };

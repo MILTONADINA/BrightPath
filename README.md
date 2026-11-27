@@ -1,200 +1,151 @@
 # BrightPath
 
-> **Multi-Surface School Management Platform** — A comprehensive, multi-tenant SaaS platform purpose-built for African educational institutions.
+BrightPath is a multi-surface education-management platform being developed for
+evidence-approved cohorts in African contexts. The long-term product reach is
+pre-primary through university and TVET across diverse countries; that vision
+is not a claim that every country, institution type, language, provider or
+module is currently production-ready.
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
-[![Tests](https://img.shields.io/badge/tests-100%25%20passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
-[![Security](https://img.shields.io/badge/security-A%2B-brightgreen)](docs/audit/PRODUCTION_READINESS_REPORT.md)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+> Current status: controlled development and verification. The repository does
+> not presently claim production certification. A release requires an approved
+> product/profile scope, exact-tree evidence, owner-controlled deployment gates
+> and the convergence proof in the masterpiece workflow.
 
----
+## Surfaces
 
-## Overview
+| Surface | Technology | Responsibility |
+|---|---|---|
+| Marketing | Next.js SSR/SSG + MUI | Approved public claims, pricing and lead entry |
+| Portal | React 18 + Vite + MUI | Desktop administration, configuration, billing and reporting |
+| Native app | Flutter | Profile-enabled iOS/Android phone workflows |
+| PWA mode | Portal SPA + service worker | Supplemental approved browser fallback |
 
-BrightPath is a production-ready school management platform for African educational institutions — pre-primary through university and TVET. It provides a complete solution for managing students, staff, attendance, grades, finances, and communications across **four coordinated delivery surfaces**.
+All business reads and effects go through the NestJS API. Supabase provides
+PostgreSQL and identity services behind that boundary. Flutter may use the
+approved native Supabase Auth ceremony, while the portal target is the
+same-origin BFF in ADR-005. Clients do not access Supabase business tables,
+RPCs, Edge Functions or Realtime directly.
 
-### Platform Surfaces
+The narrow file exception is a backend-issued byte capability: NestJS reserves
+and authorizes an exact object transfer, returns a short-lived one-purpose URL
+and required headers, and confirms/scans/quarantines the result. This is not
+general database or Storage authority.
 
-| Surface | Technology | Purpose |
-|---------|-----------|---------|
-| **Marketing Website** | Next.js (SSR/SSG) + MUI v7 | Public site, pricing, SEO, lead capture |
-| **Web Admin Portal** | React 18 + Vite + MUI v7 | Admin workflows, billing, reports, school config |
-| **Native Product Apps** | Flutter (Dart) | Daily operations on iOS and Android phones: attendance, grades, messaging |
-| **PWA Fallback** | React SPA + Service Worker | Supplemental web access when native apps unavailable |
-
-### Key Features
-
-| Category | Features |
-|----------|----------|
-| **Multi-Tenancy** | Complete tenant isolation via RLS, school groups, white-labeling |
-| **User Management** | 70+ roles, hierarchical RBAC, 2FA, SSO-ready |
-| **Academic** | Classes, subjects, assessments, grading, transcripts, TVET competencies |
-| **Finance** | M-Pesa, Airtel Money, MTN MoMo, Stripe, invoicing, payment plans |
-| **Attendance** | Daily tracking, offline marking, parent notifications |
-| **Communication** | In-app messaging, SMS, WhatsApp, email, push notifications |
-| **Offline-First** | Native apps work without internet; sync when connected |
-| **Analytics** | Role-based dashboards, report generation, data export |
-| **Localization** | 7 languages, 54 African countries, local currencies |
-
----
-
-## Architecture
-
-```
-Marketing (Next.js)  ──┐
-Portal (React/MUI)   ──┤──► NestJS Backend ──► PostgreSQL (Supabase + RLS)
-Flutter Native Apps  ──┤      (OpenAPI)           395 tables
-PWA Fallback         ──┘                          69 edge functions
+```text
+Marketing browser ───────────┐
+Portal/PWA browser ──────────┼──> NestJS on Vercel ──> PostgreSQL/provider adapters
+Flutter iOS/Android ─────────┘             │
+                                           └──> narrow authorized byte transfer
 ```
 
-All surfaces share one NestJS backend (canonical API boundary), one PostgreSQL database (Supabase with RLS), and one auth model (Supabase JWT).
+Offline support is defined per journey. Flutter uses scoped Drift projections
+and typed durable operations where approved; the PWA does not generically
+cache private responses or replay arbitrary requests. Provider, locale,
+country, device and performance choices remain candidates until evidence and
+an approved release profile activate them.
 
-See [Architecture Blueprint](docs/architecture/MULTI_SURFACE_BLUEPRINT.md) for details.
+## Repository layout
 
----
+```text
+apps/marketing/     Next.js public site
+apps/portal/        React/MUI portal and supplemental PWA mode
+apps/flutter/       Flutter native phone app
+backend/            NestJS canonical business API
+packages/shared/    TypeScript generated/shared contracts
+packages/dart-sdk/  Dart generated API contracts
+supabase/           ordered PostgreSQL migrations and server-side functions
+docs/               product, architecture, verification and operations records
+```
 
-## Quick Start
+## Start here
 
-### Prerequisites
+Read [AGENTS.md](AGENTS.md) before changing anything. The durable workflow and
+sources of truth are:
 
-- Node.js 20+ and pnpm 9+ (for web surfaces and backend)
-- Flutter 3.x and Dart 3.x (for native apps)
-- Supabase account
-- Git
+| Document | Purpose |
+|---|---|
+| [Product specification](docs/product/PRODUCT_SPEC.md) | Approved/pending outcomes, scope, non-goals and acceptance criteria |
+| [Technical Blueprint](BLUEPRINT.md) | Reconciled product/domain design input |
+| [Blueprint reconciliation](docs/architecture/BLUEPRINT_RECONCILIATION.md) | Exhaustive disposition and traceability for Blueprint source spans |
+| [Platform invariants](docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md) | Clause-addressable rules enforced by the audit loop |
+| [Multi-surface architecture](docs/architecture/MULTI_SURFACE_BLUEPRINT.md) | Canonical surface and trust boundaries |
+| [Masterpiece workflow](docs/architecture/MASTERPIECE_WORKFLOW.md) | Phase gates, evidence rules, self-improving loop and convergence semantics |
+| [Verification battery](docs/audit/VERIFICATION.md) | Exact validation commands and evidence expectations |
+| [Branching strategy](docs/ops/BRANCHING_STRATEGY.md) | `main`, `dev`, short-lived branches and protected promotion graph |
 
-### Web Development
+Specifications are not followed blindly. A material contradiction, unsupported
+claim or finding with no governing clause returns the work to the earliest
+affected phase. Tests derive from reviewed, falsifiable acceptance criteria and
+must independently fail when the promised behavior is broken.
+
+## Local development
+
+Prerequisites and exact versions are governed by the manifests, lockfiles and
+verification receipts. In the normal workspace:
 
 ```bash
-git clone https://github.com/MILTONADINA/BrightPath.git
-cd BrightPath
-
-# Install web dependencies
 pnpm install
 
-# Copy environment template
-cp .env.example .env
-
-# Start portal dev server (localhost:8080)
-pnpm --filter portal dev
-
-# Start marketing dev server (localhost:3000)
+pnpm --filter @brightpath/portal dev
 pnpm --filter marketing dev
+pnpm --filter backend start:dev
 
-# Start backend (localhost:3000)
-pnpm --filter backend dev
-```
-
-### Flutter Development
-
-```bash
 cd apps/flutter
 flutter pub get
 flutter run
 ```
 
-### Environment Setup
+Copy the relevant checked-in environment example for the surface you run. Do
+not commit credentials, use production secrets locally, or enable a payment,
+messaging, analytics or other provider merely because an integration exists.
 
-Edit `.env` with your credentials:
-- Supabase URL and keys
-- Payment provider keys (Stripe, M-Pesa)
-- SMS/Email provider credentials
+## Verification
 
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| **Web Portal** | React 18, TypeScript, Vite, MUI v7 |
-| **Marketing Site** | Next.js (App Router), MUI v7, SSR/SSG |
-| **Native Apps** | Flutter 3.x, Dart, Riverpod, Drift (SQLite), Material 3 |
-| **Backend API** | NestJS, Prisma ORM, Passport JWT, OpenAPI/Swagger |
-| **Database** | PostgreSQL (Supabase), Row-Level Security, 395 tables |
-| **Auth** | Supabase Auth (JWT, OAuth, 2FA) |
-| **Edge Functions** | Deno (Supabase Edge Functions) — payments, reports, notifications |
-| **Payments** | M-Pesa, Airtel Money, MTN MoMo, Stripe |
-| **Testing** | Vitest (web), Jest (backend), flutter_test (native), Playwright (E2E) |
-| **Monitoring** | Sentry, Grafana, Prometheus |
-
----
-
-## Documentation
-
-| Document | Description |
-|----------|-------------|
-| [CLAUDE.md](CLAUDE.md) | AI/contributor operating rules — read first |
-| [Architecture Blueprint](docs/architecture/MULTI_SURFACE_BLUEPRINT.md) | Multi-surface architecture |
-| [Native App Architecture](docs/architecture/NATIVE_APP_ARCHITECTURE.md) | Flutter app technical design |
-| [ADR-001](docs/architecture/ADR/ADR-001-MULTI-SURFACE-DELIVERY.md) | Platform delivery decisions |
-| [Gap Analysis](docs/architecture/GAP_ANALYSIS.md) | Current vs target state |
-| [Migration Roadmap](docs/architecture/MIGRATION_ROADMAP.md) | Phased migration plan |
-| [Route Classification](docs/architecture/ROUTE_CLASSIFICATION.md) | Route-to-surface mapping |
-| [Surface Guardrails](docs/architecture/guardrails/SURFACE_GUARDRAILS.md) | Per-surface rules |
-| [Security Spec](docs/architecture/specs/SECURITY_SPEC.md) | Helmet, rate limiting, cert pinning, MFA, error codes, data privacy |
-| [API Design Spec](docs/architecture/specs/API_DESIGN_SPEC.md) | Pagination, real-time messaging, file uploads, sync protocol |
-| [UX Spec](docs/architecture/specs/UX_SPEC.md) | Screen wireframes, accessibility, offline UX, data budgets |
-| [Pre-Flight Checklist](docs/architecture/PREFLIGHT_CHECKLIST.md) | Mandatory quality gates per phase |
-| [Technical Blueprint](BLUEPRINT.md) | Domain model and feature specifications |
-| [API Reference](docs/api/OVERVIEW.md) | API conventions and endpoints |
-| [Contributing](CONTRIBUTING.md) | Contribution guidelines |
-
----
-
-## Testing
+Focused checks are useful during development, but they are not a release
+claim:
 
 ```bash
-# Web portal tests
-pnpm --filter portal test            # Unit tests (Vitest)
-pnpm --filter portal test:e2e        # E2E tests (Playwright)
-pnpm --filter portal lint            # ESLint
-pnpm --filter portal typecheck       # TypeScript check
-
-# Backend tests
-pnpm --filter backend test           # Jest tests
-
-# Flutter tests
-cd apps/flutter && flutter test    # Unit + widget tests
+pnpm --filter @brightpath/portal test
+pnpm --filter @brightpath/portal typecheck
+pnpm --filter marketing typecheck
+pnpm --filter marketing test:contracts
+pnpm --filter backend build
+pnpm --filter backend test
+(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test)
 ```
 
----
+Before reporting a backend finding closed, first verify Docker is healthy, then
+run the canonical exact-tree battery:
+
+```bash
+docker info
+node scripts/canonical-backend-verification.mjs run
+node scripts/canonical-backend-verification.mjs check
+bash scripts/ci-local-gates.sh
+```
+
+See the verification document for required ordering, coverage thresholds,
+production-mode builds, generated-contract freshness and surface-specific
+checks. “Done” additionally requires traceability to production signals and a
+recovery control; writing code or obtaining a green partial suite is not
+enough.
+
+## Deployment and branches
+
+The application host is Vercel; Render is retired. `main` is production and
+`dev` is integration. Work starts from current `dev` on a short-lived
+`feature/*` branch (the only human work namespace) and returns through
+protected pull requests; only `dev` is promoted to `main`. Production promotion, credentials, migrations, store publication and
+other irreversible external actions require the named human authority and
+retained receipts.
 
 ## Security
 
-BrightPath is built with security-first principles:
-
-- **Row-Level Security (RLS)** — database-enforced tenant isolation
-- **Hierarchical RBAC** — 70+ roles with authority levels
-- **Three-layer enforcement** — client guards + backend guards + RLS
-- **2FA** — TOTP-based two-factor authentication
-- **Audit logging** — comprehensive action logging
-- **Encrypted storage** — JWT tokens in platform Keychain/Keystore (native) or encrypted localStorage (web)
-
-Report vulnerabilities via [SECURITY.md](SECURITY.md).
-
----
+Do not report a vulnerability in a public issue. Follow
+[SECURITY.md](SECURITY.md). Security and privacy claims must be scoped to the
+approved release profile and supported by target-environment evidence; package
+presence, prose, badges and historical certifications are not proof.
 
 ## License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-## Contributing
-
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-Read [CLAUDE.md](CLAUDE.md) for the operating rules that govern all contributions.
-
----
-
-## Support
-
-- **Email**: support@brightpath.app
-- **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/MILTONADINA/BrightPath/issues)
-
-See [SUPPORT.md](SUPPORT.md) for full support options.
-
----
-
-*Built for African education*
+Proprietary and confidential. All rights reserved; see [LICENSE](LICENSE).

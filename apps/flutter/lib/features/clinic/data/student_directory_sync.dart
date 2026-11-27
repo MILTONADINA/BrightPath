@@ -5,11 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/snapshot_materialization_limit.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/students_dao.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import 'student_directory_page.dart';
 import 'student_option.dart';
 
 typedef StudentDirectoryPageApi = Future<dynamic> Function(
@@ -31,16 +33,22 @@ class StudentDirectorySyncService {
   final DirectoryOnlineCheck _isOnline;
   final DirectoryTenantId _tenantId;
   final ReplaceStudentDirectoryCache _replaceCache;
+  final int _maxRows;
+  final int _pageSize;
 
   const StudentDirectorySyncService.withDeps({
     required StudentDirectoryPageApi pageApi,
     required DirectoryOnlineCheck isOnline,
     required DirectoryTenantId tenantId,
     required ReplaceStudentDirectoryCache replaceCache,
+    int maxRows = defaultSnapshotMaterializationMaxRows,
+    int pageSize = StudentDirectorySyncService.pageSize,
   })  : _pageApi = pageApi,
         _isOnline = isOnline,
         _tenantId = tenantId,
-        _replaceCache = replaceCache;
+        _replaceCache = replaceCache,
+        _maxRows = maxRows,
+        _pageSize = pageSize;
 
   static const pageSize = 100;
 
@@ -49,51 +57,62 @@ class StudentDirectorySyncService {
     final tenantId = _tenantId();
     if (tenantId == null || tenantId.isEmpty) return;
 
-    final snapshot = <String, StudentOption>{};
     try {
-      var page = 1;
-      while (true) {
-        if (_tenantId() != tenantId) return;
-        final parsed = _parsePage(await _pageApi(page, pageSize));
-        if (_tenantId() != tenantId) return;
-        for (final student in parsed.students) {
-          snapshot[student.id] = student;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          final snapshot = await _loadSnapshot(tenantId);
+          if (_tenantId() != tenantId) return;
+          await _replaceCache(tenantId, snapshot);
+          return;
+        } on StudentDirectorySnapshotChanged {
+          if (attempt == 1) rethrow;
         }
-        if (!parsed.hasMore) break;
-        page++;
       }
-      await _replaceCache(tenantId, snapshot.values.toList());
+    } on SnapshotMaterializationLimitExceeded {
+      rethrow;
+    } on StudentDirectorySnapshotChanged {
+      rethrow;
     } catch (error) {
       debugPrint('[ClinicDirectory] prime failed; keeping prior cache: $error');
     }
   }
 
-  static ({List<StudentOption> students, bool hasMore}) _parsePage(
-    dynamic body,
-  ) {
-    if (body is! Map || body['data'] is! List || body['meta'] is! Map) {
-      throw const FormatException('invalid student directory envelope');
-    }
-    final meta = body['meta'] as Map;
-    final hasMore = meta['hasMore'];
-    if (hasMore is! bool) {
-      throw const FormatException('student directory has no pagination state');
-    }
-
-    final students = <StudentOption>[];
-    for (final raw in body['data'] as List) {
-      if (raw is! Map<String, dynamic>) {
-        throw const FormatException('invalid student directory row');
+  Future<List<StudentOption>> _loadSnapshot(String tenantId) async {
+    final snapshot = <String, StudentOption>{};
+    String? snapshotVersion;
+    var page = 1;
+    while (true) {
+      if (_tenantId() != tenantId) return const [];
+      final parsed = parseStudentDirectoryPage(
+        await _pageApi(page, _pageSize),
+        requestedPage: page,
+        requestedLimit: _pageSize,
+      );
+      if (_tenantId() != tenantId) return const [];
+      if (snapshotVersion == null) {
+        snapshotVersion = parsed.snapshotVersion;
+      } else if (snapshotVersion != parsed.snapshotVersion) {
+        throw const StudentDirectorySnapshotChanged();
       }
-      final status = raw['current_status'];
-      if (status is String && status.toLowerCase() != 'active') continue;
-      final student = StudentOption.fromJson(raw);
-      if (student == null) {
-        throw const FormatException('student directory row has no UUID');
+      for (final student in parsed.students) {
+        if (!snapshot.containsKey(student.id)) {
+          assertSnapshotMaterializationWithinLimit(
+            snapshotName: 'Clinic student directory',
+            currentRows: snapshot.length,
+            incomingRows: 1,
+            maxRows: _maxRows,
+          );
+        }
+        snapshot[student.id] = student;
       }
-      students.add(student);
+      if (!parsed.hasMore) {
+        if (snapshot.length != parsed.total) {
+          throw const StudentDirectorySnapshotChanged();
+        }
+        return snapshot.values.toList(growable: false);
+      }
+      page++;
     }
-    return (students: students, hasMore: hasMore);
   }
 }
 

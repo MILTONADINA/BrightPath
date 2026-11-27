@@ -41,11 +41,10 @@ import {
   recordPayment,
   fetchPayments,
   fetchPaymentById,
-  processRefund,
   fetchRefunds,
   fetchUnpaidInvoicesForReconciliation,
-  autoMatchPayments,
 } from '@/lib/api/finance';
+import * as financeApi from '@/lib/api/finance';
 
 describe('Finance API Service', () => {
   beforeEach(() => {
@@ -88,9 +87,16 @@ describe('Finance API Service', () => {
 
   describe('fetchUnreconciledPayments', () => {
     it('calls GET /finance/payments/unreconciled', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'p1', status: 'pending' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'p1', status: 'pending' }],
+          meta: { hasMore: false, nextCursor: null, total: 1, limit: 100 },
+        },
+      });
       const result = await fetchUnreconciledPayments();
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/unreconciled');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/unreconciled', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual([{ id: 'p1', status: 'pending' }]);
     });
   });
@@ -120,13 +126,25 @@ describe('Finance API Service', () => {
   });
 
   describe('reconcilePayment', () => {
-    it('calls POST /finance/reconciliation', async () => {
+    it('calls POST /finance/reconciliation with an exact decimal STRING amount', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'r1', amount: 1000 } });
-      const result = await reconcilePayment('p1', 'i1', 1000);
+      const result = await reconcilePayment('p1', 'i1', '1000.00');
       expect(mockPost).toHaveBeenCalledWith('/finance/reconciliation', {
-        paymentId: 'p1', invoiceId: 'i1', amount: 1000,
+        paymentId: 'p1', invoiceId: 'i1', amount: '1000.00',
       });
+      // ReconcilePaymentDto.amount is @IsExactMoney: a JSON number is a 400.
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(typeof body.amount).toBe('string');
       expect(result.amount).toBe(1000);
+    });
+
+    it('canonicalises a typed amount and refuses one it cannot send exactly', async () => {
+      mockPost.mockResolvedValueOnce({ data: { id: 'r1' } });
+      await reconcilePayment('p1', 'i1', '1000.5');
+      expect(mockPost).toHaveBeenCalledWith('/finance/reconciliation', {
+        paymentId: 'p1', invoiceId: 'i1', amount: '1000.50',
+      });
+      await expect(reconcilePayment('p1', 'i1', '10.005')).rejects.toThrow();
     });
   });
 
@@ -145,13 +163,17 @@ describe('Finance API Service', () => {
   });
 
   describe('fetchPaymentsByMethod', () => {
-    it('calls GET /finance/payments/by-method', async () => {
-      mockGet.mockResolvedValueOnce({ data: { mpesa: 50000, cash: 30000 } });
+    it('uses the routed payment analytics breakdown contract', async () => {
+      const breakdown = [
+        { payment_method: 'mpesa', amount: 50000 },
+        { payment_method: 'cash', amount: 30000 },
+      ];
+      mockGet.mockResolvedValueOnce({ data: { payment_method_breakdown: breakdown } });
       const result = await fetchPaymentsByMethod('t1', '2025-01-01', '2025-06-30');
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/by-method', {
-        params: { startDate: '2025-01-01', endDate: '2025-06-30' },
+      expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
+        params: { from: '2025-01-01', to: '2025-06-30' },
       });
-      expect(result).toEqual({ mpesa: 50000, cash: 30000 });
+      expect(result).toEqual(breakdown);
     });
   });
 
@@ -167,19 +189,46 @@ describe('Finance API Service', () => {
   // ============ Reconciliation Page ============
 
   describe('fetchUnmatchedPayments', () => {
-    it('calls GET /finance/payments/unmatched', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'p1', amount: 5000 }] });
+    it('walks every authoritative unmatched-payment page', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'p1', amount: 5000 }],
+            meta: { hasMore: true, nextCursor: 'p2', total: 2, limit: 100 },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'p2', amount: 2500 }],
+            meta: { hasMore: false, nextCursor: null, total: 2, limit: 100 },
+          },
+        });
       const result = await fetchUnmatchedPayments();
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/unmatched');
-      expect(result).toEqual([{ id: 'p1', amount: 5000 }]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/payments/unmatched', {
+        params: { limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/payments/unmatched', {
+        params: { limit: 100, after: 'p2' },
+      });
+      expect(result).toEqual([
+        { id: 'p1', amount: 5000 },
+        { id: 'p2', amount: 2500 },
+      ]);
     });
   });
 
   describe('fetchUnpaidInvoices', () => {
     it('calls GET /finance/invoices/unpaid', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'i1' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'i1' }],
+          meta: { hasMore: false, nextCursor: null, total: 1, limit: 100 },
+        },
+      });
       const result = await fetchUnpaidInvoices();
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual([{ id: 'i1' }]);
     });
   });
@@ -207,7 +256,7 @@ describe('Finance API Service', () => {
 
   describe('createInvoice', () => {
     it('calls POST /finance/invoices', async () => {
-      const input = { student_id: 'st1', total_amount: 5000, due_date: '2025-06-01' };
+      const input = { student_id: 'st1', total_amount: '5000.00', due_date: '2025-06-01' };
       mockPost.mockResolvedValueOnce({ data: { id: 'i1', ...input } });
       const result = await createInvoice(input);
       expect(mockPost).toHaveBeenCalledWith('/finance/invoices', input);
@@ -230,6 +279,20 @@ describe('Finance API Service', () => {
       await fetchInvoices();
       expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: undefined });
     });
+
+    it('unwraps the cursor page and forwards only canonical invoice filter names', async () => {
+      mockGet.mockResolvedValueOnce({
+        data: { data: [{ id: 'i-page' }], meta: { hasMore: false } },
+      });
+      const filters = {
+        student_id: 'student-1',
+        start_date: '2026-01-01',
+        end_date: '2026-01-31',
+        limit: 100,
+      };
+      await expect(fetchInvoices(filters)).resolves.toEqual([{ id: 'i-page' }]);
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: filters });
+    });
   });
 
   describe('fetchInvoiceById', () => {
@@ -243,10 +306,10 @@ describe('Finance API Service', () => {
 
   describe('updateInvoice', () => {
     it('calls PATCH /finance/invoices/:id', async () => {
-      mockPatch.mockResolvedValueOnce({ data: { id: 'i1', total_amount: 6000 } });
-      const result = await updateInvoice('i1', { total_amount: 6000 });
-      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/i1', { total_amount: 6000 });
-      expect(result.total_amount).toBe(6000);
+      mockPatch.mockResolvedValueOnce({ data: { id: 'i1', total_amount: '6000.00' } });
+      const result = await updateInvoice('i1', { total_amount: '6000.00' });
+      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/i1', { total_amount: '6000.00' });
+      expect(result.total_amount).toBe('6000.00');
     });
   });
 
@@ -254,7 +317,7 @@ describe('Finance API Service', () => {
 
   describe('recordPayment', () => {
     it('calls POST /finance/payments', async () => {
-      const input = { student_id: 'st1', amount: 3000, payment_method: 'mpesa' };
+      const input = { student_id: 'st1', amount: '3000.00', payment_method: 'mpesa' };
       mockPost.mockResolvedValueOnce({ data: { id: 'p1', ...input } });
       const result = await recordPayment(input);
       expect(mockPost).toHaveBeenCalledWith('/finance/payments', input);
@@ -284,13 +347,13 @@ describe('Finance API Service', () => {
 
   // ============ Refunds ============
 
-  describe('processRefund', () => {
-    it('calls POST /finance/refunds', async () => {
-      const input = { payment_id: 'p1', amount: 1000, reason: 'Overpayment' };
-      mockPost.mockResolvedValueOnce({ data: { id: 'ref1', ...input } });
-      const result = await processRefund(input);
-      expect(mockPost).toHaveBeenCalledWith('/finance/refunds', input);
-      expect(result.id).toBe('ref1');
+  describe('processRefund (removed)', () => {
+    // FR-028 R6: POST /finance/refunds is one of the seven legacy refund routes
+    // held LIVE only on OWNER-FINANCE-001, and no portal screen used this
+    // wrapper. Re-adding a refund writer here must fail this spec.
+    it('exposes no refund writer on the legacy finance CRUD module', () => {
+      expect('processRefund' in financeApi).toBe(false);
+      expect(mockPost).not.toHaveBeenCalledWith('/finance/refunds', expect.anything());
     });
   });
 
@@ -315,19 +378,27 @@ describe('Finance API Service', () => {
 
   describe('fetchUnpaidInvoicesForReconciliation', () => {
     it('calls GET /finance/invoices/unpaid', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'i1' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'i1' }],
+          meta: { hasMore: false, nextCursor: null, total: 1, limit: 100 },
+        },
+      });
       const result = await fetchUnpaidInvoicesForReconciliation();
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual([{ id: 'i1' }]);
     });
   });
 
-  describe('autoMatchPayments', () => {
-    it('calls POST /finance/reconciliation/auto-match', async () => {
-      mockPost.mockResolvedValueOnce({ data: { matched: 5, unmatched: 2 } });
-      const result = await autoMatchPayments();
-      expect(mockPost).toHaveBeenCalledWith('/finance/reconciliation/auto-match');
-      expect(result).toEqual({ matched: 5, unmatched: 2 });
+  describe('autoMatchPayments (removed)', () => {
+    // FR-028 R6: POST /finance/reconciliation/auto-match is DISABLE-SPEC
+    // (automatic allocation is off by default, FR-013). A re-added caller must
+    // fail this spec rather than ship a portal path to a disabled route.
+    it('exposes no auto-match writer on the finance API', () => {
+      expect('autoMatchPayments' in financeApi).toBe(false);
+      expect(mockPost).not.toHaveBeenCalledWith('/finance/reconciliation/auto-match');
     });
   });
 });

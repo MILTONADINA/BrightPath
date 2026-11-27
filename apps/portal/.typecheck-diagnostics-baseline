@@ -1,0 +1,2 @@
+# portal-typecheck-diagnostics-v1
+# sha256(repo-relative file + TS code + normalized full message) <tab> multiplicity

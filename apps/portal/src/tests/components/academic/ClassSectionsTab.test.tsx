@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { render, waitFor, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -18,9 +18,10 @@ vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a)
 
 const createClass = vi.fn().mockResolvedValue(undefined);
 const updateClass = vi.fn().mockResolvedValue(undefined);
+const classesWire = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
 
 vi.mock('@/hooks/useClasses', () => ({
-  useClasses: () => ({ classes: [], isLoading: false, error: null, createClass, updateClass, deleteClass: vi.fn(), isCreating: false, isUpdating: false }),
+  useClasses: () => ({ classes: [], isLoading: false, error: classesWire.error, refetch: classesWire.refetch, createClass, updateClass, deleteClass: vi.fn(), isCreating: false, isUpdating: false }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -75,11 +76,19 @@ describe('ClassSectionsTab', () => {
     updateClass.mockClear();
     toastError.mockClear();
     lastDialogProps = null;
+    classesWire.error = null;
   });
 
   it('renders ClassSectionsTab without crashing', () => {
     const { container } = wrap(<ClassSectionsTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not present a failed class read as an empty class list', () => {
+    classesWire.error = new Error('classes unavailable');
+    wrap(<ClassSectionsTab />);
+    expect(screen.getByText('Classes unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No Classes')).toBeNull();
   });
 
   it('create payload includes a derived organization_id from the grade level', async () => {

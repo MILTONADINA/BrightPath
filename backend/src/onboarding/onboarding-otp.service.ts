@@ -1,34 +1,47 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
+import { sendOnboardingVerificationCode } from './onboarding-otp-delivery.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { randomInt } from 'crypto';
+import {
+  type OnboardingOtpActor,
+  resolveOnboardingOtpOwnership,
+} from './onboarding-otp-ownership.helper';
+import {
+  hashOnboardingOtpCode,
+  matchesOnboardingOtpCode,
+} from './onboarding-otp-code.helper';
+import { consumeOnboardingOtpChallenge } from './onboarding-otp-consume.helper';
+import type { OnboardingListQueryDto } from './dto/list-query.dto';
+import { findOnboardingStatePage } from './onboarding-state-page.helper';
 
 /**
  * OnboardingOtpService — OTP + state methods split from OnboardingService.
  *
- * These public endpoints accept optional authenticated callers, so abuse
- * defenses are enforced here with the Postgres-native RateLimitService
- * (consistent across serverless instances, unlike an in-memory limiter):
- *  - per-identifier + per-authenticated-user (or anonymous-IP) send caps
+ * These endpoints require authentication and bind each challenge to the JWT
+ * subject + email. Postgres-native abuse budgets are therefore per account:
+ *  - per-authenticated-user send caps
  *  - a resend cooldown (don't mint/email a new code within the cooldown window)
- *  - a per-verificationId attempt cap (OTP brute-force lockout)
+ *  - per-user and owned-challenge verification caps
  */
 @Injectable()
 export class OnboardingOtpService {
   private readonly logger = new Logger(OnboardingOtpService.name);
 
-  private static readonly SEND_MAX_PER_IDENTIFIER = 3; // per window
-  private static readonly SEND_MAX_PER_SECONDARY_KEY = 10; // per window
+  private static readonly SEND_MAX_PER_USER = 3; // new deliveries per window
   private static readonly SEND_WINDOW_SEC = 3600; // 1 hour
   private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
   private static readonly VERIFY_MAX_ATTEMPTS = 5; // per verificationId
+  private static readonly VERIFY_MAX_PER_USER = 50; // invalid-handle abuse cap
   private static readonly VERIFY_WINDOW_SEC = 15 * 60; // 15 minutes
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly rateLimit: RateLimitService,
+    private readonly custody: SystemEmailCodeCustody,
   ) {}
 
   // envelope: intentional 200 — every success:false in sendOtp/verifyOtp is
@@ -38,50 +51,19 @@ export class OnboardingOtpService {
   // contract and lose the specific error message (SG-29/BDB-12 reviewed).
   async sendOtp(
     identifier: string,
-    ip?: string,
-    actorUserId?: string,
+    actor?: OnboardingOtpActor,
   ): Promise<{ success: boolean; verificationId?: string; error?: string }> {
-    if (!identifier.includes('@')) {
-      return {
-        success: false,
-        error: 'Phone OTP delivery is not supported. Please use email.',
-      };
-    }
-    // Per-identifier + actor/IP rate limit (cross-instance, Postgres-backed).
-    const idLimit = await this.rateLimit.check(
-      `otp-send:id:${identifier}`,
-      OnboardingOtpService.SEND_MAX_PER_IDENTIFIER,
-      OnboardingOtpService.SEND_WINDOW_SEC,
-    );
-    if (!idLimit.allowed) {
-      return {
-        success: false,
-        error: 'Too many requests. Please try again later.',
-      };
-    }
-    const secondaryKey = actorUserId
-      ? `otp-send:user:${actorUserId}`
-      : ip
-        ? `otp-send:ip:${ip}`
-        : undefined;
-    if (secondaryKey) {
-      const secondaryLimit = await this.rateLimit.check(
-        secondaryKey,
-        OnboardingOtpService.SEND_MAX_PER_SECONDARY_KEY,
-        OnboardingOtpService.SEND_WINDOW_SEC,
-      );
-      if (!secondaryLimit.allowed) {
-        return {
-          success: false,
-          error: 'Too many requests. Please try again later.',
-        };
-      }
-    }
+    const ownership = resolveOnboardingOtpOwnership(identifier, actor);
+    if (!ownership.owned) return { success: false, error: ownership.error };
 
-    // Resend cooldown: if a fresh unverified code already exists for this
-    // identifier, reuse it instead of minting/emailing another (anti-bombing).
+    // A response retry returns only this account's existing handle and does not
+    // consume delivery quota or send another email.
     const recent = await this.prisma.verification_codes.findFirst({
-      where: { identifier, verified: false, expires_at: { gt: new Date() } },
+      where: {
+        identifier: ownership.storageIdentifier,
+        verified: false,
+        expires_at: { gt: new Date() },
+      },
       orderBy: { created_at: 'desc' },
     });
     if (
@@ -92,29 +74,47 @@ export class OnboardingOtpService {
       return { success: true, verificationId: recent.id };
     }
 
+    const sendLimit = await this.rateLimit.check(
+      `otp-send:user:${ownership.userId}`,
+      OnboardingOtpService.SEND_MAX_PER_USER,
+      OnboardingOtpService.SEND_WINDOW_SEC,
+    );
+    if (!sendLimit.allowed) {
+      return {
+        success: false,
+        error: 'Too many requests. Please try again later.',
+      };
+    }
+
     const code = randomInt(100000, 999999).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
     try {
       const dbCode = await this.prisma.verification_codes.create({
-        data: { identifier, code, expires_at: expiresAt },
+        data: {
+          identifier: ownership.storageIdentifier,
+          code: hashOnboardingOtpCode(code),
+          expires_at: expiresAt,
+        },
       });
 
-      if (identifier.includes('@')) {
-        const delivery = await this.emailService.sendEmail({
-          to: identifier,
-          subject: 'Your Verification Code',
-          html: `<p>Your verification code is: <strong>${code}</strong></p><p>This code expires in 15 minutes.</p>`,
-        });
-        if (!delivery.success) {
-          // A resolved EmailResult is not proof of delivery. Remove the
-          // unusable challenge so the cooldown cannot later acknowledge the
-          // same code as "sent" when the provider rejected it.
+      const delivery = await sendOnboardingVerificationCode(
+        this.emailService,
+        this.custody,
+        ownership.deliveryEmail,
+        dbCode.id,
+        code,
+      );
+      if (!delivery.success) {
+        // Only a definite non-initiation may drop the challenge: an
+        // INDETERMINATE effect may already have been delivered, so the row the
+        // recipient holds a code for must survive.
+        if (delivery.effectState !== 'INDETERMINATE') {
           await this.prisma.verification_codes.delete({
             where: { id: dbCode.id },
           });
-          return { success: false, error: 'Failed to send OTP' };
         }
+        return { success: false, error: 'Failed to send OTP' };
       }
 
       return { success: true, verificationId: dbCode.id };
@@ -129,12 +129,43 @@ export class OnboardingOtpService {
     verificationId: string,
     code: string,
     identifier: string,
-    ip?: string,
+    actor?: OnboardingOtpActor,
   ): Promise<{ success: boolean; error?: string }> {
-    // Brute-force lockout: cap verify attempts per verificationId (and softly
-    // per IP) so a known verificationId cannot be guessed across 10^6 codes.
+    const ownership = resolveOnboardingOtpOwnership(identifier, actor);
+    if (!ownership.owned) return { success: false, error: ownership.error };
+
+    const actorLimit = await this.rateLimit.check(
+      `otp-verify:user:${ownership.userId}`,
+      OnboardingOtpService.VERIFY_MAX_PER_USER,
+      OnboardingOtpService.VERIFY_WINDOW_SEC,
+    );
+    if (!actorLimit.allowed) {
+      return {
+        success: false,
+        error: 'Too many attempts. Please request a new code.',
+      };
+    }
+
+    const record = await this.prisma.verification_codes.findFirst({
+      where: {
+        id: verificationId,
+        identifier: ownership.storageIdentifier,
+      },
+    });
+
+    if (!record) return { success: false, error: 'Invalid verification ID' };
+    // Idempotent re-verify must STILL require the correct code — a blanket
+    // success on any verified row let anyone holding the verificationId "verify"
+    // with an arbitrary code (OTP replay). Mirror AuthVerificationService.verify.
+    if (record.verified)
+      return matchesOnboardingOtpCode(record.code, code)
+        ? { success: true }
+        : { success: false, error: 'Invalid code' };
+    if (record.expires_at < new Date())
+      return { success: false, error: 'Code expired' };
+
     const attemptLimit = await this.rateLimit.check(
-      `otp-verify:${verificationId}`,
+      `otp-verify:user:${ownership.userId}:challenge:${record.id}`,
       OnboardingOtpService.VERIFY_MAX_ATTEMPTS,
       OnboardingOtpService.VERIFY_WINDOW_SEC,
     );
@@ -144,38 +175,11 @@ export class OnboardingOtpService {
         error: 'Too many attempts. Please request a new code.',
       };
     }
-    if (ip) {
-      await this.rateLimit.check(
-        `otp-verify:ip:${ip}`,
-        50,
-        OnboardingOtpService.VERIFY_WINDOW_SEC,
-      );
-    }
+    if (!matchesOnboardingOtpCode(record.code, code))
+      return { success: false, error: 'Invalid code' };
 
-    const record = await this.prisma.verification_codes.findUnique({
-      where: { id: verificationId },
-    });
-
-    if (!record) return { success: false, error: 'Invalid verification ID' };
-    if (record.identifier !== identifier)
-      return { success: false, error: 'Identifier mismatch' };
-    // Idempotent re-verify must STILL require the correct code — a blanket
-    // success on any verified row let anyone holding the verificationId "verify"
-    // with an arbitrary code (OTP replay). Mirror AuthVerificationService.verify.
-    if (record.verified)
-      return record.code === code
-        ? { success: true }
-        : { success: false, error: 'Invalid code' };
-    if (record.expires_at < new Date())
-      return { success: false, error: 'Code expired' };
-    if (record.code !== code) return { success: false, error: 'Invalid code' };
-
-    await this.prisma.verification_codes.update({
-      where: { id: verificationId },
-      data: { verified: true },
-    });
-
-    return { success: true };
+    // INV-CONC-023: the consume predicate rechecks unused and unexpired state.
+    return consumeOnboardingOtpChallenge(this.prisma, verificationId);
   }
 
   async getIncompleteState(userId: string) {
@@ -186,11 +190,7 @@ export class OnboardingOtpService {
     return state || null;
   }
 
-  async getOnboardingState(userId: string) {
-    return this.prisma.onboarding_state.findMany({
-      where: { user_id: userId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+  async getOnboardingState(userId: string, query: OnboardingListQueryDto = {}) {
+    return findOnboardingStatePage(this.prisma, userId, query);
   }
 }

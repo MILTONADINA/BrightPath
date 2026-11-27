@@ -3,35 +3,28 @@
 // Coverage-focused WIDGET tests for attendance_save_service.dart that exercise
 // the two paths the sibling `attendance_save_service_test.dart` does NOT cover:
 //
-//   1. The *default* `AttendanceSaveService(WidgetRef ref)` constructor and the
-//      static `_apiPostFromRef` helper — the production wiring that reads
-//      apiClientProvider / isOnlineProvider / syncQueueProvider / authProvider.
+//   1. The *default* `AttendanceSaveService(WidgetRef ref)` constructor — the
+//      production wiring that reads apiClientProvider / isOnlineProvider.
 //      (The sibling file only covers the `withDeps` test constructor.)
 //
 //   2. The free `showAttendanceSaveSnackBar` function — all three SnackBar
 //      branches (online success, savedOffline, failure) plus the
 //      `!context.mounted` early-return guard.
 //
-// All providers that would otherwise touch the network, secure storage, or
-// Supabase are overridden with in-memory fakes:
-//   - apiClientProvider  → _RecordingApiClient(super(storage: FakeSecureStorage))
-//   - isOnlineProvider   → overridden with a fixed value
-//   - syncQueueProvider  → a real SyncQueueManager backed by FakeSecureStorage
-//   - authProvider       → a fake AuthNotifier returning a fixed AuthState
-//                          (so build() never calls Supabase.instance)
+// Feature 01 FR-002: attendance commits one configured-session roster online;
+// offline saves are refused and nothing reaches the sync queue. A real
+// SyncQueueManager is still provided so the tests prove it stays empty.
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/api/api_client.dart';
-import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
-import 'package:brightpath/features/attendance/screens/attendance_models.dart';
+import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 
 import '../../../core/offline/sync_service_test_helpers.dart';
@@ -51,11 +44,13 @@ class _RecordingApiClient extends ApiClient {
   _RecordingApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add((path: path, data: data));
     if (shouldThrow) {
-      // R9-22: the offline fallback only triggers on a genuine connectivity
-      // drop, so model that here (a 4xx/5xx badResponse now surfaces instead).
       throw DioException(
         requestOptions: RequestOptions(path: path),
         type: DioExceptionType.connectionError,
@@ -69,38 +64,26 @@ class _RecordingApiClient extends ApiClient {
   }
 }
 
-/// Fake AuthNotifier returning a fixed AuthState so build() never reaches
-/// Supabase.instance. The default AttendanceSaveService constructor reads
-/// `ref.read(authProvider).tenantId`.
-class _FakeAuthNotifier extends AuthNotifier {
-  final String? _tenantId;
-  _FakeAuthNotifier(this._tenantId);
-
-  @override
-  AuthState build() => AuthState(
-        status: AuthStatus.authenticated,
-        roles: const ['teacher'],
-        tenantId: _tenantId,
-        user: User(
-          id: 'test-user',
-          appMetadata: const {},
-          userMetadata: const {},
-          aud: 'authenticated',
-          createdAt: '2026-01-01T00:00:00Z',
-        ),
-      );
-}
-
-// Real UUIDs — save() only queues UUID student ids (poison-op guard).
 const kS1 = '11111111-1111-4111-8111-111111111111';
 const kS2 = '22222222-2222-4222-8222-222222222222';
 const kS3 = '33333333-3333-4333-8333-333333333333';
+const kSession = '44444444-4444-4444-8444-444444444444';
+const _marks = {kS1: 'present', kS2: 'present', kS3: 'absent'};
 
-const _students = [
-  AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
-  AttendanceStudent(id: kS2, name: 'Grace', admissionNumber: 'A2'),
-  AttendanceStudent(id: kS3, name: 'Margaret', admissionNumber: 'A3'),
-];
+const _roster = ConfiguredAttendanceRoster(
+  session: ConfiguredAttendanceSession(
+    id: kSession,
+    rosterVersion: 2,
+    policyVersionId: 'policy-1',
+    status: 'open',
+  ),
+  entries: [
+    ConfiguredRosterEntry(learnerId: kS1, status: 'UNMARKED'),
+    ConfiguredRosterEntry(learnerId: kS2, status: 'UNMARKED'),
+    ConfiguredRosterEntry(learnerId: kS3, status: 'UNMARKED'),
+  ],
+  enabledStatuses: ['present', 'absent', 'excused'],
+);
 
 /// Builds a [ProviderContainer] backed entirely by in-memory fakes.
 /// Returns the container plus the fake collaborators so tests can assert.
@@ -112,7 +95,6 @@ Future<
     })> _container({
   required bool isOnline,
   required bool apiThrows,
-  String? tenantId = 'tenant-1',
 }) async {
   final api = _RecordingApiClient()..shouldThrow = apiThrows;
   final queue = SyncQueueManager(
@@ -126,7 +108,6 @@ Future<
       apiClientProvider.overrideWithValue(api),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
-      authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
     ],
   );
   return (container: container, api: api, queue: queue);
@@ -145,7 +126,6 @@ Future<void> _withDefaultService(
       container: container,
       child: Consumer(
         builder: (context, ref, _) {
-          // Exercises AttendanceSaveService(WidgetRef) + static _apiPostFromRef.
           service ??= AttendanceSaveService(ref);
           return const SizedBox.shrink();
         },
@@ -162,98 +142,87 @@ void main() {
   // Default (WidgetRef) constructor — production Riverpod wiring
   // -------------------------------------------------------------------------
   group('AttendanceSaveService default (WidgetRef) constructor', () {
-    testWidgets(
-        'online success POSTs present + absent to /attendance/records/bulk',
+    testWidgets('online success POSTs one configured-session commit',
         (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
-          students: _students,
-          attendance: const {kS1: true, kS2: true, kS3: false},
+          roster: _roster,
+          attendance: _marks,
+          intentId: 'intent-1',
         );
 
         expect(result.success, isTrue);
         expect(result.savedOffline, isFalse);
         expect(result.errorMessage, isNull);
-        // Both present and absent payloads posted through the Ref-wired closure.
-        expect(ctx.api.posts, hasLength(2));
-        expect(ctx.api.posts.first.path, '/attendance/records/bulk');
-        expect(ctx.api.posts.last.path, '/attendance/records/bulk');
+        expect(ctx.api.posts, hasLength(1));
+        expect(
+          ctx.api.posts.single.path,
+          '/attendance/configured-sessions/$kSession/commits',
+        );
+        expect((ctx.api.posts.single.data as Map)['marks'], hasLength(3));
         // Nothing queued offline on the happy path.
         expect(ctx.queue.pendingCount, 0);
       });
     });
 
-    testWidgets('offline path enqueues onto the real SyncQueueManager',
+    testWidgets('offline save is refused and never touches the queue',
         (tester) async {
       final ctx = await _container(isOnline: false, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
-          students: _students,
-          attendance: const {kS1: true, kS2: false, kS3: false},
+          roster: _roster,
+          attendance: _marks,
+          intentId: 'intent-1',
         );
 
-        expect(result.success, isTrue);
-        expect(result.savedOffline, isTrue);
-        // Never hit the network.
+        expect(result.success, isFalse);
+        expect(result.savedOffline, isFalse);
+        expect(result.errorMessage, attendanceOfflineSaveRefusedMessage);
         expect(ctx.api.posts, isEmpty);
-        // ONE op for the class/date pushed onto the queue provider, carrying
-        // all 3 students' marks in entries.
-        expect(ctx.queue.pendingCount, 1);
-        final op = ctx.queue.pending.first;
-        expect(op.table, 'attendance_records');
-        expect(op.type, SyncOperationType.create);
-        expect((op.data['entries'] as List), hasLength(3));
-        // tenantIdProvider closure read ref.read(authProvider).tenantId.
-        expect(op.tenantId, 'tenant-1');
+        expect(ctx.queue.pendingCount, 0);
       });
     });
 
-    testWidgets('online failure falls back to the offline queue',
+    testWidgets('an online connectivity failure keeps marks, queues nothing',
         (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: true);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
-          students: _students,
-          attendance: const {kS1: true, kS2: false, kS3: false},
+          roster: _roster,
+          attendance: _marks,
+          intentId: 'intent-1',
         );
 
-        expect(result.success, isTrue);
-        expect(result.savedOffline, isTrue);
-        // POST attempted (and threw) before falling back to the queue.
-        expect(ctx.api.posts, isNotEmpty);
-        // One op for the class/date on fallback, carrying all 3 marks.
-        expect(ctx.queue.pendingCount, 1);
-        expect((ctx.queue.pending.first.data['entries'] as List), hasLength(3));
+        expect(result.success, isFalse);
+        expect(result.savedOffline, isFalse);
+        expect(result.errorMessage, attendanceConnectionLostMessage);
+        // POST attempted (and threw); no offline fallback exists.
+        expect(ctx.api.posts, hasLength(1));
+        expect(ctx.queue.pendingCount, 0);
       });
     });
 
-    testWidgets('null tenant id rejects the offline save before enqueue',
+    testWidgets('an unloaded roster is refused before any request',
         (tester) async {
-      final ctx = await _container(
-        isOnline: false,
-        apiThrows: false,
-        tenantId: null,
-      );
+      final ctx = await _container(isOnline: true, apiThrows: false);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          classId: 'class-1',
-          students: _students,
-          attendance: const {kS1: true, kS2: false, kS3: false},
+          roster: null,
+          attendance: _marks,
+          intentId: 'intent-1',
         );
         expect(result.success, isFalse);
-        expect(result.errorMessage, contains('school'));
+        expect(result.errorMessage, attendanceRosterNotLoadedMessage);
+        expect(ctx.api.posts, isEmpty);
         expect(ctx.queue.pending, isEmpty);
       });
     });
@@ -292,7 +261,8 @@ void main() {
       await tester.pump(); // let the SnackBar animate in
     }
 
-    testWidgets('online success shows present/absent counts and an Undo action',
+    testWidgets(
+        'online success is truthful and does not offer unsupported Undo',
         (tester) async {
       await pumpAndShow(
         tester,
@@ -305,13 +275,8 @@ void main() {
         find.text('Attendance saved — 28 present, 2 absent'),
         findsOneWidget,
       );
-      // SnackBarAction labelled "Undo" with a no-op onPressed.
-      expect(find.text('Undo'), findsOneWidget);
-      expect(find.byType(SnackBarAction), findsOneWidget);
-
-      // Tap Undo to execute the (empty) callback — keeps that closure covered.
-      await tester.tap(find.text('Undo'));
-      await tester.pump();
+      expect(find.text('Undo'), findsNothing);
+      expect(find.byType(SnackBarAction), findsNothing);
     });
 
     testWidgets('savedOffline shows the offline sync message', (tester) async {
@@ -328,7 +293,8 @@ void main() {
       expect(find.text('Undo'), findsNothing);
     });
 
-    testWidgets('failure shows the error message branch', (tester) async {
+    testWidgets('failure hides raw details and shows recovery guidance',
+        (tester) async {
       await pumpAndShow(
         tester,
         const AttendanceSaveResult(
@@ -338,9 +304,12 @@ void main() {
       );
 
       expect(
-        find.text('Failed to save attendance: Server exploded'),
+        find.text(
+          'Could not save attendance. Check your connection and try again.',
+        ),
         findsOneWidget,
       );
+      expect(find.textContaining('Server exploded'), findsNothing);
     });
 
     testWidgets('does nothing when the context is unmounted', (tester) async {

@@ -3,19 +3,17 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Prod backend base (incl. `/api/v1`) — used only when `API_BASE_URL` is
-/// unset (mirrors ApiClient's release default).
-const String _prodBaseUrl =
-    'https://brightpath-backend-delta.vercel.app/api/v1';
+import '../api/api_client.dart' show apiClientProvider;
+import '../api/api_endpoint.dart';
+import 'authenticated_reachability.dart';
 
 /// The URL the health-ping hits. Derived from the same compile-time
 /// `API_BASE_URL` define ApiClient reads (which includes the `/api/v1`
 /// prefix), so a custom/staging backend is pinged instead of prod. Falls back
-/// to the prod constant when the define is unset.
+/// to the production endpoint when the define is unset. The same HTTPS-only
+/// validator applies to health checks and business requests.
 String healthCheckUrl() {
-  const env = String.fromEnvironment('API_BASE_URL');
-  final base = env.isNotEmpty ? env : _prodBaseUrl;
+  final base = configuredApiBaseUrl();
   // Strip a trailing slash so we don't produce `//health`.
   final normalized =
       base.endsWith('/') ? base.substring(0, base.length - 1) : base;
@@ -147,9 +145,13 @@ Stream<bool> connectivityStatusStream({
 }
 
 /// Connectivity state provider — streams online/offline status.
-/// Used by sync service to trigger queue processing.
-final connectivityProvider =
-    StreamProvider<bool>((ref) => connectivityStatusStream());
+/// Feature 39 FR-002: interface events are only a hint; the online verdict
+/// that routes queued writes comes from the bounded AUTHENTICATED probe
+/// through the NestJS transport, never from the unauthenticated /health.
+final connectivityProvider = StreamProvider<bool>((ref) {
+  final probe = apiClientAuthenticatedProbe(ref.read(apiClientProvider));
+  return connectivityStatusStream(ping: authenticatedPing(probe));
+});
 
 /// Simple boolean provider for quick checks.
 ///

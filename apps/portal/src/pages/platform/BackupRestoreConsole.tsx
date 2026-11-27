@@ -27,6 +27,9 @@ import {
 import {
   exportBackup,
   restoreBackup,
+  RESTORE_CONFIRMATION,
+  isBackupOperationDisabled,
+  BACKUP_NOT_AVAILABLE_MESSAGE,
   type BackupExport,
 } from "@/lib/api/backup";
 
@@ -86,8 +89,11 @@ export default function BackupRestoreConsole() {
         { key: "backup_history", value: [newBackup, ...backups] },
         { onSuccess: () => toast({ title: "Backup exported and downloaded" }) },
       );
-    } catch {
-      toast({ title: "Backup failed", variant: "destructive" });
+    } catch (err) {
+      // O-81-1: FIRST_SCHOOL_PORTAL_V1 admits no /backup operation.
+      toast(isBackupOperationDisabled(err)
+        ? { title: BACKUP_NOT_AVAILABLE_MESSAGE }
+        : { title: "Backup failed", variant: "destructive" });
     } finally {
       setIsCreatingBackup(false);
     }
@@ -105,17 +111,20 @@ export default function BackupRestoreConsole() {
       if (!parsed?.tables || !parsed?.metadata) {
         throw new Error("Invalid backup file");
       }
-      await restoreBackup(parsed);
+      // TODO(feature 81 FR-003): replace with the typed-confirmation dialog.
+      await restoreBackup(parsed, RESTORE_CONFIRMATION);
       toast({
         title: "Restore complete",
         description: `Restored ${parsed.metadata.totalRecords} records from backup.`,
       });
-    } catch {
-      toast({
-        title: "Restore failed",
-        description: "Could not restore from the selected file.",
-        variant: "destructive",
-      });
+    } catch (err) {
+      toast(isBackupOperationDisabled(err)
+        ? { title: BACKUP_NOT_AVAILABLE_MESSAGE }
+        : {
+            title: "Restore failed",
+            description: "Could not restore from the selected file.",
+            variant: "destructive",
+          });
     } finally {
       setIsRestoring(false);
     }
@@ -161,7 +170,7 @@ export default function BackupRestoreConsole() {
               aria-label="Select backup file to restore"
               accept="application/json,.json"
               hidden
-              onChange={handleRestoreFile}
+              onChange={(e) => { void handleRestoreFile(e); /* handleRestoreFile catches its own errors */ }}
             />
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isRestoring || isCreatingBackup}>
               {isRestoring ? (
@@ -171,7 +180,7 @@ export default function BackupRestoreConsole() {
               )}
               Restore from File
             </Button>
-            <Button onClick={handleCreateBackup} disabled={isCreatingBackup || isRestoring}>
+            <Button onClick={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }} disabled={isCreatingBackup || isRestoring}>
               {isCreatingBackup ? (
                 <CircularProgress size={16} sx={{ mr: 1 }} />
               ) : (
@@ -202,7 +211,7 @@ export default function BackupRestoreConsole() {
         {/* Backup History */}
         <BackupHistoryTable
           backups={backups}
-          onExport={handleCreateBackup}
+          onExport={() => { void handleCreateBackup(); /* handleCreateBackup catches its own errors */ }}
           busy={isCreatingBackup || isRestoring}
         />
       </Box>

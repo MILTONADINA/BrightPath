@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/api/backend-client";
+import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
 
 export interface AttendanceStats {
     present: number;
@@ -43,6 +44,8 @@ export function useClassAttendanceStats(classId: string, date?: string) {
 }
 
 export function useSchoolAttendanceStats(date?: string) {
+    // INV-TENANCY-020: non-leadership roles never issue the school-wide read.
+    const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
     return useQuery({
         queryKey: ["attendance_stats", "school", date],
         queryFn: async () => {
@@ -50,6 +53,7 @@ export function useSchoolAttendanceStats(date?: string) {
             const { data } = await backendApi.get<AttendanceStats>(`/attendance/stats/school`, { params });
             return data;
         },
+        enabled: hasSchoolWideRole,
     });
 }
 
@@ -109,6 +113,8 @@ export function useClassPerformanceOverview(teacherId: string) {
  * Used by AttendanceReports for 7-day trend visualization
  */
 export function useAttendanceTrends(schoolId: string | undefined, days: number = 7) {
+    // INV-TENANCY-020: the school trend line is leadership-only.
+    const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
     return useQuery({
         queryKey: ["attendance_trends", schoolId, days],
         queryFn: async () => {
@@ -117,7 +123,7 @@ export function useAttendanceTrends(schoolId: string | undefined, days: number =
             const { fetchAttendanceTrends } = await import("@/lib/api/attendance");
             return fetchAttendanceTrends(schoolId, days);
         },
-        enabled: !!schoolId,
+        enabled: !!schoolId && hasSchoolWideRole,
         staleTime: 5 * 60 * 1000, // 5 minutes
     });
 }

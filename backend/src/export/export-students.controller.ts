@@ -9,7 +9,16 @@ import {
   Logger,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiOkResponse,
+  ApiProduces,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DataExportService } from './export.service';
@@ -17,24 +26,45 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
-import { fetchAllPages } from './export-students-paging.helper';
-
-function asString(value: unknown, fallback = ''): string {
-  if (value === null || value === undefined) return fallback;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean')
-    return String(value);
-  return fallback;
-}
+import {
+  STUDENT_FILE_EXPORT_SELECT,
+  flattenStudentExportRow,
+} from './export-students-row.helper';
+import {
+  ExportLifecycleDataset,
+  ExportLifecycleGuard,
+} from './export-lifecycle-guard';
+import {
+  ExportLifecycleCarrier,
+  applyCompletenessHeaders,
+  fetchPagesWithCompleteness,
+  requireExportLifecycle,
+} from './export-lifecycle.helper';
+import {
+  FeatureEntitlementGuard,
+  RequireEntitlement,
+} from '../entitlements/feature-entitlement.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { setDownloadHeaders } from '../common/security-content/download-headers.helper';
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
 // Exports are heavy (full-table reads + file generation) — tighter than the
 // global tier so a single client cannot monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({
+  description:
+    'EXPORT_CAPABILITY_REQUIRED, EXPORT_PURPOSE_NOT_AUTHORIZED or RECIPIENT_NOT_VERIFIED (BP-EXPORT-001, disabled in release 1; denial audited)',
+})
 @Controller('export')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  FeatureEntitlementGuard,
+  ExportLifecycleGuard,
+)
+@RequireEntitlement('bulk_operations')
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportStudentsController {
   private readonly logger = new Logger(ExportStudentsController.name);
@@ -45,43 +75,36 @@ export class ExportStudentsController {
   ) {}
 
   @Get('students/:format')
-  @ApiOperation({ summary: 'Export students in CSV, Excel, or PDF format' })
+  @ExportLifecycleDataset('students')
+  @ApiOperation({
+    summary: 'Export students in CSV, Excel, or PDF format',
+    description:
+      'Needs export.generate plus ?purpose and a verified ?recipient_id. A result stopped at the ceiling carries X-Export-Completeness: PARTIAL.',
+  })
+  @ApiQuery({ name: 'purpose', required: true })
+  @ApiQuery({ name: 'recipient_id', required: true, format: 'uuid' })
+  @ApiProduces('text/csv', 'application/pdf')
+  @ApiOkResponse({ description: 'File of allowlisted columns from one school' })
   async exportStudents(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & ExportLifecycleCarrier,
     @Res() res: Response,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    // Paged: a single unbounded select is capped at PostgREST max_rows (1000)
-    // and comes back with error === null, so a 1,400-student register would
-    // download as an official-looking file missing 400 students.
-    const { data: students, error } = await fetchAllPages<
-      Record<string, unknown>
-    >((from, to) =>
+    const tenantId = requireTenantId(req.user.tenant_id);
+    const grant = requireExportLifecycle(req, 'students');
+    // Paged to completeness inside tenant + school; the ceiling yields partial
+    // metadata instead of an official-looking short file or an error.
+    const {
+      data: students,
+      error,
+      completeness,
+    } = await fetchPagesWithCompleteness<Record<string, unknown>>((from, to) =>
       this.supabase
         .getClient()
         .from('students')
-        .select(
-          // Explicit allowlist — only the columns consumed by the flattened
-          // export output below. Avoid SELECT '*' to prevent over-fetching
-          // (and leaking) unrelated student PII columns.
-          `
-        admission_number,
-        first_name,
-        last_name,
-        current_status,
-        profiles:profiles!students_profile_id_fkey(full_name),
-        student_enrollments(
-          id,
-          status,
-          deleted_at,
-          enrollment_date,
-          class_sections:class_sections!student_enrollments_class_section_id_fkey(name),
-          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
-        )
-      `,
-        )
+        .select(STUDENT_FILE_EXPORT_SELECT)
         .eq('tenant_id', tenantId)
+        .eq('organization_id', grant.organizationId)
         .is('deleted_at', null)
         // Deterministic order is required for range paging to be stable.
         .order('id', { ascending: true })
@@ -97,46 +120,22 @@ export class ExportStudentsController {
       throw new InternalServerErrorException('Failed to export students');
     }
 
-    const flattenedStudents = (students || []).map(
-      (s: Record<string, unknown>) => {
-        const enrollments = s.student_enrollments as
-          Array<Record<string, unknown>> | undefined;
-        // Skip soft-deleted enrollments: DELETE /enrollments/:id sets deleted_at
-        // but leaves status unchanged, so a tombstoned row still matches
-        // ENROLLED_STATUSES — without this the export would take grade_level /
-        // enrollment_date from an un-enrolled (deleted) enrollment.
-        const enrollment = enrollments?.find(
-          (e: Record<string, unknown>) =>
-            !e.deleted_at && ENROLLED_STATUSES.includes(e.status as string),
-        );
-        const profiles = s.profiles as Record<string, unknown> | undefined;
-        const gradeLevels = enrollment?.grade_levels as
-          Record<string, unknown> | undefined;
-        return {
-          admission_number: s.admission_number,
-          first_name:
-            asString(s.first_name) ||
-            asString(profiles?.full_name).split(' ')[0] ||
-            '',
-          last_name:
-            asString(s.last_name) ||
-            asString(profiles?.full_name).split(' ').slice(1).join(' ') ||
-            '',
-          grade_level: asString(gradeLevels?.name, 'N/A'),
-          current_status: s.current_status,
-          enrollment_date: enrollment?.enrollment_date || null,
-        };
-      },
+    const flattenedStudents = (students || []).map((student) =>
+      flattenStudentExportRow(student, tenantId),
     );
 
     const { data, mimeType, extension } =
-      await this.exportService.exportStudents(flattenedStudents, format);
+      await this.exportService.exportStudents(
+        flattenedStudents,
+        format,
+        grant.columns,
+      );
 
-    res.setHeader('Content-Type', mimeType);
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=students-${Date.now()}.${extension}`,
-    );
+    applyCompletenessHeaders(res, completeness);
+    setDownloadHeaders(res, {
+      contentType: mimeType,
+      filename: `students-${Date.now()}.${extension}`,
+    });
 
     res.send(data);
   }

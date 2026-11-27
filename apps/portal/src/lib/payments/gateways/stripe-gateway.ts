@@ -6,6 +6,7 @@ import {
     RefundResponse,
 } from '../payment-gateway';
 import { backendApi } from '@/lib/api/backendApi';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 /**
  * Stripe Payment Gateway Implementation
@@ -23,7 +24,10 @@ export class StripeGateway implements PaymentGateway {
                 client_secret: string;
                 simulation?: boolean;
             }>('/finance/stripe/create-intent', {
-                amount: request.amount,
+                // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney — an
+                // exact decimal string. A number 400s; a rounded float would
+                // charge the wrong money.
+                amount: toExactMoneyString(request.amount),
                 currency: request.currency || 'usd',
                 invoice_id: request.metadata?.invoiceId ? String(request.metadata.invoiceId) : undefined,
                 customer_email: request.email,
@@ -61,7 +65,7 @@ export class StripeGateway implements PaymentGateway {
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
-            amount: number;
+            amount: string;
             payment_reference: string | null;
             updated_at: string;
         } | null>(`/finance/payments/${transactionId}`);
@@ -71,7 +75,7 @@ export class StripeGateway implements PaymentGateway {
             const { data: paymentByRef } = await backendApi.get<{
                 id: string;
                 status: string;
-                amount: number;
+                amount: string;
                 payment_reference: string | null;
                 updated_at: string;
             } | null>(`/payments/by-reference/${transactionId}`);
@@ -101,77 +105,24 @@ export class StripeGateway implements PaymentGateway {
     }
 
     /**
-     * Request a refund for a Stripe payment
-     * Updates payment status and can be processed via webhook or manually
+     * Stripe refunds are disabled in this release.
+     *
+     * POST /payments/stripe/refund answers 404 RELEASE.OPERATION.DISABLED
+     * (FR-028 refund-route disposition: no provider refund operation is
+     * admitted). The portal never sends that request: it reports the disabled
+     * state and points the operator at the ledger refund path (cash or bank),
+     * so no caller can crash on a 404 and no manual ledger fact is fabricated
+     * from a provider action.
      */
-    async refund(transactionId: string, amount?: number): Promise<RefundResponse> {
-        // Get the original payment
-        const { data: payment } = await backendApi.get<{
-            id: string;
-            amount: number;
-            payment_reference: string | null;
-            metadata: Record<string, unknown> | null;
-            status: string;
-        } | null>(`/finance/payments/${transactionId}`);
-
-        if (!payment) {
-            return {
-                success: false,
-                refundId: '',
-                amount: 0,
-                status: 'failed',
-            };
-        }
-
-        const refundAmount = amount || payment.amount;
-
-        // Try to call backend refund endpoint
-        try {
-            const { data } = await backendApi.post<{
-                success: boolean;
-                refund_id: string;
-            }>('/payments/stripe/refund', {
-                payment_intent_id: payment.payment_reference,
-                amount: refundAmount,
-                transactionId,
-            });
-
-            if (data?.success) {
-                return {
-                    success: true,
-                    refundId: data.refund_id,
-                    amount: refundAmount,
-                    status: 'completed',
-                };
-            }
-        } catch {
-            // Refund endpoint not available, fall back to manual refund request
-        }
-
-        // Fallback: Mark as refund_requested for manual processing
-        try {
-            await backendApi.patch(`/finance/payments/${transactionId}`, {
-                status: 'refund_requested',
-                metadata: {
-                    ...(payment.metadata || {}),
-                    refund_amount: refundAmount,
-                    refund_requested_at: new Date().toISOString(),
-                },
-            });
-        } catch {
-            return {
-                success: false,
-                refundId: '',
-                amount: 0,
-                status: 'failed',
-            };
-        }
-
+    async refund(_transactionId: string, _amount?: string): Promise<RefundResponse> {
         return {
-            success: true,
-            refundId: `refund_request_${transactionId}`,
-            amount: refundAmount,
-            status: 'pending', // Pending manual processing
+            success: false,
+            refundId: '',
+            amount: "0.00",
+            status: 'failed',
+            code: 'RELEASE.OPERATION.DISABLED',
+            message:
+                'Stripe refunds are not available. Record the refund through a ledger refund request (cash or bank).',
         };
     }
 }

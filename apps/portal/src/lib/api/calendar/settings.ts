@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRawEventAttendees, type RawEventAttendee } from '../events.attendees';
 import type { CalendarEvent } from './events';
 
 // ============================================
@@ -15,7 +16,10 @@ export interface CalendarSettings {
 }
 
 export async function fetchCalendarSettings(_tenantId?: string): Promise<CalendarSettings | null> {
-  try { const { data } = await backendApi.get<CalendarSettings>('/calendar/settings'); return data; } catch { return null; }
+  // INV-TRUTH-001: only a successful null body means "not configured"; an
+  // outage must reach the calendar instead of manufacturing default weekends.
+  const { data } = await backendApi.get<CalendarSettings | null>('/calendar/settings');
+  return data ?? null;
 }
 
 export async function saveCalendarSettings(_tenantId: string, settings: { weekend_days: number[]; work_week_start: number; academic_year_start_month: number }): Promise<void> {
@@ -40,8 +44,9 @@ export interface EventAttendee {
     created_at: string; updated_at: string;
 }
 
-export async function fetchEventAttendees(eventId: string, _tenantId?: string): Promise<EventAttendee[]> {
-  const { data } = await backendApi.get<EventAttendee[]>(`/calendar/events/${eventId}/attendees`); return data;
+/** The attendees route serves raw `event_attendees` rows (no tenant or update stamps). */
+export async function fetchEventAttendees(eventId: string, _tenantId?: string): Promise<RawEventAttendee[]> {
+  return fetchAllRawEventAttendees(eventId);
 }
 
 export async function addEventAttendees(eventId: string, _tenantId: string, attendees: Omit<EventAttendee, 'id' | 'event_id' | 'tenant_id' | 'created_at' | 'updated_at'>[]): Promise<EventAttendee[]> {

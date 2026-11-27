@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LabController } from './lab.controller';
 import { LabInventoryController } from './lab-inventory.controller';
@@ -26,7 +27,11 @@ describe('LabController', () => {
     getStats: jest.fn(),
   };
 
-  const req: any = { user: { tenant_id: 't1', sub: 'u1' } };
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
+  const req: any = {
+    user: { tenant_id: 't1', sub: 'u1' },
+    organizationScope: tenantWideScope,
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -81,6 +86,38 @@ describe('LabController', () => {
     });
   });
 
+  it('threads the exact route-authorizing school scope into lab operations', async () => {
+    const schoolScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+    const schoolReq = { ...req, organizationScope: schoolScope };
+    service.createEquipment.mockResolvedValue({});
+    service.findAllEquipment.mockResolvedValue([]);
+    service.findEquipmentById.mockResolvedValue({});
+    service.updateEquipmentStatus.mockResolvedValue({});
+    service.createMaintenance.mockResolvedValue({});
+
+    await controller.createEquipment({ name: 'Scope probe' } as any, schoolReq);
+    await controller.findAllEquipment(schoolReq);
+    await controller.findEquipment('equipment-a', schoolReq);
+    await controller.updateEquipmentStatus(
+      'equipment-a',
+      { status: 'maintenance' } as any,
+      schoolReq,
+    );
+    await controller.createMaintenance(
+      { equipment_id: 'equipment-a' } as any,
+      schoolReq,
+    );
+
+    expect(service.createEquipment.mock.calls[0][1]).toBe(schoolScope);
+    expect(service.findAllEquipment.mock.calls[0][1]).toBe(schoolScope);
+    expect(service.findEquipmentById.mock.calls[0][2]).toBe(schoolScope);
+    expect(service.updateEquipmentStatus.mock.calls[0][3]).toBe(schoolScope);
+    expect(service.createMaintenance.mock.calls[0][1]).toBe(schoolScope);
+  });
+
   describe('maintenance', () => {
     it('should create maintenance record', () => {
       service.createMaintenance.mockResolvedValue({ id: 'm1' });
@@ -112,7 +149,11 @@ describe('LabController', () => {
       });
       const result = await controller.findEquipment('e1', req);
       expect(result).toEqual({ id: 'e1', name: 'Microscope' });
-      expect(service.findEquipmentById).toHaveBeenCalledWith('e1', 't1');
+      expect(service.findEquipmentById).toHaveBeenCalledWith(
+        'e1',
+        't1',
+        tenantWideScope,
+      );
     });
   });
 
@@ -153,12 +194,17 @@ describe('LabController', () => {
         'optical',
         '50',
       );
-      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', {
-        search: 'micro',
-        status: 'active',
-        category: 'optical',
-        limit: 50,
-      });
+      expect(service.findAllEquipment).toHaveBeenCalledWith(
+        't1',
+        tenantWideScope,
+        {
+          search: 'micro',
+          status: 'active',
+          category: 'optical',
+          limit: 50,
+          page: 1,
+        },
+      );
     });
   });
 
@@ -166,11 +212,16 @@ describe('LabController', () => {
     it('should list maintenance records with filters', async () => {
       service.findAllMaintenance.mockResolvedValue([]);
       await controller.findAllMaintenance(req, 'e1', 'pending', '10');
-      expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', {
-        equipmentId: 'e1',
-        status: 'pending',
-        limit: 10,
-      });
+      expect(service.findAllMaintenance).toHaveBeenCalledWith(
+        't1',
+        tenantWideScope,
+        {
+          equipmentId: 'e1',
+          status: 'pending',
+          limit: 10,
+          page: 1,
+        },
+      );
     });
   });
 
@@ -194,6 +245,7 @@ describe('LabController', () => {
       );
       expect(service.createChemical).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: 't1' }),
+        tenantWideScope,
       );
       expect(result).toEqual({ id: 'ch1' });
     });
@@ -212,30 +264,35 @@ describe('LabController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
-  const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
+  const noTenantReq = () =>
+    ({ user: { sub: 'u1' }, organizationScope: tenantWideScope }) as any;
 
   describe('branch: createEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.createEquipment.mockResolvedValue({});
-      await controller.createEquipment(
-        { name: 'Microscope' } as any,
-        noTenantReq(),
-      );
-      expect(service.createEquipment).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
+      await expect(
+        (async () =>
+          controller.createEquipment(
+            { name: 'Microscope' } as never,
+            noTenantReq(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
 
   describe('branch: findAllEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findAllEquipment.mockResolvedValue([]);
-      await controller.findAllEquipment(noTenantReq());
-      expect(service.findAllEquipment).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findAllEquipment(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -244,7 +301,10 @@ describe('LabController', () => {
     it('should parse limit', async () => {
       service.findAllEquipment.mockResolvedValue([]);
       await controller.findAllEquipment(
-        { user: { tenant_id: 't1' } } as any,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: tenantWideScope,
+        } as any,
         undefined,
         undefined,
         undefined,
@@ -252,15 +312,20 @@ describe('LabController', () => {
       );
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 10 }),
       );
     });
 
     it('should default limit to 50 when not provided', async () => {
       service.findAllEquipment.mockResolvedValue([]);
-      await controller.findAllEquipment({ user: { tenant_id: 't1' } } as any);
+      await controller.findAllEquipment({
+        user: { tenant_id: 't1' },
+        organizationScope: tenantWideScope,
+      } as any);
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 50 }),
       );
     });
@@ -268,7 +333,10 @@ describe('LabController', () => {
     it('should clamp an oversized limit to 100', async () => {
       service.findAllEquipment.mockResolvedValue([]);
       await controller.findAllEquipment(
-        { user: { tenant_id: 't1' } } as any,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: tenantWideScope,
+        } as any,
         undefined,
         undefined,
         undefined,
@@ -276,6 +344,7 @@ describe('LabController', () => {
       );
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 100 }),
       );
     });
@@ -283,7 +352,10 @@ describe('LabController', () => {
     it('should fall back to 50 for a non-numeric limit', async () => {
       service.findAllEquipment.mockResolvedValue([]);
       await controller.findAllEquipment(
-        { user: { tenant_id: 't1' } } as any,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: tenantWideScope,
+        } as any,
         undefined,
         undefined,
         undefined,
@@ -291,71 +363,90 @@ describe('LabController', () => {
       );
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 50 }),
       );
     });
   });
 
   describe('branch: findEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findEquipmentById.mockResolvedValue(null);
-      await controller.findEquipment('e1', noTenantReq());
-      expect(service.findEquipmentById).toHaveBeenCalledWith('e1', '');
+      await expect(
+        (async () => controller.findEquipment('e1', noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
   describe('branch: updateEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.updateEquipment.mockResolvedValue({});
-      await controller.updateEquipment('e1', {} as any, noTenantReq());
-      expect(service.updateEquipment).toHaveBeenCalledWith('e1', '', {});
+      await expect(
+        (async () =>
+          controller.updateEquipment('e1', {} as never, noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
   describe('branch: updateEquipmentStatus with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.updateEquipmentStatus.mockResolvedValue({});
-      await controller.updateEquipmentStatus(
-        'e1',
-        { status: 'broken' } as any,
-        noTenantReq(),
-      );
-      expect(service.updateEquipmentStatus).toHaveBeenCalledWith(
-        'e1',
-        '',
-        'broken',
+      await expect(
+        (async () =>
+          controller.updateEquipmentStatus(
+            'e1',
+            { status: 'broken' } as never,
+            noTenantReq(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
 
   describe('branch: deleteEquipment with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.deleteEquipment.mockResolvedValue({});
-      await controller.deleteEquipment('e1', noTenantReq());
-      expect(service.deleteEquipment).toHaveBeenCalledWith('e1', '');
+      await expect(
+        (async () => controller.deleteEquipment('e1', noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
   describe('branch: createMaintenance with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.createMaintenance.mockResolvedValue({});
-      await controller.createMaintenance(
-        { equipment_id: 'e1' } as any,
-        noTenantReq(),
-      );
-      expect(service.createMaintenance).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
+      await expect(
+        (async () =>
+          controller.createMaintenance(
+            { equipment_id: 'e1' } as never,
+            noTenantReq(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
 
   describe('branch: findAllMaintenance with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findAllMaintenance.mockResolvedValue([]);
-      await controller.findAllMaintenance(noTenantReq());
-      expect(service.findAllMaintenance).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findAllMaintenance(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -364,43 +455,55 @@ describe('LabController', () => {
     it('should parse limit', async () => {
       service.findAllMaintenance.mockResolvedValue([]);
       await controller.findAllMaintenance(
-        { user: { tenant_id: 't1' } } as any,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: tenantWideScope,
+        } as any,
         undefined,
         undefined,
         '5',
       );
       expect(service.findAllMaintenance).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 5 }),
       );
     });
   });
 
   describe('branch: completeMaintenance with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.completeMaintenance.mockResolvedValue({});
-      await controller.completeMaintenance('m1', noTenantReq());
-      expect(service.completeMaintenance).toHaveBeenCalledWith('m1', '');
+      await expect(
+        (async () => controller.completeMaintenance('m1', noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
   describe('branch: createChemical with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.createChemical.mockResolvedValue({});
-      await controller.createChemical({ name: 'HCl' } as any, noTenantReq());
-      expect(service.createChemical).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
+      await expect(
+        (async () =>
+          controller.createChemical({ name: 'HCl' } as never, noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
 
   describe('branch: findAllChemicals with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.findAllChemicals.mockResolvedValue([]);
-      await controller.findAllChemicals(noTenantReq());
-      expect(service.findAllChemicals).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findAllChemicals(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
   });
@@ -409,12 +512,16 @@ describe('LabController', () => {
     it('should pass true when lowStock=true', async () => {
       service.findAllChemicals.mockResolvedValue([]);
       await controller.findAllChemicals(
-        { user: { tenant_id: 't1' } } as any,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: tenantWideScope,
+        } as any,
         undefined,
         'true',
       );
       expect(service.findAllChemicals).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ lowStock: true }),
       );
     });
@@ -422,30 +529,43 @@ describe('LabController', () => {
     it('should pass false when lowStock is not true', async () => {
       service.findAllChemicals.mockResolvedValue([]);
       await controller.findAllChemicals(
-        { user: { tenant_id: 't1' } } as any,
+        {
+          user: { tenant_id: 't1' },
+          organizationScope: tenantWideScope,
+        } as any,
         undefined,
         'false',
       );
       expect(service.findAllChemicals).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ lowStock: false }),
       );
     });
   });
 
   describe('branch: updateChemical with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.updateChemical.mockResolvedValue({});
-      await controller.updateChemical('c1', {} as any, noTenantReq());
-      expect(service.updateChemical).toHaveBeenCalledWith('c1', '', {});
+      await expect(
+        (async () =>
+          controller.updateChemical('c1', {} as never, noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
   describe('branch: getStats with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('refuses with 403 when the JWT has no tenant_id', async () => {
       service.getStats.mockResolvedValue({});
-      await controller.getStats(noTenantReq());
-      expect(service.getStats).toHaveBeenCalledWith('');
+      await expect(
+        (async () => controller.getStats(noTenantReq()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
@@ -453,107 +573,152 @@ describe('LabController', () => {
   // Branch coverage — req.user entirely undefined (?. chain)
   // =========================================================================
   describe('branch coverage — req.user undefined', () => {
-    const reqNoUser = () => ({}) as any;
+    const reqNoUser = () => ({ organizationScope: tenantWideScope }) as any;
 
-    it('createEquipment with undefined req.user', () => {
+    it('createEquipment with undefined req.user', async () => {
       service.createEquipment.mockResolvedValue({});
-      controller.createEquipment({ name: 'Microscope' } as any, reqNoUser());
-      expect(service.createEquipment).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
+      await expect(
+        (async () =>
+          controller.createEquipment(
+            { name: 'Microscope' } as never,
+            reqNoUser(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('findAllEquipment with undefined req.user', () => {
+    it('findAllEquipment with undefined req.user', async () => {
       service.findAllEquipment.mockResolvedValue([]);
-      controller.findAllEquipment(reqNoUser());
-      expect(service.findAllEquipment).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findAllEquipment(reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('findEquipment with undefined req.user', () => {
+    it('findEquipment with undefined req.user', async () => {
       service.findEquipmentById.mockResolvedValue({});
-      controller.findEquipment('e1', reqNoUser());
-      expect(service.findEquipmentById).toHaveBeenCalledWith('e1', '');
+      await expect(
+        (async () => controller.findEquipment('e1', reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
 
-    it('updateEquipment with undefined req.user', () => {
+    it('updateEquipment with undefined req.user', async () => {
       service.updateEquipment.mockResolvedValue({});
-      controller.updateEquipment('e1', {} as any, reqNoUser());
-      expect(service.updateEquipment).toHaveBeenCalledWith('e1', '', {});
+      await expect(
+        (async () =>
+          controller.updateEquipment('e1', {} as never, reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
 
-    it('updateEquipmentStatus with undefined req.user', () => {
+    it('updateEquipmentStatus with undefined req.user', async () => {
       service.updateEquipmentStatus.mockResolvedValue({});
-      controller.updateEquipmentStatus(
-        'e1',
-        { status: 'broken' } as any,
-        reqNoUser(),
-      );
-      expect(service.updateEquipmentStatus).toHaveBeenCalledWith(
-        'e1',
-        '',
-        'broken',
+      await expect(
+        (async () =>
+          controller.updateEquipmentStatus(
+            'e1',
+            { status: 'broken' } as never,
+            reqNoUser(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('deleteEquipment with undefined req.user', () => {
+    it('deleteEquipment with undefined req.user', async () => {
       service.deleteEquipment.mockResolvedValue({});
-      controller.deleteEquipment('e1', reqNoUser());
-      expect(service.deleteEquipment).toHaveBeenCalledWith('e1', '');
+      await expect(
+        (async () => controller.deleteEquipment('e1', reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
 
-    it('createMaintenance with undefined req.user', () => {
+    it('createMaintenance with undefined req.user', async () => {
       service.createMaintenance.mockResolvedValue({});
-      controller.createMaintenance({ equipment_id: 'e1' } as any, reqNoUser());
-      expect(service.createMaintenance).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
+      await expect(
+        (async () =>
+          controller.createMaintenance(
+            { equipment_id: 'e1' } as never,
+            reqNoUser(),
+          ))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('findAllMaintenance with undefined req.user', () => {
+    it('findAllMaintenance with undefined req.user', async () => {
       service.findAllMaintenance.mockResolvedValue([]);
-      controller.findAllMaintenance(reqNoUser());
-      expect(service.findAllMaintenance).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findAllMaintenance(reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('completeMaintenance with undefined req.user', () => {
+    it('completeMaintenance with undefined req.user', async () => {
       service.completeMaintenance.mockResolvedValue({});
-      controller.completeMaintenance('m1', reqNoUser());
-      expect(service.completeMaintenance).toHaveBeenCalledWith('m1', '');
+      await expect(
+        (async () => controller.completeMaintenance('m1', reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
 
-    it('createChemical with undefined req.user', () => {
+    it('createChemical with undefined req.user', async () => {
       service.createChemical.mockResolvedValue({});
-      controller.createChemical({ name: 'HCl' } as any, reqNoUser());
-      expect(service.createChemical).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: '' }),
+      await expect(
+        (async () =>
+          controller.createChemical({ name: 'HCl' } as never, reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('findAllChemicals with undefined req.user', () => {
+    it('findAllChemicals with undefined req.user', async () => {
       service.findAllChemicals.mockResolvedValue([]);
-      controller.findAllChemicals(reqNoUser());
-      expect(service.findAllChemicals).toHaveBeenCalledWith(
-        '',
-        expect.any(Object),
+      await expect(
+        (async () => controller.findAllChemicals(reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
       );
     });
 
-    it('updateChemical with undefined req.user', () => {
+    it('updateChemical with undefined req.user', async () => {
       service.updateChemical.mockResolvedValue({});
-      controller.updateChemical('c1', {} as any, reqNoUser());
-      expect(service.updateChemical).toHaveBeenCalledWith('c1', '', {});
+      await expect(
+        (async () =>
+          controller.updateChemical('c1', {} as never, reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
 
-    it('getStats with undefined req.user', () => {
+    it('getStats with undefined req.user', async () => {
       service.getStats.mockResolvedValue({});
-      controller.getStats(reqNoUser());
-      expect(service.getStats).toHaveBeenCalledWith('');
+      await expect(
+        (async () => controller.getStats(reqNoUser()))(),
+      ).rejects.toThrow(ForbiddenException);
+      Object.values(mockService).forEach((fn) =>
+        expect(fn).not.toHaveBeenCalled(),
+      );
     });
   });
 
@@ -566,6 +731,7 @@ describe('LabController', () => {
       controller.findAllEquipment(req, undefined, undefined, undefined, '50');
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 50 }),
       );
     });
@@ -575,6 +741,7 @@ describe('LabController', () => {
       controller.findAllEquipment(req);
       expect(service.findAllEquipment).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 50 }),
       );
     });
@@ -582,12 +749,17 @@ describe('LabController', () => {
     it('should pass search, status, and category when provided', () => {
       service.findAllEquipment.mockResolvedValue([]);
       controller.findAllEquipment(req, 'micro', 'working', 'optics', '10');
-      expect(service.findAllEquipment).toHaveBeenCalledWith('t1', {
-        search: 'micro',
-        status: 'working',
-        category: 'optics',
-        limit: 10,
-      });
+      expect(service.findAllEquipment).toHaveBeenCalledWith(
+        't1',
+        tenantWideScope,
+        {
+          search: 'micro',
+          status: 'working',
+          category: 'optics',
+          limit: 10,
+          page: 1,
+        },
+      );
     });
   });
 
@@ -600,6 +772,7 @@ describe('LabController', () => {
       controller.findAllMaintenance(req, undefined, undefined, '20');
       expect(service.findAllMaintenance).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 20 }),
       );
     });
@@ -609,6 +782,7 @@ describe('LabController', () => {
       controller.findAllMaintenance(req);
       expect(service.findAllMaintenance).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 50 }),
       );
     });
@@ -616,11 +790,16 @@ describe('LabController', () => {
     it('should pass equipmentId and status when provided', () => {
       service.findAllMaintenance.mockResolvedValue([]);
       controller.findAllMaintenance(req, 'e1', 'pending');
-      expect(service.findAllMaintenance).toHaveBeenCalledWith('t1', {
-        equipmentId: 'e1',
-        status: 'pending',
-        limit: 50,
-      });
+      expect(service.findAllMaintenance).toHaveBeenCalledWith(
+        't1',
+        tenantWideScope,
+        {
+          equipmentId: 'e1',
+          status: 'pending',
+          limit: 50,
+          page: 1,
+        },
+      );
     });
 
     it('should clamp limit to a maximum of 100', () => {
@@ -628,6 +807,7 @@ describe('LabController', () => {
       controller.findAllMaintenance(req, undefined, undefined, '5000');
       expect(service.findAllMaintenance).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 100 }),
       );
     });
@@ -637,6 +817,7 @@ describe('LabController', () => {
       controller.findAllMaintenance(req, undefined, undefined, 'abc');
       expect(service.findAllMaintenance).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ limit: 50 }),
       );
     });
@@ -651,6 +832,7 @@ describe('LabController', () => {
       controller.findAllChemicals(req, undefined, 'true');
       expect(service.findAllChemicals).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ lowStock: true }),
       );
     });
@@ -660,6 +842,7 @@ describe('LabController', () => {
       controller.findAllChemicals(req, undefined, 'false');
       expect(service.findAllChemicals).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ lowStock: false }),
       );
     });
@@ -669,6 +852,7 @@ describe('LabController', () => {
       controller.findAllChemicals(req);
       expect(service.findAllChemicals).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ lowStock: false }),
       );
     });
@@ -678,6 +862,7 @@ describe('LabController', () => {
       controller.findAllChemicals(req, 'acids');
       expect(service.findAllChemicals).toHaveBeenCalledWith(
         't1',
+        tenantWideScope,
         expect.objectContaining({ category: 'acids' }),
       );
     });

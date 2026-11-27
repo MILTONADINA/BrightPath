@@ -8,22 +8,26 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
 import { TvetIndustryFacade } from './tvet-industry.facade';
-import { ownerContext } from './tvet-attachments.helpers';
+import { routeOwnerContext } from './tvet-logbook-owner-context.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateLogbookEntryDto, UpdateLogbookEntryDto } from './dto/tvet.dto';
+import { TVET_INSTRUCTOR_DASHBOARD_ROLES } from './tvet-dashboard-access';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * TVET Logbook Controller (split from TvetAttachmentsController)
@@ -31,6 +35,8 @@ import { CreateLogbookEntryDto, UpdateLogbookEntryDto } from './dto/tvet.dto';
  */
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetLogbookController {
@@ -49,11 +55,10 @@ export class TvetLogbookController {
     @Body() dto: CreateLogbookEntryDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.tvetService.addLogbookEntry(
       { ...dto, attachment_id: attachmentId, tenant_id: tenantId },
-      ownerContext(req),
+      routeOwnerContext(req),
     );
   }
 
@@ -65,9 +70,10 @@ export class TvetLogbookController {
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.findLogbookEntries(attachmentId, tenantId);
+    return this.tvetService.findLogbookEntries(
+      attachmentId,
+      routeOwnerContext(req),
+    );
   }
 
   @Patch('logbook/:id')
@@ -79,7 +85,7 @@ export class TvetLogbookController {
     @Body() dto: UpdateLogbookEntryDto,
     @Req() req: Request,
   ) {
-    return this.tvetService.updateLogbookEntry(id, dto, ownerContext(req));
+    return this.tvetService.updateLogbookEntry(id, dto, routeOwnerContext(req));
   }
 
   @Post('logbook/:id/approve')
@@ -92,46 +98,53 @@ export class TvetLogbookController {
   ) {
     return this.tvetService.approveLogbookEntry(
       id,
-      req.user?.sub ?? '',
-      req.user?.tenant_id ?? '',
+      requireActorId(req.user?.sub),
+      routeOwnerContext(req),
     );
   }
 
-  // ========== INSTRUCTOR ==========
   @Get('instructor/units')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(...TVET_INSTRUCTOR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get units assigned to the current instructor' })
   getInstructorUnits(@Req() req: Request) {
     return this.industry.getInstructorAssignedUnits(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
   @Get('instructor/pending-assessments')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(...TVET_INSTRUCTOR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get pending assessment count for instructor' })
   getPendingAssessmentsCount(@Req() req: Request) {
     return this.industry.getPendingAssessmentsCount(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
   @Get('instructor/trainee-count')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Roles(...TVET_INSTRUCTOR_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Get trainee count for instructor' })
   getInstructorTraineeCount(@Req() req: Request) {
     return this.industry.getInstructorTraineeCount(
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
     );
   }
 
   @Get('logbooks/pending-count')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...TVET_INSTRUCTOR_DASHBOARD_ROLES, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get count of logbooks pending approval' })
   getPendingLogbooksCount(@Req() req: Request) {
-    return this.industry.getPendingLogbooksCount(req.user?.tenant_id ?? '');
+    const authorized = (req as Request & { authorizedRoles?: string[] })
+      .authorizedRoles;
+    const instructorOnly =
+      authorized?.includes(UserRole.INSTRUCTOR) &&
+      !authorized.some((role) => role !== UserRole.INSTRUCTOR);
+    return this.industry.getPendingLogbooksCount(
+      requireTenantId(req.user?.tenant_id),
+      instructorOnly ? requireActorId(req.user?.sub) : undefined,
+    );
   }
 }

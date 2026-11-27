@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { Box } from "@mui/material";
 import type { OrgBasicsForm } from "./orgBasicsSchema";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
 
 interface SchoolCharacteristicsSectionProps {
   register: UseFormRegister<OrgBasicsForm>;
@@ -27,6 +28,14 @@ export function SchoolCharacteristicsSection({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
       <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>School Characteristics</Box>
+
+      <InstitutionLevelSelect
+        id="institutionLevel"
+        value={watch("institutionLevel") ?? ""}
+        onChange={(level) => setValue("institutionLevel", level)}
+        error={!!errors.institutionLevel}
+        helperText={errors.institutionLevel?.message}
+      />
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor="curriculum">Curriculum</Label>
@@ -65,8 +74,10 @@ export function SchoolCharacteristicsSection({
           <Label htmlFor="boardingType">Boarding Type</Label>
           <Select
             value={watch("boardingType") ?? ""}
-            onValueChange={(value: "day" | "boarding" | "mixed") => {
-              setValue("boardingType", value);
+            onValueChange={(value) => {
+              if (value === "day" || value === "boarding" || value === "mixed") {
+                setValue("boardingType", value);
+              }
             }}
           >
             <SelectTrigger id="boardingType">
@@ -75,7 +86,7 @@ export function SchoolCharacteristicsSection({
             <SelectContent>
               <SelectItem value="day">Day School Only</SelectItem>
               <SelectItem value="boarding">Boarding School Only</SelectItem>
-              <SelectItem value="mixed">Day & Boarding</SelectItem>
+              <SelectItem value="mixed">Day &amp; Boarding</SelectItem>
             </SelectContent>
           </Select>
           {errors.boardingType && (
@@ -87,8 +98,10 @@ export function SchoolCharacteristicsSection({
           <Label htmlFor="gender">Gender</Label>
           <Select
             value={watch("gender") ?? ""}
-            onValueChange={(value: "co-ed" | "boys" | "girls") => {
-              setValue("gender", value);
+            onValueChange={(value) => {
+              if (value === "co-ed" || value === "boys" || value === "girls") {
+                setValue("gender", value);
+              }
             }}
           >
             <SelectTrigger id="gender">

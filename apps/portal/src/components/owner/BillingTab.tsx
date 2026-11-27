@@ -24,10 +24,35 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchAllPlanInstances } from "@/lib/api/owner";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
-import { BillingHistoryItem, Payment } from "@/types/common";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { normalizeExactMoney } from "@/lib/exact-money";
+import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
+import { SubscriptionLedgerPageControls } from "./billing/SubscriptionLedgerPageControls";
+import { invoicePaid } from "./billing/billing-invoice-fields";
 
 export function BillingTab() {
-  const { invoices, payments, billingHistory, isLoading } = useSubscriptionBilling();
+  const {
+    invoices,
+    payments,
+    billingHistory,
+    invoiceTotal,
+    paymentTotal,
+    hasMoreInvoices,
+    hasMorePayments,
+    loadMoreInvoices,
+    loadMorePayments,
+    isLoadingMoreInvoices,
+    isLoadingMorePayments,
+    isLoading: isPageLoading,
+    error: pageError,
+    retry: retryPages,
+  } = useSubscriptionBilling();
+  const {
+    invoices: completeInvoices,
+    isLoading: isCompleteLedgerLoading,
+    error: completeLedgerError,
+    retry: retryCompleteLedger,
+  } = useCompleteSubscriptionBilling();
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [showBulkDialog, setShowBulkDialog] = useState(false);
   const [selectedTab, setSelectedTab] = useState("overview");
@@ -38,8 +63,26 @@ export function BillingTab() {
     queryFn: () => fetchAllPlanInstances(),
   });
 
+  const isLoading = isPageLoading || isCompleteLedgerLoading;
+  const error = pageError ?? completeLedgerError;
+  const retry = () => {
+    retryPages();
+    void retryCompleteLedger();
+  };
+
   if (isLoading) {
     return <Box sx={{ p: 4, textAlign: 'center' }}>Loading billing data...</Box>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Subscription billing could not be loaded"
+        message="Invoices and totals are unavailable. Export is disabled until the ledger reloads."
+        retry={retry}
+      />
+    );
   }
 
   return (
@@ -63,10 +106,10 @@ export function BillingTab() {
           <Button
             variant="outline"
             onClick={() => exportInvoices.mutate(
-              (invoices || []).map(inv => ({
+              completeInvoices.map(inv => ({
                 ...inv,
                 due_date: inv.due_date ?? undefined,
-                paid_amount: inv.paid_amount ?? 0
+                paid_amount: invoicePaid(inv)
               }))
             )}
           >
@@ -89,10 +132,11 @@ export function BillingTab() {
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <BillingAnalyticsCard
-            invoices={(invoices || []).map(inv => ({
+            invoices={completeInvoices.map(inv => ({
               ...inv,
+              amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: inv.paid_amount ?? 0
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
@@ -102,14 +146,31 @@ export function BillingTab() {
           <InvoiceListCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
+              amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: inv.paid_amount ?? 0
+              paid_amount: invoicePaid(inv)
             }))}
+          />
+          <SubscriptionLedgerPageControls
+            loaded={invoices.length}
+            total={invoiceTotal}
+            hasMore={hasMoreInvoices}
+            isLoadingMore={isLoadingMoreInvoices}
+            noun="invoices"
+            onLoadMore={() => { void loadMoreInvoices(); }}
           />
         </TabsContent>
 
-        <TabsContent value="payments">
-          <PaymentHistoryCard payments={(payments as Payment[]) || []} />
+        <TabsContent value="payments" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <PaymentHistoryCard payments={payments} />
+          <SubscriptionLedgerPageControls
+            loaded={payments.length}
+            total={paymentTotal}
+            hasMore={hasMorePayments}
+            isLoadingMore={isLoadingMorePayments}
+            noun="payments"
+            onLoadMore={() => { void loadMorePayments(); }}
+          />
         </TabsContent>
 
         <TabsContent value="dunning" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -119,24 +180,26 @@ export function BillingTab() {
 
         <TabsContent value="reports" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <RevenueReportCard
-            invoices={(invoices || []).map(inv => ({
+            invoices={completeInvoices.map(inv => ({
               ...inv,
+              amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: inv.paid_amount ?? 0
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <RevenueForecastCard
-            invoices={(invoices || []).map(inv => ({
+            invoices={completeInvoices.map(inv => ({
               ...inv,
+              amount: normalizeExactMoney(inv.amount) ?? "0.00",
               due_date: inv.due_date ?? null,
-              paid_amount: inv.paid_amount ?? 0
+              paid_amount: invoicePaid(inv)
             }))}
           />
           <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
         <TabsContent value="activity" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <BillingHistoryCard history={(billingHistory || []) as BillingHistoryItem[]} />
+          <BillingHistoryCard history={billingHistory || []} />
         </TabsContent>
 
         <TabsContent value="settings" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

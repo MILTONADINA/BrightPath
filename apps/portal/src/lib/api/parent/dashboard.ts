@@ -5,6 +5,8 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -30,7 +32,8 @@ export interface ChildGrade {
 
 export interface ChildFee {
   id: string;
-  amount: number;
+  amount: string;
+  currency: string;
   description?: string;
   due_date?: string;
   status?: string;
@@ -52,32 +55,34 @@ export async function fetchParentChildren(parentId: string): Promise<ParentChild
  * Fetch child's grades
  */
 export async function fetchChildGrades(studentId: string): Promise<ChildGrade[]> {
-  const { data } = await backendApi.get<ChildGrade[]>(`/grades/student/${studentId}`);
-  return data;
+  return fetchAllStudentGradeRows<ChildGrade>(studentId);
 }
 
 /**
  * Fetch child's fees
  */
 export async function fetchChildFees(studentId: string): Promise<ChildFee[]> {
-  const { data } = await backendApi.get<ChildFee[]>(`/finance/students/${studentId}/fees`);
-  return data;
+  return fetchAllRows<ChildFee>((after) =>
+    backendApi.get<ChildFee[]>(`/finance/students/${studentId}/fees`, {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+  { resource: 'Child fee history' });
 }
 
 /**
  * Fetch parent inbox messages.
  *
  * The backend has no dedicated inbox route ('inbox' would be captured as the
- * :id param). GET /communication/messages returns every message where the user
- * is sender OR recipient; the inbox split is client-side. We fetch once and
- * keep the messages not authored by this parent.
+ * :id param), but the canonical list accepts `folder=inbox`. Apply that
+ * predicate on the server before its limit so this is up to 50 inbox rows,
+ * never the inbox-shaped remainder of an arbitrary capped mixed page.
  */
-export async function fetchParentMessages(parentId: string) {
+export async function fetchParentMessages(_parentId: string) {
   const { data } = await backendApi.get<
     Array<{ sender_id?: string }> | { data?: Array<{ sender_id?: string }> }
-  >(`/communication/messages`, { params: { limit: 50 } });
+  >(`/communication/messages`, { params: { limit: 50, folder: 'inbox' } });
   const rows = Array.isArray(data) ? data : (data?.data ?? []);
-  return rows.filter((m) => m.sender_id !== parentId);
+  return rows;
 }
 
 // ============================================================================
@@ -187,8 +192,8 @@ export interface TermItem {
  * Fetch terms for tenant
  */
 export async function fetchParentTerms(_tenantId?: string): Promise<TermItem[]> {
-  const { data } = await backendApi.get<TermItem[]>('/academic/terms');
-  return data;
+  const { data } = await backendApi.get<{ data: TermItem[] }>('/academic/terms');
+  return data.data;
 }
 
 export interface GradeWithDetails {
@@ -219,9 +224,5 @@ export async function fetchParentGradesForTerm(
 ): Promise<GradeWithDetails[]> {
   // Canonical route: GET /grades/student/:studentId returns the enriched
   // shape (subjects + assessments{terms}); the parent view filters by term.
-  const { data } = await backendApi.get<GradeWithDetails[]>(
-    `/grades/student/${studentId}`,
-    { params: { termId } }
-  );
-  return data;
+  return fetchAllStudentGradeRows<GradeWithDetails>(studentId, { termId });
 }

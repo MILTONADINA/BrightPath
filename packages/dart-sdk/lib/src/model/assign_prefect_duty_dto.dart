@@ -11,13 +11,19 @@ part 'assign_prefect_duty_dto.g.dart';
 /// AssignPrefectDutyDto
 ///
 /// Properties:
+/// * [id] - Client-generated replay identifier
 /// * [prefectId] - Prefect identifier
 /// * [duty] - Duty description
 /// * [dutyDate] - Duty date in ISO 8601 format
 /// * [shift] - Duty shift
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class AssignPrefectDutyDto implements Built<AssignPrefectDutyDto, AssignPrefectDutyDtoBuilder> {
+abstract class AssignPrefectDutyDto
+    implements Built<AssignPrefectDutyDto, AssignPrefectDutyDtoBuilder> {
+  /// Client-generated replay identifier
+  @BuiltValueField(wireName: r'id')
+  String get id;
+
   /// Prefect identifier
   @BuiltValueField(wireName: r'prefect_id')
   String get prefectId;
@@ -40,18 +46,24 @@ abstract class AssignPrefectDutyDto implements Built<AssignPrefectDutyDto, Assig
 
   AssignPrefectDutyDto._();
 
-  factory AssignPrefectDutyDto([void updates(AssignPrefectDutyDtoBuilder b)]) = _$AssignPrefectDutyDto;
+  factory AssignPrefectDutyDto([void updates(AssignPrefectDutyDtoBuilder b)]) =
+      _$AssignPrefectDutyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignPrefectDutyDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignPrefectDutyDto> get serializer => _$AssignPrefectDutyDtoSerializer();
+  static Serializer<AssignPrefectDutyDto> get serializer =>
+      _$AssignPrefectDutyDtoSerializer();
 }
 
-class _$AssignPrefectDutyDtoSerializer implements PrimitiveSerializer<AssignPrefectDutyDto> {
+class _$AssignPrefectDutyDtoSerializer
+    implements PrimitiveSerializer<AssignPrefectDutyDto> {
   @override
-  final Iterable<Type> types = const [AssignPrefectDutyDto, _$AssignPrefectDutyDto];
+  final Iterable<Type> types = const [
+    AssignPrefectDutyDto,
+    _$AssignPrefectDutyDto,
+  ];
 
   @override
   final String wireName = r'AssignPrefectDutyDto';
@@ -61,6 +73,11 @@ class _$AssignPrefectDutyDtoSerializer implements PrimitiveSerializer<AssignPref
     AssignPrefectDutyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
     yield r'prefect_id';
     yield serializers.serialize(
       object.prefectId,
@@ -98,7 +115,11 @@ class _$AssignPrefectDutyDtoSerializer implements PrimitiveSerializer<AssignPref
     AssignPrefectDutyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -113,6 +134,13 @@ class _$AssignPrefectDutyDtoSerializer implements PrimitiveSerializer<AssignPref
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.id = valueDes;
+          break;
         case r'prefect_id':
           final valueDes = serializers.deserialize(
             value,
@@ -176,4 +204,3 @@ class _$AssignPrefectDutyDtoSerializer implements PrimitiveSerializer<AssignPref
     return result.build();
   }
 }
-

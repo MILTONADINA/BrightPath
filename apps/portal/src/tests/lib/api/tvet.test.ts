@@ -85,7 +85,16 @@ describe('TVET API', () => {
 
   describe('createCompetencyUnit', () => {
     it('should post competency unit', async () => {
-      const input = { program_id: 'p1', unit_code: 'CU001', unit_title: 'Welding', theory_hours: 40, practical_hours: 60, total_hours: 100, level: 1, is_core: true };
+      const input = {
+        program_id: 'p1',
+        unit_code: 'CU001',
+        unit_title: 'Welding',
+        theory_hours: 40,
+        practical_hours: 60,
+        total_hours: 100,
+        level: 1,
+        is_core: true,
+      };
       mockPost.mockResolvedValue({ data: { id: 'cu1', ...input } });
       const res = await createCompetencyUnit(input);
       expect(mockPost).toHaveBeenCalledWith('/tvet/competency-units', input);
@@ -94,13 +103,22 @@ describe('TVET API', () => {
   });
 
   describe('fetchCompetencyUnits', () => {
-    it('should get units with filters', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'cu1' }] });
+    it('exhausts units with filters through the authoritative cursor', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'cu1' }], meta: { hasMore: true, nextCursor: 'unit-1' } },
+        } as never)
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'cu2' }], meta: { hasMore: false, nextCursor: null } },
+        } as never);
       const res = await fetchCompetencyUnits('p1', 2, 'weld');
-      expect(mockGet).toHaveBeenCalledWith('/tvet/competency-units', {
-        params: { programId: 'p1', level: 2, search: 'weld' },
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/tvet/competency-units', {
+        params: { programId: 'p1', level: 2, search: 'weld', limit: 100 },
       });
-      expect(res).toEqual([{ id: 'cu1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/tvet/competency-units', {
+        params: { programId: 'p1', level: 2, search: 'weld', limit: 100, after: 'unit-1' },
+      });
+      expect(res).toEqual([{ id: 'cu1' }, { id: 'cu2' }]);
     });
   });
 
@@ -117,7 +135,9 @@ describe('TVET API', () => {
     it('should patch unit', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'cu1', unit_title: 'Updated' } });
       const res = await updateCompetencyUnit('cu1', { unit_title: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/tvet/competency-units/cu1', { unit_title: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/tvet/competency-units/cu1', {
+        unit_title: 'Updated',
+      });
       expect(res.unit_title).toBe('Updated');
     });
   });
@@ -178,7 +198,13 @@ describe('TVET API', () => {
 
   describe('createIndustryAttachment', () => {
     it('should post attachment', async () => {
-      const input = { student_id: 's1', enrollment_id: 'e1', company_name: 'Corp', start_date: '2026-06-01', end_date: '2026-08-31' };
+      const input = {
+        student_id: 's1',
+        enrollment_id: 'e1',
+        company_name: 'Corp',
+        start_date: '2026-06-01',
+        end_date: '2026-08-31',
+      };
       mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'pending' } });
       const res = await createIndustryAttachment(input);
       expect(mockPost).toHaveBeenCalledWith('/tvet/attachments', input);
@@ -218,17 +244,40 @@ describe('TVET API', () => {
   describe('approveIndustryAttachment', () => {
     it('should approve attachment', async () => {
       mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'approved' } });
-      const res = await approveIndustryAttachment('ia1');
-      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/approve');
+      const res = await approveIndustryAttachment('ia1', {
+        baseVersion: 3,
+        reason: 'Site and plan evidence reviewed',
+        intentId: 'intent-approve-01',
+      });
+      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/approve', {
+        intent_id: 'intent-approve-01',
+        base_version: 3,
+        reason: 'Site and plan evidence reviewed',
+      });
       expect(res.status).toBe('approved');
+    });
+
+    it('should send a fresh intent_id and the reviewed evidence versions when given', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'approved' } });
+      await approveIndustryAttachment('ia1', {
+        baseVersion: 1,
+        reason: 'ok',
+        evidenceVersions: { 'site.insurance': 2 },
+      });
+      const body = mockPost.mock.lastCall?.[1] as Record<string, unknown>;
+      expect(body.intent_id).toEqual(expect.any(String));
+      expect((body.intent_id as string).length).toBeGreaterThan(0);
+      expect(body.evidence_versions).toEqual({ 'site.insurance': 2 });
     });
   });
 
   describe('startAttachment', () => {
     it('should start attachment', async () => {
       mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'ongoing' } });
-      const res = await startAttachment('ia1');
-      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/start');
+      const res = await startAttachment('ia1', 'intent-start-01');
+      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/start', {
+        intent_id: 'intent-start-01',
+      });
       expect(res.status).toBe('ongoing');
     });
   });
@@ -256,7 +305,9 @@ describe('TVET API', () => {
     it('should complete attachment', async () => {
       mockPost.mockResolvedValue({ data: { id: 'ia1', status: 'completed' } });
       const res = await completeAttachment('ia1', 88);
-      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/complete', { evaluationScore: 88 });
+      expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/complete', {
+        evaluationScore: 88,
+      });
       expect(res.status).toBe('completed');
     });
   });
@@ -267,7 +318,11 @@ describe('TVET API', () => {
 
   describe('createLogbookEntry', () => {
     it('should post logbook entry', async () => {
-      const input = { attachment_id: 'ia1', entry_date: '2026-06-15', activities_description: 'Learned welding' };
+      const input = {
+        attachment_id: 'ia1',
+        entry_date: '2026-06-15',
+        activities_description: 'Learned welding',
+      };
       mockPost.mockResolvedValue({ data: { id: 'lb1' } });
       const res = await createLogbookEntry(input);
       expect(mockPost).toHaveBeenCalledWith('/tvet/attachments/ia1/logbook', input);
@@ -288,7 +343,9 @@ describe('TVET API', () => {
     it('should patch logbook entry', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'lb1' } });
       const res = await updateLogbookEntry('lb1', { activities_description: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/tvet/logbook/lb1', { activities_description: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/tvet/logbook/lb1', {
+        activities_description: 'Updated',
+      });
       expect(res.id).toBe('lb1');
     });
   });
@@ -308,14 +365,38 @@ describe('TVET API', () => {
 
   describe('getCompetencyCompletionSummary', () => {
     it('should get progress with programId', async () => {
-      mockGet.mockResolvedValue({ data: { progress: [], summary: { totalUnits: 10, competentUnits: 5, progressPercentage: 50, notYetCompetent: 3, notAssessed: 2 } } });
+      mockGet.mockResolvedValue({
+        data: {
+          progress: [],
+          summary: {
+            totalUnits: 10,
+            competentUnits: 5,
+            progressPercentage: 50,
+            notYetCompetent: 3,
+            notAssessed: 2,
+          },
+        },
+      });
       const res = await getCompetencyCompletionSummary('s1', 'p1');
-      expect(mockGet).toHaveBeenCalledWith('/tvet/students/s1/progress', { params: { programId: 'p1' } });
+      expect(mockGet).toHaveBeenCalledWith('/tvet/students/s1/progress', {
+        params: { programId: 'p1' },
+      });
       expect(res.summary.progressPercentage).toBe(50);
     });
 
     it('should get progress without programId', async () => {
-      mockGet.mockResolvedValue({ data: { progress: [], summary: { totalUnits: 0, competentUnits: 0, progressPercentage: 0, notYetCompetent: 0, notAssessed: 0 } } });
+      mockGet.mockResolvedValue({
+        data: {
+          progress: [],
+          summary: {
+            totalUnits: 0,
+            competentUnits: 0,
+            progressPercentage: 0,
+            notYetCompetent: 0,
+            notAssessed: 0,
+          },
+        },
+      });
       await getCompetencyCompletionSummary('s1');
       expect(mockGet).toHaveBeenCalledWith('/tvet/students/s1/progress', { params: undefined });
     });
@@ -424,11 +505,22 @@ describe('TVET API', () => {
   // ============================================================================
 
   describe('fetchTrades', () => {
-    it('should get trades', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'tr1' }] });
+    it('exhausts all cursor pages', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'tr1' }], meta: { hasMore: true, nextCursor: 'trade-1' } },
+        } as never)
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'tr2' }], meta: { hasMore: false, nextCursor: null } },
+        } as never);
       const res = await fetchTrades();
-      expect(mockGet).toHaveBeenCalledWith('/tvet/trades');
-      expect(res).toEqual([{ id: 'tr1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/tvet/trades', {
+        params: { limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/tvet/trades', {
+        params: { limit: 100, after: 'trade-1' },
+      });
+      expect(res).toEqual([{ id: 'tr1' }, { id: 'tr2' }]);
     });
   });
 
@@ -473,11 +565,25 @@ describe('TVET API', () => {
   // ============================================================================
 
   describe('fetchPartners', () => {
-    it('should get partners', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'pt1' }] });
+    it('exhausts the authoritative cursor envelope', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'pt1' }], meta: { hasMore: true, nextCursor: 'cursor-1' } },
+        })
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'pt2' }], meta: { hasMore: false, nextCursor: null } },
+        });
       const res = await fetchPartners();
-      expect(mockGet).toHaveBeenCalledWith('/tvet/partners');
-      expect(res).toEqual([{ id: 'pt1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/tvet/partners', { params: { limit: 100 } });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/tvet/partners', {
+        params: { limit: 100, after: 'cursor-1' },
+      });
+      expect(res).toEqual([{ id: 'pt1' }, { id: 'pt2' }]);
+    });
+
+    it('rejects a bare array instead of silently treating it as complete', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'pt1' }] });
+      await expect(fetchPartners()).rejects.toThrow(/invalid cursor envelope/i);
     });
   });
 
@@ -522,30 +628,52 @@ describe('TVET API', () => {
   // ============================================================================
 
   describe('fetchPlacements', () => {
-    it('should get placements with status', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'pl1' }] });
+    it('exhausts placements with status', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'pl1' }], meta: { hasMore: true, nextCursor: 'placement-1' } },
+        } as never)
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'pl2' }], meta: { hasMore: false, nextCursor: null } },
+        } as never);
       const res = await fetchPlacements('active');
-      expect(mockGet).toHaveBeenCalledWith('/tvet/placements', {
-        params: { status: 'active' },
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/tvet/placements', {
+        params: { status: 'active', limit: 100 },
       });
-      expect(res).toEqual([{ id: 'pl1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/tvet/placements', {
+        params: { status: 'active', limit: 100, after: 'placement-1' },
+      });
+      expect(res).toEqual([{ id: 'pl1' }, { id: 'pl2' }]);
     });
 
     it('should get all placements without status', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { hasMore: false, nextCursor: null } },
+      } as never);
       await fetchPlacements();
       expect(mockGet).toHaveBeenCalledWith('/tvet/placements', {
-        params: undefined,
+        params: { limit: 100 },
       });
     });
   });
 
   describe('fetchCompetencyUnitsWithAssignments', () => {
-    it('should get units with assignments', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'cu1' }] });
+    it('gets every unit page with assignments', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'cu1' }], meta: { hasMore: true, nextCursor: 'cu-1' } },
+        } as never)
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'cu2' }], meta: { hasMore: false, nextCursor: null } },
+        } as never);
       const res = await fetchCompetencyUnitsWithAssignments();
-      expect(mockGet).toHaveBeenCalledWith('/tvet/competency-units');
-      expect(res).toEqual([{ id: 'cu1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/tvet/competency-units', {
+        params: { limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/tvet/competency-units', {
+        params: { limit: 100, after: 'cu-1' },
+      });
+      expect(res).toEqual([{ id: 'cu1' }, { id: 'cu2' }]);
     });
   });
 
@@ -578,7 +706,8 @@ describe('TVET API', () => {
       mockPost.mockResolvedValue({ data: undefined });
       await assignInstructorToUnit('t1', 'cu1', 'i1');
       expect(mockPost).toHaveBeenCalledWith('/tvet/competency-units/assign', {
-        unitId: 'cu1', instructorId: 'i1',
+        unitId: 'cu1',
+        instructorId: 'i1',
       });
     });
   });
@@ -600,7 +729,9 @@ describe('TVET API', () => {
     it('should log maintenance', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await logEquipmentMaintenance('eq1', 'Replaced belt');
-      expect(mockPost).toHaveBeenCalledWith('/tvet/equipment/eq1/maintenance', { notes: 'Replaced belt' });
+      expect(mockPost).toHaveBeenCalledWith('/tvet/equipment/eq1/maintenance', {
+        notes: 'Replaced belt',
+      });
     });
   });
 });

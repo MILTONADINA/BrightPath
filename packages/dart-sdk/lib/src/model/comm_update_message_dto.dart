@@ -14,7 +14,8 @@ part 'comm_update_message_dto.g.dart';
 /// * [subject] - Updated subject
 /// * [body] - Updated body text
 @BuiltValue()
-abstract class CommUpdateMessageDto implements Built<CommUpdateMessageDto, CommUpdateMessageDtoBuilder> {
+abstract class CommUpdateMessageDto
+    implements Built<CommUpdateMessageDto, CommUpdateMessageDtoBuilder> {
   /// Updated subject
   @BuiltValueField(wireName: r'subject')
   String? get subject;
@@ -25,18 +26,24 @@ abstract class CommUpdateMessageDto implements Built<CommUpdateMessageDto, CommU
 
   CommUpdateMessageDto._();
 
-  factory CommUpdateMessageDto([void updates(CommUpdateMessageDtoBuilder b)]) = _$CommUpdateMessageDto;
+  factory CommUpdateMessageDto([void updates(CommUpdateMessageDtoBuilder b)]) =
+      _$CommUpdateMessageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommUpdateMessageDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CommUpdateMessageDto> get serializer => _$CommUpdateMessageDtoSerializer();
+  static Serializer<CommUpdateMessageDto> get serializer =>
+      _$CommUpdateMessageDtoSerializer();
 }
 
-class _$CommUpdateMessageDtoSerializer implements PrimitiveSerializer<CommUpdateMessageDto> {
+class _$CommUpdateMessageDtoSerializer
+    implements PrimitiveSerializer<CommUpdateMessageDto> {
   @override
-  final Iterable<Type> types = const [CommUpdateMessageDto, _$CommUpdateMessageDto];
+  final Iterable<Type> types = const [
+    CommUpdateMessageDto,
+    _$CommUpdateMessageDto,
+  ];
 
   @override
   final String wireName = r'CommUpdateMessageDto';
@@ -68,7 +75,11 @@ class _$CommUpdateMessageDtoSerializer implements PrimitiveSerializer<CommUpdate
     CommUpdateMessageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -125,4 +136,3 @@ class _$CommUpdateMessageDtoSerializer implements PrimitiveSerializer<CommUpdate
     return result.build();
   }
 }
-

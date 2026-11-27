@@ -1,18 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherGradesService } from './teacher-grades.service';
 import { TeacherGradesReadsService } from './teacher-grades-reads.service';
-import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
-import {
-  assertCallerCanMutateAssessment,
-  type AssessmentCaller,
-} from '../assessments/assessment-ownership';
-import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
-import { resolveSectionToClass } from '../assessments/assessment-tenant-guard';
-import { assertCallerOwnsClass } from './teacher-class-ownership';
+import type { AssessmentCaller } from '../assessments/assessment-ownership';
 import { TeacherCaller } from './teacher-caller';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import {
+  countClassStudents,
+  findAssessmentDetail,
+  findTermAssessments,
+} from './teacher-assessment-reads.helper';
+import { teacherAssessmentReadWhere } from './teacher-assessment-read-scope.helper';
+import {
+  createTeacherAssessment,
+  deleteTeacherAssessment,
+  type TeacherAssessmentCreateInput,
+} from './teacher-assessment-mutations.helper';
 
 @Injectable()
 export class TeacherAssessmentsService {
@@ -22,11 +25,20 @@ export class TeacherAssessmentsService {
     private gradesService: TeacherGradesService,
     private gradesReads: TeacherGradesReadsService,
   ) {}
-  async getTeacherAssessments(userId: string, tenantId: string) {
+  async getTeacherAssessments(
+    userId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
     const staff = await this.classesService.getStaffRecord(userId, tenantId);
     if (!staff) return [];
+    const where = await teacherAssessmentReadWhere(
+      this.prisma,
+      tenantId,
+      caller ?? { userId, roles: ['teacher'] },
+    );
     return this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId },
+      where,
       orderBy: { created_at: 'desc' },
       include: {
         classes: { select: { name: true } },
@@ -37,49 +49,10 @@ export class TeacherAssessmentsService {
   }
 
   async createAssessment(
-    data: {
-      title: string;
-      type: string;
-      class_id: string;
-      subject_id: string;
-      date?: string;
-      max_marks?: number;
-      tenant_id: string;
-      term_id?: string;
-    },
+    data: TeacherAssessmentCreateInput,
     caller?: AssessmentCaller,
   ) {
-    // R12-04: client FKs must be in the caller's tenant before write (Prisma bypasses RLS; else PII leaks via include joins).
-    await assertTeacherAssessmentRefsInTenant(this.prisma, data.tenant_id, {
-      subject_id: data.subject_id,
-      class_section_id: data.class_id,
-      term_id: data.term_id,
-    });
-    // Object-level auth: a teacher may only create for a pair they teach.
-    await assertCallerCanMutateAssessment(
-      this.prisma,
-      { class_section_id: data.class_id, subject_id: data.subject_id },
-      data.tenant_id,
-      caller,
-    );
-    // FK resolve: assessments.class_section_id points at classes.id; portal sends a class_sections.id (else P2003).
-    const classSectionId = await resolveSectionToClass(
-      this.prisma,
-      data.class_id,
-      data.tenant_id,
-    );
-    return this.prisma.assessments.create({
-      data: {
-        name: data.title,
-        type: data.type,
-        class_section_id: classSectionId,
-        subject_id: data.subject_id,
-        due_date: data.date ? new Date(data.date) : null,
-        max_marks: data.max_marks ?? 100,
-        tenant_id: data.tenant_id,
-        term_id: data.term_id,
-      },
-    });
+    return createTeacherAssessment(this.prisma, data, caller);
   }
 
   async deleteAssessment(
@@ -87,41 +60,25 @@ export class TeacherAssessmentsService {
     tenantId: string,
     caller?: AssessmentCaller,
   ) {
-    // Object-level auth (R88): a teacher may only delete for a pair they teach.
-    const assessment = await this.prisma.assessments.findFirst({
-      where: { id: assessmentId, tenant_id: tenantId },
-      select: { class_section_id: true, subject_id: true },
-    });
-    if (!assessment) throw new NotFoundException('Assessment not found');
-    await assertCallerCanMutateAssessment(
-      this.prisma,
-      assessment,
-      tenantId,
-      caller,
-    );
-    // F-003: block the cascade that would destroy grades (incl. tombstones).
-    await assertAssessmentHasNoGrades(this.prisma, assessmentId, tenantId);
-    return this.prisma.assessments.deleteMany({
-      where: { id: assessmentId, tenant_id: tenantId },
-    });
+    return deleteTeacherAssessment(this.prisma, assessmentId, tenantId, caller);
   }
 
-  async getAssessmentDetail(assessmentId: string, tenantId: string) {
-    return this.prisma.assessments.findFirst({
-      where: { id: assessmentId, tenant_id: tenantId },
-      include: {
-        classes: { select: { name: true } },
-        subjects: { select: { name: true } },
-      },
-    });
+  async getAssessmentDetail(
+    assessmentId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    const where = caller
+      ? await teacherAssessmentReadWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
+    return findAssessmentDetail(this.prisma, assessmentId, where);
   }
 
-  async getTermAssessments(tenantId: string) {
-    return this.prisma.assessments.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, term_id: true, name: true, type: true },
-      take: 100,
-    });
+  async getTermAssessments(tenantId: string, caller?: TeacherCaller) {
+    const where = caller
+      ? await teacherAssessmentReadWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
+    return findTermAssessments(this.prisma, where);
   }
 
   async getClassStudentCount(
@@ -129,16 +86,9 @@ export class TeacherAssessmentsService {
     tenantId: string,
     caller?: TeacherCaller,
   ) {
-    // Object-level auth: a plain teacher may only count their OWN class (IDOR).
-    await assertCallerOwnsClass(this.prisma, classId, tenantId, caller);
-    return this.prisma.student_enrollments.count({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-      },
-    });
+    // Object-level auth (inside the helper): a plain teacher may only count
+    // their OWN class (IDOR on roster size).
+    return countClassStudents(this.prisma, classId, tenantId, caller);
   }
 
   getClassGrades(
@@ -190,8 +140,13 @@ export class TeacherAssessmentsService {
     return this.gradesService.getGradeStatus(classId, subjectId, tenantId);
   }
 
-  getCATs(classId: string | undefined, termId: string | undefined, t: string) {
-    return this.gradesReads.getCATs(classId, termId, t);
+  getCATs(
+    classId: string | undefined,
+    termId: string | undefined,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    return this.gradesReads.getCATs(classId, termId, tenantId, caller);
   }
 
   getAssignmentStats(userId: string, tenantId: string) {

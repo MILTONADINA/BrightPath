@@ -66,10 +66,10 @@ export default function ExtraCurricularActivities() {
     max_participants: 30,
   });
 
-  const { data: activities, isLoading, error, } = useActivities(
+  const { data: activities, isLoading, error, refetch } = useActivities(
     category !== "all" ? { category } : undefined
   );
-  const { data: stats, } = useActivitiesStats();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useActivitiesStats();
   const createActivity = useCreateActivity();
 
   const handleCreate = () => {
@@ -88,7 +88,7 @@ export default function ExtraCurricularActivities() {
     });
   };
 
-  if (isLoading) {
+  if (isLoading || statsLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <CircularProgress size={32} sx={{ color: 'primary.main' }} />
@@ -96,13 +96,15 @@ export default function ExtraCurricularActivities() {
     );
   }
 
-  // Error state
-  if (error) {
+  const readError = error ?? statsError;
+  if (readError) {
+    // INV-TRUTH-001: a rejected activity/stat read must not become an empty table or zero KPI set.
     return (
       <ErrorState
-        error={error}
-        title="Failed to load"
+        error={readError}
+        title="Activity data unavailable"
         message="Please try again or contact support."
+        retry={() => void Promise.all([refetch(), refetchStats()])}
       />
     );
   }
@@ -111,12 +113,13 @@ export default function ExtraCurricularActivities() {
       <PageHeader
         title="Extra-Curricular Activities"
         description="Manage clubs, sports, and student activities"
-      >
-        <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-          New Activity
-        </Button>
-      </PageHeader>
+        actions={
+          <Button onClick={() => setShowCreateDialog(true)}>
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
+            New Activity
+          </Button>
+        }
+      />
 
       {/* Stats */}
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>

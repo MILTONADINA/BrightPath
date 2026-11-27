@@ -22,7 +22,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { studentPortalService } from "@/lib/api/student-portal";
+import {
+  studentPortalService,
+  type StudentAnnouncement,
+  type StudentMessage,
+} from "@/lib/api/student-portal";
 import { getPriorityBadge } from "./studentAnnouncementsUtils";
 import { format, formatDistanceToNow } from "date-fns";
 import {
@@ -33,44 +37,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface Announcement {
-  id: string;
-  subject: string;
-  body: string;
-  type: string;
-  priority?: string;
-  created_at: string;
-  sent_at?: string;
-  profiles?: {
-    full_name: string;
-  } | null;
-}
-
-interface _Message {
-  id: string;
-  subject: string;
-  body: string;
-  created_at: string;
-  read_at?: string;
-  sender?: {
-    full_name: string;
-  } | null;
-}
+type Announcement = StudentAnnouncement;
 
 const StudentAnnouncements = () => {
   const { profile } = useAuth();
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
-
-  // Get student ID
-  const { isLoading: studentLoading } = useQuery({
-    queryKey: ["student-for-announcements", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return null;
-      return studentPortalService.getStudentProfile(profile.id);
-    },
-    enabled: !!profile?.id,
-  });
 
   // Get announcements
   const {
@@ -88,11 +60,20 @@ const StudentAnnouncements = () => {
   });
 
   // Get messages for student
-  const { data: messages, isLoading: messagesLoading } = useQuery({
+  const {
+    data: messageFeed,
+    isLoading: messagesLoading,
+    error: messagesError,
+    refetch: refetchMessages,
+  } = useQuery({
     queryKey: ["student-messages", profile?.id, profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.id || !profile?.tenant_id) return [];
-      return studentPortalService.getStudentMessages(profile.id, profile.tenant_id);
+      if (!profile?.id || !profile?.tenant_id) return { messages: [], unreadCount: 0 };
+      const [messages, unreadCount] = await Promise.all([
+        studentPortalService.getStudentMessages(profile.id, profile.tenant_id),
+        studentPortalService.getStudentUnreadMessageCount(),
+      ]);
+      return { messages, unreadCount };
     },
     enabled: !!profile?.id && !!profile?.tenant_id,
   });
@@ -102,8 +83,9 @@ const StudentAnnouncements = () => {
     setDetailDialogOpen(true);
   };
 
-  const isLoading = studentLoading || announcementsLoading || messagesLoading;
-  const unreadCount = messages?.filter((m) => !m.read_at).length || 0;
+  const isLoading = announcementsLoading || messagesLoading;
+  const messages = messageFeed?.messages;
+  const unreadCount = messageFeed?.unreadCount ?? 0;
 
   if (isLoading) {
     return (
@@ -118,11 +100,17 @@ const StudentAnnouncements = () => {
     );
   }
 
-  if (announcementsError) {
+  const readError = announcementsError || messagesError;
+  // INV-TRUTH-001: failed announcement/message reads are not genuine empty
+  // feeds or a truthful zero-unread count.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Announcements & Messages" description="Stay up to date with school news" />
-        <ErrorState error={announcementsError} retry={() => refetchAnnouncements()} />
+        <ErrorState
+          error={readError}
+          retry={() => void Promise.all([refetchAnnouncements(), refetchMessages()])}
+        />
       </Box>
     );
   }
@@ -146,7 +134,7 @@ const StudentAnnouncements = () => {
         <CardContent>
           {announcements && announcements.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {announcements.map((announcement) => (
+              {announcements.map((announcement: Announcement) => (
                 <Box
                   key={announcement.id}
                   sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' }}
@@ -206,7 +194,7 @@ const StudentAnnouncements = () => {
         <CardContent>
           {messages && messages.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {messages.map((message) => (
+              {messages.map((message: StudentMessage) => (
                 <Box
                   key={message.id}
                   sx={{ p: 2, border: 1, borderColor: !message.read_at ? 'primary.light' : 'divider', borderRadius: 2, bgcolor: !message.read_at ? 'primary.50' : 'transparent' }}

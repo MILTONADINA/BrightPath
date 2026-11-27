@@ -1,11 +1,10 @@
 import {
+  ConflictException,
   Injectable,
   NotFoundException,
-  BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { examClockFor } from './university-exam-clock.helper';
 import {
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
@@ -13,10 +12,21 @@ import {
   ListExamRegistrationsQueryDto,
 } from './dto/university-exams.dto';
 import {
-  assertExamVenueInTenant,
   assertPeriodDates,
-  examSlot,
+  assertPeriodStatusOnCreate,
 } from './university-exams.helpers';
+import {
+  assertRegistrationWindowOpen,
+  assertWindowOrdered,
+} from './university-exam-period-window.helper';
+import { createExamRegistration } from './university-exam-write.helper';
+import { createTimetableSlot } from './university-exam-timetable-create.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertUniversityExamStudentScope,
+  listUniversityExamRegistrations,
+} from './university-exam-organization.helper';
 
 /**
  * UniversityExamsService — tertiary exam periods, registrations and
@@ -28,21 +38,14 @@ import {
 export class UniversityExamsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException('No tenant resolved for caller');
-    }
-    return profile.tenant_id;
-  }
-
   // ---- Periods ----
   /** List tertiary exam periods for the caller's tenant. */
-  async listPeriods(userId: string, semesterId?: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async listPeriods(
+    context: UniversityAuthorizationContext,
+    semesterId?: string,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
     return this.prisma.university_exam_periods.findMany({
       where: {
         tenant_id: tenantId,
@@ -54,8 +57,12 @@ export class UniversityExamsService {
   }
 
   /** List tertiary exam timetable entries for the caller's tenant. */
-  async listTimetable(userId: string, examPeriodId?: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async listTimetable(
+    context: UniversityAuthorizationContext,
+    examPeriodId?: string,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
     return this.prisma.university_exam_timetable.findMany({
       where: {
         tenant_id: tenantId,
@@ -66,8 +73,12 @@ export class UniversityExamsService {
     });
   }
 
-  async createPeriod(userId: string, dto: CreateExamPeriodDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createPeriod(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamPeriodDto,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
 
     // The semester must belong to the caller's tenant (guards IDOR).
     const semester = await this.prisma.semesters.findFirst({
@@ -80,7 +91,17 @@ export class UniversityExamsService {
 
     // R86 business-logic: reject a negative-duration period (end before start).
     assertPeriodDates(dto.start_date, dto.end_date);
+    assertPeriodStatusOnCreate(dto.status);
+    const windowOpens = dto.window_opens_at
+      ? new Date(dto.window_opens_at)
+      : null;
+    const windowCloses = dto.window_closes_at
+      ? new Date(dto.window_closes_at)
+      : null;
+    assertWindowOrdered(windowOpens, windowCloses);
 
+    // FR-003: a period is created as a non-active draft; availability changes
+    // only through publication (university-exam-period-lifecycle.service.ts).
     return this.prisma.university_exam_periods.create({
       data: {
         tenant_id: tenantId,
@@ -88,113 +109,73 @@ export class UniversityExamsService {
         name: dto.name.trim(),
         start_date: new Date(dto.start_date),
         end_date: new Date(dto.end_date),
-        status: dto.status ?? 'planned',
+        status: 'draft',
+        version: 1,
+        window_opens_at: windowOpens,
+        window_closes_at: windowCloses,
+        window_start_inclusive: dto.window_start_inclusive ?? true,
+        window_end_inclusive: dto.window_end_inclusive ?? false,
       },
     });
   }
 
   // ---- Registrations ----
   async listRegistrations(
-    userId: string,
+    context: UniversityAuthorizationContext,
     query: ListExamRegistrationsQueryDto,
   ) {
-    const tenantId = await this.resolveTenant(userId);
-    return this.prisma.university_exam_registrations.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(query.examPeriodId ? { exam_period_id: query.examPeriodId } : {}),
-        ...(query.studentId ? { student_id: query.studentId } : {}),
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return listUniversityExamRegistrations(this.prisma, context, query);
   }
 
-  async createRegistration(userId: string, dto: CreateExamRegistrationDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createRegistration(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamRegistrationDto,
+  ) {
+    const { tenantId } = context;
 
     const period = await this.prisma.university_exam_periods.findFirst({
       where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true },
     });
     if (!period) {
       throw new NotFoundException('Exam period not found for this tenant');
+    }
+    // FR-003: only a published period inside its explicit window admits a
+    // registration; a draft or superseded period denies.
+    assertRegistrationWindowOpen(period, new Date());
+    // FR-005: a registration made against a superseded period version is a
+    // substituted aggregate and is refused, not silently re-bound.
+    if (
+      dto.expected_period_version !== undefined &&
+      dto.expected_period_version !== period.version
+    ) {
+      throw new ConflictException(
+        'Exam period version changed; re-read the period before registering',
+      );
     }
 
     // Cross-tenant FK guard: the optional student_id is client-supplied and
     // Prisma bypasses RLS, so validate it belongs to the caller's tenant (404 on
     // miss) before stamping a registration row with our tenant_id. (No table
     // backs course_registration_id, so it cannot resolve a foreign-tenant join.)
-    if (dto.student_id) {
-      await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-    }
+    await assertUniversityExamStudentScope(
+      this.prisma,
+      context,
+      dto.student_id,
+    );
 
-    // unique(exam_period_id, course_registration_id) — block duplicate.
-    const existing = await this.prisma.university_exam_registrations.findFirst({
-      where: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_registration_id: dto.course_registration_id,
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      throw new ConflictException(
-        'This course is already registered for the exam period',
-      );
-    }
-
-    return this.prisma.university_exam_registrations.create({
-      data: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_registration_id: dto.course_registration_id,
-        student_id: dto.student_id ?? null,
-        status: dto.status ?? 'registered',
-        registered_at: new Date(),
-      },
+    const clock = await examClockFor(this.prisma, tenantId);
+    return createExamRegistration(this.prisma, tenantId, dto, {
+      ...clock,
+      period_version: period.version,
     });
   }
 
   // ---- Timetable ----
-  async createTimetableEntry(userId: string, dto: CreateExamTimetableDto) {
-    const tenantId = await this.resolveTenant(userId);
-
-    const period = await this.prisma.university_exam_periods.findFirst({
-      where: { id: dto.exam_period_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!period) {
-      throw new NotFoundException('Exam period not found for this tenant');
-    }
-    await assertExamVenueInTenant(this.prisma, tenantId, dto.exam_venue_id);
-
-    // R86 business-logic: reject a negative-duration slot (end at/before start).
-    const [startTime, endTime] = await examSlot(this.prisma, tenantId, dto);
-
-    // R86 idempotency: dedup on the natural key (tenant, exam period, course
-    // offering) so a retry returns the existing row instead of a duplicate.
-    // Durable backstop: partial unique index proposed in
-    // docs/audit/proposed-migrations/r86_assignment_unique_indexes.sql.
-    const existing = await this.prisma.university_exam_timetable.findFirst({
-      where: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_offering_id: dto.course_offering_id,
-      },
-    });
-    if (existing) return existing;
-
-    return this.prisma.university_exam_timetable.create({
-      data: {
-        tenant_id: tenantId,
-        exam_period_id: dto.exam_period_id,
-        course_offering_id: dto.course_offering_id,
-        exam_venue_id: dto.exam_venue_id ?? null,
-        exam_date: new Date(dto.exam_date),
-        start_time: startTime,
-        end_time: endTime,
-      },
-    });
+  async createTimetableEntry(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamTimetableDto,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    return createTimetableSlot(this.prisma, context.tenantId, dto);
   }
 }

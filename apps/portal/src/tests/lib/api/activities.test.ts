@@ -4,7 +4,8 @@
  * Note: activities.ts imports from '@/lib/api/backendApi' (not backend-api-client)
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, beforeEach, vi } from 'vitest';
+import type { ActivityFeedItem } from '@/lib/api/activities';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
@@ -174,10 +175,10 @@ describe('api/activities', () => {
 
   // ---- Houses ----
 
-  it('fetchHouses calls GET /activities/houses', async () => {
+  it('fetchHouses calls the routed GET /activities/houses/list literal', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'h1', name: 'Red House' }] });
     const result = await fetchHouses();
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/list');
     expect(result[0].name).toBe('Red House');
   });
 
@@ -219,10 +220,10 @@ describe('api/activities', () => {
   });
 
   it('getHouseLeaderboard calls GET /activities/houses/leaderboard', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'h1', total_points: 100 }] });
+    mockGet.mockResolvedValue({ data: [{ id: 'h1', points_total: 100 }] });
     const result = await getHouseLeaderboard();
     expect(mockGet).toHaveBeenCalledWith('/activities/houses/leaderboard', expect.any(Object));
-    expect(result[0].total_points).toBe(100);
+    expect(result[0].points_total).toBe(100);
   });
 
   it('getHousePointsHistory calls GET /activities/houses/:id/points-history', async () => {
@@ -234,14 +235,32 @@ describe('api/activities', () => {
 
   // ---- Stats ----
 
-  it('getActivityStats calls GET /activities/stats', async () => {
+  it('getActivityStats calls the routed GET /activities/stats/overview literal', async () => {
     mockGet.mockResolvedValue({ data: { totalActivities: 10, activeActivities: 8, totalParticipants: 200 } });
     const result = await getActivityStats();
-    expect(mockGet).toHaveBeenCalledWith('/activities/stats');
+    expect(mockGet).toHaveBeenCalledWith('/activities/stats/overview');
     expect(result.totalActivities).toBe(10);
   });
 
   // ---- Activity Feed ----
+
+  it('accepts absent audit actors without inventing an identity', () => {
+    expectTypeOf<ActivityFeedItem['user_id']>().toEqualTypeOf<string | null>();
+  });
+
+  it.each([false, true])('preserves null actors through feed filtering (envelope: %s)', async (enveloped) => {
+    const item: ActivityFeedItem = {
+      id: 'system-event', tenant_id: 'tenant-1', user_id: null,
+      action: 'student.created', entity_type: 'student', entity_id: 'student-1',
+      created_at: '2026-10-18T00:00:00.000Z',
+    };
+    mockGet.mockResolvedValue({ data: enveloped ? { data: [item] } : [item] });
+
+    const result = await fetchActivitiesByType('student.created');
+
+    expect(result).toEqual([item]);
+    expect(result[0].user_id).toBeNull();
+  });
 
   it('fetchActivityFeed calls GET /analytics/activity-feed', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'f1', action: 'login' }] });

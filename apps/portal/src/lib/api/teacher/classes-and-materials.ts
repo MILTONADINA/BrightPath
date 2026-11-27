@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { TeacherClass, Term } from './core';
+import type { Term } from './core';
 
 // --- HOMEWORK ASSIGNMENTS ---
 
@@ -19,7 +19,7 @@ export interface HomeworkAssignment {
   created_at: string;
 }
 
-export async function fetchHomeworkAssignments(tenantId: string, classId?: string): Promise<HomeworkAssignment[]> {
+export async function fetchHomeworkAssignments(_tenantId: string, classId?: string): Promise<HomeworkAssignment[]> {
   const { data } = await backendApi.get<HomeworkAssignment[]>('/teacher/homework', {
     params: { classId },
   });
@@ -86,7 +86,11 @@ export async function fetchStudentCountForClasses(classIds: string[]): Promise<R
 
 // --- MY CLASSES EXTENDED ---
 
-export interface TeacherClassWithDetails extends TeacherClass {
+export interface TeacherClassWithDetails {
+  class_id: string;
+  class_name: string;
+  subject_id: string;
+  subject_name: string;
   student_count?: number;
   grade_level_name?: string;
 }

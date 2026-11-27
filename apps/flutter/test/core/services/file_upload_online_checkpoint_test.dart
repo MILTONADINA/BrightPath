@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_replay_scope.dart';
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
@@ -16,7 +18,11 @@ class _PresignFailureApiClient extends ApiClient {
   _PresignFailureApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) {
     throw DioException(
       requestOptions: RequestOptions(path: path),
       type: DioExceptionType.connectionError,
@@ -36,7 +42,11 @@ class _CommittedDropApiClient extends ApiClient {
   int confirmCalls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     if (path == '/files/upload-url') {
       return Response<T>(
         requestOptions: RequestOptions(path: path),
@@ -118,6 +128,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
   final bool rejectFirstRetryAsExpired;
   final String missingErrorCode;
   void Function()? beforeUpload;
+  void Function(String step)? onStep;
   int reserveCalls = 0;
   int uploadCalls = 0;
   int confirmCalls = 0;
@@ -130,6 +141,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     String? context,
     bool preserveDioException = false,
   }) async {
+    onStep?.call('reserve');
     reserveCalls++;
     return FileUploadCheckpoint(
       path: reserveCalls == 1
@@ -155,9 +167,10 @@ class _CheckpointProtocol implements FileUploadProtocol {
     void Function(UploadProgress)? onProgress,
     bool preserveDioException = false,
   }) async {
+    onStep?.call('put');
     beforeUpload?.call();
     uploadCalls++;
-    putPaths.add(checkpoint.path);
+    putPaths.add(checkpoint.path!);
     if (failPutOnce && uploadCalls == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: checkpoint.uploadUrl!),
@@ -182,6 +195,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     FileUploadCheckpoint checkpoint, {
     bool preserveDioException = false,
   }) async {
+    onStep?.call('confirm');
     confirmCalls++;
     if (missingOnFirstConfirm && confirmCalls == 1) {
       throw DioException.badResponse(
@@ -211,6 +225,7 @@ class _CheckpointProtocol implements FileUploadProtocol {
     String fileId, {
     bool preserveDioException = false,
   }) async {
+    onStep?.call('fetch');
     fetchCalls++;
     if (failFetchOnce && fetchCalls == 1) {
       throw DioException(
@@ -252,9 +267,13 @@ void main() {
     );
     await queue.init();
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
     );
 
     await expectLater(
@@ -268,8 +287,98 @@ void main() {
     expect(staged.readAsBytesSync(), const [9, 8, 7, 6]);
   });
 
-  test('confirm drop resumes from uploaded checkpoint without another PUT',
+  test('foreground protocol and reconciliation run in the captured owner scope',
       () async {
+    final source = File('${sandbox.path}/scope.jpg')
+      ..writeAsBytesSync(const [1, 2, 3]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final seenSteps = <String>[];
+    final protocol = _CheckpointProtocol()
+      ..onStep = (step) {
+        final scope = currentSyncReplayScope;
+        expect(scope, isNotNull);
+        expect(scope!.tenantId, 'tenant-a');
+        expect(scope.userId, 'user-a');
+        seenSteps.add(step);
+      };
+    final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => 'tenant-a',
+      currentUserId: () => 'user-a',
+      protocol: protocol,
+      reconcile: (_, __) async {
+        final scope = currentSyncReplayScope;
+        expect(scope, isNotNull);
+        expect(scope!.tenantId, 'tenant-a');
+        expect(scope.userId, 'user-a');
+        seenSteps.add('reconcile');
+      },
+    );
+
+    await service.upload(
+      source,
+      reconcileContext: const {'conversationId': 'conversation-a'},
+    );
+
+    expect(seenSteps, isNotEmpty);
+    expect(seenSteps, ['reserve', 'put', 'confirm', 'fetch', 'reconcile']);
+  });
+
+  test('account switch during staging pauses A upload before transfer',
+      () async {
+    final source = File('${sandbox.path}/switch.jpg')
+      ..writeAsBytesSync(const [4, 5, 6]);
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final directoryRequested = Completer<void>();
+    final releaseDirectory = Completer<Directory>();
+    final protocol = _CheckpointProtocol();
+    var tenantId = 'tenant-a';
+    var userId = 'user-a';
+    final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
+      apiClient: _PresignFailureApiClient(),
+      isOnline: () => true,
+      syncQueue: queue,
+      currentTenantId: () => tenantId,
+      currentUserId: () => userId,
+      protocol: protocol,
+      outbox: FileUploadOutbox(
+        directory: () {
+          if (!directoryRequested.isCompleted) directoryRequested.complete();
+          return releaseDirectory.future;
+        },
+      ),
+    );
+
+    final upload = service.upload(source);
+    await directoryRequested.future;
+    tenantId = 'tenant-b';
+    userId = 'user-b';
+    releaseDirectory.complete(sandbox);
+
+    await expectLater(upload, throwsA(isA<FileUploadOfflineException>()));
+    expect(protocol.reserveCalls, 0);
+    expect(queue.all, hasLength(1));
+    expect(queue.all.single.tenantId, 'tenant-a');
+    expect(queue.all.single.userId, 'user-a');
+    expect(queue.all.single.status, SyncStatus.pending);
+  });
+
+  test('restart after a confirm drop reacquires a capability instead of the '
+      'record', () async {
     final source = File('${sandbox.path}/confirm-drop.jpg')
       ..writeAsBytesSync(const [1, 3, 5, 7]);
     final storage = FakeSecureStorage();
@@ -278,15 +387,22 @@ void main() {
       lock: InMemorySyncQueueLock(),
     );
     await queue.init();
+    var transferStarted = false;
     final protocol = _CheckpointProtocol(failConfirmOnce: true)
       ..beforeUpload = () {
+        if (transferStarted) return;
+        transferStarted = true;
         expect(queue.all.single.status, SyncStatus.syncing);
       };
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -303,12 +419,17 @@ void main() {
     await restartedQueue.init();
     final operation = restartedQueue.pending.single;
     final staged = File(operation.data['filePath'] as String);
-    expect(operation.data['uploadedPath'], 'tenant/uploads/stable-path.jpg');
+    // Data-source change (feature 26 FR-012): the record keeps progress only.
+    expect(operation.data.containsKey('uploadedPath'), isFalse);
+    expect(operation.data.containsKey('uploadUrl'), isFalse);
+    expect(operation.data['uploadPutAcknowledged'], isTrue);
     expect(operation.data.containsKey('confirmedFileId'), isFalse);
     expect(protocol.uploadCalls, 1);
     expect(staged.existsSync(), isTrue);
 
     final restartedService = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: restartedQueue,
@@ -318,9 +439,14 @@ void main() {
     await restartedService.replayQueued(operation);
 
     expect(
+      protocol.reserveCalls,
+      2,
+      reason: 'a restarted process reacquires under current authority',
+    );
+    expect(
       protocol.uploadCalls,
-      1,
-      reason: 'the PUT checkpoint must be reused',
+      2,
+      reason: 'the restored checkpoint carries no capability or object key',
     );
     expect(protocol.confirmCalls, 2);
     expect(protocol.fetchCalls, 1);
@@ -340,9 +466,13 @@ void main() {
     final protocol = _CheckpointProtocol(failFetchOnce: true);
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -380,9 +510,13 @@ void main() {
       missingOnFirstConfirm: true,
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -415,13 +549,16 @@ void main() {
     await queue.init();
     final protocol = _CheckpointProtocol(
       failPutOnce: true,
-      missingOnFirstConfirm: true,
       expireFirstReservation: true,
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -436,15 +573,14 @@ void main() {
 
     expect(protocol.reserveCalls, 2);
     expect(protocol.uploadCalls, 2);
-    expect(protocol.confirmCalls, 2);
+    expect(protocol.confirmCalls, 1);
     expect(protocol.putPaths, [
       'tenant/uploads/stable-path.jpg',
       'tenant/uploads/stable-path-2.jpg',
     ]);
-    expect(
-      queue.all.single.data['uploadedPath'],
-      'tenant/uploads/stable-path-2.jpg',
-    );
+    // Only progress is durable; the renewed server-selected key is not written.
+    expect(queue.all.single.data['uploadPutAcknowledged'], isTrue);
+    expect(queue.all.single.data.containsKey('uploadedPath'), isFalse);
   });
 
   test('server-rejected reservation is renewed despite a future local expiry',
@@ -462,9 +598,13 @@ void main() {
       rejectFirstRetryAsExpired: true,
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -495,9 +635,13 @@ void main() {
       missingErrorCode: 'ROUTE.NOT_FOUND',
     );
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -515,8 +659,10 @@ void main() {
     expect(protocol.uploadCalls, 1);
   });
 
-  test('legacy post-PUT checkpoint confirms without sending bytes again',
+  test('a legacy post-PUT checkpoint reacquires instead of reusing its keys',
       () async {
+    final legacySource = File('${sandbox.path}/legacy.jpg')
+      ..writeAsBytesSync(const [1, 2, 3, 4]);
     final queue = SyncQueueManager(
       storage: FakeSecureStorage(),
       lock: InMemorySyncQueueLock(),
@@ -524,9 +670,13 @@ void main() {
     await queue.init();
     final protocol = _CheckpointProtocol();
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -536,20 +686,29 @@ void main() {
       table: 'file_uploads',
       entityId: 'legacy-upload',
       tenantId: 'tenant-1',
-      data: const {
-        'filePath': '/non-owned/legacy.jpg',
+      data: {
+        'filePath': legacySource.path,
+        // Legacy authority keys: read must ignore every one of them.
         'uploadedPath': 'tenant/uploads/legacy.jpg',
+        'uploadUrl': 'https://legacy.example.test/stale',
+        'uploadUrlExpiresAt': 0,
         'uploadCategory': 'chat_attachment',
         'uploadFileName': 'legacy.jpg',
         'uploadMimeType': 'image/jpeg',
         'uploadSizeBytes': 4,
+        'uploadPutAcknowledged': true,
       },
     );
 
     await service.replayQueued(operation);
 
-    expect(protocol.reserveCalls, 0);
-    expect(protocol.uploadCalls, 0);
+    expect(protocol.reserveCalls, 1);
+    expect(
+      protocol.uploadCalls,
+      1,
+      reason: 'a recorded path or URL is not authority for a transfer',
+    );
+    expect(protocol.putPaths, ['tenant/uploads/stable-path.jpg']);
     expect(protocol.confirmCalls, 1);
   });
 
@@ -564,9 +723,13 @@ void main() {
     await queue.init();
     final protocol = _CheckpointProtocol(emptySignedUrlFetches: 1);
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async {},
     );
@@ -612,9 +775,13 @@ void main() {
       };
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: protocol,
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -649,9 +816,13 @@ void main() {
     await queue.init();
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: _PresignFailureApiClient(),
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       protocol: _CheckpointProtocol(),
       reconcile: (_, __) async => reconcileCalls++,
     );
@@ -698,9 +869,13 @@ void main() {
     );
     var reconcileCalls = 0;
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-1',
+      currentUserId: () => 'user-1',
       reconcile: (_, __) async => reconcileCalls++,
     );
 

@@ -5,6 +5,8 @@ import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
+import { auditStatus } from './enrollment-status-audit.helper';
+import { softDeleteEnrollment } from './enrollment-delete.helper';
 import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { transferEnrollment } from './enrollments-mutations-transfer.helper';
@@ -19,14 +21,17 @@ export class EnrollmentsMutationsService {
     private querySvc: EnrollmentsQueryService,
   ) {}
 
-  async create(data: {
-    student_id: string;
-    class_section_id: string;
-    grade_level_id: string;
-    academic_year_id: string;
-    tenant_id: string;
-    enrollment_date?: string;
-  }) {
+  async create(
+    data: {
+      student_id: string;
+      class_section_id: string;
+      grade_level_id: string;
+      academic_year_id: string;
+      tenant_id: string;
+      enrollment_date?: string;
+    },
+    actorId?: string | null,
+  ) {
     await assertEnrollmentTargetsInTenant(this.prisma, data.tenant_id, {
       studentId: data.student_id,
       classSectionId: data.class_section_id,
@@ -40,7 +45,12 @@ export class EnrollmentsMutationsService {
     // replay would otherwise INSERT a second active enrolment for the same
     // student+class+year, double-counting rosters and fee generation. Return the
     // existing active row idempotently (no duplicate, no spurious audit CREATE).
-    const existing = await this.querySvc.checkExisting(
+    // ...and the guard is keyed on (student_id, academic_year_id), the same
+    // active natural key both bulk paths dedupe on. A section-scoped guard let
+    // a student already active in section A of the year be created again into
+    // section B: two active rows, two rosters. Same section -> idempotent
+    // return; different section -> 409 (that move is the transfer workflow).
+    const existing = await this.querySvc.checkExistingForCreate(
       data.tenant_id,
       data.student_id,
       data.class_section_id,
@@ -61,18 +71,12 @@ export class EnrollmentsMutationsService {
       // last-slot POSTs cannot both read count<capacity and over-fill — mirrors
       // boarding-allocations.allocateBed / activities enrollStudent. null
       // capacity = unlimited.
-      const enrollment = await insertEnrollmentWithCapacity(this.prisma, data);
-      this.auditService.log({
-        tenantId: data.tenant_id,
-        userId: 'system',
-        action: 'CREATE',
-        resourceType: 'Enrollment',
-        resourceId: enrollment.id,
-        changes: {
-          studentId: data.student_id,
-          classSectionId: data.class_section_id,
-        },
-      });
+      const enrollment = await insertEnrollmentWithCapacity(
+        this.prisma,
+        data,
+        this.auditService,
+        actorId ?? null,
+      );
       return enrollment;
     } catch (e) {
       if (
@@ -91,33 +95,53 @@ export class EnrollmentsMutationsService {
     }
   }
 
-  async update(tenantId: string, id: string, updates: EnrollmentUpdateInput) {
-    const existing = await this.querySvc.verifyEnrollmentOwnership(
-      id,
+  async update(
+    tenantId: string,
+    id: string,
+    updates: EnrollmentUpdateInput,
+    actorId?: string | null,
+  ) {
+    return applyEnrollmentUpdate(
+      this.prisma,
+      this.querySvc,
       tenantId,
+      id,
+      updates,
+      this.auditService,
+      actorId ?? null,
     );
-    return applyEnrollmentUpdate(this.prisma, tenantId, id, updates, existing);
   }
 
-  async delete(tenantId: string, id: string) {
+  async delete(tenantId: string, id: string, actorId?: string | null) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
-    // BDB-4: soft delete — same { count } shape callers rely on.
-    return this.prisma.student_enrollments.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-      data: { deleted_at: new Date() },
-    });
+    return softDeleteEnrollment(
+      this.prisma,
+      this.auditService,
+      tenantId,
+      id,
+      actorId ?? null,
+    );
   }
 
-  async withdraw(tenantId: string, id: string, reason: string) {
+  async withdraw(
+    tenantId: string,
+    id: string,
+    reason: string,
+    actorId?: string | null,
+  ) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
     // R86 state-machine: status-guarded compare-and-set so a terminal
     // (withdrawn/completed/transferred) enrolment cannot be re-withdrawn.
-    return applyActiveTransition(this.prisma, tenantId, id, {
-      status: 'withdrawn',
-      transfer_details: {
-        withdrawal_reason: reason,
-        withdrawn_at: new Date().toISOString(),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const row = await applyActiveTransition(tx, tenantId, id, {
+        status: 'withdrawn',
+        transfer_details: {
+          withdrawal_reason: reason,
+          withdrawn_at: new Date().toISOString(),
+        },
+      });
+      await this.auditStatusChange(tx, tenantId, id, 'withdrawn', actorId);
+      return row;
     });
   }
 
@@ -126,6 +150,7 @@ export class EnrollmentsMutationsService {
     id: string,
     newClassSectionId: string,
     newGradeLevelId?: string,
+    actorId?: string | null,
   ) {
     return transferEnrollment(
       this.prisma,
@@ -134,19 +159,37 @@ export class EnrollmentsMutationsService {
       id,
       newClassSectionId,
       newGradeLevelId,
+      this.auditService,
+      actorId ?? null,
     );
   }
 
-  async complete(tenantId: string, id: string) {
+  async complete(tenantId: string, id: string, actorId?: string | null) {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
     // R86 state-machine: only an active enrolment may be completed (no
     // re-stamping a terminal row with a fresh completion_date).
     // completion_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
-    return applyActiveTransition(this.prisma, tenantId, id, {
-      status: 'completed',
-      completion_date: new Date(
-        await resolveTenantLocalDate(this.prisma, tenantId),
-      ),
+    const completionDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
+    return this.prisma.$transaction(async (tx) => {
+      const row = await applyActiveTransition(tx, tenantId, id, {
+        status: 'completed',
+        completion_date: completionDate,
+      });
+      await this.auditStatusChange(tx, tenantId, id, 'completed', actorId);
+      return row;
     });
+  }
+
+  /** INV-VERIFY-068: a withdrawal/completion of an official record is audited. */
+  private async auditStatusChange(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    id: string,
+    status: 'withdrawn' | 'completed',
+    actorId?: string | null,
+  ): Promise<void> {
+    await auditStatus(this.auditService, tx, tenantId, id, status, actorId);
   }
 }

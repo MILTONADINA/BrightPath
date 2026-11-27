@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClassesSubjectsController } from './classes-subjects.controller';
 import { ClassesService } from './classes.service';
@@ -46,16 +47,17 @@ describe('ClassesSubjectsController', () => {
     expect(mockClassesService.getSubjects).toHaveBeenCalledWith(
       'class-1',
       'tenant-1',
+      { tenantWide: false, organizationIds: [] },
     );
     expect(result).toBe(rows);
   });
 
-  it('falls back to empty tenant when JWT carries no tenant_id', async () => {
+  it('refuses with 403 when JWT carries no tenant_id', async () => {
     mockClassesService.getSubjects.mockResolvedValue([]);
     const req = { user: { sub: 'user-1' } } as unknown as Request;
-
-    await controller.getSubjects('class-1', req);
-
-    expect(mockClassesService.getSubjects).toHaveBeenCalledWith('class-1', '');
+    await expect(
+      Promise.resolve().then(() => controller.getSubjects('class-1', req)),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockClassesService.getSubjects).not.toHaveBeenCalled();
   });
 });

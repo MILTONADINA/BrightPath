@@ -5,10 +5,16 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { runGraph, topologicalOrder } from './graph.mjs';
-import { createRoundNodes, GATE_COMMANDS } from './nodes.mjs';
+import {
+  createRoundNodes,
+  GATE_COMMANDS,
+  validateDetectArtifact,
+} from './nodes.mjs';
 import {
   acquireRunLock,
+  convergenceVerdict,
   hasMatchingConvergence,
+  reportConvergence,
   resetMismatchedConvergence,
 } from './run.mjs';
 import {
@@ -500,12 +506,13 @@ test('an empty durable state file is treated as a fresh state', async (t) => {
   assert.deepEqual(state.rounds, {});
 });
 
-test('gate descriptors preserve the four canonical commands verbatim', () => {
+test('gate descriptors preserve the five canonical commands verbatim', () => {
   assert.deepEqual(GATE_COMMANDS, {
     backend: 'node scripts/canonical-backend-verification.mjs run',
+    portal: 'npm --prefix apps/portal test',
     local: 'bash scripts/ci-local-gates.sh',
-    deno: 'deno test --no-lock --no-check --allow-all supabase/functions/',
-    flutter: 'cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
+    deno: 'bash scripts/test-edge-functions.sh supabase/functions/',
+    flutter: 'cd apps/flutter && dart run build_runner build && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
   });
 });
 
@@ -533,7 +540,7 @@ test('backend gate writes a round-local verification receipt', async (t) => {
   ]);
   assert.deepEqual(
     receiptCheck.deps,
-    ['gate:backend', 'gate:local', 'gate:deno', 'gate:flutter'],
+    ['gate:backend', 'gate:portal', 'gate:local', 'gate:deno', 'gate:flutter'],
   );
   assert.deepEqual(report.deps, ['gate:backend-receipt-current']);
   const checkInvocation = await receiptCheck.invocation();
@@ -550,9 +557,19 @@ test('round nodes use the requested per-scope dependency and no-op clean fixers'
   t.after(() => rm(repoRoot, { recursive: true, force: true }));
   const roundDir = path.join(repoRoot, '.loop-graph', 'round-1');
   await mkdir(roundDir, { recursive: true });
+  const nodes = createRoundNodes({ repoRoot, roundNumber: 1, scopes: ['backend'] });
+  const detector = nodes.find((node) => node.id === 'detect:backend');
   await writeFile(
     path.join(roundDir, 'detect-backend.json'),
-    `${JSON.stringify({ scope: 'backend', findings: [] })}\n`,
+    `${JSON.stringify({
+      scope: 'backend',
+      coverage: {
+        ...detector.sourceManifest,
+        reviewed_file_count: detector.sourceManifest.file_count,
+        limit_hit: false,
+      },
+      findings: [],
+    })}\n`,
     'utf8',
   );
   await writeFile(
@@ -560,7 +577,6 @@ test('round nodes use the requested per-scope dependency and no-op clean fixers'
     `${JSON.stringify({ scope: 'backend', verdicts: [] })}\n`,
     'utf8',
   );
-  const nodes = createRoundNodes({ repoRoot, roundNumber: 1, scopes: ['backend'] });
   const fixer = nodes.find((node) => node.id === 'fix:backend');
 
   assert.deepEqual(fixer.deps, ['verify:backend']);
@@ -568,6 +584,62 @@ test('round nodes use the requested per-scope dependency and no-op clean fixers'
   const invocation = await fixer.invocation({ attempt: 1, states: {} });
   assert.match(invocation.noopReason, /workspace-write process not spawned/);
   assert.equal(invocation.command, undefined);
+});
+
+test('detector coverage rejects partial and limit-hit artifacts', async (t) => {
+  const repoRoot = await mkdtemp(path.join(os.tmpdir(), 'brightpath-loop-coverage-'));
+  t.after(() => rm(repoRoot, { recursive: true, force: true }));
+  const sourcePath = path.join(repoRoot, 'backend', 'src');
+  await mkdir(sourcePath, { recursive: true });
+  await writeFile(path.join(sourcePath, 'one.ts'), 'export const one = 1;\n', 'utf8');
+
+  // Synthetic roots are intentionally not git repositories, so inject the
+  // operational contract directly into the validator proof.
+  const sourceManifest = { file_count: 2, path_set_sha256: 'a'.repeat(64) };
+  const artifact = {
+    scope: 'backend',
+    coverage: {
+      ...sourceManifest,
+      reviewed_file_count: 2,
+      limit_hit: false,
+    },
+    findings: [],
+  };
+
+  assert.equal(validateDetectArtifact(artifact, 'backend', sourceManifest), artifact);
+  assert.throws(
+    () =>
+      validateDetectArtifact(
+        {
+          ...artifact,
+          coverage: { ...artifact.coverage, reviewed_file_count: 1 },
+        },
+        'backend',
+        sourceManifest,
+      ),
+    /reviewed 1 of 2 planned backend files/i,
+  );
+  assert.throws(
+    () =>
+      validateDetectArtifact(
+        { ...artifact, coverage: { ...artifact.coverage, limit_hit: true } },
+        'backend',
+        sourceManifest,
+      ),
+    /hit a limit/i,
+  );
+  assert.throws(
+    () =>
+      validateDetectArtifact(
+        {
+          ...artifact,
+          coverage: { ...artifact.coverage, path_set_sha256: 'b'.repeat(64) },
+        },
+        'backend',
+        sourceManifest,
+      ),
+    /does not match.*source manifest/i,
+  );
 });
 
 test('an unfinished current round cannot be bypassed by a later round', () => {
@@ -680,9 +752,10 @@ test('recorded convergence applies only to the same requested scope graph', () =
   state.consecutiveZeroRounds = 2;
   state.zeroStreakFingerprint = first.graphFingerprint;
 
+  // INV-VERIFY-053: even an exact matching ZERO streak converges nothing.
   assert.equal(
     hasMatchingConvergence({ state, currentRound: first, nodes: backendNodes }),
-    true,
+    false,
   );
   assert.equal(
     hasMatchingConvergence({ state, currentRound: first, nodes: portalNodes }),
@@ -698,6 +771,43 @@ test('recorded convergence applies only to the same requested scope graph', () =
   );
   assert.equal(state.consecutiveZeroRounds, 0);
   assert.equal(state.zeroStreakFingerprint, null);
+});
+
+test('until-clean converges only on a COMPLETE INV-VERIFY-053 decision', async () => {
+  const complete = await convergenceVerdict({
+    run: async () => ({ stdout: '{"decision":"COMPLETE","reasons":[]}', failed: false }),
+  });
+  assert.deepEqual(complete, { decision: 'COMPLETE', reasons: [] });
+  assert.equal(reportConvergence(complete), true);
+  assert.equal(process.exitCode, undefined);
+});
+
+test('until-clean refuses PENDING-GATE, NOT_COMPLETE, crashes and unreadable output', async () => {
+  const pending = {
+    stdout: '{"decision":"PENDING-GATE","reasons":["ci-local-gates PASS is not recorded"]}',
+    failed: true,
+  };
+  const cases = [
+    { run: async () => pending, decision: 'PENDING-GATE' },
+    {
+      run: async () => ({ stdout: '{"decision":"NOT_COMPLETE","reasons":["stale receipt"]}', failed: true }),
+      decision: 'NOT_COMPLETE',
+    },
+    {
+      run: async () => ({ stdout: '{"decision":"COMPLETE","reasons":[]}', failed: true }),
+      decision: 'NOT_COMPLETE',
+    },
+    { run: async () => ({ stdout: 'Traceback', failed: true }), decision: 'NOT_COMPLETE' },
+    { run: async () => { throw new Error('python3 missing'); }, decision: 'NOT_COMPLETE' },
+  ];
+  for (const { run, decision } of cases) {
+    const verdict = await convergenceVerdict({ run });
+    assert.equal(verdict.decision, decision);
+    assert.notEqual(verdict.decision, 'COMPLETE');
+    assert.equal(reportConvergence(verdict), false);
+  }
+  assert.equal(process.exitCode, 1);
+  process.exitCode = undefined;
 });
 
 test('the durable run lock rejects a concurrent mutating orchestrator', async (t) => {

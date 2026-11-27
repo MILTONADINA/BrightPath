@@ -1,3 +1,5 @@
+// INV-SEC-044: the probe percent-encodes the username and account_sid it
+// places in a provider URL.
 // Provider-probe logic for test-sms-connection, extracted so it is unit-testable
 // without the top-level serve() side effect.
 //
@@ -52,8 +54,15 @@ export async function probeSms(
     const username = env.africasTalkingUsername || "sandbox";
     try {
       const response = await fetchFn(
-        `https://api.africastalking.com/version1/user?username=${username}`,
-        { headers: { apiKey: env.africasTalkingKey!, Accept: "application/json" } },
+        `https://api.africastalking.com/version1/user?username=${
+          encodeURIComponent(username)
+        }`,
+        {
+          headers: {
+            apiKey: env.africasTalkingKey!,
+            Accept: "application/json",
+          },
+        },
       );
       if (response.ok) {
         return {
@@ -71,12 +80,15 @@ export async function probeSms(
   // Infobip (authenticated lightweight GET against the account balance endpoint)
   if (infobipUsable) {
     try {
-      const response = await fetchFn(`${env.infobipBaseUrl}/account/1/balance`, {
-        headers: {
-          Authorization: `App ${env.infobipKey}`,
-          Accept: "application/json",
+      const response = await fetchFn(
+        `${env.infobipBaseUrl}/account/1/balance`,
+        {
+          headers: {
+            Authorization: `App ${env.infobipKey}`,
+            Accept: "application/json",
+          },
         },
-      });
+      );
       if (response.ok) {
         return {
           success: true,
@@ -98,7 +110,9 @@ export async function probeSms(
         `${env.twilioAccountSid}:${env.twilioAuthToken}`,
       );
       const response = await fetchFn(
-        `https://api.twilio.com/2010-04-01/Accounts/${env.twilioAccountSid}.json`,
+        `https://api.twilio.com/2010-04-01/Accounts/${
+          encodeURIComponent(env.twilioAccountSid!)
+        }.json`,
         {
           headers: {
             Authorization: `Basic ${authString}`,

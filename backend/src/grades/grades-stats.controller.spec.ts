@@ -1,8 +1,11 @@
+import { GradeStatsQueryDto } from './dto/grade-stats-query.dto';
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesStatsController } from './grades-stats.controller';
 import { GradesAssessmentsListService } from './grades-assessments-list.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('GradesStatsController', () => {
   let controller: GradesStatsController;
@@ -43,19 +46,21 @@ describe('GradesStatsController', () => {
         { termId: 'term1' } as any,
         req,
       );
-      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('t1', 'term1');
+      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('t1', 'term1', {
+        userId: 'u1',
+        roles: [],
+      });
       expect(result).toEqual([{ assessment_id: 'a1', entered_count: 3 }]);
     });
 
-    it('falls back to empty tenant when missing', async () => {
-      listService.gradeStatsByTerm.mockResolvedValue([]);
-      await controller.gradeStats(
-        { termId: 'term1' } as any,
-        {
-          user: {},
-        } as any,
-      );
-      expect(listService.gradeStatsByTerm).toHaveBeenCalledWith('', 'term1');
+    it('rejects with 403 and never calls the service when the tenant is missing', async () => {
+      await expect(async () =>
+        controller.gradeStats(
+          Object.assign(new GradeStatsQueryDto(), { termId: 'term1' }),
+          authenticatedRequestFixture({ user: {} }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listService.gradeStatsByTerm).not.toHaveBeenCalled();
     });
   });
 });

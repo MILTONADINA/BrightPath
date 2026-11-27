@@ -1,71 +1,37 @@
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  useCreateFeeProfile,
-  useUpdateFeeProfile,
-  useAcademicYearsDirect,
-} from "@/hooks/useFees";
-import type { FeeProfile } from "@/types/database";
+import { useCreateFeeProfile, useUpdateFeeProfile, useAcademicYearsDirect } from "@/hooks/useFees";
+import type { FeeStructure as FeeProfile } from "@/hooks/useFees";
 import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { FEE_PROFILE_CATEGORIES, FEE_PROFILE_FREQUENCIES, isFeeProfileCategory, isFeeProfileFrequency } from "./fee-profile-dialog-options";
+import { isExactMoneyAtLeast, normalizeExactMoney } from "@/lib/exact-money";
 
 interface CreateFeeProfileDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  feeProfile?: FeeProfile;
+  feeProfile?: FeeProfile; currencyCode?: string | null;
 }
 
-const FEE_CATEGORIES: CreateFeeStructureInput["category"][] = [
-  "tuition",
-  "boarding",
-  "transport",
-  "activity",
-  "exam",
-  "uniform",
-  "books",
-  "lunch",
-  "miscellaneous",
-];
-
-const BILLING_FREQUENCIES: {
-  value: CreateFeeStructureInput["billing_frequency"];
-  label: string;
-}[] = [
-  { value: "one_time", label: "One Time" },
-  { value: "per_term", label: "Per Term" },
-  { value: "per_semester", label: "Per Semester" },
-  { value: "annual", label: "Annual" },
-  { value: "monthly", label: "Monthly" },
-];
-
-export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: CreateFeeProfileDialogProps) {
+export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile, currencyCode }: CreateFeeProfileDialogProps) {
   const createMutation = useCreateFeeProfile();
   const updateMutation = useUpdateFeeProfile();
-  const { data: academicYears } = useAcademicYearsDirect();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYearsDirect();
 
   const [formData, setFormData] = useState<{
     name: string;
     // Empty string means "not yet entered" so we never post the backend-rejected
-    // 0 default (CreateFeeStructureDto enforces @Min(0.01)).
-    amount: number | "";
+    // 0 default. INV-MONEY-002: the amount stays the user's typed decimal STRING
+    // — FinanceCreateFeeStructureDto.amount is @IsExactMoney and rejects a JSON
+    // number, and parseFloat here would round it before it ever left the form.
+    amount: string;
     academic_year_id: string;
     category: CreateFeeStructureInput["category"];
     billing_frequency: CreateFeeStructureInput["billing_frequency"];
@@ -81,9 +47,15 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
 
   useEffect(() => {
     if (feeProfile) {
+      if (
+        !isFeeProfileCategory(feeProfile.category) ||
+        !isFeeProfileFrequency(feeProfile.billing_frequency)
+      ) {
+        return;
+      }
       setFormData({
         name: feeProfile.name,
-        amount: feeProfile.amount,
+        amount: normalizeExactMoney(feeProfile.amount) ?? "",
         academic_year_id: feeProfile.academic_year_id || "",
         category: feeProfile.category,
         billing_frequency: feeProfile.billing_frequency,
@@ -120,7 +92,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
   // Mirror the backend DTO: amount must be >= 0.01 and academic_year_id a
   // non-empty UUID. Block submit client-side so admins get field-level
   // feedback instead of a raw 400.
-  const amountValid = typeof formData.amount === "number" && formData.amount >= 0.01;
+  const amountValid = isExactMoneyAtLeast(formData.amount, "0.01");
   const canSubmit =
     formData.name.trim().length > 0 &&
     formData.academic_year_id.length > 0 &&
@@ -130,26 +102,48 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
     e.preventDefault();
     if (!canSubmit) return;
 
-    const submitData: CreateFeeStructureInput = {
+    const submitData = {
       academic_year_id: formData.academic_year_id,
       name: formData.name,
       category: formData.category,
-      amount: formData.amount as number,
+      amount: formData.amount,
       billing_frequency: formData.billing_frequency,
       is_mandatory: formData.is_mandatory,
-    };
+    } satisfies CreateFeeStructureInput;
 
-    if (feeProfile) {
-      await updateMutation.mutateAsync({
-        id: feeProfile.id,
-        data: submitData,
-      });
-    } else {
-      await createMutation.mutateAsync(submitData);
+    try {
+      if (feeProfile) {
+        await updateMutation.mutateAsync({
+          id: feeProfile.id,
+          data: submitData,
+        });
+      } else {
+        await createMutation.mutateAsync(submitData);
+      }
+
+      onOpenChange(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save fee profile");
     }
-
-    onOpenChange(false);
   };
+
+  // INV-TRUTH-001: an academic-year outage is not evidence that the school has
+  // no years; never present the empty warning or editable form on a failed read.
+  if (yearsError) return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent>
+    <ErrorState error={yearsError} title="Failed to load academic years" retry={() => void refetchYears()} />
+  </DialogContent></Dialog>;
+  if (
+    feeProfile &&
+    (!isFeeProfileCategory(feeProfile.category) ||
+      !isFeeProfileFrequency(feeProfile.billing_frequency))
+  ) {
+    return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent>
+      <ErrorState
+        error={new Error("The fee profile has an unsupported category or billing frequency.")}
+        title="Fee profile cannot be edited"
+      />
+    </DialogContent></Dialog>;
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -164,7 +158,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
               : "Create a fee template for generating invoices"}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Fee Name *</Label>
@@ -206,36 +200,33 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="amount">Amount (KES) *</Label>
+              {/* INV-MONEY-001: name the tenant unit, or expose that it is unavailable; never guess KES. */}
+              <Label htmlFor="amount">Amount ({currencyCode ?? "currency unavailable"}) *</Label>
               <Input
                 id="amount"
                 type="number"
                 min="0.01"
                 step="0.01"
                 value={formData.amount}
-                onChange={(e) =>
-                  setFormData({ ...formData, amount: e.target.value === "" ? "" : parseFloat(e.target.value) })
-                }
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 required
               />
             </Box>
-
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="category">Category *</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value) =>
-                  setFormData({
-                    ...formData,
-                    category: value as CreateFeeStructureInput["category"],
-                  })
-                }
+                onValueChange={(value) => {
+                  if (isFeeProfileCategory(value)) {
+                    setFormData({ ...formData, category: value });
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {FEE_CATEGORIES.map((category) => (
+                  {FEE_PROFILE_CATEGORIES.map((category) => (
                     <SelectItem key={category} value={category}>
                       {category.charAt(0).toUpperCase() + category.slice(1)}
                     </SelectItem>
@@ -248,19 +239,17 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
               <Label htmlFor="billing_frequency">Billing Frequency *</Label>
               <Select
                 value={formData.billing_frequency}
-                onValueChange={(value) =>
-                  setFormData({
-                    ...formData,
-                    billing_frequency:
-                      value as CreateFeeStructureInput["billing_frequency"],
-                  })
-                }
+                onValueChange={(value) => {
+                  if (isFeeProfileFrequency(value)) {
+                    setFormData({ ...formData, billing_frequency: value });
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select billing frequency" />
                 </SelectTrigger>
                 <SelectContent>
-                  {BILLING_FREQUENCIES.map((freq) => (
+                  {FEE_PROFILE_FREQUENCIES.map((freq) => (
                     <SelectItem key={freq.value} value={freq.value}>
                       {freq.label}
                     </SelectItem>
@@ -274,7 +263,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                 id="is_mandatory"
                 checked={formData.is_mandatory}
                 onCheckedChange={(checked) =>
-                  setFormData({ ...formData, is_mandatory: checked as boolean })
+                  setFormData({ ...formData, is_mandatory: checked === true })
                 }
               />
               <Label htmlFor="is_mandatory" sx={{ cursor: 'pointer' }}>

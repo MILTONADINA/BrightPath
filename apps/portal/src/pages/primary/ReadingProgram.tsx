@@ -11,6 +11,8 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
 import { useReadingLevelsWithStudents } from '@/hooks/usePrimary';
+import { RetryError } from '@/components/common/RetryError';
+import { averageFluencyWpm, getLevelColor } from './reading-fluency';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -56,7 +58,7 @@ const ReadingProgram: React.FC = () => {
   const { classes } = useClasses();
 
   // Use hook instead of inline query
-  const { data: readingData, isLoading } = useReadingLevelsWithStudents(tenantId, selectedClass);
+  const { data: readingData, isLoading, error: readingError, refetch: refetchReading } = useReadingLevelsWithStudents(tenantId, selectedClass);
 
   // Reading level definitions
   const readingLevels = [
@@ -104,21 +106,9 @@ const ReadingProgram: React.FC = () => {
     count: filteredStudents?.filter(s => s.reading_level === level.level).length || 0
   }));
 
-  const averageFluency = filteredStudents?.length
-    ? Math.round(filteredStudents.reduce((sum, s) => sum + (s.fluency_wpm || 0), 0) / filteredStudents.length)
-    : 0;
-
-  const getLevelColor = (level: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
-    const levelVariants: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
-      'Pre-emergent': 'outline',
-      'Emergent': 'destructive',
-      'Early': 'warning',
-      'Transitional': 'warning',
-      'Fluent': 'success',
-      'Advanced': 'secondary',
-    };
-    return levelVariants[level] || 'outline';
-  };
+  // INV-TRUTH-002: the mean of MEASURED fluencies, not of every student with
+  // the unassessed ones counted as 0 WPM. See ./reading-fluency.
+  const fluency = averageFluencyWpm(filteredStudents);
 
   return (
     <>
@@ -155,7 +145,14 @@ const ReadingProgram: React.FC = () => {
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Fluency</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{averageFluency} WPM</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+                {fluency.average === null ? '\u2014' : `${fluency.average} WPM`}
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                {fluency.assessed === 0
+                  ? 'No reading assessments recorded'
+                  : `From ${fluency.assessed} of ${fluency.total} assessed`}
+              </Box>
             </CardContent>
           </Card>
           <Card>
@@ -233,6 +230,13 @@ const ReadingProgram: React.FC = () => {
           <CardContent>
             {isLoading ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
+            ) : readingError ? (
+              // A failed read is an error with a retry, never a false "No students found".
+              <RetryError
+                error="Reading progress could not be loaded."
+                cause={readingError}
+                onRetry={() => { void refetchReading(); }}
+              />
             ) : filteredStudents?.length ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {filteredStudents.map((student) => (
@@ -279,18 +283,5 @@ const ReadingProgram: React.FC = () => {
     </>
   );
 };
-
-// Simulated reading level generator
-function _getSimulatedReadingLevel() {
-  const levels = ['Pre-emergent', 'Emergent', 'Early', 'Transitional', 'Fluent', 'Advanced'];
-  const weights = [0.05, 0.1, 0.2, 0.3, 0.25, 0.1];
-  const random = Math.random();
-  let cumulative = 0;
-  for (let i = 0; i < levels.length; i++) {
-    cumulative += weights[i];
-    if (random < cumulative) return levels[i];
-  }
-  return levels[3];
-}
 
 export default ReadingProgram;

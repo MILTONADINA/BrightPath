@@ -5,10 +5,11 @@
  */
 
 import { useState, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useMessages } from "@/hooks/useMessages";
@@ -29,8 +30,7 @@ type RecipientType = "principal" | "class_teacher" | "subject_teacher";
 
 export default function ParentMessages() {
   const { profile } = useAuth();
-  const _queryClient = useQueryClient();
-  const { data: children, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+  const { data: children, isLoading: childrenLoading, error: childrenError, refetch: refetchChildren } = useChildrenForParent(profile?.id || "");
   const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
   const [recipientType, setRecipientType] = useState<RecipientType>("principal");
   const [selectedSubjectTeacherId, setSelectedSubjectTeacherId] = useState<string>("");
@@ -41,8 +41,10 @@ export default function ParentMessages() {
     isLoading: inboxLoading,
     sendMessage,
     isSending,
+    error: inboxError,
+    refetch: refetchInbox,
   } = useMessages({ type: 'inbox', limit: 100 });
-  const { messages: sentMessages = [], isLoading: sentLoading } = useMessages({
+  const { messages: sentMessages = [], isLoading: sentLoading, error: sentError, refetch: refetchSent } = useMessages({
     type: 'sent',
     limit: 100,
   });
@@ -57,7 +59,7 @@ export default function ParentMessages() {
   }, [children, selectedChildId]);
 
   // Get student's class and teachers
-  const { data: studentClassInfo, isLoading: classInfoLoading } = useQuery({
+  const { data: studentClassInfo, isLoading: classInfoLoading, error: classInfoError, refetch: refetchClassInfo } = useQuery({
     queryKey: ["student-class-info", selectedChildId],
     queryFn: async () => {
       if (!selectedChildId || !profile?.school_id) return null;
@@ -67,7 +69,7 @@ export default function ParentMessages() {
   });
 
   // Get principal
-  const { data: principal, isLoading: principalLoading } = useQuery({
+  const { data: principal, isLoading: principalLoading, error: principalError, refetch: refetchPrincipal } = useQuery({
     queryKey: ["principal", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return null;
@@ -101,7 +103,7 @@ export default function ParentMessages() {
     thread_id: undefined,
   }));
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!subject.trim() || !body.trim()) {
       toast.error("Please fill in subject and message");
       return;
@@ -125,17 +127,21 @@ export default function ParentMessages() {
       return;
     }
 
-    sendMessage({
-      subject,
-      body,
-      recipients: [recipientId],
-    }, {
-      onSuccess: () => {
-        setSubject("");
-        setBody("");
-        setSelectedSubjectTeacherId("");
-      }
-    });
+    try {
+      await sendMessage({
+        subject,
+        body,
+        recipients: [recipientId],
+      }, {
+        onSuccess: () => {
+          setSubject("");
+          setBody("");
+          setSelectedSubjectTeacherId("");
+        }
+      });
+    } catch {
+      // Failure is already surfaced by useMessages' onError toast
+    }
   };
 
   const getRecipientName = () => {
@@ -159,6 +165,11 @@ export default function ParentMessages() {
       </Box>
     );
   }
+
+  // INV-TRUTH-001: children, recipients, inbox, and sent-mail outages are not
+  // empty selectors/threads; the whole messaging workflow retries together.
+  const readError = childrenError ?? classInfoError ?? principalError ?? inboxError ?? sentError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchChildren(), refetchClassInfo(), refetchPrincipal(), refetchInbox(), refetchSent()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -205,7 +216,7 @@ export default function ParentMessages() {
           className={studentClassInfo?.className}
           subjectTeachers={studentClassInfo?.subjectTeachers || []}
           isSending={isSending}
-          onSend={handleSend}
+          onSend={() => { void handleSend(); }}
         />
 
         <MessageThreadsList

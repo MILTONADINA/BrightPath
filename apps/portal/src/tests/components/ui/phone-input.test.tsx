@@ -18,6 +18,11 @@ vi.mock("@/hooks/useCountries", () => ({
   }),
 }));
 
+// FR-004: PhoneInput without countryCode reads the selected country profile.
+vi.mock("@/features/country-profiles/hooks", () => ({
+  useTenantCountryProfile: () => ({ data: undefined, isLoading: false, error: null }),
+}));
+
 // Wrapper for MUI ThemeProvider
 const renderWithTheme = (component: React.ReactElement) => {
   return render(

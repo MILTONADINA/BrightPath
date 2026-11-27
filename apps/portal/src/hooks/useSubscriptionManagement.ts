@@ -7,7 +7,7 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
 export type {
-  SubscriptionPlan,
+  SubscriptionPlanData as SubscriptionPlan,
   OrganizationInstitution,
   SubscriptionAddon,
 } from "@/lib/api/financial";
@@ -27,7 +27,9 @@ export function useCreateSubscriptionPlan() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (plan: Partial<financialApi.SubscriptionPlan>) => {
+    // UpsertSubscriptionPlanInput, not a plan row: `monthly_price`/
+    // `yearly_price` are @IsExactMoney decimal STRINGS on the wire.
+    mutationFn: async (plan: financialApi.UpsertSubscriptionPlanInput) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -41,15 +43,14 @@ export function useCreateSubscriptionPlan() {
         tenantId: profile.tenant_id,
         action: "subscription_plan.created",
         entityType: "subscription_plan",
-        entityId: result?.id,
-        details: { name: plan.name, price: plan.price },
+        details: { name: plan.name, monthly_price: plan.monthly_price },
       });
 
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
       toast.success("Subscription plan created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to create plan';
@@ -63,7 +64,7 @@ export function useUpdateSubscriptionPlan() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string } & Partial<financialApi.SubscriptionPlan>) => {
+    mutationFn: async ({ id, ...updates }: { id: string } & financialApi.UpsertSubscriptionPlanInput) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -84,8 +85,8 @@ export function useUpdateSubscriptionPlan() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
       toast.success("Plan updated successfully");
+      void queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to update plan';
@@ -120,8 +121,8 @@ export function useDeleteSubscriptionPlan() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
       toast.success("Plan deleted successfully");
+      void queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to delete plan';
@@ -153,7 +154,7 @@ export function useAssignInstitutionToOrg() {
       // Authorization check
       await requirePermission(profile.id, "create", "organization_institutions");
 
-      const result = await financialApi.assignInstitutionToOrg(organizationId, tenantId, notes);
+      const result = await financialApi.assignInstitutionToOrg(organizationId, tenantId);
 
       // Audit log
       await logAuditEvent({
@@ -161,15 +162,15 @@ export function useAssignInstitutionToOrg() {
         tenantId: profile.tenant_id,
         action: "organization.institution_assigned",
         entityType: "organization_institution",
-        entityId: result?.id,
-        details: { organizationId, tenantId },
+        entityId: tenantId,
+        details: { organizationId, tenantId, notes },
       });
 
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
       toast.success("Institution assigned successfully");
+      void queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to assign institution';
@@ -183,13 +184,15 @@ export function useRemoveInstitutionFromOrg() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (assignmentId: string) => {
+    // DELETE /finance/organizations/:orgId/institutions/:tenantId is keyed by
+    // the organization and the member tenant, not by an assignment row id.
+    mutationFn: async ({ organizationId, tenantId }: { organizationId: string; tenantId: string }) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
-      await requirePermission(profile.id, "delete", "organization_institutions", assignmentId);
+      await requirePermission(profile.id, "delete", "organization_institutions", tenantId);
 
-      const result = await financialApi.removeInstitutionFromOrg(assignmentId);
+      const result = await financialApi.removeInstitutionFromOrg(organizationId, tenantId);
 
       // Audit log
       await logAuditEvent({
@@ -197,15 +200,15 @@ export function useRemoveInstitutionFromOrg() {
         tenantId: profile.tenant_id,
         action: "organization.institution_removed",
         entityType: "organization_institution",
-        entityId: assignmentId,
-        details: { removed: true },
+        entityId: tenantId,
+        details: { removed: true, organizationId },
       });
 
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
       toast.success("Institution removed successfully");
+      void queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to remove institution';
@@ -229,7 +232,7 @@ export function useCreateAddon() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (addon: Partial<financialApi.SubscriptionAddon>) => {
+    mutationFn: async (addon: financialApi.CreateSubscriptionAddonInput) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -250,8 +253,8 @@ export function useCreateAddon() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-addons"] });
       toast.success("Add-on created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["subscription-addons"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Failed to create add-on';
@@ -275,7 +278,7 @@ export function useAvailableTenants(organizationId?: string) {
 // Get current user's organization
 export function useUserOrganization() {
   const { user } = useAuth();
-  
+
   return useQuery({
     queryKey: ["user-organization", user?.id],
     queryFn: async () => {

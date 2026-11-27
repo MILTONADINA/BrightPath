@@ -4,6 +4,7 @@
  */
 
 import type { UseFormReturn } from "react-hook-form";
+import type { AssignmentFile } from "@/types/database";
 import type { AssignmentFormData } from "./hooks/useCreateAssignmentForm";
 import { CreateAssignmentAttachments } from "./CreateAssignmentAttachments";
 import {
@@ -37,13 +38,13 @@ interface CreateAssignmentFormProps {
   terms: { id: string; name: string; is_current?: boolean }[] | undefined;
   selectedCourse: { id: string; name: string; code: string; classes?: { id: string; name: string }[] } | undefined;
   isEditMode: boolean;
-  existingAssignment: { files?: { id: string; file_name: string; file_url?: string; storage_path: string }[] } | undefined;
+  existingAssignment: { files?: AssignmentFile[] } | undefined;
   uploadedFiles: File[];
   getRootProps: () => Record<string, unknown>;
   getInputProps: () => Record<string, unknown>;
   isDragActive: boolean;
   removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => Promise<void>;
+  handleDeleteExistingFile: (fileId: string, storagePath: string) => void;
 }
 
 export function CreateAssignmentForm({

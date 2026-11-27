@@ -186,6 +186,83 @@ describe('announcement-audience.guard', () => {
         p.student_enrollments.findMany.mock.calls[0][0].where.student_id,
       ).toEqual({ in: ['s2'] });
     });
+
+    it('INV-TRUTH-004: includes a self student row beyond the old pre-union cap', async () => {
+      const p = mockPrisma();
+      const students = [
+        ...Array.from({ length: 50 }, (_, i) => ({ id: `old-self-${i}` })),
+        { id: 'self-after-old-cap' },
+      ];
+      p.students.findMany.mockImplementation(async (args) =>
+        args.take ? students.slice(0, args.take) : students,
+      );
+      p.student_enrollments.findMany.mockImplementation(async (args) =>
+        args.where.student_id.in.includes('self-after-old-cap')
+          ? [
+              {
+                grade_level_id: 'g-late',
+                class_sections: { class_id: 'c-late' },
+              },
+            ]
+          : [],
+      );
+
+      await expect(
+        resolveViewerClassScope(asPrisma(p), 'u1', 't1'),
+      ).resolves.toEqual({ classIds: ['c-late'], gradeIds: ['g-late'] });
+    });
+
+    it('INV-TRUTH-004: includes a guardian child beyond the old pre-union cap', async () => {
+      const p = mockPrisma();
+      const links = [
+        ...Array.from({ length: 100 }, (_, i) => ({
+          student_id: `old-child-${i}`,
+        })),
+        { student_id: 'child-after-old-cap' },
+      ];
+      p.student_guardians.findMany.mockImplementation(async (args) =>
+        args.take ? links.slice(0, args.take) : links,
+      );
+      p.student_enrollments.findMany.mockImplementation(async (args) =>
+        args.where.student_id.in.includes('child-after-old-cap')
+          ? [
+              {
+                grade_level_id: 'g-late',
+                class_sections: { class_id: 'c-late' },
+              },
+            ]
+          : [],
+      );
+
+      await expect(
+        resolveViewerClassScope(asPrisma(p), 'u1', 't1'),
+      ).resolves.toEqual({ classIds: ['c-late'], gradeIds: ['g-late'] });
+    });
+
+    it('INV-TRUTH-004: aggregates an active enrolment beyond the old cap', async () => {
+      const p = mockPrisma();
+      p.students.findMany.mockResolvedValue([{ id: 's1' }]);
+      const enrolments = [
+        ...Array.from({ length: 200 }, () => ({
+          grade_level_id: null,
+          class_sections: { class_id: null },
+        })),
+        {
+          grade_level_id: 'g-after-old-cap',
+          class_sections: { class_id: 'c-after-old-cap' },
+        },
+      ];
+      p.student_enrollments.findMany.mockImplementation(async (args) =>
+        args.take ? enrolments.slice(0, args.take) : enrolments,
+      );
+
+      await expect(
+        resolveViewerClassScope(asPrisma(p), 'u1', 't1'),
+      ).resolves.toEqual({
+        classIds: ['c-after-old-cap'],
+        gradeIds: ['g-after-old-cap'],
+      });
+    });
   });
 
   describe('nonStaffFallbackAudienceWhere', () => {
@@ -255,6 +332,27 @@ describe('announcement-audience.guard', () => {
         notExpiredWhere(now),
         classScopeWhere(['c1'], ['g1']),
       ]);
+    });
+
+    it('INV-TRUTH-004: derives audiences from a role beyond the old cap', async () => {
+      const p = mockPrisma();
+      const roles = [
+        ...Array.from({ length: 100 }, () => ({ role: 'student' })),
+        { role: 'parent' },
+      ];
+      p.user_roles.findMany.mockImplementation(async (args) =>
+        args.take ? roles.slice(0, args.take) : roles,
+      );
+
+      const where = await buildAudienceWhere(asPrisma(p), {
+        userId: 'u1',
+        tenantId: 't1',
+        isStaff: false,
+      });
+
+      expect((where.target_audience as { in: string[] }).in).toContain(
+        AUDIENCE_PARENTS,
+      );
     });
 
     it('student asking for target_audience=staff gets an EMPTY audience set (widening blocked)', async () => {

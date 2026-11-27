@@ -10,6 +10,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -19,18 +20,20 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface TransferRequest { id: string; new_email?: string; reason?: string; status: string; created_at?: string; requester?: { full_name?: string }; tenant?: { name?: string } }
-
 export default function PrincipalTransferPage() {
-  const { data: currentRequest, isLoading, } = useCurrentTransferRequest();
-  const { data: pendingRequests, isLoading: pendingLoading } = usePendingTransferRequests();
+  const { data: currentRequest, isLoading, error: currentError, refetch: refetchCurrent } = useCurrentTransferRequest();
+  const { data: pendingRequests, isLoading: pendingLoading, error: pendingError, refetch: refetchPending } = usePendingTransferRequests();
   const cancelRequest = useCancelTransferRequest();
 
-  if (isLoading && pendingLoading) {
+  if (isLoading || pendingLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-  const typedPending = (pendingRequests || []) as TransferRequest[];
+  // INV-TRUTH-001: transfer outages are not "None", "Ready", or zero pending.
+  const readError = currentError ?? pendingError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchCurrent(), refetchPending()]); }} />;
+
+  const typedPending = pendingRequests ?? [];
   // R65: backend returns LOWERCASE status — keys must match or every lookup is
   // undefined (grey badge) and the status comparisons below never fire.
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", approved: "success", rejected: "destructive", cancelled: "outline" };

@@ -12,11 +12,9 @@ export const useSystemNotifications = (tenantId?: string) => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: notifications, isLoading, error } = useQuery({
+  const { data: notifications, isLoading, error, refetch } = useQuery({
     queryKey: ["system-notifications", tenantId],
-    queryFn: async () => {
-      return notificationsApi.fetchSystemNotifications(tenantId);
-    },
+    queryFn: () => notificationsApi.fetchSystemNotifications(),
   });
 
   const markAsRead = useMutation({
@@ -28,7 +26,7 @@ export const useSystemNotifications = (tenantId?: string) => {
       return notificationsApi.markSystemNotificationAsRead(notificationId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["system-notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["system-notifications"] });
     },
     onError: (error: Error) => {
       toast({ title: "Error", description: `Failed to mark notification as read: ${error.message}`, variant: "destructive" });
@@ -37,5 +35,12 @@ export const useSystemNotifications = (tenantId?: string) => {
 
   const unreadCount = notifications?.filter((n) => !n.is_read).length || 0;
 
-  return { notifications, isLoading, error, markAsRead: markAsRead.mutate, unreadCount };
+  return {
+    notifications,
+    isLoading,
+    error,
+    refetch,
+    markAsRead: markAsRead.mutate,
+    unreadCount,
+  };
 };

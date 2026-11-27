@@ -1,3 +1,5 @@
+import { serviceDriver } from '../lms-quiz-acceptance.spec-helper';
+import { ac0644 } from '../lms-quiz-acceptance-scenarios.spec-helper';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { CreateAssessmentDto, AssessmentType } from './create-assessment.dto';
@@ -11,6 +13,7 @@ const baseValid = {
   subject_id: '22222222-2222-4222-8222-222222222222',
   class_section_id: '33333333-3333-4333-8333-333333333333',
   term_id: '44444444-4444-4444-8444-444444444444',
+  course_id: '55555555-5555-4555-8555-555555555555',
 };
 
 describe('CreateAssessmentDto', () => {
@@ -21,6 +24,29 @@ describe('CreateAssessmentDto', () => {
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  it('accepts the portal course, passing mark, and date contract', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      total_marks: 100,
+      passing_marks: 40.5,
+      date: '2026-08-20',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects malformed course, passing mark, and date values', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      course_id: 'not-a-uuid',
+      passing_marks: 40.555,
+      date: 'not-a-date',
+    });
+    const errors = await validate(dto);
+    expect(errors.map((error) => error.property)).toEqual(
+      expect.arrayContaining(['course_id', 'passing_marks', 'date']),
+    );
   });
 
   // R14-08 (sibling): total_marks maps to assessments.max_marks (Int column).
@@ -97,4 +123,13 @@ describe('CreateAssessmentDto', () => {
       expect(err?.constraints).toHaveProperty('isIn');
     });
   }
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0644-AC-001: Use a matching question with multiple-choice options and fractional totals that exceed the maximum', () => ac0644(serviceDriver));
 });

@@ -18,6 +18,9 @@ import {
   SignupIntentResponse,
 } from './signup-intents.service';
 import { SendResumeSignupDto } from './dto/signup-intent.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { ApiDtoErrorsSignupIntentResponseDto } from './dto/signup-intent-response.dto';
+import { ApiDtoErrorsSuccessResponseDto } from './dto/auth-common-response.dto';
 
 /**
  * Pre-tenant signup-intent endpoints. All routes are @Public() (no tenant /
@@ -34,6 +37,7 @@ export class SignupIntentsController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ short: { limit: 3, ttl: 60000 } })
   @ApiOperation({ summary: 'Re-send the resume-signup email for an intent' })
+  @ProjectedResponse(ApiDtoErrorsSuccessResponseDto)
   sendResume(@Body() dto: SendResumeSignupDto): Promise<{ success: boolean }> {
     return this.service.sendResume(dto.email);
   }
@@ -48,6 +52,7 @@ export class SignupIntentsController {
   @Public()
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Fetch a signup intent by its resume token' })
+  @ProjectedResponse(ApiDtoErrorsSignupIntentResponseDto)
   @ApiParam({ name: 'token', description: 'Resume token' })
   findByToken(@Param('token') token: string): Promise<SignupIntentResponse> {
     return this.service.findByToken(token);

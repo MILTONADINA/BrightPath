@@ -6,21 +6,24 @@ import {
   IsBoolean,
   IsInt,
   IsUUID,
-  IsNumber,
   IsIn,
   MaxLength,
   IsNotEmpty,
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 // ============ DORMITORIES ============
 
+// INV-CONTRACT-007 / INV-VERIFY-013: occupancy/floor/meal counters below write
+// PostgreSQL INTEGER (int4). Explicit domain caps turn overflow into DTO 400s.
+
 export class CreateDormitoryDto {
-  // organization_id is a NOT-NULL FK the client must NOT be trusted to supply —
-  // the controller stamps it from the caller's tenant (resolveTenantOrganizationId),
-  // mirroring the tenant_id pattern. When a value IS supplied the service's
-  // assertOrganizationInTenant validates it belongs to the caller's tenant.
+  // organization_id is a NOT-NULL FK. When omitted, the controller resolves it
+  // from the caller's route-authorizing role rows; when supplied, the guard and
+  // service both prove that the same capability covers the named organization.
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -42,9 +45,10 @@ export class CreateDormitoryDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Dormitory description' })
+  @ApiPropertyOptional({ description: 'Dormitory description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -67,6 +71,7 @@ export class CreateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Warden staff ID', format: 'uuid' })
@@ -92,6 +97,7 @@ export class CreateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(200)
   floor_count?: number;
 
   @ApiPropertyOptional({
@@ -116,9 +122,10 @@ export class UpdateDormitoryDto {
   @MaxLength(50)
   code?: string;
 
-  @ApiPropertyOptional({ description: 'Dormitory description' })
+  @ApiPropertyOptional({ description: 'Dormitory description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Gender restriction', maxLength: 20 })
@@ -138,6 +145,7 @@ export class UpdateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Warden staff ID', format: 'uuid' })
@@ -163,6 +171,7 @@ export class UpdateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(200)
   floor_count?: number;
 
   @ApiPropertyOptional({ description: 'Whether the dormitory is active' })
@@ -212,6 +221,7 @@ export class CreateRoomDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Has attached bathroom', default: false })
@@ -245,9 +255,10 @@ export class CreateRoomDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -282,6 +293,7 @@ export class UpdateRoomDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   current_occupancy?: number;
 
   @ApiPropertyOptional({ description: 'Has attached bathroom' })
@@ -305,9 +317,10 @@ export class UpdateRoomDto {
   @IsBoolean()
   is_active?: boolean;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -338,6 +351,34 @@ export class AllocateBedDto {
   })
   @IsDateString()
   startDate!: string;
+
+  @ApiProperty({
+    description:
+      'Short reason for this placement (not welfare or health detail)',
+    maxLength: 500,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  placementReason!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Safeguarding or inclusive review note, required when the school policy asks for one',
+    maxLength: 500,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  safeguardingReviewNote?: string;
+
+  @ApiProperty({
+    description:
+      'Client intent id: one placement effect per intent (FR-012); a replay returns it',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intentId!: string;
 }
 
 export class EndAllocationDto {
@@ -380,9 +421,10 @@ export class CreateExeatRequestDto {
   @IsDateString()
   leave_end!: string;
 
-  @ApiProperty({ description: 'Reason for leave request' })
+  @ApiProperty({ description: 'Reason for leave request', maxLength: 2000 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   reason!: string;
 
   @ApiPropertyOptional({ description: 'Destination', maxLength: 255 })
@@ -413,6 +455,7 @@ export class CreateExeatRequestDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @IsFamilyLabel()
   pickup_person_relationship?: string;
 
   @ApiPropertyOptional({
@@ -424,16 +467,18 @@ export class CreateExeatRequestDto {
   @MaxLength(20)
   pickup_person_phone?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
 export class RejectExeatDto {
-  @ApiProperty({ description: 'Reason for rejection' })
+  @ApiProperty({ description: 'Reason for rejection', maxLength: 2000 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(2000)
   reason!: string;
 }
 
@@ -468,33 +513,28 @@ export class CreateMessBillDto {
   @MaxLength(50)
   meal_plan_type?: string;
 
-  @ApiProperty({ description: 'Total bill amount', example: 15000.0 })
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  total_amount!: number;
-
-  @ApiPropertyOptional({ description: 'Amount already paid', default: 0 })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  amount_paid?: number;
+  @ApiProperty({
+    description: 'Exact decimal total bill amount',
+    example: '15000.00',
+    type: String,
+  })
+  @IsExactMoney({ min: '0', max: '10000000' })
+  total_amount!: string;
 
   @ApiPropertyOptional({
-    description: 'Payment status',
-    example: 'pending',
-    maxLength: 50,
+    description: 'Exact decimal amount already paid',
+    default: '0.00',
+    type: String,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  payment_status?: string;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount_paid?: string;
 
   @ApiPropertyOptional({ description: 'Number of meals consumed', default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   meals_consumed?: number;
 
   @ApiPropertyOptional({ description: 'Payment due date' })
@@ -502,9 +542,10 @@ export class CreateMessBillDto {
   @IsDateString()
   due_date?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -515,30 +556,27 @@ export class UpdateMessBillDto {
   @MaxLength(50)
   meal_plan_type?: string;
 
-  @ApiPropertyOptional({ description: 'Total bill amount' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal total bill amount',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  total_amount?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  total_amount?: string;
 
-  @ApiPropertyOptional({ description: 'Amount already paid' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal amount already paid',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  amount_paid?: number;
-
-  @ApiPropertyOptional({ description: 'Payment status', maxLength: 50 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  payment_status?: string;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  amount_paid?: string;
 
   @ApiPropertyOptional({ description: 'Number of meals consumed' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(100_000)
   meals_consumed?: number;
 
   @ApiPropertyOptional({ description: 'Payment due date' })
@@ -546,8 +584,115 @@ export class UpdateMessBillDto {
   @IsDateString()
   due_date?: string;
 
-  @ApiPropertyOptional({ description: 'Additional notes' })
+  @ApiPropertyOptional({ description: 'Additional notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
+}
+
+/** Reason recorded with a custody review or an appeal of a leave request. */
+export class ExeatReasonDto {
+  @ApiProperty({
+    description: 'Reason for the review or appeal',
+    maxLength: 1000,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  reason!: string;
+}
+
+/** Observed departure of a learner on an approved leave (BP-BOARDING-DEPART-001). */
+export class RecordDepartureDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this departure',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'The approved leave this departure belongs to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
+
+  @ApiProperty({
+    description: 'Observed departure time (ISO 8601)',
+    example: '2026-03-25T08:05:00Z',
+  })
+  @IsDateString()
+  departed_at!: string;
+
+  @ApiProperty({
+    description: 'Name of the person who received the learner',
+    maxLength: 255,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  recipient_name!: string;
+
+  @ApiProperty({
+    description: 'Relationship of the recipient to the learner',
+    maxLength: 100,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  recipient_relationship!: string;
+}
+
+/** Observed arrival of a learner back from leave (BP-BOARDING-RETURN-001). */
+export class RecordReturnDto {
+  @ApiProperty({
+    description: 'Client-generated idempotency key for this return',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'The departed leave this return closes',
+    format: 'uuid',
+  })
+  @IsUUID()
+  leave_id!: string;
+
+  @ApiProperty({
+    description:
+      'Observed arrival time (ISO 8601), not the expected return time',
+    example: '2026-03-27T17:40:00Z',
+  })
+  @IsDateString()
+  arrived_at!: string;
+}
+
+/** A school's placement policy version (BP-BOARDING-PLACE-001). */
+export class ConfigurePlacementPolicyDto {
+  @ApiProperty({
+    description: 'School (organization) the policy applies to',
+    format: 'uuid',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({
+    description: 'Client-generated idempotency key',
+    format: 'uuid',
+  })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    description: 'Placements require an inclusive-placement review note',
+  })
+  @IsBoolean()
+  inclusive_placement_review!: boolean;
+
+  @ApiProperty({ description: 'Placements require a safeguarding review note' })
+  @IsBoolean()
+  safeguarding_review_required!: boolean;
 }

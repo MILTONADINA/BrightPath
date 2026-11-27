@@ -3,6 +3,7 @@ import { LogsController } from './logs.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 describe('LogsController', () => {
   let controller: LogsController;
@@ -60,13 +61,17 @@ describe('LogsController', () => {
       expect(mockPrisma.$executeRaw).toHaveBeenCalled();
     });
 
-    it('should fallback to console when DB fails', async () => {
+    it('surfaces a persistence failure instead of returning a success envelope', async () => {
       mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
-      const result = await controller.logError(req, {
-        message: 'Test error',
-      } as any);
-      expect(result.success).toBe(true);
-      expect(result.note).toBe('Logged to console');
+      const failure = await controller
+        .logError(req, { message: 'Test error' } as any)
+        .catch((error: unknown) => error);
+
+      expect(failure).toBeInstanceOf(ServiceUnavailableException);
+      expect((failure as ServiceUnavailableException).getResponse()).toEqual({
+        code: 'ERROR_LOG_PERSISTENCE_FAILED',
+        message: 'Error report could not be persisted',
+      });
     });
 
     it('accepts the real client payload (error_type/stack_trace/metadata)', async () => {
@@ -115,22 +120,69 @@ describe('LogsController', () => {
   });
 
   describe('logDebug', () => {
-    it('should log debug info and return success', () => {
+    it.each([
+      ['debug', 'debug'],
+      ['info', 'log'],
+      ['warn', 'warn'],
+    ] as const)('preserves the accepted %s level', (level, method) => {
+      const logger = (
+        controller as unknown as { logger: Record<string, jest.Mock> }
+      ).logger;
+      const debug = jest.spyOn(logger, 'debug').mockImplementation();
+      const info = jest.spyOn(logger, 'log').mockImplementation();
+      const warn = jest.spyOn(logger, 'warn').mockImplementation();
+
       const result = controller.logDebug(req, {
-        message: 'Debug info',
-        level: 'debug',
-        context: { action: 'click' },
+        message: `Tagged ${level} event`,
+        level,
+        context: { source: `fixture-${level}` },
       } as any);
+
       expect(result).toEqual({ success: true });
+      expect({ debug, log: info, warn }[method]).toHaveBeenCalledWith(
+        `[frontend:u1] Tagged ${level} event`,
+        { source: `fixture-${level}` },
+      );
+      expect(debug).toHaveBeenCalledTimes(method === 'debug' ? 1 : 0);
+      expect(info).toHaveBeenCalledTimes(method === 'log' ? 1 : 0);
+      expect(warn).toHaveBeenCalledTimes(method === 'warn' ? 1 : 0);
     });
 
-    it('should handle warn level', () => {
-      const result = controller.logDebug(req, {
-        message: 'Warning info',
-        level: 'warn',
-      } as any);
-      expect(result).toEqual({ success: true });
-    });
+    it.each([
+      ['debug', 'debug'],
+      ['info', 'log'],
+      ['warn', 'warn'],
+    ] as const)(
+      'redacts token-like values and PII before the %s level writes them to the logger (INV-SEC-056)',
+      (level, method) => {
+        const logger = (
+          controller as unknown as { logger: Record<string, jest.Mock> }
+        ).logger;
+        const debug = jest.spyOn(logger, 'debug').mockImplementation();
+        const info = jest.spyOn(logger, 'log').mockImplementation();
+        const warn = jest.spyOn(logger, 'warn').mockImplementation();
+
+        controller.logDebug(req, {
+          message:
+            'reset https://app.example.test/reset?token=abc123&lang=sw for jane@example.test',
+          level,
+          context: {
+            authorization: 'Bearer eyJhbGciOi.payload.sig',
+            nested: { email: 'jane@example.test' },
+          },
+        } as any);
+
+        expect({ debug, log: info, warn }[method]).toHaveBeenCalledWith(
+          `[frontend:u1] reset https://app.example.test/reset?token=[redacted]&lang=sw for [redacted-email]`,
+          // Feature 08 FR-008: the whole value of a sensitive key
+          // (authorization, email) is dropped, not just its token shape.
+          {
+            authorization: '[redacted]',
+            nested: { email: '[redacted]' },
+          },
+        );
+      },
+    );
 
     it('should default to debug when no level specified', () => {
       const result = controller.logDebug(req, {

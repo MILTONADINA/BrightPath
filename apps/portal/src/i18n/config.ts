@@ -1,7 +1,9 @@
 /**
  * i18n Translation Configuration
  *
- * Supports: English, French, Swahili, Arabic, Hausa, Yoruba, Amharic
+ * Bundled packs: English, French, Swahili, Arabic, Hausa, Yoruba, Amharic.
+ * Active locales: only those admitted by ./locale-activation-gate.ts
+ * (FIRST_SCHOOL_PORTAL_V1: English only, feature 40 FR-013).
  * Structure: Modular JSON files per language (common, onboarding, payments, errors, pages)
  *
  * Bundle strategy:
@@ -18,6 +20,12 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import {
+  admittedLocales,
+  decideLocale,
+  SOURCE_LOCALE,
+  type LocaleActivationDecision,
+} from './locale-activation-gate';
 
 // ── Eagerly-loaded English resources ─────────────────────────────────────────
 import enCommon from './languages/en/common.json';
@@ -98,15 +106,26 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
       default:
         return null;
     }
-  } catch {
-    // File genuinely missing — let i18next fall back to English for those keys
-    return null;
+  } catch (error) {
+    throw Object.assign(new Error(`Could not load ${lng}/${ns} translations`), { cause: error });
   }
   return null;
 }
 
+const updateDocumentLanguage = (lng: string) => {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = lng;
+};
+
+// Register lifecycle behavior before the detector can emit its initial change.
+i18n.on('languageChanged', updateDocumentLanguage);
+
 // ── i18n initialisation ───────────────────────────────────────────────────────
-i18n
+/** Language packs present in the bundle; presence is not activation (FR-013). */
+export const BUNDLED_LANGUAGES = ['en', 'sw', 'fr', 'ar', 'ha', 'yo', 'am'] as const;
+
+const initialization = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
@@ -127,7 +146,10 @@ i18n
     fallbackNS: 'common',
     fallbackLng: 'en',
 
-    supportedLngs: ['en', 'sw', 'fr', 'ar', 'ha', 'yo', 'am'],
+    // FR-013: only locales admitted by the release-profile gate are supported.
+    // The bundled packs below stay on disk but never activate by existing.
+    supportedLngs: admittedLocales(BUNDLED_LANGUAGES),
+    nonExplicitSupportedLngs: false,
 
     // Language detection
     detection: {
@@ -143,19 +165,16 @@ i18n
     // React specific
     react: {
       useSuspense: true,
+      // Initial detector activation can add a lazy bundle after init. Store
+      // events make mounted consumers rerender even when the language code was
+      // already selected by the detector.
+      bindI18n: 'languageChanged loaded',
+      bindI18nStore: 'added removed',
     },
   });
 
-// ── Lazy-load non-English bundles on demand ───────────────────────────────────
-i18n.on('languageChanged', async (lng: string) => {
-  // Always update document direction and language attribute.
-  document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr';
-  document.documentElement.lang = lng;
-
-  // English is already in the initial bundle — nothing more to do.
+async function loadLanguageResources(lng: string): Promise<void> {
   if (lng === 'en') return;
-
-  // Load each namespace the first time this language is activated.
   await Promise.all(
     NAMESPACES.map(async (ns) => {
       if (i18n.hasResourceBundle(lng, ns)) return; // already loaded
@@ -166,7 +185,34 @@ i18n.on('languageChanged', async (lng: string) => {
       }
     }),
   );
-});
+}
+
+/**
+ * The sole supported language transition. A selection is not active until all
+ * namespace resources are present, i18next has changed language, and document
+ * direction/language reflect the same value.
+ *
+ * FR-013: a locale the release-profile gate does not admit is refused; the
+ * portal falls back to English and the returned decision lists every defect.
+ */
+export async function activateLanguage(lng: string): Promise<LocaleActivationDecision> {
+  await initialization;
+  const decision = decideLocale(lng);
+  const target = decision.admitted ? decision.language : SOURCE_LOCALE;
+  await loadLanguageResources(target);
+  await i18n.changeLanguage(target);
+  updateDocumentLanguage(target);
+  return decision;
+}
+
+// The detector may choose a lazy language during init. Finish that initial
+// transition through the same path used by every selector.
+void initialization
+  .then(() => activateLanguage(i18n.resolvedLanguage || i18n.language || 'en'))
+  .catch(() => {
+    // Bootstrap callers still receive the English bundle; explicit user
+    // activation surfaces failures to the owning mutation.
+  });
 
 export default i18n;
 
@@ -185,14 +231,18 @@ export function getLanguageName(code: string): string {
   return names[code] || code;
 }
 
+const LANGUAGE_OPTIONS = [
+  { code: 'en', name: 'English',    flag: '🇬🇧' },
+  { code: 'sw', name: 'Kiswahili',  flag: '🇰🇪' },
+  { code: 'fr', name: 'Français',   flag: '🇫🇷' },
+  { code: 'ar', name: 'العربية',    flag: '🇸🇦' },
+  { code: 'ha', name: 'Hausa',      flag: '🇳🇬' },
+  { code: 'yo', name: 'Yorùbá',     flag: '🇳🇬' },
+  { code: 'am', name: 'አማርኛ',      flag: '🇪🇹' },
+] as const;
+
+/** FR-013: selectors offer only locales the release-profile gate admits. */
 export function getAvailableLanguages() {
-  return [
-    { code: 'en', name: 'English',    flag: '🇬🇧' },
-    { code: 'sw', name: 'Kiswahili',  flag: '🇰🇪' },
-    { code: 'fr', name: 'Français',   flag: '🇫🇷' },
-    { code: 'ar', name: 'العربية',    flag: '🇸🇦' },
-    { code: 'ha', name: 'Hausa',      flag: '🇳🇬' },
-    { code: 'yo', name: 'Yorùbá',     flag: '🇳🇬' },
-    { code: 'am', name: 'አማርኛ',      flag: '🇪🇹' },
-  ];
+  const admitted = admittedLocales(LANGUAGE_OPTIONS.map((l) => l.code));
+  return LANGUAGE_OPTIONS.filter((l) => admitted.includes(l.code));
 }

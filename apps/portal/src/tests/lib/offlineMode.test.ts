@@ -21,6 +21,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 describe('offlineMode', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.clearAllMocks();
     vi.resetModules();
 
@@ -35,17 +36,13 @@ describe('offlineMode', () => {
 
     // Stub fetch for connection-check
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
-
-    // Stub env vars so startConnectionCheck won't short-circuit
-    vi.stubGlobal('import.meta', {
-      env: {
-        VITE_SUPABASE_URL: 'https://test.supabase.co',
-        VITE_SUPABASE_PUBLISHABLE_KEY: 'test-key',
-      },
-    });
   });
 
   afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -98,6 +95,38 @@ describe('offlineMode', () => {
       // Already online — calling disable should not fire toast
       disableOfflineMode();
       expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('connection restoration', () => {
+    it.each(['absent', 'configured'])('probes only the BFF with provider env %s', async (configuration) => {
+      for (const name of Object.keys(import.meta.env).filter((key) => key.startsWith('VITE_SUPABASE_'))) {
+        vi.stubEnv(name, undefined);
+      }
+      if (configuration === 'configured') {
+        vi.stubEnv('VITE_SUPABASE_URL', 'https://unexpected.supabase.co');
+        vi.stubEnv('VITE_SUPABASE_PROJECT_ID', 'unexpected');
+        vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'unexpected-key');
+      } else {
+        expect(Object.entries(import.meta.env).filter(([key, value]) =>
+          key.startsWith('VITE_SUPABASE_') && value !== undefined)).toEqual([]);
+      }
+      const { handleSupabaseError, isOffline } = await import('@/lib/offlineMode');
+      handleSupabaseError({ code: 'ECONNREFUSED' });
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(isOffline()).toBe(true);
+      await vi.advanceTimersByTimeAsync(15_000);
+
+      expect(fetch).toHaveBeenCalledTimes(3);
+      for (const [url, options] of vi.mocked(fetch).mock.calls) {
+        expect(url).toBe('/api/v1/health');
+        expect(String(url)).not.toContain('supabase');
+        expect(options).toEqual({ method: 'GET' });
+      }
+      expect(isOffline()).toBe(false);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(fetch).toHaveBeenCalledTimes(3);
     });
   });
 

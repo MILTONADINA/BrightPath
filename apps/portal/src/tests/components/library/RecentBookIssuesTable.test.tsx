@@ -18,7 +18,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('date-fns', () => ({
-  format: (date: Date, fmt: string) => {
+  format: (date: Date) => {
     if (!(date instanceof Date) || isNaN(date.getTime())) return 'Invalid Date';
     return date.toLocaleDateString();
   },
@@ -73,17 +73,17 @@ const sampleTransactions = [
 
 describe('RecentBookIssuesTable', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<RecentBookIssuesTable transactions={[]} />);
+    const { container } = wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[]} />);
     expect(container).toBeTruthy();
   });
 
   it('renders the table element', () => {
-    wrap(<RecentBookIssuesTable transactions={[]} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[]} />);
     expect(screen.getByTestId('table')).toBeDefined();
   });
 
   it('renders column headers', () => {
-    wrap(<RecentBookIssuesTable transactions={[]} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[]} />);
     expect(screen.getByText('Student')).toBeDefined();
     expect(screen.getByText('Book')).toBeDefined();
     expect(screen.getByText('Issue Date')).toBeDefined();
@@ -93,60 +93,60 @@ describe('RecentBookIssuesTable', () => {
   });
 
   it('renders empty state message when no transactions', () => {
-    wrap(<RecentBookIssuesTable transactions={[]} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[]} />);
     expect(screen.getByText('No book issues yet')).toBeDefined();
   });
 
   it('renders transaction rows', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={sampleTransactions} />);
     expect(screen.getByText('John Kamau')).toBeDefined();
     expect(screen.getByText('Sarah Wanjiku')).toBeDefined();
   });
 
   it('renders student admission numbers', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={sampleTransactions} />);
     expect(screen.getByText('2025/001')).toBeDefined();
     expect(screen.getByText('2025/002')).toBeDefined();
   });
 
   it('renders book titles', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={sampleTransactions} />);
     expect(screen.getByText('Mathematics for Secondary Schools')).toBeDefined();
     expect(screen.getByText('Things Fall Apart')).toBeDefined();
   });
 
   it('renders status badges', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={sampleTransactions} />);
     const badges = screen.getAllByTestId('badge');
     expect(badges.length).toBeGreaterThan(0);
   });
 
   it('renders Return button for non-returned transactions when onReturn is provided', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} onReturn={vi.fn()} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={sampleTransactions} onReturn={vi.fn()} />);
     expect(screen.getByText('Return')).toBeDefined();
   });
 
   it('does not render Return button when no onReturn handler is provided', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={sampleTransactions} />);
     expect(screen.queryByText('Return')).toBeNull();
   });
 
   it('does not render Return button for returned transactions', () => {
     const returnedOnly = [sampleTransactions[1]];
-    wrap(<RecentBookIssuesTable transactions={returnedOnly} onReturn={vi.fn()} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={returnedOnly} onReturn={vi.fn()} />);
     expect(screen.queryByText('Return')).toBeNull();
   });
 
   it('calls onReturn with the transaction id when Return is clicked', () => {
     const onReturn = vi.fn();
-    wrap(<RecentBookIssuesTable transactions={[sampleTransactions[0]]} onReturn={onReturn} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={[sampleTransactions[0]]} onReturn={onReturn} />);
     fireEvent.click(screen.getByText('Return'));
     expect(onReturn).toHaveBeenCalledWith('tx1');
   });
 
   it('disables the Return button while a return is pending', () => {
     wrap(
-      <RecentBookIssuesTable
+      <RecentBookIssuesTable today="2025-02-01"
         transactions={[sampleTransactions[0]]}
         onReturn={vi.fn()}
         isReturning
@@ -165,13 +165,13 @@ describe('RecentBookIssuesTable', () => {
         library_books: { title: 'Backend Book' },
       },
     ];
-    wrap(<RecentBookIssuesTable transactions={backendShape} onReturn={vi.fn()} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={backendShape} onReturn={vi.fn()} />);
     expect(screen.getByText('Backend Book')).toBeDefined();
     expect(screen.getByText('overdue')).toBeDefined();
     expect(screen.getByTestId('badge').getAttribute('data-variant')).toBe('destructive');
   });
 
-  it('renders Unknown for missing student name', () => {
+  it('renders an explicit unavailable marker for missing borrower identity', () => {
     const noNameTx = [
       {
         id: 'tx3',
@@ -182,8 +182,9 @@ describe('RecentBookIssuesTable', () => {
         book: { title: 'Chemistry Guide' },
       },
     ];
-    wrap(<RecentBookIssuesTable transactions={noNameTx} />);
-    expect(screen.getByText('Unknown')).toBeDefined();
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={noNameTx} />);
+    expect(screen.getByText('Identity unavailable')).toBeDefined();
+    expect(screen.getByText('—')).toBeDefined();
   });
 
   it('uses overdue status for issued and past due date', () => {
@@ -197,8 +198,28 @@ describe('RecentBookIssuesTable', () => {
         book: { title: 'Old Book' },
       },
     ];
-    wrap(<RecentBookIssuesTable transactions={overdueTx} />);
+    wrap(<RecentBookIssuesTable today="2025-02-01" transactions={overdueTx} />);
     const badge = screen.getByTestId('badge');
     expect(badge.getAttribute('data-variant')).toBe('destructive');
+  });
+
+  it('keeps a due-today @db.Date active for the supplied tenant day', () => {
+    const dueToday = [{
+      id: 'today-1',
+      due_date: '2026-08-21T00:00:00.000Z',
+      returned_date: null,
+      library_books: { title: 'Due Today' },
+    }];
+
+    wrap(
+      <RecentBookIssuesTable
+        today="2026-08-21"
+        transactions={dueToday}
+      />,
+    );
+
+    // R121-37 — INV-TIME-001: the due day has not passed.
+    expect(screen.getByText('active')).toBeDefined();
+    expect(screen.queryByText('overdue')).toBeNull();
   });
 });

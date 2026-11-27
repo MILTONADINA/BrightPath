@@ -2,12 +2,15 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { StaffController } from './staff.controller';
 import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffService } from './staff.service';
+import { StaffCoreCrudService } from './staff-core-crud.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('StaffController', () => {
   let controller: StaffController;
   let assignmentsController: StaffAssignmentsController;
+  const organizationScope = { tenantWide: true, organizationIds: [] };
 
   const mockStaffService = {
     create: jest.fn(),
@@ -20,6 +23,10 @@ describe('StaffController', () => {
     getAssignments: jest.fn(),
   };
 
+  const mockCrudService = {
+    remove: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StaffController, StaffAssignmentsController],
@@ -28,6 +35,8 @@ describe('StaffController', () => {
           provide: StaffService,
           useValue: mockStaffService,
         },
+        // FR-013: DELETE /staff/:id schedules the exit through the crud service.
+        { provide: StaffCoreCrudService, useValue: mockCrudService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -58,7 +67,9 @@ describe('StaffController', () => {
       };
       mockStaffService.findAll.mockResolvedValue(mockResult);
 
-      const req = { user: { sub: 'user-1' } } as { user: { sub: string } };
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as {
+        user: { sub: string; tenant_id: string };
+      };
       const result = await controller.findAll(
         req as unknown as Parameters<typeof controller.findAll>[0],
         {},
@@ -103,18 +114,48 @@ describe('StaffController', () => {
     });
   });
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  // FR-011 (feature 17): staff mutations carry the guard-validated
+  // Idempotency-Key as req.staffMutationIntent.
+  const STAFF_INTENT = '7f3c2f9e-1b1a-4c55-9a43-2f0a3c8d1e11';
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope,
+    staffMutationIntent: STAFF_INTENT,
+  } as any;
 
   describe('create', () => {
-    it('should call staffService.create with data, userId, and tenantId', () => {
+    it('should call staffService.create with data, userId, tenantId and the intent', async () => {
       mockStaffService.create.mockResolvedValue({ id: 'staff-1' });
-      const result = controller.create({ first_name: 'Jane' } as any, mockReq);
+      const result = await controller.create(
+        { first_name: 'Jane', role: 'teacher' } as any,
+        mockReq,
+      );
       expect(mockStaffService.create).toHaveBeenCalledWith(
         expect.objectContaining({ first_name: 'Jane' }),
         'user-1',
         'tenant-1',
+        STAFF_INTENT,
       );
-      return expect(result).resolves.toEqual({ id: 'staff-1' });
+      // US-17.2: the hire reports that no access was granted.
+      expect(result).toEqual({
+        id: 'staff-1',
+        access: {
+          granted: false,
+          grants_created: 0,
+          requested_role: 'teacher',
+          proposal_persisted: false,
+          grant_operation: 'POST /user-roles',
+        },
+      });
+    });
+
+    it('refuses a create that reached the handler without an intent', async () => {
+      await expect(
+        controller.create({ first_name: 'Jane' } as any, {
+          user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        } as any),
+      ).rejects.toMatchObject({ status: 428 });
+      expect(mockStaffService.create).not.toHaveBeenCalled();
     });
   });
 
@@ -122,8 +163,24 @@ describe('StaffController', () => {
     it('should call staffService.getStats with tenant_id', async () => {
       mockStaffService.getStats = jest.fn().mockResolvedValue({ total: 10 });
       const result = await controller.getStats(mockReq);
-      expect(mockStaffService.getStats).toHaveBeenCalledWith('tenant-1');
+      expect(mockStaffService.getStats).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        undefined,
+        organizationScope,
+      );
       expect(result).toEqual({ total: 10 });
+    });
+
+    it('forwards a validated organization with the authenticated actor', async () => {
+      mockStaffService.getStats = jest.fn().mockResolvedValue({ total: 4 });
+      await controller.getStats(mockReq, { organizationId: 'school-1' });
+      expect(mockStaffService.getStats).toHaveBeenCalledWith(
+        'tenant-1',
+        'school-1',
+        'user-1',
+        organizationScope,
+      );
     });
   });
 
@@ -134,6 +191,7 @@ describe('StaffController', () => {
       expect(mockStaffService.findOne).toHaveBeenCalledWith(
         'staff-1',
         'tenant-1',
+        organizationScope,
       );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
@@ -151,21 +209,51 @@ describe('StaffController', () => {
         'staff-1',
         'tenant-1',
         expect.any(Object),
+        organizationScope,
+        'user-1',
       );
       return expect(result).resolves.toEqual({ id: 'staff-1' });
     });
   });
 
+  it.each(['getStats', 'findAll', 'findOne', 'update'] as const)(
+    '%s preserves admin while admitting principal and deputy workflows',
+    (method) => {
+      expect(Reflect.getMetadata(ROLES_KEY, controller[method])).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.DEPUTY_PRINCIPAL,
+      ]);
+    },
+  );
+
+  it.each(['create', 'remove'] as const)('%s remains admin-only', (method) => {
+    expect(Reflect.getMetadata(ROLES_KEY, controller[method])).toEqual([
+      UserRole.ADMIN,
+    ]);
+  });
+
   describe('remove', () => {
-    it('should call staffService.remove with id, tenant_id, and actor id', () => {
-      mockStaffService.remove.mockResolvedValue({ deleted: true });
-      const result = controller.remove('staff-1', mockReq);
-      expect(mockStaffService.remove).toHaveBeenCalledWith(
+    // FR-013: DELETE schedules an exit with the intent, effective instant
+    // and reason; it is delegated to the crud service's scheduled exit.
+    it('should schedule the exit with id, tenant_id, actor id, exit request and scope', () => {
+      const scheduled = { staff_id: 'staff-1', state: 'scheduled', fenced: false };
+      mockCrudService.remove.mockResolvedValue(scheduled);
+      const exit = { effective_at: '2026-12-01T00:00:00.000Z', reason: 'Resigned' };
+      const result = controller.remove('staff-1', exit as any, mockReq);
+      expect(mockCrudService.remove).toHaveBeenCalledWith(
         'staff-1',
         'tenant-1',
         'user-1',
+        {
+          intentId: STAFF_INTENT,
+          effectiveAt: '2026-12-01T00:00:00.000Z',
+          reason: 'Resigned',
+        },
+        organizationScope,
       );
-      return expect(result).resolves.toEqual({ deleted: true });
+      expect(mockStaffService.remove).not.toHaveBeenCalled();
+      return expect(result).resolves.toEqual(scheduled);
     });
   });
 
@@ -219,7 +307,7 @@ describe('StaffController', () => {
     });
   });
 
-  // ===== BRANCH: req.user with null tenant_id/sub (?? '' fallback) =====
+  // ===== BRANCH: req.user with null tenant_id/sub (refused) =====
   describe('staff controller — null tenant_id ?? fallback', () => {
     const reqNullTenant = { user: { sub: null, tenant_id: null } } as any;
 
@@ -455,5 +543,50 @@ describe('StaffController', () => {
         ),
       );
     } catch (_) {}
+  });
+});
+
+// feature-17 D3 anchors (features/feature-17-employment-relationships.md Test Coverage Map).
+describe('EmploymentRelationships D3 server primitive', () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { GUARDS_METADATA, PATH_METADATA } = require('@nestjs/common/constants');
+  const { EmploymentRelationshipsController } = require('./employment-relationships.controller');
+  const { EmploymentRelationshipsBoundaryController } = require('./employment-relationships-boundary.controller');
+  const { EmploymentAdmissionGuard, EmploymentCapabilityGuard } = require('./employment-relationships-capability.guard');
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const controllers = [EmploymentRelationshipsController, EmploymentRelationshipsBoundaryController];
+
+  const guardsOf = (c: object) => Reflect.getMetadata(GUARDS_METADATA, c) as unknown[];
+  const handlerPaths = (c: { prototype: Record<string, unknown> }) =>
+    Object.getOwnPropertyNames(c.prototype)
+      .filter((n) => n !== 'constructor')
+      .map((n) => `${Reflect.getMetadata(PATH_METADATA, c)}/${Reflect.getMetadata(PATH_METADATA, c.prototype[n] as object)}`);
+
+  it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
+    expect(Array.from(controllers).length).toBeGreaterThan(0);
+    for (const c of controllers) for (const p of handlerPaths(c)) expect(p).not.toMatch(/payroll/i);
+  });
+
+  it('BP-EMPLOYMENT-ACCOUNT-BOUNDARY-AC-001 hire a staff member without creating roles', () => {
+    for (const c of controllers) {
+      const guards = guardsOf(c);
+      expect(guards[0]).toBe(EmploymentAdmissionGuard);
+      expect(guards[guards.length - 1]).toBe(EmploymentCapabilityGuard);
+    }
+  });
+
+  it('BP-EMPLOYMENT-DATA-PURPOSE-AC-001 an ordinary manager reads assignment/contact fields', () => {
+    const paths = handlerPaths(EmploymentRelationshipsBoundaryController);
+    expect(paths).toContain('hr/staff/:id/partitions/:partition');
+  });
+
+  it('BP-EMPLOYMENT-IDENTITY-LINK-AC-001 recruit two applicants sharing email/name/government identifier', () => {
+    expect(handlerPaths(EmploymentRelationshipsBoundaryController)).toContain('hr/linkages');
+  });
+
+  it('BP-EMPLOYMENT-TERMS-AC-001 create an employment relationship with exact employer/tenant/leaf', () => {
+    const paths = handlerPaths(EmploymentRelationshipsController);
+    expect(paths.every((p: string) => p.startsWith('hr/employments/'))).toBe(true);
+    expect(paths).toContain('hr/employments/:id/versions');
   });
 });

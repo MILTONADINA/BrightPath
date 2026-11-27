@@ -18,7 +18,16 @@ import {
 export class BillingCustomerOrgsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenantOf(userId: string): Promise<string> {
+  private async tenantOf(
+    userId: string,
+    trustedTenantId?: string,
+  ): Promise<string> {
+    if (trustedTenantId !== undefined) {
+      if (!trustedTenantId) {
+        throw new ForbiddenException('User not associated with a tenant');
+      }
+      return trustedTenantId;
+    }
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -29,10 +38,10 @@ export class BillingCustomerOrgsService {
     return u.tenant_id;
   }
 
-  async list(userId: string) {
+  async list(userId: string, trustedTenantId?: string) {
     // The list MUST read the same table create writes to
     // (owner_customer_organizations), or freshly created orgs never appear.
-    const tenantId = await this.tenantOf(userId);
+    const tenantId = await this.tenantOf(userId, trustedTenantId);
     return this.prisma.owner_customer_organizations.findMany({
       where: { tenant_id: tenantId },
       orderBy: { name: 'asc' },
@@ -40,8 +49,12 @@ export class BillingCustomerOrgsService {
     });
   }
 
-  async create(userId: string, dto: CreateCustomerOrganizationDto) {
-    const tenantId = await this.tenantOf(userId);
+  async create(
+    userId: string,
+    dto: CreateCustomerOrganizationDto,
+    trustedTenantId?: string,
+  ) {
+    const tenantId = await this.tenantOf(userId, trustedTenantId);
 
     return this.prisma.owner_customer_organizations.create({
       data: {
@@ -55,8 +68,13 @@ export class BillingCustomerOrgsService {
     });
   }
 
-  async update(userId: string, id: string, dto: UpdateCustomerOrganizationDto) {
-    const tenantId = await this.tenantOf(userId);
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdateCustomerOrganizationDto,
+    trustedTenantId?: string,
+  ) {
+    const tenantId = await this.tenantOf(userId, trustedTenantId);
     // Assert the org belongs to the caller's tenant before mutating — never
     // trust the route id alone (cross-tenant IDOR guard).
     const existing = await this.prisma.owner_customer_organizations.findFirst({
@@ -68,7 +86,7 @@ export class BillingCustomerOrgsService {
     }
 
     return this.prisma.owner_customer_organizations.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.billing_contact_email !== undefined

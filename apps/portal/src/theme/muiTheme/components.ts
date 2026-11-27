@@ -13,6 +13,7 @@ import { googlePalette } from './palette';
 
 export const getComponentOverrides = (
   mode: 'light' | 'dark',
+  focusColor?: string,
 ): ThemeOptions['components'] => {
   const light = mode === 'light';
   const ink = light ? googlePalette.black : '#E8EAED';
@@ -22,7 +23,8 @@ export const getComponentOverrides = (
   // Visible only for keyboard navigation — never on click.
   const focusRing = {
     '&.Mui-focusVisible, &:focus-visible': {
-      outline: `2px solid ${alpha(ink, light ? 0.55 : 0.7)}`,
+      // FR-011: the contrast-checked focus token (>= 3:1 on every surface).
+      outline: `2px solid ${focusColor ?? alpha(ink, light ? 0.55 : 0.7)}`,
       outlineOffset: 2,
     },
   };

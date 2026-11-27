@@ -6,14 +6,12 @@
 
 import Box from "@mui/material/Box";
 import { useState, useMemo } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import UploadIcon from "@mui/icons-material/Upload";
-import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
+import { attendanceStatusDisplay } from "@/lib/constants/attendance";
+import { conflictStatusBadge, conflictStatusIcon } from "./conflictStatus.helpers";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +23,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import type { AttendanceRecord, ConflictEntry } from "./conflictTypes";
 import { ConflictCompareTab } from "./ConflictCompareTab";
 import { ConflictPreviewTab } from "./ConflictPreviewTab";
@@ -71,7 +68,7 @@ function compareRecords(
   server: AttendanceRecord
 ): { field: string; local: string; server: string }[] {
   const differences: { field: string; local: string; server: string }[] = [];
-  if (local.status !== server.status) differences.push({ field: "Status", local: local.status, server: server.status });
+  if (local.status !== server.status) differences.push({ field: "Status", local: attendanceStatusDisplay(local.status), server: attendanceStatusDisplay(server.status) });
   if (local.remarks !== server.remarks) differences.push({ field: "Remarks", local: local.remarks || "(none)", server: server.remarks || "(none)" });
   return differences;
 }
@@ -108,24 +105,6 @@ export function ConflictResolutionDialog({ open, onClose, onResolve, conflictDat
 
   if (!conflictData) return null;
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case ATTENDANCE_STATUS_VALUES.PRESENT: return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
-      case ATTENDANCE_STATUS_VALUES.ABSENT: return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
-      case ATTENDANCE_STATUS_VALUES.LATE: return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
-      default: return null;
-    }
-  };
-
-  const getStatusBadge = (status: string) => (
-    <Badge
-      variant={status === ATTENDANCE_STATUS_VALUES.PRESENT ? "default" : status === ATTENDANCE_STATUS_VALUES.ABSENT ? "destructive" : status === ATTENDANCE_STATUS_VALUES.LATE ? "secondary" : "outline"}
-      sx={{ fontSize: '0.75rem' }}
-    >
-      {status.toUpperCase()}
-    </Badge>
-  );
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent sx={{ maxWidth: { sm: '800px' }, maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
@@ -159,10 +138,10 @@ export function ConflictResolutionDialog({ open, onClose, onResolve, conflictDat
             <TabsTrigger value="preview">Preview Merge</TabsTrigger>
           </TabsList>
           <TabsContent value="compare" sx={{ flex: 1, minHeight: 0 }}>
-            <ConflictCompareTab conflicts={conflicts} getStatusIcon={getStatusIcon} getStatusBadge={getStatusBadge} />
+            <ConflictCompareTab conflicts={conflicts} getStatusIcon={conflictStatusIcon} getStatusBadge={conflictStatusBadge} />
           </TabsContent>
           <TabsContent value="preview" sx={{ flex: 1, minHeight: 0 }}>
-            <ConflictPreviewTab mergedRecords={mergedRecords} conflicts={conflicts} getStatusIcon={getStatusIcon} getStatusBadge={getStatusBadge} />
+            <ConflictPreviewTab mergedRecords={mergedRecords} conflicts={conflicts} getStatusIcon={conflictStatusIcon} getStatusBadge={conflictStatusBadge} />
           </TabsContent>
         </Tabs>
 

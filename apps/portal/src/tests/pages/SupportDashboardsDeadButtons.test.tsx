@@ -21,7 +21,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'u1' },
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: ['bursar'],
   }),
 }));
@@ -94,7 +94,6 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
   useLibraryStats: () => q({}),
   useLibraryBorrowings: () => q([]),
   useOverdueBooks: () => q([]),
-  useBorrowBook: () => m(),
   useReturnBook: () => m(),
 }));
 vi.mock('@/hooks/queries/useStudents', () => ({
@@ -121,16 +120,23 @@ vi.mock('@/hooks/useSports', () => ({
   useSportsEvents: () => q([]),
   useCreateSportsEvent: () => m(),
 }));
+vi.mock('@/pages/alumni/directory/AlumniDirectorySearch', () => ({
+  AlumniDirectorySearch: () => <div data-testid="grant-bound-directory" />,
+}));
 vi.mock('@/hooks/useAlumni', () => ({
   useAlumniStats: () => q({}),
-  useAlumniDirectory: () => q([{ id: 'aaaaaaaa-1', graduation_year: 2020 }]),
   useAlumniEvents: () => q([]),
   useAlumniDonations: () => q([]),
   useCreateAlumniEvent: () => m(),
 }));
+// US-44.3 (commit ca3df559ba) added the ledger donation-stats query to the
+// alumni dashboard; this suite's hook-stub strategy must cover it too.
+vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useAlumniDonationStats: () => q({}),
+}));
 vi.mock('@/hooks/useProcurement', () => ({
   useProcurementStats: () => q({}),
-  useRequisitions: () => q([]),
+  useRequisitions: () => q({ data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } }),
   usePurchaseOrders: () => q([{ id: 'po1', po_number: 'PO-1', status: 'pending', order_date: '2026-01-01', total_amount: 10, suppliers: { name: 'S' } }]),
   useSuppliers: () => q([]),
   useCreateRequisition: () => m(),
@@ -148,6 +154,19 @@ vi.mock('@/hooks/useTvet', () => ({
   useTVETWorkshopStats: () => q({}),
   useTVETEquipment: () => q([]),
   useLogEquipmentMaintenance: () => m(),
+}));
+
+// This suite is about button wiring, not money formatting. The bursar page
+// reads the tenant's configured currency as its fallback unit, which needs a
+// QueryClient; stub the hook rather than dragging a provider through every
+// render() here.
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    config: null,
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+    formatCurrency: (amount: number) => `KSh ${amount.toLocaleString()}`,
+  }),
 }));
 
 import LibrarianDashboard from '@/pages/support/librarian/Dashboard';

@@ -3,8 +3,11 @@
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/integrations/supabase/client"; // Only for auth operations
+import { webSessionLogin, WebSessionError } from "@/lib/api/auth/web-session";
 import { backendApi } from "@/lib/api/backendApi";
+import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
+
+export { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 
 // MINOR-003 FIX: Extract magic number to named constant
 const REAUTH_THRESHOLD_MINUTES = 15;
@@ -74,14 +77,10 @@ export async function usernameExists(username: string, tenantId: string): Promis
 export async function getUserIdentity(
   userId: string
 ): Promise<UserIdentity | null> {
-  try {
-    const { data } = await backendApi.get<UserIdentity | null>(`/auth/identity/${userId}`);
-    return data;
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Get user identity error:", error);
-    return null;
-  }
+  // INV-TRUTH-001: preserve a successful `null` (not found), but let an HTTP
+  // failure reject so consumers cannot mistake an outage for a missing identity.
+  const { data } = await backendApi.get<UserIdentity | null>(`/auth/identity/${userId}`);
+  return data;
 }
 
 /**
@@ -90,16 +89,11 @@ export async function getUserIdentity(
 export async function getUserIdentityByUsername(
   username: string
 ): Promise<UserIdentity | null> {
-  try {
-    const { data } = await backendApi.get<UserIdentity | null>('/auth/identity/by-username', {
-      params: { username: username.toLowerCase() }
-    });
-    return data;
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Get user identity by username error:", error);
-    return null;
-  }
+  // INV-TRUTH-001: only a successful null response means no matching username.
+  const { data } = await backendApi.get<UserIdentity | null>('/auth/identity/by-username', {
+    params: { username: username.toLowerCase() }
+  });
+  return data;
 }
 
 /**
@@ -192,58 +186,38 @@ export async function loginWithUsernameOrEmail(
     // Check if identifier is an email (contains @) or username
     const isEmail = identifier.includes("@");
 
-    let email = identifier;
+    const email = identifier;
 
-    // If username, look up the associated email via backend
+    // Public username -> email resolution leaks account PII across tenants.
+    // Until sign-in has a server-derived school context, accept email only.
     if (!isEmail) {
-      const { data: lookupResult } = await backendApi.post<{ email?: string; error?: string }>(
-        '/auth/username/lookup-email',
-        { username: identifier.toLowerCase(), tenantId }
-      );
+      void tenantId;
+      return { success: false, error: "Please sign in with your email address" };
+    }
 
-      if (!lookupResult?.email) {
-        return { success: false, error: lookupResult?.error || "Invalid username or password" };
+    // FR-011: NestJS-mediated BFF sign-in; the password passes as typed.
+    let userId: string;
+    try {
+      userId = (await webSessionLogin(email, password)).userId;
+    } catch (error) {
+      // INV-SEC-020: one generic message for denial and throttling.
+      if (error instanceof WebSessionError && error.failure === "unavailable") {
+        return { success: false, error: error.message };
       }
-
-      email = lookupResult.email;
-    }
-
-    // Attempt login with email (Supabase Auth - appropriate use)
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    if (!data.user) {
-      return { success: false, error: "Login failed" };
+      return { success: false, error: GENERIC_LOGIN_FAILURE };
     }
 
     // Update last reauth
-    await updateLastReauth(data.user.id);
-
-    // Register the authenticated session for the session inventory/revocation
-    // controls. Tracking is deliberately best-effort: Supabase authentication
-    // has already succeeded, so an audit-service failure must not reject login.
-    try {
-      await backendApi.post('/auth/session/login');
-    } catch (trackingError) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.warn("Login session tracking skipped:", trackingError);
-    }
+    await updateLastReauth(userId);
 
     return { success: true };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error("Login error:", error);
+  } catch {
     return {
       success: false,
-      error:
-        (error instanceof Error ? error.message : String(error)) ||
-        "Login failed",
+      // Thrown SDK/Auth errors can carry the same identity-sensitive detail as
+      // resolved AuthApiError values. Do not send that pre-authentication
+      // detail to the browser console or client-side telemetry either.
+      error: GENERIC_LOGIN_FAILURE,
     };
   }
 }

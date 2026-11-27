@@ -24,15 +24,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LmsCapabilityGate } from "@/components/lms/LmsCapabilityGate";
 
 interface CourseMaterialsTableProps {
   searchQuery: string;
 }
 
-export function CourseMaterialsTable({
+/** FR-001 / US-66.1: offered only when the profile enables LMS materials. */
+export function CourseMaterialsTable(props: CourseMaterialsTableProps) {
+  return <LmsCapabilityGate capability="materials"><CourseMaterialsTableContent {...props} /></LmsCapabilityGate>;
+}
+
+function CourseMaterialsTableContent({
   searchQuery,
 }: CourseMaterialsTableProps) {
-  const { data: allMaterials, isLoading } = useCourseMaterials();
+  const { data: allMaterials, isLoading, error, refetch } = useCourseMaterials();
   const del = useDeleteCourseMaterial();
   const dl = useDownloadCourseMaterial();
 
@@ -69,6 +76,16 @@ export function CourseMaterialsTable({
 
   if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Course materials unavailable"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   if (!materials || materials.length === 0) {
@@ -133,7 +150,7 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`View ${material.title}`}
-                    onClick={() => handleView(material.id, material.file_url ?? '')}
+                    onClick={() => { void handleView(material.id, material.file_url ?? ''); }}
                   >
                     <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>

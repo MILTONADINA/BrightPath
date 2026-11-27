@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 interface InvitationWrite {
   tenantId: string;
@@ -11,7 +12,7 @@ interface InvitationWrite {
   role: string;
   username: string;
   displayName: string;
-  token: string;
+  tokenHash: string;
   expiresAt: Date;
 }
 
@@ -41,8 +42,13 @@ export async function persistCustomInvitation(
   const existing = await prisma.user_invitations_v2.findFirst({
     where: {
       tenant_id: input.tenantId,
+      // Feature 96 FR-009: a revoked row is a terminal tombstone; it neither
+      // blocks a new invitation nor is ever revived (partial unique indexes
+      // ignore status 'revoked').
+      status: { not: 'revoked' },
       OR: [{ email: input.email }, { username: input.username }],
     },
+    omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
   });
 
   if (existing) {
@@ -58,24 +64,24 @@ export async function persistCustomInvitation(
     if (!reissuable) throw conflictFor(existing.status);
 
     try {
+      // The lock is status + invitation_token, not updated_at: migrations stamp
+      // updated_at at microsecond precision, which Prisma cannot round-trip.
       const reissued = await prisma.user_invitations_v2.updateMany({
         where: {
           id: existing.id,
           tenant_id: input.tenantId,
           status: existing.status,
           invitation_token: existing.invitation_token,
-          updated_at: existing.updated_at,
         },
         data: {
           invited_by: input.invitedByUserId,
-          school_id: input.organizationId,
           organization_id: input.organizationId,
           email: input.email,
           phone: input.phone ?? null,
           role: input.role,
           username: input.username,
           display_name: input.displayName,
-          invitation_token: input.token,
+          invitation_token: input.tokenHash,
           expires_at: input.expiresAt,
           status: 'pending',
           accepted_at: null,
@@ -103,10 +109,9 @@ export async function persistCustomInvitation(
         phone: input.phone ?? null,
         role: input.role,
         tenant_id: input.tenantId,
-        school_id: input.organizationId,
         organization_id: input.organizationId,
         invited_by: input.invitedByUserId,
-        invitation_token: input.token,
+        invitation_token: input.tokenHash,
         username: input.username,
         display_name: input.displayName,
         expires_at: input.expiresAt,

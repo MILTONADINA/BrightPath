@@ -166,6 +166,15 @@ export class StartImpersonationDto {
   @IsString()
   @MaxLength(2000)
   reason!: string;
+
+  @ApiProperty({
+    description:
+      'Client intent id (UUID v4); equals the Idempotency-Key header and is reused on retry (feature 82 FR-011)',
+    format: 'uuid',
+    nullable: false,
+  })
+  @IsUUID('4')
+  intent_id!: string;
 }
 
 export class LogImpersonationActionDto {
@@ -182,6 +191,11 @@ export class LogImpersonationActionDto {
 }
 
 export class ImpersonationLogsQueryDto {
+  @ApiPropertyOptional({ description: 'Last session UUID from the prior page' })
+  @IsOptional()
+  @IsUUID('4')
+  cursor?: string;
+
   @ApiPropertyOptional({
     description: 'Filter sessions started on/after this ISO date',
   })
@@ -215,12 +229,12 @@ export class ImpersonationLogsQueryDto {
   @IsBooleanString()
   isActive?: string;
 
-  @ApiPropertyOptional({ description: 'Max rows to return (1-500)' })
+  @ApiPropertyOptional({ description: 'Page size (1-100)' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(500)
+  @Max(100)
   limit?: number;
 }
 

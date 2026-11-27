@@ -10,6 +10,8 @@ import { AttendanceAlertsCard } from "./AttendanceAlertsCard";
 import { useAttendanceSummary } from "@/hooks/useAttendanceSummary";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useHasSchoolWideAttendanceRole } from "@/hooks/useSchoolWideAttendanceAccess";
+import { SchoolWideAttendanceNotice } from "@/components/attendance/SchoolWideAttendanceNotice";
 
 function signedDelta(value: number, unit: string, suffix: string): string {
   const rounded = Math.round(value * 10) / 10;
@@ -18,8 +20,10 @@ function signedDelta(value: number, unit: string, suffix: string): string {
 }
 
 export function AttendanceAnalytics() {
+  const hasSchoolWideRole = useHasSchoolWideAttendanceRole();
   const { data, isLoading, error } = useAttendanceSummary();
 
+  if (!hasSchoolWideRole) return <SchoolWideAttendanceNotice />;
   if (isLoading) return <LoadingSpinner />;
   if (error) {
     return (

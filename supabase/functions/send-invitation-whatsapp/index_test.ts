@@ -6,10 +6,8 @@
 //      `.eq("id", invitation_id)` with a BODY-supplied tenant_id, so a caller
 //      could flip the delivery-tracking metadata on another tenant's row.
 //
-// The fix routes every caller through the shared `authorizeSendCaller` gate
-// (rejecting the anon key / missing / invalid tokens, fail-closed), derives the
-// tenant from the verified identity for user callers (ignoring the body
-// tenant_id), and scopes the invitation update by BOTH id AND tenant_id.
+// The arbitrary-content relay is service-role-only and scopes the invitation
+// update by BOTH id AND the service-supplied tenant_id.
 // Behavioral coverage of the gate itself lives in
 // supabase/functions/_shared/send-auth_test.ts; the static assertions below
 // lock in that this function WIRES the gate and the tenant-scoped write (they
@@ -24,11 +22,11 @@ import {
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
 
-Deno.test("imports + calls the authorizeSendCaller gate", () => {
+Deno.test("imports + calls the service-only gate", () => {
   assert(
     src.includes('from "../_shared/send-auth.ts"') &&
-      src.includes("authorizeSendCaller(req)"),
-    "send-invitation-whatsapp must verify the caller via authorizeSendCaller",
+      src.includes("authorizeServiceSendCaller(req)"),
+    "send-invitation-whatsapp must require the internal service caller",
   );
 });
 
@@ -46,10 +44,11 @@ Deno.test("short-circuits on the gate's error result (401 anon/missing)", () => 
   );
 });
 
-Deno.test("derives the tenant from the identity for user callers (ignores body)", () => {
+Deno.test("requires tenant context from the trusted service caller", () => {
   assert(
-    src.includes('auth.kind === "user" ? auth.tenantId'),
-    "user callers must get their tenant from the verified identity, not the body",
+    src.includes("const resolvedTenantId = bodyTenantId") &&
+      src.includes("!resolvedTenantId"),
+    "the trusted caller must provide tenant context",
   );
 });
 
@@ -82,5 +81,20 @@ Deno.test("persists delivery tracking into metadata jsonb, not phantom columns",
     src.includes("whatsapp_sent: true") &&
       src.includes("whatsapp_message_id: whatsappResult.message_ids?.[0]"),
     "the merged metadata carries the WhatsApp delivery flags",
+  );
+});
+
+Deno.test("REGRESSION: tracking SELECT/write failures prevent a false 200", () => {
+  assert(
+    src.includes("data: inviteRow, error: readError") &&
+      src.includes("if (readError || !inviteRow)") &&
+      src.includes("data: updatedInvite, error: updateError") &&
+      src.includes("if (updateError || !updatedInvite)"),
+    "supabase-js resolved errors and zero-row writes must fail invitation tracking",
+  );
+  assert(
+    src.indexOf("data: inviteRow, error: readError") <
+      src.indexOf('functions.invoke("send-whatsapp"'),
+    "the tracking row must be proven before provider dispatch",
   );
 });

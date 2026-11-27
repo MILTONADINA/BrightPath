@@ -1,11 +1,13 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import { CacheProvider } from "@emotion/react";
-import createCache from "@emotion/cache";
+import { createCspEmotionCache } from "@/lib/csp-emotion-cache";
 import { prefixer } from "stylis";
 import rtlPlugin from "stylis-plugin-rtl";
 import i18n from "@/i18n/config";
 import { createAppTheme } from "@/theme/muiTheme";
+import { fetchTenantConfigTable } from "@/lib/api/tenant";
+import type { TenantBranding } from "@/theme/muiTheme";
 
 /**
  * RTL-aware theme provider (audit F-029).
@@ -25,14 +27,33 @@ function dirFor(lng: string): "ltr" | "rtl" {
 
 // Two emotion caches, created once: LTR (prefixer only) and RTL (prefixer +
 // stylis-plugin-rtl, which rewrites left/right + margin/padding to mirror).
-const ltrCache = createCache({ key: "mui", stylisPlugins: [prefixer] });
-const rtlCache = createCache({
+const ltrCache = createCspEmotionCache({ key: "mui", stylisPlugins: [prefixer] });
+const rtlCache = createCspEmotionCache({
   key: "mui-rtl",
   stylisPlugins: [prefixer, rtlPlugin],
 });
 
 export function DirectionProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<string>(i18n.language || "en");
+  const [tenantBranding, setTenantBranding] = useState<TenantBranding>();
+
+  useEffect(() => {
+    let active = true;
+    void fetchTenantConfigTable()
+      .then((config: unknown) => {
+        if (!active || !config || typeof config !== "object") return;
+        const stored = config as Record<string, unknown>;
+        setTenantBranding({
+          primaryColor: typeof stored.primary_color === "string" ? stored.primary_color : undefined,
+          secondaryColor: typeof stored.secondary_color === "string" ? stored.secondary_color : undefined,
+        });
+      })
+      .catch(() => {
+        // Authentication/bootstrap errors retain the neutral theme; they are
+        // surfaced by the owning auth route rather than fabricated as branding.
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const onChange = (lng: string) => setLanguage(lng);
@@ -50,8 +71,8 @@ export function DirectionProvider({ children }: { children: ReactNode }) {
   }, [direction, language]);
 
   const theme = useMemo(
-    () => createAppTheme("light", undefined, direction),
-    [direction],
+    () => createAppTheme("light", tenantBranding, direction),
+    [direction, tenantBranding],
   );
 
   const cache = direction === "rtl" ? rtlCache : ltrCache;

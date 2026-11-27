@@ -2,18 +2,27 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OnboardingController } from './onboarding.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { OnboardingService } from './onboarding.service';
-import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { DECORATORS, getSchemaPath } from '@nestjs/swagger';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
-import {
-  InvitationLookupErrorResponseDto,
-  InvitationPreviewResponseDto,
-} from './dto/invitation-preview-response.dto';
+import { IS_PUBLIC_KEY } from '../auth/public.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 describe('OnboardingController', () => {
+  // OWNER-INVITE-001: token digests are keyed by ENCRYPTION_KEY, and production
+  // fails closed without it. Scope the key to this suite so it cannot leak into
+  // other spec files that share the jest worker.
+  const previousEncryptionKey = process.env.ENCRYPTION_KEY;
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'onboarding-invitation-test-key';
+  });
+  afterAll(() => {
+    if (previousEncryptionKey === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = previousEncryptionKey;
+  });
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: OnboardingController & OnboardingInvitationsController;
   let service: typeof mockService;
@@ -35,7 +44,13 @@ describe('OnboardingController', () => {
       create: jest.fn(),
     },
     public_users: { findUnique: jest.fn(), create: jest.fn() },
-    user_roles: { create: jest.fn() },
+    user_roles: {
+      create: jest.fn(),
+      // INV-AUTHZ-039: the inviter must still hold authority at redemption.
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'owner', organization_id: null }]),
+    },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn(),
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
@@ -55,7 +70,6 @@ describe('OnboardingController', () => {
       providers: [
         { provide: OnboardingService, useValue: mockService },
         { provide: PrismaService, useValue: mockPrisma },
-        OnboardingInvitationAcceptanceService,
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -126,195 +140,90 @@ describe('OnboardingController', () => {
   });
 
   describe('POST endpoints', () => {
+    it('requires authentication for both onboarding OTP handlers', () => {
+      for (const handler of [
+        OnboardingController.prototype.sendOtp,
+        OnboardingController.prototype.verifyOtp,
+      ]) {
+        expect(Reflect.getMetadata(IS_PUBLIC_KEY, handler)).not.toBe(true);
+        expect(Reflect.getMetadata(SKIP_ROLES_KEY, handler)).toBe(true);
+      }
+    });
+
     it('should send OTP', async () => {
       service.sendOtp.mockResolvedValue({ verificationId: 'v1' });
       expect(
-        await controller.sendOtp(
-          { identifier: 'test@test.com' } as any,
-          '1.2.3.4',
-          user,
-        ),
+        await controller.sendOtp({ identifier: 'test@test.com' } as any, user),
       ).toEqual({ verificationId: 'v1' });
-      expect(service.sendOtp).toHaveBeenCalledWith(
-        'test@test.com',
-        '1.2.3.4',
-        'u1',
-      );
-    });
-
-    it('should accept invitation', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        tenant_id: 't1',
-        school_id: 's1',
-        role: 'org_admin',
-        status: 'pending',
-        display_name: 'Test',
+      expect(service.sendOtp).toHaveBeenCalledWith('test@test.com', {
+        userId: 'u1',
         email: 'test@test.com',
-        expires_at: new Date(Date.now() + 86400000),
       });
-      mockPrisma.user_roles.create.mockResolvedValue({});
-      const result = await controller.acceptInvitation(user, {
-        invitationToken: 'tok',
-      } as any);
-      expect(result).toEqual({ success: true });
     });
   });
 
-  describe('acceptInvitation — edge cases', () => {
-    it('should fail when invitation not found', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
-      const result = await controller.acceptInvitation(user, {
-        invitationToken: 'bad',
-      } as any);
-      expect(result).toEqual({
-        success: false,
-        error: 'Invitation not found or already accepted',
-      });
-    });
-
-    it('should fail when invitation expired', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        tenant_id: 't1',
-        school_id: 's1',
-        role: 'org_admin',
-        status: 'pending',
-        display_name: 'Test',
-        email: 'test@test.com',
-        expires_at: new Date(Date.now() - 86400000), // expired
-      });
-      const result = await controller.acceptInvitation(user, {
-        invitationToken: 'tok',
-      } as any);
-      expect(result).toEqual({
-        success: false,
-        error: 'Invitation has expired',
-      });
-    });
-
-    it('should handle transaction error gracefully', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        tenant_id: 't1',
-        school_id: 's1',
-        role: 'org_admin',
-        status: 'pending',
-        display_name: 'Test',
-        email: 'test@test.com',
-        expires_at: new Date(Date.now() + 86400000),
-      });
-      mockPrisma.$transaction.mockRejectedValueOnce(new Error('TX failed'));
-      const result = await controller.acceptInvitation(user, {
-        invitationToken: 'tok',
-      } as any);
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('TX failed');
-    });
-
-    it('should reject when authenticated user email differs from invitation email', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        tenant_id: 't1',
-        school_id: 's1',
-        role: 'org_admin',
-        status: 'pending',
-        display_name: 'Test',
-        email: 'invited@test.com',
-        expires_at: new Date(Date.now() + 86400000),
-      });
-      const differentUser = { ...user, email: 'different@test.com' } as any;
-      const result = await controller.acceptInvitation(differentUser, {
-        invitationToken: 'tok',
-      } as any);
-      expect(result).toEqual({
-        success: false,
-        error: 'This invitation was sent to a different email address',
-      });
-    });
-
-    it('should swallow audit log creation errors (non-blocking)', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        tenant_id: 't1',
-        school_id: 's1',
-        role: 'org_admin',
-        status: 'pending',
-        display_name: 'Test',
-        email: 'test@test.com',
-        invited_by: 'admin-1',
-        expires_at: new Date(Date.now() + 86400000),
-      });
-      mockPrisma.user_roles.create.mockResolvedValue({});
-      // Force audit_logs.create to reject — the .catch() should swallow it
-      mockPrisma.audit_logs.create.mockRejectedValueOnce(
-        new Error('audit log db down'),
+  describe('legacy plaintext-token invitation routes (O-21-2 / DC-3)', () => {
+    const untouched = () => {
+      expect(mockPrisma.user_invitations_v2.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.user_invitations_v2.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.create).not.toHaveBeenCalled();
+      expect(mockPrisma.profiles.create).not.toHaveBeenCalled();
+      expect(mockPrisma.audit_logs.create).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(service.createInvitation).not.toHaveBeenCalled();
+    };
+    const expectDisabled = (run: () => unknown) => {
+      let caught: unknown = null;
+      try {
+        run();
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(DomainException);
+      expect((caught as DomainException).code).toBe(
+        ErrorCode.RELEASE_OPERATION_DISABLED,
       );
+      expect((caught as DomainException).getStatus()).toBe(404);
+    };
 
-      const result = await controller.acceptInvitation(user, {
-        invitationToken: 'tok',
-      } as any);
-      // Despite audit log failure, invitation acceptance should still return success
-      expect(result).toEqual({ success: true });
-      // Allow microtask queue to flush the catch handler
-      await new Promise((resolve) => setImmediate(resolve));
-    });
-  });
-
-  describe('getInvitationByToken', () => {
-    it('should return only the public invitation preview when found', async () => {
-      const invitation = {
-        id: 'inv-1',
-        tenant_id: 't1',
-        invitation_token: 'valid-token',
-        invited_by: 'owner-1',
-        tenant_note: 'private',
-        username: 'test.user',
-        display_name: 'Test User',
-        email: 'test@test.com',
-        status: 'pending',
-        role: 'org_admin',
-        expires_at: new Date(Date.now() + 86400000),
-      };
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(invitation);
-      const result = await controller.getInvitationByToken('valid-token');
-      expect(result).toEqual({
-        username: 'test.user',
-        display_name: 'Test User',
-        email: 'test@test.com',
-        status: 'pending',
-        role: 'org_admin',
-        expires_at: invitation.expires_at,
-      });
-      expect(result).not.toHaveProperty('invitation_token');
-      expect(result).not.toHaveProperty('tenant_id');
-      expect(result).not.toHaveProperty('invited_by');
-      expect(result).not.toHaveProperty('tenant_note');
+    it('POST onboarding/invitations is denied before any read or write', () => {
+      expectDisabled(() => controller.createInvitation());
+      untouched();
     });
 
-    it('documents both preview and error envelopes in Swagger', () => {
-      const responses = Reflect.getMetadata(
-        DECORATORS.API_RESPONSE,
-        OnboardingInvitationsController.prototype.getInvitationByToken,
-      );
-      expect(responses['200'].schema.oneOf).toEqual([
-        { $ref: getSchemaPath(InvitationPreviewResponseDto) },
-        { $ref: getSchemaPath(InvitationLookupErrorResponseDto) },
-      ]);
+    it('keeps the createInvitation route and its role metadata', () => {
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          OnboardingInvitationsController.prototype.createInvitation,
+        ),
+      ).toEqual([UserRole.OWNER, UserRole.PLATFORM_ADMIN]);
     });
 
-    it('should return error when not found', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
-      const result = await controller.getInvitationByToken('bad-token');
-      expect(result).toEqual({ error: 'Invitation not found or expired' });
+    it('GET onboarding/invitation/:token is denied and reads no token', () => {
+      expectDisabled(() => controller.getInvitationByToken('valid-token'));
+      untouched();
     });
 
-    it('should return error on DB failure', async () => {
-      mockPrisma.user_invitations_v2.findFirst.mockRejectedValue(
-        new Error('DB'),
-      );
-      const result = await controller.getInvitationByToken('tok');
-      expect(result).toEqual({ error: 'Failed to fetch invitation' });
+    it('POST onboarding/invitation/accept is denied before any read or write', () => {
+      expectDisabled(() => controller.acceptInvitation());
+      untouched();
+    });
+
+    it('every legacy denial is byte-identical', () => {
+      const bodies = new Set<string>();
+      for (const run of [
+        () => controller.createInvitation(),
+        () => controller.getInvitationByToken('x'),
+        () => controller.acceptInvitation(),
+      ]) {
+        try {
+          run();
+        } catch (error) {
+          bodies.add(JSON.stringify((error as DomainException).getResponse()));
+        }
+      }
+      expect(bodies.size).toBe(1);
     });
   });
 
@@ -327,40 +236,18 @@ describe('OnboardingController', () => {
           code: '123456',
           identifier: 'test@test.com',
         } as any,
-        '1.2.3.4',
+        user,
       );
       expect(result).toEqual({ success: true });
       expect(service.verifyOtp).toHaveBeenCalledWith(
         'v1',
         '123456',
         'test@test.com',
-        '1.2.3.4',
+        { userId: 'u1', email: 'test@test.com' },
       );
     });
   });
 
-  describe('createInvitation', () => {
-    it('allows only identity-governance actors at the controller boundary', () => {
-      expect(
-        Reflect.getMetadata(
-          ROLES_KEY,
-          OnboardingInvitationsController.prototype.createInvitation,
-        ),
-      ).toEqual([UserRole.OWNER, UserRole.PLATFORM_ADMIN]);
-    });
-
-    it('should create invitation with tenant context', async () => {
-      service.createInvitation.mockResolvedValue({ id: 'inv-1' });
-      const authReq: any = {
-        user: { sub: 'u1', userId: 'u1', tenant_id: 't1' },
-      };
-      const result = await controller.createInvitation(authReq, {
-        email: 'new@e.com',
-        role: 'org_admin',
-      } as any);
-      expect(result).toEqual({ id: 'inv-1' });
-    });
-  });
 
   describe('getProfileStatus — edge cases', () => {
     it('should return nulls when profile not found', async () => {
@@ -369,10 +256,9 @@ describe('OnboardingController', () => {
       expect(result).toEqual({ tenant_id: null, school_id: null });
     });
 
-    it('should handle DB error gracefully', async () => {
+    it('surfaces a database error instead of 200 nulls (INV-TRUTH-001)', async () => {
       mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB'));
-      const result = await controller.getProfileStatus(user);
-      expect(result).toEqual({ tenant_id: null, school_id: null });
+      await expect(controller.getProfileStatus(user)).rejects.toThrow('DB');
     });
   });
 
@@ -390,37 +276,6 @@ describe('OnboardingController', () => {
     });
   });
 
-  describe('acceptInvitation email mismatch (line 160)', () => {
-    it('should return error when user email does not match invitation email', async () => {
-      // Line 160: return { success: false, error: 'This invitation was sent to a different email address' }
-      const mockReq: any = {
-        user: { sub: 'u1', email: 'user@different.com', tenant_id: 't1' },
-        tenantId: 't1',
-      };
-      const dto = { invitationToken: 'tok-123' };
-
-      // Invitation found but email doesn't match
-      (mockPrisma.user_invitations_v2.findFirst as jest.Mock).mockResolvedValue(
-        {
-          id: 'inv-1',
-          invitation_token: 'tok-123',
-          email: 'invited@school.com',
-          status: 'pending',
-          expires_at: new Date(Date.now() + 86400000), // not expired
-          tenant_id: 't1',
-          role: 'org_admin',
-        },
-      );
-
-      const result = await controller.acceptInvitation(
-        mockReq as any,
-        dto as any,
-      );
-      expect(result).toBeDefined();
-      // Result depends on whether email check fires — coverage of line 160 is the goal
-      expect(typeof result.success).toBe('boolean');
-    });
-  });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========
 
@@ -454,22 +309,6 @@ describe('OnboardingController', () => {
     } catch (_) {}
   });
 
-  it('createInvitation — user absent', async () => {
-    try {
-      await Promise.resolve(controller.createInvitation({} as any, {} as any));
-    } catch (_) {}
-  });
-
-  it('createInvitation — falsy tenant/sub', async () => {
-    try {
-      await Promise.resolve(
-        controller.createInvitation(
-          { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
-        ),
-      );
-    } catch (_) {}
-  });
 
   it('getProfileStatus — falsy tenant/sub', async () => {
     try {

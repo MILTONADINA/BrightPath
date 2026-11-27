@@ -17,9 +17,13 @@ on:
         description: "Version to deploy (e.g., v1.2.3)"
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy to Production
+    # Stays GitHub-hosted: secret-bearing/privileged job; never runs on the shared self-hosted runner.
     runs-on: ubuntu-latest
     environment: production
     outputs:
@@ -30,41 +34,63 @@ jobs:
     # wired (the action hard-fails without VERCEL_TOKEN). See repo settings.
     if: ${{ github.event_name == 'workflow_dispatch' || vars.PORTAL_AUTODEPLOY == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Manual run: the supplied version/tag. Push run: the merged commit.
           ref: ${{ github.event.inputs.version || github.sha }}
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: "24"
+          node-version: '24.21.0'
           cache: "pnpm"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify authoritative portal CSP
+        run: node scripts/check-portal-csp.mjs
+
       - name: Run full test suite
         run: |
-          pnpm --filter @brightpath/portal lint
-          pnpm --filter @brightpath/portal typecheck
+          pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
+          bash scripts/portal-typecheck-ratchet.sh
           pnpm --filter @brightpath/portal test
+          # The API-probing security specs (auth-bypass, IDOR, tenant
+          # isolation) are NOT verified anywhere today. This comment used to
+          # claim ci-comprehensive.yml's `e2e` job "starts the backend and sets
+          # E2E_REQUIRE_API=true"; it does neither, and says so itself at
+          # ci-comprehensive.yml:346 — booting the backend needs six Actions
+          # secrets this repository does not have, so both halves were reverted
+          # together. Tracked as the owner action in docs/OWNER_ACTIONS.md §5b.
+          #
+          # The env below makes THIS job fail closed the moment those exist:
+          # with the repository variables unset both are empty, require-api.ts
+          # takes its honest "NOT VERIFIED" path, and nothing changes. Set
+          # E2E_REQUIRE_API=true (plus an API_URL that serves) and an
+          # unreachable probe becomes a failed deploy instead of a silent skip.
           pnpm --filter @brightpath/portal test:e2e
+        env:
+          # `|| default` on BOTH: an unset repository variable expands to the
+          # empty string, not to nothing, so a bare `${{ vars.X }}` hands the
+          # suite `API_URL=''` — which is not "no API URL", it is a relative
+          # one, and every probe then hits the Vite dev server instead.
+          E2E_REQUIRE_API: ${{ vars.E2E_REQUIRE_API || 'false' }}
+          API_URL: ${{ vars.E2E_API_URL || 'http://localhost:3000/api/v1' }}
 
       - name: Build application
         run: pnpm --filter @brightpath/portal build
         env:
           VITE_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PROD_SUPABASE_KEY }}
-          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_MPESA_ENVIRONMENT: production
 
       - name: Deploy to Vercel (Production)
-        uses: amondnet/vercel-action@v25
+        uses: amondnet/vercel-action@16e87c0a08142b0d0d33b76aeaf20823c381b9b9 # v25
         id: vercel_deploy
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
@@ -75,26 +101,17 @@ jobs:
           alias-domains: bright-path-ten.vercel.app
           working-directory: apps/portal
 
-      - name: Create Sentry release
-        uses: getsentry/action-release@v3
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
-          SENTRY_PROJECT: brightpath
-        with:
-          environment: production
-          version: ${{ github.event.inputs.version || github.sha }}
-
       - name: Notify team of deployment
         if: always()
-        uses: 8398a7/action-slack@v3
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3 (branch)
         with:
           status: ${{ job.status }}
           text: |
             Production deployment ${{ job.status }}
             Version: ${{ github.event.inputs.version || github.sha }}
             URL: ${{ steps.vercel_deploy.outputs['preview-url'] }}
-          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
 
   smoke:
     name: Verify deployed production portal

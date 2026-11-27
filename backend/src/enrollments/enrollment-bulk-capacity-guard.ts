@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -28,10 +28,17 @@ export async function assertSectionsHaveCapacity(
   }
   if (additions.size === 0) return;
   const sections = await tx.class_sections.findMany({
-    where: { id: { in: [...additions.keys()] }, tenant_id: tenantId },
+    where: {
+      id: { in: [...additions.keys()] },
+      tenant_id: tenantId,
+      is_active: true,
+    },
     select: { id: true, capacity: true },
     take: additions.size,
   });
+  if (sections.length !== additions.size) {
+    throw new NotFoundException('Target class section not found');
+  }
   for (const section of sections) {
     if (section.capacity == null) continue; // null capacity = unlimited
     const active = await tx.student_enrollments.count({

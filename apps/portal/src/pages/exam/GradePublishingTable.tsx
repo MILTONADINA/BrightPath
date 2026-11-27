@@ -23,18 +23,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { format, parseISO } from "date-fns";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 interface AssessmentItem {
   id: string;
   name: string;
   status: string;
-  date?: string;
-  subjects?: { name?: string };
-  classes?: { name?: string };
-  [key: string]: unknown;
+  date?: string | null;
+  subjects?: { name?: string } | null;
+  classes?: { name?: string } | null;
 }
 
 function getStatusBadge(status: string | null, releasedAt: string | null) {
@@ -133,7 +132,7 @@ export function VerifiedAssessmentsTable({
                   </TableCell>
                   <TableCell>
                     {assessment.date
-                      ? format(parseISO(assessment.date), "MMM d, yyyy")
+                      ? formatDbDate(assessment.date, "MMM d, yyyy")
                       : "N/A"}
                   </TableCell>
                   <TableCell>

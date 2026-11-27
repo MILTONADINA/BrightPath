@@ -51,7 +51,21 @@ export interface AttendancePagination {
     hasMore: boolean;
 }
 
-export function useAttendance(filters?: { classId?: string; date?: string; page?: number; limit?: number }) {
+export interface AttendanceSendOptions {
+    idempotencyKey?: string;
+}
+
+/** Posts an attendance write, sending the register idempotency key when given. */
+function postAttendance<T>(url: string, body: unknown, idempotencyKey?: string) {
+    return idempotencyKey
+        ? backendApi.post<T>(url, body, { headers: { 'idempotency-key': idempotencyKey } })
+        : backendApi.post<T>(url, body);
+}
+
+export function useAttendance(
+    filters?: { classId?: string; date?: string; startDate?: string; endDate?: string; page?: number; limit?: number },
+    options?: { enabled?: boolean },
+) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
 
@@ -63,6 +77,8 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             // class_id is @IsUUID() on the backend — only send a valid UUID to avoid a 400.
             if (filters?.classId && UUID_RE.test(filters.classId)) params.append('class_id', filters.classId);
             if (filters?.date) params.append('date', filters.date);
+            if (filters?.startDate) params.append('startDate', filters.startDate);
+            if (filters?.endDate) params.append('endDate', filters.endDate);
             if (filters?.page) params.append('page', String(filters.page));
             if (filters?.limit) params.append('limit', String(filters.limit));
             const response = await backendApi.get<AttendanceRecord[] | { data: AttendanceRecord[]; meta?: AttendancePagination }>(`/attendance/records?${params.toString()}`);
@@ -71,15 +87,19 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             const records = Array.isArray(body) ? body : (body?.data ?? []);
             return {
                 records,
+                // FR-005: only a real rows array proves the page; a drifted
+                // envelope is not an empty page.
+                complete: Array.isArray(body) || Array.isArray(body?.data),
                 pagination: Array.isArray(body) || !body?.meta
                     ? { total: records.length, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false }
                     : body.meta,
             };
         },
+        enabled: options?.enabled ?? true,
     });
 
     const createMutation = useMutation({
-        mutationFn: async (data: CreateAttendanceInput) => {
+        mutationFn: async ({ data, idempotencyKey }: { data: CreateAttendanceInput; idempotencyKey?: string }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "create", "attendance_records");
@@ -89,7 +109,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             // with forbidNonWhitelisted, so forwarding `entries` would 400 the whole save.
             // Entries are persisted separately via bulkUpsertAttendance → /attendance/entries/bulk.
             const { entries: _entries, ...recordBody } = data;
-            const response = await backendApi.post<AttendanceRecord>('/attendance/records', recordBody);
+            const response = await postAttendance<AttendanceRecord>('/attendance/records', recordBody, idempotencyKey);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -103,7 +123,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance session created successfully');
         },
         onError: (error: Error) => {
@@ -112,12 +132,12 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
     });
 
     const bulkUpsertMutation = useMutation({
-        mutationFn: async (data: AttendanceEntryInput[]) => {
+        mutationFn: async ({ data, idempotencyKey }: { data: AttendanceEntryInput[]; idempotencyKey?: string }) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
             await requirePermission(profile.id, "create", "attendance_entries");
 
-            const response = await backendApi.post<AttendanceEntry[]>('/attendance/entries/bulk', data);
+            const response = await postAttendance<AttendanceEntry[]>('/attendance/entries/bulk', data, idempotencyKey);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -129,12 +149,12 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
 
             return response.data;
         },
-        onSuccess: (_result, variables) => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        onSuccess: (_result, { data }) => {
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             // SG-8 product funnel: attendance was marked (bulk entry path).
             trackEvent('attendance_marked', {
-                class_id: variables[0]?.attendance_record_id ?? null,
-                student_count: variables.length,
+                class_id: data[0]?.attendance_record_id ?? null,
+                student_count: data.length,
                 status: 'bulk',
             });
         },
@@ -163,7 +183,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             return response.data;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance updated successfully');
         },
         onError: (error: Error) => {
@@ -189,7 +209,7 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
             });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            void queryClient.invalidateQueries({ queryKey: ['attendance'] });
             toast.success('Attendance session deleted successfully');
         },
         onError: (error: Error) => {
@@ -197,16 +217,25 @@ export function useAttendance(filters?: { classId?: string; date?: string; page?
         },
     });
 
+    // Public signatures stay flat; the optional idempotency key rides alongside.
+    const createAttendance = (data: CreateAttendanceInput, options?: AttendanceSendOptions) =>
+        createMutation.mutateAsync({ data, idempotencyKey: options?.idempotencyKey });
+    const bulkUpsertEntries = (data: AttendanceEntryInput[], options?: AttendanceSendOptions) =>
+        bulkUpsertMutation.mutateAsync({ data, idempotencyKey: options?.idempotencyKey });
+
     return {
         attendanceRecords: query.data?.records ?? [],
         pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
+        isPending: query.isPending,
+        listComplete: query.data?.complete ?? null,
         error: query.error,
-        markAttendance: createMutation.mutateAsync,
-        createAttendanceSession: createMutation.mutateAsync,
+        refetch: query.refetch,
+        markAttendance: createAttendance,
+        createAttendanceSession: createAttendance,
         updateAttendance: updateMutation.mutate,
         deleteAttendance: deleteMutation.mutateAsync,
-        bulkUpsertAttendance: bulkUpsertMutation.mutateAsync,
+        bulkUpsertAttendance: bulkUpsertEntries,
         isMarking: createMutation.isPending,
         isUpdating: updateMutation.isPending,
         isDeleting: deleteMutation.isPending,

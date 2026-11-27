@@ -117,6 +117,10 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/finance/bank-accounts` | BankAccountsPage.tsx | **PRT** | desktop-heavy | Bank account management |
 | `/finance/payment-gateways` | PaymentGatewaysPage.tsx | **PRT** | desktop-heavy | Gateway configuration |
 | `/finance/subscription-billing` | SubscriptionBillingPage.tsx | **PRT** | desktop-heavy | Subscription management |
+| `/finance/collection/fee-drafts` | collection/FeeDraftsPage.tsx | **PRT** | desktop-heavy | Feature 19 fee drafts and frozen versions; disabled until a release profile admits the row |
+| `/finance/collection/issue` | collection/ObligationIssuePage.tsx | **PRT** | desktop-heavy | Feature 19 obligation batch issue and resume; disabled until admitted |
+| `/finance/collection/settlements/:settlementId` | collection/SettlementAllocationPage.tsx | **PRT** | desktop-heavy | Feature 19 settlement allocation (settled vs unallocated); disabled until admitted |
+| `/finance/collection/provider-operations` | collection/ProviderOperationsPage.tsx | **PRT** | desktop-heavy | Feature 19 provider intent reconciliation (operator); disabled, no provider admitted |
 
 ---
 
@@ -146,6 +150,8 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/student/fees` | StudentFees.tsx | **APP** | mobile-first | Fee information |
 | `/student/announcements` | StudentAnnouncements.tsx | **APP** | mobile-first | School announcements |
 | `/student/assignments/:id` | StudentAssignmentDetail.tsx | **APP** | mobile-first | Assignment details |
+| `/student/lms/quizzes/:quizId` | QuizNeedsConnectionPage.tsx | **APP** | mobile-first | Feature 69 online-only quiz (needs a connection; no timer) |
+| `/student/lms/materials/:materialId/transcript` | TranscriptViewerPage.tsx | **APP** | mobile-first | Feature 69 transcript and print (print denied until authorized) |
 | `/student/services` | StudentServicesPage.tsx | **APP** | mobile-first | Available services |
 | `/student/guardians` | GuardiansManager.tsx | **APP** | either | Guardian management |
 | `/student/disciplinary` | DisciplinaryManager.tsx | **APP** | either | Disciplinary records |
@@ -165,6 +171,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/academic-structure` | AcademicStructure.tsx | **PRT** | desktop-heavy | Academic setup |
 | `/admin/enrollment` | Enrollment.tsx | **PRT** | desktop-heavy | Enrollment management |
 | `/admin/integrations` | Integrations.tsx | **PRT** | desktop-heavy | Third-party integrations |
+| `/admin/integrations/video` | VideoProviderProfile.tsx | **PRT** | desktop-heavy | Feature 72 video provider approval profile (read-only; no enable control) |
 | `/admin/communications` | CommunicationsPolicies.tsx | **PRT** | desktop-heavy | Communication policies |
 | `/admin/data-tools` | DataTools.tsx | **PRT** | desktop-heavy | Data import/export |
 | `/admin/transport` | TransportManagement.tsx | **PRT** | desktop-heavy | Transport routes/fleet |
@@ -177,7 +184,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/subjects` | SubjectCatalog.tsx | **PRT** | desktop-heavy | Subject catalog |
 | `/admin/automation` | AutomationWorkflows.tsx | **PRT** | desktop-heavy | Workflow automation |
 | `/admin/webhooks` | WebhooksManagement.tsx | **PRT** | desktop-heavy | Webhook config |
-| `/admin/api-keys` | APIKeysManagement.tsx | **PRT** | desktop-heavy | API key management |
+| `/admin/api-keys` | APIKeysManagement.tsx | **PRT** | desktop-heavy | Legacy API-key metadata review and tenant-scoped revocation; no issuance or authentication |
 | `/admin/error-logs` | ErrorLogs.tsx | **PRT** | desktop-heavy | Error monitoring |
 | `/admin/templates` | CommunicationTemplates.tsx | **PRT** | desktop-heavy | Message templates |
 | `/admin/report-templates` | ReportTemplates.tsx | **PRT** | desktop-heavy | Report templates |
@@ -199,6 +206,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/admin/student-import` | StudentBulkImport.tsx | **PRT** | desktop-heavy | Bulk student import |
 | `/admin/houses` | HouseManagement.tsx | **PRT** | desktop-heavy | House/hostel management |
 | `/admin/audit-logs` | AuditLogViewer.tsx | **PRT** | desktop-heavy | Audit trail |
+| `/reports/exchange` | exchange/ExportsAndSubmissions.tsx | **PRT** | desktop-heavy | Feature 74 exports and submissions; online-only; NestJS capabilities deny-by-default |
 | `/admin/asset-inventory` | AssetInventory.tsx | **PRT** | desktop-heavy | Asset inventory |
 | `/admin/ai-assistant` | AIAssistant.tsx | **PRT** | desktop-heavy | AI tools |
 
@@ -259,7 +267,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/platform-admin/revenue` | PlatformRevenueDashboard.tsx | **PLT** | desktop-heavy | Revenue analytics |
 | `/platform-admin/email-sms` | EmailSmsConfiguration.tsx | **PLT** | desktop-heavy | Email/SMS config |
 | `/platform-admin/database` | DatabaseBrowser.tsx | **PLT** | desktop-heavy | Database browser |
-| `/platform-admin/api-keys` | ApiKeysManagement.tsx | **PLT** | desktop-heavy | API key management |
+| `/platform-admin/api-keys` | ApiKeysManagement.tsx | **PLT** | desktop-heavy | Read-only legacy API-key metadata diagnostic; no issuance or authentication |
 | `/platform-admin/backups` | BackupRestoreConsole.tsx | **PLT** | desktop-heavy | Backup/restore |
 | `/platform-admin/support` | SupportTicketsDashboard.tsx | **PLT** | desktop-heavy | Support tickets |
 | `/platform-admin/email-templates` | EmailTemplatesManager.tsx | **PLT** | desktop-heavy | Email templates |
@@ -287,9 +295,14 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/platform-admin/reports` | CustomReportBuilder.tsx | **PLT** | desktop-heavy | Report builder |
 | `/platform-admin/crm` | TenantNotesCRM.tsx | **PLT** | desktop-heavy | Tenant CRM |
 | `/platform-admin/invoices` | InvoiceManagement.tsx | **PLT** | desktop-heavy | Invoice management |
-| `/platform-admin/deployments` | PlatformDeployments.tsx | **PLT** | desktop-heavy | Deployment management |
 | `/platform-admin/audit-logs` | PlatformAuditLogs.tsx | **PLT** | desktop-heavy | Audit logs |
+| `/platform-admin/diagnostics` | platform/diagnostics/DiagnosticsSettings.tsx | **PLT** | desktop-heavy | Feature 74 operator diagnostics settings; no school-facing control |
 | `/platform-admin/health` | SystemHealthDashboard.tsx | **PLT** | desktop-heavy | System health |
+
+No portal route is registered for deployment history, maintenance-mode control,
+or editable live throttles. Deployments remain an external release-operations
+workflow; maintenance enforcement and runtime-adjustable throttling require an
+accepted product and architecture contract before they may be published.
 
 ---
 
@@ -303,6 +316,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/tvet/attachments` | IndustryAttachments.tsx | **PRT** | desktop-heavy | Industry attachments |
 | `/tvet/logbooks` | AttachmentLogbooks.tsx | **APP** | mobile-first | Logbook entries — field use |
 | `/tvet/competency-summary` | CompetencySummaryPage.tsx | **PRT** | desktop-heavy | Summary reports |
+| `/tvet/competency-awards` | competency-awards/CompetencyAwardsPage.tsx | **PRT** | desktop-heavy | Award eligibility and recorded award decisions (feature 91; online-only) |
 
 ---
 
@@ -334,6 +348,10 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/support/librarian` | LibrarianDashboard.tsx | **APP** | either | Library operations |
 | `/support/bursar` | BursarDashboard.tsx | **PRT** | desktop-heavy | Finance operations |
 | `/support/alumni` | AlumniDashboard.tsx | **PRT** | desktop-heavy | Alumni management |
+| `/alumni/outcomes/employment` | EmploymentOutcomesReport.tsx | **PRT** | desktop-heavy | Employment outcomes report (feature 49) |
+| `/alumni/outcomes/geography` | GeographyView.tsx | **PRT** | desktop-heavy | Coarse alumni geography and chapters (feature 49) |
+| `/alumni/journeys` | JourneyEvidence.tsx | **PRT** | desktop-heavy | Journey evidence for reviewers (feature 49) |
+| `/alumni/international` | InternationalTransfers.tsx | **PRT** | desktop-heavy | International transfers disabled state (feature 49) |
 | `/support/sports` | SportsCoachDashboard.tsx | **APP** | mobile-first | Sports/activities |
 | `/support/lab` | LabTechnicianDashboard.tsx | **APP** | either | Lab operations |
 | `/support/transport` | TransportOfficerDashboard.tsx | **APP** | mobile-first | Transport tracking |
@@ -385,7 +403,36 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `/settings/sessions` | SessionManagementPage.tsx | **PRT** | desktop-heavy | Session management |
 | `/security/events` | SecurityEvents.tsx | **PRT** | desktop-heavy | Security events |
 | `/security/audit-logs` | AuditLogs.tsx | **PRT** | desktop-heavy | Audit logs |
+| `/admin/security/audit-evidence` | audit-evidence/AuditEvidencePage.tsx | **PRT** | desktop-heavy | Feature 78 audit search, evidence export, verify, exceptional access grants (operator and school administrator; export/verify disabled in FIRST_SCHOOL_PORTAL_V1) |
 | `/security/impersonation` | ImpersonationAudit.tsx | **PRT** | desktop-heavy | Impersonation audit |
+| `/settings/locale` | LocaleSettingsPage.tsx | **PRT** | desktop-heavy | Feature 11 country profile selection, contact try-out, label sets and tenant timezone/currency. Online-only (LB-18); profile status shown truthfully, never "enabled". |
+| `/settings/validation` | ValidationRulesPage.tsx | **PRT** | desktop-heavy | Feature 11 plain-language phone/address/name rules of the selected profile. Read-only for tenants: no free-form regex editing (FR-004). |
+| `/settings/country` | CountryPresetPage.tsx | **PRT** | desktop-heavy | Legacy `country_presets` inventory. A preset is a seed, never an evidenced profile (feature 11 Assumptions). |
+| `/settings/translations` | TranslationsManager.tsx | **PRT** | desktop-heavy | Translation management. Languages stay candidate until reviewed (see `docs/L10N_COVERAGE.md`). |
+
+### 17a. Settings and country-profile API (feature 11)
+
+Backend routes behind the settings pages above. The paths are relative to
+`/api/v1`. All of them are NestJS-only: the portal calls them through the
+same-origin BFF and never through Supabase. The authority column follows
+feature 11 API Requirements. Capabilities are deny-by-default until
+OWNER-GRANT-001 is decided.
+
+| Method | Path | Class | Authorization predicate | Notes |
+|--------|------|-------|-------------------------|-------|
+| `GET` | `/settings/country-profiles` | PLATFORM_CATALOGUE read | authenticated; tenant-agnostic | Paginated (max 100). Only `EVIDENCED` rows unless the caller is the platform operator. |
+| `GET` | `/settings/country-profiles/{code}/versions/{version}` | PLATFORM_CATALOGUE read | authenticated; tenant-agnostic | One immutable catalogue version. |
+| `GET` | `/settings/country-profile` | tenant + school | caller's tenant and leaf organization from the verified principal | Current `tenant_country_profile_selections` row. |
+| `PUT` | `/settings/country-profile` | tenant + school mutation | `settings.country_profile.select` at the leaf; profile `EVIDENCED` and admitted by the active release profile | `Idempotency-Key` + `intent_id`; `409` on stale base. |
+| `POST` | `/settings/locale/validate-contact` | tenant + school read | authenticated; rules from the caller's selected profile | No national pattern outside a profile rule set. |
+| `POST` | `/settings/locale/validate-name` | tenant + school read | authenticated | Never normalizes; single-part names are valid. |
+| `PUT` | `/settings/locale/labels` | tenant + school mutation | `settings.labels.manage`; purpose required | Versioned tenant label sets. |
+| `PUT` | `/platform/country-profiles/{code}` | PLATFORM_CATALOGUE write | platform operator only; server-derived scope | Evidence refs required; never sets `ENABLED`. |
+| `PATCH` | `/settings/tenants` | tenant (caller tenant from JWT) | existing settings write rule | Validated IANA timezone and canonical currency. Free-form `settings` refuses phone/address/name rules and regular expressions (`noNationalContactPattern`, FR-004). |
+
+There is no route for research, journey-study or device-envelope records.
+They are repository evidence under `docs/product/country-evidence/`, checked
+by `backend/src/common/country-profiles/evidence-records.cli.ts`.
 
 ---
 
@@ -418,7 +465,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `mpesa-webhook.ts` | Deleted from `src/lib/payments/` | Moved to edge function |
 | `supabase-query.ts` | Deleted from `src/lib/` | Direct Supabase access — removed |
 | `_refactor1.mjs` | Deleted | Utility script |
-| GraphQL server (`server/`) | `server/package.json` | Appears unused/experimental — evaluate for removal |
+| Legacy GraphQL/E2E server | Removed | Bypassed the canonical NestJS API and called Supabase business tables directly |
 
 ---
 
@@ -441,3 +488,17 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 - Desktop users are served by the React/MUI portal and its PWA mode; APP does not imply a Flutter desktop target
 - **~6% of routes** are shared across surfaces
 - **~2% of routes** are marketing/public — must become SSR/static
+
+## 21. Privacy rights API (feature 83)
+
+Portal-only (PRT, desktop-heavy). Deny-by-default until OWNER-GRANT-001.
+`@SkipIdempotency` on the capability issue and redeem routes; redemption is
+single-use in the export service.
+
+| Route | Surface | UX Profile | Notes |
+|-------|---------|------------|-------|
+| `POST /api/v1/privacy/rights-cases` | **PRT** | desktop-heavy | Open one identity-opaque case |
+| `GET /api/v1/privacy/rights-cases/:id` | **PRT** | desktop-heavy | Case read |
+| `POST /api/v1/privacy/rights-cases/:id/access-export/capabilities` | **PRT** | desktop-heavy | Issue single-use export capability |
+| `POST /api/v1/privacy/rights-exports/redeem` | **PRT** | desktop-heavy | Redeem once; no interceptor replay |
+| `GET /api/v1/privacy/telemetry/signals` | **PRT** | desktop-heavy | Signal health; separate from analytics |

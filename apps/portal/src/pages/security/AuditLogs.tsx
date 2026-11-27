@@ -1,36 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import DescriptionIcon from "@mui/icons-material/Description";
-import { backendApi } from "@/lib/api/backendApi";
+import {
+  fetchAllSecurityAuditEvents,
+  type SecurityAuditEvent,
+} from "@/lib/api/sessions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 
-/**
- * Actual shape returned by GET /security/audit-logs — rows from the
- * security_audit_events table (event_type/severity/description), NOT the
- * audit_logs table (action/entity_type). Kept local so the shared
- * AuditLogEntry type used by the platform audit pages is untouched.
- */
-interface SecurityAuditEvent {
-  id: string;
-  event_type: string;
-  severity: string | null;
-  description: string | null;
-  user_id?: string | null;
-  ip_address?: string | null;
-  created_at?: string | null;
-}
-
 export default function AuditLogs() {
   const { data: logs, isLoading, error, refetch } = useQuery({
     queryKey: ["audit-logs"],
-    queryFn: async () => {
-      const { data } = await backendApi.get<SecurityAuditEvent[]>("/security/audit-logs", {
-        params: { limit: 100 },
-      });
-      return data || [];
-    },
+    queryFn: () => fetchAllSecurityAuditEvents(),
   });
 
   return (
@@ -69,7 +51,7 @@ export default function AuditLogs() {
                 <TableRow>
                   <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'error.main' }}>
                     Couldn't load audit logs. {(error as Error)?.message || "Please try again."}{" "}
-                    <Box component="button" type="button" onClick={() => refetch()} sx={{ ml: 1, color: 'primary.main', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
+                    <Box component="button" type="button" onClick={() => void refetch()} sx={{ ml: 1, color: 'primary.main', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
                       Retry
                     </Box>
                   </TableCell>

@@ -40,7 +40,7 @@ vi.mock('@/components/onboarding/steps/InviteStepEmployment', () => ({
 import { InviteUserWizard } from '@/components/onboarding/steps/InviteUserWizard';
 
 const mockDepartments = [{ id: 'dept-1', name: 'Math' }];
-const mockRoleOptions = [{ value: 'teacher', label: 'Teacher', description: 'Teaching staff' }] as const;
+const mockRoleOptions = [{ value: "teacher", label: "Subject Teacher", description: "Teaching staff" }] as const;
 
 describe('InviteUserWizard', () => {
   let queryClient: QueryClient;

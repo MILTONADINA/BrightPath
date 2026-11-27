@@ -1,8 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { ReportCardsService } from './report-cards.service';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildCardData } from './report-cards.helpers';
+import { SUBJECT_APPLIED_SELECT } from '../../common/applied-schema-selects';
+import {
+  CLIENT_OUTPUT_KEYS,
+  applyNamedRounding,
+  computeContribution,
+  stripClientOutputs,
+} from '../../common/graph-academic-structure-policy-helper';
 
 describe('buildCardData weighted score rounding', () => {
   it('rounds an exact Decimal-string result half-up to two places', () => {
@@ -51,6 +59,7 @@ describe('ReportCardsService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    student_enrollments: { findFirst: jest.fn().mockResolvedValue(null) },
     terms: {
       findFirst: jest.fn(),
     },
@@ -200,13 +209,17 @@ describe('ReportCardsService', () => {
           deleted_at: null,
           student_id: 'student-1',
           tenant_id: 'tenant-1',
-          assessments: { term_id: 'term-1' },
+          assessments: { term_id: 'term-1', deleted_at: null },
           OR: [
             { verified_at: { not: null } },
-            { assessments: { status: 'released' } },
+            { assessments: { status: 'released', deleted_at: null } },
           ],
         },
-        include: { subjects: true, assessments: true },
+        include: {
+          subjects: { select: SUBJECT_APPLIED_SELECT },
+          assessments: { omit: { deleted_at: true } },
+        },
+        orderBy: { id: 'asc' },
         take: 500,
       });
       expect(
@@ -357,7 +370,12 @@ describe('ReportCardsService', () => {
       };
 
       mockPrismaService.students.findFirst.mockResolvedValue(student);
-      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      // A real term: this case is about the MISSING ENROLMENT, not the term.
+      mockPrismaService.terms.findFirst.mockResolvedValue({
+        id: 'term-1',
+        name: 'Term 2',
+        academic_years: { name: '2026' },
+      });
       mockPrismaService.grades.findMany.mockResolvedValue([]);
       (mockPrismaService as any).attendance_entries = {
         findMany: jest.fn().mockResolvedValue([]),
@@ -372,7 +390,7 @@ describe('ReportCardsService', () => {
       expect(result).toBeInstanceOf(Buffer);
     });
 
-    it('should handle null term gracefully', async () => {
+    it('refuses to render a report card for a term that does not exist', async () => {
       const student = {
         id: 'student-1',
         first_name: 'Jane',
@@ -388,13 +406,12 @@ describe('ReportCardsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.generateReportCard(
-        'student-1',
-        'term-missing',
-        'tenant-1',
-      );
-
-      expect(result).toBeInstanceOf(Buffer);
+      // Previously this produced a PDF labelled "Term 1" with the current year,
+      // no grades, and attendance counted across ALL dates — an official-looking
+      // document for a period that does not exist.
+      await expect(
+        service.generateReportCard('student-1', 'term-missing', 'tenant-1'),
+      ).rejects.toThrow('Term not found');
     });
 
     it('should calculate letter grade when letter_grade is null', async () => {
@@ -588,10 +605,10 @@ describe('ReportCardsService', () => {
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             student_id: { in: ['stu-1', 'stu-2'] },
-            assessments: { term_id: 'term-1' },
+            assessments: { term_id: 'term-1', deleted_at: null },
             OR: [
               { verified_at: { not: null } },
-              { assessments: { status: 'released' } },
+              { assessments: { status: 'released', deleted_at: null } },
             ],
           }),
         }),
@@ -627,6 +644,7 @@ describe('ReportCardsService', () => {
           },
           class_sections: { select: { name: true } },
         },
+        orderBy: { id: 'asc' },
         take: 500,
       });
 
@@ -820,6 +838,7 @@ describe('ReportCardsService', () => {
             },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -841,6 +860,7 @@ describe('ReportCardsService', () => {
       // fails on extra keys, so this asserts absence, not just presence).
       expect(attendanceFindMany()).toHaveBeenCalledWith({
         where: { student_id: { in: ['s1'] }, tenant_id: 't1' },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -866,6 +886,7 @@ describe('ReportCardsService', () => {
             date: { lte: new Date('2024-12-31') },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -891,6 +912,7 @@ describe('ReportCardsService', () => {
             date: { gte: new Date('2024-01-01') },
           },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
     });
@@ -964,5 +986,122 @@ describe('ReportCardsService', () => {
         boom,
       );
     });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Feature 02 (BPA-ACADEMIC-STRUCTURE) D3 anchors for the report-card arithmetic.
+// The report card is a downstream projection: it must keep exact decimal
+// source values, weights and a named half-up boundary, and it must recompute
+// every letter from that exact score instead of trusting a stored or
+// client-supplied letter/total (features/feature-02-academic-structure.md).
+// ---------------------------------------------------------------------------
+type Feature02Grade = Parameters<typeof buildCardData>[2][number];
+
+const feature02Grade = (
+  percentage: string | null,
+  weight: string | null,
+  overrides: Partial<Feature02Grade> = {},
+): Feature02Grade => ({
+  student_id: 'student-1',
+  subject_id: 'math',
+  marks_obtained: percentage,
+  percentage,
+  letter_grade: null,
+  remarks: null,
+  subjects: { name: 'Mathematics' },
+  assessments: { weight },
+  ...overrides,
+});
+
+const feature02Student = {
+  first_name: 'Jane',
+  last_name: 'Doe',
+  admission_number: 'ADM-001',
+};
+
+describe('BPA-ACADEMIC-STRUCTURE D3', () => {
+  it('BP-BLUEPRINT-0175-R01-AC-001: Assessment policy: Grade arithmetic retains exact source, weights and rounding', () => {
+    // 17 of 20 at weight 30 percentage points is exactly 25.5 before rounding.
+    const contribution = computeContribution(
+      new Prisma.Decimal('17'),
+      new Prisma.Decimal('20'),
+      new Prisma.Decimal('30'),
+    );
+    expect(contribution.toString()).toBe('25.5');
+    const rounded = applyNamedRounding(contribution, 'HALF_UP_2DP');
+    expect(rounded.ok).toBe(true);
+    if (rounded.ok) expect(rounded.value.toString()).toBe('25.5');
+
+    // The card weights the exact decimal strings: (85 x 30 + 70 x 70) / 100.
+    const weighted = buildCardData(
+      feature02Student,
+      null,
+      [feature02Grade('85', '30'), feature02Grade('70', '70')],
+      [],
+      () => 'X',
+    );
+    expect(weighted.grades[0].score).toBe(74.5);
+
+    // 1.005 is 1.00499999... as a binary float; exact half-up gives 1.01.
+    const boundary = buildCardData(
+      feature02Student,
+      null,
+      [feature02Grade('1.005', '1')],
+      [],
+      () => 'X',
+    );
+    expect(boundary.grades[0].score).toBe(1.01);
+
+    // A blank (null) result is not a zero: it leaves the weighted average.
+    const withBlank = buildCardData(
+      feature02Student,
+      null,
+      [feature02Grade('80', '50'), feature02Grade(null, '50')],
+      [],
+      () => 'X',
+    );
+    expect(withBlank.grades[0].score).toBe(80);
+
+    // An unknown rounding policy is refused rather than silently defaulted.
+    expect(applyNamedRounding(contribution, 'BANKERS_0DP')).toEqual({
+      ok: false,
+      refusal: 'ROUNDING_POLICY_UNKNOWN',
+    });
+  });
+
+  it('BP-BLUEPRINT-0176-R02-AC-001: Assessment policy: Client calculations cannot become authoritative academic results', () => {
+    // A stored letter written by a client ("A+") and a forged percentage key on
+    // the request body never reach the card: the letter is recomputed from the
+    // exact score through the tenant resolver.
+    const resolver = jest.fn((score: number) => (score >= 50 ? 'P' : 'F'));
+    const data = buildCardData(
+      feature02Student,
+      null,
+      [feature02Grade('40', '1', { letter_grade: 'A+' })],
+      [],
+      resolver,
+    );
+    expect(data.grades[0].score).toBe(40);
+    expect(data.grades[0].grade).toBe('F');
+    expect(data.overallGrade).toBe('F');
+    expect(resolver).toHaveBeenCalledWith(40);
+    expect(resolver).not.toHaveBeenCalledWith(100);
+
+    const tampered = stripClientOutputs({
+      score: '17',
+      total: '100',
+      letter: 'A',
+      letter_grade: 'A+',
+      contribution: '30',
+      percentage: '100',
+    });
+    expect(tampered).toEqual({ score: '17' });
+    for (const key of CLIENT_OUTPUT_KEYS) expect(tampered).not.toHaveProperty(key);
+
+    // The service entry points take ids only; there is no parameter through
+    // which a client total could be supplied.
+    expect(ReportCardsService.prototype.generateReportCard.length).toBe(3);
+    expect(ReportCardsService.prototype.generateBulkReportCards.length).toBe(3);
   });
 });

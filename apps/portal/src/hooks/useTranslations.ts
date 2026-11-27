@@ -28,11 +28,11 @@ export function useTranslations(localeCode?: string) {
     mutationFn: async (translationData: Omit<tenantApi.Translation, 'id' | 'created_at' | 'updated_at' | 'tenant_id'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "translations");
-      const result = await tenantApi.createTranslation(translationData, profile.tenant_id);
+      const result = await tenantApi.createTranslation(translationData);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.created", entityType: "translation", entityId: result?.id, details: { key: translationData.key, locale: translationData.language } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["translations"] }); toast({ title: "Translation added", description: "The translation has been successfully added." }); },
+    onSuccess: () => { toast({ title: "Translation added", description: "The translation has been successfully added." }); void queryClient.invalidateQueries({ queryKey: ["translations"] }); },
     onError: (error: unknown) => { const message = error instanceof Error ? error.message : 'Failed to add translation'; toast({ title: "Failed to add translation", description: message, variant: "destructive" }); },
   });
 
@@ -44,7 +44,7 @@ export function useTranslations(localeCode?: string) {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "translation.updated", entityType: "translation", entityId: id, details: { updates: Object.keys(updates) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["translations"] }); toast({ title: "Translation updated", description: "The translation has been successfully updated." }); },
+    onSuccess: () => { toast({ title: "Translation updated", description: "The translation has been successfully updated." }); void queryClient.invalidateQueries({ queryKey: ["translations"] }); },
     onError: (error: unknown) => { const message = error instanceof Error ? error.message : 'Failed to update translation'; toast({ title: "Failed to update translation", description: message, variant: "destructive" }); },
   });
 

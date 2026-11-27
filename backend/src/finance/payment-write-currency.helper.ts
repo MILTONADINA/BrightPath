@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { DEFAULT_CURRENCY } from './currency-default';
 import { assertInvoicePayable } from './payments-invoice-guards';
+import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 
 /**
  * Resolve the authoritative unit for a manual payment before it is inserted.
@@ -26,9 +26,6 @@ export async function resolvePaymentWriteCurrency(
       args.amount,
     );
   }
-  const tenant = await tx.tenants.findUnique({
-    where: { id: args.tenantId },
-    select: { currency: true },
-  });
-  return tenant?.currency || DEFAULT_CURRENCY;
+  // FR-009: the tenant's configured unit or a 422 refusal; no compiled default.
+  return resolveTenantCurrency(tx, args.tenantId);
 }

@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/offline/native_offline_boundary.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
@@ -15,6 +17,7 @@ import 'package:brightpath/core/offline/sync_service.dart'
 import 'package:brightpath/core/services/file_upload_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import '../offline/sync_service_test_helpers.dart' show InMemorySyncQueueLock;
 
 /// Additional coverage for [FileUploadService].
@@ -40,7 +43,11 @@ class _RecordingApiClient extends ApiClient {
   _RecordingApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls.add('POST $path');
     throw StateError('network must not be reached in the offline path');
   }
@@ -53,7 +60,19 @@ class _RecordingApiClient extends ApiClient {
 /// the per-user stamp itself is covered via `buildService(currentUserId:)`).
 class _FakeAuthNotifier extends AuthNotifier {
   @override
-  AuthState build() => const AuthState(status: AuthStatus.authenticated);
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        tenantId: 'tenant-test',
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
+        user: User(
+          id: 'user-test',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-01-01T00:00:00Z',
+        ),
+      );
 }
 
 class _SupportPathProvider extends PathProviderPlatform
@@ -77,7 +96,8 @@ Future<
     })> buildService({
   required bool online,
   FileUploadReconcile? reconcile,
-  String? currentUserId,
+  String? currentUserId = 'user-test',
+  String? currentTenantId = 'tenant-test',
 }) async {
   final queue = SyncQueueManager(
     storage: FakeSecureStorage(),
@@ -86,11 +106,14 @@ Future<
   await queue.init();
   final api = _RecordingApiClient();
   final service = FileUploadService(
+    // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+    requireOfflineAdmission: (_) {},
     apiClient: api,
     isOnline: () => online,
     syncQueue: queue,
     reconcile: reconcile,
     currentUserId: () => currentUserId,
+    currentTenantId: () => currentTenantId,
   );
   return (service: service, queue: queue, api: api);
 }
@@ -186,7 +209,7 @@ void main() {
       expect(op.type, SyncOperationType.create);
       expect(op.table, 'file_uploads');
       expect(op.entityId, op.id);
-      expect(op.tenantId, ''); // this helper has no active-tenant resolver
+      expect(op.tenantId, 'tenant-test');
       expect(op.status, SyncStatus.pending);
       final staged = File(op.data['filePath'] as String);
       expect(staged.path, isNot(file.path));
@@ -206,17 +229,17 @@ void main() {
       expect(ctx.queue.pending.single.userId, 'user-42');
     });
 
-    // No session (background isolate / signed out) → unstamped, drain treats it
-    // as unfenced rather than crashing.
-    test('leaves userId empty when there is no current session user', () async {
-      final ctx = await buildService(online: false);
+    test('rejects an upload while session ownership is unavailable', () async {
+      final ctx = await buildService(online: false, currentUserId: null);
       final file = _makeTempFile('coverage_no_user.txt');
 
-      try {
-        await ctx.service.upload(file);
-      } catch (_) {/* expected offline */}
+      await expectLater(ctx.service.upload(file), throwsStateError);
 
-      expect(ctx.queue.pending.single.userId, '');
+      expect(ctx.queue.pending, isEmpty);
+      expect(
+        Directory(outboxSupport.path).listSync(recursive: true),
+        isEmpty,
+      );
     });
 
     test('omits context key from queued data when context is null', () async {
@@ -448,6 +471,9 @@ void main() {
           // The queue path reads authProvider to stamp userId — fake it so
           // build() never reaches the uninitialised Supabase instance.
           authProvider.overrideWith(_FakeAuthNotifier.new),
+          // Feature 27 FR-003: V1 admits no offline upload; admit it here.
+          nativeOfflineBoundaryProvider
+              .overrideWithValue(admitAllCatalogueBoundary),
         ],
       );
       addTearDown(container.dispose);

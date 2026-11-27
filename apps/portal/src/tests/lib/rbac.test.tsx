@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
 import { FEATURE_PERMISSIONS } from '@/lib/rbac';
 import { ROLE_HIERARCHY } from '@/lib/rbac-constants';
-import * as AuthContext from '@/contexts/AuthContext';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
@@ -36,13 +34,14 @@ describe('RBAC System', () => {
   });
 
   describe('FEATURE_PERMISSIONS', () => {
-    it('should define vendor-only permissions', () => {
-      expect(FEATURE_PERMISSIONS.manage_all_tenants).toEqual(['vendor']);
-      expect(FEATURE_PERMISSIONS.approve_principal_transfers).toEqual(['vendor']);
+    it('derives vendor permissions from the shared role contract', () => {
+      expect(FEATURE_PERMISSIONS.view_subscription_metrics).toEqual(['vendor']);
+      expect(FEATURE_PERMISSIONS.export_financial_data).toEqual(['vendor']);
     });
 
-    it('should define owner permissions', () => {
-      expect(FEATURE_PERMISSIONS.manage_tenants).toEqual(['owner']);
+    it('does not invert platform and tenant-owner authority', () => {
+      expect(FEATURE_PERMISSIONS.manage_tenants).toEqual(['platform_admin']);
+      expect(FEATURE_PERMISSIONS.manage_network).toEqual(['owner']);
     });
 
     it('should define admin permissions', () => {

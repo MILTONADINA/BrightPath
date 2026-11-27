@@ -1,22 +1,18 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { hasHodDepartmentRole, isHodDeptBound } from './hod-department-guard';
 import {
-  isHodDeptBound,
-  assertHodSubjectAuthorityAudited,
-} from './hod-department-guard';
-
-// Roles allowed to mutate ANY grade in the tenant. NOTE: `hod` is intentionally
-// NOT here — R76 dept-binds a plain HOD to their own department's subjects (see
-// assertHodGrade); tenant-wide bypass is only for admin/exam-officer-tier roles.
-// A plain teacher may only touch grades they entered (entered_by).
-const PRIVILEGED_GRADE_ROLES = [
-  'admin',
-  'school_admin',
-  'principal',
-  'owner',
-  'exam_officer',
-];
+  gradeRolesEffectiveAtTarget,
+  isPrivilegedGradeRole,
+  loadGradeWriteTarget,
+} from './grades-write-organization.guard';
+import {
+  assignmentMatchesTarget,
+  loadEffectiveTeachingAssignments,
+  resolveTeachingTarget,
+} from '../teacher/teacher-effective-assignment.helper';
+import { assertHodGradeSubject } from './grades-ownership-hod.helper';
 
 /**
  * Object-level authorization for grade mutations, kept out of the (god-file
@@ -31,31 +27,6 @@ export class GradesOwnershipService {
     private readonly audit: AuditService,
   ) {}
 
-  private privileged(roles?: string[]): boolean {
-    return (roles ?? []).some((r) => PRIVILEGED_GRADE_ROLES.includes(r));
-  }
-
-  /** R76: bind an HOD-only caller to their department for this subject. */
-  private assertHodSubject(
-    subjectId: string | null,
-    resourceId: string,
-    tenantId: string,
-    userId: string,
-    roles: string[] | undefined,
-    action: string,
-  ) {
-    return assertHodSubjectAuthorityAudited(this.prisma, this.audit, {
-      userId,
-      tenantId,
-      subjectId,
-      roles,
-      action,
-      resourceType: 'grades',
-      resourceId,
-      actionNoun: 'grade',
-    });
-  }
-
   /** Throw unless the caller may mutate this single grade. */
   async assertCanMutate(
     gradeId: string,
@@ -63,26 +34,45 @@ export class GradesOwnershipService {
     userId?: string,
     roles?: string[],
   ): Promise<void> {
-    if (!userId || this.privileged(roles)) return;
-    const grade = await this.prisma.grades.findFirst({
-      where: { deleted_at: null, id: gradeId, tenant_id: tenantId },
-      select: { entered_by: true, subject_id: true },
-    });
-    if (!grade) return; // not found → the write itself no-ops/404s tenant-scoped
-    if (isHodDeptBound(roles)) {
-      await this.assertHodSubject(
-        grade.subject_id,
+    if (!userId) return;
+    const target = await loadGradeWriteTarget(this.prisma, gradeId, tenantId);
+    if (!target) return; // not found → the write itself no-ops/404s tenant-scoped
+    const effective = await gradeRolesEffectiveAtTarget(
+      this.prisma,
+      tenantId,
+      userId,
+      roles ?? [],
+      target.organizationId,
+    );
+    if (isPrivilegedGradeRole(effective)) return;
+    if (isHodDeptBound(effective)) {
+      await assertHodGradeSubject(
+        this.prisma,
+        this.audit,
+        target.subjectId,
         gradeId,
         tenantId,
         userId,
-        roles,
+        effective,
         'mutate',
       );
       return;
     }
-    if (grade.entered_by !== userId) {
-      throw new ForbiddenException('You can only modify grades you entered');
+    if (target.enteredBy === userId) return;
+    if (hasHodDepartmentRole(effective)) {
+      await assertHodGradeSubject(
+        this.prisma,
+        this.audit,
+        target.subjectId,
+        gradeId,
+        tenantId,
+        userId,
+        effective,
+        'mutate',
+      );
+      return;
     }
+    throw new ForbiddenException('You can only modify grades you entered');
   }
 
   /**
@@ -97,32 +87,65 @@ export class GradesOwnershipService {
     userId?: string,
     roles?: string[],
   ): Promise<void> {
-    if (!userId || this.privileged(roles)) return;
-    if (isHodDeptBound(roles)) {
-      await this.assertHodSubject(
+    if (!userId) return;
+    const target = await resolveTeachingTarget(
+      this.prisma,
+      tenantId,
+      classSectionId,
+    );
+    const effective = await gradeRolesEffectiveAtTarget(
+      this.prisma,
+      tenantId,
+      userId,
+      roles ?? [],
+      target.organizationId,
+    );
+    if (isPrivilegedGradeRole(effective)) return;
+    if (isHodDeptBound(effective)) {
+      await assertHodGradeSubject(
+        this.prisma,
+        this.audit,
         subjectId,
         subjectId,
         tenantId,
         userId,
-        roles,
+        effective,
         'import',
       );
       return;
     }
-    const assigned = await this.prisma.class_subjects.findFirst({
-      where: {
-        tenant_id: tenantId,
-        class_section_id: classSectionId,
-        subject_id: subjectId,
-        teacher_id: userId,
+    const assignments = await loadEffectiveTeachingAssignments(
+      this.prisma,
+      tenantId,
+      userId,
+      {
+        tenantWide: false,
+        organizationIds: target.organizationId ? [target.organizationId] : [],
       },
-      select: { id: true },
-    });
-    if (!assigned) {
-      throw new ForbiddenException(
-        'You can only import grades for a class/subject you are assigned to',
-      );
+    );
+    if (
+      assignments.some((assignment) =>
+        assignmentMatchesTarget(assignment, target, subjectId),
+      )
+    ) {
+      return;
     }
+    if (hasHodDepartmentRole(effective)) {
+      await assertHodGradeSubject(
+        this.prisma,
+        this.audit,
+        subjectId,
+        subjectId,
+        tenantId,
+        userId,
+        effective,
+        'import',
+      );
+      return;
+    }
+    throw new ForbiddenException(
+      'You can only import grades for a class/subject you are assigned to',
+    );
   }
 
   /**
@@ -137,7 +160,7 @@ export class GradesOwnershipService {
     userId?: string,
     roles?: string[],
   ): Promise<void> {
-    if (!userId || this.privileged(roles)) return;
+    if (!userId) return;
     const seen = new Set<string>();
     for (const { classSectionId, subjectId } of pairs) {
       const key = `${classSectionId}\0${subjectId}`;
@@ -160,37 +183,8 @@ export class GradesOwnershipService {
     userId?: string,
     roles?: string[],
   ): Promise<void> {
-    if (!userId || this.privileged(roles) || !gradeIds.length) return;
-    if (isHodDeptBound(roles)) {
-      // Dept-check every DISTINCT subject the batch touches.
-      const rows = await this.prisma.grades.findMany({
-        where: { deleted_at: null, id: { in: gradeIds }, tenant_id: tenantId },
-        select: { subject_id: true },
-        take: 5000,
-      });
-      const subjects = [...new Set(rows.map((r) => r.subject_id))];
-      for (const s of subjects) {
-        await this.assertHodSubject(
-          s,
-          s,
-          tenantId,
-          userId,
-          roles,
-          'mutate-bulk',
-        );
-      }
-      return;
-    }
-    const foreign = await this.prisma.grades.count({
-      where: {
-        deleted_at: null,
-        id: { in: gradeIds },
-        tenant_id: tenantId,
-        entered_by: { not: userId },
-      },
-    });
-    if (foreign > 0) {
-      throw new ForbiddenException('You can only modify grades you entered');
+    for (const gradeId of [...new Set(gradeIds)]) {
+      await this.assertCanMutate(gradeId, tenantId, userId, roles);
     }
   }
 }

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/shared/DataTable";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -19,12 +20,14 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import { type SchoolDirectoryItem } from "@/lib/api/owner";
 import { useSchoolsDirectory } from "@/hooks/useSchoolsDirectory";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
+import { isInstitutionLevel } from "@/lib/constants/institution-levels";
 
 const SchoolsDirectory = () => {
   const navigate = useNavigate();
   const {
     searchQuery, setSearchQuery,
-    schoolsList, schoolsLoading,
+    schoolsList, schoolsLoading, schoolsError, refetchSchools,
     isAddDialogOpen, setIsAddDialogOpen,
     isEditDialogOpen, setIsEditDialogOpen,
     isSuspendDialogOpen, setIsSuspendDialogOpen,
@@ -63,7 +66,7 @@ const SchoolsDirectory = () => {
             variant="link"
             size="sm"
             sx={{ height: 'auto', p: 0 }}
-            onClick={() => navigate(`/owner/assign-principals?school=${school.id}`)}
+            onClick={() => { void navigate(`/owner/assign-principals?school=${school.id}`); /* void: router navigation does not reject unhandled */ }}
           >
             Assign Principal
           </Button>
@@ -133,6 +136,10 @@ const SchoolsDirectory = () => {
     );
   }
 
+  if (schoolsError) {
+    return <ErrorState error={schoolsError} retry={refetchSchools} />;
+  }
+
   const schoolFormFields = (idPrefix: string) => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box>
@@ -174,6 +181,10 @@ const SchoolsDirectory = () => {
           </SelectContent>
         </Select>
       </Box>
+      {idPrefix === "add" && (
+        <InstitutionLevelSelect id="add-level" value={isInstitutionLevel(formData.level) ? formData.level : ""}
+          onChange={(level) => setFormData({ ...formData, level })} />
+      )}
     </Box>
   );
 
@@ -225,7 +236,7 @@ const SchoolsDirectory = () => {
           {schoolFormFields("add")}
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleAddSchool} disabled={!formData.name || createSchoolMutation.isPending}>
+            <Button onClick={handleAddSchool} disabled={!formData.name || !isInstitutionLevel(formData.level) || createSchoolMutation.isPending}>
               {createSchoolMutation.isPending ? "Creating..." : "Create School"}
             </Button>
           </DialogFooter>

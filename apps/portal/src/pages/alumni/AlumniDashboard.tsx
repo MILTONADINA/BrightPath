@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WorkIcon from "@mui/icons-material/Work";
@@ -17,23 +16,28 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     useAlumni,
-    useAlumniDonations,
     useAlumniDonationStats,
     useAlumniEvents,
     useAlumniStatistics,
 } from '@/hooks/queries/useDocumentsAlumni';
 import Box from "@mui/material/Box";
 import { AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList } from './AlumniTabContent';
-import { RecordDonationDialog, CreateAlumniEventDialog } from './AlumniDialogs';
+import { CreateAlumniEventDialog } from './AlumniDialogs';
+import { LedgerDonationTotal } from './contributions/LedgerDonationTotal';
 import { selectCareerNetwork } from '@/lib/api/alumni-mapper';
+import { AlumniOutcomeTilesSection } from './outcomes/AlumniOutcomeTilesSection';
+
+/** Feature 49 FR-002: an absent record count is "Not reported", never 0. */
+function recordCount(n: number | null | undefined): number | string {
+    return typeof n === 'number' && Number.isFinite(n) ? n : 'Not reported';
+}
 
 export function AlumniDashboardPage() {
-    const [donationDialogOpen, setDonationDialogOpen] = useState(false);
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
 
     const { data: alumni } = useAlumni({});
-    const { data: donations } = useAlumniDonations({});
-    const { data: donationStats } = useAlumniDonationStats(new Date().getFullYear());
+    // Ledger-derived, per-currency totals only (feature 44, US-44.3, SC-003).
+    const { data: donationStats, isLoading: donationStatsLoading, isError: donationStatsError } = useAlumniDonationStats(new Date().getFullYear());
     const { data: events } = useAlumniEvents({ isPublished: true });
     const { data: stats } = useAlumniStatistics();
 
@@ -55,10 +59,6 @@ export function AlumniDashboardPage() {
                         <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Create Event
                     </Button>
-                    <Button onClick={() => setDonationDialogOpen(true)}>
-                        <FavoriteIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                        Record Donation
-                    </Button>
                 </Box>
             </Box>
 
@@ -68,18 +68,20 @@ export function AlumniDashboardPage() {
                     <CardHeader sx={{ pb: 1.5 }}>
                         <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
                             <PeopleIcon sx={{ height: 16, width: 16 }} />
-                            Total Alumni
+                            Alumni records
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total || 0}</Box>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{recordCount(stats?.total)}</Box>
                         {/* Was "{stats.publicProfiles} public profiles" — there
                             is no is_public_profile column, and the backend
                             hard-codes publicProfiles: 0, so this line read
                             "0 public profiles" forever. byDecade IS computed
                             from real graduation_year rows. */}
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            across {graduationDecades} graduation {graduationDecades === 1 ? 'decade' : 'decades'}
+                            {stats
+                                ? `across ${graduationDecades} graduation ${graduationDecades === 1 ? 'decade' : 'decades'}`
+                                : 'Graduation decades not reported'}
                         </Box>
                     </CardContent>
                 </Card>
@@ -88,16 +90,15 @@ export function AlumniDashboardPage() {
                     <CardHeader sx={{ pb: 1.5 }}>
                         <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
                             <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
-                            Total Donations
+                            Donation records (total)
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                            KES {(donationStats?.totalAmount || 0).toLocaleString()}
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {donationStats?.totalDonations || 0} donations this year
-                        </Box>
+                        {/* Was "KES {totalAmount}" from the typed alumni amounts. Totals
+                            now come only from finance settlements, per currency,
+                            and unproved claims are reported as text. Money is
+                            recorded by linking a settlement on a contribution row. */}
+                        <LedgerDonationTotal stats={donationStats} isLoading={donationStatsLoading} isError={donationStatsError} />
                     </CardContent>
                 </Card>
 
@@ -105,7 +106,7 @@ export function AlumniDashboardPage() {
                     <CardHeader sx={{ pb: 1.5 }}>
                         <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
                             <WorkIcon sx={{ height: 16, width: 16 }} />
-                            Career Network
+                            Career network records
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -114,7 +115,7 @@ export function AlumniDashboardPage() {
                             so this card read 0 for every school forever. Counted
                             from the directory rows actually loaded, which is
                             exactly the list the Career Network tab below shows. */}
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{careerNetwork.length}</Box>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{recordCount(alumni ? careerNetwork.length : undefined)}</Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Contactable, with an employer on file
                         </Box>
@@ -125,17 +126,19 @@ export function AlumniDashboardPage() {
                     <CardHeader sx={{ pb: 1.5 }}>
                         <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
                             <TrendingUpIcon sx={{ height: 16, width: 16 }} />
-                            Recent Graduates
+                            Recent graduate records
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.recentGraduates || 0}</Box>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{recordCount(stats?.recentGraduates)}</Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Last 5 years
                         </Box>
                     </CardContent>
                 </Card>
             </Box>
+
+            <AlumniOutcomeTilesSection />
 
             {/* Main Content Tabs */}
             <Tabs defaultValue="directory">
@@ -151,7 +154,7 @@ export function AlumniDashboardPage() {
                 </TabsContent>
 
                 <TabsContent value="donations">
-                    <DonationsTable donations={donations || []} />
+                    <DonationsTable />
                 </TabsContent>
 
                 <TabsContent value="events">
@@ -163,7 +166,6 @@ export function AlumniDashboardPage() {
                 </TabsContent>
             </Tabs>
 
-            <RecordDonationDialog open={donationDialogOpen} onOpenChange={setDonationDialogOpen} />
             <CreateAlumniEventDialog open={eventDialogOpen} onOpenChange={setEventDialogOpen} />
         </Box>
     );

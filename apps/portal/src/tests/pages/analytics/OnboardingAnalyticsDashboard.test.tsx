@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,24 +9,24 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const mocks = vi.hoisted(() => ({
   useOnboardingFunnelData: vi.fn(),
-  useActiveUserMetrics: vi.fn(),
   useEngagementMetrics: vi.fn(),
+  refetchFunnel: vi.fn(),
+  refetchEngagement: vi.fn(),
 }));
 
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
   useOnboardingFunnelData: mocks.useOnboardingFunnelData,
-  useActiveUserMetrics: mocks.useActiveUserMetrics,
   useEngagementMetrics: mocks.useEngagementMetrics,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ retry }: any) => <div data-testid="errorstate"><button onClick={retry}>Retry</button></div>
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -54,10 +54,10 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('OnboardingAnalyticsDashboard', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     // Default: loading spinner path.
-    mocks.useOnboardingFunnelData.mockReturnValue({ data: null, isLoading: true });
-    mocks.useActiveUserMetrics.mockReturnValue({ dau: 0, wau: 0, mau: 0, error: null });
-    mocks.useEngagementMetrics.mockReturnValue({ isLoading: true });
+    mocks.useOnboardingFunnelData.mockReturnValue({ data: null, isLoading: true, error: null, refetch: mocks.refetchFunnel });
+    mocks.useEngagementMetrics.mockReturnValue({ data: null, isLoading: true, error: null, refetch: mocks.refetchEngagement });
   });
 
   it('renders without crashing', () => {
@@ -77,9 +77,10 @@ describe('OnboardingAnalyticsDashboard', () => {
         ],
       },
       isLoading: false,
+      error: null,
+      refetch: mocks.refetchFunnel,
     });
-    mocks.useActiveUserMetrics.mockReturnValue({ dau: 10, wau: 50, mau: 100, error: null });
-    mocks.useEngagementMetrics.mockReturnValue({ isLoading: false });
+    mocks.useEngagementMetrics.mockReturnValue({ data: { logins: 10, assignmentSubmissions: 5, period: '30d' }, isLoading: false, error: null, refetch: mocks.refetchEngagement });
 
     wrap(<OnboardingAnalyticsDashboard />);
 
@@ -91,5 +92,16 @@ describe('OnboardingAnalyticsDashboard', () => {
     expect(screen.getByText('25.0%')).toBeTruthy();
     // Progress bar bound to the raw percent value (0-100 scale).
     expect(screen.getByTestId('progress').getAttribute('data-value')).toBe('25');
+  });
+
+  it.each(['funnel', 'engagement'] as const)('keeps a failed %s read distinct from zero onboarding facts and retries both reads', (failedRead) => {
+    mocks.useOnboardingFunnelData.mockReturnValue({ data: null, isLoading: false, error: failedRead === 'funnel' ? new Error('funnel unavailable') : null, refetch: mocks.refetchFunnel });
+    mocks.useEngagementMetrics.mockReturnValue({ data: null, isLoading: false, error: failedRead === 'engagement' ? new Error('engagement unavailable') : null, refetch: mocks.refetchEngagement });
+    wrap(<OnboardingAnalyticsDashboard />);
+    expect(screen.getByTestId('errorstate')).toBeTruthy();
+    expect(screen.queryByText('Total Started')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mocks.refetchFunnel).toHaveBeenCalledOnce();
+    expect(mocks.refetchEngagement).toHaveBeenCalledOnce();
   });
 });

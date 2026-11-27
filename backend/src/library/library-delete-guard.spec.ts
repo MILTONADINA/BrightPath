@@ -20,9 +20,9 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 function makePrisma(counts: {
   activeLoans: number;
-  pendingFines: number;
+  pendingFines: number; // justified: Prisma row count for pending fine records, never a fine amount.
   loanHistory: number;
-  fineHistory: number;
+  fineHistory: number; // justified: Prisma row count for historical fine records, never money.
   legacyLoans?: number;
   reservations?: number;
 }) {

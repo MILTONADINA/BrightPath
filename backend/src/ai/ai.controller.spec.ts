@@ -1,8 +1,14 @@
+import { SuggestMessageDto } from './dto/ai.dto';
+import { requestFixture } from '../../test/request-fixture';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
+import { REQUIRED_ENTITLEMENT_KEY } from '../entitlements/feature-entitlement.guard';
+import { QuotaCounterKey } from '../entitlements/quota-counter-key';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AiController', () => {
   let controller: AiController;
@@ -15,6 +21,8 @@ describe('AiController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -36,7 +44,10 @@ describe('AiController', () => {
       translate: jest.fn().mockReturnValue({ translated: 'Bonjour' }),
     };
 
-    const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+    const req = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
@@ -47,6 +58,8 @@ describe('AiController', () => {
         .useValue({ canActivate: () => true })
         .overrideGuard(RolesGuard)
         .useValue({ canActivate: () => true })
+        .overrideGuard(FeatureEntitlementGuard)
+        .useValue({ canActivate: () => true })
         .compile();
       ctrl = mod.get<AiController>(AiController);
       jest.clearAllMocks();
@@ -56,6 +69,28 @@ describe('AiController', () => {
       await ctrl.getSettings(req);
       expect(mockService.getSettings).toHaveBeenCalledWith('t1');
     });
+
+    it.each(['getSettings', 'ensureSettings', 'updateSettings'])(
+      '%s denies a school-scoped role because settings are tenant-global',
+      async (method) => {
+        const scoped = {
+          user: { sub: 'u1', tenant_id: 't1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        } as any;
+        const call =
+          method === 'updateSettings'
+            ? ctrl.updateSettings({ daily_limit: 1 } as any, scoped)
+            : method === 'ensureSettings'
+              ? ctrl.ensureSettings(scoped)
+              : ctrl.getSettings(scoped);
+        await expect(Promise.resolve(call)).rejects.toBeInstanceOf(
+          ForbiddenException,
+        );
+      },
+    );
 
     it('ensureSettings should pass tenant_id from request', async () => {
       await ctrl.ensureSettings(req);
@@ -103,27 +138,44 @@ describe('AiController', () => {
       );
     });
 
-    it('suggestMessage defaults tenant_id to empty string when missing', () => {
-      ctrl.suggestMessage(
-        {
-          context: 'ctx',
-          recipientType: 'parent',
-          messageType: 'reminder',
-        } as any,
-        { user: {} } as any,
-      );
-      expect(mockService.suggestMessage).toHaveBeenCalledWith(
-        '',
-        'ctx',
-        'parent',
-        'reminder',
-      );
+    it('suggestMessage refuses with a 403 when tenant_id is missing', () => {
+      expect(() =>
+        ctrl.suggestMessage(
+          Object.assign(new SuggestMessageDto(), {
+            context: 'ctx',
+            recipientType: 'parent',
+            messageType: 'reminder',
+          }),
+          requestFixture({ user: {} }),
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockService.suggestMessage).not.toHaveBeenCalled();
     });
 
-    it('getSettings should default tenant_id to empty string when missing', async () => {
-      await ctrl.getSettings({ user: {} } as any);
-      expect(mockService.getSettings).toHaveBeenCalledWith('');
+    it('getSettings refuses with a 403 when tenant_id is missing', async () => {
+      await expect(
+        ctrl.getSettings(
+          requestFixture({
+            user: {},
+            organizationScope: { tenantWide: true, organizationIds: [] },
+          }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockService.getSettings).not.toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    ['suggestMessage', QuotaCounterKey.AI_MESSAGES],
+    ['generateHomework', QuotaCounterKey.AI_HOMEWORK],
+    ['translate', QuotaCounterKey.AI_TRANSLATIONS],
+  ])('marks %s with its authoritative paid-plan feature', (method, key) => {
+    expect(
+      Reflect.getMetadata(
+        REQUIRED_ENTITLEMENT_KEY,
+        AiController.prototype[method as keyof AiController],
+      ),
+    ).toBe(key);
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

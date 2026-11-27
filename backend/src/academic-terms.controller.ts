@@ -9,6 +9,7 @@ import {
   UseGuards,
   Query,
   Request,
+  ParseIntPipe,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -18,15 +19,23 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { TermsService } from './academic/terms.service';
+import { ApiTermsPageOk } from './academic/academic-terms-list-api.decorator';
+import { requireActorId } from './common/require-actor-id';
+import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
-import { RolesGuard } from './auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
 import { CreateTermDto, UpdateTermDto } from './academic/dto/academic.dto';
+import { assertTenantWideOrganizationScope } from './common/organization-scope.helper';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicTermsController {
@@ -38,11 +47,12 @@ export class AcademicTermsController {
   @ApiOperation({ summary: 'Create a new term' })
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  createTerm(@Body() data: CreateTermDto, @Request() req: Express.Request) {
+  createTerm(@Body() data: CreateTermDto, @Request() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     // tenant_id is the caller's JWT tenant — never a body-supplied value.
     return this.termsService.create({
       ...data,
-      tenant_id: req.user!.tenant_id || '',
+      tenant_id: requireTenantId(req.user?.tenant_id),
     });
   }
 
@@ -66,12 +76,19 @@ export class AcademicTermsController {
     required: false,
     description: 'Filter by academic year ID',
   })
-  @ApiResponse({ status: 200, description: 'List of terms' })
+  @ApiTermsPageOk()
   findAllTerms(
     @Request() req: Express.Request,
     @Query('academic_year_id') academicYearId?: string,
+    // Individual params: the global forbidNonWhitelisted pipe would 400 extra keys.
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('after') after?: string,
   ) {
-    return this.termsService.findAll(req.user!.sub, academicYearId);
+    return this.termsService.findAll(
+      requireActorId(req.user?.sub),
+      academicYearId,
+      { limit, after },
+    );
   }
 
   @Get('terms/:id')
@@ -94,7 +111,7 @@ export class AcademicTermsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.findOne(id, req.user!.tenant_id || '');
+    return this.termsService.findOne(id, requireTenantId(req.user?.tenant_id));
   }
 
   @Patch('terms/:id')
@@ -106,9 +123,14 @@ export class AcademicTermsController {
   updateTerm(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTermDto,
-    @Request() req: Express.Request,
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.termsService.update(id, req.user!.tenant_id || '', data);
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.termsService.update(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      data,
+    );
   }
 
   @Delete('terms/:id')
@@ -118,8 +140,9 @@ export class AcademicTermsController {
   @ApiResponse({ status: 200, description: 'Term deleted' })
   removeTerm(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: Express.Request,
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.termsService.remove(id, req.user!.tenant_id || '');
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.termsService.remove(id, requireTenantId(req.user?.tenant_id));
   }
 }

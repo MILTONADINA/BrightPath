@@ -7,7 +7,7 @@ import {
   Req,
   HttpCode,
   HttpStatus,
-  NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -15,93 +15,111 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { assertCourseMaterialOwner } from '../academic/course-material-ownership.helper';
+import { SupabaseService } from '../supabase/supabase.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { removeMaterialStorageObject } from './lms-material-object-delete.helper';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { authorizeLmsMaterialTarget } from './lms-material-authorization.helper';
+import { LmsFilesDisabled, lmsFilesDisabledError } from './lms-files-off.guard';
+import {
+  assertMaterialNeverPublished,
+  discardDraftMaterial,
+} from './lms-material-discard.helper';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
- * LmsMaterialsController — write/management operations on course materials.
- *
- * Split out of LmsController to keep each controller within the project's
- * 150-line ceiling. Tenant is always resolved from the JWT, never the body.
+ * LmsMaterialsController — delete/detach operations on course materials. Tenant is
+ * always the JWT's. Storage bytes are destroyed BEFORE the row/pointer: uploads
+ * sit in a PUBLIC bucket (see removeMaterialStorageObject).
  */
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('materials')
 export class LmsMaterialsController {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(LmsMaterialsController.name);
 
-  /**
-   * Resolve a course material owned by the caller's tenant or throw 404.
-   */
-  private async getOwnedMaterial(
-    materialId: string,
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  /** Purge the stored bytes; throws (row kept) if they could not be removed. */
+  private purgeObject(
+    fileUrl: string | null | undefined,
     tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const material = await this.prisma.course_materials.findFirst({
-      where: { id: materialId, tenant_id: tenantId },
+    materialId: string,
+  ): Promise<void> {
+    return removeMaterialStorageObject({
+      client: this.supabase.getClient(),
+      logger: this.logger,
+      fileUrl,
+      tenantId,
+      materialId,
     });
-    if (!material) {
-      throw new NotFoundException('Course material not found');
-    }
-    // Object-level authz: a plain teacher may only mutate their own upload
-    // (shared with the academic course-materials route — same table).
-    assertCourseMaterialOwner(material.uploaded_by, userId, roles);
-    return material;
   }
 
   /**
    * DELETE /api/v1/lms/materials/:id
-   * Permanently removes a course material. Scoped to the caller's tenant.
+   * Discards a never-published draft. History of a published material is retained.
    */
   @Delete('materials/:id')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Delete a course material' })
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
+  @ApiOperation({
+    summary:
+      'Discard a never-published draft material (a published one answers 409; withdraw it instead)',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Course material deleted' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   async deleteMaterial(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
-    await this.prisma.course_materials.deleteMany({
-      where: { id, tenant_id: tenantId },
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
+    const material = await authorizeLmsMaterialTarget(this.prisma, {
+      materialId: id,
+      tenantId,
+      userId,
+      authorizedRoleRows: req.authorizedRoleRows ?? [],
+      requireOwner: true,
     });
+    // FR-009: ever-published history is retained (409); bytes go before the row.
+    await assertMaterialNeverPublished(this.prisma, material);
+    await this.purgeObject(material.file_url, tenantId, id);
+    await discardDraftMaterial(this.prisma, material, userId);
     return { id, deleted: true };
   }
 
-  /**
-   * DELETE /api/v1/lms/materials/:id/file
-   * Detaches the stored file from a course material (clears file_url) while
-   * keeping the material record itself. Scoped to the caller's tenant.
-   */
+  /** DELETE /lms/materials/:id/file — disabled in release 1 (files off; FR-008/FR-009/US-66.5). */
   @Delete('materials/:id/file')
+  @LmsFilesDisabled()
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Remove the file attached to a course material' })
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
+  @ApiOperation({ summary: 'Material file removal (disabled: files off)' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Material file removed' })
-  @ApiResponse({ status: 404, description: 'Course material not found' })
-  async deleteMaterialFile(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
-  ): Promise<{ id: string; file_url: null }> {
-    const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
-    await this.prisma.course_materials.update({
-      where: { id },
-      data: { file_url: null, updated_at: new Date() },
-    });
-    return { id, file_url: null };
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: material files are off in release 1; no success body' })
+  deleteMaterialFile(
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Req() _req: RoleScopedRequest,
+  ): Promise<never> {
+    return Promise.reject(lmsFilesDisabledError());
   }
 }

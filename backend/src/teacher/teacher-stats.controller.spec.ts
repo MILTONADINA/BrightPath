@@ -12,14 +12,22 @@ describe('TeacherStatsController', () => {
   let controller: TeacherStatsController;
 
   const mockService = { getAssignmentStats: jest.fn() };
-  const mockResolver = { isSameStaff: jest.fn() };
+  const mockResolver = {
+    isSameStaff: jest.fn(),
+    assertCrossTeacherScope: jest.fn(),
+  };
 
   const makeReq = (
     tenantId?: string,
     userRoles: AppRole[] = [APP_ROLES.TEACHER],
     sub = 'user-1',
   ): AuthenticatedRequest =>
-    ({ user: { sub }, tenantId, userRoles }) as AuthenticatedRequest;
+    ({
+      user: { sub },
+      tenantId,
+      userRoles,
+      authorizedRoles: userRoles,
+    }) as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -95,6 +103,11 @@ describe('TeacherStatsController', () => {
       );
 
       expect(mockResolver.isSameStaff).not.toHaveBeenCalled();
+      expect(mockResolver.assertCrossTeacherScope).toHaveBeenCalledWith(
+        'user-1',
+        'any-teacher',
+        'tenant-1',
+      );
       expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
         'any-teacher',
         'tenant-1',
@@ -103,7 +116,22 @@ describe('TeacherStatsController', () => {
     },
   );
 
-  it('falls back to JWT tenant_id then empty tenant when none on request', async () => {
+  it('does not use an unrelated assigned HOD role when TEACHER authorized the route', async () => {
+    mockResolver.isSameStaff.mockResolvedValue(false);
+    const req = {
+      user: { sub: 'user-1' },
+      tenantId: 'tenant-1',
+      userRoles: [APP_ROLES.TEACHER, APP_ROLES.HOD],
+      authorizedRoles: [APP_ROLES.TEACHER],
+    } as AuthenticatedRequest;
+
+    await expect(
+      controller.getAssignmentStats('other-teacher', req as any),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockResolver.assertCrossTeacherScope).not.toHaveBeenCalled();
+  });
+
+  it('refuses with 403 when the JWT carries no tenant_id', async () => {
     mockResolver.isSameStaff.mockResolvedValue(true);
     mockService.getAssignmentStats.mockResolvedValue({});
 
@@ -111,12 +139,11 @@ describe('TeacherStatsController', () => {
       user: { sub: 'user-1' },
       userRoles: [APP_ROLES.TEACHER],
     } as AuthenticatedRequest;
-
-    await controller.getAssignmentStats('teacher-7', req);
-
-    expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
-      'teacher-7',
-      '',
-    );
+    await expect(
+      Promise.resolve().then(() =>
+        controller.getAssignmentStats('teacher-7', req),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockService.getAssignmentStats).not.toHaveBeenCalled();
   });
 });

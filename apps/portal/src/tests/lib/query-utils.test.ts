@@ -2,7 +2,7 @@
  * Tests for database query utilities
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/config', () => ({
   getConfig: vi.fn().mockReturnValue({

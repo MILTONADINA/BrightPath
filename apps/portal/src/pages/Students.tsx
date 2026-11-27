@@ -28,11 +28,14 @@ import { useStudentStats, useUpdateStudentStatus } from "@/hooks/useStudents";
 import { AddStudentDialog } from "@/components/students/StudentDialog";
 import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 import { useExport } from "@/hooks/useExport";
+import { toast } from "sonner";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useStudentsSearch } from './useStudentsSearch';
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
+import { RosterBatchEntryButton } from '@/pages/students/roster-batch/RosterBatchRoute';
 
 const Students = () => {
   const navigate = useNavigate();
@@ -45,26 +48,39 @@ const Students = () => {
     studentId: string;
     studentName: string;
   }>({ open: false, studentId: "", studentName: "" });
-
-  // Handle query params from Admin Dashboard quick actions
   useEffect(() => {
     const action = searchParams.get("action");
     if (action === "new") {
       setIsAddDialogOpen(true);
-      // Clear the action param after handling
       setSearchParams({});
     }
   }, [searchParams, setSearchParams]);
-
-  // useStudents resolves to the students ARRAY directly; search filters locally
   const { students, isLoading, error } = useStudentsSearch(searchQuery);
   const visibleStudents = statusFilter === "all" ? (students ?? []) : (students ?? []).filter((s) => s.current_status === statusFilter);
-  const { data: stats } = useStudentStats();
+  const { data: stats, error: statsError, refetch: refetchStats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
   const { exportStudents, exportToCSV } = useExport();
 
-  const handleStatusChange = async (studentId: string, newStatus: "active" | "suspended" | "graduated" | "withdrawn") => {
-    await updateStatusMutation.mutateAsync({ studentId, status: newStatus });
+  const handleStatusChange = (studentId: string, newStatus: "active" | "suspended" | "graduated" | "withdrawn") => {
+    updateStatusMutation.mutate({ studentId, status: newStatus }); // failure is toasted by the mutation's onError
+  };
+  const handleExportStudents = async () => {
+    try {
+      await exportStudents('csv'); // backend export
+    } catch { // Fallback to client-side export if backend fails
+      const exportData = (students || []).map(s => {
+        const g = s.student_guardians?.[0]?.guardians;
+        return {
+          id: s.id, admission_number: s.admission_number, enrollment_date: s.enrollment_date,
+          status: s.current_status, full_name: `${s.first_name} ${s.last_name}`,
+          date_of_birth: s.date_of_birth, gender: s.gender,
+          guardian_name: g ? `${g.first_name} ${g.last_name}` : '',
+          guardian_phone: g?.phone_primary || '', guardian_email: '', // list select has no guardian email
+          created_at: s.created_at, updated_at: s.updated_at,
+        };
+      });
+      await exportToCSV(exportData, "students");
+    }
   };
 
   const statsData = [
@@ -73,6 +89,9 @@ const Students = () => {
     { label: "Suspended", value: stats?.suspended || 0, muiColor: "error.main" },
     { label: "New This Month", value: stats?.newThisMonth || 0, muiColor: "secondary.main" },
   ];
+
+  // INV-TRUTH-001: failed student statistics are unavailable, not four zero KPIs.
+  if (statsError) return <ErrorState error={statsError} retry={() => { void refetchStats(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
@@ -91,31 +110,13 @@ const Students = () => {
                 size="default"
                 disabled={!students?.length}
                 sx={{ minHeight: { sm: '44px' } }}
-                onClick={async () => {
-                  try {
-                    // Use backend API for production-ready export
-                    await exportStudents('csv');
-                  } catch {
-                    // Fallback to client-side export if backend fails
-                    const exportData = (students || []).map(s => {
-                      const g = s.student_guardians?.[0]?.guardians;
-                      return {
-                        id: s.id, admission_number: s.admission_number, enrollment_date: s.enrollment_date,
-                        status: s.current_status, full_name: `${s.first_name} ${s.last_name}`,
-                        date_of_birth: s.date_of_birth, gender: s.gender,
-                        guardian_name: g ? `${g.first_name} ${g.last_name}` : '',
-                        guardian_phone: g?.phone_primary || '', guardian_email: g?.email || '',
-                        created_at: s.created_at, updated_at: s.updated_at,
-                      };
-                    });
-                    exportToCSV(exportData, "students");
-                  }
-                }}
+                onClick={() => { handleExportStudents().catch(() => toast.error("Could not export students. Please try again.")); }}
               >
                 <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Export</Box>
               </Button>
             </FeatureGate>
+            <RosterBatchEntryButton />
             <Button variant="accent" size="default" onClick={() => setIsAddDialogOpen(true)} sx={{ minHeight: { sm: '44px' } }}>
               <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
               <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Add Student</Box>
@@ -201,15 +202,15 @@ const Students = () => {
                 {visibleStudents.map((student) => {
                     // Get primary guardian info
                     const primaryGuardian = student.student_guardians?.[0]?.guardians;
-                    const guardianName = primaryGuardian 
-                      ? `${primaryGuardian.first_name} ${primaryGuardian.last_name}` 
+                    const guardianName = primaryGuardian
+                      ? `${primaryGuardian.first_name} ${primaryGuardian.last_name}`
                       : 'N/A';
                     const guardianPhone = primaryGuardian?.phone_primary || 'N/A';
                     // Get current enrollment
                     const currentEnrollment = student.student_enrollments?.[0];
                     const className = currentEnrollment?.class_sections?.classes?.name || 'Not Enrolled';
                     const fullName = `${student.first_name} ${student.last_name}`;
-                    
+
                     return (
                     <TableRow key={student.id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
                       <TableCell sx={{ fontWeight: 500 }}>{student.admission_number}</TableCell>
@@ -242,8 +243,8 @@ const Students = () => {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>View Details</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>Edit Info</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void navigate(`/students/${student.id}/details`)}>View Details</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void navigate(`/students/${student.id}/details`)}>Edit Info</DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
                                 setEnrollDialogState({
@@ -255,8 +256,8 @@ const Students = () => {
                             >
                               Enroll in Class
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details?tab=academics`)}>View Grades</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details?tab=finance`)}>Fee History</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void navigate(`/students/${student.id}/details?tab=academics`)}>View Grades</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void navigate(`/students/${student.id}/details?tab=finance`)}>Fee History</DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {student.current_status === "active" ? (
                               <DropdownMenuItem

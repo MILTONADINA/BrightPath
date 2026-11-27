@@ -31,7 +31,7 @@ export class InstitutionPrePrimaryToiletLogsController {
   constructor(private readonly prePrimaryService: PrePrimaryService) {}
 
   @Get('pre-primary/students/:studentId/toilet-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get toilet training logs for a student' })
   @ApiResponse({
@@ -58,7 +58,7 @@ export class InstitutionPrePrimaryToiletLogsController {
   }
 
   @Post('pre-primary/toilet-logs')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Record a toilet training log' })
   @ApiResponse({ status: 201, description: 'Toilet log recorded successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })

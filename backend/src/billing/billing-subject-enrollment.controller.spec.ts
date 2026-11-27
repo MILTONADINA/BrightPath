@@ -1,3 +1,6 @@
+import { requestFixture } from '../../test/request-fixture';
+import { AutoEnrollCoreDto } from './dto/auto-enroll-core.dto';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BillingSubjectEnrollmentController } from './billing-subject-enrollment.controller';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
@@ -25,16 +28,30 @@ describe('BillingSubjectEnrollmentController', () => {
 
   it('autoEnrollCore delegates with the caller sub and student id', () => {
     svc.autoEnrollCore.mockReturnValue({ enrolled: 5 });
-    const req: any = { user: { sub: 'u1' } };
+    const organizationScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+    const req: any = { user: { sub: 'u1' }, organizationScope };
     expect(controller.autoEnrollCore(req, 'stu1', {} as any)).toEqual({
       enrolled: 5,
     });
-    expect(svc.autoEnrollCore).toHaveBeenCalledWith('u1', 'stu1');
+    expect(svc.autoEnrollCore).toHaveBeenCalledWith(
+      'u1',
+      'stu1',
+      organizationScope,
+    );
   });
 
-  it('falls back to an empty subject when the JWT user is absent', () => {
+  it('refuses with 401 when the JWT has no sub', async () => {
     svc.autoEnrollCore.mockReturnValue({ enrolled: 0 });
-    controller.autoEnrollCore({} as any, 'stu1', {} as any);
-    expect(svc.autoEnrollCore).toHaveBeenCalledWith('', 'stu1');
+    await expect(async () =>
+      controller.autoEnrollCore(
+        requestFixture({}),
+        'stu1',
+        new AutoEnrollCoreDto(),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.autoEnrollCore).not.toHaveBeenCalled();
   });
 });

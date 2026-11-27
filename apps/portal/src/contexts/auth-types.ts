@@ -77,6 +77,12 @@ export interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   roles: UserRole[];
+  /**
+   * ADR-006 / BP-ACCOUNT-MULTITENANT-001: leaf schools of the principal's
+   * current school role grants (GET /auth/roles `grant_schools`). Absent on a
+   * provider that has no grant data.
+   */
+  grantSchools?: readonly string[];
   isLoading: boolean;
   signUp: (
     email: string,
@@ -91,7 +97,6 @@ export interface AuthContextType {
   hasRole: (role: string) => boolean;
   hasAnyRole: (roles: string[]) => boolean;
   hasPermission: (permission: string) => boolean;
-  getRoleHierarchy: () => number;
   getCurrentTenantId: () => string | null;
   /**
    * @deprecated Prefer `getCurrentOrganizationId()`. Both return the
@@ -99,7 +104,10 @@ export interface AuthContextType {
    * after the backend drops the legacy `school_id` field.
    */
   getCurrentSchoolId: () => string | null;
-  /** Canonical organization id — prefers profile.organization_id, falls back to school_id. */
+  /**
+   * Canonical organization id — prefers profile.organization_id, falls back
+   * to school_id, then to the single grant school (several -> null).
+   */
   getCurrentOrganizationId: () => string | null;
   getCurrentUserRoles: () => UserRole[];
 }

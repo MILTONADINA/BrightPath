@@ -1,9 +1,10 @@
+import { transportRequest } from '../../test/fixtures/transport-request';
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TransportRouteStopsController } from './transport-route-stops.controller';
 import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
 
 describe('TransportRouteStopsController', () => {
   let controller: TransportRouteStopsController;
@@ -13,14 +14,16 @@ describe('TransportRouteStopsController', () => {
     updateRouteStop: jest.fn(),
     deleteRouteStop: jest.fn(),
     reorderRouteStops: jest.fn(),
+    publishRoute: jest.fn(),
+    listRouteVersions: jest.fn(),
   };
 
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
-    ({
+    transportRequest({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
-    }) as unknown as Request;
+    });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -57,17 +60,21 @@ describe('TransportRouteStopsController', () => {
         'r1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
 
-    it('should pass empty tenant_id when user missing', () => {
+    it('refuses with 403 and no service call when the tenant is missing', () => {
+      jest.clearAllMocks();
       const data = { stop_name: 'Stop 1', stop_order: 1 } as any;
-      controller.addRouteStop('r1', data, { user: { sub: 'u1' } } as any);
-      expect(mockTransportService.addRouteStop).toHaveBeenCalledWith(
-        'r1',
-        '',
-        data,
-      );
+      expect(() =>
+        controller.addRouteStop(
+          'r1',
+          data,
+          transportRequest({ user: { sub: 'u1' } }),
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.addRouteStop).not.toHaveBeenCalled();
     });
   });
 
@@ -79,6 +86,7 @@ describe('TransportRouteStopsController', () => {
         'rs1',
         'tenant-1',
         data,
+        'user-1',
       );
     });
   });
@@ -89,6 +97,7 @@ describe('TransportRouteStopsController', () => {
       expect(mockTransportService.deleteRouteStop).toHaveBeenCalledWith(
         'rs1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -106,35 +115,35 @@ describe('TransportRouteStopsController', () => {
         'r1',
         data.stops,
         'tenant-1',
+        'user-1',
       );
     });
   });
 
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () =>
+      transportRequest(transportRequest({ user: { sub: 'u1' } }));
 
-    it('updateRouteStop with missing tenant_id', () => {
-      controller.updateRouteStop('s1', {} as any, reqNoTenant());
-      expect(mockTransportService.updateRouteStop).toHaveBeenCalledWith(
-        's1',
-        '',
-        {},
+    it('updateRouteStop with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.updateRouteStop('s1', {}, reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.updateRouteStop).not.toHaveBeenCalled();
     });
-    it('deleteRouteStop with missing tenant_id', () => {
-      controller.deleteRouteStop('s1', reqNoTenant());
-      expect(mockTransportService.deleteRouteStop).toHaveBeenCalledWith(
-        's1',
-        '',
+    it('deleteRouteStop with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() => controller.deleteRouteStop('s1', reqNoTenant())).toThrow(
+        ForbiddenException,
       );
+      expect(mockTransportService.deleteRouteStop).not.toHaveBeenCalled();
     });
-    it('reorderStops with missing tenant_id', () => {
-      controller.reorderStops('r1', { stops: [] } as any, reqNoTenant());
-      expect(mockTransportService.reorderRouteStops).toHaveBeenCalledWith(
-        'r1',
-        [],
-        '',
-      );
+    it('reorderStops with missing tenant_id is a 403', () => {
+      jest.clearAllMocks();
+      expect(() =>
+        controller.reorderStops('r1', { stops: [] }, reqNoTenant()),
+      ).toThrow(ForbiddenException);
+      expect(mockTransportService.reorderRouteStops).not.toHaveBeenCalled();
     });
   });
 
@@ -154,5 +163,53 @@ describe('TransportRouteStopsController', () => {
         await controller.reorderStops('r1', {} as any, {} as any);
       } catch {}
     });
+  });
+
+  describe('BPA-TRANSPORT route versions', () => {
+    const authed = (tenant_id?: string) => ({
+      user: { tenant_id, sub: 'u-1' },
+    });
+
+    it('publishRoute delegates route, tenant, intent and actor', () => {
+      mockTransportService.publishRoute.mockReturnValue('v1');
+      expect(
+        controller.publishRoute('r1', { intent_id: 'i1' }, authed('tenant-1')),
+      ).toBe('v1');
+      expect(mockTransportService.publishRoute).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        'i1',
+        'u-1',
+      );
+    });
+
+    it('listRouteVersions delegates route, tenant, query and actor', () => {
+      mockTransportService.listRouteVersions.mockReturnValue('page');
+      expect(
+        controller.listRouteVersions('r1', { limit: 5 }, authed('tenant-1')),
+      ).toBe('page');
+      expect(mockTransportService.listRouteVersions).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        { limit: 5 },
+        'u-1',
+      );
+    });
+
+    it.each([undefined, ''])(
+      'publishRoute and listRouteVersions refuse 403 before any service call when the tenant is %p',
+      (tenant) => {
+        mockTransportService.publishRoute.mockClear();
+        mockTransportService.listRouteVersions.mockClear();
+        expect(() =>
+          controller.publishRoute('r1', { intent_id: 'i1' }, authed(tenant)),
+        ).toThrow(ForbiddenException);
+        expect(() =>
+          controller.listRouteVersions('r1', {}, authed(tenant)),
+        ).toThrow(ForbiddenException);
+        expect(mockTransportService.publishRoute).not.toHaveBeenCalled();
+        expect(mockTransportService.listRouteVersions).not.toHaveBeenCalled();
+      },
+    );
   });
 });

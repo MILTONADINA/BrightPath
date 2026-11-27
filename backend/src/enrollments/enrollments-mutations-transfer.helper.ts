@@ -1,8 +1,13 @@
 import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
-import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
+import {
+  assertEnrollmentTargetsInTenant,
+  lockAndAssertEnrollmentTargetsInTenant,
+} from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
+import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 import { assertSectionHasCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
@@ -14,7 +19,9 @@ export async function transferEnrollment(
   tenantId: string,
   id: string,
   newClassSectionId: string,
-  newGradeLevelId?: string,
+  newGradeLevelId: string | undefined,
+  audit: AuditService,
+  actorId: string | null,
 ) {
   const existing = await querySvc.verifyEnrollmentOwnership(id, tenantId);
   // R9-02: the transfer target section/grade are client-supplied — validate
@@ -43,6 +50,12 @@ export async function transferEnrollment(
     // was transferred to this exact section; withdrawn/completed sources 409.
     if (existingTarget.id === id) return existingTarget;
     return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+      await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
+        studentId: existing.student_id,
+        classSectionId: newClassSectionId,
+        gradeLevelId: newGradeLevelId ?? existing.grade_level_id,
+        academicYearId: existing.academic_year_id,
+      });
       // The target was found before this transaction. Revalidate it before
       // closing the source so a concurrent soft-delete cannot strand the
       // student with a transferred source and no live target enrollment.
@@ -88,12 +101,25 @@ export async function transferEnrollment(
           transferred_at: new Date().toISOString(),
         },
       });
+      await auditEnrollmentChange(audit, tx, {
+        tenantId,
+        actorId,
+        enrollmentId: id,
+        action: 'UPDATE',
+        changes: { status: 'transferred', transferredTo: newClassSectionId },
+      });
       return liveTarget;
     });
   }
   // enrollment_date is @db.Date: resolve tenant-local calendar day (UTC-midnight) before the tx.
   const enrollDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockAndAssertEnrollmentTargetsInTenant(tx, tenantId, {
+      studentId: existing.student_id,
+      classSectionId: newClassSectionId,
+      gradeLevelId: newGradeLevelId ?? existing.grade_level_id,
+      academicYearId: existing.academic_year_id,
+    });
     // R86 state-machine: guarded compare-and-set so an already-terminal
     // source enrolment cannot be re-transferred (which would mint another
     // active row). Throws Conflict when the source is no longer active.
@@ -104,9 +130,16 @@ export async function transferEnrollment(
         transferred_at: new Date().toISOString(),
       },
     });
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: id,
+      action: 'UPDATE',
+      changes: { status: 'transferred', transferredTo: newClassSectionId },
+    });
     // Same capacity guard as create(): the target section's cap must hold.
     await assertSectionHasCapacity(tx, tenantId, newClassSectionId);
-    return tx.student_enrollments.create({
+    const target = await tx.student_enrollments.create({
       data: {
         student_id: existing.student_id,
         class_section_id: newClassSectionId,
@@ -117,5 +150,13 @@ export async function transferEnrollment(
         status: 'enrolled',
       },
     });
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: target.id,
+      action: 'CREATE',
+      changes: { status: 'enrolled', transferredFrom: id },
+    });
+    return target;
   });
 }

@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci --workspaces=false --include-workspace-root=false",
   "buildCommand": "npx prisma generate && npm run build",
   "functions": {
     "api/index.js": {
@@ -21,8 +22,32 @@
       "schedule": "0 * * * *"
     },
     {
-      "path": "/api/v1/internal/cron/file-purge",
-      "schedule": "30 3 * * *"
+      "path": "/api/v1/internal/cron/event-feed-retention",
+      "schedule": "15 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/comm-outbox",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/principal-exit-fence",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/cohort-export-generate",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/audit-integrity",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/comm-evidence-expiry",
+      "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/v1/internal/cron/tertiary-notice-dispatch",
+      "schedule": "*/5 * * * *"
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

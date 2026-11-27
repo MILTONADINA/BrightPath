@@ -65,7 +65,14 @@ describe('SecurityMfaController', () => {
 
   describe('verifyMfa self-scoping (R5-23)', () => {
     it('allows a caller to verify their OWN MFA without any DB role lookup', async () => {
-      backupCodes.verifyMfa.mockResolvedValue({ valid: true });
+      backupCodes.verifyMfa.mockResolvedValue({
+        valid: true,
+        factorProof: {
+          factorId: 'factor-self',
+          factorVersion: 3,
+          verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      });
 
       const res = await controller.verifyMfa(
         'u-self',
@@ -82,6 +89,8 @@ describe('SecurityMfaController', () => {
           session_token: 'session-u-self',
           device_info: expect.objectContaining({
             mfa_verified_at: expect.any(String),
+            mfa_factor_id: 'factor-self',
+            mfa_factor_version: 3,
           }),
           is_active: true,
         }),
@@ -199,5 +208,25 @@ describe('SecurityMfaController', () => {
     const res = await controller.regenerateBackupCodes('u-1', reqFor('u-1'));
     expect(backupCodes.regenerate).toHaveBeenCalledWith('u-1', 't-1');
     expect(res.backupCodes).toEqual(['code-1']);
+  });
+
+  describe('missing tenant is refused, never inserted as a NULL tenant_id row', () => {
+    const base: Request = Object.create(null);
+    const noTenant: Request = Object.assign(base, { user: { sub: 'u-1' } });
+
+    it('regenerateBackupCodes -> 403 and no regenerate', async () => {
+      await expect(
+        controller.regenerateBackupCodes('u-1', noTenant),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(backupCodes.regenerate).not.toHaveBeenCalled();
+    });
+
+    it('enableMfa -> 403 before any MFA factor is enabled', async () => {
+      await expect(
+        controller.enableMfa('u-1', { method: 'totp' }, noTenant),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(securityService.enableMFA).not.toHaveBeenCalled();
+      expect(backupCodes.regenerate).not.toHaveBeenCalled();
+    });
   });
 });

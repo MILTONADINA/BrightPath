@@ -49,7 +49,7 @@ export function useFeeReminderStats() {
     queryKey: ["fee-reminder-stats", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return financialApi.fetchFeeReminderStats(profile.tenant_id);
+      return financialApi.fetchFeeReminderStats();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -104,7 +104,7 @@ export function useCreateMessageTemplate() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["message-templates"] });
       toast.success("Message template created");
     },
     onError: (error: Error) => {
@@ -140,7 +140,7 @@ export function useUpdateMessageTemplate() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["message-templates"] });
       toast.success("Message template updated");
     },
     onError: (error: Error) => {
@@ -173,7 +173,7 @@ export function useDeleteMessageTemplate() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+      void queryClient.invalidateQueries({ queryKey: ["message-templates"] });
       toast.success("Message template deleted");
     },
     onError: (error: Error) => {
@@ -199,14 +199,14 @@ export function useTriggerFeeReminders() {
         tenantId: profile.tenant_id,
         action: "fee_reminders.triggered_manually",
         entityType: "fee_reminder",
-        details: { processed: result?.processed },
+        details: { triggered: result?.triggered },
       });
 
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["fee-reminder-logs"] });
-      toast.success(`Processed ${data?.processed || 0} fee reminders`);
+      void queryClient.invalidateQueries({ queryKey: ["fee-reminder-logs"] });
+      toast.success(`Processed ${data?.triggered || 0} fee reminders`);
     },
     onError: (error: Error) => {
       toast.error(`Failed to process reminders: ${error.message}`);

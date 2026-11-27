@@ -1,10 +1,9 @@
 import { Prisma } from '@prisma/client';
+import type { AuditService } from '../audit/audit.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 
-type BatchWithdrawClient = Pick<
-  Prisma.TransactionClient,
-  'student_enrollments'
->;
+type BatchWithdrawClient = Prisma.TransactionClient;
 
 /**
  * Withdraw the active subset and report one result per requested id.
@@ -20,6 +19,8 @@ export async function batchWithdrawActiveEnrollments(
   tenantId: string,
   enrollmentIds: string[],
   reason: string,
+  audit: AuditService,
+  actorId: string | null,
 ) {
   // Bounded fan-out (DTO caps at 100): one tenant-scoped findMany verifies
   // ownership, then a single updateMany inside one transaction withdraws the
@@ -57,6 +58,16 @@ export async function batchWithdrawActiveEnrollments(
           select: { id: true },
         });
   const withdrawnIds = new Set(withdrawn.map((e) => e.id));
+  // INV-VERIFY-068: each withdrawal is audited on the same transaction client.
+  for (const row of withdrawn) {
+    await auditEnrollmentChange(audit, tx, {
+      tenantId,
+      actorId,
+      enrollmentId: row.id,
+      action: 'UPDATE',
+      changes: { status: 'withdrawn' },
+    });
+  }
   return enrollmentIds.map((id) => {
     if (withdrawnIds.has(id)) return { enrollmentId: id, success: true };
     return {

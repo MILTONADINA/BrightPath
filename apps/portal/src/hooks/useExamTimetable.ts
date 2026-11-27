@@ -74,21 +74,19 @@ export function useSaveExamSlot(termId?: string, isEditing = false) {
       const action = existingId ? "update" : "create";
       await requirePermission(profile.id, action, "exam_slot", existingId);
 
-      const result = await saveExamSlot(profile.tenant_id, termId!, slot, existingId);
+      await saveExamSlot(profile.tenant_id, termId!, slot, existingId);
 
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
         action: existingId ? "exam_slot.updated" : "exam_slot.created",
         entityType: "exam_slot",
-        entityId: result?.id || existingId,
-        details: { courseId: slot.courseId, date: slot.date },
+        entityId: existingId,
+        details: { courseId: slot.course_id, date: slot.exam_date },
       });
-
-      return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+      void queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success(isEditing ? "Exam updated successfully" : "Exam added successfully");
     },
     onError: (error: Error) => {
@@ -123,7 +121,7 @@ export function useDeleteExamSlot() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
+      void queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
       toast.success("Exam deleted successfully");
     },
     onError: (error: Error) => {

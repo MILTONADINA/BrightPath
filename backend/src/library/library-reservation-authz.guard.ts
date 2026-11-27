@@ -1,6 +1,10 @@
 import { ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES, AppRole, normalizeRole } from '../auth/app-roles';
+import {
+  resolveActorRoleRows,
+  rolesEffectiveInOrganization,
+} from '../common/organization-scope.helper';
 
 const logger = new Logger('LibraryReservationAuthz');
 
@@ -74,30 +78,20 @@ export async function resolveReservationCaller(
   prisma: PrismaService,
   userId: string,
   tenantId: string,
+  organizationId: string,
 ): Promise<ReservationCaller> {
   if (!userId || !tenantId) {
-    logger.warn(
-      `Reservation authz denied: unresolvable caller identity (userId=${userId ? 'set' : 'missing'}, tenantId=${tenantId ? 'set' : 'missing'})`,
-    );
+    logger.warn('Reservation authz denied: reason=UNRESOLVABLE_CALLER');
     throw new ForbiddenException('Caller identity could not be resolved');
   }
 
-  // Role catalogue for one user in one tenant is inherently small; the explicit
-  // take satisfies the unbounded-query gate.
-  const roleRows = await prisma.user_roles.findMany({
-    where: { user_id: userId, tenant_id: tenantId },
-    select: { role: true },
-    take: 50,
-  });
-
-  const roles = roleRows
-    .map((r) => normalizeRole(r.role))
+  const roleRows = await resolveActorRoleRows(prisma, tenantId, userId);
+  const roles = rolesEffectiveInOrganization(roleRows, organizationId)
+    .map((role) => normalizeRole(role))
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
   if (roles.length === 0) {
-    logger.warn(
-      `Reservation authz denied: no resolvable role for user=${userId} in tenant=${tenantId}`,
-    );
+    logger.warn('Reservation authz denied: reason=NO_ROLE_IN_SCOPE');
     throw new ForbiddenException('Caller has no role in this tenant');
   }
 
@@ -113,7 +107,12 @@ export async function resolveReservationCaller(
   }
 
   const student = await prisma.students.findFirst({
-    where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+    where: {
+      profile_id: userId,
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+    },
     select: { id: true },
   });
 
@@ -121,9 +120,7 @@ export async function resolveReservationCaller(
     // FAIL CLOSED: a student/parent-tier caller owns nothing we can verify, so
     // there is no reservation they can prove ownership of. Previously this
     // silently promoted them to the privileged branch.
-    logger.warn(
-      `Reservation authz denied: end-user caller ${userId} has no live students row in tenant=${tenantId}`,
-    );
+    logger.warn('Reservation authz denied: reason=NO_LIVE_STUDENT_RECORD');
     throw new ForbiddenException('No student record for this account');
   }
 

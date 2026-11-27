@@ -8,8 +8,15 @@ import {
   Query,
   UseGuards,
   ParseUUIDPipe,
+  ParseIntPipe,
+  DefaultValuePipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -39,8 +46,13 @@ export class PlanTemplatesController {
   @Get()
   @SkipRoles() // Any authenticated user can view plan templates (pricing page)
   @ApiOperation({ summary: 'Get plan templates' })
-  findAll(@Query('status') status?: string) {
-    return this.service.findAll(status);
+  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
+  findAll(
+    @Query('status') status?: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit = 50,
+  ) {
+    return this.service.findAll(status, cursor, limit);
   }
 
   /**

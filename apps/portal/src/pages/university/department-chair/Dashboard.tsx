@@ -22,22 +22,33 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
+import { ErrorState } from "@/components/shared/ErrorState";
+import CircularProgress from "@mui/material/CircularProgress";
 
 import Box from "@mui/material/Box";
 
 export default function DepartmentChairDashboard() {
 
-  const { tenantId } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedSemester, setSelectedSemester] = useState("fall");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading } = useDeptChairStats(tenantId);
-  const { data: courses } = useDeptCourses(tenantId);
-  const { data: staffMembers } = useDeptStaff(tenantId);
-  const { data: academicYears } = useAcademicYears();
+  const statsQuery = useDeptChairStats(tenantId);
+  const coursesQuery = useDeptCourses(tenantId);
+  const staffQuery = useDeptStaff(tenantId);
+  const yearsQuery = useAcademicYears();
+  const { data: stats } = statsQuery;
+  const { data: courses } = coursesQuery;
+  const { data: staffMembers } = staffQuery;
+  const { data: academicYears } = yearsQuery;
 
   // Resolve the tenant's active academic year (falls back to the first one).
   const activeAcademicYearId =
@@ -49,8 +60,8 @@ export default function DepartmentChairDashboard() {
       await assignInstructorToSection(sectionId, instructorId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
       toast({
         title: "Instructor Assigned",
         description: "The instructor has been assigned to the course section.",
@@ -81,8 +92,8 @@ export default function DepartmentChairDashboard() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
-      queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["dept-chair-courses"] });
+      void queryClient.invalidateQueries({ queryKey: ["dept-chair-stats"] });
       toast({
         title: "Section Created",
         description: "New course section has been created.",
@@ -104,6 +115,16 @@ export default function DepartmentChairDashboard() {
     { label: "Total Enrollments", value: stats?.students || 0, icon: BarChartIcon, color: "#ea580c" },
   ];
 
+  const dashboardError = statsQuery.error || coursesQuery.error || staffQuery.error || yearsQuery.error;
+  if (statsQuery.isLoading || coursesQuery.isLoading || staffQuery.isLoading || yearsQuery.isLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (dashboardError) {
+    return <ErrorState error={dashboardError} title="Failed to load department dashboard" retry={() => {
+      void Promise.all([statsQuery.refetch(), coursesQuery.refetch(), staffQuery.refetch(), yearsQuery.refetch()]);
+    }} />;
+  }
+
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
@@ -114,18 +135,23 @@ export default function DepartmentChairDashboard() {
             Manage courses, schedules, and staff assignments
           </Box>
         </div>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Select value={selectedSemester} onValueChange={setSelectedSemester}>
-            <SelectTrigger sx={{ width: 160 }}>
-              <SelectValue placeholder="Semester" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="fall">Fall Semester</SelectItem>
-              <SelectItem value="spring">Spring Semester</SelectItem>
-              <SelectItem value="summer">Summer Session</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button>
+        <Box sx={{ display: 'flex', alignItems: 'end', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              New section semester
+            </Box>
+            <Select value={selectedSemester} onValueChange={setSelectedSemester}>
+              <SelectTrigger sx={{ width: 160 }} aria-label="New section semester">
+                <SelectValue placeholder="Semester" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fall">Fall Semester</SelectItem>
+                <SelectItem value="spring">Spring Semester</SelectItem>
+                <SelectItem value="summer">Summer Session</SelectItem>
+              </SelectContent>
+            </Select>
+          </Box>
+          <Button disabled title="Department report generation is not available yet">
             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report
           </Button>
@@ -142,7 +168,7 @@ export default function DepartmentChairDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -179,27 +205,10 @@ export default function DepartmentChairDashboard() {
                 <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Select a course section from the overview to schedule class times.
                 </Box>
-                {/* Schedule grid would go here - using actual timetable data */}
                 <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
                   <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Weekly Schedule</Box>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 0.5, fontSize: '0.75rem' }}>
-                    <Box sx={{ fontWeight: 500 }}>Time</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Mon</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Tue</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Wed</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Thu</Box>
-                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Fri</Box>
-                    {["8:00", "9:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00"].map((time) => (
-                      <>
-                        <Box key={time} sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}>{time}</Box>
-                        {[1, 2, 3, 4, 5].map((day) => (
-                          <Box
-                            key={`${time}-${day}`} sx={{ py: 1, borderTop: 1, borderColor: 'divider', borderLeft: 1, textAlign: 'center', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
-                            -
-                          </Box>
-                        ))}
-                      </>
-                    ))}
+                  <Box sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
+                    No schedule data is loaded on this dashboard. Select a course section above before editing its timetable.
                   </Box>
                 </Box>
               </Box>
@@ -212,6 +221,7 @@ export default function DepartmentChairDashboard() {
             staffMembers={staffMembers}
             courses={courses}
             isAssigning={assignInstructorMutation.isPending}
+            assignError={assignInstructorMutation.error}
             onAssign={(sectionId, instructorId) =>
               assignInstructorMutation.mutate({ sectionId, instructorId })
             }
@@ -229,15 +239,15 @@ export default function DepartmentChairDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Enrollment reports are not available yet" sx={{ height: 80, flexDirection: 'column' }}>
                   <DescriptionIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Enrollment Report
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Grade distribution reports are not available yet" sx={{ height: 80, flexDirection: 'column' }}>
                   <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Grade Distribution
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Staff workload reports are not available yet" sx={{ height: 80, flexDirection: 'column' }}>
                   <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Staff Workload
                 </Button>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { isPast } from "date-fns";
@@ -14,6 +14,8 @@ import {
 } from "@/hooks/useAssignments";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
+import { toStudentAssignmentView, toStudentSubmissionView } from "./student-assignment-view";
 
 export function useStudentAssignmentDetail() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -27,7 +29,7 @@ export function useStudentAssignmentDetail() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const { data: studentData, isLoading: studentLoading, error: studentError, refetch: refetchStudent } = useQuery({
     queryKey: ["student-for-assignment", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -39,13 +41,18 @@ export function useStudentAssignmentDetail() {
   const studentId = studentData?.id || "";
 
   // Get assignment details
-  const { data: assignment, isLoading: assignmentLoading } = useAssignment(
+  const { data: assignmentData, isLoading: assignmentLoading, error: assignmentError, refetch: refetchAssignment } = useAssignment(
     assignmentId || ""
+  );
+  const assignment = useMemo(
+    () => (assignmentData ? toStudentAssignmentView(assignmentData) : undefined),
+    [assignmentData],
   );
 
   // Get existing submission
-  const { data: submission, isLoading: submissionLoading } =
+  const { data: submissionData, isLoading: submissionLoading, error: submissionError, refetch: refetchSubmission } =
     useStudentSubmission(assignmentId || "", studentId);
+  const submission = useMemo(() => toStudentSubmissionView(submissionData), [submissionData]);
 
   // Mutations
   const submitAssignment = useSubmitAssignment();
@@ -58,7 +65,10 @@ export function useStudentAssignmentDetail() {
   // Load existing submission content
   useEffect(() => {
     if (submission) {
-      setTextContent(submission.text_content || "");
+      // The response column is `submission_text`; `text_content` is the
+      // request DTO's name and is never sent back, so this read was always
+      // undefined and every reloaded draft came back blank.
+      setTextContent(submission.submission_text || "");
       setSubmissionNotes(submission.submission_notes || "");
     }
   }, [submission]);
@@ -118,7 +128,7 @@ export function useStudentAssignmentDetail() {
 
   const dropzone = useDropzone({
     onDrop,
-    accept: assignment?.allowed_file_types?.reduce((acc, type) => {
+    accept: assignment?.allowed_file_types?.reduce<Record<string, string[]>>((acc, type) => {
       const mimeMap: Record<string, string> = {
         pdf: "application/pdf",
         doc: "application/msword",
@@ -131,19 +141,24 @@ export function useStudentAssignmentDetail() {
         acc[mimeMap[type]] = [`.${type}`];
       }
       return acc;
-    }, {} as Record<string, string[]>),
+    }, {}),
     disabled: !canSubmit(),
   });
 
   const handleSaveDraft = async () => {
-    if (!studentId || !assignmentId) return;
+    try {
+      if (!studentId || !assignmentId) return;
 
-    await saveDraft.mutateAsync({
-      assignment_id: assignmentId,
-      student_id: studentId,
-      text_content: textContent,
-      submission_notes: submissionNotes,
-    });
+      await saveDraft.mutateAsync({
+        assignment_id: assignmentId,
+        student_id: studentId,
+        text_content: textContent,
+        submission_notes: submissionNotes,
+      });
+    } catch (error: unknown) {
+      // The mutation's onError already toasts; swallow the rethrow.
+      prodConsole.error("[useStudentAssignmentDetail] handleSaveDraft failed:", error);
+    }
   };
 
   const handleSubmit = async () => {
@@ -190,7 +205,7 @@ export function useStudentAssignmentDetail() {
       }
 
       setShowSubmitDialog(false);
-      navigate("/student/assignments");
+      void navigate("/student/assignments"); // void: router navigation does not reject unhandled
     } catch {
       // Error already handled by mutation
     } finally {
@@ -202,11 +217,16 @@ export function useStudentAssignmentDetail() {
     fileId: string,
     storagePath: string
   ) => {
-    await deleteFile.mutateAsync({
-      fileId,
-      fileType: "submission",
-      storagePath,
-    });
+    try {
+      await deleteFile.mutateAsync({
+        fileId,
+        fileType: "submission",
+        storagePath,
+      });
+    } catch (error: unknown) {
+      // The mutation's onError already toasts; swallow the rethrow.
+      prodConsole.error("[useStudentAssignmentDetail] handleDeleteExistingFile failed:", error);
+    }
   };
 
   const removeUploadedFile = (index: number) => {
@@ -224,6 +244,8 @@ export function useStudentAssignmentDetail() {
     assignment,
     submission,
     isLoading,
+    readError: studentError || assignmentError || submissionError,
+    refetch: () => Promise.all([refetchStudent(), refetchAssignment(), refetchSubmission()]),
     isOverdue,
     isClosed,
     textContent,

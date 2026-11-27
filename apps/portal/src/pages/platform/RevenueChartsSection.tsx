@@ -3,6 +3,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 import Box from "@mui/material/Box";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { exactMoneyDisplayNumber } from "@/lib/exact-money";
+import { formatCurrency } from "@/lib/utils";
+import { formatMoneyWithCurrencyCode } from "@/lib/currency-code-display";
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
 
@@ -10,20 +13,20 @@ interface RevenuePlan {
   name: string;
   tier: string;
   count: number;
-  revenue: number;
+  revenue: string;
 }
 
 interface RevenueCountry {
   country: string;
   count: number;
-  revenue: number;
+  revenue: string;
   currency?: string;
   unconvertedCurrencies?: string[];
 }
 
 interface MonthlyRevenue {
   month: string;
-  revenue: number;
+  revenue: string;
   currency?: string;
   unconvertedCurrencies?: string[];
 }
@@ -47,6 +50,10 @@ function FxExclusionWarning({ currencies }: { currencies: string[] }) {
 export function RevenueTrendChart({ monthlyRevenue }: { monthlyRevenue?: MonthlyRevenue[] }) {
   const currency = monthlyRevenue?.find((row) => row.currency)?.currency ?? "KES";
   const missingFx = missingFxCurrencies(monthlyRevenue);
+  const chartRows = monthlyRevenue?.map((row) => ({
+    ...row,
+    chartRevenue: exactMoneyDisplayNumber(row.revenue),
+  }));
   return (
     <Card>
       <CardHeader>
@@ -57,16 +64,16 @@ export function RevenueTrendChart({ monthlyRevenue }: { monthlyRevenue?: Monthly
         <FxExclusionWarning currencies={missingFx} />
         <Box sx={{ height: '350px' }}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={monthlyRevenue}>
+            <LineChart data={chartRows}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />
               <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
               <Tooltip
-                formatter={(value: number) => [`${currency} ${value.toLocaleString()}`, "Revenue"]}
+                formatter={(_value, _name, item) => [formatCurrency(item.payload?.revenue, currency), "Revenue"]}
               />
               <Line
                 type="monotone"
-                dataKey="revenue"
+                dataKey="chartRevenue"
                 stroke="hsl(var(--primary))"
                 strokeWidth={2}
                 dot={{ r: 4 }}
@@ -80,6 +87,10 @@ export function RevenueTrendChart({ monthlyRevenue }: { monthlyRevenue?: Monthly
 }
 
 export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenuePlan[] }) {
+  const chartRows = revenueByPlan?.map((row) => ({
+    ...row,
+    chartRevenue: exactMoneyDisplayNumber(row.revenue),
+  }));
   return (
     <Card>
       <CardHeader>
@@ -91,19 +102,19 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={revenueByPlan}
-                dataKey="revenue"
+                data={chartRows}
+                dataKey="chartRevenue"
                 nameKey="name"
                 cx="50%"
                 cy="50%"
                 outerRadius={100}
-                label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                label={({ name, percent }) => `${name} (${((percent ?? 0) * 100).toFixed(0)}%)`}
               >
                 {revenueByPlan?.map((entry, index) => (
                   <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value: number) => [`${PLAN_CATALOG_CURRENCY} ${value.toLocaleString()}`, "MRR"]} />
+              <Tooltip formatter={(_value, _name, item) => [formatCurrency(item.payload?.revenue, PLAN_CATALOG_CURRENCY), "MRR"]} />
             </PieChart>
           </ResponsiveContainer>
         </Box>
@@ -121,7 +132,7 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
                 <TableRow key={plan.tier}>
                   <TableCell sx={{ fontWeight: 500 }}>{plan.name}</TableCell>
                   <TableCell>{plan.count}</TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>{PLAN_CATALOG_CURRENCY} {(plan.revenue ?? 0).toLocaleString()}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>{formatMoneyWithCurrencyCode(plan.revenue, PLAN_CATALOG_CURRENCY)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -135,6 +146,10 @@ export function RevenueByPlanChart({ revenueByPlan }: { revenueByPlan?: RevenueP
 export function RevenueByCountryChart({ revenueByCountry }: { revenueByCountry?: RevenueCountry[] }) {
   const currency = revenueByCountry?.find((row) => row.currency)?.currency ?? "KES";
   const missingFx = missingFxCurrencies(revenueByCountry);
+  const chartRows = revenueByCountry?.slice(0, 10).map((row) => ({
+    ...row,
+    chartRevenue: exactMoneyDisplayNumber(row.revenue),
+  }));
   return (
     <Card>
       <CardHeader>
@@ -145,12 +160,12 @@ export function RevenueByCountryChart({ revenueByCountry }: { revenueByCountry?:
       <CardContent sx={{ display: 'flex', gap: 4 }}>
         <Box sx={{ height: '300px', flex: 1 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={revenueByCountry?.slice(0, 10)} layout="vertical">
+            <BarChart data={chartRows} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis type="number" tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
               <YAxis type="category" dataKey="country" width={60} />
-              <Tooltip formatter={(value: number) => [`${currency} ${value.toLocaleString()}`, "MRR"]} />
-              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+              <Tooltip formatter={(_value, _name, item) => [formatCurrency(item.payload?.revenue, currency), "MRR"]} />
+              <Bar dataKey="chartRevenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </Box>
@@ -168,7 +183,7 @@ export function RevenueByCountryChart({ revenueByCountry }: { revenueByCountry?:
                 <TableRow key={c.country}>
                   <TableCell sx={{ fontWeight: 500 }}>{c.country}</TableCell>
                   <TableCell>{c.count}</TableCell>
-                  <TableCell sx={{ textAlign: 'right' }}>{c.currency ?? currency} {(c.revenue ?? 0).toLocaleString()}</TableCell>
+                  <TableCell sx={{ textAlign: 'right' }}>{formatMoneyWithCurrencyCode(c.revenue, c.currency ?? currency)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

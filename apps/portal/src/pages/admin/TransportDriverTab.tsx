@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 // Assign Students Dialog Component
 export function AssignStudentsDialog({
@@ -32,8 +33,8 @@ export function AssignStudentsDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
 
-  const { data: students, isLoading: studentsLoading } = useStudents();
-  const { data: assignments } = useRouteAssignments(routeId);
+  const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents();
+  const { data: assignments, error: assignmentsError, refetch: refetchAssignments } = useRouteAssignments(routeId);
   const assignMutation = useAssignStudentToRoute();
   const removeMutation = useRemoveStudentFromRoute();
 
@@ -66,17 +67,30 @@ export function AssignStudentsDialog({
   };
 
   const handleAssignStudents = async () => {
-    for (const studentId of selectedStudents) {
-      await assignMutation.mutateAsync({ route_id: routeId, student_id: studentId });
+    try {
+      for (const studentId of selectedStudents) {
+        await assignMutation.mutateAsync({ route_id: routeId, student_id: studentId });
+      }
+      setSelectedStudents([]);
+      toast.success(`Assigned ${selectedStudents.length} student(s) to route`);
+    } catch {
+      // useAssignStudentToRoute (alias of useAssignStudentTransport) onError already toasts the failure; keep the selection
     }
-    setSelectedStudents([]);
-    toast.success(`Assigned ${selectedStudents.length} student(s) to route`);
   };
 
   const handleRemoveStudent = async (assignmentId: string) => {
-    await removeMutation.mutateAsync(assignmentId);
-    toast.success("Student removed from route");
+    try {
+      await removeMutation.mutateAsync(assignmentId);
+      toast.success("Student removed from route");
+    } catch {
+      // useRemoveStudentFromRoute onError already toasts the failure
+    }
   };
+
+  // INV-TRUTH-001: failed student or assignment reads must not present an
+  // empty assignment selector or claim that no students use this route.
+  const readError = studentsError ?? assignmentsError;
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchStudents(), refetchAssignments()]); }} />;
 
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
@@ -89,7 +103,7 @@ export function AssignStudentsDialog({
         </DialogHeader>
 
         <Tabs defaultValue="assign" sx={{ width: '100%' }}>
-          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <TabsList>
             <TabsTrigger value="assign">Assign New</TabsTrigger>
             <TabsTrigger value="current">
               Current ({assignments?.length || 0})
@@ -147,7 +161,7 @@ export function AssignStudentsDialog({
 
             {selectedStudents.length > 0 && (
               <Button
-                onClick={handleAssignStudents}
+                onClick={() => { void handleAssignStudents(); /* handleAssignStudents swallows the rejection; useAssignStudentToRoute (alias of useAssignStudentTransport) onError toasts it */ }}
                 disabled={assignMutation.isPending}
                 sx={{ width: '100%' }}
               >
@@ -183,7 +197,7 @@ export function AssignStudentsDialog({
                         variant="ghost"
                         size="icon"
                         aria-label="Remove student from route"
-                        onClick={() => handleRemoveStudent(assignment.id)}
+                        onClick={() => { void handleRemoveStudent(assignment.id); /* handleRemoveStudent catches its own errors */ }}
                         disabled={removeMutation.isPending}
                       >
                         <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />

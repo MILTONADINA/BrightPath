@@ -8,18 +8,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Box from "@mui/material/Box";
+import TextField from "@mui/material/TextField";
+import { formatRecordedMoney } from "./invoice-currency-totals";
 
 interface Invoice {
   id: string;
   tenant_id: string;
   tenant_name: string;
   invoice_number: string;
-  amount: number;
-  currency: string;
+  amount: string;
+  currency: string | null;
   status: "pending" | "paid" | "overdue" | "cancelled";
   due_date: string;
   paid_at?: string;
-  items: { description: string; amount: number }[];
+  items: { description: string; amount: string }[];
   notes?: string;
 }
 
@@ -53,7 +55,7 @@ export function InvoiceEditDialog({
               </div>
               <div>
                 <Label>Amount</Label>
-                <Box component="p" sx={{ fontWeight: 500 }}>{selectedInvoice.currency} {selectedInvoice.amount.toLocaleString()}</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>{formatRecordedMoney(selectedInvoice.amount, selectedInvoice.currency)}</Box>
               </div>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -67,18 +69,28 @@ export function InvoiceEditDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="overdue">Overdue</SelectItem>
                   <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label>Due date</Label>
+              <TextField
+                type="date"
+                size="small"
+                value={selectedInvoice.due_date.slice(0, 10)}
+                onChange={(event) => onInvoiceChange({
+                  ...selectedInvoice,
+                  due_date: event.target.value,
+                })}
+              />
             </Box>
             <Box sx={{ p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
               <Label>Line Items</Label>
               {selectedInvoice.items.map((item) => (
                 <Box key={item.description} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mt: 1 }}>
                   <span>{item.description}</span>
-                  <span>{selectedInvoice.currency} {item.amount.toLocaleString()}</span>
+                  <span>{formatRecordedMoney(item.amount, selectedInvoice.currency)}</span>
                 </Box>
               ))}
             </Box>

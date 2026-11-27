@@ -85,7 +85,7 @@ export class GradesAcademicReportsController {
     @Query() query: WithAssessmentsQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
-    if (isLearnerOnly(req.userRoles)) {
+    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.service.recentGradesWithAssessments(
         req.user.sub,
         studentId,

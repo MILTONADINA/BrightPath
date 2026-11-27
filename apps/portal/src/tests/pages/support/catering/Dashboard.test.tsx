@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,16 +7,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 // ShoppingBasket is referenced in the source but not imported — provide a global stub
-(globalThis as any).ShoppingBasket = ({ sx, className }: any) => null;
+(globalThis as any).ShoppingBasket = () => null;
 // mealsLoading is referenced but never declared in the source — stub it falsy
 (globalThis as any).mealsLoading = false;
+const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Catering data unavailable</button>,
+}));
 
 vi.mock('@/hooks/useCatering', () => ({
   useCateringStats: () => ({
+    ...reads,
     data: { dailyMeals: 350, scheduledMeals: 21, lowStock: 0, pendingOrders: 2 },
     isLoading: false,
   }),
   useMealPlans: () => ({
+    ...reads,
     data: [
       {
         id: 'm1',
@@ -29,11 +36,13 @@ vi.mock('@/hooks/useCatering', () => ({
     ],
   }),
   useKitchenInventory: () => ({
+    ...reads,
     data: [
       { id: 'i1', name: 'Rice', category: 'Grains', quantity: 50, unit: 'kg' },
     ],
   }),
   useDietaryRequirements: () => ({
+    ...reads,
     data: [
       { type: 'Vegetarian', count: 7 },
       { type: 'Halal', count: 3 },
@@ -60,7 +69,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  Tabs: ({ children, value }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
   TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
   TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
   TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
@@ -85,7 +94,22 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+afterEach(() => {
+  reads.error = null;
+  reads.refetch.mockClear();
+});
+
 describe('CateringDashboard', () => {
+  it('renders an outage instead of zero catering KPIs and empty menu claims', () => {
+    reads.error = new Error('catering offline');
+    const { getByTestId, queryByText } = wrap(<CateringDashboard />);
+    expect(getByTestId('read-error')).toBeTruthy();
+    getByTestId('read-error').click();
+    expect(reads.refetch).toHaveBeenCalledTimes(4);
+    expect(queryByText('Daily Meals')).toBeNull();
+    expect(queryByText('No menu scheduled')).toBeNull();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<CateringDashboard />);
     expect(container).toBeTruthy();

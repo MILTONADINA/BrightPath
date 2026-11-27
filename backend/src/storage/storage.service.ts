@@ -48,7 +48,7 @@ export class StorageService {
    * stores dto.file_paths verbatim with no prefix validation), so a caller could
    * plant ANOTHER tenant's object key in their own resource row and then sign it
    * (confused deputy → cross-tenant read of the service-role-signed object).
-   * Every object is stored under `${tenantId}/` (StorageFilesService.upload), so
+   * Every object is stored under `${tenantId}/` (server-issued reservations), so
    * the prefix check is the authoritative cross-tenant boundary — mirroring the
    * sibling /download guard. Also reject any `.`/`..`/empty segment so a path can
    * never normalize out of its tenant prefix.

@@ -14,7 +14,8 @@ part 'record_usage_dto.g.dart';
 /// * [operation] - Operation to record
 /// * [count] - Number of operations to record
 @BuiltValue()
-abstract class RecordUsageDto implements Built<RecordUsageDto, RecordUsageDtoBuilder> {
+abstract class RecordUsageDto
+    implements Built<RecordUsageDto, RecordUsageDtoBuilder> {
   /// Operation to record
   @BuiltValueField(wireName: r'operation')
   String get operation;
@@ -25,16 +26,19 @@ abstract class RecordUsageDto implements Built<RecordUsageDto, RecordUsageDtoBui
 
   RecordUsageDto._();
 
-  factory RecordUsageDto([void updates(RecordUsageDtoBuilder b)]) = _$RecordUsageDto;
+  factory RecordUsageDto([void updates(RecordUsageDtoBuilder b)]) =
+      _$RecordUsageDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordUsageDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordUsageDto> get serializer => _$RecordUsageDtoSerializer();
+  static Serializer<RecordUsageDto> get serializer =>
+      _$RecordUsageDtoSerializer();
 }
 
-class _$RecordUsageDtoSerializer implements PrimitiveSerializer<RecordUsageDto> {
+class _$RecordUsageDtoSerializer
+    implements PrimitiveSerializer<RecordUsageDto> {
   @override
   final Iterable<Type> types = const [RecordUsageDto, _$RecordUsageDto];
 
@@ -64,7 +68,11 @@ class _$RecordUsageDtoSerializer implements PrimitiveSerializer<RecordUsageDto> 
     RecordUsageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -121,4 +129,3 @@ class _$RecordUsageDtoSerializer implements PrimitiveSerializer<RecordUsageDto> 
     return result.build();
   }
 }
-

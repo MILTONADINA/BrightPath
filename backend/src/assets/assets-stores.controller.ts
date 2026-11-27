@@ -20,6 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { AssetsStoresService } from './assets-stores.service';
+import { LegacyStoresWriter } from './journeys/asj-legacy-patch.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -55,14 +56,16 @@ export class AssetsStoresController {
   @ApiOperation({ summary: 'List store items' })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'page', required: false })
   listItems(
     @Request() req: { user: { sub: string } },
     @Query('search') search?: string,
     // Validate as an int so a non-numeric ?limit 400s instead of forwarding
     // NaN into the raw-SQL LIMIT clause.
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('page', new ParseIntPipe({ optional: true })) page?: number,
   ) {
-    return this.service.listItems(req.user.sub, search, limit);
+    return this.service.listItems(req.user.sub, search, limit, page);
   }
 
   @Get('stores/items/:id')
@@ -76,20 +79,21 @@ export class AssetsStoresController {
     return this.service.getItem(req.user.sub, id);
   }
 
+  // FR-016: delegates to the Feature 59 ledger (absent) -> disabled.
+  @LegacyStoresWriter('legacy.stores.item.quantity')
   @Patch('stores/items/:id')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
-  @ApiOperation({ summary: 'Update a store item on-hand quantity' })
+  @ApiOperation({
+    summary: 'Retired: on-hand is a ledger projection and is never set',
+    deprecated: true,
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 422, description: 'STOCK.PROJECTION.READ_ONLY' })
   updateItem(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateStoreItemDto,
-    @Request() req: { user: { sub: string } },
-  ) {
-    return this.service.updateItemQuantity(
-      req.user.sub,
-      id,
-      data.current_quantity,
-    );
+    @Param('id', ParseUUIDPipe) _id: string,
+    @Body() _data: UpdateStoreItemDto,
+  ): never {
+    return this.service.refuseBalanceOverwrite();
   }
 
   @Get('stores/transactions')
@@ -105,10 +109,13 @@ export class AssetsStoresController {
     return this.service.listTransactions(req.user.sub, limit);
   }
 
+  // FR-016: delegates to the Feature 59 ledger (absent) -> disabled.
+  @LegacyStoresWriter('legacy.stores.transaction')
   @Post('stores/transactions')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Record a store stock movement' })
   @ApiResponse({ status: 201, description: 'Transaction recorded' })
+  @ApiResponse({ status: 422, description: 'STOCK.BALANCE.NEGATIVE' })
   createTransaction(
     @Body() data: CreateStoreTransactionDto,
     @Request() req: { user: { sub: string } },
@@ -127,6 +134,8 @@ export class AssetsStoresController {
     return this.service.listRequisitions(req.user.sub, status);
   }
 
+  // FR-016: delegates to the Feature 59 ledger (absent) -> disabled.
+  @LegacyStoresWriter('legacy.stores.requisition.update')
   @Patch('stores/requisitions/:id')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Approve / reject a store requisition' })

@@ -12,7 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => {
   const mockRow = { font: {} as Record<string, unknown>, fill: {} as Record<string, unknown> };
   const mockWorksheet = {
-    addRow: vi.fn(() => mockRow),
+    addRow: vi.fn((_values?: unknown) => mockRow),
     getRow: vi.fn(() => mockRow),
     columns: [{ width: 15 }, { width: 15 }, { width: 15 }, { width: 15 }, { width: 15 }],
   };
@@ -57,6 +57,7 @@ import {
   exportPayments,
   exportFeeProfiles,
   exportGrades,
+  exportAssessmentGrades,
   exportStudentReport,
 } from '@/lib/exportUtils';
 
@@ -118,10 +119,9 @@ describe('lib/exportUtils.ts', () => {
       {
         invoice_number: 'INV-001',
         students: {
-          profiles: { full_name: 'Alice Wanjiru' },
+          first_name: 'Alice',
+          last_name: 'Wanjiru',
           admission_number: 'ADM001',
-          guardian_name: 'Jane Wanjiru',
-          guardian_phone: '0712345678',
         },
         terms: { name: 'Term 1 2024' },
         total_amount: 15000,
@@ -143,6 +143,10 @@ describe('lib/exportUtils.ts', () => {
       const headerRow = addRowCalls[0][0] as string[];
       expect(headerRow).toContain('Invoice Number');
       expect(headerRow).toContain('Balance');
+      expect(headerRow).not.toContain('Guardian Name');
+      expect(headerRow).not.toContain('Guardian Phone');
+      const studentNameIndex = headerRow.indexOf('Student Name');
+      expect((addRowCalls[1][0] as unknown[])[studentNameIndex]).toBe('Alice Wanjiru');
     });
 
     it('handles invoices with missing optional fields', async () => {
@@ -206,8 +210,9 @@ describe('lib/exportUtils.ts', () => {
         description: 'Main tuition',
         amount: 20000,
         is_mandatory: true,
-        class_sections: { name: 'Grade 5A' },
-        terms: { name: 'Term 1' },
+        grade_level_id: 'grade-5',
+        grade_levels: { name: 'Grade 5' },
+        billing_frequency: 'per_term',
         created_at: '2024-01-01',
       },
     ];
@@ -229,11 +234,11 @@ describe('lib/exportUtils.ts', () => {
       expect(dataRow).toContain('Optional');
     });
 
-    it('falls back to "All Classes" when class_sections missing', async () => {
-      const p = [{ ...mockProfiles[0], class_sections: undefined }];
+    it('falls back to "All grades" when no grade level is selected', async () => {
+      const p = [{ ...mockProfiles[0], grade_level_id: null, grade_levels: null }];
       await exportFeeProfiles(p);
       const dataRow = mocks.mockWorksheet.addRow.mock.calls[1][0] as unknown[];
-      expect(dataRow).toContain('All Classes');
+      expect(dataRow).toContain('All grades');
     });
   });
 
@@ -241,18 +246,23 @@ describe('lib/exportUtils.ts', () => {
   describe('exportGrades', () => {
     const mockGrades = [
       {
-        students: { admission_number: 'ADM001', profiles: { full_name: 'Alice' } },
+        students: { admission_number: 'ADM001', first_name: 'Alice', last_name: 'Kamau' },
         assessments: {
-          courses: { name: 'Mathematics', code: 'MATH101' },
+          id: 'assessment-1', tenant_id: 'tenant-1',
+          subjects: { name: 'Mathematics', code: 'MATH101' },
           name: 'Mid-Term',
-          assessment_type: 'exam',
-          total_marks: 100,
+          type: 'exam',
+          max_marks: 100,
+          weight: 40,
+          status: 'released',
+          created_at: '2024-01-01', updated_at: '2024-01-01',
           terms: { name: 'Term 1' },
         },
-        score: 85,
-        grade: 'A',
+        marks_obtained: '85.00',
+        max_marks: '100.00',
+        letter_grade: 'A',
         remarks: 'Excellent',
-        submitted_at: '2024-02-20',
+        entered_at: '2024-02-20',
       },
     ];
 
@@ -283,20 +293,47 @@ describe('lib/exportUtils.ts', () => {
     });
   });
 
+  describe('exportAssessmentGrades', () => {
+    const assessment = {
+      id: 'assessment-1', tenant_id: 'tenant-1', name: 'Mid-Term', type: 'exam' as const,
+      weight: 40, max_marks: 100, status: 'released' as const,
+      created_at: '2024-01-01', updated_at: '2024-01-01',
+      subjects: { name: 'Mathematics', code: 'MATH101' },
+      classes: { name: 'Form 2A' }, terms: { name: 'Term 1' }, date: '2024-02-20',
+    };
+    const rows = [{
+      students: { admission_number: 'ADM001', first_name: 'Alice', last_name: 'Kamau' },
+      marks_obtained: '85.00', max_marks: '100.00', letter_grade: 'A', remarks: 'Excellent',
+    }];
+
+    it('writes the canonical teacher fixture values into workbook cells', async () => {
+      await exportAssessmentGrades(rows, assessment, {
+        count: 1, average: 85, highest: 85, lowest: 85, passRate: 100,
+      });
+      expect(mocks.mockWorksheet.addRow.mock.calls[0][0]).toEqual([
+        'No.', 'Admission Number', 'Student Name', 'Score', 'Total Marks', 'Percentage', 'Grade', 'Remarks',
+      ]);
+      expect(mocks.mockWorksheet.addRow.mock.calls[1][0]).toEqual([
+        1, 'ADM001', 'Alice Kamau', 85, 100, '85.00', 'A', 'Excellent',
+      ]);
+    });
+  });
+
   // ===== exportStudentReport =====
   describe('exportStudentReport', () => {
     const mockStudentGrades = [
       {
+        subjects: { name: 'Science', code: 'SCI101' },
         assessments: {
-          courses: { name: 'Science', code: 'SCI101' },
           name: 'Final Exam',
-          assessment_type: 'exam',
-          total_marks: 100,
+          type: 'exam',
+          max_marks: 100,
           terms: { name: 'Term 2' },
           date: '2024-06-15',
         },
-        score: 90,
-        grade: 'A',
+        marks_obtained: '90.00',
+        max_marks: '100.00',
+        letter_grade: 'A',
         remarks: 'Outstanding',
       },
     ];
@@ -315,9 +352,15 @@ describe('lib/exportUtils.ts', () => {
       expect(mocks.mockWorkbookInstance.addWorksheet).toHaveBeenCalledWith('Report Card');
     });
 
-    it('handles grades with missing assessment fields', async () => {
-      const grades = [{ score: 70 }];
-      await expect(exportStudentReport('Test Student', grades)).resolves.not.toThrow();
+    it('writes the canonical student fixture values into workbook cells', async () => {
+      await exportStudentReport('Student Name', mockStudentGrades);
+      expect(mocks.mockWorksheet.addRow.mock.calls[1][0]).toEqual([
+        'Science', 'SCI101', 'Final Exam', 'exam', 90, 100, '90.00', 'A', 'Outstanding', 'Term 2', '2024-01-15',
+      ]);
+    });
+
+    it('rejects grades with missing canonical relations', async () => {
+      await expect(exportStudentReport('Test Student', [{ score: 70 }])).rejects.toThrow(/grade export row/i);
     });
   });
 });

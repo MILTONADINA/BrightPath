@@ -20,6 +20,7 @@ import { studentPortalService } from "@/lib/api/student-portal";
 import Box from "@mui/material/Box";
 import { ClassBanner, SlotRow } from "./TimetableSlotCard";
 import type { TimetableSlot } from "./TimetableSlotCard";
+import { useTenantTimetableClock } from "@/hooks/useTenantTimetableClock";
 
 const DAYS_OF_WEEK = [
   { value: 1, label: "Monday", short: "Mon" },
@@ -41,12 +42,15 @@ const fmtTime = (t?: string) => {
 
 const StudentTimetable = () => {
   const { profile } = useAuth();
-  const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const day = new Date().getDay();
-    return day === 0 ? 7 : day;
-  });
+  const tenantClock = useTenantTimetableClock();
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ["student-for-timetable", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -62,9 +66,8 @@ const StudentTimetable = () => {
     refetch: refetchTimetable,
   } = useStudentTimetable(studentData?.id || "");
 
-  const today = new Date();
-  const currentDayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
-  const currentTime = today.getHours() * 60 + today.getMinutes();
+  const currentDayOfWeek = tenantClock.weekday;
+  const currentTime = tenantClock.minuteOfDay;
 
   const slotsByDay = useMemo(() => {
     if (!timetableSlots) return {};
@@ -117,11 +120,17 @@ const StudentTimetable = () => {
     );
   }
 
-  if (timetableError) {
+  const readError = profileError || timetableError;
+  // INV-TRUTH-001: a failed profile/timetable read is not a missing student or
+  // a genuinely empty weekly schedule.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="My Timetable" description="Your day and week schedule" />
-        <ErrorState error={timetableError} retry={() => refetchTimetable()} />
+        <ErrorState
+          error={readError}
+          retry={() => void Promise.all([refetchProfile(), refetchTimetable()])}
+        />
       </Box>
     );
   }
@@ -159,8 +168,8 @@ const StudentTimetable = () => {
           <CardDescription>Classes, rooms, and teachers</CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs value={String(selectedDay)} onValueChange={(v) => setSelectedDay(Number(v))}>
-            <TabsList sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(7, 1fr)' }, mb: 3 }}>
+          <Tabs value={String(selectedDay ?? currentDayOfWeek)} onValueChange={(v) => setSelectedDay(Number(v))}>
+            <TabsList>
               {DAYS_OF_WEEK.map((day) => (
                 <TabsTrigger key={day.value} value={String(day.value)}>
                   <Box component="span" sx={{ display: { md: 'inline' } }}>{day.label}</Box>

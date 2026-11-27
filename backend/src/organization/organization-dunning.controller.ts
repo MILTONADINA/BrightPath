@@ -21,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { DunningSettingsDto } from './dto/dunning-settings.dto';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 /**
  * Caller-tenant dunning (automatic payment-reminder) settings. tenant_id is
@@ -30,7 +31,7 @@ import { DunningSettingsDto } from './dto/dunning-settings.dto';
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
 @Controller('organization')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, OrganizationTenantRootGuard)
 export class OrganizationDunningController {
   constructor(private readonly dunning: OrganizationDunningService) {}
 

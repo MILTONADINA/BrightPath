@@ -3,9 +3,14 @@ import { validate } from 'class-validator';
 import { CreateClinicVisitDto, VisitStatus } from './create-clinic-visit.dto';
 
 const STUDENT = '11111111-1111-4111-8111-111111111111';
+const WRITE_INTENT = '5f0c2a10-0000-4000-8000-0000000000a1';
 
+// Every create carries an intent id (FR-011) unless a case overrides it.
 async function errorsFor(payload: Record<string, unknown>) {
-  const dto = plainToInstance(CreateClinicVisitDto, payload);
+  const dto = plainToInstance(CreateClinicVisitDto, {
+    intent_id: WRITE_INTENT,
+    ...payload,
+  });
   const errors = await validate(dto, {
     whitelist: true,
     forbidNonWhitelisted: true,
@@ -16,10 +21,42 @@ async function errorsFor(payload: Record<string, unknown>) {
 }
 
 describe('CreateClinicVisitDto', () => {
+  it('FR-011 requires an intent_id on every create', async () => {
+    expect(
+      await errorsFor({
+        intent_id: undefined,
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
+    ).toContain('intent_id');
+  });
+
+  it('FR-011 requires intent_id to be a UUID', async () => {
+    expect(
+      await errorsFor({
+        intent_id: 'not-a-uuid',
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
+    ).toContain('intent_id');
+  });
+
   it('accepts a minimal valid payload', async () => {
     expect(
-      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
     ).toEqual([]);
+  });
+
+  it('requires the tenant-local visit date instead of guessing from DB time', async () => {
+    expect(
+      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+    ).toContain('visit_date');
   });
 
   it('accepts a full valid payload', async () => {
@@ -38,10 +75,20 @@ describe('CreateClinicVisitDto', () => {
         weight: 42.5,
         referred_to: 'City Hospital',
         return_to_class: false,
-        attended_by: STUDENT,
         notes: 'n',
       }),
     ).toEqual([]);
+  });
+
+  it('rejects attended_by because the authenticated caller is stamped server-side', async () => {
+    expect(
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+        attended_by: STUDENT,
+      }),
+    ).toContain('attended_by');
   });
 
   it('requires student_id to be a UUID', async () => {
@@ -140,13 +187,18 @@ describe('CreateClinicVisitDto', () => {
         id: '22222222-2222-4222-8222-222222222222',
         student_id: STUDENT,
         complaint: 'Headache',
+        visit_date: '2026-06-04',
       }),
     ).toEqual([]);
   });
 
   it('is valid with no id at all (id is optional)', async () => {
     expect(
-      await errorsFor({ student_id: STUDENT, complaint: 'Headache' }),
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+      }),
     ).toEqual([]);
   });
 
@@ -158,5 +210,30 @@ describe('CreateClinicVisitDto', () => {
         complaint: 'x',
       }),
     ).toContain('id');
+  });
+});
+
+describe('BPA-CLINICAL D3', () => {
+  it('BP-HEALTH-MEDICATION-ORDER-AC-001: Medication order: a nurse visit, parent message or prior administration cannot create an order', async () => {
+    const visit = {
+      student_id: STUDENT,
+      complaint: 'Headache',
+      visit_date: '2026-06-04',
+    };
+    expect(await errorsFor(visit)).toEqual([]);
+    // A nurse visit cannot carry an order, a prescriber, an order version or a
+    // dose: every such field is rejected by the whitelist.
+    for (const field of [
+      'medication_ref',
+      'dose_instruction_ref',
+      'safety_review_ref',
+      'prescriber_actor_id',
+      'order_group_id',
+      'order_version',
+      'dose',
+      'dosage',
+    ]) {
+      expect(await errorsFor({ ...visit, [field]: 'x' })).toContain(field);
+    }
   });
 });

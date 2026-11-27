@@ -1,7 +1,4 @@
-/**
- * Sub-components for FeeProfiles page: table and dialog
- */
-
+/** Sub-components for FeeProfiles page: table and dialog. */
 import CircularProgress from "@mui/material/CircularProgress";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -12,38 +9,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { feeCurrencyUnitLabel, formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { isExactMoneyAtLeast } from "@/lib/exact-money";
 import Box from "@mui/material/Box";
+import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
+import { isFeeProfileCategory, isFeeProfileFrequency } from "@/components/fees/fee-profile-dialog-options";
 
 export interface FeeStructureForm {
   name: string;
-  amount: number;
-  category: string;
-  billing_frequency: string;
+  amount: string; // INV-MONEY-002: exact decimal string on the wire, never a float
+  category: CreateFeeStructureInput["category"];
+  billing_frequency: CreateFeeStructureInput["billing_frequency"];
   academic_year_id: string;
   is_active: boolean;
   is_mandatory: boolean;
@@ -52,6 +33,7 @@ export interface FeeStructureForm {
 interface FeeStructureTableProps {
   isLoading: boolean;
   filteredStructures?: FeeStructure[];
+  feeCurrency: FeeCurrencyResolution;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   onEdit: (structure: FeeStructure) => void;
@@ -61,6 +43,7 @@ interface FeeStructureTableProps {
 export function FeeStructureTable({
   isLoading,
   filteredStructures,
+  feeCurrency,
   searchQuery,
   setSearchQuery,
   onEdit,
@@ -117,7 +100,8 @@ export function FeeStructureTable({
                       {structure.name}
                       {!structure.is_active && <Badge variant="secondary" sx={{ ml: 1 }}>Inactive</Badge>}
                     </TableCell>
-                    <TableCell>{formatCurrency(structure.amount)}</TableCell>
+                    {/* INV-MONEY-001: the parent resolves the tenant unit; never default this Decimal fee to KES. */}
+                    <TableCell>{formatFeeAggregate(structure.amount, feeCurrency)}</TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{structure.category}</TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{structure.billing_frequency.replace('_', ' ')}</TableCell>
                     <TableCell>
@@ -152,6 +136,7 @@ interface FeeStructureDialogProps {
   setFormData: (data: FeeStructureForm) => void;
   onSubmit: (e: React.FormEvent) => void;
   isBusy: boolean;
+  feeCurrency?: FeeCurrencyResolution;
   academicYears?: Array<{ id: string; name: string; is_current?: boolean }>;
 }
 
@@ -163,6 +148,7 @@ export function FeeStructureDialog({
   setFormData,
   onSubmit,
   isBusy,
+  feeCurrency,
   academicYears,
 }: FeeStructureDialogProps) {
   return (
@@ -204,17 +190,18 @@ export function FeeStructureDialog({
 
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Amount</Label>
+              {/* INV-MONEY-001: editing a fee without its resolved unit is not an honest money control. */}
+              <Label>Amount ({feeCurrencyUnitLabel(feeCurrency)})</Label>
               <Input
                 type="number"
                 min="0.01"
                 step="0.01"
                 value={formData.amount}
-                onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
-                aria-invalid={!(formData.amount >= 0.01)}
+                onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                aria-invalid={!isExactMoneyAtLeast(formData.amount, "0.01")}
                 required
               />
-              {!(formData.amount >= 0.01) && (
+              {!isExactMoneyAtLeast(formData.amount, "0.01") && (
                 <Box component="p" sx={{ m: 0, fontSize: '0.75rem', color: 'error.main' }}>
                   Amount must be at least 0.01
                 </Box>
@@ -224,7 +211,11 @@ export function FeeStructureDialog({
               <Label>Category</Label>
               <Select
                 value={formData.category}
-                onValueChange={(val) => setFormData({ ...formData, category: val })}
+                onValueChange={(value) => {
+                  if (isFeeProfileCategory(value)) {
+                    setFormData({ ...formData, category: value });
+                  }
+                }}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -243,7 +234,11 @@ export function FeeStructureDialog({
             <Label>Billing Frequency</Label>
             <Select
               value={formData.billing_frequency}
-              onValueChange={(val) => setFormData({ ...formData, billing_frequency: val })}
+              onValueChange={(value) => {
+                if (isFeeProfileFrequency(value)) {
+                  setFormData({ ...formData, billing_frequency: value });
+                }
+              }}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -256,23 +251,25 @@ export function FeeStructureDialog({
 
           <Box sx={{ display: 'flex', gap: 3, pt: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <input
-                type="checkbox"
+              <Checkbox
                 id="is_mandatory"
                 aria-label="Mark fee as mandatory"
                 checked={formData.is_mandatory}
-                onChange={e => setFormData({ ...formData, is_mandatory: e.target.checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, is_mandatory: checked === true })
+                }
                 sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
               />
               <Label htmlFor="is_mandatory" sx={{ cursor: 'pointer' }}>Mandatory</Label>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <input
-                type="checkbox"
+              <Checkbox
                 id="is_active"
                 aria-label="Mark fee as active"
                 checked={formData.is_active}
-                onChange={e => setFormData({ ...formData, is_active: e.target.checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, is_active: checked === true })
+                }
                 sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
               />
               <Label htmlFor="is_active" sx={{ cursor: 'pointer' }}>Active</Label>

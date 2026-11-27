@@ -200,7 +200,7 @@ export function CommunicationRecipientSelect({
           <Box sx={{ position: 'relative' }}>
             <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
-              placeholder="Search by name, email, or phone..."
+              placeholder="Search by name or identifier..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               sx={{ pl: 4.5 }}
@@ -219,16 +219,16 @@ export function CommunicationRecipientSelect({
               {getFilteredStudents().map((student: StudentRecipient) => (
                 <Box key={student.id} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
                   <Checkbox
-                    id={`student-${student.id}`}
-                    checked={formData.recipients.students.includes(student.id)}
+                    id={`student-${student.recipient_id}`}
+                    checked={formData.recipients.students.includes(student.recipient_id || "")}
                     onCheckedChange={(checked) =>
-                      handleRecipientChange("students", student.id, checked as boolean)
+                      handleRecipientChange("students", student.recipient_id || "", checked as boolean)
                     }
                   />
-                  <Label htmlFor={`student-${student.id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
-                    <div>{student.profiles?.full_name}</div>
+                  <Label htmlFor={`student-${student.recipient_id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
+                    <div>{student.full_name}</div>
                     <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      {student.admission_number} • {student.profiles?.email}
+                      {student.admission_number}
                     </Box>
                   </Label>
                 </Box>
@@ -277,16 +277,16 @@ export function CommunicationRecipientSelect({
               {getFilteredStaff().map((staffMember: StaffRecipient) => (
                 <Box key={staffMember.id} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
                   <Checkbox
-                    id={`staff-${staffMember.id}`}
-                    checked={formData.recipients.staff.includes(staffMember.id)}
+                    id={`staff-${staffMember.recipient_id}`}
+                    checked={formData.recipients.staff.includes(staffMember.recipient_id || "")}
                     onCheckedChange={(checked) =>
-                      handleRecipientChange("staff", staffMember.id, checked as boolean)
+                      handleRecipientChange("staff", staffMember.recipient_id || "", checked as boolean)
                     }
                   />
-                  <Label htmlFor={`staff-${staffMember.id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
-                    <div>{staffMember.profiles?.full_name}</div>
+                  <Label htmlFor={`staff-${staffMember.recipient_id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
+                    <div>{staffMember.full_name}</div>
                     <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      {staffMember.profiles?.email}
+                      {staffMember.staff_number}
                     </Box>
                   </Label>
                 </Box>

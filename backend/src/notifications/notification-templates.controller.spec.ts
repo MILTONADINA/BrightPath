@@ -1,3 +1,4 @@
+import { CommSendPermissionGuard } from '../communication/comm-send-permission.guard';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotificationTemplatesController } from './notification-templates.controller';
@@ -5,6 +6,8 @@ import { NotificationTemplatesService } from './notification-templates.service';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { NotificationTestEntitlementGuard } from './notification-test-entitlement.guard';
 
 describe('NotificationTemplatesController', () => {
   let controller: NotificationTemplatesController;
@@ -14,6 +17,7 @@ describe('NotificationTemplatesController', () => {
   beforeEach(async () => {
     templates = {
       upsertTemplate: jest.fn(),
+      listTemplates: jest.fn(),
       sendTest: jest.fn(),
     };
     notifications = {
@@ -29,6 +33,10 @@ describe('NotificationTemplatesController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CommSendPermissionGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(NotificationTestEntitlementGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(NotificationTemplatesController);
@@ -53,6 +61,7 @@ describe('NotificationTemplatesController', () => {
     controller.createNotification(user, dto);
     expect(notifications.createSingle).toHaveBeenCalledWith({
       tenantId: 't-1',
+      senderId: 'u-1',
       userId: 'r-1',
       title: 'Hi',
       message: 'Body',
@@ -98,5 +107,26 @@ describe('NotificationTemplatesController', () => {
     const dto = { channel: 'email' } as never;
     controller.sendTest(user, dto);
     expect(templates.sendTest).toHaveBeenCalledWith('u-5', dto);
+  });
+
+  it('listTemplates forwards only the authenticated user identity', () => {
+    templates.listTemplates.mockReturnValue([{ id: 'tpl-1' }]);
+    const user = { sub: 'u-5', tenant_id: 't-5' };
+
+    controller.listTemplates(user);
+
+    expect(templates.listTemplates).toHaveBeenCalledWith('u-5');
+  });
+
+  it('wires a channel-aware entitlement guard onto the test-send route', () => {
+    const guards =
+      (Reflect.getMetadata(
+        GUARDS_METADATA,
+        NotificationTemplatesController.prototype.sendTest,
+      ) as Array<{ name?: string }> | undefined) ?? [];
+
+    expect(guards.map((guard) => guard.name)).toContain(
+      'NotificationTestEntitlementGuard',
+    );
   });
 });

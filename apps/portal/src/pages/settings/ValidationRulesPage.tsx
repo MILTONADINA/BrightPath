@@ -1,6 +1,11 @@
 /**
  * Validation Rules Page
- * View and configure validation rules for the system
+ *
+ * Shows the selected country profile's phone, address and name rules in plain
+ * language (feature 11, FR-004/FR-006). Tenants cannot type or edit a pattern:
+ * phone rules come only from the profile, so the legacy tenant phone format
+ * pattern is no longer displayed here. Identifier and password rules below are
+ * the existing system rules and are unchanged.
  */
 
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -12,6 +17,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useValidationRules } from "@/hooks/useValidation";
+import { ProfileRulesCard } from "@/features/country-profiles/ProfileRulesCard";
 
 import Box from "@mui/material/Box";
 
@@ -33,11 +39,14 @@ export default function ValidationRulesPage() {
       />
     );
   }
-  const ruleCount = Object.keys(rules || {}).filter(k => (rules as Record<string, unknown>)?.[k]).length;
+  const ruleCount = Object.keys(rules || {})
+    .filter(k => k !== 'phone_format' && (rules as Record<string, unknown>)?.[k]).length;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Validation Rules" description="System validation settings" />
+
+      <ProfileRulesCard />
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -93,12 +102,6 @@ export default function ValidationRulesPage() {
                 {rules.password_rules.require_number && <Badge sx={{ bgcolor: 'secondary.main', color: 'secondary.main' }}>Number</Badge>}
                 {rules.password_rules.require_symbol && <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Symbol</Badge>}
               </Box>
-            </Box>
-          )}
-          {rules?.phone_format && (
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
-              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.phone_format.label}</Box>
-              <Box component="span" sx={{ fontFamily: 'monospace' }}>{rules.phone_format.format}</Box>
             </Box>
           )}
           {rules?.email_domain_validation?.enabled && (

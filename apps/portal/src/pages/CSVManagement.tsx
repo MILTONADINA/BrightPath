@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ErrorIcon from "@mui/icons-material/Error";
+import { downloadDayLabel } from "@/lib/utils/download";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import { CSVImportWizard } from "@/components/csv/CSVImportWizard";
 import { CSVExportButton } from "@/components/csv/CSVExportButton";
@@ -44,7 +45,7 @@ export default function CSVManagement() {
   const [exportType, setExportType] = useState<string>("students");
 
   // Fetch students
-  const { data: students = [], isLoading: loadingStudents } = useQuery<StudentExport[]>({
+  const { data: students = [], isLoading: loadingStudents, error: studentsError } = useQuery<StudentExport[]>({
     queryKey: ["export-students", profile?.school_id],
     queryFn: async (): Promise<StudentExport[]> => {
       const data = await fetchStudentsForExport(profile?.school_id || "");
@@ -54,7 +55,7 @@ export default function CSVManagement() {
   });
 
   // Fetch staff
-  const { data: staff = [], isLoading: loadingStaff } = useQuery<StaffExport[]>({
+  const { data: staff = [], isLoading: loadingStaff, error: staffError } = useQuery<StaffExport[]>({
     queryKey: ["export-staff", profile?.school_id],
     queryFn: async (): Promise<StaffExport[]> => {
       const data = await fetchStaffForExport(profile?.school_id || "");
@@ -71,11 +72,12 @@ export default function CSVManagement() {
   };
 
   const getFilename = () => {
-    const date = new Date().toISOString().split('T')[0];
+    const date = downloadDayLabel();
     return `${exportType}_export_${date}`;
   };
 
   const isLoading = loadingStudents || loadingStaff;
+  const exportError = exportType === "students" ? studentsError : staffError;
 
   // Block if user has no school context
   if (!profile?.school_id) {
@@ -143,17 +145,30 @@ export default function CSVManagement() {
                   </Select>
                 </Box>
 
-                <CSVExportButton
-                  data={getExportData()}
-                  filename={getFilename()}
-                  entityType={exportType}
-                />
+                {!exportError && (
+                  <CSVExportButton
+                    data={getExportData()}
+                    filename={getFilename()}
+                    entityType={exportType}
+                  />
+                )}
 
                 {isLoading && (
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading data...</Box>
                 )}
 
-                {!isLoading && getExportData().length === 0 && (
+                {exportError && (
+                  <Alert variant="destructive">
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
+                    <AlertDescription>
+                      This school-scoped export could not be produced. No
+                      tenant-wide file was substituted; retry after the export
+                      service can confirm this school's scope.
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {!isLoading && !exportError && getExportData().length === 0 && (
                   <Alert>
                     <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>

@@ -16,15 +16,32 @@
  * Tracked in: docs/STACK_GAPS.md (L3)
  */
 
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
+import {
+  buildDeliveryReplayIdentity,
+  completeDeliveryReplay,
+  DeliveryIdempotencyError,
+  deliveryReplayResponse,
+  requireDeliveryIdempotencyKey,
+  reserveDeliveryReplay,
+} from "../_shared/delivery-idempotency.ts";
+import {
+  PROVIDER_UNAVAILABLE_STATUS,
+  unconfiguredDelivery,
+} from "../_shared/unconfigured-delivery.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
 import { deliveryLogWriteConfirmed } from "./delivery-write-result.ts";
+import { persistAcceptedWhatsAppMapping } from "./provider-mapping.ts";
 import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
+import {
+  meterAcceptedWhatsAppSends,
+  whatsAppSendAccepted,
+} from "./usage-metering.ts";
 
 interface SendWhatsAppRequest {
   tenant_id: string;
@@ -64,7 +81,7 @@ serve(async (req) => {
     // For user callers the tenant is derived from the authenticated identity —
     // never trusted from the body. Trusted service callers (cron) may still pass
     // the tenant they are processing on behalf of.
-    const auth = await authorizeSendCaller(req);
+    const auth = await authorizeServiceSendCaller(req);
     if (auth.kind === "error") {
       return new Response(
         JSON.stringify({ success: false, error: auth.error }),
@@ -77,19 +94,6 @@ serve(async (req) => {
         },
       );
     }
-    if (auth.kind === "user" && !checkRateLimit(`whatsapp:${auth.userId}`)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Rate limit exceeded" }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
     // Initialize service-role Supabase client for config/usage/log queries.
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -109,10 +113,8 @@ serve(async (req) => {
     // For user callers, bind the send to the caller's OWN tenant (ignore any
     // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
     // (cron) may still pass the tenant they are processing on behalf of.
-    const tenantId = auth.kind === "user"
-      ? auth.tenantId
-      : (body.tenant_id ?? "");
-    const senderUserId = auth.kind === "user" ? auth.userId : "service";
+    const tenantId = body.tenant_id ?? "";
+    const senderUserId = "service";
 
     if (!tenantId || !to || (!message && !template_name)) {
       return new Response(
@@ -157,10 +159,20 @@ serve(async (req) => {
       Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
     const apiVersion = "v18.0";
 
-    // No credentials => the loop below logs/simulates instead of delivering.
+    // Missing credentials are nondelivery. Returning 503 makes nested invokes
+    // fail and prevents callers from stamping reminders/invitations as sent.
     const simulation = !(apiKey && phoneNumberId);
     if (simulation) {
-      console.warn("WhatsApp not configured, using simulation mode");
+      return new Response(
+        JSON.stringify(unconfiguredDelivery("WhatsApp")),
+        {
+          status: PROVIDER_UNAVAILABLE_STATUS,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     // Normalize recipients to array
@@ -175,7 +187,7 @@ serve(async (req) => {
     // EXPLICIT opt-out (revoked data_processing_consents row, no re-grant) —
     // absence of rows allows (legitimate-interest default for school comms).
     // Checks raw + formatted forms; the send continues for the remainder.
-    const { blocked } = await filterOptedOutPhones(
+    const consent = await filterOptedOutPhones(
       supabase,
       tenantId,
       [
@@ -185,7 +197,24 @@ serve(async (req) => {
         ]),
       ],
       "whatsapp",
+      defaultCallingCode,
     );
+    if (!consent.ok) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Unable to verify recipient consent",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    const { blocked } = consent;
     const blockedSet = new Set(blocked);
     const consented = allRecipients.filter((r) => {
       const formatted = formatPhone(r);
@@ -210,12 +239,50 @@ serve(async (req) => {
         recipients.push({ raw: r, phone });
       } else {
         errors.push(
-          `Failed to send to ${r}: unable to resolve country code${
+          `Recipient skipped: unable to resolve country code${
             defaultCallingCode ? "" : " (tenant country not configured)"
           }`,
         );
       }
     }
+
+    const requestKey = requireDeliveryIdempotencyKey(req);
+    const replayIdentity = await buildDeliveryReplayIdentity({
+      path: "/send-whatsapp",
+      tenantId,
+      requestKey,
+      payload: {
+        recipients: recipients.map(({ phone }) => phone),
+        message,
+        notification_id,
+        media_url,
+        template_name,
+        template_params,
+      },
+    });
+    const replay = deliveryReplayResponse(
+      await reserveDeliveryReplay(
+        supabase,
+        replayIdentity,
+        "/send-whatsapp",
+        tenantId,
+      ),
+    );
+    if (replay) {
+      return new Response(JSON.stringify(replay.body), {
+        status: replay.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
+    // Billable unit = messages Meta ACCEPTED, not recipients we attempted.
+    // Recipients skipped before dispatch (tracking-write failure), rejected by
+    // Meta, or lost to a network error are not billable — see usage-metering.ts.
+    let acceptedSends = 0;
+    let acceptedMappingInDoubt = false;
 
     for (const { raw: recipient, phone: formattedPhone } of recipients) {
       // Generate external message ID for tracking
@@ -248,7 +315,9 @@ serve(async (req) => {
         console.error("Failed to create delivery-tracking record:", logError);
       }
       if (!deliveryLogWriteConfirmed({ data: deliveryLog, error: logError })) {
-        errors.push(`Failed to create delivery tracking for ${recipient}`);
+        // Recipient phone numbers are PII. The caller already knows its input,
+        // so never echo a phone number into an HTTP error body.
+        errors.push("Failed to create delivery tracking for a recipient");
         continue;
       }
       messageIds.push(externalMessageId);
@@ -278,25 +347,23 @@ serve(async (req) => {
 
           const result = await response.json();
 
-          if (response.ok && result.messages?.[0]?.id) {
-            // Update with actual WhatsApp message ID
-            const mappingWrite = await supabase
-              .from("communication_logs")
-              .update({
-                provider_message_id: result.messages[0].id,
-                status: "sent",
-                sent_at: new Date().toISOString(),
-              })
-              .eq("id", deliveryLog?.id)
-              .select("id")
-              .maybeSingle();
-            if (!deliveryLogWriteConfirmed(mappingWrite)) {
+          if (whatsAppSendAccepted(response, result)) {
+            // Meta queued this message: it is delivered work and therefore
+            // billable, even if the tracking-row update below fails.
+            acceptedSends += 1;
+            const mapping = await persistAcceptedWhatsAppMapping(supabase, {
+              tenantId,
+              communicationLogId: deliveryLog.id,
+              providerMessageId: result.messages[0].id,
+              sentAt: new Date().toISOString(),
+            });
+            if (mapping !== "mapped") {
               console.error(
-                `Failed to map WhatsApp message ${result.messages[0].id}:`,
-                mappingWrite.error,
+                `WhatsApp WAMID mapping is ${mapping}; reconciliation required`,
               );
+              acceptedMappingInDoubt = true;
               errors.push(
-                `WhatsApp accepted message for ${recipient}, but delivery tracking failed`,
+                "WhatsApp accepted a message, but delivery tracking failed",
               );
             }
           } else {
@@ -318,9 +385,7 @@ serve(async (req) => {
             }
 
             errors.push(
-              `Failed to send to ${recipient}: ${
-                result.error?.message || "Unknown error"
-              }`,
+              "WhatsApp rejected a message for a recipient",
             );
           }
         } catch (apiError) {
@@ -328,7 +393,7 @@ serve(async (req) => {
             ? apiError.message
             : String(apiError);
           console.error("WhatsApp API error:", apiError);
-          errors.push(`Failed to send to ${recipient}: ${apiErrorMessage}`);
+          errors.push("WhatsApp delivery failed for a recipient");
 
           const failedWrite = await supabase
             .from("communication_logs")
@@ -346,51 +411,64 @@ serve(async (req) => {
             );
           }
         }
-      } else {
-        // Simulation mode - mark as sent
-        console.warn(`[SIMULATION] WhatsApp to ${formattedPhone}: ${message}`);
-
-        const simulationWrite = await supabase
-          .from("communication_logs")
-          .update({ status: "sent", sent_at: new Date().toISOString() })
-          .eq("id", deliveryLog?.id)
-          .select("id")
-          .maybeSingle();
-        if (!deliveryLogWriteConfirmed(simulationWrite)) {
-          console.error(
-            "Failed to persist WhatsApp simulation:",
-            simulationWrite.error,
-          );
-          errors.push(`Failed to update delivery tracking for ${recipient}`);
-        }
       }
     }
 
     // Track usage via the canonical atomic RPC (increment_usage does not exist;
     // the old call silently no-op'd and left WhatsApp metering broken). Mirror
     // ai-translate's calendar-month period + increment_usage_counter contract.
-    const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const periodEnd = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
-    );
-    const { error: usageError } = await supabase.rpc(
-      "increment_usage_counter",
-      {
-        p_tenant_id: tenantId,
-        p_counter_key: "whatsapp_messages",
-        p_period_start: periodStart.toISOString(),
-        p_period_end: periodEnd.toISOString(),
-        p_increment: recipients.length,
-      },
+    //
+    // The increment is `acceptedSends`, NOT recipients.length: billing a school
+    // for messages Meta rejected (or that never left this function) charges for
+    // undelivered work and can exhaust a paid quota with zero sent messages.
+    const { error: usageError } = await meterAcceptedWhatsAppSends(
+      supabase,
+      tenantId,
+      acceptedSends,
     );
     if (usageError) {
       console.error("Failed to increment WhatsApp usage counter:", usageError);
+      if (acceptedSends > 0) {
+        // The provider effect cannot be rolled back. Keep the already-reserved
+        // idempotency row unresolved as a durable reconciliation marker and
+        // return retryable failure instead of reporting an unmetered paid send
+        // as successful. A retry with the same key becomes IN_DOUBT and cannot
+        // send the message twice.
+        return new Response(
+          JSON.stringify({
+            success: false,
+            in_doubt: true,
+            error: "Messages were accepted but usage accounting failed",
+          }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+    }
+
+    if (acceptedMappingInDoubt) {
+      // The provider effect exists and the exact repair identity is queued (or
+      // its queue write was itself lost). Never complete this delivery replay:
+      // the same caller key must not dispatch a second paid message.
+      return new Response(
+        JSON.stringify({
+          success: false,
+          in_doubt: true,
+          error: "Messages were accepted but delivery tracking is unresolved",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     const response: WhatsAppResponse = {
@@ -399,9 +477,16 @@ serve(async (req) => {
       error: errors.length > 0 ? errors.join("; ") : undefined,
       simulation,
     };
-
+    const responseStatus = errors.length === 0 ? 200 : 207;
+    await completeDeliveryReplay(
+      supabase,
+      replayIdentity,
+      "/send-whatsapp",
+      responseStatus,
+      response,
+    );
     return new Response(JSON.stringify(response), {
-      status: errors.length === 0 ? 200 : 207,
+      status: responseStatus,
       headers: {
         ...corsHeaders(req.headers.get("origin")),
         "Content-Type": "application/json",
@@ -409,13 +494,18 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Error in send-whatsapp function:", error);
+    const status = error instanceof DeliveryIdempotencyError
+      ? error.status
+      : 500;
     return new Response(
       JSON.stringify({
         success: false,
-        error: "Failed to send WhatsApp message",
+        error: error instanceof DeliveryIdempotencyError && status === 400
+          ? error.message
+          : "Failed to send WhatsApp message",
       }),
       {
-        status: 500,
+        status,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

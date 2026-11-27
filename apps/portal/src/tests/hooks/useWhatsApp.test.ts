@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -27,6 +27,8 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { useWhatsApp } from '@/hooks/useWhatsApp';
+import * as communicationApi from '@/lib/api/communication';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -66,5 +68,21 @@ describe('useWhatsApp', () => {
   it('error starts null', () => {
     const { result } = renderHook(() => useWhatsApp(), { wrapper });
     expect(result.current.error).toBeNull();
+  });
+
+  it('rejects unavailable delivery before permission checks or provider calls', async () => {
+    vi.clearAllMocks();
+    const { result } = renderHook(() => useWhatsApp(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.sendWhatsAppAsync({
+        tenant_id: 't1',
+        to: '+254700000000',
+        message: 'Hello',
+      })).rejects.toThrow(/unavailable/i);
+    });
+
+    expect(requirePermission).not.toHaveBeenCalled();
+    expect(communicationApi.sendWhatsAppMessage).not.toHaveBeenCalled();
   });
 });

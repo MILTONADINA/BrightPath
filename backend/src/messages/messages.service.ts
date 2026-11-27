@@ -5,11 +5,13 @@ import {
   MessageResponseDto,
   ConversationResponseDto,
   PaginatedMessagesResponseDto,
+  PaginatedConversationsResponseDto,
 } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
 import { MessagesReadService } from './messages-read.service';
 import { MessagesMarkReadService } from './messages-mark-read.service';
+import type { ConversationListQueryDto } from './dto/conversation-list-query.dto';
 
 @Injectable()
 export class MessagesService {
@@ -39,8 +41,13 @@ export class MessagesService {
   listConversations(
     userId: string,
     tenantId: string,
-  ): Promise<ConversationResponseDto[]> {
-    return this.readService.listConversations(userId, tenantId);
+    query: ConversationListQueryDto = {},
+  ): Promise<PaginatedConversationsResponseDto> {
+    return this.readService.listConversations(userId, tenantId, query);
+  }
+
+  unreadConversationCount(userId: string, tenantId: string) {
+    return this.readService.unreadCount(userId, tenantId);
   }
 
   getConversation(

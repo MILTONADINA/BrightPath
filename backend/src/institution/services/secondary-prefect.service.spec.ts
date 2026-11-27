@@ -22,6 +22,8 @@ describe('SecondaryPrefectService', () => {
     },
     prefect_duty_roster: { findFirst: jest.fn(), create: jest.fn() },
     tenants: { findUnique: jest.fn() },
+    // SEC-F8-SIB: default caller is tenant-wide staff (no school on the row).
+    user_roles: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -33,6 +35,9 @@ describe('SecondaryPrefectService', () => {
     }).compile();
     service = module.get<SecondaryPrefectService>(SecondaryPrefectService);
     jest.clearAllMocks();
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('should be defined', () => {
@@ -124,6 +129,7 @@ describe('SecondaryPrefectService', () => {
   // prefect_board include on roster reads leaks that tenant's data).
   describe('assignPrefectDuty (R79)', () => {
     const dutyDto = {
+      id: '00000000-0000-4000-8000-000000000101',
       prefect_id: 'pf-1',
       duty_date: '2026-06-20',
       duty: 'gate',
@@ -162,25 +168,57 @@ describe('SecondaryPrefectService', () => {
       expect(createArg.data).not.toHaveProperty('location');
     });
 
-    it('returns the prior roster row on a duplicate without inserting (R85 idempotency)', async () => {
+    it('returns the concurrent winner after an atomic same-id create race', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pf-1' });
-      mockPrisma.prefect_duty_roster.findFirst.mockResolvedValue({
+      const winner = {
         id: 'existing-dr',
+        tenant_id: tenantId,
+      };
+      mockPrisma.prefect_duty_roster.create.mockRejectedValueOnce({
+        code: 'P2002',
       });
+      mockPrisma.prefect_duty_roster.findFirst.mockResolvedValue(winner);
 
       const result = await service.assignPrefectDuty(userId, dutyDto);
 
-      expect(result).toEqual({ id: 'existing-dr' });
-      expect(mockPrisma.prefect_duty_roster.findFirst).toHaveBeenCalledWith({
-        where: {
-          tenant_id: tenantId,
-          prefect_id: 'pf-1',
-          duty_date: new Date('2026-06-20'),
-          duty_type: 'gate',
-        },
+      expect(result).toEqual(winner);
+      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ id: dutyDto.id, tenant_id: tenantId }),
       });
-      expect(mockPrisma.prefect_duty_roster.create).not.toHaveBeenCalled();
+      expect(mockPrisma.prefect_duty_roster.findFirst).toHaveBeenCalledWith({
+        where: { id: dutyDto.id, tenant_id: tenantId },
+      });
+    });
+
+    it('preserves a same-day same-duty assignment in a different shift', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pf-1' });
+      mockPrisma.prefect_duty_roster.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: dutyDto.id });
+      mockPrisma.prefect_duty_roster.create
+        .mockResolvedValueOnce({ id: dutyDto.id })
+        .mockResolvedValueOnce({ id: '00000000-0000-4000-8000-000000000102' });
+
+      const morning = await service.assignPrefectDuty(userId, {
+        ...dutyDto,
+        shift: 'morning-tag',
+      });
+      const evening = await service.assignPrefectDuty(userId, {
+        ...dutyDto,
+        id: '00000000-0000-4000-8000-000000000102',
+        shift: 'evening-tag',
+      });
+
+      expect(morning.id).toBe(dutyDto.id);
+      expect(evening.id).toBe('00000000-0000-4000-8000-000000000102');
+      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalledTimes(2);
+      expect(
+        mockPrisma.prefect_duty_roster.create.mock.calls.map(
+          ([arg]) => arg.data.time_slot,
+        ),
+      ).toEqual(['morning-tag', 'evening-tag']);
     });
   });
 

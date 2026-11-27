@@ -31,8 +31,24 @@ describe('setupService', () => {
   // ==========================================================================
 
   describe('initializeTenant', () => {
+    it('BP-INSTITUTION-MODEL-SEMANTICS-001 sends p_institution_level as institutionLevel', async () => {
+      mockPost.mockResolvedValue({ data: {} } as never);
+      await setupService.initializeTenant({
+        p_user_id: 'user-1',
+        p_school_name: 'Nairobi Academy',
+        p_country_code: 'KE',
+        p_currency: 'KES',
+        p_school_type: 'primary',
+        p_institution_level: 'primary',
+        p_full_name: 'John Admin',
+        p_email: 'admin@nairobi.edu',
+      });
+      const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).toMatchObject({ schoolType: 'primary', institutionLevel: 'primary' });
+    });
+
     it('should initialize a standalone tenant', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -44,23 +60,26 @@ describe('setupService', () => {
         p_email: 'admin@nairobi.edu',
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/organization/initialize', expect.objectContaining({
-        setupType: 'standalone',
-        orgName: 'Nairobi Academy',
-        slug: 'nairobi-academy',
-        countryPresetId: 'KE',
-        currency: 'KES',
-        principalName: 'John Admin',
-        email: 'admin@nairobi.edu',
-      }));
+      expect(mockPost).toHaveBeenCalledWith(
+        '/organization/initialize',
+        expect.objectContaining({
+          setupType: 'standalone',
+          orgName: 'Nairobi Academy',
+          slug: 'nairobi-academy',
+          countryPresetId: 'KE',
+          currency: 'KES',
+          principalName: 'John Admin',
+          email: 'admin@nairobi.edu',
+        }),
+      );
     });
 
     it('should generate slug from school name', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
-        p_school_name: '  St. Mary\'s School  ',
+        p_school_name: "  St. Mary's School  ",
         p_country_code: 'KE',
         p_currency: 'KES',
         p_school_type: 'primary',
@@ -73,7 +92,7 @@ describe('setupService', () => {
     });
 
     it('should use provided timezone', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -91,7 +110,7 @@ describe('setupService', () => {
     });
 
     it('should use system timezone when not provided', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeTenant({
         p_user_id: 'user-1',
@@ -115,30 +134,45 @@ describe('setupService', () => {
 
   describe('initializeGroupTenant', () => {
     it('should initialize a group tenant', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      const receipt = {
+        success: true as const,
+        tenant_id: 'tenant-1',
+        organization_id: 'organization-1',
+      };
+      mockPost.mockResolvedValue({ data: receipt } as any);
 
-      await setupService.initializeGroupTenant({
+      const result = await setupService.initializeGroupTenant({
         p_user_id: 'user-1',
         p_organization_name: 'Education Group Ltd',
         p_country_code: 'NG',
         p_currency: 'NGN',
         p_full_name: 'Group Admin',
         p_email: 'admin@group.com',
+        p_timezone: 'Africa/Lagos',
+        p_phone: '+2347000000000',
+        p_region: 'Lagos',
       });
 
-      expect(mockPost).toHaveBeenCalledWith('/organization/initialize', expect.objectContaining({
-        setupType: 'group',
-        orgName: 'Education Group Ltd',
-        slug: 'education-group-ltd',
-        countryPresetId: 'NG',
-        currency: 'NGN',
-        principalName: 'Group Admin',
-        email: 'admin@group.com',
-      }));
+      expect(mockPost).toHaveBeenCalledWith(
+        '/organization/initialize',
+        expect.objectContaining({
+          setupType: 'group',
+          orgName: 'Education Group Ltd',
+          slug: 'education-group-ltd',
+          countryPresetId: 'NG',
+          currency: 'NGN',
+          principalName: 'Group Admin',
+          email: 'admin@group.com',
+          timezone: 'Africa/Lagos',
+          phone: '+2347000000000',
+          address: 'Lagos',
+        }),
+      );
+      expect(result).toEqual(receipt);
     });
 
     it('should generate slug from organization name', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.initializeGroupTenant({
         p_user_id: 'user-1',
@@ -179,7 +213,9 @@ describe('setupService', () => {
     it('should throw on error response', async () => {
       mockGet.mockResolvedValue({ data: { error: 'Token expired' } } as any);
 
-      await expect(setupService.getInvitationByToken('expired-token')).rejects.toThrow('Token expired');
+      await expect(
+        setupService.getInvitationByToken('expired-token'),
+      ).rejects.toThrow('Token expired');
     });
   });
 
@@ -189,7 +225,7 @@ describe('setupService', () => {
 
   describe('acceptInvitation', () => {
     it('should accept an invitation', async () => {
-      mockPost.mockResolvedValue({ data: {} } as any);
+      mockPost.mockResolvedValue({ data: {} } as never);
 
       await setupService.acceptInvitation('token-123');
 
@@ -199,9 +235,13 @@ describe('setupService', () => {
     });
 
     it('should throw on error response', async () => {
-      mockPost.mockResolvedValue({ data: { error: 'Already accepted' } } as any);
+      mockPost.mockResolvedValue({
+        data: { error: 'Already accepted' },
+      } as any);
 
-      await expect(setupService.acceptInvitation('token-123')).rejects.toThrow('Already accepted');
+      await expect(setupService.acceptInvitation('token-123')).rejects.toThrow(
+        'Already accepted',
+      );
     });
   });
 
@@ -213,7 +253,9 @@ describe('setupService', () => {
     it('should resolve when tenant_id is set', async () => {
       mockGet.mockResolvedValue({ data: { tenant_id: 'tenant-1' } } as any);
 
-      await expect(setupService.waitForTenantSetup('user-1')).resolves.toBeUndefined();
+      await expect(
+        setupService.waitForTenantSetup('user-1'),
+      ).resolves.toBeUndefined();
 
       expect(mockGet).toHaveBeenCalledWith('/onboarding/profile-status');
     });
@@ -227,6 +269,16 @@ describe('setupService', () => {
       await setupService.waitForTenantSetup('user-1');
 
       expect(mockGet).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps polling through a transient profile-status failure until the tenant is assigned', async () => {
+      mockGet
+        .mockRejectedValueOnce(new Error('503 from profile-status'))
+        .mockResolvedValueOnce({ data: { tenant_id: 'tenant-1' } } as any);
+
+      await expect(setupService.waitForTenantSetup('user-1')).resolves.toBeUndefined();
+
+      expect(mockGet).toHaveBeenCalledTimes(2);
     });
 
     it('should throw timeout error after max retries', async () => {
@@ -246,7 +298,7 @@ describe('setupService', () => {
 
       try {
         await expect(setupService.waitForTenantSetup('user-1')).rejects.toThrow(
-          'Timeout waiting for tenant setup'
+          'Timeout waiting for tenant setup',
         );
         expect(callCount).toBe(50); // maxRetries
       } finally {

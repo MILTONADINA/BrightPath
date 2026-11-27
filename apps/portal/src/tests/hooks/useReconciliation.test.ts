@@ -26,19 +26,17 @@ const {
   mockFetchUnpaidInvoices,
   mockFetchStudentInvoices,
   mockMatchPaymentToInvoice,
-  mockAutoMatchPayments,
 } = vi.hoisted(() => ({
   mockFetchUnmatchedPayments: vi.fn().mockResolvedValue([
-    { id: 'p1', amount: 5000, reference: 'REF001' },
+    { id: 'p1', amount: '5000.00', reference: 'REF001' },
   ]),
   mockFetchUnpaidInvoices: vi.fn().mockResolvedValue([
-    { id: 'inv1', amount: 5000, student_id: 's1' },
+    { id: 'inv1', amount: '5000.00', student_id: 's1' },
   ]),
   mockFetchStudentInvoices: vi.fn().mockResolvedValue([
-    { id: 'inv2', amount: 3000 },
+    { id: 'inv2', amount: '3000.00' },
   ]),
   mockMatchPaymentToInvoice: vi.fn().mockResolvedValue({ matched: true }),
-  mockAutoMatchPayments: vi.fn().mockResolvedValue(3),
 }));
 
 vi.mock('@/lib/api/finance', () => ({
@@ -46,7 +44,6 @@ vi.mock('@/lib/api/finance', () => ({
   fetchUnpaidInvoicesForReconciliation: mockFetchUnpaidInvoices,
   fetchStudentInvoicesForMatch: mockFetchStudentInvoices,
   matchPaymentToInvoice: mockMatchPaymentToInvoice,
-  autoMatchPayments: mockAutoMatchPayments,
 }));
 
 import {
@@ -54,8 +51,8 @@ import {
   useUnpaidInvoices,
   useStudentInvoicesForMatch,
   useMatchPayment,
-  useAutoMatchPayments,
 } from '@/hooks/useReconciliation';
+import * as reconciliationHooks from '@/hooks/useReconciliation';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
@@ -73,14 +70,13 @@ describe('useReconciliation hooks', () => {
     } as never);
     // Restore mocks after clearAllMocks
     mockFetchUnmatchedPayments.mockResolvedValue([
-      { id: 'p1', amount: 5000, reference: 'REF001' },
+      { id: 'p1', amount: '5000.00', reference: 'REF001' },
     ]);
     mockFetchUnpaidInvoices.mockResolvedValue([
-      { id: 'inv1', amount: 5000, student_id: 's1' },
+      { id: 'inv1', amount: '5000.00', student_id: 's1' },
     ]);
-    mockFetchStudentInvoices.mockResolvedValue([{ id: 'inv2', amount: 3000 }]);
+    mockFetchStudentInvoices.mockResolvedValue([{ id: 'inv2', amount: '3000.00' }]);
     mockMatchPaymentToInvoice.mockResolvedValue({ matched: true });
-    mockAutoMatchPayments.mockResolvedValue(3);
   });
 
   // =========================================================================
@@ -178,20 +174,16 @@ describe('useReconciliation hooks', () => {
         result.current.mutate({
           paymentId: 'p1',
           invoiceId: 'inv1',
-          paymentAmount: 5000,
-          invoiceTotalAmount: 5000,
-          invoiceAmountPaid: 0,
+          paymentAmount: '5000.00',
+          invoiceTotalAmount: '5000.00',
+          invoiceAmountPaid: '0.00',
         });
       });
 
       await act(async () => {});
       expect(mockMatchPaymentToInvoice).toHaveBeenCalledWith(
-        'tenant-abc',
         'p1',
         'inv1',
-        5000,
-        5000,
-        0
       );
     });
 
@@ -204,9 +196,9 @@ describe('useReconciliation hooks', () => {
         result.current.mutate({
           paymentId: 'p1',
           invoiceId: 'inv1',
-          paymentAmount: 5000,
-          invoiceTotalAmount: 5000,
-          invoiceAmountPaid: 0,
+          paymentAmount: '5000.00',
+          invoiceTotalAmount: '5000.00',
+          invoiceAmountPaid: '0.00',
         });
       });
 
@@ -227,9 +219,9 @@ describe('useReconciliation hooks', () => {
         result.current.mutate({
           paymentId: 'p1',
           invoiceId: 'inv1',
-          paymentAmount: 5000,
-          invoiceTotalAmount: 5000,
-          invoiceAmountPaid: 0,
+          paymentAmount: '5000.00',
+          invoiceTotalAmount: '5000.00',
+          invoiceAmountPaid: '0.00',
         });
       });
 
@@ -239,47 +231,15 @@ describe('useReconciliation hooks', () => {
   });
 
   // =========================================================================
-  // useAutoMatchPayments
+  // useAutoMatchPayments (removed)
   // =========================================================================
-  describe('useAutoMatchPayments', () => {
-    it('returns mutate function', () => {
-      const { result } = renderHook(() => useAutoMatchPayments(), {
-        wrapper: makeWrapper(),
-      });
-
-      expect(result.current.mutate).toBeTypeOf('function');
-    });
-
-    it('shows success toast with matched count', async () => {
-      mockAutoMatchPayments.mockResolvedValue(3);
-
-      const { result } = renderHook(() => useAutoMatchPayments(), {
-        wrapper: makeWrapper(),
-      });
-
-      await act(async () => {
-        result.current.mutate({ unmatchedPayments: [], unpaidInvoices: [] });
-      });
-
-      await act(async () => {});
-      expect(toast.success).toHaveBeenCalledWith(
-        expect.stringContaining('3')
-      );
-    });
-
-    it('shows error toast when not authenticated', async () => {
-      vi.mocked(useAuth).mockReturnValue({ profile: null } as never);
-
-      const { result } = renderHook(() => useAutoMatchPayments(), {
-        wrapper: makeWrapper(),
-      });
-
-      await act(async () => {
-        result.current.mutate({ unmatchedPayments: [], unpaidInvoices: [] });
-      });
-
-      await act(async () => {});
-      expect(toast.error).toHaveBeenCalled();
+  // FR-028 R6: POST /finance/reconciliation/auto-match is DISABLE-SPEC
+  // (automatic allocation is off by default, FR-013). The portal hook is gone;
+  // re-adding a caller must fail this spec.
+  describe('useAutoMatchPayments (removed)', () => {
+    it('exports no auto-match mutation from the reconciliation hooks', () => {
+      expect('useAutoMatchPayments' in reconciliationHooks).toBe(false);
+      expect('autoMatchPayments' in reconciliationHooks).toBe(false);
     });
   });
 });

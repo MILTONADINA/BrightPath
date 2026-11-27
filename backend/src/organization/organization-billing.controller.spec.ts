@@ -1,19 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { OrganizationBillingController } from './organization-billing.controller';
 import { OrganizationPlanWriteService } from './organization-plan-write.service';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OrganizationPlanCheckoutService } from './organization-plan-checkout.service';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
+import { SKIP_SUBSCRIPTION_KEY } from '../common/decorators/skip-subscription.decorator';
 
 describe('OrganizationBillingController', () => {
   let controller: OrganizationBillingController;
   const planWrite = { changePlan: jest.fn(), cancelPlan: jest.fn() };
+  const planCheckout = { requestUpgrade: jest.fn() };
   const transferWrite = {
     cancelTransferRequest: jest.fn(),
     decideTransferRequest: jest.fn(),
   };
-  const user = (tenant_id?: string) => ({ sub: 'rev-1', tenant_id }) as any;
+  const user = (tenant_id?: string, sub: string | undefined = 'rev-1') => ({
+    sub,
+    tenant_id,
+  });
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -21,12 +28,15 @@ describe('OrganizationBillingController', () => {
       controllers: [OrganizationBillingController],
       providers: [
         { provide: OrganizationPlanWriteService, useValue: planWrite },
+        { provide: OrganizationPlanCheckoutService, useValue: planCheckout },
         { provide: OrganizationTransferWriteService, useValue: transferWrite },
       ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(OrganizationTenantRootGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(OrganizationBillingController);
@@ -37,7 +47,20 @@ describe('OrganizationBillingController', () => {
       planId: 'p1',
       billingCycle: 'yearly',
     });
-    expect(planWrite.changePlan).toHaveBeenCalledWith('t1', 'p1', 'yearly');
+    expect(planCheckout.requestUpgrade).toHaveBeenCalledWith(
+      't1',
+      'p1',
+      'yearly',
+    );
+  });
+
+  it('keeps the verified checkout entry point reachable during recovery', () => {
+    expect(
+      Reflect.getMetadata(
+        SKIP_SUBSCRIPTION_KEY,
+        OrganizationBillingController.prototype.upgradePlan,
+      ),
+    ).toBe(true);
   });
 
   it('downgrades the plan', async () => {
@@ -59,6 +82,7 @@ describe('OrganizationBillingController', () => {
     expect(transferWrite.cancelTransferRequest).toHaveBeenCalledWith(
       'req-1',
       't1',
+      'rev-1',
     );
   });
 
@@ -75,19 +99,18 @@ describe('OrganizationBillingController', () => {
   it('rejects every route when tenant context is missing', () => {
     const u = user(undefined);
     expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
     expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
-    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
-    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
-      BadRequestException,
-    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(ForbiddenException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(ForbiddenException);
     expect(() =>
       controller.decideTransfer(u, 'r', { approved: false }),
-    ).toThrow(BadRequestException);
+    ).toThrow(ForbiddenException);
     // none of the write services should have been reached on the reject path
+    expect(planCheckout.requestUpgrade).not.toHaveBeenCalled();
     expect(planWrite.changePlan).not.toHaveBeenCalled();
     expect(planWrite.cancelPlan).not.toHaveBeenCalled();
     expect(transferWrite.cancelTransferRequest).not.toHaveBeenCalled();
@@ -97,17 +120,15 @@ describe('OrganizationBillingController', () => {
   it('rejects every route when tenant context is an empty string (falsy branch)', () => {
     const u = user('');
     expect(() => controller.upgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
     expect(() => controller.downgradePlan(u, { planId: 'p' })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
-    expect(() => controller.cancelPlan(u, {})).toThrow(BadRequestException);
-    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
-      BadRequestException,
-    );
+    expect(() => controller.cancelPlan(u, {})).toThrow(ForbiddenException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(ForbiddenException);
     expect(() => controller.decideTransfer(u, 'r', { approved: true })).toThrow(
-      BadRequestException,
+      ForbiddenException,
     );
   });
 
@@ -119,14 +140,12 @@ describe('OrganizationBillingController', () => {
     await controller.cancelTransfer(u, 'tr-1');
     await controller.decideTransfer(u, 'tr-2', { approved: false });
 
-    expect(planWrite.changePlan).toHaveBeenNthCalledWith(
-      1,
+    expect(planCheckout.requestUpgrade).toHaveBeenCalledWith(
       'jwt-tenant',
       'pu',
       'monthly',
     );
-    expect(planWrite.changePlan).toHaveBeenNthCalledWith(
-      2,
+    expect(planWrite.changePlan).toHaveBeenCalledWith(
       'jwt-tenant',
       'pd',
       undefined,
@@ -139,6 +158,7 @@ describe('OrganizationBillingController', () => {
     expect(transferWrite.cancelTransferRequest).toHaveBeenCalledWith(
       'tr-1',
       'jwt-tenant',
+      'rev-1',
     );
     expect(transferWrite.decideTransferRequest).toHaveBeenCalledWith(
       'tr-2',
@@ -146,5 +166,19 @@ describe('OrganizationBillingController', () => {
       'rev-1',
       false,
     );
+  });
+
+  it('rejects the actor-recording routes with 401 when sub is missing', () => {
+    const u = user('t1', '');
+    expect(() => controller.cancelPlan(u, {})).toThrow(UnauthorizedException);
+    expect(() => controller.cancelTransfer(u, 'r')).toThrow(
+      UnauthorizedException,
+    );
+    expect(() => controller.decideTransfer(u, 'r', { approved: true })).toThrow(
+      UnauthorizedException,
+    );
+    expect(planWrite.cancelPlan).not.toHaveBeenCalled();
+    expect(transferWrite.cancelTransferRequest).not.toHaveBeenCalled();
+    expect(transferWrite.decideTransferRequest).not.toHaveBeenCalled();
   });
 });

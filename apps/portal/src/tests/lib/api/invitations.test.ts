@@ -1,42 +1,20 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-
-const mockPost = vi.fn();
+import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: {
-    post: (...args: unknown[]) => mockPost(...args),
-  },
+  backendApi: { post: vi.fn() },
 }));
 
-import {
-  resendInvitation,
-  cancelInvitation,
-} from '@/lib/api/invitations';
+import * as legacyInvitations from '@/lib/api/invitations';
+import * as invitationRevoke from '@/lib/api/invitation-revoke';
 
-describe('api/invitations', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockPost.mockResolvedValue({ data: { success: true } });
+describe('api/invitations (feature 96 FR-009, FR-012)', () => {
+  it('exposes no legacy same-row resend', () => {
+    expect((legacyInvitations as Record<string, unknown>).resendInvitation).toBeUndefined();
   });
 
-  describe('resendInvitation', () => {
-    it('calls POST /invitations/:id/resend', async () => {
-      await resendInvitation('inv1');
-      expect(mockPost).toHaveBeenCalledWith('/invitations/inv1/resend');
-    });
-
-    it('returns success response', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
-      const result = await resendInvitation('inv1');
-      expect(result.success).toBe(true);
-    });
+  it('exposes no legacy soft-cancel; revoke is the only terminal action', () => {
+    expect((legacyInvitations as Record<string, unknown>).cancelInvitation).toBeUndefined();
+    expect(typeof invitationRevoke.revokeInvitation).toBe('function');
+    expect(typeof invitationRevoke.reissueInvitation).toBe('function');
   });
-
-  describe('cancelInvitation', () => {
-    it('calls POST /invitations/:id/cancel', async () => {
-      await cancelInvitation('inv1');
-      expect(mockPost).toHaveBeenCalledWith('/invitations/inv1/cancel');
-    });
-  });
-
 });

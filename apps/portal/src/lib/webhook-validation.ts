@@ -3,6 +3,8 @@
  * Ensures webhook requests are authentic and not tampered with
  */
 
+import { compareExactMoney, normalizeExactMoney } from '@/lib/exact-money';
+
 /**
  * Verify webhook signature using HMAC
  * @param payload Request payload
@@ -120,8 +122,8 @@ export function validateMpesaCallback(
   }
 
   // Validate amount is positive
-  const amount = parseFloat(payload.TransAmount);
-  if (isNaN(amount) || amount <= 0) {
+  const amount = normalizeExactMoney(payload.TransAmount);
+  if (amount === null || compareExactMoney(amount, '0.00') !== 1) {
     return { valid: false, error: 'Invalid transaction amount' };
   }
 

@@ -6,7 +6,7 @@
  * - All webhook verification branches across providers
  * - All getStatus branches (null, error, status mapping)
  * - PaymentManager.getStatus and verifyWebhook
- * - BankProvider initiate edge cases
+ * - no bank/card provider export (FR-028 R6)
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -14,10 +14,9 @@ import {
   MPesaProvider,
   MTNMoMoProvider,
   AirtelMoneyProvider,
-  CardProvider,
-  BankProvider,
   PaymentManager,
 } from '@/lib/payments/PaymentProvider';
+import * as providerModule from '@/lib/payments/PaymentProvider';
 
 const mockPost = vi.fn();
 const mockGet = vi.fn();
@@ -60,7 +59,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Network error'));
 
         const result = await provider.initiate({
-          amount: 1000,
+          amount: '1000.00',
           currency: 'KES',
           reference: 'INV-001',
           description: 'Test',
@@ -139,7 +138,7 @@ describe('Payment Providers - Additional Coverage', () => {
         const result = await provider.verifyWebhook(payload, 'sig');
         expect(result).not.toBeNull();
         expect(result!.status).toBe('success');
-        expect(result!.amount).toBe(1000);
+        expect(result!.amount).toBe('1000.00');
         expect(result!.currency).toBe('KES');
       });
 
@@ -166,7 +165,7 @@ describe('Payment Providers - Additional Coverage', () => {
         };
         const result = await provider.verifyWebhook(payload, 'sig');
         expect(result).not.toBeNull();
-        expect(result!.amount).toBe(0);
+        expect(result!.amount).toBe('0.00');
       });
     });
   });
@@ -184,7 +183,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { transactionId: 'air-123' } });
 
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           phoneNumber: '256750000000',
           reference: 'INV-003',
@@ -198,7 +197,7 @@ describe('Payment Providers - Additional Coverage', () => {
 
       it('should fail when phone number is missing', async () => {
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           reference: 'INV-003',
           description: 'Test',
@@ -211,7 +210,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { error: 'Invalid number' } });
 
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           phoneNumber: '256750000000',
           reference: 'INV-003',
@@ -225,7 +224,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Network error'));
 
         const result = await provider.initiate({
-          amount: 3000,
+          amount: '3000.00',
           currency: 'UGX',
           phoneNumber: '256750000000',
           reference: 'INV-003',
@@ -278,7 +277,7 @@ describe('Payment Providers - Additional Coverage', () => {
         const result = await provider.verifyWebhook(payload, 'sig');
         expect(result).not.toBeNull();
         expect(result!.status).toBe('success');
-        expect(result!.amount).toBe(3000);
+        expect(result!.amount).toBe('3000.00');
       });
 
       it('should map COMPLETED to success', async () => {
@@ -339,7 +338,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockResolvedValue({ data: { error: 'Service unavailable' } });
 
         const result = await provider.initiate({
-          amount: 5000,
+          amount: '5000.00',
           currency: 'UGX',
           phoneNumber: '256700000000',
           reference: 'INV-002',
@@ -352,7 +351,7 @@ describe('Payment Providers - Additional Coverage', () => {
         mockPost.mockRejectedValue(new Error('Connection refused'));
 
         const result = await provider.initiate({
-          amount: 5000,
+          amount: '5000.00',
           currency: 'UGX',
           phoneNumber: '256700000000',
           reference: 'INV-002',
@@ -416,232 +415,15 @@ describe('Payment Providers - Additional Coverage', () => {
     });
   });
 
-  // ========== CardProvider - additional branches ==========
+  // ========== Bank/card providers - removed ==========
 
-  describe('CardProvider - additional branches', () => {
-    const provider = new CardProvider();
-
-    describe('initiate', () => {
-      it('should handle API error', async () => {
-        mockPost.mockResolvedValue({ data: { error: 'Card declined' } });
-
-        const result = await provider.initiate({
-          amount: 5000,
-          currency: 'USD',
-          reference: 'INV-004',
-          description: 'Test',
-        });
-
-        expect(result.success).toBe(false);
-      });
-
-      it('should handle network error', async () => {
-        mockPost.mockRejectedValue(new Error('Network error'));
-
-        const result = await provider.initiate({
-          amount: 5000,
-          currency: 'USD',
-          reference: 'INV-004',
-          description: 'Test',
-        });
-
-        expect(result.success).toBe(false);
-      });
-    });
-
-    describe('getStatus', () => {
-      it('should handle null payment', async () => {
-        mockGet.mockResolvedValue({ data: null });
-        const result = await provider.getStatus('txn-4');
-        expect(result.status).toBe('failed');
-      });
-
-      it('should handle error', async () => {
-        mockGet.mockRejectedValue(new Error('Error'));
-        const result = await provider.getStatus('txn-4');
-        expect(result.status).toBe('failed');
-      });
-    });
-
-    describe('verifyWebhook - all status branches', () => {
-      it('should map canceled status', async () => {
-        const payload = {
-          type: 'payment_intent.canceled',
-          data: { object: { id: 'pi-123', status: 'canceled', amount: 0, currency: 'usd' } },
-        };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('cancelled');
-      });
-
-      it('should map failed status', async () => {
-        const payload = {
-          type: 'payment_intent.failed',
-          data: { object: { id: 'pi-123', status: 'failed', amount: 0, currency: 'usd' } },
-        };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('failed');
-      });
-
-      it('should map unknown status to pending', async () => {
-        const payload = {
-          type: 'payment_intent.processing',
-          data: { object: { id: 'pi-123', status: 'processing', amount: 0, currency: 'usd' } },
-        };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('pending');
-      });
-
-      it('should return null for missing data.object', async () => {
-        const result = await provider.verifyWebhook({ type: 'test' }, 'sig');
-        expect(result).toBeNull();
-      });
-
-      it('should handle missing metadata - fallback to id', async () => {
-        const payload = {
-          type: 'payment_intent.succeeded',
-          data: { object: { id: 'pi-123', status: 'succeeded', amount: 100, currency: 'usd' } },
-        };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.reference).toBe('pi-123');
-      });
-
-      it('should return null for completely invalid payload', async () => {
-        const result = await provider.verifyWebhook({}, 'sig');
-        expect(result).toBeNull();
-      });
-    });
-  });
-
-  // ========== BankProvider - additional branches ==========
-
-  describe('BankProvider - additional branches', () => {
-    const provider = new BankProvider();
-
-    describe('initiate', () => {
-      it('should fail when metadata is undefined', async () => {
-        const result = await provider.initiate({
-          amount: 10000,
-          currency: 'KES',
-          reference: 'INV-005',
-          description: 'Test',
-        });
-        expect(result.success).toBe(false);
-      });
-
-      it('should fail when tenant_id is missing from metadata', async () => {
-        const result = await provider.initiate({
-          amount: 10000,
-          currency: 'KES',
-          reference: 'INV-005',
-          description: 'Test',
-          metadata: {},
-        });
-        expect(result.success).toBe(false);
-      });
-
-      it('should handle API error', async () => {
-        mockPost.mockRejectedValue(new Error('Server error'));
-
-        const result = await provider.initiate({
-          amount: 10000,
-          currency: 'KES',
-          reference: 'INV-005',
-          description: 'Test',
-          metadata: { tenant_id: 'tenant1' },
-        });
-        expect(result.success).toBe(false);
-      });
-    });
-
-    describe('getStatus', () => {
-      it('should return success for verified status', async () => {
-        mockGet.mockResolvedValue({ data: { status: 'verified' } });
-        const result = await provider.getStatus('txn-5');
-        expect(result.status).toBe('success');
-      });
-
-      it('should return failed for rejected status', async () => {
-        mockGet.mockResolvedValue({ data: { status: 'rejected' } });
-        const result = await provider.getStatus('txn-5');
-        expect(result.status).toBe('failed');
-      });
-
-      it('should return pending for unknown status', async () => {
-        mockGet.mockResolvedValue({ data: { status: 'processing' } });
-        const result = await provider.getStatus('txn-5');
-        expect(result.status).toBe('pending');
-      });
-
-      it('should handle null payment (returns pending due to bank catch block)', async () => {
-        mockGet.mockResolvedValue({ data: null });
-        const result = await provider.getStatus('txn-5');
-        expect(result.status).toBe('pending');
-      });
-
-      it('should return pending on error (unlike other providers)', async () => {
-        mockGet.mockRejectedValue(new Error('Error'));
-        const result = await provider.getStatus('txn-5');
-        expect(result.status).toBe('pending');
-      });
-    });
-
-    describe('verifyWebhook - all branches', () => {
-      it('should verify SUCCESS webhook', async () => {
-        const payload = {
-          transactionId: 'bt-123',
-          reference: 'INV-005',
-          status: 'COMPLETED',
-          amount: 10000,
-          currency: 'KES',
-          timestamp: '2026-01-01T12:00:00Z',
-        };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result).not.toBeNull();
-        expect(result!.status).toBe('success');
-      });
-
-      it('should map VERIFIED to success', async () => {
-        const payload = { transactionId: 'bt-123', status: 'VERIFIED' };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('success');
-      });
-
-      it('should map FAILED status', async () => {
-        const payload = { transactionId: 'bt-123', status: 'FAILED' };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('failed');
-      });
-
-      it('should map REJECTED to failed', async () => {
-        const payload = { transactionId: 'bt-123', status: 'REJECTED' };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('failed');
-      });
-
-      it('should map unknown status to pending', async () => {
-        const payload = { transactionId: 'bt-123', status: 'PROCESSING' };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.status).toBe('pending');
-      });
-
-      it('should use defaults for missing fields', async () => {
-        const payload = { transactionId: 'bt-123', status: 'COMPLETED' };
-        const result = await provider.verifyWebhook(payload, 'sig');
-        expect(result!.amount).toBe(0);
-        expect(result!.currency).toBe('USD');
-        expect(result!.reference).toBe('bt-123');
-      });
-
-      it('should return null for missing transactionId', async () => {
-        const result = await provider.verifyWebhook({ status: 'COMPLETED' }, 'sig');
-        expect(result).toBeNull();
-      });
-
-      it('should return null for empty payload', async () => {
-        const result = await provider.verifyWebhook({}, 'sig');
-        expect(result).toBeNull();
-      });
-    });
+  // FR-028 R6: card-bank-providers.ts had no production importer and its
+  // BankProvider called POST /payments/bank/initiate, a route the profile
+  // disables (DISABLE-SPEC). The module is deleted; a restored export must
+  // fail this spec.
+  it('exposes no bank or card provider', () => {
+    expect('CardProvider' in providerModule).toBe(false);
+    expect('BankProvider' in providerModule).toBe(false);
   });
 
   // ========== PaymentManager - additional branches ==========
@@ -677,11 +459,16 @@ describe('Payment Providers - Additional Coverage', () => {
 
     describe('verifyWebhook', () => {
       it('should route to correct provider', async () => {
-        const bank = new BankProvider();
-        manager.registerProvider(bank);
+        const mpesa = new MPesaProvider({
+          consumerKey: 'k',
+          consumerSecret: 's',
+          shortcode: '123',
+          passkey: 'p',
+        });
+        manager.registerProvider(mpesa);
 
-        const payload = { transactionId: 'bt-123', status: 'COMPLETED', amount: 1000 };
-        const result = await manager.verifyWebhook('bank', payload, 'sig');
+        const payload = { Body: { stkCallback: { CheckoutRequestID: 'ws_CO_123', ResultCode: 0 } } };
+        const result = await manager.verifyWebhook('mpesa', payload, 'sig');
         expect(result).not.toBeNull();
         expect(result!.status).toBe('success');
       });

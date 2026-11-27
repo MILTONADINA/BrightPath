@@ -12,6 +12,7 @@ import {
   Max,
   ArrayMinSize,
   ArrayMaxSize,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -20,16 +21,18 @@ export class ApproveGradeDto {
   @IsBoolean()
   approved!: boolean;
 
-  @ApiPropertyOptional({ description: 'Reviewer notes' })
+  @ApiPropertyOptional({ description: 'Reviewer notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
 export class VoidAssessmentDto {
-  @ApiProperty({ description: 'Reason for rejecting/voiding the assessment' })
+  @ApiProperty({ description: 'Reason for rejecting/voiding the assessment', maxLength: 2000 })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(2000)
   reason!: string;
 }
 

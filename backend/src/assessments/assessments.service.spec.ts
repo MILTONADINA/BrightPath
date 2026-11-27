@@ -1,9 +1,15 @@
+import { serviceDriver } from './lms-quiz-acceptance.spec-helper';
+import { ac0642, ac0643, ac0648 } from './lms-quiz-acceptance-scenarios.spec-helper';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { AssessmentsService } from './assessments.service';
 import { AssessmentsGradesService } from './assessments-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
+import * as quiz from './lms-quiz-journey.spec-helper';
 
 describe('AssessmentsService', () => {
   let service: AssessmentsService;
@@ -15,6 +21,7 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
@@ -27,6 +34,8 @@ describe('AssessmentsService', () => {
     // count/avg/max/min + a FILTER pass-count in one $queryRaw, never a
     // capped grades.findMany reduced in JS.
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
     // R8-03 scopeAssessmentToCaller deps: profile resolves the caller tenant,
     // and each referenced FK is owned by that tenant by default (echo the id).
     profiles: {
@@ -38,11 +47,20 @@ describe('AssessmentsService', () => {
     class_sections: {
       findFirst: jest.fn(),
     },
+    classes: {
+      findFirst: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     terms: {
       findFirst: jest.fn(),
     },
-    class_subjects: {
+    courses: {
       findFirst: jest.fn(),
+    },
+    class_subjects: {
+      findMany: jest.fn(),
     },
     // R75 follow-up: generic verified/released transitions dept-bind an HOD
     // caller via assertHodDepartmentAuthority — these back that guard.
@@ -58,35 +76,59 @@ describe('AssessmentsService', () => {
     departments: {
       findMany: jest.fn(),
     },
-    staff_subject_assignments: {
-      findMany: jest.fn(),
-    },
-    staff_departments: {
-      findMany: jest.fn(),
-    },
     trade_departments: {
       findMany: jest.fn(),
     },
   };
 
+  const effectiveAssignment = (
+    id: string,
+    parentClassId = 'cls-1',
+    subjectId = 'subj-1',
+  ) => ({
+    id,
+    class_section_id: `${parentClassId}-section`,
+    subject_id: subjectId,
+    class_sections: {
+      id: `${parentClassId}-section`,
+      class_id: parentClassId,
+      name: 'A',
+      class_teacher_id: null,
+      grade_levels: null,
+      programs: null,
+      classes: {
+        organization_id: 'school-1',
+        class_teacher_id: null,
+      },
+      _count: { student_enrollments: 0 },
+    },
+    subjects: {
+      id: subjectId,
+      name: subjectId,
+      code: subjectId,
+      category: null,
+    },
+  });
+
   // Arm the HOD dept guard's queries: caller heads dept-sci, and the
-  // assessment's subject maps (teacher -> staff_departments) into `subjectDept`.
+  // assessment subject's canonical department is `subjectDept`.
   const armHodDeptGuard = (subjectDept = 'dept-sci') => {
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
     });
     mockPrisma.hod_assignments.findMany.mockResolvedValue([
-      { department_id: 'dept-sci' },
+      {
+        id: 'headship-1',
+        department_id: 'dept-sci',
+        created_at: new Date('2026-08-01T00:00:00.000Z'),
+      },
     ]);
     mockPrisma.staff.findFirst.mockResolvedValue(null);
     mockPrisma.departments.findMany.mockResolvedValue([]);
-    mockPrisma.staff_subject_assignments.findMany.mockResolvedValue([
-      { staff_id: 'st-1' },
-    ]);
-    mockPrisma.staff_departments.findMany.mockResolvedValue([
-      { department_id: subjectDept },
-    ]);
     mockPrisma.trade_departments.findMany.mockResolvedValue([]);
+    mockPrisma.subjects.findFirst.mockResolvedValue({
+      department_id: subjectDept,
+    });
   };
 
   // Re-arm the tenant-guard happy path before each test: caller resolves to
@@ -102,9 +144,27 @@ describe('AssessmentsService', () => {
     mockPrisma.class_sections.findFirst.mockImplementation((args: any) =>
       Promise.resolve(args?.where?.id ? { class_id: args.where.id } : null),
     );
+    mockPrisma.classes.findFirst.mockImplementation((args: any) =>
+      Promise.resolve(args?.where?.id ? { organization_id: 'school-1' } : null),
+    );
+    mockPrisma.user_roles.findMany.mockResolvedValue(
+      [
+        'admin',
+        'teacher',
+        'class_teacher',
+        'hod',
+        'hod_tvet',
+        'principal',
+        'deputy_principal',
+        'exam_officer',
+      ].map((role) => ({ role, organization_id: null })),
+    );
     mockPrisma.terms.findFirst.mockImplementation(ownEcho);
+    mockPrisma.courses.findFirst.mockImplementation(ownEcho);
+    mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
     // Idempotency dedup: no duplicate assessment in the happy path → create.
     mockPrisma.assessments.findFirst.mockResolvedValue(null);
+    mockPrisma.class_subjects.findMany.mockResolvedValue([]);
   };
 
   beforeEach(async () => {
@@ -117,6 +177,17 @@ describe('AssessmentsService', () => {
     }).compile();
     service = module.get<AssessmentsService>(AssessmentsService);
     jest.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation(
+      (callback: (tx: unknown) => unknown) => callback(mockPrisma),
+    );
+    mockPrisma.$executeRaw.mockResolvedValue(1);
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 'a1' }]);
+    mockPrisma.assessments.updateManyAndReturn.mockImplementation(
+      async (args: unknown) => {
+        const row = await mockPrisma.assessments.update(args);
+        return row ? [row] : [];
+      },
+    );
     armTenantGuard();
   });
 
@@ -208,6 +279,8 @@ describe('AssessmentsService', () => {
     const result = await service.getStatistics('a1', tenantId);
     expect(result).toEqual({
       count: 0,
+      passed: 0,
+      failed: 0,
       average: 0,
       failRate: 0,
       passRate: 0,
@@ -309,7 +382,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cls-1',
       subject_id: 'subj-1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-1'),
+    ]);
     await expect(
       service.update('a1', tenantId, { status: 'released' } as any, {
         userId: 'teacher-x',
@@ -323,29 +398,32 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
   });
 
-  // A legitimate adjacent transition (draft->published) goes through the state
-  // machine (compare-and-set) AND then writes the editable fields.
-  it('update applies a valid status transition via the state machine, then writes fields', async () => {
+  // A legitimate adjacent transition (draft->published) is validated against the
+  // approval graph and written in the SAME compare-and-set as the field edits
+  // (INV-AUTHZ-023): one write, pinned to the validated source status.
+  it('update applies a valid status transition atomically with the field edits', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
     });
-    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
     await service.update('a1', tenantId, {
       name: 'X',
       status: 'published',
     } as any);
-    // status flips via the atomic compare-and-set, NOT the general update().
-    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith(
+    // No separate, earlier status write that could commit before a rejected field edit.
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ status: 'draft' }),
-        data: expect.objectContaining({ status: 'published' }),
+        data: expect.objectContaining({
+          name: 'X',
+          status: 'published',
+          workflow_status: 'published',
+          is_published: true,
+        }),
       }),
     );
-    // general update() never writes the status column.
-    const updateData = mockPrisma.assessments.update.mock.calls[0][0].data;
-    expect(updateData).not.toHaveProperty('status');
   });
 
   it('update does not invoke the state machine when status is unchanged', async () => {
@@ -437,7 +515,7 @@ describe('AssessmentsService', () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
-      max_marks: 100,
+      max_marks_exact: '100',
     });
     // A grade of e.g. 80 exists; the proposed new max of 50 would orphan it.
     mockPrisma.grades.count.mockResolvedValue(1);
@@ -459,7 +537,7 @@ describe('AssessmentsService', () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
-      max_marks: 100,
+      max_marks_exact: '100',
     });
     mockPrisma.grades.count.mockResolvedValue(0);
     mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
@@ -486,19 +564,19 @@ describe('AssessmentsService', () => {
   it('delete succeeds when no grades exist', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
     mockPrisma.grades.count.mockResolvedValue(0);
-    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.delete('a1', tenantId);
-    expect(mockPrisma.assessments.deleteMany).toHaveBeenCalledWith({
-      where: { id: 'a1', tenant_id: tenantId },
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith({
+      where: { id: 'a1', tenant_id: tenantId, deleted_at: null },
+      data: { deleted_at: expect.any(Date) },
     });
   });
 
-  // F-003: the delete guard must count ALL grades (no deleted_at filter) so a
-  // hard delete cannot cascade-erase tombstoned grade history.
+  // F-003: the delete guard counts ALL grades before recording a tombstone.
   it('delete counts grades INCLUDING tombstoned (no deleted_at filter)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
     mockPrisma.grades.count.mockResolvedValue(0);
-    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.delete('a1', tenantId);
     expect(mockPrisma.grades.count).toHaveBeenCalledWith({
       where: { assessment_id: 'a1', tenant_id: tenantId },
@@ -514,7 +592,7 @@ describe('AssessmentsService', () => {
     await expect(service.delete('a1', tenantId)).rejects.toThrow(
       BadRequestException,
     );
-    expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
   // =========================================================================
@@ -533,7 +611,7 @@ describe('AssessmentsService', () => {
 
     it('update forbids a teacher not assigned to the class/subject (no write)', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrisma.class_subjects.findMany.mockResolvedValue([]);
       await expect(
         service.update('a1', tenantId, { name: 'X' } as any, {
           userId: 'teacher-x',
@@ -545,7 +623,9 @@ describe('AssessmentsService', () => {
 
     it('update succeeds for the assigned teacher', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      mockPrisma.class_subjects.findMany.mockResolvedValue([
+        effectiveAssignment('cs-1'),
+      ]);
       mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
       await service.update('a1', tenantId, { name: 'X' } as any, {
         userId: 'teacher-x',
@@ -554,16 +634,110 @@ describe('AssessmentsService', () => {
       // assessments.class_section_id holds a classes.id (parent class); the
       // guard joins class_subjects -> class_sections and filters class_id, so a
       // teacher on any section of that class+subject is authorized.
-      expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledWith({
-        where: {
-          tenant_id: tenantId,
-          subject_id: 'subj-1',
-          teacher_id: 'teacher-x',
-          class_sections: { class_id: 'cls-1' },
-        },
-        select: { id: true },
-      });
+      expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            teacher_id: 'teacher-x',
+          }),
+        }),
+      );
       expect(mockPrisma.assessments.update).toHaveBeenCalled();
+    });
+
+    it('rejects a teacher retargeting an owned assessment to an untaught pair', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_sections.findFirst.mockResolvedValue({
+        class_id: 'target-parent-class',
+      });
+      mockPrisma.class_subjects.findMany
+        .mockResolvedValueOnce([effectiveAssignment('old-pair-assignment')])
+        .mockResolvedValueOnce([]);
+      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+
+      await expect(
+        service.update(
+          'a1',
+          tenantId,
+          {
+            subject_id: 'untaught-subject',
+            class_section_id: 'target-section',
+          } as any,
+          { userId: 'teacher-x', roles: ['teacher'] },
+        ),
+      ).rejects.toThrow('You can only modify an assessment');
+
+      expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.class_subjects.findMany.mock.calls[1][0].where).toEqual(
+        expect.objectContaining({
+          teacher_id: 'teacher-x',
+        }),
+      );
+      expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+    });
+
+    it('preserves a teacher retargeting to another pair they teach', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_sections.findFirst.mockResolvedValue({
+        class_id: 'target-parent-class',
+      });
+      mockPrisma.class_subjects.findMany
+        .mockResolvedValueOnce([effectiveAssignment('old-pair-assignment')])
+        .mockResolvedValueOnce([
+          effectiveAssignment(
+            'target-pair-assignment',
+            'target-parent-class',
+            'taught-subject',
+          ),
+        ]);
+      mockPrisma.assessments.update.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'taught-subject',
+        class_section_id: 'target-parent-class',
+      });
+
+      const updated = await service.update(
+        'a1',
+        tenantId,
+        {
+          subject_id: 'taught-subject',
+          class_section_id: 'target-section',
+        } as any,
+        { userId: 'teacher-x', roles: ['teacher'] },
+      );
+
+      expect(updated).toMatchObject({
+        subject_id: 'taught-subject',
+        class_section_id: 'target-parent-class',
+      });
+      expect(mockPrisma.assessments.update.mock.calls[0][0].data).toMatchObject(
+        {
+          subject_id: 'taught-subject',
+          class_section_id: 'target-parent-class',
+        },
+      );
+    });
+
+    it('preserves an HOD retarget inside their department', async () => {
+      armHodDeptGuard('dept-sci');
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_sections.findFirst.mockResolvedValue({
+        class_id: 'science-parent-class',
+      });
+      mockPrisma.assessments.update.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'chemistry',
+      });
+
+      const updated = await service.update(
+        'a1',
+        tenantId,
+        { subject_id: 'chemistry', class_section_id: 'science-section' } as any,
+        { userId: 'science-hod', roles: ['hod'] },
+      );
+
+      expect(updated).toMatchObject({ id: 'a1', subject_id: 'chemistry' });
+      expect(mockPrisma.assessments.update).toHaveBeenCalledTimes(1);
     });
 
     it('update lets a privileged (admin) caller bypass the ownership check', async () => {
@@ -573,13 +747,13 @@ describe('AssessmentsService', () => {
         userId: 'admin-user',
         roles: ['admin'],
       });
-      expect(mockPrisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.class_subjects.findMany).not.toHaveBeenCalled();
       expect(mockPrisma.assessments.update).toHaveBeenCalled();
     });
 
     it('delete forbids an unassigned teacher (no write)', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrisma.class_subjects.findMany.mockResolvedValue([]);
       await expect(
         service.delete('a1', tenantId, {
           userId: 'teacher-x',
@@ -587,19 +761,21 @@ describe('AssessmentsService', () => {
         }),
       ).rejects.toThrow('You can only modify an assessment');
       expect(mockPrisma.grades.count).not.toHaveBeenCalled();
-      expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
     });
 
     it('delete succeeds for the assigned teacher with no grades', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      mockPrisma.class_subjects.findMany.mockResolvedValue([
+        effectiveAssignment('cs-1'),
+      ]);
       mockPrisma.grades.count.mockResolvedValue(0);
-      mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+      mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
       await service.delete('a1', tenantId, {
         userId: 'teacher-x',
         roles: ['teacher'],
       });
-      expect(mockPrisma.assessments.deleteMany).toHaveBeenCalled();
+      expect(mockPrisma.assessments.updateMany).toHaveBeenCalled();
     });
 
     it('forbids a teacher when the assessment has no class/subject (fail closed)', async () => {
@@ -615,7 +791,7 @@ describe('AssessmentsService', () => {
           roles: ['teacher'],
         }),
       ).rejects.toThrow('You can only modify an assessment');
-      expect(mockPrisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.class_subjects.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -623,13 +799,211 @@ describe('AssessmentsService', () => {
   // Additional coverage: create, findGrades, updateStatus, update verified
   // =========================================================================
 
+  it('create rejects an unrelated teacher before deduplication or insertion', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([]);
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'phantom-mathematics-assessment',
+    });
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'phantom-mathematics-assessment',
+    });
+
+    await expect(
+      service.create(
+        {
+          name: 'Unauthorized Mathematics Exam',
+          subject_id: 'mathematics',
+          class_section_id: 'form-4-section',
+          status: 'published',
+        } as any,
+        'geography-teacher',
+        ['teacher'],
+      ),
+    ).rejects.toThrow(
+      'You can only modify an assessment for a class/subject you teach',
+    );
+
+    expect(mockPrisma.assessments.findFirst).toHaveBeenCalledTimes(0);
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('create preserves an assigned teacher and the published initial state', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('geography-form-4-assignment', 'form-4', 'geography'),
+    ]);
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'assigned-geography-assessment',
+      status: 'published',
+    });
+
+    const result = await service.create(
+      {
+        name: 'Geography Fieldwork',
+        subject_id: 'geography',
+        class_section_id: 'form-4-section',
+        status: 'published',
+      } as any,
+      'geography-teacher',
+      ['teacher'],
+    );
+
+    expect(result).toEqual({
+      id: 'assigned-geography-assessment',
+      status: 'published',
+    });
+    expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          teacher_id: 'geography-teacher',
+        }),
+      }),
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.assessments.create.mock.calls[0][0].data).toMatchObject({
+      class_section_id: 'form-4',
+      subject_id: 'geography',
+      status: 'published',
+    });
+  });
+
+  it('create preserves an admin creating a generic unscoped assessment', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'admin-generic-assessment',
+      name: 'Institution Benchmark',
+    });
+
+    const result = await service.create(
+      { name: 'Institution Benchmark' } as any,
+      'admin-user',
+      ['admin'],
+    );
+
+    expect(result).toEqual({
+      id: 'admin-generic-assessment',
+      name: 'Institution Benchmark',
+    });
+    expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledTimes(0);
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('create validates and persists course, passing mark, and assessment date', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'course-assessment',
+    });
+    await service.create(
+      {
+        name: 'Course Midterm',
+        course_id: 'course-1',
+        passing_marks: 40.5,
+        date: '2026-08-20',
+      } as any,
+      'admin-user',
+      ['admin'],
+    );
+
+    expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
+      where: { id: 'course-1', tenant_id: tenantId },
+      select: { id: true },
+    });
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          course_id: 'course-1',
+          passing_marks: 40.5,
+          date: expect.any(Date),
+        }),
+      }),
+    );
+  });
+
+  it('create rejects a cross-tenant course before inserting', async () => {
+    mockPrisma.courses.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create(
+        { name: 'Foreign Course', course_id: 'foreign-course' } as any,
+        'admin-user',
+        ['admin'],
+      ),
+    ).rejects.toThrow('The referenced course is not in your tenant');
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  it('create preserves an HOD assessment inside their department', async () => {
+    armHodDeptGuard('dept-sci');
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'science-hod-assessment',
+      subject_id: 'physics',
+    });
+
+    const result = await service.create(
+      {
+        name: 'Physics Practical',
+        subject_id: 'physics',
+        class_section_id: 'form-4-section',
+      } as any,
+      'science-hod',
+      ['hod'],
+    );
+
+    expect(result.id).toBe('science-hod-assessment');
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledTimes(0);
+  });
+
+  it('create retains the HOD department boundary', async () => {
+    armHodDeptGuard('dept-history');
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'form-4',
+    });
+
+    await expect(
+      service.create(
+        {
+          name: 'History Assessment',
+          subject_id: 'history',
+          class_section_id: 'form-4-section',
+        } as any,
+        'science-hod',
+        ['hod'],
+      ),
+    ).rejects.toThrow('outside your headship');
+    expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(0);
+  });
+
   it('create is idempotent: returns the prior row on a duplicate natural key', async () => {
     // A double-submit must not create a second assessment. A row matching the
     // natural key short-circuits the create; the prior row is re-fetched (with
     // the list include) and returned.
     mockPrisma.assessments.findFirst
       .mockResolvedValueOnce({ id: 'existing-a' }) // dedup hit (select id)
-      .mockResolvedValueOnce({ id: 'existing-a', name: 'Test' }); // re-fetch
+      .mockResolvedValueOnce({
+        // re-fetch: the stored row this same request would have written
+        id: 'existing-a',
+        name: 'Test',
+        subject_id: 's1',
+        class_section_id: 'c1',
+        term_id: 't1',
+        type: 'exam',
+        // FR-006: the replay comparison reads the exact decimal column.
+        max_marks_exact: new Prisma.Decimal(100),
+        weight: null,
+        passing_marks: null,
+        due_date: null,
+        date: null,
+        description: null,
+        course_id: null,
+        status: 'draft',
+      });
     await service.create(
       {
         tenant_id: tenantId,
@@ -833,10 +1207,11 @@ describe('AssessmentsService', () => {
   });
 
   it('updateStatus should set workflow_status for verified status (compare-and-set)', async () => {
-    // published → verified is a valid transition (draft → verified is blocked).
+    // submitted → verified is the only valid edge (the HOD-review request);
+    // published → verified would skip that request and is refused.
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'verified');
@@ -845,7 +1220,7 @@ describe('AssessmentsService', () => {
         where: expect.objectContaining({
           id: 'a1',
           tenant_id: tenantId,
-          status: 'published',
+          status: 'submitted',
         }),
         data: expect.objectContaining({
           status: 'verified',
@@ -877,7 +1252,7 @@ describe('AssessmentsService', () => {
   it('updateStatus throws 409 when the status was flipped concurrently', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 0 });
     await expect(
@@ -892,7 +1267,7 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
+    mockPrisma.class_subjects.findMany.mockResolvedValue([]); // not assigned
     await expect(
       service.updateStatus('a1', tenantId, 'verified', {
         userId: 'teacher-x',
@@ -909,7 +1284,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-a', 'cs1', 'sub1'),
+    ]);
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'draft', {
       userId: 'teacher-1',
@@ -929,7 +1306,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-a', 'cs1', 'sub1'),
+    ]);
     await expect(
       service.updateStatus('a1', tenantId, 'verified', {
         userId: 'teacher-1',
@@ -948,7 +1327,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-a', 'cs1', 'sub1'),
+    ]);
     await expect(
       service.updateStatus('a1', tenantId, 'released', {
         userId: 'teacher-1',
@@ -960,10 +1341,10 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
-  it('updateStatus allows a privileged HOD to verify (published → verified)', async () => {
+  it('updateStatus allows a privileged HOD to verify (submitted → verified)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
-      status: 'published',
+      status: 'submitted',
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
@@ -1023,12 +1404,33 @@ describe('AssessmentsService', () => {
     );
   });
 
-  it('updateStatus should not set workflow_status for draft status', async () => {
-    mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
+  it('updateStatus keeps workflow_status aligned when a submitted assessment is recalled to draft', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'submitted',
+    });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'draft');
     const callData = mockPrisma.assessments.updateMany.mock.calls[0][0].data;
-    expect(callData.workflow_status).toBeUndefined();
+    expect(callData.workflow_status).toBe('draft');
+    expect(callData.is_published).toBe(false);
+  });
+
+  it('updateStatus keeps workflow_status aligned when a draft is published', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'published');
+    const callData = mockPrisma.assessments.updateMany.mock.calls[0][0].data;
+    expect(callData).toEqual(
+      expect.objectContaining({
+        status: 'published',
+        workflow_status: 'published',
+        is_published: true,
+      }),
+    );
   });
 
   it('update should throw BadRequestException for verified assessment', async () => {
@@ -1135,5 +1537,161 @@ describe('AssessmentsService', () => {
         await service.update('a1', 't1', { due_date: '2024-12-31' } as any);
       } catch (_) {}
     });
+  });
+});
+
+/**
+ * BPB-LMS-QUIZ-MODEL D3 server primitives (features/feature-71-lms-quiz-model.md, Test
+ * Coverage Map): each case drives the real lms-quiz services on mocked Prisma
+ * and asserts every sentence of its Gherkin scenario.
+ */
+describe('BPB-LMS-QUIZ-MODEL D3 server primitives', () => {
+  it('BP-BLUEPRINT-0642-AC-001: Create a quiz with no audience anchor or a cross-school class and subject', () => ac0642(serviceDriver));
+  it('BP-BLUEPRINT-0643-AC-001: Omit scoring, publication, timing or attempt rules from a quiz', () => ac0643(serviceDriver));
+  it('BP-BLUEPRINT-0648-AC-001: Reorder and race answer saves, kill the app and reconnect at the deadline', () => ac0648(serviceDriver));
+});
+// ---------------------------------------------------------------------------------------------
+// BPB-LMS-QUIZ-JOURNEY D3 anchor (features/feature-70-lms-quiz-journey.md, Test Coverage Map).
+// ---------------------------------------------------------------------------------------------
+
+describe('BPB-LMS-QUIZ-JOURNEY D3 server primitives', () => {
+  const day = () => new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const publishDto = (overrides: Record<string, unknown> = {}) => ({
+    organization_id: quiz.SCHOOL,
+    intent_id: quiz.INTENT,
+    base_version: 3,
+    window_opens_local: `${day()}T08:00`,
+    window_closes_local: `${day()}T17:00`,
+    timezone: 'Africa/Nairobi',
+    calendar_version_id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+    ...overrides,
+  });
+
+  function publisher(draft = quiz.approvedDraft(), granted = true) {
+    const { tx, prisma } = quiz.mockPrisma();
+    const p = quiz.ports(draft, granted);
+    tx.lms_quiz_publications.findFirst.mockResolvedValue(null);
+    tx.class_subjects.findFirst.mockResolvedValue({ id: 'assignment-1' });
+    tx.student_enrollments.findMany.mockResolvedValue([
+      { id: 'enr-1', student_id: 'learner-1' },
+      { id: 'enr-2', student_id: 'learner-2' },
+    ]);
+    tx.lms_quiz_publications.create.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+      Promise.resolve({ ...quiz.publicationRow(), ...data, id: 'pub-1', created_at: new Date() }),
+    );
+    return { tx, p, service: new LmsQuizJourneyPublishService(prisma, p.drafts, p.grants) };
+  }
+
+  async function refused(promise: Promise<unknown>): Promise<string[]> {
+    const error = (await promise.catch((e: unknown) => e)) as DomainException;
+    expect(error).toBeInstanceOf(DomainException);
+    expect(error.code).toBe(ErrorCode.LMS_QUIZ_NOT_PUBLISHABLE);
+    expect(error.getStatus()).toBe(422);
+    return (error.details?.reasons as { class: string; detail: string; ref?: string }[]).map(
+      (r) => `${r.class}:${r.detail}${r.ref ? `:${r.ref}` : ''}`,
+    );
+  }
+
+  function assertNothingAllocated(tx: ReturnType<typeof quiz.mockPrisma>['tx']): void {
+    expect(tx.lms_quiz_publications.create).not.toHaveBeenCalled();
+    expect(tx.lms_quiz_cohort_members.createMany).not.toHaveBeenCalled();
+    expect(tx.lms_attempt_authorizations.create).not.toHaveBeenCalled();
+    expect(tx.lms_attempt_timing.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  }
+
+  it('BP-BLUEPRINT-0657-AC-001: Publish an inaccessible question or an unapproved timing policy', async () => {
+    // Given a draft with valid questions and an availability date, question 4 has no accessible
+    // alternative and the timing policy is not approved. When I request publication, then it
+    // fails naming the inaccessible question and the unapproved policy.
+    const draft = quiz.approvedDraft();
+    draft.questions[3].hasAccessibleAlternative = false;
+    draft.policies[0].approved = false;
+    const first = publisher(draft);
+    const reasons = await refused(first.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT));
+    expect(reasons).toEqual(
+      expect.arrayContaining([
+        `accessibility:MISSING_ACCESSIBLE_ALTERNATIVE:${quiz.Q4}`,
+        'policy:POLICY_NOT_APPROVED:timing',
+      ]),
+    );
+    // And no learner attempt (nor version, cohort or audit row) is allocated by the failed request.
+    assertNothingAllocated(first.tx);
+
+    // And a stale creator assignment refuses publication.
+    const stale = publisher();
+    stale.tx.class_subjects.findFirst.mockResolvedValue(null);
+    expect(await refused(stale.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
+      'authority:ASSIGNMENT_STALE',
+    );
+    assertNothingAllocated(stale.tx);
+
+    // And a stale attempt, scoring, accommodation or integrity rule refuses publication.
+    for (const kind of ['attempt', 'scoring', 'accommodation', 'integrity'] as const) {
+      const rules = quiz.approvedDraft();
+      rules.policies.find((policy) => policy.kind === kind)!.current = false;
+      const run = publisher(rules);
+      expect(await refused(run.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
+        `policy:POLICY_STALE:${kind}`,
+      );
+      assertNothingAllocated(run.tx);
+    }
+
+    // And an ambiguous local window (a wall time that does not exist in the zone) refuses publication.
+    const ambiguous = publisher();
+    expect(
+      await refused(
+        ambiguous.service.publish(
+          quiz.TEACHER, quiz.QUIZ, publishDto({ window_opens_local: '2026-03-08T02:30', window_closes_local: '2026-03-08T09:00', timezone: 'America/New_York' }),
+          quiz.SCOPE, quiz.TENANT,
+        ),
+      ),
+    ).toContain('window:WINDOW_AMBIGUOUS');
+    assertNothingAllocated(ambiguous.tx);
+
+    // And an unauthorized cohort (no current enrolment the server can derive) refuses publication.
+    const cohort = publisher();
+    cohort.tx.student_enrollments.findMany.mockResolvedValue([]);
+    expect(await refused(cohort.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toContain(
+      'cohort:COHORT_EMPTY',
+    );
+    assertNothingAllocated(cohort.tx);
+
+    // Continued: given every question accessible, every policy approved and current and an explicit
+    // local window, when I publish and repeat after a lost response, then one immutable version is
+    // published to the server-derived cohort and the replay returns the same version.
+    const ok = publisher();
+    const published = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
+    expect(published).toMatchObject({ quiz_id: quiz.QUIZ, version_no: 1, cohort_size: 2, question_count: 4 });
+    expect(ok.tx.student_enrollments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: quiz.TENANT, class_section_id: quiz.SECTION }),
+      }),
+    );
+    expect(ok.tx.lms_quiz_cohort_members.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ learner_id: 'learner-1', organization_id: quiz.SCHOOL }),
+        expect.objectContaining({ learner_id: 'learner-2', organization_id: quiz.SCHOOL }),
+      ],
+    });
+    // The replay reads back the STORED row (same id and created_at), not a
+    // freshly-built fixture whose clock differs by a millisecond.
+    const stored = (await ok.tx.lms_quiz_publications.create.mock.results[0].value) as Record<string, unknown>;
+    ok.tx.lms_quiz_publications.findFirst.mockResolvedValueOnce(stored);
+    const replay = await ok.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT);
+    expect(replay).toEqual(published);
+    expect(ok.tx.lms_quiz_publications.create).toHaveBeenCalledTimes(1);
+    expect(ok.tx.lms_attempt_timing.create).not.toHaveBeenCalled();
+
+    // And no unapproved assessment mode (proctoring or offline delivery) is enabled by publication.
+    for (const mode of ['proctoring', 'offline']) {
+      const modes = publisher(quiz.approvedDraft({ requestedModes: ['online', mode] }));
+      expect(await refused(modes.service.publish(quiz.TEACHER, quiz.QUIZ, publishDto(), quiz.SCOPE, quiz.TENANT))).toEqual([
+        `mode:MODE_NOT_APPROVED:${mode}`,
+      ]);
+      assertNothingAllocated(modes.tx);
+    }
+    const keys = quiz.allKeys(published);
+    for (const field of ['mode', 'modes', 'proctoring', 'offline', 'correct_answer']) expect(keys).not.toContain(field);
   });
 });

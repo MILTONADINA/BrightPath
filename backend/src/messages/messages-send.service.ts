@@ -5,14 +5,13 @@ import { NotificationService } from '../notifications/notification.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
-
-// Message write/notify path extracted from MessagesConversationsService for
-// Q-10. sendMessage performs the idempotent create + conversation bump, then
-// fires the (non-fatal) participant notification via its private
-// notifyConversationParticipants. Sibling of MessagesReadService /
-// MessagesMarkReadService — like them, it injects MessagesConversationsService
-// for the shared participant guard (verifyParticipant) and the shared message
-// mapper (toMessageResponse).
+import { durableMessageAttachments } from './messages-attachment.helper';
+import { sanitizeMessageForHistory } from './conversation-message-sanitizer.helper';
+import {
+  notifyConversationRecipients,
+  recordBlockSuppressions,
+} from './messages-send-suppression.helper';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 @Injectable()
 export class MessagesSendService {
@@ -22,6 +21,7 @@ export class MessagesSendService {
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
     private readonly conversationsService: MessagesConversationsService,
+    private readonly sendPolicy: ConversationSendPolicyService,
   ) {}
 
   async sendMessage(
@@ -60,16 +60,30 @@ export class MessagesSendService {
         this.logger.debug(
           `Idempotent message hit: clientMessageId=${dto.clientMessageId}`,
         );
-        return this.conversationsService.toMessageResponse(existing);
+        return this.conversationsService.toMessageResponse(existing, tenantId);
       }
     }
 
-    const attachments: Record<string, unknown> = {
-      clientMessageId: dto.clientMessageId,
-    };
-    if (dto.attachmentUrl) {
-      attachments['url'] = dto.attachmentUrl;
-    }
+    // INV-AUTHZ-014: every route converges here before a new message insert.
+    // Conversation membership is delivery intent, not recipient authority.
+    // FR-001 / US-09.1: a block suppresses delivery to that recipient only; the
+    // group's send proceeds and each suppression is recorded with the message.
+    const suppressed = await this.sendPolicy.assertCanSend(
+      dto.conversationId,
+      senderId,
+      tenantId,
+    );
+
+    // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
+    // content passes the versioned sanitizer before it is stored or fanned out.
+    const content = sanitizeMessageForHistory(dto.content);
+    const attachments = await durableMessageAttachments(
+      this.prisma,
+      dto.attachmentUrl,
+      dto.clientMessageId,
+      tenantId,
+      senderId,
+    );
 
     let message;
     try {
@@ -79,7 +93,7 @@ export class MessagesSendService {
             tenant_id: tenantId,
             conversation_id: dto.conversationId,
             sender_id: senderId,
-            content: dto.content,
+            content,
             message_type: dto.contentType || 'text',
             reply_to_id: dto.replyToId || null,
             attachments: attachments as Prisma.InputJsonValue,
@@ -98,6 +112,13 @@ export class MessagesSendService {
         await tx.conversations.update({
           where: { id: dto.conversationId },
           data: { last_message_at: new Date(), updated_at: new Date() },
+        });
+
+        await recordBlockSuppressions(tx, {
+          tenantId,
+          conversationId: dto.conversationId,
+          messageId: msg.id,
+          recipientIds: suppressed,
         });
 
         return msg;
@@ -123,7 +144,10 @@ export class MessagesSendService {
           this.logger.debug(
             `Idempotent message race resolved: clientMessageId=${dto.clientMessageId}`,
           );
-          return this.conversationsService.toMessageResponse(existing);
+          return this.conversationsService.toMessageResponse(
+            existing,
+            tenantId,
+          );
         }
       }
       throw e;
@@ -137,12 +161,17 @@ export class MessagesSendService {
       dto.conversationId,
       senderId,
       tenantId,
-      dto.content,
+      content,
+      suppressed,
     ).catch((e) =>
       this.logger.warn(`Message notification failed (non-fatal): ${e}`),
     );
 
-    return this.conversationsService.toMessageResponse(message);
+    const response = await this.conversationsService.toMessageResponse(
+      message,
+      tenantId,
+    );
+    return response;
   }
 
   async notifyConversationParticipants(
@@ -150,50 +179,13 @@ export class MessagesSendService {
     senderId: string,
     tenantId: string,
     content: string,
+    suppressedRecipientIds: ReadonlySet<string> = new Set(),
   ) {
-    // R77: page the FULL active participant set (a class-wide conversation can
-    // exceed 100) via keyset — a bare take:100 silently gave everyone past the
-    // 100th no message notification.
-    const recipientIds: string[] = [];
-    let cursor: string | undefined;
-    for (;;) {
-      const batch = await this.prisma.conversation_participants.findMany({
-        where: {
-          conversation_id: conversationId,
-          tenant_id: tenantId,
-          left_at: null,
-          ...(cursor ? { id: { gt: cursor } } : {}),
-        },
-        select: { id: true, user_id: true },
-        orderBy: { id: 'asc' },
-        take: 500,
-      });
-      if (!batch.length) break;
-      for (const p of batch) {
-        if (p.user_id !== senderId) recipientIds.push(p.user_id);
-      }
-      if (batch.length < 500) break;
-      cursor = batch[batch.length - 1].id;
-    }
-    const sender = await this.prisma.profiles.findUnique({
-      where: { id: senderId },
-      select: { full_name: true },
-    });
-    const preview =
-      content.length > 50 ? content.slice(0, 50) + '...' : content;
-
-    await Promise.allSettled(
-      recipientIds.map((userId) =>
-        this.notificationService.sendNotification({
-          tenantId,
-          userId,
-          title: `New message from ${sender?.full_name || 'someone'}`,
-          message: preview,
-          type: 'info',
-          channels: ['push'],
-          data: { type: 'message', conversationId },
-        }),
-      ),
+    await notifyConversationRecipients(
+      this.prisma,
+      this.notificationService,
+      { conversationId, senderId, tenantId, content },
+      suppressedRecipientIds,
     );
   }
 }

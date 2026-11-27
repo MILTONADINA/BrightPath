@@ -38,7 +38,7 @@ describe('CreateMedicalRecordDto', () => {
       student_id: '550e8400-e29b-41d4-a716-446655440000',
       blood_group: 'A+',
     });
-    await validate(dto);
+    expect(await validate(dto)).toEqual([]);
   });
 
   it('rejects an invalid blood_group enum', async () => {

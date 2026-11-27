@@ -10,7 +10,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'liaison' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'liaison' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -18,11 +18,25 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 const mockCreatePartnerMutate = vi.fn();
+const readState = vi.hoisted(() => ({
+  statsError: null as unknown,
+  partnersError: null as unknown,
+  placementsError: null as unknown,
+  refetchStats: vi.fn(),
+  refetchPartners: vi.fn(),
+  refetchPlacements: vi.fn(),
+}));
 vi.mock('@/hooks/useTvet', () => ({
-  useTVETLiaisonStats: () => ({ data: { totalPartners: 5, activePartners: 3, activePlacements: 10, pendingPlacements: 2 }, isLoading: false }),
-  useTVETPartners: () => ({ data: [], isLoading: false }),
-  useTVETPlacements: () => ({ data: [] }),
+  useTVETLiaisonStats: () => ({ data: { totalPartners: 5, activePartners: 3, activePlacements: 10, pendingPlacements: 2 }, isLoading: false, error: readState.statsError, refetch: readState.refetchStats }),
+  useTVETPartners: () => ({ data: [], isLoading: false, error: readState.partnersError, refetch: readState.refetchPartners }),
+  useTVETPlacements: () => ({ data: [], error: readState.placementsError, refetch: readState.refetchPlacements }),
   useCreateTVETPartner: () => ({ mutate: mockCreatePartnerMutate, isPending: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('date-fns', () => ({
@@ -64,6 +78,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LiaisonDashboard', () => {
+  beforeEach(() => {
+    readState.statsError = null;
+    readState.partnersError = null;
+    readState.placementsError = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<LiaisonDashboard />);
     expect(container).toBeTruthy();
@@ -134,5 +154,16 @@ describe('LiaisonDashboard', () => {
         expect.objectContaining({ onSuccess: expect.any(Function) }),
       );
     });
+  });
+
+  it.each([
+    ['statsError', 'liaison statistics'],
+    ['partnersError', 'partners'],
+    ['placementsError', 'placements'],
+  ] as const)('renders a retryable error when %s fails', (field, _label) => {
+    readState[field] = new Error(`${field} unavailable`);
+    const { getByTestId, queryByText } = wrap(<LiaisonDashboard />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Total Partners')).toBeNull();
   });
 });

@@ -83,9 +83,12 @@ void main() {
       expect(find.text('Done'), findsNothing);
     });
 
-    testWidgets('shows check_circle icon when marked', (tester) async {
+    testWidgets('shows check_circle_outline icon when marked', (tester) async {
       await tester.pumpWidget(_buildCard(_makeClass(marked: true)));
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      final icons = tester
+          .widgetList<Icon>(find.byIcon(Icons.check_circle_outline))
+          .toList();
+      expect(icons.any((icon) => icon.size == null || icon.size == 24), isTrue);
     });
 
     testWidgets('shows checklist icon when not marked', (tester) async {

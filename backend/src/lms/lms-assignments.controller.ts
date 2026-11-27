@@ -18,18 +18,14 @@ import {
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { CreateLmsAssignmentDto } from './dto/create-lms-assignment.dto';
 import { UpdateLmsAssignmentDto } from './dto/update-lms-assignment.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import {
+  LmsCapabilityGuard,
+  RequireLmsCapability,
+} from './lms-capability.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-
-const WRITE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.TEACHER,
-] as const;
+import { LMS_ASSIGNMENT_AUTHOR_ROLES } from './lms-access-roles';
 
 /**
  * LmsAssignmentsController — create/update LMS assignments and the caller's
@@ -38,30 +34,33 @@ const WRITE_ROLES = [
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, LmsCapabilityGuard)
+@RequireLmsCapability('assessment')
 export class LmsAssignmentsController {
   constructor(private readonly service: LmsAssignmentsService) {}
 
   @Post('assignments')
-  @Roles(...WRITE_ROLES)
+  @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create an LMS assignment' })
-  create(
-    @Body() dto: CreateLmsAssignmentDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.service.create(req.user.sub, dto);
+  create(@Body() dto: CreateLmsAssignmentDto, @Req() req: RoleScopedRequest) {
+    return this.service.create(req.user.sub, dto, req.authorizedRoleRows ?? []);
   }
 
   @Patch('assignments/:id')
-  @Roles(...WRITE_ROLES)
+  @Roles(...LMS_ASSIGNMENT_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Update an LMS assignment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateLmsAssignmentDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.update(req.user.sub, id, dto, req.userRoles);
+    return this.service.update(
+      req.user.sub,
+      id,
+      dto,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('assignments/:id/my-submission')
@@ -70,7 +69,7 @@ export class LmsAssignmentsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   mySubmission(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.service.mySubmission(req.user.sub, id);
   }

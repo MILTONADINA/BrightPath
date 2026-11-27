@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -34,6 +34,7 @@ vi.mock('@mui/material', () => ({ Box: ({ children, ...props }: any) => <div {..
 vi.mock('date-fns', () => ({ format: (_d: any, fmt: string) => `formatted-${fmt}` }));
 
 import { CalendarMonthEvents } from '@/pages/CalendarMonthEvents';
+import type { CalendarEvent } from '@/hooks/useCalendarEvents';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -60,8 +61,13 @@ describe('CalendarMonthEvents', () => {
   });
 
   it('renders with events', () => {
-    const events = [
-      { id: 'e1', title: 'Test Event', start_date: '2026-01-10', end_date: '2026-01-10', event_type: 'academic', is_public_holiday: false },
+    const events: CalendarEvent[] = [
+      {
+        id: 'e1', tenant_id: 't1', title: 'Test Event', start_date: '2026-01-10', end_date: '2026-01-10',
+        event_type: 'academic', is_public_holiday: false, is_recurring: false, created_by: 'u1',
+        created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z',
+        sync_to_calendar: false, reminder_enabled: false,
+      },
     ];
     const { container } = wrap(<CalendarMonthEvents {...baseProps} events={events} />);
     expect(container).toBeTruthy();

@@ -15,6 +15,10 @@ import { SupabaseGuard } from './supabase.guard';
 import { APP_ROLES, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevAssignRoleDto } from './dto/auth.dto';
+import { ApiDtoErrorsDevAssignRoleResponseDto } from './dto/auth-common-response.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+import { requireTenantId } from '../common/require-tenant-id';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -31,19 +35,22 @@ export class AuthDevController {
 
   @Post('dev/assign-role')
   @ApiOperation({ summary: '[DEV] Self-assign a role' })
+  @ProjectedResponse(ApiDtoErrorsDevAssignRoleResponseDto, { created: true })
   async devAssignRole(
     @Request() req: AuthenticatedRequest,
     @Body() data: DevAssignRoleDto,
   ) {
     const env = process.env.NODE_ENV;
-    if (env !== 'development' && env !== 'test') {
+    if (!isExplicitDevelopmentOrTest(env)) {
       // SG-29/BDB-12/F-035: env-gate refusal must be a 403, not 200+success:false.
       throw new ForbiddenException(
         'Not available outside development/test environments',
       );
     }
     const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || null;
+    // INV-TENANCY-012: a tenantless caller is refused, never written as a NULL-tenant
+    // role row (a global grant). requireTenantId throws 403 when the claim is absent.
+    const tenantId = requireTenantId(req.user.tenant_id);
     const requestedRole = data.role || APP_ROLES.ADMIN;
     const role = normalizeRole(requestedRole);
     if (!role) {

@@ -19,6 +19,14 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Box } from "@mui/material";
 import { partitionRequests } from "./transferRequestHelpers";
 
+/** A review names the tenant that owns the request: the backend route is predicated on { id, tenant_id }. */
+interface ReviewInput {
+  requestId: string;
+  tenantId: string;
+  action: "approve" | "reject";
+  reason?: string;
+}
+
 export function PrincipalTransferRequests() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -34,23 +42,19 @@ export function PrincipalTransferRequests() {
 
   // Mutation: Review transfer request via backend API
   const reviewMutation = useMutation({
-    mutationFn: async ({
-      requestId,
-      action,
-      reason,
-    }: {
-      requestId: string;
-      action: "approve" | "reject";
-      reason?: string;
-    }) => {
-      return reviewTransferRequest(requestId, { action, reason });
+    mutationFn: async ({ requestId, tenantId, action, reason }: ReviewInput) => {
+      return reviewTransferRequest(requestId, {
+        tenant_id: tenantId,
+        action,
+        reason,
+      });
     },
     onSuccess: (result, variables) => {
       toast({
         title: variables.action === "approve" ? "Transfer Approved" : "Transfer Rejected",
         description: result.message,
       });
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
       closeDialog();
     },
     onError: (error: Error) => {
@@ -78,6 +82,7 @@ export function PrincipalTransferRequests() {
     if (!selectedRequest || !reviewAction) return;
     reviewMutation.mutate({
       requestId: selectedRequest.id,
+      tenantId: selectedRequest.tenant_id,
       action: reviewAction,
       reason: reviewAction === "reject" ? rejectionReason : undefined,
     });
@@ -251,7 +256,7 @@ export function PrincipalTransferRequests() {
 
               {reviewAction === "reject" && (
                 <div>
-                  <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rejection Reason</label>
+                  <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rejection Reason</Box>
                   <Textarea
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}

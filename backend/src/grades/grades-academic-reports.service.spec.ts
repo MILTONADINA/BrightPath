@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesAcademicReportsService } from './grades-academic-reports.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ConflictException } from '@nestjs/common';
+import { runActivationEvidence } from './transcript-activation-evidence.helper';
+import { assertTranscriptActivationEvidenced } from './transcript-activation-gate.helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -13,6 +16,8 @@ describe('GradesAcademicReportsService', () => {
     subjects: { findMany: jest.Mock };
     grades: { groupBy: jest.Mock; findMany: jest.Mock };
     programs: { findFirst: jest.Mock; findMany: jest.Mock };
+    program_courses: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -27,6 +32,12 @@ describe('GradesAcademicReportsService', () => {
       programs: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
+      },
+      program_courses: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -48,6 +59,25 @@ describe('GradesAcademicReportsService', () => {
 
   it('assessmentCoverage returns [] when no assessments exist', async () => {
     expect(await service.assessmentCoverage(U)).toEqual([]);
+  });
+
+  it('scopes assessment coverage to the caller schools', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'school-a' },
+    ]);
+    await service.assessmentCoverage(U);
+    expect(prisma.assessments.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          class_sections: {
+            is: {
+              tenant_id: T,
+              organization_id: { in: ['school-a'] },
+            },
+          },
+        }),
+      }),
+    );
   });
 
   it('assessmentCoverage aggregates per subject, computes coverage, filters by class', async () => {
@@ -148,6 +178,20 @@ describe('GradesAcademicReportsService', () => {
         program_courses: [],
       },
     ]);
+    prisma.program_courses.findMany.mockResolvedValueOnce([
+      {
+        id: 'pc1',
+        program_id: 'p1',
+        is_core: true,
+        courses: { course_code: 'CS101' },
+      },
+      {
+        id: 'pc2',
+        program_id: 'p1',
+        is_core: false,
+        courses: { course_code: 'CS200' },
+      },
+    ]);
     const res = await service.programRequirements(U);
     expect(prisma.programs.findFirst).not.toHaveBeenCalled();
     expect(res[0]).toEqual({
@@ -176,6 +220,92 @@ describe('GradesAcademicReportsService', () => {
     expect(prisma.programs.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenant_id: T } }),
     );
+  });
+
+  it('programRequirements exhausts every program page', async () => {
+    const programs = Array.from({ length: 501 }, (_, index) => ({
+      id: `program-${index}`,
+      program_name: `Program ${index}`,
+      program_type: 'certificate',
+      credit_hours_required: 20,
+      program_courses: [],
+    }));
+    prisma.programs.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? programs.findIndex((program) => program.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(programs.slice(start, start + take));
+      },
+    );
+
+    const result = await service.programRequirements(U);
+
+    // INV-TRUTH-004 regression: the outer program cap cannot masquerade as all.
+    expect(result).toHaveLength(501);
+    expect(result[500].program_id).toBe('program-500');
+    expect(prisma.programs.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('programRequirements exhausts nested courses before core/elective filtering', async () => {
+    const courseRows = Array.from({ length: 501 }, (_, index) => ({
+      id: `program-course-${index}`,
+      program_id: 'p1',
+      is_core: index < 500,
+      courses: { course_code: `COURSE-${index}` },
+    }));
+    prisma.programs.findMany.mockImplementation(
+      ({ select }: { select: { program_courses?: { take?: number } } }) =>
+        Promise.resolve([
+          {
+            id: 'p1',
+            program_name: 'Complete curriculum',
+            program_type: 'degree',
+            credit_hours_required: 120,
+            ...(select.program_courses
+              ? {
+                  program_courses: courseRows.slice(
+                    0,
+                    select.program_courses.take,
+                  ),
+                }
+              : {}),
+          },
+        ]),
+    );
+    prisma.program_courses.findMany.mockImplementation(
+      ({
+        cursor,
+        skip = 0,
+        take,
+      }: {
+        cursor?: { id: string };
+        skip?: number;
+        take: number;
+      }) => {
+        const cursorIndex = cursor
+          ? courseRows.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(courseRows.slice(start, start + take));
+      },
+    );
+
+    const [result] = await service.programRequirements(U);
+
+    // INV-TRUTH-004 regression: the 501st elective must survive classification.
+    expect(result.required_courses).toHaveLength(500);
+    expect(result.elective_courses).toEqual(['COURSE-500']);
+    expect(prisma.program_courses.findMany).toHaveBeenCalledTimes(2);
   });
 
   // ---- recentGradesWithAssessments -------------------------------------
@@ -257,5 +387,39 @@ describe('GradesAcademicReportsService', () => {
     const res = await service.recentGradesWithAssessments(U, 'stu-1');
     expect(res[0].assessments?.date).toBe(due.toISOString());
     expect(res[0].subjects.code).toBeUndefined();
+  });
+});
+
+describe('GradesAcademicReportsService verification', () => {
+  it('BP-BLUEPRINT-0594-AC-001 passes boundary signing snapshot and appeal recovery cases independently before activation', async () => {
+    const { status, cases } = await runActivationEvidence();
+    const byCode = new Map(cases.map((c) => [c.code, c]));
+    // Boundary, rounding, credit, scale, snapshot replay and signing cases each pass on their own.
+    for (const code of [
+      'FR026.boundary.integer_and_decimal',
+      'FR026.rounding.declared_stage_only',
+      'FR026.credits.zero_or_missing',
+      'FR026.scale.missing_or_withdrawn',
+      'FR026.snapshot.replay_content_address',
+      'FR026.signing.historical_key_verifies',
+      'FR026.signing.substitution_and_tamper_refused',
+      'FR026.signing.revocation_and_supersession_state',
+    ]) {
+      expect(byCode.get(code)?.status).toBe('passed');
+    }
+    // Snapshot and appeal race families are not proven in-process; activation stays blocked.
+    expect(
+      byCode.get('FR026.snapshot.repeat_correction_race')?.status,
+    ).toBe('not_evidenced');
+    expect(
+      byCode.get('FR026.appeal.identity_conflict_and_publication_race')?.status,
+    ).toBe('not_evidenced');
+    expect(status).toBe('blocked');
+    // FR-027: every case names its recovery.
+    for (const c of cases) expect(c.recovery.operator.length).toBeGreaterThan(0);
+    // FR-026: official issuance is refused while blocked.
+    await expect(assertTranscriptActivationEvidenced()).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 });

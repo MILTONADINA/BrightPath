@@ -16,7 +16,10 @@ import { getStatusBadge, getPriorityBadge, getCategoryIcon } from "./Maintenance
 interface WorkOrdersTabProps {
   requests: MaintenanceRequest[] | undefined;
   requestsLoading: boolean;
-  onUpdateStatus: (params: { requestId: string; status: string }) => void;
+  onUpdateStatus: (params: {
+    requestId: string;
+    status: MaintenanceRequest['status'];
+  }) => void;
 }
 
 export function WorkOrdersTab({ requests, requestsLoading, onUpdateStatus }: WorkOrdersTabProps) {

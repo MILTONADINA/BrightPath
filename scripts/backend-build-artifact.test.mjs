@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+
+const require = createRequire(import.meta.url);
+const {
+  verifyBuildArtifact,
+} = require('../backend/scripts/verify-build-artifact.js');
+
+function fixture({ missingOutput = false, brokenEdge = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'brightpath-build-artifact-'));
+  mkdirSync(join(root, 'src'), { recursive: true });
+  mkdirSync(join(root, 'dist'), { recursive: true });
+  writeFileSync(join(root, 'src', 'main.ts'), "import './worker';\n");
+  writeFileSync(
+    join(root, 'src', 'worker.ts'),
+    'export const worker = true;\n',
+  );
+  writeFileSync(
+    join(root, 'dist', 'main.js'),
+    `require('${brokenEdge ? './missing' : './worker'}');\n`,
+  );
+  if (!missingOutput) {
+    writeFileSync(join(root, 'dist', 'worker.js'), 'exports.worker = true;\n');
+  }
+  return root;
+}
+
+test('accepts a complete emitted module graph', () => {
+  const result = verifyBuildArtifact({
+    backendRoot: fixture(),
+    minimumSourceModules: 2,
+  });
+  assert.equal(result.ok, true, result.errors.join('\n'));
+  assert.equal(result.sourceModules, 2);
+  assert.equal(result.emittedModules, 2);
+});
+
+test('rejects a successful-looking build that omitted a source module', () => {
+  const result = verifyBuildArtifact({
+    backendRoot: fixture({ missingOutput: true }),
+    minimumSourceModules: 2,
+  });
+  assert.equal(result.ok, false);
+  assert.match(
+    result.errors.join('\n'),
+    /missing emitted module dist\/worker\.js/,
+  );
+});
+
+test('does not require emitted repository contract tests', () => {
+  const backendRoot = fixture();
+  mkdirSync(join(backendRoot, 'src', 'staff'), { recursive: true });
+  writeFileSync(
+    join(backendRoot, 'src', 'staff', 'staff.repo-contract.test.ts'),
+    "test('repository contract', () => {});\n",
+  );
+
+  const result = verifyBuildArtifact({ backendRoot, minimumSourceModules: 2 });
+  assert.equal(result.ok, true, result.errors.join('\n'));
+  assert.equal(result.sourceModules, 2);
+  assert.equal(result.emittedModules, 2);
+});
+
+test('rejects a broken relative edge even when every source output exists', () => {
+  const result = verifyBuildArtifact({
+    backendRoot: fixture({ brokenEdge: true }),
+    minimumSourceModules: 2,
+  });
+  assert.equal(result.ok, false);
+  assert.match(
+    result.errors.join('\n'),
+    /requires missing local artifact \.\/missing/,
+  );
+});
+
+test('fails closed when the production source corpus is unexpectedly small', () => {
+  const result = verifyBuildArtifact({
+    backendRoot: fixture(),
+    minimumSourceModules: 3,
+  });
+  assert.equal(result.ok, false);
+  assert.match(
+    result.errors.join('\n'),
+    /scanned 2 production TypeScript modules/,
+  );
+});
+
+test('all backend build entry points and the local mirror invoke the verifier', () => {
+  const backendPackage = JSON.parse(
+    require('node:fs').readFileSync(
+      new URL('../backend/package.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const gates = require('node:fs').readFileSync(
+    new URL('./ci-local-gates.sh', import.meta.url),
+    'utf8',
+  );
+  assert.equal(
+    backendPackage.scripts.build,
+    'nest build && node scripts/verify-build-artifact.js',
+  );
+  assert.match(backendPackage.scripts['swagger:export'], /^npm run build && /);
+  assert.match(gates, /BACKEND_BUILD_OUT=\$\( cd backend && npm run build/);
+  assert.match(
+    gates,
+    /node_test_floor 'backend build artifact completeness' scripts\/backend-build-artifact\.test\.mjs 6/,
+  );
+});
+
+test('the local test-floor helper is executable before its first invocation', () => {
+  const gates = require('node:fs').readFileSync(
+    new URL('./ci-local-gates.sh', import.meta.url),
+    'utf8',
+  );
+  const declaration = gates.indexOf('node_test_floor() {');
+  const firstInvocation = gates.indexOf("node_test_floor '");
+
+  assert.notEqual(declaration, -1, 'node_test_floor declaration is missing');
+  assert.notEqual(firstInvocation, -1, 'node_test_floor is never invoked');
+  assert.ok(
+    declaration < firstInvocation,
+    'node_test_floor must be declared before shell execution reaches a call',
+  );
+});

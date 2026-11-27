@@ -9,9 +9,10 @@ interface DepartmentTableProps {
   departments: Department[];
   onEdit: (dept: Department) => void;
   onDeleteClick: (id: string) => void;
+  readOnly?: boolean;
 }
 
-export function DepartmentTable({ departments, onEdit, onDeleteClick }: DepartmentTableProps) {
+export function DepartmentTable({ departments, onEdit, onDeleteClick, readOnly = false }: DepartmentTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -20,14 +21,14 @@ export function DepartmentTable({ departments, onEdit, onDeleteClick }: Departme
           <TableHead>Name</TableHead>
           <TableHead>Faculty</TableHead>
           <TableHead>Chair</TableHead>
-          <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
+          {!readOnly && <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {departments.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={5} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
-              No departments found. Create one to get started.
+            <TableCell colSpan={readOnly ? 4 : 5} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
+              {readOnly ? "No departments found." : "No departments found. Create one to get started."}
             </TableCell>
           </TableRow>
         ) : (
@@ -39,7 +40,7 @@ export function DepartmentTable({ departments, onEdit, onDeleteClick }: Departme
               <TableCell>
                 {dept.chair ? `${dept.chair.first_name} ${dept.chair.last_name}` : "Unassigned"}
               </TableCell>
-              <TableCell sx={{ textAlign: 'right' }}>
+              {!readOnly && <TableCell sx={{ textAlign: 'right' }}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -56,7 +57,7 @@ export function DepartmentTable({ departments, onEdit, onDeleteClick }: Departme
                 >
                   <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                 </Button>
-              </TableCell>
+              </TableCell>}
             </TableRow>
           ))
         )}

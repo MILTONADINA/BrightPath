@@ -5,10 +5,13 @@ import { z } from 'zod';
  * Validates all required and optional environment variables
  */
 export const envSchema = z.object({
-  // Supabase Configuration (REQUIRED)
-  VITE_SUPABASE_URL: z.string().url('Invalid Supabase URL'),
-  VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1, 'Supabase publishable key is required'),
-  VITE_SUPABASE_PROJECT_ID: z.string().min(1, 'Supabase project ID is required'),
+  // Supabase configuration (OPTIONAL). The portal is BFF-only in every build
+  // (ADR-005 rollout step 6; feature 42 FR-001): the browser holds an opaque
+  // HttpOnly session and never a provider session, so a build without these
+  // values MUST start (INV-SEC-074). When present they are still checked below.
+  VITE_SUPABASE_URL: z.string().url('Invalid Supabase URL').optional(),
+  VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1, 'Supabase publishable key is empty').optional(),
+  VITE_SUPABASE_PROJECT_ID: z.string().min(1, 'Supabase project ID is empty').optional(),
 
   // Storage Encryption Key (REQUIRED in production, optional in dev)
   VITE_STORAGE_ENCRYPTION_KEY: z.string().optional(),
@@ -20,11 +23,9 @@ export const envSchema = z.object({
 
   // Optional configuration
   VITE_API_BASE_URL: z.string().url().optional(),
-  VITE_SENTRY_DSN: z.string().url().optional(),
   VITE_ENV: z.string().optional(),
   VITE_APP_VERSION: z.string().optional(),
   VITE_ENABLE_AXE_AUTO: z.string().optional(),
-  VITE_ENABLE_PWA: z.string().optional(),
   VITE_SANDBOX: z.string().optional(),
   VITE_RECAPTCHA_SITE_KEY: z.string().optional(),
   VITE_ENABLE_WEB_VITALS: z.string().optional(),

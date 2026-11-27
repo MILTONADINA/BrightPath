@@ -3,33 +3,38 @@
  * Logs security-related events for audit trails and compliance
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
-import { backendApi } from "@/lib/api/backendApi";
-import { prodConsole } from "@/lib/production-logger";
+import { getAuthenticatedUserId } from '@/lib/api/authenticated-user';
+import { backendApi } from '@/lib/api/backendApi';
+import { prodConsole } from '@/lib/production-logger';
+import {
+  enqueueSecurityAudit,
+  flushSecurityAuditQueue,
+  type SecurityAuditPayload,
+} from './securityAuditQueue';
 
 export type SecurityEventType =
-  | "login_success"
-  | "login_failure"
-  | "logout"
-  | "password_change"
-  | "password_reset_request"
-  | "password_reset_success"
-  | "mfa_enabled"
-  | "mfa_disabled"
-  | "mfa_challenge_success"
-  | "mfa_challenge_failure"
-  | "unauthorized_access_attempt"
-  | "permission_denied"
-  | "session_expired"
-  | "account_locked"
-  | "account_unlocked"
-  | "profile_update"
-  | "role_change"
-  | "data_export"
-  | "data_deletion"
-  | "impersonation_started"
-  | "impersonation_ended"
-  | "impersonation_action";
+  | 'login_success'
+  | 'login_failure'
+  | 'logout'
+  | 'password_change'
+  | 'password_reset_request'
+  | 'password_reset_success'
+  | 'mfa_enabled'
+  | 'mfa_disabled'
+  | 'mfa_challenge_success'
+  | 'mfa_challenge_failure'
+  | 'unauthorized_access_attempt'
+  | 'permission_denied'
+  | 'session_expired'
+  | 'account_locked'
+  | 'account_unlocked'
+  | 'profile_update'
+  | 'role_change'
+  | 'data_export'
+  | 'data_deletion'
+  | 'impersonation_started'
+  | 'impersonation_ended'
+  | 'impersonation_action';
 
 export interface SecurityEvent {
   event_type: SecurityEventType;
@@ -38,7 +43,7 @@ export interface SecurityEvent {
   ip_address?: string;
   user_agent?: string;
   metadata?: Record<string, unknown>;
-  severity: "low" | "medium" | "high" | "critical";
+  severity: 'low' | 'medium' | 'high' | 'critical';
   description?: string;
 }
 
@@ -46,59 +51,56 @@ export interface SecurityEvent {
  * Log a security event to the audit trail
  */
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
+  // Get current user context if available. This ID only binds a durable retry to
+  // the same browser actor; the backend always derives audit attribution from JWT.
+  // The id comes from the BFF principal (FR-011); null when there is no session.
+  const sessionUserId = await getAuthenticatedUserId();
+  const userId = sessionUserId || event.user_id;
+
+  // Get client IP and user agent (best effort - may not always be available)
+  const metadata: Record<string, unknown> = {
+    ...event.metadata,
+    timestamp: new Date().toISOString(),
+  };
+
+  if (typeof window !== 'undefined') {
+    metadata.url = window.location.href;
+    metadata.screen_resolution = `${window.screen.width}x${window.screen.height}`;
+  }
+
+  const payload: SecurityAuditPayload = {
+    event_type: event.event_type,
+    user_id: userId,
+    severity: event.severity,
+    description: event.description || event.event_type,
+  };
+  const deliver = (queued: SecurityAuditPayload) => backendApi.post('/security/events', queued);
+
+  if (sessionUserId) await flushSecurityAuditQueue(sessionUserId, deliver);
   try {
-    // Get current user context if not provided (auth call - allowed)
-    const { data: { user } } = await supabase.auth.getUser();
-    const userId = event.user_id || user?.id;
+    await deliver(payload);
+  } catch (deliveryError) {
+    // A legitimate authenticated producer must never turn a rejected/unavailable
+    // endpoint into silent loss. Queue it durably for this exact actor; if durable
+    // storage is also unavailable, surface the failure to the calling workflow.
+    if (!sessionUserId) throw deliveryError;
+    enqueueSecurityAudit(sessionUserId, payload);
+    prodConsole.error('Security audit event queued for retry:', deliveryError);
+  }
 
-    // Get client IP and user agent (best effort - may not always be available)
-    const metadata: Record<string, unknown> = {
-      ...event.metadata,
-      timestamp: new Date().toISOString(),
-    };
+  prodConsole.log(`[SECURITY AUDIT] ${event.event_type}`, {
+    severity: event.severity,
+    user_id: userId,
+    description: event.description,
+    metadata,
+  });
 
-    if (typeof window !== 'undefined') {
-      metadata.url = window.location.href;
-      metadata.screen_resolution = `${window.screen.width}x${window.screen.height}`;
-    }
-
-    // Log to database via backend API.
-    // Route: POST /security/events (LogSecurityEventDto). tenant_id is derived
-    // server-side from the JWT and the global ValidationPipe runs with
-    // forbidNonWhitelisted, so only the DTO-whitelisted fields may be sent —
-    // metadata/user_agent/tenant_id are intentionally omitted here.
-    try {
-      await backendApi.post("/security/events", {
-        event_type: event.event_type,
-        user_id: userId,
-        ip_address: event.ip_address,
-        severity: event.severity,
-        description: event.description || event.event_type,
-      });
-    } catch (dbError) {
-      // Endpoint might not exist yet - log to console
-      prodConsole.warn("Security audit log endpoint not available:", dbError);
-    }
-
-    // Log to console in development
-    prodConsole.log(`[SECURITY AUDIT] ${event.event_type}`, {
-      severity: event.severity,
+  if (event.severity === 'critical') {
+    prodConsole.error(`[CRITICAL SECURITY EVENT] ${event.event_type}`, {
       user_id: userId,
       description: event.description,
       metadata,
     });
-
-    // For critical events, also log to external monitoring (Sentry, etc.)
-    if (event.severity === "critical") {
-      prodConsole.error(`[CRITICAL SECURITY EVENT] ${event.event_type}`, {
-        user_id: userId,
-        description: event.description,
-        metadata,
-      });
-    }
-  } catch (error) {
-    // Never throw - logging errors should not break the app
-    prodConsole.error("Failed to log security event:", error);
   }
 }
 
@@ -107,10 +109,10 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
  */
 export async function logLoginSuccess(userId: string): Promise<void> {
   await logSecurityEvent({
-    event_type: "login_success",
+    event_type: 'login_success',
     user_id: userId,
-    severity: "low",
-    description: "User logged in successfully",
+    severity: 'low',
+    description: 'User logged in successfully',
   });
 }
 
@@ -119,8 +121,8 @@ export async function logLoginSuccess(userId: string): Promise<void> {
  */
 export async function logLoginFailure(identifier: string, reason: string): Promise<void> {
   await logSecurityEvent({
-    event_type: "login_failure",
-    severity: "medium",
+    event_type: 'login_failure',
+    severity: 'medium',
     description: `Login failed for ${identifier}: ${reason}`,
     metadata: { identifier, reason },
   });
@@ -131,10 +133,10 @@ export async function logLoginFailure(identifier: string, reason: string): Promi
  */
 export async function logLogout(userId: string, reason?: string): Promise<void> {
   await logSecurityEvent({
-    event_type: "logout",
+    event_type: 'logout',
     user_id: userId,
-    severity: "low",
-    description: reason ? `User logged out: ${reason}` : "User logged out",
+    severity: 'low',
+    description: reason ? `User logged out: ${reason}` : 'User logged out',
     metadata: { reason },
   });
 }
@@ -148,9 +150,9 @@ export async function logUnauthorizedAccess(
   action: string
 ): Promise<void> {
   await logSecurityEvent({
-    event_type: "unauthorized_access_attempt",
+    event_type: 'unauthorized_access_attempt',
     user_id: userId,
-    severity: "high",
+    severity: 'high',
     description: `Unauthorized access attempt: ${action} on ${resource}`,
     metadata: { resource, action },
   });
@@ -165,9 +167,9 @@ export async function logPermissionDenied(
   resource: string
 ): Promise<void> {
   await logSecurityEvent({
-    event_type: "permission_denied",
+    event_type: 'permission_denied',
     user_id: userId,
-    severity: "medium",
+    severity: 'medium',
     description: `Permission denied: ${permission} on ${resource}`,
     metadata: { permission, resource },
   });
@@ -178,9 +180,9 @@ export async function logPermissionDenied(
  */
 export async function logSessionExpired(userId: string, reason: string): Promise<void> {
   await logSecurityEvent({
-    event_type: "session_expired",
+    event_type: 'session_expired',
     user_id: userId,
-    severity: "low",
+    severity: 'low',
     description: `Session expired: ${reason}`,
     metadata: { reason },
   });
@@ -191,10 +193,10 @@ export async function logSessionExpired(userId: string, reason: string): Promise
  */
 export async function logPasswordChange(userId: string): Promise<void> {
   await logSecurityEvent({
-    event_type: "password_change",
+    event_type: 'password_change',
     user_id: userId,
-    severity: "medium",
-    description: "User changed password",
+    severity: 'medium',
+    description: 'User changed password',
   });
 }
 
@@ -207,11 +209,10 @@ export async function logMFAStatusChange(
   method: string
 ): Promise<void> {
   await logSecurityEvent({
-    event_type: enabled ? "mfa_enabled" : "mfa_disabled",
+    event_type: enabled ? 'mfa_enabled' : 'mfa_disabled',
     user_id: userId,
-    severity: "medium",
-    description: `MFA ${enabled ? "enabled" : "disabled"} for method: ${method}`,
+    severity: 'medium',
+    description: `MFA ${enabled ? 'enabled' : 'disabled'} for method: ${method}`,
     metadata: { method },
   });
 }
-

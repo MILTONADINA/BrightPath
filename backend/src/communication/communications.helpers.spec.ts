@@ -30,7 +30,7 @@ describe('communications.helpers', () => {
       const prisma = {
         profiles: { findMany: jest.fn() },
       } as unknown as PrismaService;
-      const map = await fetchSenderProfiles(prisma, ['', '']);
+      const map = await fetchSenderProfiles(prisma, 't-1', ['', '']);
       expect(map.size).toBe(0);
       expect(prisma.profiles.findMany as jest.Mock).not.toHaveBeenCalled();
     });
@@ -44,8 +44,13 @@ describe('communications.helpers', () => {
             ]),
         },
       } as unknown as PrismaService;
-      const map = await fetchSenderProfiles(prisma, ['s-1', 's-1']);
+      const map = await fetchSenderProfiles(prisma, 't-1', ['s-1', 's-1']);
       expect(map.get('s-1')).toEqual({ full_name: 'Ada', avatar_url: null });
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['s-1'] }, tenant_id: 't-1' },
+        }),
+      );
     });
   });
 

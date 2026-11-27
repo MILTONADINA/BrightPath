@@ -25,7 +25,8 @@ part 'create_daily_report_dto.g.dart';
 /// * [teacherNotes] - Teacher notes
 /// * [sentToParent] - Whether report was sent to parent
 @BuiltValue()
-abstract class CreateDailyReportDto implements Built<CreateDailyReportDto, CreateDailyReportDtoBuilder> {
+abstract class CreateDailyReportDto
+    implements Built<CreateDailyReportDto, CreateDailyReportDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -80,18 +81,24 @@ abstract class CreateDailyReportDto implements Built<CreateDailyReportDto, Creat
 
   CreateDailyReportDto._();
 
-  factory CreateDailyReportDto([void updates(CreateDailyReportDtoBuilder b)]) = _$CreateDailyReportDto;
+  factory CreateDailyReportDto([void updates(CreateDailyReportDtoBuilder b)]) =
+      _$CreateDailyReportDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateDailyReportDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateDailyReportDto> get serializer => _$CreateDailyReportDtoSerializer();
+  static Serializer<CreateDailyReportDto> get serializer =>
+      _$CreateDailyReportDtoSerializer();
 }
 
-class _$CreateDailyReportDtoSerializer implements PrimitiveSerializer<CreateDailyReportDto> {
+class _$CreateDailyReportDtoSerializer
+    implements PrimitiveSerializer<CreateDailyReportDto> {
   @override
-  final Iterable<Type> types = const [CreateDailyReportDto, _$CreateDailyReportDto];
+  final Iterable<Type> types = const [
+    CreateDailyReportDto,
+    _$CreateDailyReportDto,
+  ];
 
   @override
   final String wireName = r'CreateDailyReportDto';
@@ -196,7 +203,11 @@ class _$CreateDailyReportDtoSerializer implements PrimitiveSerializer<CreateDail
     CreateDailyReportDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -330,4 +341,3 @@ class _$CreateDailyReportDtoSerializer implements PrimitiveSerializer<CreateDail
     return result.build();
   }
 }
-

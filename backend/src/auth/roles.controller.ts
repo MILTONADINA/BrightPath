@@ -6,11 +6,19 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
+import { ApiDtoErrorsRoleContextResponseDto as RoleContextDto } from './dto/role-context-response.dto';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { listUserRolesInActorScope } from './user-role-read-scope.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -41,6 +49,8 @@ export class RolesController {
    */
   @Get(':userId/effective')
   @ApiOperation({ summary: 'Get effective roles for a user' })
+  @ApiOkResponse({ type: [RoleContextDto] })
+  @ProjectResponseOnto(RoleContextDto)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getEffectiveRoles(
     @Request() req: AuthenticatedRequest,
@@ -50,12 +60,12 @@ export class RolesController {
     // tenant must NOT match all rows — fail closed.
     const tenantId = req.user.tenant_id;
     if (!tenantId) return [];
-    const roles = await this.prisma.user_roles.findMany({
-      where: { user_id: userId, tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return roles;
+    return listUserRolesInActorScope(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      userId,
+    );
   }
 
   /**
@@ -63,6 +73,8 @@ export class RolesController {
    */
   @Get(':userId/contexts')
   @ApiOperation({ summary: 'Get all role contexts for a user' })
+  @ApiOkResponse({ type: [RoleContextDto] })
+  @ProjectResponseOnto(RoleContextDto)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getUserRoleContexts(
     @Request() req: AuthenticatedRequest,
@@ -70,10 +82,11 @@ export class RolesController {
   ) {
     const tenantId = req.user.tenant_id;
     if (!tenantId) return [];
-    return this.prisma.user_roles.findMany({
-      where: { user_id: userId, tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return listUserRolesInActorScope(
+      this.prisma,
+      tenantId,
+      req.user.sub,
+      userId,
+    );
   }
 }

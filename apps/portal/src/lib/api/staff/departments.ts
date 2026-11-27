@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows, fetchAllRows } from '../pagination';
 
 // ============================================
 // User Roles
@@ -19,11 +20,6 @@ export interface UserRole {
 export async function fetchUserRoles(userId: string): Promise<UserRole[]> {
   const { data } = await backendApi.get<UserRole[]>(`/users/${userId}/roles`);
   return data;
-}
-
-export async function fetchUserMaxRoleLevel(userId: string): Promise<number> {
-  const { data } = await backendApi.get<{ maxLevel: number }>(`/users/${userId}/max-role-level`);
-  return data.maxLevel;
 }
 
 // ============================================
@@ -54,12 +50,25 @@ interface DepartmentApiRow {
   updated_at: string | null;
 }
 
-export async function fetchDepartments(_tenantId?: string, schoolId?: string): Promise<Department[]> {
-  // Backend returns raw Prisma rows: the HOD column is `head_of_department_id`,
-  // not `head_id`. Normalize at the boundary so the Assigned/Vacant indicator
-  // (DepartmentsTab / DepartmentsManager) reads a populated field.
-  const { data } = await backendApi.get<DepartmentApiRow[]>('/departments', { params: { schoolId } });
-  return (data ?? []).map((d) => ({
+export interface DepartmentPage {
+  data: Department[];
+  meta: { total: number; page: number; limit: number; hasMore: boolean };
+  summary: { total: number; withHeads: number; vacant: number };
+}
+
+interface DepartmentPageWire extends Omit<DepartmentPage, 'data'> {
+  data: DepartmentApiRow[];
+}
+
+export interface DepartmentPageParams {
+  schoolId?: string;
+  name?: string;
+  page?: number;
+  limit?: number;
+}
+
+function mapDepartment(d: DepartmentApiRow): Department {
+  return {
     id: d.id,
     name: d.name,
     code: d.code ?? '',
@@ -68,7 +77,22 @@ export async function fetchDepartments(_tenantId?: string, schoolId?: string): P
     head_id: d.head_of_department_id ?? null,
     created_at: d.created_at ?? '',
     updated_at: d.updated_at ?? '',
-  }));
+  };
+}
+
+export async function fetchDepartmentPage(params: DepartmentPageParams = {}): Promise<DepartmentPage> {
+  const { data } = await backendApi.get<DepartmentPageWire>('/departments', { params });
+  return { ...data, data: data.data.map(mapDepartment) };
+}
+
+export async function fetchDepartments(_tenantId?: string, schoolId?: string): Promise<Department[]> {
+  const rows = await fetchAllNumberedRows<DepartmentApiRow>((page) =>
+    backendApi.get<DepartmentPageWire>('/departments', {
+      params: { schoolId, page, limit: 100 },
+    }),
+    { resource: 'Department selector', maxRows: 10_000 },
+  );
+  return rows.map(mapDepartment);
 }
 
 // ============================================
@@ -103,8 +127,15 @@ export interface StaffStatistics {
   contract: number;
 }
 
-export async function getStaffStatistics(_organizationId?: string): Promise<StaffStatistics> {
-  const { data } = await backendApi.get<StaffStatistics>('/staff/stats');
+export async function getStaffStatistics(
+  organizationId?: string
+): Promise<StaffStatistics> {
+  // INV-TENANCY-003: the server validates this school against the caller's role
+  // scope, then applies organization_id to all seven staff counts. Omitting it
+  // remains the honest tenant-wide reading for a tenant-level dashboard.
+  const { data } = await backendApi.get<StaffStatistics>('/staff/stats', {
+    params: organizationId ? { organizationId } : undefined,
+  });
   return data;
 }
 
@@ -122,11 +153,16 @@ export interface HODDepartment {
 }
 
 export async function fetchUserHODDepartment(_userId?: string): Promise<HODDepartment | null> {
-  try {
-    // Backend resolves the current HOD's department from the JWT (staff id + tenant).
-    const { data } = await backendApi.get<HODDepartment>('/hod/department');
-    return data ?? null;
-  } catch { return null; }
+  // Backend resolves the current HOD's department from the JWT (staff id + tenant).
+  // NO try/catch: a `catch { return null }` here made an outage (5xx/403/expired
+  // session) byte-identical to the honest-empty case, so the HOD dashboard told a
+  // real HOD "you have not been assigned to a department yet". It also RESOLVED the
+  // promise, which disarmed react-query's `retry: 2` and let `staleTime: 10min`
+  // cache the false null for ten minutes of SPA navigation. The backend already
+  // returns 200 + null body for a genuinely unassigned user, so `data ?? null`
+  // alone covers empty; anything else is a real failure and must reach the caller.
+  const { data } = await backendApi.get<HODDepartment>('/hod/department');
+  return data ?? null;
 }
 
 // ============================================================================
@@ -143,11 +179,10 @@ export interface DepartmentPreset {
 
 export async function getSchoolInstitutionLevel(schoolId?: string): Promise<string | null> {
   if (!schoolId) return null;
-  try {
-    // Institution level is the organization's `type` field.
-    const { data } = await backendApi.get<{ type: string | null }>(`/organization/schools/${schoolId}/basic`);
-    return data.type ?? null;
-  } catch { return null; }
+  // INV-TRUTH-001: absent school context is the honest null above; a rejected
+  // school read must not masquerade as "no institution level" / no presets.
+  const { data } = await backendApi.get<{ type: string | null }>(`/organization/schools/${schoolId}/basic`);
+  return data.type ?? null;
 }
 
 export async function fetchDepartmentPresets(level?: string): Promise<DepartmentPreset[]> {
@@ -196,8 +231,9 @@ export async function assignHOD(departmentId: string, hodId: string, reason?: st
 }
 
 export async function fetchHODAssignments(departmentId?: string): Promise<HODAssignment[]> {
-  const { data } = await backendApi.get<HODAssignment[]>('/staff/hod-assignments', { params: departmentId ? { departmentId } : undefined });
-  return data;
+  return fetchAllRows<HODAssignment>((after) => backendApi.get('/staff/hod-assignments', {
+    params: { departmentId, limit: 100, after },
+  }), { resource: 'HOD assignment history' });
 }
 
 // ============================================================================
@@ -209,22 +245,21 @@ export async function fetchDepartmentStatsBulk(
 ): Promise<Record<string, { staffCount: number; coursesCount: number }>> {
   if (!departmentIds.length) return {};
   // No bulk backend route exists; aggregate per-department GET /departments/:id/stats.
-  // Per-id try/catch so one failing department can't blank the whole tab.
+  // INV-TRUTH-001: Promise.all must reject if any read fails; per-id zero
+  // substitution rendered a partial outage as real staff/course counts.
   const entries = await Promise.all(
     departmentIds.map(async (id): Promise<[string, { staffCount: number; coursesCount: number }]> => {
-      try {
-        const { data } = await backendApi.get<DepartmentStats>(`/departments/${id}/stats`);
-        return [id, { staffCount: data.staffCount ?? 0, coursesCount: data.coursesCount ?? 0 }];
-      } catch {
-        return [id, { staffCount: 0, coursesCount: 0 }];
-      }
+      const { data } = await backendApi.get<DepartmentStats>(`/departments/${id}/stats`);
+      return [id, { staffCount: data.staffCount, coursesCount: data.coursesCount }];
     }),
   );
   return Object.fromEntries(entries);
 }
 
 export async function fetchOrphanedHODsCount(): Promise<number> {
-  try { const { data } = await backendApi.get<{ count: number }>('/staff/hod-assignments/orphaned-count'); return data.count; } catch { return 0; }
+  // INV-TRUTH-001: a failed audit read cannot prove there are zero orphaned HODs.
+  const { data } = await backendApi.get<{ count: number }>('/staff/hod-assignments/orphaned-count');
+  return data.count;
 }
 
 export async function deleteDepartment(id: string): Promise<void> {
@@ -238,12 +273,20 @@ export async function fetchEligibleHODStaff(schoolId: string): Promise<Array<{
   return data;
 }
 
-export async function fetchPendingInvitations(): Promise<Array<{
-  id: string; tenant_id: string; invited_by: string | null; username: string; display_name: string;
-  email: string | null; phone: string | null; role: string; department_id: string | null;
-  class_id: string | null; status: string; created_at: string; expires_at: string;
-  accepted_at: string | null; tenant_note: string | null;
-}>> {
-  const { data } = await backendApi.get('/invitations', { params: { status: 'pending' } });
+export interface PendingInvitationPage {
+  data: Array<{
+    id: string; tenant_id: string; invited_by: string | null; username: string; display_name: string;
+    email: string | null; phone: string | null; role: string; department_id: string | null;
+    class_id: string | null; status: string; created_at: string; expires_at: string;
+    accepted_at: string | null; tenant_note: string | null; version: string; // feature 96 CAS base_version
+  }>;
+  meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
+}
+
+/** One cursor page of pending invitations; pass meta.nextCursor to continue. */
+export async function fetchPendingInvitations(cursor?: string): Promise<PendingInvitationPage> {
+  const { data } = await backendApi.get('/invitations', {
+    params: { status: 'pending', ...(cursor ? { cursor } : {}) },
+  });
   return data;
 }

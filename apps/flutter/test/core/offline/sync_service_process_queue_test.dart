@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
+import 'package:brightpath/core/offline/sync_queue_conflict_ops.dart';
 import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -14,7 +15,10 @@ void main() {
     test('returns 0 when queue is empty', () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -25,7 +29,10 @@ void main() {
       final queue = await makeQueue([
         makeOp(id: 'op-1', type: SyncOperationType.create),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -39,12 +46,17 @@ void main() {
       final queue = await makeQueue([
         makeOp(id: 'op-2', type: SyncOperationType.update),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
-      expect(api.calls.any((c) => c.startsWith('PATCH /sync/record/grades')),
-          isTrue);
+      expect(
+        api.calls.any((c) => c.startsWith('PATCH /sync/record/grades')),
+        isTrue,
+      );
     });
 
     test('processes a delete operation and calls DELETE', () async {
@@ -52,18 +64,26 @@ void main() {
       final queue = await makeQueue([
         makeOp(id: 'op-3', type: SyncOperationType.delete),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
-      expect(api.calls.any((c) => c.startsWith('DELETE /sync/record/grades')),
-          isTrue);
+      expect(
+        api.calls.any((c) => c.startsWith('DELETE /sync/record/grades')),
+        isTrue,
+      );
     });
 
     test('marks failed when API throws and increments retries', () async {
       final api = RecordingApiClient()..shouldThrow = true;
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -76,12 +96,67 @@ void main() {
         ..shouldThrow = true
         ..conflictStatusCode = 409;
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
       expect(queue.conflictedCount, 1);
       expect(queue.pendingCount, 0);
+    });
+
+    test('persists an exact server tombstone capability with the conflict',
+        () async {
+      final token = List.filled(64, 'a').join();
+      final api = RecordingApiClient()
+        ..shouldThrow = true
+        ..conflictStatusCode = 409
+        ..conflictResponseData = {
+          'error': {
+            'code': 'SYNC.CONFLICT',
+            'details': {'tombstone_token': token},
+          },
+        };
+      final queue = await makeQueue([makeOp(id: 'grade-revival')]);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
+
+      await service.processQueue();
+
+      expect(queue.conflicted, hasLength(1));
+      expect(queue.conflicted.single.id, 'grade-revival');
+      expect(queue.conflicted.single.data['_tombstone_token'], token);
+      expect(queue.conflicted.single.data, hasLength(3));
+    });
+
+    test('does not persist a malformed tombstone capability', () async {
+      final api = RecordingApiClient()
+        ..shouldThrow = true
+        ..conflictStatusCode = 409
+        ..conflictResponseData = {
+          'error': {
+            'code': 'SYNC.CONFLICT',
+            'details': {'tombstone_token': 'attacker-controlled-short-token'},
+          },
+        };
+      final queue = await makeQueue([makeOp(id: 'grade-no-token')]);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
+
+      await service.processQueue();
+
+      expect(queue.conflicted, hasLength(1));
+      expect(
+        queue.conflicted.single.data.containsKey('_tombstone_token'),
+        isFalse,
+      );
+      expect(queue.conflicted.single.data, hasLength(2));
     });
 
     test('keeps an in-progress idempotency reservation retryable', () async {
@@ -96,7 +171,10 @@ void main() {
           },
         };
       final queue = await makeQueue([makeOp(id: 'op-idempotency')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
@@ -109,7 +187,10 @@ void main() {
         () async {
       final api = RecordingApiClient();
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       // Fire two concurrent calls
       final f1 = service.processQueue();
@@ -126,7 +207,10 @@ void main() {
       final nowMs = DateTime.now().millisecondsSinceEpoch;
       final op = makeOp(id: 'op-1', retries: 1, timestamp: nowMs);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -142,7 +226,10 @@ void main() {
       final op = makeOp(id: 'clock-skew', retries: 1, timestamp: 0)
           .copyWith(lastAttemptAt: future);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -165,7 +252,10 @@ void main() {
         rateLimitObservedAt: now,
       );
       final queue = await makeQueue([localBackoff, serverDeferred]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue(force: true);
 
@@ -178,7 +268,10 @@ void main() {
       // Op with retries=0 → no backoff, should process regardless of timestamp
       final op = makeOp(id: 'op-1', retries: 0, timestamp: 0);
       final queue = await makeQueue([op]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 1);
@@ -191,7 +284,10 @@ void main() {
         makeOp(id: 'op-2', table: 'grades'),
         makeOp(id: 'op-3', table: 'timetable'),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 3);

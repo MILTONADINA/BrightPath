@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TvetLogbookEntriesController } from './tvet-logbook-entries.controller';
 import { TvetLogbookEntriesService } from './tvet-logbook-entries.service';
@@ -46,14 +47,44 @@ describe('TvetLogbookEntriesController', () => {
     );
   });
 
-  it('createLogbookEntry defaults tenant/roles to empty when JWT omits them', () => {
-    logbook.createLogbookEntry.mockReturnValue({});
-    const req = { user: { sub: 'u-2' } } as never;
-    const dto = { attachment_id: 'a-2', entry: 'Did Y' } as never;
-    controller.createLogbookEntry(dto, req);
+  it('keeps a STUDENT+unrelated TECHNICIAN caller student-scoped', () => {
+    const dto = { attachment_id: 'classmate-a', entry: 'forged' } as never;
+    controller.createLogbookEntry(dto, {
+      user: { tenant_id: 't-1', sub: 'student-u' },
+      userRoles: ['student', 'technician'],
+      authorizedRoles: ['student'],
+    } as never);
+
     expect(logbook.createLogbookEntry).toHaveBeenCalledWith(
-      { userId: 'u-2', userRoles: [], tenantId: '' },
+      { userId: 'student-u', userRoles: ['student'], tenantId: 't-1' },
       dto,
     );
+  });
+
+  it('preserves staff authority when TEACHER actually authorized the route', () => {
+    const dto = { attachment_id: 'student-a', entry: 'reviewed' } as never;
+    controller.createLogbookEntry(dto, {
+      user: { tenant_id: 't-1', sub: 'teacher-u' },
+      userRoles: ['student', 'teacher'],
+      authorizedRoles: ['student', 'teacher'],
+    } as never);
+
+    expect(logbook.createLogbookEntry).toHaveBeenCalledWith(
+      {
+        userId: 'teacher-u',
+        userRoles: ['student', 'teacher'],
+        tenantId: 't-1',
+      },
+      dto,
+    );
+  });
+
+  it('createLogbookEntry refuses a JWT that omits the tenant', () => {
+    const req = { user: { sub: 'u-2' } } as never;
+    const dto = { attachment_id: 'a-2', entry: 'Did Y' } as never;
+    expect(() => controller.createLogbookEntry(dto, req)).toThrow(
+      ForbiddenException,
+    );
+    expect(logbook.createLogbookEntry).not.toHaveBeenCalled();
   });
 });

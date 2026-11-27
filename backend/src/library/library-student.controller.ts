@@ -12,13 +12,16 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { LibraryService } from './library.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Library Student Self-Service Controller
@@ -33,8 +36,10 @@ import { ParentChildGuard } from '../common/guards/parent-child.guard';
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryStudentController {
   constructor(private readonly libraryService: LibraryService) {}
 
@@ -55,10 +60,13 @@ export class LibraryStudentController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findStudentBorrowings(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
-      borrowerId: studentId,
-    });
+    return this.libraryService.findStudentBorrowings(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      studentId,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

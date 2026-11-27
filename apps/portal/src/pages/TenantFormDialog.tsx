@@ -7,26 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import type { Tenant } from "@/hooks/useTenants";
 import Box from "@mui/material/Box";
+import { COUNTRIES, TIERS } from "@/lib/tenant-form-constants";
 
-const COUNTRIES = [
-  { code: "KE", name: "Kenya", currency: "KES" },
-  { code: "NG", name: "Nigeria", currency: "NGN" },
-  { code: "UG", name: "Uganda", currency: "UGX" },
-  { code: "ZA", name: "South Africa", currency: "ZAR" },
-  { code: "TZ", name: "Tanzania", currency: "TZS" },
-  { code: "RW", name: "Rwanda", currency: "RWF" },
-  { code: "GH", name: "Ghana", currency: "GHS" },
-  { code: "ET", name: "Ethiopia", currency: "ETB" },
-];
-
-const TIERS = [
-  { value: "free", label: "Free" },
-  { value: "silver", label: "Silver" },
-  { value: "gold", label: "Gold" },
-  { value: "platinum", label: "Platinum" },
-  { value: "diamond", label: "Diamond" },
-  { value: "custom", label: "Custom" },
-];
+export { COUNTRIES, TIERS };
 
 export type TenantFormData = Omit<Tenant, "id" | "created_at" | "updated_at">;
 
@@ -61,7 +44,7 @@ function TenantFormFields({ formData, onChange, idPrefix }: TenantFormFieldsProp
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor={`${idPrefix}-subdomain`}>Subdomain (optional)</Label>
-        <Input id={`${idPrefix}-subdomain`} value={formData.subdomain} onChange={(e) => onChange({ ...formData, subdomain: e.target.value })} placeholder="abc-school" />
+        <Input id={`${idPrefix}-subdomain`} value={formData.subdomain ?? ""} onChange={(e) => onChange({ ...formData, subdomain: e.target.value })} placeholder="abc-school" />
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <Switch id={`${idPrefix}-active`} checked={formData.active} onCheckedChange={(checked) => onChange({ ...formData, active: checked })} />
@@ -132,5 +115,3 @@ export function EditTenantDialog({ open, onOpenChange, formData, onChange, onEdi
     </Dialog>
   );
 }
-
-export { COUNTRIES, TIERS };

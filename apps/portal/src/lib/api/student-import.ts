@@ -16,6 +16,44 @@
 
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
+import { fetchAllNumberedRows } from './pagination';
+
+interface ResumeRecord {
+  tenantId: string;
+  admissionNumber: string;
+  studentId: string;
+  profileId: string | null;
+  state: 'awaiting_class' | 'class_failed';
+}
+
+const RESUME_KEY = 'brightpath:student-import:resume';
+let currentTenantId = '';
+let currentStudent: ResumeRecord | null = null;
+let resumeCandidate: ResumeRecord | null = null;
+
+function readResume(): ResumeRecord | null {
+  try {
+    const value = sessionStorage.getItem(RESUME_KEY);
+    return value ? JSON.parse(value) as ResumeRecord : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeResume(record: ResumeRecord | null): void {
+  currentStudent = record;
+  try {
+    if (record) sessionStorage.setItem(RESUME_KEY, JSON.stringify(record));
+    else sessionStorage.removeItem(RESUME_KEY);
+  } catch {
+    // The in-memory record still supports retry when storage is unavailable.
+  }
+}
+
+function markClassFailure(): void {
+  const record = currentStudent ?? readResume();
+  if (record) writeResume({ ...record, state: 'class_failed' });
+}
 
 // ============================================================================
 // USER CONTEXT
@@ -37,6 +75,10 @@ export async function getStudentImportContext() {
     throw new Error('No tenant found');
   }
 
+  currentTenantId = profile.tenant_id;
+  currentStudent = readResume();
+  resumeCandidate = null;
+
   return { user, profile };
 }
 
@@ -56,11 +98,8 @@ interface ClassesListResponse {
  * complete reference list for templates and name lookups.
  */
 async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
-  const all: Array<{ id: string; name: string }> = [];
   const limit = 100;
-  let page = 1;
-  // Hard cap to avoid an unbounded loop on a misbehaving backend.
-  for (let guard = 0; guard < 100; guard++) {
+  return fetchAllNumberedRows(async (page) => {
     const { data } = await backendApi.get<
       ClassesListResponse | Array<{ id: string; name: string }>
     >('/classes', { params: { page, limit } });
@@ -72,17 +111,17 @@ async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
       : Array.isArray(data?.data)
         ? data.data
         : [];
-    all.push(...rows.map((c) => ({ id: c.id, name: c.name })));
     // Legacy { data, meta } exposes meta.hasMore; the hoisted bare-array form
     // drops meta (interceptor keeps only data), so fall back to a short-page check.
     const hasMore =
       !Array.isArray(data) && data?.meta !== undefined
         ? Boolean(data.meta.hasMore)
         : rows.length >= limit;
-    if (!hasMore) break;
-    page += 1;
-  }
-  return all;
+    return {
+      data: rows.map((c) => ({ id: c.id, name: c.name })),
+      meta: { hasMore, page, limit },
+    };
+  }, { resource: 'Student import class reference list' });
 }
 
 /**
@@ -129,6 +168,15 @@ export async function checkDuplicateAdmissionNumber(
     (s) =>
       (s.admission_number ?? '').trim().toLowerCase() === needle.toLowerCase()
   );
+  const pending = readResume();
+  if (
+    match && pending?.state === 'class_failed' &&
+    pending.tenantId === currentTenantId &&
+    pending.admissionNumber.toLowerCase() === needle.toLowerCase()
+  ) {
+    resumeCandidate = pending;
+    return null;
+  }
   return match ? { id: match.id } : null;
 }
 
@@ -141,9 +189,15 @@ export async function getClassSectionByName(
 ): Promise<{ id: string } | null> {
   const needle = name.trim().toLowerCase();
   if (!needle) return null;
-  const classes = await fetchAllClasses();
-  const match = classes.find((c) => c.name.trim().toLowerCase() === needle);
-  return match ? { id: match.id } : null;
+  try {
+    const classes = await fetchAllClasses();
+    const match = classes.find((c) => c.name.trim().toLowerCase() === needle);
+    if (!match) throw new Error(`Class "${name.trim()}" was not found`);
+    return { id: match.id };
+  } catch (error) {
+    markClassFailure();
+    throw error;
+  }
 }
 
 // ============================================================================
@@ -162,6 +216,7 @@ export interface ImportStudentInput {
   guardian_phone?: string | null;
   guardian_email?: string | null;
   guardian_relationship?: string | null;
+  guardian_id?: string | null;
   medical_info?: string | null;
 }
 
@@ -174,8 +229,18 @@ export interface ImportStudentInput {
  * Returns the created student id so the caller can assign a class.
  */
 export async function createStudentWithProfileFromImport(
-  input: ImportStudentInput
+  input: ImportStudentInput,
+  tenantDay: string,
 ): Promise<{ id: string; profile_id?: string | null }> {
+  if (
+    resumeCandidate?.tenantId === currentTenantId &&
+    resumeCandidate.admissionNumber.toLowerCase() === input.admission_number.trim().toLowerCase()
+  ) {
+    const resumed = resumeCandidate;
+    resumeCandidate = null;
+    currentStudent = resumed;
+    return { id: resumed.studentId, profile_id: resumed.profileId };
+  }
   const { data } = await backendApi.post<{
     id: string;
     profile_id?: string | null;
@@ -190,15 +255,25 @@ export async function createStudentWithProfileFromImport(
       p_date_of_birth: input.date_of_birth || null,
       p_gender: input.gender || 'male',
       p_admission_number: input.admission_number,
-      p_admission_date:
-        input.admission_date || new Date().toISOString().split('T')[0],
+      // This pure API mapper has no calendar authority. Its caller resolves
+      // the tenant day once; UTC/device fallback would misfile @db.Date rows
+      // around midnight (INV-TIME-001).
+      p_admission_date: input.admission_date || tenantDay,
       p_guardian_name: input.guardian_name || '',
       p_guardian_phone: input.guardian_phone || '',
       p_guardian_email: input.guardian_email || '',
       p_guardian_relationship: input.guardian_relationship || 'guardian',
+      ...(input.guardian_id ? { p_guardian_id: input.guardian_id } : {}),
       p_medical_info: input.medical_info || null,
     }
   );
+  writeResume({
+    tenantId: currentTenantId,
+    admissionNumber: input.admission_number.trim(),
+    studentId: data.id,
+    profileId: data.profile_id ?? null,
+    state: 'awaiting_class',
+  });
   return data;
 }
 
@@ -210,7 +285,13 @@ export async function assignStudentToClass(
   profileId: string,
   classId: string
 ): Promise<void> {
-  await backendApi.patch(`/students/${profileId}/class`, {
-    class_id: classId,
-  });
+  try {
+    await backendApi.patch(`/students/${profileId}/class`, {
+      class_id: classId,
+    });
+    writeResume(null);
+  } catch (error) {
+    markClassFailure();
+    throw error;
+  }
 }

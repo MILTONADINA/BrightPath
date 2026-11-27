@@ -2,12 +2,11 @@
  * Shared types for conflict resolution components
  */
 
-import { AttendanceStatus } from "@/lib/constants/attendance";
-
 export interface AttendanceRecord {
   student_id: string;
   student_name?: string;
-  status: AttendanceStatus;
+  // Raw wire status: a server row outside the known set stays visible.
+  status: string;
   remarks?: string | null;
 }
 

@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { validateParentChildAccess } from '../../common/guards/parent-child.guard';
-import { ROLE_HIERARCHY } from '../../auth/app-roles';
+import { LEARNER_ROLES } from '../../auth/role-sets';
 
 // Cross-tenant FK guard for KCPE prep modules: module_id is client-supplied and
 // the Prisma DB role bypasses RLS, so confirm the module is the caller's before
@@ -20,11 +20,11 @@ export async function assertModuleInTenant(
   if (!found) throw new NotFoundException('Module not found');
 }
 
-// A caller holding only parent/student-tier roles (hierarchy level >= 80) may
+// A caller holding only parent/student-tier roles (LEARNER_ROLES) may
 // reach only their own / their child's records. Any staff role flips this off.
 export function isParentOrStudentOnly(roles: string[]): boolean {
   if (roles.length === 0) return false;
-  return roles.every((r) => (ROLE_HIERARCHY[r] ?? -1) >= 80);
+  return roles.every((r) => LEARNER_ROLES.has(r));
 }
 
 // Route controllers thread RolesGuard's filtered authorizedRoles as an explicit
@@ -41,11 +41,19 @@ export async function resolveRestrictedRoles(
 ): Promise<string[]> {
   if (override && override.length > 0) return override;
   const rows = await prisma.user_roles.findMany({
+    // prisma-scan-allow-unbounded: INV-TRUTH-004 requires every capability
+    // before classifying the caller; DISTINCT bounds by the finite role
+    // catalogue.
     where: { user_id: userId, tenant_id: tenantId },
-    select: { role: true },
-    take: 100,
+    // INV-TENANCY-002: a capability and the school it applies to MUST come from
+    // the same role row, so the projection carries both halves of that pair and
+    // dedupes on the pair. A role-only projection could not tell a school-A
+    // grant from a tenant-wide one (organization_id IS NULL); flattening to
+    // `role` is safe only because the pair is what was read.
+    select: { role: true, organization_id: true },
+    distinct: ['role', 'organization_id'],
   });
-  return rows.map((r) => r.role);
+  return rows.map((row) => row.role);
 }
 
 // Mass-assignment guard for the admissions DECISION field. `status` is authored

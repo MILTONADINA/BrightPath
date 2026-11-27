@@ -1,10 +1,11 @@
 /**
  * Platform Dashboard Hooks
- * 
+ *
  * React Query hooks for platform (super admin) pages
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from '@/hooks/useToast';
 import {
   fetchPlatformStats,
   fetchTenants,
@@ -18,7 +19,6 @@ import {
   fetchScheduledJobs,
   fetchSystemHealth,
   fetchLiveActivityFeed,
-  fetchRateLimitConfigs,
   fetchFilteredAuditLogs,
   fetchAuditLogActions,
   fetchAuditLogEntityTypes,
@@ -27,14 +27,14 @@ import {
   type SubscriptionPlan,
   type SupportTicket,
   type AuditLogEntry,
+  type SecurityAuditEvent,
   type ScheduledJob,
-  type RateLimitConfig,
   type AuditLogFilters,
   type FilteredAuditLogEntry,
 } from '@/lib/api/platform';
 
 // Re-export types
-export type { PlatformStats, Tenant, SubscriptionPlan, SupportTicket, AuditLogEntry, ScheduledJob, RateLimitConfig, AuditLogFilters, FilteredAuditLogEntry };
+export type { PlatformStats, Tenant, SubscriptionPlan, SupportTicket, AuditLogEntry, SecurityAuditEvent, ScheduledJob, AuditLogFilters, FilteredAuditLogEntry };
 
 // Platform Dashboard
 export function usePlatformStats() {
@@ -77,11 +77,18 @@ export function useSubscriptionPlans() {
 }
 
 // Support
-export function useSupportTickets(status?: string) {
-  return useQuery({
-    queryKey: ['support-tickets', status],
-    queryFn: () => fetchSupportTickets(status),
+export function useSupportTickets(status?: string, search?: string) {
+  const query = useInfiniteQuery({
+    queryKey: ['support-tickets', status, search],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => fetchSupportTickets({ status, search, after: pageParam, limit: 50 }),
+    getNextPageParam: (page) => page.meta.hasMore ? page.meta.nextCursor ?? undefined : undefined,
   });
+  return {
+    ...query,
+    data: query.data?.pages.flatMap((page) => page.data),
+    aggregates: query.data?.pages[0]?.aggregates,
+  };
 }
 
 export function useUpdateSupportTicket() {
@@ -89,7 +96,20 @@ export function useUpdateSupportTicket() {
   return useMutation({
     mutationFn: ({ id, ticket }: { id: string; ticket: Partial<Pick<SupportTicket, 'status' | 'priority'>> }) =>
       updateSupportTicket(id, ticket),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['support-tickets'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['support-tickets'] }); },
+    // onError lives HERE, not in the caller. SupportTicketsDashboard only passes
+    // a per-call onSuccess toast, so every failure mode was silent: the operator
+    // saw the dropdown snap back with no explanation and assumed the status had
+    // stuck. All three failure modes reject (network, 5xx, and the backend's
+    // `{ success: false }` envelope which lib/api/platform/core.ts turns into a
+    // throw), so one hook-level handler covers them all.
+    onError: (error: Error) => {
+      toast({
+        title: "Couldn't update ticket",
+        description: error.message || 'An error occurred. Please try again.',
+        variant: 'destructive',
+      });
+    },
   });
 }
 
@@ -143,14 +163,6 @@ export function useBulkTenants() {
   });
 }
 
-// Rate Limit Configuration
-export function useRateLimitConfigs() {
-  return useQuery({
-    queryKey: ['rate-limit-configs'],
-    queryFn: fetchRateLimitConfigs,
-  });
-}
-
 // ========== PLATFORM AUDIT LOGS ==========
 export interface PlatformAuditLogFilters {
   action?: string;
@@ -201,17 +213,6 @@ export function useAuditLogEntityTypes() {
   });
 }
 
-// ========== ONBOARDING STATUS ==========
-import { fetchTenantsOnboardingStatus } from '@/lib/api/platform';
-
-export function useOnboardingStatus() {
-  return useQuery({
-    queryKey: ['platform-onboarding-status'],
-    queryFn: () => fetchTenantsOnboardingStatus(),
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 // ========== CUSTOM REPORTS ==========
 import { fetchCustomReports, type ReportDefinition } from '@/lib/api/platform';
 
@@ -226,7 +227,6 @@ export function useCustomReports() {
 }
 
 // Mutations for custom reports
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { saveCustomReport, deleteCustomReport } from '@/lib/api/platform';
 
 export function useCustomReportMutations() {
@@ -235,14 +235,14 @@ export function useCustomReportMutations() {
   const saveReport = useMutation({
     mutationFn: (report: ReportDefinition) => saveCustomReport(report),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
+      void queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
     },
   });
 
   const deleteReport = useMutation({
     mutationFn: (reportId: string) => deleteCustomReport(reportId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
+      void queryClient.invalidateQueries({ queryKey: ['platform-custom-reports'] });
     },
   });
 

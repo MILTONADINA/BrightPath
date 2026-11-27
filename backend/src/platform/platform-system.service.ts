@@ -1,8 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
+import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  CUSTODY_NOT_EVALUATED,
+  SessionCustodyReadinessService,
+} from '../common/session-custody/session-custody-readiness.service';
 
 @Injectable()
 export class PlatformSystemService {
@@ -14,6 +20,8 @@ export class PlatformSystemService {
     private readonly policies: PlatformPoliciesService,
     private readonly settings: PlatformSettingsService,
     private readonly transfers: PlatformTransfersService,
+    @Optional()
+    private readonly custody?: SessionCustodyReadinessService,
   ) {
     this.cache = settings.cache;
   }
@@ -22,61 +30,57 @@ export class PlatformSystemService {
   getAuditLogs(limit?: number) {
     return this.auditJobs.getAuditLogs(limit);
   }
-  getSecurityAuditLogs(limit?: number) {
-    return this.auditJobs.getSecurityAuditLogs(limit);
+  getSecurityAuditLogs(limit?: number, after?: string) {
+    return this.auditJobs.getSecurityAuditLogs(limit, after);
   }
 
   // ===== SCHEDULED JOBS =====
   getScheduledJobs() {
     return this.auditJobs.getScheduledJobs();
   }
+  getScheduledJobTenantId(id: string) {
+    return this.auditJobs.getScheduledJobTenantId(id);
+  }
   updateScheduledJob(id: string, data: Record<string, unknown>) {
     return this.auditJobs.updateScheduledJob(id, data);
   }
 
   // ===== SYSTEM HEALTH =====
-  getSystemHealth() {
-    return this.auditJobs.getSystemHealth();
+  /** Operator-only; adds the feature 34 `custody` block (counts, never values). */
+  async getSystemHealth() {
+    const health = await this.auditJobs.getSystemHealth();
+    const custody = this.custody
+      ? await this.custody.getCustodyBlock()
+      : CUSTODY_NOT_EVALUATED;
+    return { ...health, custody };
   }
   getLiveActivityFeed(limit?: number) {
     return this.auditJobs.getLiveActivityFeed(limit);
   }
 
   // ===== SYSTEM SETTINGS (CACHE) =====
-  getMaintenanceConfig() {
-    return this.settings.getMaintenanceConfig();
-  }
-  saveMaintenanceConfig(config: Record<string, unknown>) {
-    return this.settings.saveMaintenanceConfig(config);
-  }
-  getRateLimitConfigs() {
-    return this.settings.getRateLimitConfigs();
-  }
-  saveRateLimitConfigs(configs: Array<Record<string, unknown>>) {
-    return this.settings.saveRateLimitConfigs(configs);
-  }
-  updateRateLimitConfig(id: string, patch: Record<string, unknown>) {
-    return this.settings.updateRateLimitConfig(id, patch);
-  }
   getApiKeys() {
     return this.settings.getApiKeys();
   }
-  saveApiKeys(keys: Array<Record<string, unknown>>) {
-    return this.settings.saveApiKeys(keys);
-  }
 
   // ===== PRINCIPAL TRANSFERS =====
-  getTransferRequests() {
-    return this.transfers.getTransferRequests();
+  getTransferRequests(query: TransferRequestsQueryDto) {
+    return this.transfers.getTransferRequests(
+      query.limit,
+      query.after,
+      query.status,
+    );
   }
   reviewTransferRequest(
     requestId: string,
+    tenantId: string,
     action: 'approve' | 'reject',
     reviewerId: string,
     rejectionReason?: string,
   ) {
     return this.transfers.reviewTransferRequest(
       requestId,
+      tenantId,
       action,
       reviewerId,
       rejectionReason,
@@ -84,8 +88,8 @@ export class PlatformSystemService {
   }
 
   // ===== POLICIES =====
-  getPolicies(tenantId: string) {
-    return this.policies.getPolicies(tenantId);
+  getPolicies(tenantId: string, actorScope?: ActorOrganizationScope) {
+    return this.policies.getPolicies(tenantId, actorScope);
   }
   createPolicy(
     tenantId: string,
@@ -97,8 +101,9 @@ export class PlatformSystemService {
       description: string;
       template_data: Record<string, unknown>;
     },
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.policies.createPolicy(tenantId, userId, data);
+    return this.policies.createPolicy(tenantId, userId, data, actorScope);
   }
   updatePolicy(
     id: string,
@@ -108,10 +113,15 @@ export class PlatformSystemService {
       description: string;
       template_data: Record<string, unknown>;
     }>,
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.policies.updatePolicy(id, tenantId, data);
+    return this.policies.updatePolicy(id, tenantId, data, actorScope);
   }
-  deletePolicy(id: string, tenantId: string) {
-    return this.policies.deletePolicy(id, tenantId);
+  deletePolicy(
+    id: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.policies.deletePolicy(id, tenantId, actorScope);
   }
 }

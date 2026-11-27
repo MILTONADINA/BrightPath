@@ -1,0 +1,112 @@
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  UnauthorizedException,
+  type CanActivate,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request, Response } from 'express';
+import {
+  BFF_ROUTE_MODE_KEY,
+  type BffRouteMode,
+} from './bff-route-mode.decorator';
+import { BFF_COOKIE, BFF_PRIVATE_HEADERS } from './bff-http-policy.helper';
+import {
+  BFF_WEB_SESSION_RUNTIME,
+  type BffWebSessionRuntime,
+} from './bff-web-session.runtime';
+import { BffRequestIntakeGuard } from './bff-request-intake.guard';
+
+const AMBIGUOUS_COOKIE = new RegExp(`(?:^|;)\\s*${BFF_COOKIE}=`);
+
+/**
+ * ADR-005 / AUTH-WEB-AC-004 (F10): a portal cookie and a Bearer token in one
+ * request are two credential channels for one identity, so the request is
+ * refused before any guard, policy or handler can pick one.
+ *
+ * Shared by the always-registered `AmbiguousCredentialGuard` and by
+ * `BffIntakeGate`, so the refusal holds whether or not BFF is enabled.
+ */
+export function assertUnambiguousCredentials(
+  headers: Record<string, string | string[] | undefined>,
+): void {
+  if (
+    headers.cookie &&
+    AMBIGUOUS_COOKIE.test(String(headers.cookie)) &&
+    /^Bearer\s/i.test(String(headers.authorization ?? ''))
+  )
+    throw new ForbiddenException('Ambiguous credentials');
+}
+
+/**
+ * INV-SEC-035 keeps the BFF routes and `BffIntakeGate` registered only while
+ * BFF_WEB_SESSION_ENABLED=true, so this guard is registered unconditionally in
+ * its place: the cookie+Bearer refusal must hold in production wiring even when
+ * BFF is disabled. It reads no runtime, owns no route and admits every request
+ * that is not ambiguous.
+ */
+@Injectable()
+export class AmbiguousCredentialGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    assertUnambiguousCredentials(
+      context.switchToHttp().getRequest<Request>().headers,
+    );
+    return true;
+  }
+}
+
+/**
+ * Global intake (registered in AppModule before the throttler, subscription,
+ * password and MFA guards). Disabled: BFF routes answer 404 and every other
+ * request is untouched. Enabled: BFF routes follow their declared mode; plain
+ * requests without a portal cookie stay on the native Bearer path unchanged.
+ */
+@Injectable()
+export class BffIntakeGate implements CanActivate {
+  private readonly principal: BffRequestIntakeGuard | null;
+
+  constructor(
+    private readonly reflector: Reflector,
+    @Inject(BFF_WEB_SESSION_RUNTIME)
+    private readonly runtime: BffWebSessionRuntime | null,
+  ) {
+    this.principal = runtime
+      ? new BffRequestIntakeGuard(runtime.policy, runtime.authenticator)
+      : null;
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    // ADR-005: credential confusion is denied even while BFF is disabled.
+    assertUnambiguousCredentials(
+      context.switchToHttp().getRequest<Request>().headers,
+    );
+    const mode = this.reflector.getAllAndOverride<BffRouteMode | undefined>(
+      BFF_ROUTE_MODE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!this.runtime || !this.principal) {
+      if (mode !== undefined) throw new NotFoundException();
+      return true;
+    }
+    if (mode === undefined || mode === 'principal') {
+      return this.principal.canActivate(context);
+    }
+    const http = context.switchToHttp();
+    const request = http.getRequest<Request>();
+    const policy = this.runtime.policy;
+    if (mode === 'login') {
+      // Any supplied cookie/Bearer shape is still validated; no principal yet.
+      policy.sessionHandle(request);
+      policy.assertAnonymousUnsafe(request);
+      return true;
+    }
+    const handle = policy.sessionHandle(request);
+    if (handle === null) throw new UnauthorizedException();
+    http.getResponse<Response>().set(BFF_PRIVATE_HEADERS);
+    policy.assertRequest(request, handle);
+    return true;
+  }
+}

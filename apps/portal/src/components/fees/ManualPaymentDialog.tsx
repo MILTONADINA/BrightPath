@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import UploadIcon from "@mui/icons-material/Upload";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,37 +14,24 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
+import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecordPayment } from "@/hooks/useFees";
 import { Box } from "@mui/material";
-
-const manualPaymentSchema = z.object({
-  receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
-  receipt_type: z.enum(["mpesa", "mtn_momo", "airtel_money", "bank_transfer", "card", "cash"]),
-  amount: z.number().min(1, "Amount must be greater than 0"),
-  payer_name: z.string().min(2, "Payer name is required"),
-  payer_phone: z.string().optional(),
-  payer_account: z.string().optional(),
-  bank_name: z.string().optional(),
-  branch_name: z.string().optional(),
-  transaction_date: z.string(),
-  verification_notes: z.string().optional(),
-});
-
-type ManualPaymentForm = z.infer<typeof manualPaymentSchema>;
-
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
+import { normalizeExactMoney } from "@/lib/exact-money";
+import { manualPaymentSchema, type ManualPaymentForm } from "./manual-payment-form";
 interface ManualPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoiceId: string;
   invoiceNumber: string;
-  outstandingAmount: number;
+  outstandingAmount: string;
   studentId?: string;
-  currency?: string; // invoice currency — was hardcoded 'KES'
+  currency?: string | null; // INV-MONEY-001: the unit comes from the invoice row; never a UI default.
 }
-
 export function ManualPaymentDialog({
   open,
   onOpenChange,
@@ -53,22 +39,26 @@ export function ManualPaymentDialog({
   invoiceNumber,
   outstandingAmount,
   studentId,
-  currency = 'KES',
+  currency,
 }: ManualPaymentDialogProps) {
   useAuth();
-  const _queryClient = useQueryClient();
   const [receiptImage, setReceiptImage] = useState<File | null>(null);
   const [verificationStatus, setVerificationStatus] = useState<'checking' | 'valid' | 'duplicate' | null>(null);
-
+  const { locale, isLoading: configLoading } = useTenantConfig();
   const form = useForm<ManualPaymentForm>({
-    resolver: zodResolver(manualPaymentSchema),
+    resolver: zodFormResolver(manualPaymentSchema),
     defaultValues: {
       receipt_type: "bank_transfer",
-      amount: outstandingAmount,
-      transaction_date: new Date().toISOString().split('T')[0],
+      amount: normalizeExactMoney(outstandingAmount) ?? "",
+      transaction_date: "",
     },
   });
-
+  useEffect(() => {
+    if (!open || configLoading) return;
+    // INV-TIME-001: transaction_date becomes payments.payment_date DATE; reset
+    // it from the tenant's current calendar day every time the dialog opens.
+    form.setValue("transaction_date", tenantToday(locale.timezone));
+  }, [configLoading, form, locale.timezone, open]);
   // Verify receipt number uniqueness
   const verifyReceipt = async (receiptNumber: string) => {
     if (!receiptNumber || receiptNumber.length < 3) return;
@@ -83,7 +73,6 @@ export function ManualPaymentDialog({
       setVerificationStatus(null);
     }
   };
-
   /*
    * Records the payment through the backend via the useRecordPayment MUTATION
    * hook (POST /finance/payments). usePayments is a QUERY hook and exposes no
@@ -92,7 +81,6 @@ export function ManualPaymentDialog({
    */
   const recordPaymentMut = useRecordPayment();
   const isRecording = recordPaymentMut.isPending;
-
   const onSubmit = (data: ManualPaymentForm) => {
     if (verificationStatus === 'duplicate') {
       toast.error("This receipt number has already been used");
@@ -139,11 +127,11 @@ export function ManualPaymentDialog({
         <Alert>
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>{currency} {outstandingAmount.toLocaleString()}</strong>
+            Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>{formatStoredFeeMoney(outstandingAmount, currency)}</strong>
           </AlertDescription>
         </Alert>
 
-        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="receipt_type">Payment Method *</Label>
@@ -166,12 +154,12 @@ export function ManualPaymentDialog({
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="amount">Amount (KES) *</Label>
+              <Label htmlFor="amount">Amount ({resolveStoredFeeCurrency(currency) ?? "currency unavailable"}) *</Label>
               <Input
                 id="amount"
                 type="number"
                 step="0.01"
-                {...form.register("amount", { valueAsNumber: true })}
+                {...form.register("amount")}
               />
               {form.formState.errors.amount && (
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.amount.message}</Box>
@@ -185,7 +173,7 @@ export function ManualPaymentDialog({
               <Input
                 id="receipt_number"
                 {...form.register("receipt_number")}
-                onBlur={(e) => verifyReceipt(e.target.value)}
+                onBlur={(e) => { void verifyReceipt(e.target.value); }}
               />
               {verificationStatus === 'checking' && (
                 <Badge variant="outline">Checking...</Badge>
@@ -269,12 +257,12 @@ export function ManualPaymentDialog({
                 onChange={(e) => setReceiptImage(e.target.files?.[0] || null)}
                 sx={{ display: 'none' }}
               />
-              <label htmlFor="receipt_image" sx={{ cursor: 'pointer' }}>
+              <Box component="label" htmlFor="receipt_image" sx={{ cursor: 'pointer' }}>
                 <UploadIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {receiptImage ? receiptImage.name : "Click to upload receipt image or PDF"}
                 </Box>
-              </label>
+              </Box>
             </Box>
           </Box>
 
@@ -289,7 +277,7 @@ export function ManualPaymentDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate' || !studentId}>
+            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate' || !studentId || configLoading}>
               {isRecording ? "Recording..." : "Record Payment"}
             </Button>
           </Box>

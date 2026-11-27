@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
-import { FinanceEmailService } from './finance-email.service';
+import { FinanceEmailService, receiptEmailText } from './finance-email.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 jest.mock('nodemailer');
@@ -12,6 +12,7 @@ const T = 'tenant-1';
 const pay = {
   receipt_number: 'RCT1',
   amount: 3000,
+  currency: 'NGN',
   payment_method: 'cash',
   status: 'completed',
 };
@@ -24,14 +25,28 @@ describe('FinanceEmailService', () => {
 
   const subInvoice = {
     invoice_number: 'SUB-INV-1',
+    amount: 10000,
+    tax_amount: 2000,
     total_amount: 12000,
     currency: 'KES',
+    billing_period_start: new Date('2026-06-01T00:00:00.000Z'),
+    billing_period_end: new Date('2026-06-30T00:00:00.000Z'),
     due_date: new Date('2026-07-01T00:00:00.000Z'),
     status: 'pending',
+    line_items: [
+      { description: 'Platform plan', amount: '10000.00' },
+      { description: 'Tax', amount: '2000.00' },
+    ],
   };
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payments: { findFirst: jest.fn().mockResolvedValue(pay) },
       subscription_invoices: {
@@ -65,27 +80,62 @@ describe('FinanceEmailService', () => {
     expect(sendMail).not.toHaveBeenCalled();
   });
 
-  it('sends via nodemailer when SMTP is configured', async () => {
+  it('FR-006 refuses a direct SMTP send when a provider is configured', async () => {
     process.env.SMTP_HOST = 'smtp.example.com';
     process.env.SMTP_PORT = '587';
     process.env.SMTP_USER = 'u';
     process.env.SMTP_PASS = 'p';
     const res = await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
-    expect(res).toEqual({ sent: true });
-    expect(mockedMailer.createTransport).toHaveBeenCalledWith(
-      expect.objectContaining({ host: 'smtp.example.com', port: 587 }),
-    );
-    expect(sendMail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: 'a@x.com',
-        subject: 'Payment Receipt RCT1',
-      }),
-    );
+    expect(res).toEqual({ sent: false, message: 'EMAIL_EFFECT_DENIED' });
+    expect(mockedMailer.createTransport).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
     expect(prisma.payments.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ deleted_at: null }),
       }),
     );
+  });
+
+  // The receipt text names the payment currency. A parent cannot tell KES
+  // 3,000 from USD 3,000 from a bare number.
+  it("REGRESSION: names the payment's own currency in the receipt body", async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    await service.sendReceiptEmail(U, 'pay-1', 'a@x.com');
+    expect(receiptEmailText({
+      receiptNumber: 'RCT1',
+      currency: 'NGN',
+      amount: '3000.00',
+      paymentMethod: pay.payment_method,
+      status: pay.status,
+    })).toContain('NGN 3000.00');
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ currency: true }),
+      }),
+    );
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('FR-009: refuses a null-currency receipt rather than emailing a default (KES or USD) unit', async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    prisma.payments.findFirst.mockResolvedValue({ ...pay, currency: null });
+    await expect(
+      service.sendReceiptEmail(U, 'pay-1', 'a@x.com'),
+    ).rejects.toMatchObject({ code: 'FINANCE.CURRENCY.UNRESOLVED', status: 422 });
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed stored receipt money instead of emailing zero', async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    prisma.payments.findFirst.mockResolvedValue({
+      ...pay,
+      amount: { corrupted: true },
+    });
+
+    await expect(
+      service.sendReceiptEmail(U, 'pay-1', 'a@x.com'),
+    ).rejects.toThrow('Payment contains malformed stored money');
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('throws Forbidden without a tenant, NotFound for a missing payment', async () => {
@@ -130,11 +180,11 @@ describe('FinanceEmailService', () => {
       expect(sendMail).not.toHaveBeenCalled();
     });
 
-    it('scopes the invoice lookup to the tenant and emails the billing contact', async () => {
+    it('FR-006 scopes the invoice to the tenant and refuses a direct SMTP send', async () => {
       process.env.SMTP_HOST = 'smtp.example.com';
       process.env.SMTP_PORT = '587';
       const res = await service.resendSubscriptionInvoice(U, 'inv-1');
-      expect(res).toEqual({ sent: true });
+      expect(res).toEqual({ sent: false, message: 'EMAIL_EFFECT_DENIED' });
       expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'inv-1', tenant_id: T },
@@ -145,10 +195,22 @@ describe('FinanceEmailService', () => {
           where: { tenant_id: T, is_active: true },
         }),
       );
-      expect(sendMail).toHaveBeenCalledWith(
+      expect(sendMail).not.toHaveBeenCalled();
+      expect(mockedMailer.createTransport).not.toHaveBeenCalled();
+    });
+
+    it('uses an already-authorized platform target instead of the actor profile', async () => {
+      delete process.env.SMTP_HOST;
+      await service.resendSubscriptionInvoice(U, 'inv-1', 'tenant-customer');
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          to: 'billing@school.io',
-          subject: 'Subscription Invoice SUB-INV-1',
+          where: { id: 'inv-1', tenant_id: 'tenant-customer' },
+        }),
+      );
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-customer', is_active: true },
         }),
       );
     });

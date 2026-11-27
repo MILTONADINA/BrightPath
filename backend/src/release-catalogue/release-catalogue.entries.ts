@@ -1,0 +1,2925 @@
+/**
+ * BPA-TYPED-OFFLINE (feature 39) - typed catalogue source for the first
+ * release set (FR-007, FR-012, US-39.3; ADR-007-A2).
+ *
+ * Every entry names ONE exact compiled binding (`METHOD /api/v1/<path>`, the
+ * same identity `scripts/generate-operation-catalogue.mjs` writes into
+ * backend/operation-catalogue.json as `backend:<binding>`). An entry grants
+ * nothing by itself: a non-boot operation still needs an activated, validated
+ * manifest that admits its exact `catalogue_operation_id`, and every route not
+ * listed here is UNMAPPED, which the global ReleaseOperationGuard answers with
+ * 404 RELEASE.OPERATION.DISABLED in a release-restricted runtime.
+ *
+ * `catalogue_operation_id` values are IMMUTABLE: never rename or reuse one;
+ * retire an operation by deleting its entry (which denies it) and mint a new id
+ * for a changed semantic operation.
+ *
+ * This file must contain only type imports and literal data: the build check
+ * (scripts/check-release-catalogue.mjs) transpiles and evaluates it without
+ * the Nest runtime.
+ */
+import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
+
+/** The only artifact member this backend build can bind (ADR-007-A2). */
+export const BACKEND_ARTIFACT_MEMBER = 'backend';
+
+const DENIAL_SIGNAL = 'operation_gate_denied_total';
+
+// ---------------------------------------------------------------------------
+// FINANCE BINDINGS (feature 18 and feature 19)
+//
+// Every binding these two closed catalogues declare is listed here with its own
+// requirement row and that row's acceptance ids from
+// docs/product/PRODUCT_REQUIREMENT_REGISTER.csv. Listing is not enabling: each
+// binding still needs an activated manifest that admits its exact
+// catalogue_operation_id, so the global ReleaseOperationGuard keeps answering
+// 404 RELEASE.OPERATION.DISABLED until the finance rows are owner-approved.
+// ---------------------------------------------------------------------------
+
+const F18_READ_GATES: readonly string[] = [
+  'finance-adjustments-admission',
+  'release-applicability',
+  'manifest-admission',
+];
+const F18_WRITE_GATES: readonly string[] = [
+  ...F18_READ_GATES,
+  'intent-idempotency',
+];
+
+const F19_WRITE_GATES: readonly string[] = [
+  'supabase-session',
+  'release-applicability',
+  'release-capability',
+  'release-operation-contract',
+  'intent-idempotency',
+  'manifest-admission',
+];
+
+const PROVIDER_WRITE_GATES: readonly string[] = [
+  'supabase-session',
+  'release-capability',
+  'provider-admission',
+  'intent-idempotency',
+  'manifest-admission',
+];
+// A provider callback carries no user session: signature, tenant correlation and
+// provider-event idempotency replace it, as the auth callback entry declares.
+const PROVIDER_CALLBACK_GATES: readonly string[] = [
+  'provider-signature',
+  'tenant-correlation',
+  'provider-admission',
+  'intent-idempotency',
+  'manifest-admission',
+];
+
+/**
+ * Acceptance ids exactly as the requirement register records them for the finance
+ * rows. Never BP-RELEASE-TCB-001: that row owns the boot/meta catalogue, not
+ * finance. An unknown row is an empty list, which the entry validator refuses.
+ */
+const FINANCE_ACCEPTANCE_BY_REQUIREMENT: Readonly<
+  Record<string, readonly string[]>
+> = {
+  'BP-FIN-MANUAL-SETTLEMENT-001': [
+    'BP-FIN-MANUAL-SETTLEMENT-AC-001',
+    'BP-BLUEPRINT-0057-R01-AC-001',
+    'BP-BLUEPRINT-0247-R02-AC-001',
+    'BP-BLUEPRINT-0258-R01-AC-001',
+    'BP-BLUEPRINT-0259-R01-AC-001',
+    'BP-BLUEPRINT-0344-R01-AC-001',
+    'BP-BLUEPRINT-0710-R03-AC-001',
+  ],
+  'BP-FIN-CORRECTION-001': [
+    'BP-FIN-CORRECTION-AC-001',
+    'BP-BLUEPRINT-0034-R02-AC-001',
+    'BP-BLUEPRINT-0248-R01-AC-001',
+    'BP-BLUEPRINT-0256-R02-AC-001',
+    'BP-BLUEPRINT-0269-R06-AC-001',
+    'BP-BLUEPRINT-0489-R03-AC-001',
+  ],
+  'BP-FIN-VIEW-001': [
+    'BP-FIN-VIEW-AC-001',
+    'BP-BLUEPRINT-0249-R02-AC-001',
+    'BP-BLUEPRINT-0274-R01-AC-001',
+    'BP-BLUEPRINT-0275-R01-AC-001',
+    'BP-BLUEPRINT-0476-FRESH012-AC-001',
+  ],
+  'BP-FIN-EXPORT-001': [
+    'BP-FIN-EXPORT-AC-001',
+    'BP-BLUEPRINT-0274-R02-AC-001',
+    'BP-BLUEPRINT-0275-R02-AC-001',
+  ],
+  'BP-FINANCE-APPROVAL-POLICY-001': ['BP-FINANCE-APPROVAL-POLICY-AC-001'],
+  'BP-FINANCE-DEBT-ACTION-001': ['BP-FINANCE-DEBT-ACTION-AC-001'],
+  'BP-FINANCE-PAYMENT-PLAN-001': ['BP-FINANCE-PAYMENT-PLAN-AC-001'],
+  'BP-AID-POLICY-001': ['BP-AID-POLICY-AC-001', 'BP-BLUEPRINT-0271-R01-AC-001'],
+  'BP-AID-APPLICATION-001': [
+    'BP-AID-APPLICATION-AC-001',
+    'BP-BLUEPRINT-0272-R01-AC-001',
+  ],
+  'BP-AID-DECISION-001': [
+    'BP-AID-DECISION-AC-001',
+    'BP-BLUEPRINT-0272-R02-AC-001',
+  ],
+  'BP-AID-CREDIT-001': ['BP-AID-CREDIT-AC-001', 'BP-BLUEPRINT-0273-R01-AC-001'],
+  'BP-AID-APPEAL-001': ['BP-AID-APPEAL-AC-001', 'BP-BLUEPRINT-0272-R03-AC-001'],
+  'BP-FEE-ITEM-001': [
+    'BP-FEE-ITEM-AC-001',
+    'BP-BLUEPRINT-0250-R01-AC-001',
+    'BP-BLUEPRINT-0251-R01-AC-001',
+  ],
+  'BP-FEE-POLICY-DRAFT-001': ['BP-FEE-POLICY-DRAFT-AC-001'],
+  'BP-FEE-POLICY-PUBLISH-001': ['BP-FEE-POLICY-PUBLISH-AC-001'],
+  'BP-INVOICE-ISSUE-001': [
+    'BP-INVOICE-ISSUE-AC-001',
+    'BP-BLUEPRINT-0202-R01-AC-001',
+    'BP-BLUEPRINT-0251-R02-AC-001',
+    'BP-BLUEPRINT-0252-R01-AC-001',
+    'BP-BLUEPRINT-0253-R01-AC-001',
+    'BP-BLUEPRINT-0254-R01-AC-001',
+    'BP-BLUEPRINT-0255-R01-AC-001',
+    'BP-BLUEPRINT-0476-R01-AC-001',
+  ],
+  'BP-PAYMENT-ALLOCATE-001': [
+    'BP-PAYMENT-ALLOCATE-AC-001',
+    'BP-BLUEPRINT-0058-R04-AC-001',
+    'BP-BLUEPRINT-0259-R02-AC-001',
+    'BP-BLUEPRINT-0261-R02-AC-001',
+    'BP-BLUEPRINT-0265-R01-AC-001',
+    'BP-BLUEPRINT-0268-R01-AC-001',
+    'BP-BLUEPRINT-0476-R03-AC-001',
+  ],
+  'BP-INVOICE-CREDIT-001': [
+    'BP-INVOICE-CREDIT-AC-001',
+    'BP-BLUEPRINT-0256-R01-AC-001',
+    'BP-BLUEPRINT-0269-R04-AC-001',
+  ],
+  'BP-INVOICE-WAIVER-001': ['BP-INVOICE-WAIVER-AC-001'],
+  'BP-PAYMENT-INITIATE-001': [
+    'BP-PAYMENT-INITIATE-AC-001',
+    'BP-BLUEPRINT-0058-R01-AC-001',
+    'BP-BLUEPRINT-0261-R01-AC-001',
+    'BP-BLUEPRINT-0262-R01-AC-001',
+    'BP-BLUEPRINT-0263-R01-AC-001',
+    'BP-BLUEPRINT-0273-R02-AC-001',
+    'BP-BLUEPRINT-0319-R01-AC-001',
+    'BP-BLUEPRINT-0449-R01-AC-001',
+    'BP-BLUEPRINT-0476-R02-AC-001',
+    'BP-BLUEPRINT-0710-R01-AC-001',
+    'BP-BLUEPRINT-0450-FRESH010-AC-001',
+  ],
+  'BP-PAYMENT-RECONCILE-001': [
+    'BP-PAYMENT-RECONCILE-AC-001',
+    'BP-BLUEPRINT-0058-R03-AC-001',
+    'BP-BLUEPRINT-0202-R02-AC-001',
+    'BP-BLUEPRINT-0263-R02-AC-001',
+    'BP-BLUEPRINT-0264-R02-AC-001',
+    'BP-BLUEPRINT-0266-R02-AC-001',
+    'BP-BLUEPRINT-0319-R02-AC-001',
+    'BP-BLUEPRINT-0320-R02-AC-001',
+    'BP-BLUEPRINT-0344-R03-AC-001',
+    'BP-BLUEPRINT-0412-R02-AC-001',
+    'BP-BLUEPRINT-0449-R03-AC-001',
+    'BP-BLUEPRINT-0477-AC-001',
+    'BP-BLUEPRINT-0710-R02-AC-001',
+  ],
+  'BP-PAYMENT-REVERSAL-001': [
+    'BP-PAYMENT-REVERSAL-AC-001',
+    'BP-BLUEPRINT-0269-R02-AC-001',
+  ],
+  'BP-PAYMENT-DISPUTE-001': [
+    'BP-PAYMENT-DISPUTE-AC-001',
+    'BP-BLUEPRINT-0269-R03-AC-001',
+    'BP-BLUEPRINT-0476-R05-AC-001',
+  ],
+  'BP-PAYMENT-REFUND-001': [
+    'BP-PAYMENT-REFUND-AC-001',
+    'BP-BLUEPRINT-0058-R05-AC-001',
+    'BP-BLUEPRINT-0269-R01-AC-001',
+    'BP-BLUEPRINT-0450-AC-001',
+    'BP-BLUEPRINT-0476-R04-AC-001',
+  ],
+  'BP-FINANCE-DUE-POLICY-001': ['BP-FINANCE-DUE-POLICY-AC-001'],
+  'BP-PAYMENT-CALLBACK-001': [
+    'BP-PAYMENT-CALLBACK-AC-001',
+    'BP-BLUEPRINT-0058-R02-AC-001',
+    'BP-BLUEPRINT-0141-R01-AC-001',
+    'BP-BLUEPRINT-0264-R01-AC-001',
+    'BP-BLUEPRINT-0344-R02-AC-001',
+    'BP-BLUEPRINT-0411-AC-001',
+    'BP-BLUEPRINT-0412-R01-AC-001',
+    'BP-BLUEPRINT-0449-R02-AC-001',
+  ],
+};
+
+interface FinanceOperationSpec {
+  readonly id: string;
+  readonly binding: string;
+  readonly requirement: string;
+  readonly effect: 'NONE' | 'ZERO_OR_ONE';
+  readonly gates: readonly string[];
+  readonly purpose: string;
+  readonly resourceScope: string;
+  readonly dutySeparation: string;
+  readonly projection: string;
+  readonly recovery: string;
+  readonly signal: string;
+  readonly dependencies?: readonly string[];
+  readonly revalidation?: CatalogueEntry['effect_time_revalidation'];
+  /** POST /payments/providers/:operationId/callbacks: provider-authenticated. */
+  readonly providerCallback?: boolean;
+}
+
+/**
+ * One finance BUSINESS_HTTP entry, or the provider-callback entry whose boot rule
+ * is provider authentication. Nothing here enables the binding.
+ */
+function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
+  return {
+    catalogue_operation_id: spec.id,
+    operation_class:
+      spec.providerCallback === true ? 'PROVIDER_CALLBACK' : 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: spec.binding,
+    client_versions: [],
+    requirement_id: spec.requirement,
+    acceptance_ids: FINANCE_ACCEPTANCE_BY_REQUIREMENT[spec.requirement] ?? [],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: spec.dependencies ?? [],
+    data_class: 'TENANT_FINANCIAL_RECORD',
+    effect_class: spec.effect,
+    idempotency: spec.effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+    gates: spec.gates,
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL, spec.signal],
+    recovery_path: spec.recovery,
+    purpose: spec.purpose,
+    resource_scope: spec.resourceScope,
+    duty_separation: spec.dutySeparation,
+    projection: spec.projection,
+    effect_time_revalidation: spec.revalidation ?? ['ENTITLEMENT', 'PROFILE'],
+    ...(spec.providerCallback === true
+      ? {
+          boot_route_kind: 'CALLBACK' as const,
+          boot_rule: 'PROVIDER_AUTHENTICATED' as const,
+        }
+      : {}),
+    semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// ACADEMIC PUBLICATION STAFF READ-BACKS (feature 01, list A rows 30-35)
+//
+// INV-AUTHZ-046: the staff reads of the grade lifecycle are supporting reads of
+// a write duty. `publication.grade.published.read` returns the projection the
+// publish duty published (module operation
+// `academic-publication.grade.published.read`); `publication.grade.history.read`
+// returns the versions the approve, correct and withdraw duties append (module
+// operation `academic-publication.grade.history.read`);
+// `publication.grade.draft.cohort.read` returns the roster the draft duty
+// accepts and the newest version per listed learner (module operation
+// `academic-publication.grade.draft.cohort.read`). The module operation ids
+// carry a hyphen, which validateCatalogueEntry's id pattern refuses, so the
+// catalogue id is the dotted release id of the same operation, never a second
+// semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
+// grant of publish for the first read, of approve, correct OR withdraw for the
+// second, and of draft for the third only (the draft grant admits no other
+// read). Listing is not enabling: each
+// binding is served only when the active manifest admits its exact operation id,
+// and a route not listed here stays UNMAPPED and answers 404
+// RELEASE.OPERATION.DISABLED in a release-restricted runtime.
+// ---------------------------------------------------------------------------
+
+const F01_READ_GATES: readonly string[] = [
+  'supabase-session',
+  'release-applicability',
+  'release-capability',
+  'read-only',
+  'tenant-school-predicate',
+  'manifest-admission',
+];
+
+interface AcademicPublicationReadSpec {
+  /** The module's own op id (common/capabilities/academic-publication.capabilities). */
+  readonly id: string;
+  readonly binding: string;
+  /** The register row of the duty that produces what this read returns. */
+  readonly requirement: string;
+  /** That row's acceptance ids, exactly as docs/product/PRODUCT_REQUIREMENT_REGISTER.csv records them. */
+  readonly acceptanceIds: readonly string[];
+  readonly purpose: string;
+  readonly resourceScope: string;
+  readonly dutySeparation: string;
+  readonly projection: string;
+}
+
+/**
+ * One ACADEMIC_PUBLICATION BUSINESS_HTTP read-back. Read-only, tenant and leaf
+ * school bound; it can never write, and it returns no rank, ability or risk field.
+ */
+function academicPublicationRead(
+  spec: AcademicPublicationReadSpec,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: spec.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: spec.binding,
+    client_versions: [],
+    requirement_id: spec.requirement,
+    acceptance_ids: spec.acceptanceIds,
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: F01_READ_GATES,
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: spec.purpose,
+    resource_scope: spec.resourceScope,
+    duty_separation: spec.dutySeparation,
+    projection: spec.projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${spec.id}`,
+  };
+}
+
+export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  // ------------------------------------------------------------ HEALTH (FR-012)
+  {
+    catalogue_operation_id: 'meta.health.liveness',
+    operation_class: 'PUBLIC',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/health',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'OPERATIONAL_META_NO_TENANT_DATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['release-authority-probe'],
+    audit_policy: 'none-probe-no-payload',
+    signals: [DENIAL_SIGNAL, 'health_probe_status'],
+    recovery_path: 'stateless probe; redeploy the admitted artifact',
+    purpose: 'liveness probe for the platform operator and load balancer',
+    resource_scope:
+      'process liveness only; no tenant, school or principal data',
+    duty_separation: 'read-only probe; cannot change any state',
+    projection: 'status literal only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'HEALTH',
+    boot_rule: 'PROBE_NO_TENANT_DATA',
+    semantic_digest: 'sem.v1:meta.health.liveness',
+  },
+  {
+    catalogue_operation_id: 'meta.health.readiness',
+    operation_class: 'PUBLIC',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/health/detailed',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'OPERATIONAL_META_NO_TENANT_DATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['release-authority-probe'],
+    audit_policy: 'none-probe-no-payload',
+    signals: [DENIAL_SIGNAL, 'health_probe_status'],
+    recovery_path: 'stateless probe; redeploy the admitted artifact',
+    purpose: 'readiness probe for the platform operator',
+    resource_scope:
+      'dependency reachability only; no tenant, school or principal data',
+    duty_separation: 'read-only probe; cannot change any state',
+    projection: 'component status literals only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'HEALTH',
+    boot_rule: 'PROBE_NO_TENANT_DATA',
+    semantic_digest: 'sem.v1:meta.health.readiness',
+  },
+  // ---------------------------------------------------- VERSION_POLICY (FR-012)
+  {
+    catalogue_operation_id: 'meta.version_policy.check',
+    operation_class: 'PUBLIC',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/app/version-check',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'OPERATIONAL_META_NO_TENANT_DATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['throttle-public', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; clients keep their last known policy',
+    purpose: 'tell a native client whether its version is supported',
+    resource_scope: 'platform-wide version policy; no tenant data',
+    duty_separation:
+      'read-only; policy is changed only by a release, never by this route',
+    projection: 'support verdict and minimum version only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'VERSION_POLICY',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:meta.version_policy.check',
+  },
+  // -------------------------------------------------------------- LEAD (FR-012)
+  {
+    catalogue_operation_id: 'public.lead.contact_submit',
+    operation_class: 'PUBLIC',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/contact',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'LEAD_CONTACT_PII',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['throttle-public', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded outcome; no partial lead row',
+    purpose: 'capture one marketing lead from the public site',
+    resource_scope: 'one lead record; never reads tenant data',
+    duty_separation: 'submitter cannot read or change any stored lead',
+    projection: 'acknowledgement only; no stored data echoed',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'LEAD',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:public.lead.contact_submit',
+  },
+  // ---------------------------------------------- AUTHENTICATION / BFF (FR-012)
+  {
+    catalogue_operation_id: 'auth.bff.web_session_login',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/login',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'CREDENTIAL',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
+    audit_policy: 'auth-event-audited-no-credential',
+    signals: [DENIAL_SIGNAL, 'auth_login_outcome_total'],
+    recovery_path: 'failed login creates no session; retry is a new ceremony',
+    purpose: 'establish one portal BFF session (ADR-005)',
+    resource_scope: 'the presenting principal only',
+    duty_separation:
+      'a session cannot grant itself capabilities; authorization is server-derived',
+    projection:
+      'opaque HttpOnly session cookie; no provider token to browser JavaScript',
+    effect_time_revalidation: ['ENTITLEMENT', 'PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_login',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_status',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/auth/web-session/status',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: ['auth.bff.web_session_login'],
+    data_class: 'CREDENTIAL',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read of the current session',
+    purpose: 'report the current portal principal and CSRF value',
+    resource_scope: 'the caller session only',
+    duty_separation: 'read-only',
+    projection: 'principal summary and CSRF token; no provider token',
+    effect_time_revalidation: ['ENTITLEMENT', 'PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_status',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_refresh',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/refresh',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: ['auth.bff.web_session_login'],
+    data_class: 'CREDENTIAL',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
+    audit_policy: 'auth-event-audited-no-credential',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'a lost rotation response leaves the new handle authoritative; re-login otherwise',
+    purpose: 'rotate the portal session handle',
+    resource_scope: 'the caller session only',
+    duty_separation: 'rotation cannot widen the session principal or scope',
+    projection: 'new opaque cookie only',
+    effect_time_revalidation: ['ENTITLEMENT', 'PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_refresh',
+  },
+  {
+    catalogue_operation_id: 'auth.bff.web_session_logout',
+    operation_class: 'AUTHENTICATION_BFF',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/web-session/logout',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: ['auth.bff.web_session_login'],
+    data_class: 'CREDENTIAL',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['throttle-auth', 'bff-intake', 'manifest-admission'],
+    audit_policy: 'auth-event-audited-no-credential',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'logout is terminal; a repeat finds no session and changes nothing',
+    purpose: 'end the portal session',
+    resource_scope: 'the caller session only',
+    duty_separation: 'ends only the presenting session',
+    projection: 'cookie cleared; no data returned',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'AUTHENTICATION',
+    boot_rule: 'PRE_PRINCIPAL_THROTTLED',
+    semantic_digest: 'sem.v1:auth.bff.web_session_logout',
+  },
+  // ---------------------------------------------- CALLBACK (FR-012, 0141-R02)
+  {
+    catalogue_operation_id: 'auth.oauth.provider_callback',
+    operation_class: 'PROVIDER_CALLBACK',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/auth/oauth/callback',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: [
+      'BP-BLUEPRINT-0141-R02-AC-001',
+      'BP-BLUEPRINT-0020-R03-AC-001',
+    ],
+    scope_kind: 'PRE_PRINCIPAL',
+    dependencies: [],
+    data_class: 'CREDENTIAL',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'provider-signature',
+      'tenant-correlation',
+      'intent-idempotency',
+      'ceremony-release-guard',
+      'manifest-admission',
+    ],
+    audit_policy: 'callback-audited-no-payload',
+    signals: [DENIAL_SIGNAL, 'callback_rejected_total'],
+    recovery_path:
+      'replayed callback returns the recorded outcome and applies nothing',
+    purpose:
+      'complete an identity-provider ceremony (disabled in release 1, O-05-1)',
+    resource_scope: 'the ceremony bound to the presented state value only',
+    duty_separation:
+      'the provider cannot choose the principal, tenant or school',
+    projection: 'ceremony outcome only; no provider token returned',
+    effect_time_revalidation: ['PROVIDER_GATE', 'PROFILE'],
+    boot_route_kind: 'CALLBACK',
+    boot_rule: 'PROVIDER_AUTHENTICATED',
+    semantic_digest: 'sem.v1:auth.oauth.provider_callback',
+  },
+  // ------------------------------- BOOTSTRAP / release control (FR-012, FR-015)
+  {
+    catalogue_operation_id: 'release.control.admit_manifest',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-control/admissions',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0020-R01-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['operator-role', 'bff-channel', 'boot-policy'],
+    audit_policy: 'release_admission_receipts',
+    signals: [DENIAL_SIGNAL, 'release_admission_refused_total'],
+    recovery_path:
+      'append-only manifest row plus receipt; lost response reconciles via receipts',
+    purpose: 'admit a signed release manifest into the store (not activation)',
+    resource_scope: 'release control plane only',
+    duty_separation:
+      'manifest signers are not the admitting operator; a manifest never chooses its own root',
+    projection: 'receipt only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    semantic_digest: 'sem.v1:release.control.admit_manifest',
+  },
+  {
+    catalogue_operation_id: 'release.control.activate_manifest',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-control/activations',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0020-R01-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    dependencies: ['release.control.admit_manifest'],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'operator-role',
+      'bff-channel',
+      'boot-policy',
+      'compare-and-swap-generation',
+    ],
+    audit_policy: 'release_admission_receipts',
+    signals: [DENIAL_SIGNAL, 'release_activation_refused_total'],
+    recovery_path:
+      'compare-and-swap on generation; lost response reconciles via receipts',
+    purpose: 'activate one admitted manifest generation',
+    resource_scope: 'release control plane only',
+    duty_separation:
+      'activation needs a separately admitted manifest and the boot policy',
+    projection: 'receipt only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    semantic_digest: 'sem.v1:release.control.activate_manifest',
+  },
+  {
+    catalogue_operation_id: 'release.control.rollback_manifest',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-control/rollbacks',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0020-R01-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    dependencies: ['release.control.activate_manifest'],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'operator-role',
+      'bff-channel',
+      'boot-policy',
+      'compare-and-swap-generation',
+    ],
+    audit_policy: 'release_admission_receipts',
+    signals: [DENIAL_SIGNAL, 'release_rollback_refused_total'],
+    recovery_path:
+      're-admit the previous compatible manifest; never route an incompatible client',
+    purpose: 're-activate a previous compatible manifest generation',
+    resource_scope: 'release control plane only',
+    duty_separation: 'rollback target must be an admitted, compatible manifest',
+    projection: 'receipt only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'BOOTSTRAP',
+    boot_rule: 'TCB_ONLY',
+    semantic_digest: 'sem.v1:release.control.rollback_manifest',
+  },
+  // -------------------------------------------- EMERGENCY_DISABLE (FR-012/015)
+  {
+    catalogue_operation_id: 'release.control.emergency_disable',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/release-control/emergency-disable',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0020-R03-AC-001'],
+    scope_kind: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['operator-role', 'bff-channel', 'pre-admitted-local-policy'],
+    audit_policy: 'release_admission_receipts',
+    signals: [DENIAL_SIGNAL, 'release_emergency_disable_total'],
+    recovery_path: 'cleared only by a committed activation',
+    purpose: 'disable every product operation without the key registry',
+    resource_scope: 'release control plane only',
+    duty_separation: 'can only remove availability; never enables an operation',
+    projection: 'receipt only',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'EMERGENCY_DISABLE',
+    boot_rule: 'OPERATOR_LOCAL_POLICY',
+    semantic_digest: 'sem.v1:release.control.emergency_disable',
+  },
+  // --------------------------------------------- RECONCILIATION (FR-012/013)
+  {
+    catalogue_operation_id: 'release.control.list_receipts',
+    operation_class: 'RELEASE_CONTROL',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/release-control/receipts',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007'],
+    scope_kind: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['operator-role', 'bff-channel', 'pre-admitted-local-policy'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'read-only; used to reconcile a lost release-control response',
+    purpose: 'reconcile release-control intents whose response was lost',
+    resource_scope: 'release control plane receipts only',
+    duty_separation: 'read-only',
+    projection: 'receipt rows without manifest bodies',
+    effect_time_revalidation: ['PROFILE'],
+    boot_route_kind: 'RECONCILIATION',
+    boot_rule: 'OPERATOR_LOCAL_POLICY',
+    semantic_digest: 'sem.v1:release.control.list_receipts',
+  },
+  {
+    catalogue_operation_id: 'sync.reconciliation.conflict_read',
+    operation_class: 'RECONCILIATION_RECOVERY',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/sync/conflicts/:table/:id',
+    client_versions: [],
+    requirement_id: 'BP-RELEASE-TCB-001',
+    acceptance_ids: ['BP-RELEASE-AC-007', 'BP-BLUEPRINT-0386-R01-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'tenant-school-predicate', 'sync-tenant-scope'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'read-only; stays reachable under emergency disable and TCB fault',
+    purpose:
+      'read the server copy of a conflicting record to resolve an initiated effect',
+    resource_scope: 'one record inside the caller tenant and leaf school',
+    duty_separation:
+      'read-only; resolving the conflict is a separate catalogued operation',
+    projection: 'the caller-visible projection of the conflicting record',
+    effect_time_revalidation: ['RELATIONSHIP', 'ENTITLEMENT'],
+    boot_route_kind: 'RECONCILIATION',
+    boot_rule: 'RECONCILE_INITIATED_ONLY',
+    semantic_digest: 'sem.v1:sync.reconciliation.conflict_read',
+  },
+  // ------------------- FEATURE 18 finance bindings (23 catalogue rows)
+  //
+  // FINANCE_ADJUSTMENTS_OPERATIONS (finance-adjustments.catalogue.ts) declares every
+  // id below; each row keeps its own requirement and acceptance ids. Every row is
+  // release DISABLED and carries a PENDING global-acceptance cell, so this listing
+  // only names the binding; it does not admit it.
+
+  financeOperation({
+    id: 'finance.settlement.record_manual',
+    binding: 'POST /api/v1/finance/settlements/manual',
+    requirement: 'BP-FIN-MANUAL-SETTLEMENT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'record one manual cash or bank settlement with the receipt/reference evidence the school holds',
+    resourceScope:
+      'one settlement and its evidence inside the caller tenant and leaf school',
+    dutySeparation:
+      'the recording preparer cannot approve the correction or reversal of the same settlement',
+    projection:
+      'the recorded settlement, its evidence reference and its unallocated remainder',
+    recovery:
+      'intent replay returns the recorded settlement; a lost response stays indeterminate, never a second receipt',
+    signal: 'finance_settlement_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.settlement.get',
+    binding: 'GET /api/v1/finance/settlements/:id',
+    requirement: 'BP-FIN-MANUAL-SETTLEMENT-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose:
+      'read one manual settlement with its receipt evidence and allocation state',
+    resourceScope: 'one settlement inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; recording, allocation and reversal are separate catalogued operations',
+    projection:
+      'the settlement, its evidence reference and its allocation remainder',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_settlement_read_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.prepare',
+    binding: 'POST /api/v1/finance/corrections',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'append one balanced financial correction with its reason and evidence',
+    resourceScope:
+      'one correction against the settlement or obligation it names, inside the caller scope',
+    dutySeparation: 'the preparer cannot approve the same correction',
+    projection: 'the appended correction, its reason and its approval state',
+    recovery:
+      'intent replay returns the appended correction; a partial append is refused, never rounded to success',
+    signal: 'finance_correction_appended_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.approve',
+    binding: 'POST /api/v1/finance/corrections/:id/approve',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'approve one prepared financial correction as a distinct finance approver',
+    resourceScope:
+      'one prepared correction inside the caller tenant and leaf school',
+    dutySeparation: 'the approver is never the preparer of the same correction',
+    projection: 'the recorded approval; the corrected balance moves once',
+    recovery:
+      'intent replay returns the recorded approval; the balance moves at most once',
+    signal: 'finance_correction_approved_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.list',
+    binding: 'GET /api/v1/finance/corrections',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'list corrections for the caller school with their approval state',
+    resourceScope: 'correction rows inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; preparing and approving are separate catalogued operations',
+    projection: "correction headers without another school's rows",
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_correction_read_total',
+  }),
+  financeOperation({
+    id: 'finance.correction.get',
+    binding: 'GET /api/v1/finance/corrections/:id',
+    requirement: 'BP-FIN-CORRECTION-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'read one correction with its reason, lines and approval state',
+    resourceScope: 'one correction inside the caller tenant and leaf school',
+    dutySeparation: 'read-only',
+    projection: 'the correction with its balanced lines',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_correction_read_total',
+  }),
+  financeOperation({
+    id: 'finance.report.view',
+    binding: 'GET /api/v1/finance/ledger-reports/:kind',
+    requirement: 'BP-FIN-VIEW-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'read one financial report projection for the caller school',
+    resourceScope:
+      'report rows inside the caller tenant and leaf school for one currency grouping',
+    dutySeparation:
+      'read-only; totals are currency-grouped and pending is never reported as settled',
+    projection: 'currency-grouped totals with pending separated from settled',
+    recovery: 'stateless read; no effect to replay',
+    signal: 'finance_report_read_total',
+  }),
+  financeOperation({
+    id: 'finance.export.generate',
+    binding: 'POST /api/v1/finance/exports',
+    requirement: 'BP-FIN-EXPORT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose:
+      'generate one financial export under the caller school data class and retention rules',
+    resourceScope:
+      'one export artifact over the caller tenant and leaf school rows',
+    dutySeparation:
+      'the requester cannot widen the export beyond their own scope or read another school',
+    projection:
+      'the export identity and status only; bytes are delivered through the export capability',
+    recovery:
+      'intent replay returns the same export identity; a lost response is reconciled by id',
+    signal: 'finance_export_generated_total',
+  }),
+  financeOperation({
+    id: 'finance.export.retrieve',
+    binding: 'GET /api/v1/finance/exports/:id',
+    requirement: 'BP-FIN-EXPORT-001',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'retrieve one previously generated export artifact',
+    resourceScope:
+      'one export artifact the caller requested inside their scope',
+    dutySeparation: 'read-only; retrieval never recreates or extends an export',
+    projection: 'the export artifact bytes or its signed capability reference',
+    recovery: 'stateless read of an existing artifact',
+    signal: 'finance_export_read_total',
+  }),
+  financeOperation({
+    id: 'finance.export.revoke',
+    binding: 'POST /api/v1/finance/exports/:id/revoke',
+    requirement: 'BP-FIN-EXPORT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'revoke one generated export so its capability stops resolving',
+    resourceScope:
+      'one export artifact inside the caller tenant and leaf school',
+    dutySeparation: 'revocation needs the same authority as generation',
+    projection: 'revocation receipt only',
+    recovery:
+      'intent replay returns the recorded revocation; revocation is idempotent',
+    signal: 'finance_export_revoked_total',
+  }),
+  financeOperation({
+    id: 'finance.approval_policy.prepare',
+    binding: 'POST /api/v1/finance/approval-policies',
+    requirement: 'BP-FINANCE-APPROVAL-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'prepare one school approval policy version with its thresholds',
+    resourceScope: 'one policy version for the caller school',
+    dutySeparation: 'the preparer cannot approve the same policy version',
+    projection: 'the prepared policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent prepare fails the compare-and-set',
+    signal: 'finance_policy_prepared_total',
+  }),
+  financeOperation({
+    id: 'finance.approval_policy.approve',
+    binding: 'POST /api/v1/finance/approval-policies/:id/approve',
+    requirement: 'BP-FINANCE-APPROVAL-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'approve one prepared approval policy version',
+    resourceScope: 'one prepared policy version for the caller school',
+    dutySeparation: 'the approver is never the preparer of the same version',
+    projection: 'the approved policy version and its effective state',
+    recovery:
+      'intent replay returns the recorded approval; the version activates once',
+    signal: 'finance_policy_approved_total',
+  }),
+  financeOperation({
+    id: 'finance.collection_policy.prepare',
+    binding: 'POST /api/v1/finance/collection-policies',
+    requirement: 'BP-FINANCE-DEBT-ACTION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'prepare one school debt-action policy version',
+    resourceScope: 'one policy version for the caller school',
+    dutySeparation: 'the preparer cannot approve the same policy version',
+    projection: 'the prepared policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent prepare fails the compare-and-set',
+    signal: 'finance_collection_policy_prepared_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.propose',
+    binding: 'POST /api/v1/finance/plan-agreements',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'propose one payment-plan agreement over named obligations',
+    resourceScope:
+      'one agreement for the named obligations inside the caller tenant and leaf school',
+    dutySeparation:
+      "the proposer cannot accept the same agreement on the school's behalf",
+    projection: 'the proposed agreement and its installment schedule',
+    recovery:
+      'intent replay returns the same agreement; a lost response is reconciled by id',
+    signal: 'finance_plan_agreement_proposed_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.accept',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/accept',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'accept one proposed payment-plan agreement',
+    resourceScope:
+      'one proposed agreement inside the caller tenant and leaf school',
+    dutySeparation: 'acceptance is a distinct act from proposing the agreement',
+    projection: 'the accepted agreement and its active schedule',
+    recovery:
+      'intent replay returns the recorded acceptance; the schedule activates once',
+    signal: 'finance_plan_agreement_accepted_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.renegotiate',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/renegotiate',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'renegotiate one active agreement into a new version',
+    resourceScope:
+      'one active agreement inside the caller tenant and leaf school',
+    dutySeparation:
+      'a renegotiation needs the same separation as the original agreement',
+    projection: 'the replacement agreement version and its state',
+    recovery:
+      'intent replay returns the same replacement version; the prior version stays auditable',
+    signal: 'finance_plan_agreement_renegotiated_total',
+  }),
+  financeOperation({
+    id: 'finance.plan_agreement.missed',
+    binding: 'POST /api/v1/finance/plan-agreements/:id/missed-installment',
+    requirement: 'BP-FINANCE-PAYMENT-PLAN-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'record one missed installment against an active agreement',
+    resourceScope:
+      'one agreement installment inside the caller tenant and leaf school',
+    dutySeparation:
+      'recording a miss grants no authority to charge or to change the plan',
+    projection: 'the recorded miss and the resulting plan state',
+    recovery:
+      'intent replay returns the recorded miss; a repeat is the same record',
+    signal: 'finance_plan_missed_total',
+  }),
+  financeOperation({
+    id: 'aid.policy.publish',
+    binding: 'POST /api/v1/aid/policies',
+    requirement: 'BP-AID-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'publish one financial-aid policy version for the caller school',
+    resourceScope: 'one aid policy version for the caller school',
+    dutySeparation:
+      'the publisher cannot approve a decision under the same policy version',
+    projection: 'the published policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent publish fails the compare-and-set',
+    signal: 'finance_aid_policy_published_total',
+  }),
+  financeOperation({
+    id: 'aid.application.submit',
+    binding: 'POST /api/v1/aid/applications',
+    requirement: 'BP-AID-APPLICATION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'submit one financial-aid application',
+    resourceScope:
+      'one application for the named learner inside the caller tenant and leaf school',
+    dutySeparation: 'the submitter cannot decide their own application',
+    projection: 'the submitted application and its state',
+    recovery:
+      'intent replay returns the same application; a partial submit is refused',
+    signal: 'finance_aid_application_submitted_total',
+  }),
+  financeOperation({
+    id: 'aid.decision.record',
+    binding: 'POST /api/v1/aid/decisions',
+    requirement: 'BP-AID-DECISION-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'record one financial-aid decision with its evidence and reason',
+    resourceScope:
+      'one application decision inside the caller tenant and leaf school',
+    dutySeparation:
+      'the decision maker is never the applicant or the submitter',
+    projection: 'the recorded decision and its reason',
+    recovery:
+      'intent replay returns the recorded decision; a repeat is the same decision',
+    signal: 'finance_aid_decision_recorded_total',
+  }),
+  financeOperation({
+    id: 'aid.credit.apply',
+    binding: 'POST /api/v1/aid/credits',
+    requirement: 'BP-AID-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'apply one approved aid award as an exact ledger credit',
+    resourceScope:
+      'one exact credit against the named obligation inside the caller tenant and leaf school',
+    dutySeparation:
+      'an award creates no payment success; the credit is a distinct ledger fact',
+    projection: 'the applied credit and the balance consequence',
+    recovery:
+      'intent replay returns the same credit; the balance moves at most once',
+    signal: 'finance_aid_credit_applied_total',
+  }),
+  financeOperation({
+    id: 'aid.appeal.submit',
+    binding: 'POST /api/v1/aid/appeals',
+    requirement: 'BP-AID-APPEAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'submit one appeal against a recorded aid decision',
+    resourceScope:
+      'one appeal for one decision inside the caller tenant and leaf school',
+    dutySeparation: 'the appellant cannot decide the appeal',
+    projection: 'the submitted appeal and its state',
+    recovery:
+      'intent replay returns the same appeal; a partial submit is refused',
+    signal: 'finance_aid_appeal_submitted_total',
+  }),
+  financeOperation({
+    id: 'aid.appeal.decide',
+    binding: 'POST /api/v1/aid/appeals/:id/decide',
+    requirement: 'BP-AID-APPEAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F18_WRITE_GATES,
+    purpose: 'decide one submitted aid appeal with its reason',
+    resourceScope: 'one appeal inside the caller tenant and leaf school',
+    dutySeparation:
+      'the decider is never the appellant or the original decision maker',
+    projection: 'the recorded appeal decision and its reason',
+    recovery:
+      'intent replay returns the recorded decision; a repeat is the same outcome',
+    signal: 'finance_aid_appeal_decided_total',
+  }),
+  // ------------------- FEATURE 19 finance bindings (21 catalogue rows)
+  //
+  // FINANCE_COLLECTION_OPERATION_CATALOGUE
+  // (finance-collection/contracts/finance-collection-operation.catalogue.ts) declares
+  // every id below. The three /payments entries are that feature's provider initiate,
+  // reconcile and callback bindings (US-19.6, US-19.7).
+
+  financeOperation({
+    id: 'finance.fee_item.create',
+    binding: 'POST /api/v1/finance/fee-items',
+    requirement: 'BP-FEE-ITEM-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'create one fee item version with one exact currency',
+    resourceScope:
+      'the named school and academic period inside the caller tenant, re-checked in scope',
+    dutySeparation:
+      'the creator cannot approve a fee version that charges the fee item',
+    projection: 'the fee item version and its currency',
+    recovery:
+      'intent replay returns the same fee item version; a lost response is reconciled by id',
+    signal: 'finance_fee_item_created_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_item.supersede',
+    binding: 'POST /api/v1/finance/fee-items/:id/supersede',
+    requirement: 'BP-FEE-ITEM-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'supersede one fee item version by a new version under a compare-and-set',
+    resourceScope:
+      'one fee item version (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'superseding never edits the prior version in place',
+    projection:
+      'the superseding version and the retire marker of the prior version',
+    recovery:
+      'intent replay returns the same superseding version; a stale expected_version is refused',
+    signal: 'finance_fee_item_superseded_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_policy_draft.create',
+    binding: 'POST /api/v1/finance/fee-policy-drafts',
+    requirement: 'BP-FEE-POLICY-DRAFT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'create one fee-policy draft at version 1 for the caller school',
+    resourceScope:
+      'the caller school taken from the server session, never from the body',
+    dutySeparation: 'the drafter cannot publish the same draft',
+    projection: 'the draft identity and its version',
+    recovery:
+      'intent replay returns the same draft; a concurrent create fails the compare-and-set',
+    signal: 'finance_fee_policy_draft_created_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_policy_draft.revise',
+    binding: 'PATCH /api/v1/finance/fee-policy-drafts/:id',
+    requirement: 'BP-FEE-POLICY-DRAFT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'revise one fee-policy draft into the next version under a compare-and-set',
+    resourceScope:
+      'one draft (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the reviser cannot publish the same draft',
+    projection: 'the new draft version',
+    recovery:
+      'intent replay returns the same new version; a stale expected_version is refused',
+    signal: 'finance_fee_policy_draft_revised_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_policy.publish',
+    binding: 'POST /api/v1/finance/fee-policy-drafts/:id/publish',
+    requirement: 'BP-FEE-POLICY-PUBLISH-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'publish one frozen fee-policy version from a draft',
+    resourceScope:
+      'one draft (path id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'a different finance approver publishes what the preparer drafted',
+    projection:
+      'the frozen policy version; a concurrent publish returns the same frozen version',
+    recovery:
+      'intent replay returns the frozen version; publishing freezes once and never mutates the draft',
+    signal: 'finance_fee_policy_published_total',
+    dependencies: ['finance.fee_policy_draft.create'],
+  }),
+  financeOperation({
+    id: 'finance.obligation.batch.create',
+    binding: 'POST /api/v1/finance/obligation-batches',
+    requirement: 'BP-INVOICE-ISSUE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'issue learner obligations from one published fee version as one batch',
+    resourceScope:
+      'one batch over the frozen cohort inside the caller tenant and leaf school',
+    dutySeparation:
+      'issuing never marks funds as settled; each cohort member gets one obligation or one recorded refusal',
+    projection:
+      'the batch, its frozen cohort and the per-member outcome counts',
+    recovery:
+      'intent replay returns the same batch; members without an outcome stay visibly incomplete',
+    signal: 'finance_obligation_batch_issued_total',
+    dependencies: ['finance.fee_policy.publish'],
+  }),
+  financeOperation({
+    id: 'finance.obligation.batch.resume',
+    binding: 'POST /api/v1/finance/obligation-batches/:id/resume',
+    requirement: 'BP-INVOICE-ISSUE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'resume the remaining members of an incomplete obligation batch',
+    resourceScope:
+      'one batch (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'resume adds no new effect beyond the original batch graph',
+    projection: 'the remaining per-member outcomes only',
+    recovery:
+      'the original batch digest applies; resume never expands the frozen cohort',
+    signal: 'finance_obligation_batch_resumed_total',
+    dependencies: ['finance.obligation.batch.create'],
+  }),
+  financeOperation({
+    id: 'finance.settlement.allocate',
+    binding: 'POST /api/v1/finance/settlements/:id/allocations',
+    requirement: 'BP-PAYMENT-ALLOCATE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose:
+      'allocate one manual settlement across obligations under an atomic headroom compare',
+    resourceScope:
+      'one settlement (path id) and its obligations inside the caller tenant and leaf school',
+    dutySeparation:
+      'allocation is an explicit preparer act; no automatic or default allocation exists',
+    projection: 'the allocation set and the remaining unallocated amount',
+    recovery:
+      'intent replay returns the same allocation set; concurrent allocation never exceeds headroom',
+    signal: 'finance_settlement_allocated_total',
+    dependencies: ['finance.settlement.record_manual'],
+  }),
+  financeOperation({
+    id: 'finance.credit.request',
+    binding: 'POST /api/v1/finance/credits',
+    requirement: 'BP-INVOICE-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'request one credit against a named obligation',
+    resourceScope:
+      'one obligation (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the requester cannot decide the same credit',
+    projection: 'the requested credit and its state',
+    recovery:
+      'intent replay returns the same request; a repeat is the same credit',
+    signal: 'finance_credit_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.credit.decide',
+    binding: 'POST /api/v1/finance/credits/:id/decision',
+    requirement: 'BP-INVOICE-CREDIT-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'decide one requested credit as a distinct finance approver',
+    resourceScope:
+      'one credit (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the decider is never the requester of the same credit',
+    projection: 'the recorded decision and the balance consequence',
+    recovery:
+      'intent replay returns the recorded decision; the balance moves at most once',
+    signal: 'finance_credit_decided_total',
+    dependencies: ['finance.credit.request'],
+  }),
+  financeOperation({
+    id: 'finance.waiver.request',
+    binding: 'POST /api/v1/finance/waivers',
+    requirement: 'BP-INVOICE-WAIVER-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'request one waiver against a named obligation',
+    resourceScope:
+      'one obligation (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the requester cannot decide the same waiver',
+    projection: 'the requested waiver and its state',
+    recovery:
+      'intent replay returns the same request; a repeat is the same waiver',
+    signal: 'finance_waiver_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.waiver.decide',
+    binding: 'POST /api/v1/finance/waivers/:id/decision',
+    requirement: 'BP-INVOICE-WAIVER-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'decide one requested waiver as a distinct finance approver',
+    resourceScope:
+      'one waiver (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the decider is never the requester of the same waiver',
+    projection: 'the recorded decision and the balance consequence',
+    recovery:
+      'intent replay returns the recorded decision; the balance moves at most once',
+    signal: 'finance_waiver_decided_total',
+    dependencies: ['finance.waiver.request'],
+  }),
+  financeOperation({
+    id: 'finance.provider.initiate',
+    binding: 'POST /api/v1/payments/intents',
+    requirement: 'BP-PAYMENT-INITIATE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: PROVIDER_WRITE_GATES,
+    purpose:
+      'reserve and initiate one payment intent against one admitted provider operation and account',
+    resourceScope:
+      'one obligation (body id) against one admitted provider operation/account inside the caller tenant',
+    dutySeparation:
+      'initiation never settles; only the authenticated ledger transition settles',
+    projection: 'the reserved intent and its server effect_id',
+    recovery:
+      'a lost initiation response stays indeterminate with the reservation retained; no second charge',
+    signal: 'finance_provider_intent_initiated_total',
+    revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.provider.reconcile',
+    binding: 'POST /api/v1/payments/intents/:id/reconcile',
+    requirement: 'BP-PAYMENT-RECONCILE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: PROVIDER_WRITE_GATES,
+    purpose: 'reconcile one provider intent from authoritative provider status',
+    resourceScope:
+      'one provider intent (path id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'reconciliation reads authoritative status and never starts a charge',
+    projection: 'one recorded state transition of the existing intent',
+    recovery:
+      'intent replay returns the same transition; an unreadable provider stays indeterminate',
+    signal: 'finance_provider_intent_reconciled_total',
+    dependencies: ['finance.provider.initiate'],
+    revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
+  }),
+  financeOperation({
+    id: 'finance.reversal.record',
+    binding: 'POST /api/v1/finance/reversals',
+    requirement: 'BP-PAYMENT-REVERSAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record one requested reversal of a settlement',
+    resourceScope:
+      'one settlement (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the requester cannot decide the same reversal',
+    projection: 'the requested reversal and its state',
+    recovery:
+      'intent replay returns the same request; a repeat is the same reversal',
+    signal: 'finance_reversal_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.reversal.decide',
+    binding: 'POST /api/v1/finance/reversals/:id/decision',
+    requirement: 'BP-PAYMENT-REVERSAL-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'decide one requested reversal as a distinct finance approver',
+    resourceScope:
+      'one reversal (path id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'the approver is a finance approver who is not the preparer',
+    projection: 'the recorded decision and the ledger consequence',
+    recovery:
+      'intent replay returns the recorded decision; the reversal applies at most once',
+    signal: 'finance_reversal_decided_total',
+    dependencies: ['finance.reversal.record'],
+  }),
+  financeOperation({
+    id: 'finance.dispute.open',
+    binding: 'POST /api/v1/finance/disputes',
+    requirement: 'BP-PAYMENT-DISPUTE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'open one dispute over a payment',
+    resourceScope:
+      'one payment (body id) inside the caller tenant and leaf school',
+    dutySeparation: 'the opener cannot resolve the same dispute',
+    projection: 'the open dispute and its state',
+    recovery: 'intent replay returns the same open dispute',
+    signal: 'finance_dispute_opened_total',
+  }),
+  financeOperation({
+    id: 'finance.dispute.resolve',
+    binding: 'POST /api/v1/finance/disputes/:id/resolution',
+    requirement: 'BP-PAYMENT-DISPUTE-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'resolve one open dispute with its reason',
+    resourceScope:
+      'one dispute (path id) inside the caller tenant and leaf school',
+    dutySeparation: 'the resolver is never the opener of the same dispute',
+    projection: 'the recorded resolution and its ledger consequence',
+    recovery:
+      'intent replay returns the recorded resolution; the dispute resolves at most once',
+    signal: 'finance_dispute_resolved_total',
+    dependencies: ['finance.dispute.open'],
+  }),
+  financeOperation({
+    id: 'finance.refund.request',
+    binding: 'POST /api/v1/finance/refunds',
+    requirement: 'BP-PAYMENT-REFUND-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'request one refund under a settlement headroom compare-and-set',
+    resourceScope:
+      'one settlement (body id) inside the caller tenant and leaf school',
+    dutySeparation:
+      'the requester cannot approve the same refund; a refund never exceeds captured headroom',
+    projection: 'the requested refund and its state',
+    recovery:
+      'intent replay returns the same request; a lost response stays indeterminate, never a second refund',
+    signal: 'finance_refund_requested_total',
+  }),
+  financeOperation({
+    id: 'finance.due_policy.record',
+    binding: 'POST /api/v1/finance/due-policies',
+    requirement: 'BP-FINANCE-DUE-POLICY-001',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record one due-policy version for the caller school',
+    resourceScope: 'the caller school (body id), re-checked in scope',
+    dutySeparation:
+      'recording a due policy invents no fine or penalty the school has not supplied',
+    projection: 'the due-policy version and its state',
+    recovery:
+      'intent replay returns the same version; a concurrent record fails the compare-and-set',
+    signal: 'finance_due_policy_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.provider.callback',
+    binding: 'POST /api/v1/payments/providers/:operationId/callbacks',
+    requirement: 'BP-PAYMENT-CALLBACK-001',
+    effect: 'ZERO_OR_ONE',
+    gates: PROVIDER_CALLBACK_GATES,
+    purpose:
+      'accept one authenticated provider callback for an admitted provider operation',
+    resourceScope:
+      'the ceremony bound to the authenticated provider event and its merchant account',
+    dutySeparation:
+      'the provider cannot choose the principal, tenant or school; a replay applies nothing',
+    projection: 'the ceremony outcome only; no provider credential is returned',
+    recovery:
+      'a replayed callback returns the recorded outcome and applies nothing; an unknown outcome stays indeterminate',
+    signal: 'finance_provider_callback_total',
+    revalidation: ['PROVIDER_GATE', 'ENTITLEMENT', 'PROFILE'],
+    providerCallback: true,
+  }),
+
+  // ------------------- ACADEMIC PUBLICATION READ-BACKS (feature 01, list A)
+  academicPublicationRead({
+    id: 'publication.grade.published.read',
+    binding: 'GET /api/v1/academic-publication/grades/published',
+    requirement: 'BP-GRADE-PUBLISH-001',
+    acceptanceIds: [
+      'BP-GRADE-PUBLISH-AC-001',
+      'BP-BLUEPRINT-0055-R05-AC-001',
+      'BP-BLUEPRINT-0177-R04-AC-001',
+      'BP-BLUEPRINT-0182-R01-AC-001',
+      'BP-BLUEPRINT-0317-R03-AC-001',
+      'BP-BLUEPRINT-0474-R05-AC-001',
+      'BP-BLUEPRINT-0659-R02-AC-001',
+    ],
+    purpose:
+      'read back the current published projection of one assessment the caller school published',
+    resourceScope:
+      'published version rows of one assessment inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; only the publish duty changes what this read returns, and it never returns a draft',
+    projection:
+      'published version rows and their state only; no rank, ability or risk field',
+  }),
+  academicPublicationRead({
+    id: 'publication.grade.history.read',
+    binding: 'GET /api/v1/academic-publication/grades/history/:learnerId',
+    requirement: 'BP-GRADE-APPROVE-001',
+    acceptanceIds: [
+      'BP-GRADE-APPROVE-AC-001',
+      'BP-BLUEPRINT-0055-R04-AC-001',
+      'BP-BLUEPRINT-0177-R03-AC-001',
+      'BP-BLUEPRINT-0179-R01-AC-001',
+      'BP-BLUEPRINT-0474-R04-AC-001',
+    ],
+    purpose:
+      'read back the version history of one learner grade that the approve, correct and withdraw duties append',
+    resourceScope:
+      'version rows of one learner inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; it appends no version — approve, correct and withdraw are separate catalogued operations',
+    projection:
+      'version rows newest first with their state and reason; no rank, ability or risk field',
+  }),
+  academicPublicationRead({
+    id: 'publication.grade.draft.cohort.read',
+    binding:
+      'GET /api/v1/academic-publication/grades/drafts/:assessmentId/cohort',
+    requirement: 'BP-GRADE-DRAFT-001',
+    acceptanceIds: [
+      'BP-GRADE-DRAFT-AC-001',
+      'BP-BLUEPRINT-0055-R01-AC-001',
+      'BP-BLUEPRINT-0176-R01-AC-001',
+      'BP-BLUEPRINT-0178-R02-AC-001',
+      'BP-BLUEPRINT-0184-R01-AC-001',
+      'BP-BLUEPRINT-0185-R01-AC-001',
+      'BP-BLUEPRINT-0317-R01-AC-001',
+      'BP-BLUEPRINT-0474-R01-AC-001',
+    ],
+    purpose:
+      'read back the roster the draft duty accepts and the newest version per listed learner for one assessment',
+    resourceScope:
+      'the draft roster of one assessment inside the caller tenant and leaf school, at most 100 learners per response',
+    dutySeparation:
+      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other read',
+    projection:
+      'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
+  }),
+
+  // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)
+  //
+  // The learner roster batch is a list A row (BP-LEARNER-ONBOARD-BATCH-001);
+  // its only input reference read returns the academic years and class sections
+  // a school administrator may choose, bound to that one live school grant. The
+  // batch contract is register row BP-BLUEPRINT-0472-001 (the profile rows for
+  // this batch are not register rows yet), so the entry carries that row and its
+  // acceptance id. The route has no catalogued sibling: this entry follows the
+  // same INV-AUTHZ-046 read classification as the feature 01 read-backs above.
+  // Listing is not enabling: the binding is served only when the active
+  // manifest admits its exact operation id.
+  {
+    catalogue_operation_id: 'enrolment.batch.options.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/enrollments/batches/options',
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0472-001',
+    acceptance_ids: ['BP-BLUEPRINT-0472-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'release-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'list the academic years and class sections a school administrator may choose for one learner roster batch',
+    resource_scope:
+      'academic years and class sections of the requested leaf school inside the caller tenant, at most 100 each',
+    duty_separation:
+      'read-only; batch create, commit, read, cancel and supersede are separate catalogued operations',
+    projection:
+      'reference choices only (id, label, period, capacity) plus truncation and cursor; no learner, grade or rank data',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.batch.options.read',
+  },
+
+  // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
+  //
+  // One entry per profile row (P2 CTO decision OPEN-2), each bound to the one
+  // route that performs that row's effect at one leaf school. Row 11
+  // (BP-INVITATION-ACCEPT-001) has no entry: its handler predicates no session
+  // tenant or school (the tenant may be null and the hash-bound token selects
+  // the invitation), and ADR-007 classes invitation accept as PRE_PRINCIPAL,
+  // which the BUSINESS_HTTP execution adapter cannot model. Listing is not
+  // enabling: each binding is served only when the active manifest admits its
+  // exact operation id.
+  {
+    catalogue_operation_id: 'identity.invitation.issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/identity/invitations',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-ISSUE-001',
+    acceptance_ids: [
+      'BP-INVITATION-ISSUE-AC-001',
+      'BP-BLUEPRINT-0047-R01-AC-001',
+      'BP-BLUEPRINT-0108-R01-AC-001',
+      'BP-BLUEPRINT-0469-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'recent-reauth',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same pending invitation; a lost response is reconciled by intent id, never a second invitation',
+    purpose:
+      'issue one hashed, scope-bound pending staff invitation within the inviter delegation ceiling',
+    resource_scope:
+      'one invitation bound to the named leaf school inside the caller tenant; tenant and inviter come from the session',
+    duty_separation:
+      'the inviter cannot widen their own ceiling; acceptance and revocation are separate operations',
+    projection:
+      'the invitation id, state, expiry and version; never the token or the invitee address',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.invitation.issue',
+  },
+  {
+    catalogue_operation_id: 'identity.invitation.revoke',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/identity/invitations/:id/revoke',
+    client_versions: [],
+    requirement_id: 'BP-INVITATION-REVOKE-001',
+    acceptance_ids: [
+      'BP-INVITATION-REVOKE-AC-001',
+      'BP-BLUEPRINT-0469-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['identity.invitation.issue'],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'recent-reauth',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the first outcome; a stale expected_version is refused under the compare-and-set',
+    purpose: 'revoke one unused pending invitation issued at the caller school',
+    resource_scope:
+      'one invitation (path id) inside the caller tenant and the resolved school scope',
+    duty_separation:
+      'revocation alters no independently active principal, grant or session',
+    projection: 'the invitation id, state, expiry and version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:identity.invitation.revoke',
+  },
+  {
+    catalogue_operation_id: 'access.role_grant.issue',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/access/role-grants',
+    client_versions: [],
+    requirement_id: 'BP-GRANT-ISSUE-001',
+    acceptance_ids: [
+      'BP-GRANT-ISSUE-AC-001',
+      'BP-BLUEPRINT-0045-R01-AC-001',
+      'BP-BLUEPRINT-0131-R01-AC-001',
+      'BP-BLUEPRINT-0132-R01-AC-001',
+      'BP-BLUEPRINT-0133-R01-AC-001',
+      'BP-BLUEPRINT-0220-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'recent-reauth',
+      'throttle-grant-write',
+      'grantor-authority',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the first grant; a concurrent duplicate is a typed conflict, never a second grant',
+    purpose:
+      'issue one effective-dated first-school role grant at one leaf school (OWNER-GRANT-001 option A)',
+    resource_scope:
+      'one grant at the named leaf school inside the grantor tenant, re-checked as an active leaf school',
+    duty_separation:
+      'no self-grant; preparer and approver are never granted together; only the grantor role of that role may issue it',
+    projection:
+      'the issued grant view; no role label or rank creates authority',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:access.role_grant.issue',
+  },
+  {
+    catalogue_operation_id: 'access.role_grant.revoke',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/access/role-grants/:id/revocations',
+    client_versions: [],
+    requirement_id: 'BP-GRANT-REVOKE-001',
+    acceptance_ids: [
+      'BP-GRANT-REVOKE-AC-001',
+      'BP-BLUEPRINT-0045-R03-AC-001',
+      'BP-BLUEPRINT-0220-R02-AC-001',
+      'BP-BLUEPRINT-0243-R02-AC-001',
+      'BP-BLUEPRINT-0360-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['access.role_grant.issue'],
+    data_class: 'TENANT_IDENTITY_ACCESS_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'recent-reauth',
+      'throttle-grant-write',
+      'grantor-authority',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded revocation; the grant row and principal stay',
+    purpose: 'revoke one live school role grant by appending a revocation fact',
+    resource_scope:
+      'one school role grant (path id) inside the caller tenant at its leaf school',
+    duty_separation:
+      'only a grantor of that role may revoke it; the last current school administrator is never revoked',
+    projection: 'the revoked grant view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:access.role_grant.revoke',
+  },
+  // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
+  //
+  // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
+  // and a row has one entry per route that is part of its atomic effect
+  // (create plus supersede, draft plus publish, assign plus change plus end).
+  // Every route predicates the session tenant plus one school. Rows:
+  //   15 BP-ACADEMIC-CALENDAR-001   draft + publish (academic-versions)
+  //   16 BP-ACADEMIC-LEVEL-001      create + supersede (locale-policy)
+  //   17 BP-ACADEMIC-SUBJECT-001    create + supersede + archive (locale-policy)
+  //   18 BP-ACADEMIC-COHORT-001     publish + supersede (academic-versions)
+  //   19 BP-ACADEMIC-ASSIGNMENT-001 assign + supersede + end (academic-versions)
+  //   21 BP-ENROLMENT-CREATE-001    one membership create
+  //   22 BP-PROGRESSION-WITHDRAW-001 one enrolment withdrawal
+  // Row 20 (BP-ASSESSMENT-POLICY-001) has no entry: two complete, separate
+  // implementations write two policy stores (POST /academic/assessment-policies
+  // writes assessment_policy_versions; POST /academic-publication/policy/drafts
+  // plus /:id/sign write academic_publication_policies, which the grade review
+  // queue reads), and choosing the authoritative one is a product decision.
+  // The legacy unversioned CRUD routes (/academic/grade-levels,
+  // /classes/grade-levels, /academic/subjects, /academic/terms,
+  // /academic-years) are not this block's rows and stay uncatalogued.
+  // Listing is not enabling: each binding is served only when the active
+  // manifest admits its exact operation id, and the feature-24 admission guard
+  // (rows 16, 17) still refuses every locale-policy operation until its own
+  // catalogue admits it.
+  {
+    catalogue_operation_id: 'academic.calendar.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/calendars',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same draft; a lost response is reconciled by intent id, never a second draft',
+    purpose:
+      'draft one validated academic-year/term calendar version for the caller school',
+    resource_scope:
+      'one draft calendar version at the resolved school inside the session tenant; the academic year is re-read in that tenant',
+    duty_separation:
+      'a draft is not authoritative; publication is a separate operation',
+    projection: 'the calendar version view (id, version, status, terms) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.calendar.draft',
+  },
+  {
+    catalogue_operation_id: 'academic.calendar.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/calendars/:id/publish',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.calendar.draft'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the published version; a stale supersedes_version_id is refused under the compare-and-set',
+    purpose:
+      'publish one validated draft calendar version, superseding the reviewed published version',
+    resource_scope:
+      'one draft calendar version (path id) at the resolved school inside the session tenant',
+    duty_separation:
+      'publication never edits a published version in place; the superseded version and its terms stay readable',
+    projection: 'the published calendar version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.calendar.publish',
+  },
+  {
+    catalogue_operation_id: 'academic.level_structure.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/level-structures',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same first version; a second first version is refused as STRUCTURE_EXISTS',
+    purpose: 'create the first level structure version of one school',
+    resource_scope:
+      'one level structure at the body organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation: 'superseding the structure is a separate operation',
+    projection:
+      'the level structure version view (id, version, effective date, levels) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.create',
+  },
+  {
+    catalogue_operation_id: 'academic.level_structure.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/level-structures/:id/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-LEVEL-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-LEVEL-AC-001',
+      'BP-BLUEPRINT-0351-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.level_structure.create'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same superseding version; a stale base version is refused',
+    purpose:
+      'supersede the current level structure of one school with a new effective-dated version',
+    resource_scope:
+      'one level structure version (path id) at the query organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation:
+      'the prior version is kept immutable, so memberships and historical labels that reference its levels never change',
+    projection: 'the superseding level structure version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.level_structure.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/subject-versions',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same subject; a duplicate code or name is refused',
+    purpose: 'create one school subject definition at version 1',
+    resource_scope:
+      'one subject at the body organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation: 'supersede and archive are separate operations',
+    projection:
+      'the subject version view (id, code, name, curriculum version, status) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.create',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/subject-versions/:id/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.subject.create'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same version N+1; a stale base version or an archived subject is refused',
+    purpose:
+      'supersede one school subject definition with version N+1, keeping version N',
+    resource_scope:
+      'one subject version (path id) at the query organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation:
+      'version N is kept, so grades and assignments that reference it keep resolving',
+    projection: 'the superseding subject version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.subject.archive',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/subject-versions/:id/archive',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-SUBJECT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-SUBJECT-AC-001',
+      'BP-BLUEPRINT-0351-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.subject.create'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'tenant-school-predicate',
+      'throttle-locale-write',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the archived subject; a stale base version is refused',
+    purpose: 'archive one school subject so it is not selectable for new work',
+    resource_scope:
+      'one subject version (path id) at the query organization_id, covered by the caller capability schools inside the session tenant',
+    duty_separation:
+      'archive is a status change only; every reference to any version still resolves',
+    projection: 'the archived subject version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.subject.archive',
+  },
+  {
+    catalogue_operation_id: 'academic.cohort.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/cohorts',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same cohort; a lost response is reconciled by intent id, never a second cohort',
+    purpose: 'publish one new class/cohort in one published academic period',
+    resource_scope:
+      'one cohort at the resolved school inside the session tenant; calendar version and level are re-read at that school',
+    duty_separation: 'superseding the cohort is a separate operation',
+    projection:
+      'the cohort version view (cohort key, version, calendar version, level, capacity) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.cohort.publish',
+  },
+  {
+    catalogue_operation_id: 'academic.cohort.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/cohorts/:cohortKey/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.cohort.publish'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-role-scope',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same superseding version; a stale base version or a capacity below active members is refused',
+    purpose:
+      'supersede the reviewed version of one cohort with the next version',
+    resource_scope:
+      'one cohort (path cohort key) at the resolved school inside the session tenant',
+    duty_separation:
+      'memberships keep the version they were created against; the superseding version applies only to new work',
+    projection: 'the superseding cohort version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.cohort.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.assign',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assignments',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same assignment; an overlapping published assignment is refused',
+    purpose:
+      'assign one staff member to one subject and cohort for an effective period',
+    resource_scope:
+      'one assignment at the resolved school inside the session tenant, within the caller assignment grant schools; staff employment and cohort version are re-read at that school',
+    duty_separation:
+      'change and removal are separate operations; each appends a version',
+    projection:
+      'the assignment version view (assignment key, version, staff, cohort version, subject, effective range) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.assign',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.supersede',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assignments/:assignmentKey/supersede',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.assignment.assign'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same superseding version; a stale base version or stale employment is refused',
+    purpose: 'change one staff assignment by superseding its reviewed version',
+    resource_scope:
+      'one assignment (path assignment key) at the resolved school inside the session tenant, within the caller assignment grant schools',
+    duty_separation:
+      'the prior version is kept, so work done under it stays attributed',
+    projection: 'the superseding assignment version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.supersede',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.end',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assignments/:assignmentKey/end',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.assignment.assign'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same ending version; a stale base version or an invalid range is refused',
+    purpose:
+      'remove one staff assignment from a day on by appending an ending version',
+    resource_scope:
+      'one assignment (path assignment key) at the resolved school inside the session tenant, within the caller assignment grant schools',
+    duty_separation:
+      'removal appends a version with an end day; work before it stays attributed',
+    projection: 'the ending assignment version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.end',
+  },
+  {
+    catalogue_operation_id: 'enrolment.membership.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/enrolment-memberships',
+    client_versions: [],
+    requirement_id: 'BP-ENROLMENT-CREATE-001',
+    acceptance_ids: [
+      'BP-ENROLMENT-CREATE-AC-001',
+      'BP-BLUEPRINT-0051-R01-AC-001',
+      'BP-BLUEPRINT-0204-R01-AC-001',
+      'BP-BLUEPRINT-0205-R01-AC-001',
+      'BP-BLUEPRINT-0215-R02-AC-001',
+      'BP-BLUEPRINT-0470-R04-AC-001',
+      'BP-BLUEPRINT-0471-R01-AC-001',
+      'BP-BLUEPRINT-0545-R04-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same membership; a lost response is reconciled by intent id, never a second membership',
+    purpose:
+      'create one learner-school-period-cohort membership from one authorized, unconsumed prerequisite',
+    resource_scope:
+      'one membership at the body organization_id, covered by the caller school grant inside the session tenant; learner, cohort version and prerequisite are re-read at that school',
+    duty_separation:
+      'prerequisite policy and prerequisite authorization are separate operations; the membership consumes its prerequisite exactly once',
+    projection:
+      'the membership view (ids, cohort and calendar version, effective date, status) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.membership.create',
+  },
+  {
+    catalogue_operation_id: 'progression.enrolment.withdraw',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/enrollments/:id/withdraw',
+    client_versions: [],
+    requirement_id: 'BP-PROGRESSION-WITHDRAW-001',
+    acceptance_ids: [
+      'BP-PROGRESSION-WITHDRAW-AC-001',
+      'BP-BLUEPRINT-0034-R01-AC-001',
+      'BP-BLUEPRINT-0210-R04-AC-001',
+      'BP-BLUEPRINT-0213-R01-AC-001',
+      'BP-BLUEPRINT-0548-R04-AC-001',
+      'BP-BLUEPRINT-0557-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'throttle-withdraw',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the recorded exit; a terminal enrolment is refused under the status compare-and-set',
+    purpose:
+      'end one active enrolment at an explicit past effective time and reason, closing only active operational memberships',
+    resource_scope:
+      'one enrolment (path id) inside the session tenant whose learner belongs to a school the caller withdrawal grant covers',
+    duty_separation:
+      'withdrawal implies no other progression decision; financial, academic and audit history is retained; corrections are a separate operation',
+    projection:
+      'the exit view (exit id, effective time, reason, closed memberships) only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:progression.enrolment.withdraw',
+  },
+
+  // ------------- ATTENDANCE (FIRST_SCHOOL_PORTAL_V1 rows 23-28)
+  //
+  // Each entry maps to exactly one profile row (P2 CTO decision OPEN-2, as
+  // corrected 2026-11-25); a row whose effect spans routes has one entry per
+  // route, all naming that row. Each entry is bound to the one route that
+  // performs its part of the row's effect at one leaf school (binding form per
+  // OPEN-1). Every handler predicates the session tenant and one school: the
+  // configured-session routes the cohort's school, re-checked against the
+  // caller's current role grants (resolveGrantedAttendanceCohort); the row 23
+  // policy routes the caller's school (attendanceSchoolScope). So each entry
+  // is TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL). Row 23
+  // BP-ATTENDANCE-POLICY-001 has two entries: draft, then publish. Rows
+  // without an entry (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md):
+  // - row 25 BP-ATTENDANCE-CAPTURE-001: no configured-session capture route
+  //   exists; marks travel only inside the row 26 commit body.
+  // - row 28 BP-ATTENDANCE-PROJECTION-001: two projection reads, both
+  //   role-label gated and held by no role (OWNER-GRANT-001); no single route.
+  // Listing is not enabling: each binding is served only when the active
+  // manifest admits its exact operation id.
+  {
+    catalogue_operation_id: 'attendance.policy.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/policies',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-POLICY-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-POLICY-AC-001',
+      'BP-BLUEPRINT-0053-R02-AC-001',
+      'BP-BLUEPRINT-0518-R01-AC-001',
+      'BP-BLUEPRINT-0529-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same draft version; a taken version number is a typed conflict, never an overwrite',
+    purpose:
+      'draft one new attendance policy version (session kinds, statuses, completeness and correction rules); there is no default policy',
+    resource_scope:
+      'one policy version inside the caller tenant, at the one school the caller is scoped to',
+    duty_separation:
+      'a draft governs no session; only a separate publish makes it current',
+    projection: 'the drafted policy version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.policy.draft',
+  },
+  {
+    catalogue_operation_id: 'attendance.policy.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/policies/:id/publish',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-POLICY-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-POLICY-AC-001',
+      'BP-BLUEPRINT-0053-R02-AC-001',
+      'BP-BLUEPRINT-0518-R01-AC-001',
+      'BP-BLUEPRINT-0529-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['attendance.policy.draft'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same published version; a non-draft version is a typed conflict and the prior version keeps interpreting existing aggregates',
+    purpose:
+      'publish one draft attendance policy version and supersede the previously published one',
+    resource_scope:
+      'one policy version (path id) inside the caller tenant and the school the caller is scoped to',
+    duty_separation:
+      'publishing never rewrites a committed aggregate; sessions keep the policy version they were opened under',
+    projection: 'the published policy version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.policy.publish',
+  },
+  {
+    catalogue_operation_id: 'attendance.session.open',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/configured-sessions',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-SESSION-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-SESSION-AC-001',
+      'BP-BLUEPRINT-0053-R01-AC-001',
+      'BP-BLUEPRINT-0473-R01-AC-001',
+      'BP-BLUEPRINT-0518-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same session aggregate; a duplicate open never selects or overwrites another aggregate',
+    purpose:
+      'open one configured attendance session for an authorized cohort and day, every learner UNMARKED',
+    resource_scope:
+      'one session aggregate for a cohort inside the caller tenant, at the cohort school the caller holds a current grant for',
+    duty_separation:
+      'opening marks no learner; capture, commit and correction are separate operations',
+    projection:
+      'the session aggregate with its roster and policy versions; no learner mark is inferred',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.open',
+  },
+  {
+    catalogue_operation_id: 'attendance.session.commit',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/configured-sessions/:id/commits',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-COMMIT-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-COMMIT-AC-001',
+      'BP-BLUEPRINT-0054-R01-AC-001',
+      'BP-BLUEPRINT-0316-R03-AC-001',
+      'BP-BLUEPRINT-0366-R03-AC-001',
+      'BP-BLUEPRINT-0473-R04-AC-001',
+      'BP-BLUEPRINT-0518-R05-AC-001',
+      'BP-BLUEPRINT-0524-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['attendance.session.open'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same commit and effect_id; a stale roster or policy is a typed conflict, never a second commit',
+    purpose:
+      'commit one complete, explicitly marked configured session as one aggregate (online retries only)',
+    resource_scope:
+      'one session (path id) inside the caller tenant, whose school must equal the cohort school the caller is granted at',
+    duty_separation:
+      'an incomplete roster is refused; a commit never overwrites another commit and creates no guardian notice',
+    projection: 'the recorded commit and its effect_id only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.session.commit',
+  },
+  {
+    catalogue_operation_id: 'attendance.mark.correct',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/attendance/commits/:id/corrections',
+    client_versions: [],
+    requirement_id: 'BP-ATTENDANCE-CORRECT-001',
+    acceptance_ids: [
+      'BP-ATTENDANCE-CORRECT-AC-001',
+      'BP-BLUEPRINT-0054-R02-AC-001',
+      'BP-BLUEPRINT-0366-R04-AC-001',
+      'BP-BLUEPRINT-0473-R05-AC-001',
+      'BP-BLUEPRINT-0518-R06-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['attendance.session.commit'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same correction; a stale base_version_no is a typed conflict, never an in-place overwrite',
+    purpose:
+      'append one reasoned version superseding one committed learner mark',
+    resource_scope:
+      'one commit (path id) inside the caller tenant and the commit school, re-checked against the caller grant at that cohort',
+    duty_separation:
+      'the prior version and its provenance stay immutable; there is no timed undo',
+    projection: 'the appended correction version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:attendance.mark.correct',
+  },
+
+  // ------------- GRADES (FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35)
+  //
+  // Each entry maps to exactly one profile row (P2 CTO decision OPEN-2, as
+  // corrected 2026-11-25); a row whose effect spans routes has one entry per
+  // route, all naming that row. One binding per entry (OPEN-1). Every handler
+  // predicates the session tenant and one school, so each entry is
+  // TENANT_SCHOOL_RESOURCE (execution-registry kind SCHOOL):
+  //   29 BP-ASSESSMENT-DEFINE-001 define + change (academic-structure): the
+  //      school is the body organization_id (define) or the definition's own
+  //      school (change), refused unless the caller scope covers it
+  //      (assertSchoolInScope), then locked inside the session tenant.
+  //   31 BP-GRADE-SUBMIT-001, 34 BP-GRADE-CORRECT-001, 35 BP-GRADE-WITHDRAW-001
+  //      (academic-publication): admitAcademicOperation resolves one school
+  //      among the caller's current grant schools inside the session tenant,
+  //      and every grade_versions read/write carries tenant_id plus
+  //      organization_id (versionScope).
+  // No cross-row dependency is declared (correct and withdraw act on a row 33
+  // publication). The legacy role-label /grades/:id/revisions routes write
+  // grade_revisions, not grade_versions, and stay uncatalogued. Listing is not
+  // enabling: each binding is served only when the active manifest admits its
+  // exact operation id, and the academic-structure admission guard (row 29)
+  // still refuses until FIRST_SCHOOL_PORTAL_V1 admits its operation.
+  {
+    catalogue_operation_id: 'academic.assessment_definition.define',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic/assessments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-DEFINE-001',
+    acceptance_ids: [
+      'BP-ASSESSMENT-DEFINE-AC-001',
+      'BP-BLUEPRINT-0174-R01-AC-001',
+      'BP-BLUEPRINT-0180-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'release-applicability',
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'Idempotency-Key replay returns the same definition version; a collision or stale policy is a typed refusal, never a second definition',
+    purpose:
+      'define one assessment bound to a subject, cohort, period, the current policy version and its responsible actors',
+    resource_scope:
+      'one definition at the body organization_id, covered by the caller school scope inside the session tenant',
+    duty_separation:
+      'a definition records no grade; changing it is a separate operation that keeps the prior version',
+    projection: 'the definition version view only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_definition.define',
+  },
+  {
+    catalogue_operation_id: 'academic.assessment_definition.change',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'PUT /api/v1/academic/assessments/:id',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-DEFINE-001',
+    acceptance_ids: [
+      'BP-ASSESSMENT-DEFINE-AC-001',
+      'BP-BLUEPRINT-0174-R01-AC-001',
+      'BP-BLUEPRINT-0180-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: ['academic.assessment_definition.define'],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'release-applicability',
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'Idempotency-Key replay returns the same version N+1; a stale base version is refused and nothing is written',
+    purpose:
+      'supersede one assessment definition with version N+1, keeping version N for historical interpretation',
+    resource_scope:
+      'one definition (path id) inside the session tenant, at its own school, which the caller school scope must cover',
+    duty_separation:
+      'an in-use change never rewrites a recorded grade; the prior version stays readable',
+    projection: 'the new definition version with its in-use report only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_definition.change',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.submit',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/submissions',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-SUBMIT-001',
+    acceptance_ids: [
+      'BP-GRADE-SUBMIT-AC-001',
+      'BP-BLUEPRINT-0055-R02-AC-001',
+      'BP-BLUEPRINT-0177-R01-AC-001',
+      'BP-BLUEPRINT-0180-R01-AC-001',
+      'BP-BLUEPRINT-0184-R02-AC-001',
+      'BP-BLUEPRINT-0317-R02-AC-001',
+      'BP-BLUEPRINT-0474-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same submitted versions; a stale base or incomplete roster is a typed refusal and nothing is exposed',
+    purpose:
+      'submit one complete assessment cohort of entered drafts to the configured next review state',
+    resource_scope:
+      'one assessment roster inside the caller tenant, at the one school resolved from the caller current grants',
+    duty_separation:
+      'submission publishes nothing; moderation, approval and publication are separate operations',
+    projection: 'the submitted version rows only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.submit',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.correct',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/:versionId/corrections',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-CORRECT-001',
+    acceptance_ids: [
+      'BP-GRADE-CORRECT-AC-001',
+      'BP-BLUEPRINT-0055-R06-AC-001',
+      'BP-BLUEPRINT-0177-R05-AC-001',
+      'BP-BLUEPRINT-0181-R01-AC-001',
+      'BP-BLUEPRINT-0474-R06-AC-001',
+      'BP-BLUEPRINT-0592-R02-AC-001',
+      'BP-BLUEPRINT-0593-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same correction version; a stale base is a typed conflict that keeps both versions',
+    purpose:
+      'append one reasoned correction of a published grade as a linked version',
+    resource_scope:
+      'one grade version (path id) inside the caller tenant and the school resolved from the caller current grants',
+    duty_separation:
+      'the prior published value stays immutable history; re-publication follows the configured approval path',
+    projection: 'the appended correction version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.correct',
+  },
+  {
+    catalogue_operation_id: 'publication.grade.withdraw',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/academic-publication/grades/:versionId/withdrawal',
+    client_versions: [],
+    requirement_id: 'BP-GRADE-WITHDRAW-001',
+    acceptance_ids: [
+      'BP-GRADE-WITHDRAW-AC-001',
+      'BP-BLUEPRINT-0055-R07-AC-001',
+      'BP-BLUEPRINT-0177-R06-AC-001',
+      'BP-BLUEPRINT-0181-R02-AC-001',
+      'BP-BLUEPRINT-0182-R02-AC-001',
+      'BP-BLUEPRINT-0474-R07-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-applicability',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'intent replay returns the same withdrawn version; a non-published or non-latest version is a typed conflict',
+    purpose:
+      'withdraw one published grade from the current projection with a reason and notice, without erasing history',
+    resource_scope:
+      'one published grade version (path id) inside the caller tenant and the school resolved from the caller current grants',
+    duty_separation:
+      'withdrawal never deletes the version or its publication record; a pending correction must be decided first',
+    projection: 'the withdrawn version only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:publication.grade.withdraw',
+  },
+  // ------------- VIEWS (FIRST_SCHOOL_PORTAL_V1 rows 41, 43, 44, 45, 50, 51, 52, 53, 54)
+  //
+  // No entry. Each row was checked against the rule of this slice (P2 CTO
+  // decisions OPEN-1 and OPEN-2 as corrected 2026-11-25): a route is catalogued
+  // only when its handler predicates the session tenant AND one school, and a
+  // pre-principal or platform-scoped route is not TENANT_SCHOOL_RESOURCE. Every
+  // row is NOT_MAPPED (docs/audit/P2_PROFILE_ROW_OPERATION_MAP_20261125.md,
+  // "Rows (views) update"):
+  // - row 41 BP-STATEMENT-VIEW-001: GET /finance/statements/:studentId and
+  //   GET /finance/students/:studentId/statement are role-label gated
+  //   (@Roles + RolesGuard). A tenant-wide role row (organization_id null)
+  //   makes the scope tenantWide, and the statement predicate then carries no
+  //   school (finance-organization-scope.helper invoiceOrganizationWhere).
+  // - row 43 BP-REPORT-VIEW-001: GET /reports/:projection is role-grant gated
+  //   (SchoolCapabilityGuard, OWNER-GRANT-001; no user_roles label), but it
+  //   projects across every granted school rather than one.
+  // - row 44 BP-AUDIT-WRITE-001: no route. The audit fact is written inside
+  //   each protected mutation's own transaction (OPEN-4).
+  // - row 45 BP-AUDIT-SEARCH-001: GET /audit/search and
+  //   POST /audit/search/snapshots serve a tenantless platform-operator lane
+  //   (PLATFORM_CONTROL_PLANE facts) on the same binding as the school lane,
+  //   so one entry cannot declare TENANT_SCHOOL_RESOURCE.
+  // - rows 50 BP-LEARNER-ONBOARD-001 and 51 BP-LEARNER-ONBOARD-BATCH-001: the
+  //   routes are school-scoped. Since PR #753 both are register rows
+  //   (FULL_SCOPE_PROPOSAL_UNAPPROVED, cells PENDING), but PRODUCT_SPEC.md
+  //   states no acceptance text for either acceptance id and the two blind
+  //   classifications are not reconciled, so no entry names them yet
+  //   (delegated advisor decision 2026-11-25). No acceptance is invented.
+  // - rows 52 BP-IDENTITY-MFA-001 and 53 BP-SESSION-ELEVATE-001: principal
+  //   ceremonies on the caller's own session (BffRoute('principal')). They
+  //   have no tenant or school predicate and no role holds them.
+  // - row 54 BP-CRASH-EVENT-001: no crash route. POST /logs/errors is @Public
+  //   (pre-principal) with no school predicate.
+
+  // ------------------------- legacy GENERIC_SYNC (FR-010): no profile admits
+  ...legacySync(
+    'legacy.sync.table_push',
+    'POST /api/v1/sync/:table',
+    'BOUNDED_GRAPH',
+    500,
+  ),
+  ...legacySync(
+    'legacy.sync.record_create',
+    'POST /api/v1/sync/record/:table',
+    'ZERO_OR_ONE',
+  ),
+  ...legacySync(
+    'legacy.sync.record_update',
+    'PATCH /api/v1/sync/record/:table/:id',
+    'ZERO_OR_ONE',
+  ),
+  ...legacySync(
+    'legacy.sync.record_delete',
+    'DELETE /api/v1/sync/record/:table/:id',
+    'ZERO_OR_ONE',
+  ),
+  ...legacySync(
+    'legacy.sync.offline_pack',
+    'POST /api/v1/sync/offline-pack',
+    'NONE',
+  ),
+];
+
+/**
+ * Legacy generic table sync (spec API table). Catalogued so the binding is
+ * known and classed, never so it can run: FIRST_SCHOOL_PORTAL_V1 and every
+ * other profile leave these ids unadmitted (SC-003).
+ */
+function legacySync(
+  id: string,
+  binding: string,
+  effect: CatalogueEntry['effect_class'],
+  bound?: number,
+): CatalogueEntry[] {
+  return [
+    {
+      catalogue_operation_id: id,
+      operation_class: 'GENERIC_SYNC',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: 'BP-RELEASE-OPERATIONS-001',
+      acceptance_ids: ['BP-RELEASE-AC-005'],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      dependencies: [],
+      data_class: 'TENANT_RECORD',
+      effect_class: effect,
+      ...(bound === undefined ? {} : { effect_bound: bound }),
+      idempotency: effect === 'NONE' ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'sync-tenant-scope',
+        'manifest-admission',
+        'legacy-profile-enable',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path:
+        'retired; client compatibility window then route removal (LB-18)',
+      purpose: 'legacy generic table sync (retired; never admitted)',
+      resource_scope:
+        'caller tenant and leaf school rows of an allowlisted table',
+      duty_separation: 'none admitted; typed per-journey operations replace it',
+      projection: 'none while denied',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      boot_rule: 'MANIFEST_ADMITTED',
+      semantic_digest: `sem.v1:${id}`,
+    },
+  ];
+}

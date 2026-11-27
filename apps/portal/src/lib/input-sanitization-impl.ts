@@ -1,8 +1,10 @@
 /**
- * Input sanitization for forms
+ * Input sanitization for forms. `sanitizeHtml` is the plain-text normaliser
+ * (Feature 79 FR-006): control characters removed and trimmed, no lossy strip.
  */
 
 import { sanitizeHtml } from './input-validation';
+import { isObjectRecord } from './type-guards';
 
 export function sanitizeObject(obj: Record<string, unknown>): Record<string, unknown> {
   const sanitized: Record<string, unknown> = {};
@@ -19,7 +21,7 @@ export function sanitizeObject(obj: Record<string, unknown>): Record<string, unk
       sanitized[key] = value.map(item => 
         typeof item === 'string' ? sanitizeHtml(item) : item
       );
-    } else if (value !== null && typeof value === 'object') {
+    } else if (isObjectRecord(value)) {
       sanitized[key] = sanitizeObject(value);
     } else {
       sanitized[key] = value;

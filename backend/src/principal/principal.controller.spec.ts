@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalController } from './principal.controller';
 import { PrincipalService } from './principal.service';
@@ -16,9 +17,12 @@ describe('PrincipalController', () => {
   };
   const mockApprovals = {
     counts: jest.fn(),
+    countsForUser: jest.fn(),
     assessmentsCount: jest.fn(),
+    assessmentsCountForUser: jest.fn(),
     expensesCount: jest.fn(),
     leaveRequestsCount: jest.fn(),
+    leaveRequestsCountForUser: jest.fn(),
   };
   const mockHod = {
     orphanedHods: jest.fn(),
@@ -45,7 +49,14 @@ describe('PrincipalController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope,
+  } as never;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -83,45 +94,39 @@ describe('PrincipalController', () => {
 
   describe('approvalCounts', () => {
     it('returns aggregated counts', async () => {
-      mockApprovals.counts.mockResolvedValue({
+      mockApprovals.countsForUser.mockResolvedValue({
         assessments: 1,
         expenses: 0,
         leaveRequests: 2,
       });
       const result = await controller.approvalCounts(req, {});
-      expect(mockApprovals.counts).toHaveBeenCalledWith('tenant-1');
+      expect(mockApprovals.countsForUser).toHaveBeenCalledWith('user-1');
       expect(result).toEqual({ assessments: 1, expenses: 0, leaveRequests: 2 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.counts.mockResolvedValue({
-        assessments: 0,
-        expenses: 0,
-        leaveRequests: 0,
-      });
-      await controller.approvalCounts({} as never, {});
-      expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
-        undefined,
-        undefined,
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(controller.approvalCounts({} as never, {})).rejects.toThrow(
+        UnauthorizedException,
       );
+      expect(mockApprovals.countsForUser).not.toHaveBeenCalled();
     });
   });
 
   describe('assessmentsCount', () => {
     it('returns the assessment count', async () => {
-      mockApprovals.assessmentsCount.mockResolvedValue({ count: 4 });
+      mockApprovals.assessmentsCountForUser.mockResolvedValue({ count: 4 });
       const result = await controller.assessmentsCount(req, {});
-      expect(mockApprovals.assessmentsCount).toHaveBeenCalledWith('tenant-1');
+      expect(mockApprovals.assessmentsCountForUser).toHaveBeenCalledWith(
+        'user-1',
+      );
       expect(result).toEqual({ count: 4 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.assessmentsCount.mockResolvedValue({ count: 0 });
-      await controller.assessmentsCount({} as never, {});
-      expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
-        undefined,
-        undefined,
-      );
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(
+        controller.assessmentsCount({} as never, {}),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockApprovals.assessmentsCountForUser).not.toHaveBeenCalled();
     });
   });
 
@@ -145,46 +150,63 @@ describe('PrincipalController', () => {
 
   describe('leaveRequestsCount', () => {
     it('returns the leave-request count', async () => {
-      mockApprovals.leaveRequestsCount.mockResolvedValue({ count: 2 });
+      mockApprovals.leaveRequestsCountForUser.mockResolvedValue({ count: 2 });
       const result = await controller.leaveRequestsCount(req, {});
-      expect(mockApprovals.leaveRequestsCount).toHaveBeenCalledWith('tenant-1');
+      expect(mockApprovals.leaveRequestsCountForUser).toHaveBeenCalledWith(
+        'user-1',
+      );
       expect(result).toEqual({ count: 2 });
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockApprovals.leaveRequestsCount.mockResolvedValue({ count: 0 });
-      await controller.leaveRequestsCount({} as never, {});
-      expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
-        undefined,
-        undefined,
-      );
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(
+        controller.leaveRequestsCount({} as never, {}),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockApprovals.leaveRequestsCountForUser).not.toHaveBeenCalled();
     });
   });
 
   describe('systemAlerts', () => {
     it('returns the alerts list', async () => {
-      mockPrincipal.systemAlerts.mockReturnValue([]);
+      mockPrincipal.systemAlerts.mockResolvedValue([]);
       const result = await controller.systemAlerts(req, {});
-      expect(mockPrincipal.systemAlerts).toHaveBeenCalledWith('tenant-1');
+      expect(mockPrincipal.systemAlerts).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+      );
       expect(result).toEqual([]);
     });
 
-    it('handles a request with no user (?? fallback)', async () => {
-      mockPrincipal.systemAlerts.mockReturnValue([]);
-      await controller.systemAlerts({} as never, {});
-      expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
-        undefined,
-        undefined,
+    it('refuses with a 401 for a request with no user', async () => {
+      await expect(controller.systemAlerts({} as never, {})).rejects.toThrow(
+        UnauthorizedException,
       );
+      expect(mockPrincipal.systemAlerts).not.toHaveBeenCalled();
     });
   });
 
   describe('orphanedHods', () => {
     it('returns the orphaned HODs list', async () => {
-      mockHod.orphanedHods.mockResolvedValue([{ user_id: 'u1' }]);
-      const result = await controller.orphanedHods(req, {});
-      expect(mockHod.orphanedHods).toHaveBeenCalledWith('tenant-1');
-      expect(result).toEqual([{ user_id: 'u1' }]);
+      const page = {
+        items: [{ user_id: 'u1' }],
+        total: 1,
+        hasMore: false,
+        nextCursor: null,
+      };
+      mockHod.orphanedHods.mockResolvedValue(page);
+      const result = await controller.orphanedHods(req, {
+        cursor: '00000000-0000-4000-8000-000000000012',
+        limit: 25,
+      });
+      expect(mockHod.orphanedHods).toHaveBeenCalledWith(
+        'tenant-1',
+        organizationScope,
+        {
+          cursor: '00000000-0000-4000-8000-000000000012',
+          limit: 25,
+        },
+      );
+      expect(result).toEqual(page);
     });
 
     it('handles a request with no user (?? fallback)', async () => {

@@ -2,6 +2,19 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
+import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
+import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { mergeProfileConsents } from './users-consent-merge.helper';
+
+/** A JSON object value, or an empty object for anything else (fail closed). */
+function asJsonObject(value: unknown): Prisma.JsonObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value
+    : {};
+}
 
 /**
  * UsersProfileService — profile CRUD methods split from UsersService.
@@ -11,76 +24,35 @@ export class UsersProfileService {
   constructor(private prisma: PrismaService) {}
 
   async getProfile(userId: string) {
-    let profile = await this.prisma.profiles.findUnique({
+    const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: {
-        id: true,
-        tenant_id: true,
-        school_id: true,
-        organization_id: true,
-        full_name: true,
-        email: true,
-        phone: true,
-        gender: true,
-        avatar_url: true,
-        status: true,
-        onboarding_complete: true,
-        consents: true,
-        created_at: true,
-        updated_at: true,
-      },
+      select: PROFILE_APPLIED_SELECT,
     });
-
-    if (!profile) {
-      const authUser = await this.prisma.auth_users.findUnique({
-        where: { id: userId },
-      });
-
-      if (authUser) {
-        await this.prisma.profiles.create({
-          data: {
-            id: userId,
-            email: authUser.email,
-            full_name:
-              (authUser.raw_user_meta_data as { full_name?: string } | null)
-                ?.full_name || '',
-            status: 'active',
-            onboarding_complete: false,
-          },
-        });
-
-        profile = await this.prisma.profiles.findUnique({
-          where: { id: userId },
-          select: {
-            id: true,
-            tenant_id: true,
-            school_id: true,
-            organization_id: true,
-            full_name: true,
-            email: true,
-            phone: true,
-            gender: true,
-            avatar_url: true,
-            status: true,
-            onboarding_complete: true,
-            consents: true,
-            created_at: true,
-            updated_at: true,
-          },
-        });
-      }
-    }
-
-    if (!profile) {
-      throw new NotFoundException('Profile not found');
-    }
-
-    return profile;
+    if (profile) return profile;
+    const authUser = await this.prisma.auth_users.findUnique({
+      where: { id: userId },
+    });
+    if (!authUser) throw new NotFoundException('Profile not found');
+    return this.prisma.profiles.upsert({
+      where: { id: userId },
+      create: {
+        id: userId,
+        email: authUser.email,
+        full_name:
+          (authUser.raw_user_meta_data as { full_name?: string } | null)
+            ?.full_name || '',
+        status: 'active',
+        onboarding_complete: false,
+      },
+      update: {},
+      select: PROFILE_APPLIED_SELECT,
+    });
   }
 
   async updateProfile(userId: string, data: UpdateProfileDto) {
     const existing = await this.prisma.profiles.findUnique({
       where: { id: userId },
+      select: { id: true },
     });
     if (!existing) throw new NotFoundException('Profile not found');
 
@@ -93,34 +65,26 @@ export class UsersProfileService {
         ...(data.gender !== undefined && { gender: data.gender }),
         updated_at: new Date(),
       },
-      select: {
-        id: true,
-        tenant_id: true,
-        school_id: true,
-        organization_id: true,
-        full_name: true,
-        email: true,
-        phone: true,
-        gender: true,
-        avatar_url: true,
-        status: true,
-        onboarding_complete: true,
-        consents: true,
-        created_at: true,
-        updated_at: true,
-      },
+      select: PROFILE_APPLIED_SELECT,
     });
   }
 
+  /**
+   * Merge, never replace (INV-DATA-006): keys owned by other writers (photo
+   * consent) and the onboarding acceptance timestamps survive a change to one
+   * consent category. The merge is one DB statement (INV-CONC-001), so two
+   * concurrent consent writes both survive.
+   */
   async updateProfileConsents(userId: string, consents: Prisma.InputJsonValue) {
-    const existing = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+    const updated = await mergeProfileConsents(this.prisma, {
+      userId,
+      patch: asJsonObject(consents),
     });
-    if (!existing) throw new NotFoundException('Profile not found');
+    if (updated !== 1) throw new NotFoundException('Profile not found');
 
-    return this.prisma.profiles.update({
+    return this.prisma.profiles.findUnique({
       where: { id: userId },
-      data: { consents, updated_at: new Date() },
+      select: PROFILE_APPLIED_SELECT,
     });
   }
 
@@ -128,30 +92,30 @@ export class UsersProfileService {
     return this.prisma.profiles.update({
       where: { id: userId },
       data: { onboarding_complete: true, updated_at: new Date() },
+      select: PROFILE_APPLIED_SELECT,
     });
   }
 
-  async getProfilesWithRoles(tenantId: string) {
-    const profiles = await this.prisma.profiles.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { full_name: 'asc' },
-      take: 100,
-    });
+  /**
+   * Complete tenant profile+role snapshot.
+   *
+   * Was `take: 100` profiles + a SHARED `take: 500` across all of their
+   * user_roles rows, returned as a bare array with no completeness signal —
+   * so "send to all" silently skipped everyone past the 100th profile, and a
+   * profile whose roles fell off the aggregate cap came back with an
+   * incomplete role list that a replace-the-set write then persisted as the
+   * user's whole set. The sweep is bounded and fails closed (413) instead of
+   * truncating; slices come from GET /users/profiles-with-roles/page.
+   */
+  getProfilesWithRoles(tenantId: string, scope?: ActorOrganizationScope) {
+    return getAllTenantProfilesWithRoles(this.prisma, tenantId, scope);
+  }
 
-    const userRoles = await this.prisma.user_roles.findMany({
-      where: {
-        tenant_id: tenantId,
-        user_id: { in: profiles.map((p) => p.id) },
-      },
-      select: { user_id: true, role: true },
-      take: 500,
-    });
-
-    return profiles.map((profile) => ({
-      ...profile,
-      roles: userRoles
-        .filter((ur) => ur.user_id === profile.id)
-        .map((ur) => ({ role: ur.role })),
-    }));
+  getProfilesWithRolesPage(
+    tenantId: string,
+    query: ProfileRolePageQueryDto,
+    scope?: ActorOrganizationScope,
+  ) {
+    return getProfilesWithRolesPage(this.prisma, tenantId, query, scope);
   }
 }

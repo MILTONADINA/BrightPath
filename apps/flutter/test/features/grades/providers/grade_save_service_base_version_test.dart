@@ -5,7 +5,7 @@
 //   assert a loaded base version reaches the enqueued op's `_base_updated_at`.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
-import 'package:brightpath/features/attendance/screens/attendance_models.dart';
+import 'package:brightpath/features/attendance/data/attendance_configured_roster.dart';
 import 'package:brightpath/features/attendance/screens/attendance_save_service.dart';
 import 'package:brightpath/features/grades/providers/grade_save_service.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
@@ -20,57 +20,72 @@ class _Recorder {
 // Real UUIDs — both save services now refuse non-UUID ids before enqueueing
 // (poison-op guard mirroring the sync DTOs' @IsUUID validation).
 const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kClass = '33333333-3333-4333-8333-333333333333';
 const kSubj = '44444444-4444-4444-8444-444444444444';
 const kSec = '55555555-5555-4555-8555-555555555555';
 const kTerm = '66666666-6666-4666-8666-666666666666';
 const kAssess = '77777777-7777-4777-8777-777777777777';
 
 void main() {
-  group('F-023 — attendance offline op carries the base version', () {
-    test('baseUpdatedAt reaches the op as _base_updated_at', () async {
-      final queue = _Recorder();
+  // Feature 01 FR-002: attendance is one configured-session commit fenced by
+  // the roster version it was taken against; offline saves are refused, so
+  // the base version travels in the commit body instead of a queued op.
+  group('F-023 — attendance commit carries the base roster version', () {
+    ConfiguredAttendanceRoster roster(int version) =>
+        ConfiguredAttendanceRoster(
+          session: ConfiguredAttendanceSession(
+            id: kClass,
+            rosterVersion: version,
+            policyVersionId: 'policy-1',
+            status: 'open',
+          ),
+          entries: const [
+            ConfiguredRosterEntry(learnerId: kStu1, status: 'UNMARKED'),
+          ],
+          enabledStatuses: const ['present', 'absent', 'excused'],
+        );
+
+    test('the loaded roster version reaches the commit as base_roster_version',
+        () async {
+      final bodies = <Map<String, dynamic>>[];
       final service = AttendanceSaveService.withDeps(
-        apiPost: (_, __) async {},
-        isOnline: () => false,
-        enqueueSync: queue.enqueue,
-        tenantIdProvider: () => 'tenant-1',
+        post: (_, body) async {
+          bodies.add(body);
+          return null;
+        },
+        isOnline: () => true,
       );
 
       await service.save(
-        classId: 'class-1',
-        students: const [
-          AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
-        ],
-        attendance: const {kStu1: true},
-        baseUpdatedAt: '2026-06-01T10:00:00.000Z',
+        roster: roster(9),
+        attendance: const {kStu1: 'present'},
+        intentId: 'intent-1',
       );
 
-      expect(queue.ops, hasLength(1));
-      expect(
-        queue.ops.single.data['_base_updated_at'],
-        '2026-06-01T10:00:00.000Z',
-      );
+      expect(bodies, hasLength(1));
+      expect(bodies.single['base_roster_version'], 9);
+      expect(bodies.single['policy_version_id'], 'policy-1');
     });
 
-    test('no base version → _base_updated_at omitted (first offline create)',
-        () async {
-      final queue = _Recorder();
+    test('offline: refused, so no unversioned write is ever created', () async {
+      final bodies = <Map<String, dynamic>>[];
       final service = AttendanceSaveService.withDeps(
-        apiPost: (_, __) async {},
+        post: (_, body) async {
+          bodies.add(body);
+          return null;
+        },
         isOnline: () => false,
-        enqueueSync: queue.enqueue,
-        tenantIdProvider: () => 'tenant-1',
       );
 
-      await service.save(
-        classId: 'class-1',
-        students: const [
-          AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
-        ],
-        attendance: const {kStu1: true},
+      final result = await service.save(
+        roster: roster(9),
+        attendance: const {kStu1: 'present'},
+        intentId: 'intent-1',
       );
 
-      expect(queue.ops.single.data.containsKey('_base_updated_at'), isFalse);
+      expect(result.success, isFalse);
+      expect(result.errorMessage, attendanceOfflineSaveRefusedMessage);
+      expect(bodies, isEmpty);
     });
   });
 
@@ -83,6 +98,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final payload = GradeSaveService.buildPayload(
@@ -122,6 +138,7 @@ void main() {
         isOnline: () => false,
         enqueueSync: queue.enqueueBatch,
         tenantIdProvider: () => 'tenant-1',
+        userIdProvider: () => 'teacher-a',
       );
 
       final payload = GradeSaveService.buildPayload(

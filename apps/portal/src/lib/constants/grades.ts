@@ -15,20 +15,6 @@ export const ASSESSMENT_TYPES = [
 
 export type AssessmentType = (typeof ASSESSMENT_TYPES)[number]["value"];
 
-export const GRADE_RANGES = [
-  { min: 90, max: 100, grade: "A", color: "text-success", label: "Excellent" },
-  { min: 80, max: 89, grade: "B", color: "text-primary", label: "Good" },
-  { min: 70, max: 79, grade: "C", color: "text-info", label: "Average" },
-  {
-    min: 60,
-    max: 69,
-    grade: "D",
-    color: "text-warning",
-    label: "Below Average",
-  },
-  { min: 0, max: 59, grade: "F", color: "text-destructive", label: "Fail" },
-] as const;
-
 export const PASS_MARK_DEFAULT = 50;
 
 export const ASSESSMENT_STATUS = {

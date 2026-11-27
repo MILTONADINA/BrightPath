@@ -1,11 +1,16 @@
-import 'dart:io' show HttpDate, SocketException;
+import 'dart:io' show HttpDate;
 import 'package:dio/dio.dart';
+
+import 'offline_error.dart';
+import 'sync_operation.dart';
 
 /// Retry/backoff policy for the offline sync drain. Extracted from SyncService
 /// so the service stays under the file-size budget and the policy is unit-
 /// testable in isolation.
 class SyncRetryPolicy {
   const SyncRetryPolicy._();
+
+  static const connectivityBackoff = Duration(seconds: 30);
 
   /// Exponential backoff delay in milliseconds.
   /// Attempt 0: immediate, 1: 30s, 2: 2min, 3: 10min, 4+: 30min cap.
@@ -56,19 +61,16 @@ class SyncRetryPolicy {
 
   /// True for Dio errors caused by lack of connectivity (no server response).
   /// F-007: these are NOT per-op failures — the op never reached the server —
-  /// so they must not consume the op's retry budget.
-  static bool isConnectivityError(DioException e) {
-    if (e.response != null) return false; // got an HTTP response → real result
-    switch (e.type) {
-      case DioExceptionType.connectionError:
-      case DioExceptionType.connectionTimeout:
-      case DioExceptionType.sendTimeout:
-      case DioExceptionType.receiveTimeout:
-        return true;
-      case DioExceptionType.unknown:
-        return e.error is SocketException;
-      default:
-        return false;
-    }
+  /// so they must not consume the op's retry budget. Shares one definition with
+  /// the offline READ fallbacks so replay and cache-serving cannot disagree.
+  static bool isConnectivityError(DioException e) => isOfflineDioException(e);
+
+  /// A corrected backward wall clock must release a short connectivity delay,
+  /// not wedge the queue behind a now-implausible future timestamp.
+  static bool connectivityBackoffActive(SyncOperation operation, int now) {
+    final deadline = operation.connectivityRetryNotBeforeAt;
+    if (deadline == null || deadline <= now) return false;
+    final observedAt = operation.lastAttemptAt;
+    return observedAt == null || observedAt <= now;
   }
 }

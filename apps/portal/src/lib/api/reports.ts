@@ -7,6 +7,12 @@
 
 import { backendApi } from './backendApi';
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { normalizeExactMoney } from '@/lib/exact-money';
+import { cohortExportsBuildEnabled } from '@/lib/cohort-exports/flag';
+import {
+  clientExportSourceFor,
+  routeClientExportToServerJob,
+} from '@/lib/cohort-exports/client-export-gate';
 
 // ============================================
 // Types
@@ -21,11 +27,28 @@ export interface AttendanceReport {
 }
 
 export interface FinancialReport {
-  totalInvoiced: number;
-  totalCollected: number;
-  outstanding: number;
-  collectionRate: number;
-  byPaymentMethod: Record<string, number>;
+  currency: string | null;
+  totalInvoiced: string;
+  totalCollected: string;
+  totalPending: string;
+  totalInvoices: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+}
+
+function decodeFinancialReport(data: unknown): FinancialReport {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Invalid financial report response');
+  }
+  const row = data as Record<string, unknown>;
+  for (const field of ['totalInvoiced', 'totalCollected', 'totalPending'] as const) {
+    const amount = row[field];
+    if (typeof amount !== 'string' || normalizeExactMoney(amount) !== amount) {
+      throw new Error(`Invalid financial report ${field}`);
+    }
+  }
+  return row as unknown as FinancialReport;
 }
 
 export interface ReportTemplate {
@@ -49,7 +72,8 @@ export interface ReportTemplate {
 // StudentReport / StudentReportData are defined in ./reports-types and
 // re-exported below; generateStudentReport lives in ./reports-student.
 export type { StudentReport, StudentReportData } from './reports-types';
-export { generateStudentReport } from './reports-student';
+export { fetchReportTerms, generateStudentReport } from './reports-student';
+export type { ReportTerm } from './reports-student';
 
 export interface PDFGenerationResult {
   /** Base64 data-url returned by the backend ({ url }). */
@@ -69,23 +93,45 @@ export interface InvoiceEmailResult {
 // ============================================
 
 /**
- * Generate financial report
+ * Generate the actor-, school-, and date-scoped invoice summary.
+ *
+ * This type intentionally mirrors GET /finance/summary. Collection rate and
+ * payment-method breakdowns are not returned by that endpoint and must not be
+ * invented by the client contract.
  */
 export async function generateFinancialReport(
-  _organizationId: string,
+  organizationId: string,
   startDate: string,
   endDate: string
 ): Promise<FinancialReport> {
-  const { data } = await backendApi.get<FinancialReport>('/finance/summary', {
-    params: { startDate, endDate },
+  // INV-TENANCY-003: the organization this report is headed by travels with
+  // the request. The backend validates actor access and applies the same school
+  // and invoice issue-date cohort to every sum and count.
+  const { data } = await backendApi.get<unknown>('/finance/summary', {
+    params: { organizationId, startDate, endDate },
   });
-  return data;
+  return decodeFinancialReport(data);
 }
 
 /**
  * Export data to CSV
+ *
+ * FR-008 choke point: with the cohort-export flag ON the browser never builds this
+ * file (server request or refusal). Flag OFF: synchronous and unchanged.
  */
-export function exportToCSV(data: Record<string, unknown>[], filename: string): void {
+export function exportToCSV(
+  data: Record<string, unknown>[],
+  filename: string,
+): void | Promise<void> {
+  if (cohortExportsBuildEnabled()) {
+    return routeClientExportToServerJob(clientExportSourceFor(filename)).then((routed) => {
+      if (!routed) buildCsvFile(data, filename);
+    });
+  }
+  buildCsvFile(data, filename);
+}
+
+function buildCsvFile(data: Record<string, unknown>[], filename: string): void {
   if (data.length === 0) return;
 
   const headers = Object.keys(data[0]);
@@ -185,10 +231,17 @@ export async function generateSubscriptionInvoicePDF(
  * email is sent in the request body.
  */
 export async function generateAndEmailInvoicePDF(
-  invoiceId: string
+  invoiceId: string,
+  sendOperationId: string,
 ): Promise<InvoiceEmailResult> {
   const { data } = await backendApi.post<InvoiceEmailResult>(
-    `/finance/subscription-invoices/${invoiceId}/resend`
+    `/finance/subscription-invoices/${invoiceId}/resend`,
+    undefined,
+    {
+      headers: {
+        'idempotency-key': `subscription-invoice:${invoiceId}:${sendOperationId}`,
+      },
+    },
   );
   return data;
 }

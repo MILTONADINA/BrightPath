@@ -1,5 +1,15 @@
 # BrightPath — Launch Requirements & Budget
 
+> **CONTROLLED HISTORICAL ESTIMATE — NOT LAUNCH AUTHORITY.** Pricing and scope
+> require fresh owner verification. More importantly, ADR-007 is Proposed and
+> no production profile is approved. The production-ready, public-webhook and
+> immediate-launch claims formerly made by this document are superseded by
+> `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv`,
+> `docs/architecture/BLUEPRINT_RECONCILIATION.md`, and
+> `docs/OWNER_ACTIONS.md`. Hosted Edge business handlers must remain contained
+> at `503`; their source repair is `FIXED_NOT_LIVE` pending exact deployment and
+> orphan-removal receipts.
+
 **Stack:** Vercel Pro + Supabase Pro only. Solo-maintained. Goal: a production-grade
 ("masterpiece") launch for the least possible spend.
 **Pricing as of June 2026** (sources at the end). All figures USD.
@@ -21,9 +31,10 @@
 
 > **Cash to launch:** **$45** (first month infra) **+ ~$36 one‑off** (Google Play $25 + domain $11) **≈ $81**, then **$45/month**. Everything else is $0 until you have paying users or choose to add iOS.
 
-The masterpiece is already **built and deployed**. These two $20 + $25 plans are all the
-infrastructure it needs. Everything else below is either free configuration or a
-third‑party service (payments, stores, legal) that is **not** Vercel or Supabase.
+The repository contains substantial implementation, but it is not an approved
+or evidenced production release. Infrastructure purchase or deployment cannot
+replace the missing product/profile, runtime-envelope, operational and owner
+evidence.
 
 ---
 
@@ -32,15 +43,16 @@ third‑party service (payments, stores, legal) that is **not** Vercel or Supaba
 | # | Remaining item | Who provides it | Blocking? |
 |---|---|---|---|
 | 1 | **Live payment credentials** (M‑Pesa, Airtel, MTN, Stripe) | Payment providers (not Vercel/Supabase) | 🔴 Yes |
-| 2 | **Payment webhook secrets** (set in Supabase; flip webhook fns to public) | You set in Supabase (free) | 🔴 Yes |
+| 2 | **Payment callback authority** (accepted envelope, exact profile, credentials, provenance and recovery evidence) | Engineering + owner + provider | 🔴 Yes |
 | 3 | Set production env vars (Sentry DSNs, payment callback URLs) | Vercel + Supabase dashboards (free) | 🟡 |
 | 4 | Confirm Supabase Auth throttling + encryption‑at‑rest | Supabase dashboard (free, included) | 🟡 |
 | 5 | Custom domain + branded auth email (SMTP) | Domain registrar + Resend (free tier) | 🟡 |
 | 6 | App‑store listing (Android first) | Google Play ($25 once) | 🟡 |
 | 7 | Pro translations (Hausa/Yoruba/Amas), device testing, DPA registration | External (translators, your time, legal) | 🟡 |
 
-Everything in code is done and verified (0 crashes across 331 routes, backend 9,100+
-tests, Supabase security advisor **0 warnings**, MFA + GDPR + consent shipped).
+Historical route/test counts do not prove current completeness or release. Use
+the canonical verification battery and the owner-gated evidence chain for the
+exact candidate bytes.
 
 ---
 
@@ -84,9 +96,11 @@ The $25 base includes a $10 compute credit that fully covers the database instan
 | **Custom SMTP** for auth emails | yes (Pro feature) | **$0** (use Resend free tier) |
 | Spend cap (on by default) | guarantees a flat ~$25/mo | **$0** |
 
-**From Supabase I only need:** the **$25/mo Pro plan**. Everything else is free config —
-set the payment webhook **secrets**, set the payment webhook edge functions to public
-(`verify_jwt = false`), wire the custom SMTP (Resend), and confirm encryption/auth settings.
+Plan purchase is only capacity procurement. Do **not** set callbacks public,
+weaken gateway verification, or provision provider secrets to activate a
+business operation. Those actions require an accepted ADR-007 envelope and the
+exact owner-approved profile; the present containment deployment remains an
+owner action recorded separately.
 
 > **One optional upgrade to consider later, not now:** Point‑in‑Time‑Recovery (PITR) is a
 > **$100/mo** add‑on (granular, second‑level restore). The included 7‑day daily backups are

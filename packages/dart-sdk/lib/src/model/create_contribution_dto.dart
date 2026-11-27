@@ -13,13 +13,13 @@ part 'create_contribution_dto.g.dart';
 /// Properties:
 /// * [contributionType] - Contribution type
 /// * [description] - Description of the contribution
-/// * [amount] - Amount
 /// * [contributionDate] - Date of contribution
 /// * [currency] - Currency code
 /// * [purpose] - Purpose of contribution
 /// * [paymentMethod] - Payment method
 @BuiltValue()
-abstract class CreateContributionDto implements Built<CreateContributionDto, CreateContributionDtoBuilder> {
+abstract class CreateContributionDto
+    implements Built<CreateContributionDto, CreateContributionDtoBuilder> {
   /// Contribution type
   @BuiltValueField(wireName: r'contribution_type')
   String get contributionType;
@@ -27,10 +27,6 @@ abstract class CreateContributionDto implements Built<CreateContributionDto, Cre
   /// Description of the contribution
   @BuiltValueField(wireName: r'description')
   String get description;
-
-  /// Amount
-  @BuiltValueField(wireName: r'amount')
-  num? get amount;
 
   /// Date of contribution
   @BuiltValueField(wireName: r'contribution_date')
@@ -50,18 +46,25 @@ abstract class CreateContributionDto implements Built<CreateContributionDto, Cre
 
   CreateContributionDto._();
 
-  factory CreateContributionDto([void updates(CreateContributionDtoBuilder b)]) = _$CreateContributionDto;
+  factory CreateContributionDto([
+    void updates(CreateContributionDtoBuilder b),
+  ]) = _$CreateContributionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateContributionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateContributionDto> get serializer => _$CreateContributionDtoSerializer();
+  static Serializer<CreateContributionDto> get serializer =>
+      _$CreateContributionDtoSerializer();
 }
 
-class _$CreateContributionDtoSerializer implements PrimitiveSerializer<CreateContributionDto> {
+class _$CreateContributionDtoSerializer
+    implements PrimitiveSerializer<CreateContributionDto> {
   @override
-  final Iterable<Type> types = const [CreateContributionDto, _$CreateContributionDto];
+  final Iterable<Type> types = const [
+    CreateContributionDto,
+    _$CreateContributionDto,
+  ];
 
   @override
   final String wireName = r'CreateContributionDto';
@@ -81,13 +84,6 @@ class _$CreateContributionDtoSerializer implements PrimitiveSerializer<CreateCon
       object.description,
       specifiedType: const FullType(String),
     );
-    if (object.amount != null) {
-      yield r'amount';
-      yield serializers.serialize(
-        object.amount,
-        specifiedType: const FullType(num),
-      );
-    }
     if (object.contributionDate != null) {
       yield r'contribution_date';
       yield serializers.serialize(
@@ -124,7 +120,11 @@ class _$CreateContributionDtoSerializer implements PrimitiveSerializer<CreateCon
     CreateContributionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -152,13 +152,6 @@ class _$CreateContributionDtoSerializer implements PrimitiveSerializer<CreateCon
             specifiedType: const FullType(String),
           ) as String;
           result.description = valueDes;
-          break;
-        case r'amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.amount = valueDes;
           break;
         case r'contribution_date':
           final valueDes = serializers.deserialize(
@@ -216,4 +209,3 @@ class _$CreateContributionDtoSerializer implements PrimitiveSerializer<CreateCon
     return result.build();
   }
 }
-

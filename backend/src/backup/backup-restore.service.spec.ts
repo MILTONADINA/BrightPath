@@ -34,6 +34,18 @@ function makePrisma(counts: Record<string, number> = {}): Mocked {
   prisma.schools = { findMany: jest.fn().mockResolvedValue([]) };
   prisma.organizations = { findMany: jest.fn().mockResolvedValue([]) };
   prisma.staff = { findMany: jest.fn().mockResolvedValue([]) };
+  // Raw SQL: parent row locks (FOR UPDATE) + counts for the cascade
+  // descendants Prisma does not model (discussion_forums / forum_posts).
+  prisma.$queryRaw = jest.fn((q: any) => {
+    const text = [
+      Array.isArray(q?.strings) ? q.strings.join(' ') : '',
+      typeof q?.sql === 'string' ? q.sql : '',
+      typeof q?.text === 'string' ? q.text : '',
+    ].join(' ');
+    if (/FOR UPDATE/.test(text)) return Promise.resolve([]);
+    const table = /FROM\s+public\.(\w+)/.exec(text)?.[1] ?? '';
+    return Promise.resolve([{ count: BigInt(counts[table] ?? 0) }]);
+  });
   prisma.$transaction = jest.fn((fn: any) => fn(prisma));
   return prisma;
 }
@@ -57,17 +69,34 @@ const envelope = (tables: Record<string, unknown[]>): BackupExportResult =>
   }) as unknown as BackupExportResult;
 
 describe('BackupRestoreService — destructive-restore guards', () => {
+  it('rejects an explicitly incomplete export before any destructive work', async () => {
+    const prisma = makePrisma();
+    const service = await build(prisma);
+    const incomplete = {
+      ...envelope({ subjects: [{ id: 's-1', name: 'Math' }] }),
+      metadata: {
+        version: '1.0.0',
+        tableCount: 1,
+        totalRecords: 1,
+        complete: false,
+      },
+    } as BackupExportResult;
+
+    await expect(service.restoreData('t1', incomplete)).rejects.toThrow(
+      /incomplete and cannot be restored/,
+    );
+    expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+  });
+
   // ── (A) cascade guard must count EVERY cascading child, not just 4 ──
   describe('cascade-wipe guard', () => {
     it.each([
       ['timetables', { academic_years: [{ id: 'ay-1', name: '2026' }] }],
       ['class_subjects', { subjects: [{ id: 's-1', name: 'Math' }] }],
-      ['hod_assignments', { departments: [{ id: 'd-1', name: 'Sci' }] }],
       ['lms_assignments', { subjects: [{ id: 's-1', name: 'Math' }] }],
       ['course_materials', { subjects: [{ id: 's-1', name: 'Math' }] }],
       ['exam_seating', { terms: [{ id: 'tm-1', name: 'Term 1' }] }],
       ['invoice_items', { terms: [{ id: 'tm-1', name: 'Term 1' }] }],
-      ['staff_departments', { departments: [{ id: 'd-1', name: 'Sci' }] }],
       ['timetable_entries', { subjects: [{ id: 's-1', name: 'Math' }] }],
       ['semesters', { academic_years: [{ id: 'ay-1', name: '2026' }] }],
     ])(
@@ -91,6 +120,27 @@ describe('BackupRestoreService — destructive-restore guards', () => {
         }
       },
     );
+
+    // departments children cascade in the LIVE database
+    // (baseline.sql:11508/12009/13044); schema.prisma's Restrict comes from the
+    // UNAPPLIED 20260817011500. So a departments restore with existing HOD
+    // assignments or staff memberships must ABORT — an earlier version of this
+    // test asserted it should proceed, which would have cascade-erased them.
+    it('aborts a departments restore that would cascade-erase HOD/staff rows', async () => {
+      const prisma = makePrisma({ hod_assignments: 3, staff_departments: 7 });
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData(
+          't1',
+          envelope({ departments: [{ id: 'd-1', name: 'Sci' }] }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      for (const t of RESTORABLE) {
+        expect(prisma[t].deleteMany).not.toHaveBeenCalled();
+      }
+    });
 
     it('does NOT over-block: a departments-only restore is allowed while grades exist', async () => {
       // grades do NOT cascade from departments — blocking here would be a
@@ -139,14 +189,80 @@ describe('BackupRestoreService — destructive-restore guards', () => {
       ).rejects.toThrow(/9 terms/);
     });
 
+    // ── F0649: the count and the delete must share one transaction ──
+    it('R-F0649: counts a child committed after the request started, inside the transaction', async () => {
+      const prisma = makePrisma();
+      // A concurrent POST /timetables/entries commits the instant the restore
+      // transaction opens. Pre-fix the guard had already counted 0 OUTSIDE the
+      // transaction, so the restore proceeded and the cascade erased the row
+      // while both requests reported success.
+      let committedByOtherRequest = 0;
+      prisma.$transaction = jest.fn((fn: any) => {
+        committedByOtherRequest = 1;
+        return fn(prisma);
+      });
+      prisma.timetable_entries.count = jest.fn(() =>
+        Promise.resolve(committedByOtherRequest),
+      );
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData('t1', envelope({ subjects: [{ id: 's-1' }] })),
+      ).rejects.toThrow(/1 timetable_entries/);
+      expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.subjects.createMany).not.toHaveBeenCalled();
+    });
+
+    it('R-F0649: locks the target parents FOR UPDATE before counting anything', async () => {
+      const prisma = makePrisma();
+      const order: string[] = [];
+      const rawImpl = prisma.$queryRaw;
+      prisma.$queryRaw = jest.fn((q: any) => {
+        const text = Array.isArray(q?.strings) ? q.strings.join(' ') : '';
+        order.push(/FOR UPDATE/.test(text) ? 'lock' : 'raw-count');
+        return rawImpl(q);
+      });
+      prisma.class_subjects.count = jest.fn(() => {
+        order.push('count');
+        return Promise.resolve(0);
+      });
+      prisma.subjects.deleteMany = jest.fn(() => {
+        order.push('delete');
+        return Promise.resolve({ count: 0 });
+      });
+      const service = await build(prisma);
+
+      await service.restoreData('t1', envelope({ subjects: [{ id: 's-1' }] }));
+
+      expect(order.length).toBeGreaterThan(2);
+      expect(order[0]).toBe('lock');
+      expect(order.indexOf('count')).toBeGreaterThan(order.indexOf('lock'));
+      expect(order.indexOf('delete')).toBeGreaterThan(order.indexOf('count'));
+    });
+
+    it('R-F0646: aborts when live discussion forums would be cascade-erased', async () => {
+      // discussion_forums is not a Prisma model, so it is counted through raw
+      // SQL. Pre-fix it was not even in the exposure list.
+      const prisma = makePrisma({ discussion_forums: 2 });
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData('t1', envelope({ subjects: [{ id: 's-1' }] })),
+      ).rejects.toThrow(/2 discussion_forums/);
+      expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+    });
+
     it('scopes every guard count by tenant_id', async () => {
+      // Uses a parent that still CASCADES: an unscoped count would see another
+      // tenant's rows and either block a valid restore or, worse, be tuned
+      // away and let a real cascade through.
       const prisma = makePrisma();
       const service = await build(prisma);
       await service.restoreData(
         't1',
-        envelope({ departments: [{ id: 'd-1', name: 'Sci' }] }),
+        envelope({ subjects: [{ id: 's-1', name: 'Math' }] }),
       );
-      expect(prisma.hod_assignments.count).toHaveBeenCalledWith({
+      expect(prisma.class_subjects.count).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
       });
     });
@@ -290,5 +406,26 @@ describe('BackupRestoreService — destructive-restore guards', () => {
         } as unknown as BackupExportResult),
       ).rejects.toThrow(/missing metadata or tables/);
     });
+  });
+});
+
+// Feature 81 (BPB-SECURITY-OPERATIONS-INCIDENTS) D3 domain anchor.
+import { reconcileAfterRestore as f81Reconcile } from './backup-effect-reconciliation.helper';
+
+describe('BPB-SECURITY-OPERATIONS-INCIDENTS domain', () => {
+  it('BP-BLUEPRINT-0436-AC-001 Effect timed out after provider success is reconciled after a snapshot restore', async () => {
+    const sent: string[] = [];
+    const out = await f81Reconcile(
+      'tenant-1',
+      new Date('2026-11-10T08:00:00Z'),
+      [
+        { operationId: 'finance.collect', idempotencyKey: 'k-1', committedAt: new Date('2026-11-10T09:00:00Z'), localState: 'INDETERMINATE' },
+        { operationId: 'finance.collect', idempotencyKey: 'k-0', committedAt: new Date('2026-11-10T07:00:00Z'), localState: 'COMMITTED' },
+      ],
+      { findByIdempotencyKeys: async (_t, keys) => { sent.push(...keys); return [{ idempotencyKey: 'k-1', providerReference: 'p-1', status: 'SUCCEEDED' }]; } },
+    );
+    expect(sent).toEqual(['k-1']);
+    expect(out.results).toEqual([expect.objectContaining({ idempotencyKey: 'k-1', state: 'RECONCILED', action: 'MATCHED', reissue: false })]);
+    expect(out.reissued).toBe(0);
   });
 });

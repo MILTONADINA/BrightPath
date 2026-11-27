@@ -10,14 +10,14 @@ vi.mock('@/lib/api/integrations', () => ({
   fetchBankAccountSettings: vi.fn().mockResolvedValue({ bank_name: 'Equity Bank' }),
   saveBankAccountSettings: vi.fn().mockResolvedValue(undefined),
   fetchGoogleClassroomIntegration: vi.fn().mockResolvedValue({ connected: false }),
-  syncClassroomCourses: vi.fn().mockResolvedValue(undefined),
+  requestClassroomSync: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1',
+    tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),

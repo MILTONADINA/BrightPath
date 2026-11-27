@@ -36,6 +36,15 @@ export class CreateUserDto {
   @IsOptional()
   @IsUUID()
   tenant_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'School the profile is filed under. Required when the creator is scoped to several schools; must be within the creator scope (or the tenant, for a tenant-wide creator).',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
 }
 
 export class UpdateUserDto {
@@ -51,8 +60,9 @@ export class UpdateUserDto {
   @MaxLength(20)
   phone?: string;
 
-  @ApiPropertyOptional({ description: 'Avatar URL' })
+  @ApiPropertyOptional({ description: 'Avatar URL', maxLength: 2048 })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   avatar_url?: string;
 }

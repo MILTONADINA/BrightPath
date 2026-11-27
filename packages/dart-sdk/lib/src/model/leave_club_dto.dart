@@ -14,7 +14,8 @@ part 'leave_club_dto.g.dart';
 /// * [clubId] - Club identifier
 /// * [studentId] - Student identifier
 @BuiltValue()
-abstract class LeaveClubDto implements Built<LeaveClubDto, LeaveClubDtoBuilder> {
+abstract class LeaveClubDto
+    implements Built<LeaveClubDto, LeaveClubDtoBuilder> {
   /// Club identifier
   @BuiltValueField(wireName: r'club_id')
   String get clubId;
@@ -66,7 +67,11 @@ class _$LeaveClubDtoSerializer implements PrimitiveSerializer<LeaveClubDto> {
     LeaveClubDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -123,4 +128,3 @@ class _$LeaveClubDtoSerializer implements PrimitiveSerializer<LeaveClubDto> {
     return result.build();
   }
 }
-

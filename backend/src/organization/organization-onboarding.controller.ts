@@ -1,4 +1,12 @@
-import { Controller, Get, Patch, Post, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Body,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -13,6 +21,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { TrackOnboardingEventDto } from './dto/track-onboarding-event.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { TenantOnboardingQueryDto } from './dto/tenant-onboarding-query.dto';
+import { assertAnalyticsCollectionAdmitted } from '../privacy-rights/analytics-collection-gate.helper';
 
 interface AuthenticatedUser {
   sub: string;
@@ -38,8 +48,8 @@ export class OrganizationOnboardingController {
     status: 200,
     description: 'Onboarding status returned successfully',
   })
-  async getTenantOnboardingStatus() {
-    return this.organizationService.getTenantOnboardingStatus();
+  async getTenantOnboardingStatus(@Query() query: TenantOnboardingQueryDto) {
+    return this.organizationService.getTenantOnboardingStatus(query);
   }
 
   @SkipRoles()
@@ -50,7 +60,13 @@ export class OrganizationOnboardingController {
     description: 'Onboarding state returned successfully',
   })
   async getUserOnboardingState(@CurrentUser() user: AuthenticatedUser) {
-    return this.organizationService.getUserOnboardingState(user.sub);
+    return user.tenant_id
+      ? this.organizationService.getUserOnboardingState(
+          user.sub,
+          'school_admin',
+          user.tenant_id,
+        )
+      : this.organizationService.getUserOnboardingState(user.sub);
   }
 
   @SkipRoles()
@@ -76,17 +92,31 @@ export class OrganizationOnboardingController {
   @ApiOperation({ summary: 'Mark onboarding as complete' })
   @ApiResponse({ status: 201, description: 'Onboarding marked as complete' })
   async completeOnboarding(@CurrentUser() user: AuthenticatedUser) {
-    return this.organizationService.completeOnboarding(user.sub);
+    return user.tenant_id
+      ? this.organizationService.completeOnboarding(
+          user.sub,
+          'school_admin',
+          user.tenant_id,
+        )
+      : this.organizationService.completeOnboarding(user.sub);
   }
 
   @SkipRoles()
   @Post('onboarding-event')
   @ApiOperation({ summary: 'Track an onboarding analytics event' })
   @ApiResponse({ status: 201, description: 'Event tracked successfully' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED while no analytics inventory is approved',
+  })
   async trackOnboardingEvent(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: TrackOnboardingEventDto,
   ) {
+    // Feature 83 FR-004: product analytics collect only under an approved
+    // inventory; none exists in this release, so nothing is persisted.
+    assertAnalyticsCollectionAdmitted();
     return this.organizationService.trackOnboardingEvent(
       { userId: user.sub, tenantId: user.tenant_id },
       dto,

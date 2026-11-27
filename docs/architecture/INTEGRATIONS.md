@@ -1,5 +1,15 @@
 # Integrations Architecture
 
+> **Status:** Target contract under active reconciliation. Existing
+> client-side business calls to Supabase Edge Functions are migration debt, not
+> an approved pattern. Supabase Auth calls and byte transfer through a
+> backend-issued Storage capability are the only client-side exceptions.
+> No production release profile is approved: the checked-in shared Edge serve
+> boundary denies every hosted function before handler work. That source repair
+> is `FIXED_NOT_LIVE` until the exact deployment/orphan receipts tracked in
+> `docs/OWNER_ACTIONS.md` exist. The flows below are target contracts, not proof
+> that their provider operations are active.
+
 ## Payment Integrations
 
 ### M-Pesa (Safaricom Daraja)
@@ -9,12 +19,15 @@
 **Flow**:
 ```
 1. User initiates payment
-2. Frontend → Edge Function (initiate-mpesa-payment)
-3. Edge Function → Safaricom API (STK Push)
+2. Frontend → authenticated NestJS payment endpoint
+3. NestJS validates tenant, payer, invoice, currency, entitlement, idempotency,
+   and provider configuration before requesting the Safaricom STK Push
 4. User receives prompt on phone
 5. User confirms on phone
-6. Safaricom → Callback URL (webhook)
-7. Edge Function → Update payment status in DB
+6. Safaricom → signed callback endpoint
+7. Trusted callback handler verifies provenance and delegates settlement to the
+   canonical backend transaction; it never trusts browser-supplied tenant or
+   amount data
 ```
 
 **Configuration**:
@@ -30,10 +43,12 @@
 **Flow**:
 ```
 1. User enters card details (Stripe Elements)
-2. Stripe.js creates payment intent
-3. Payment processed by Stripe
-4. Stripe → Webhook (stripe-webhook)
-5. Edge Function → Update payment status in DB
+2. Frontend requests a payment intent from the authenticated NestJS API
+3. NestJS derives the payable amount and tenant-owned merchant account, then
+   creates the Stripe intent; Stripe.js confirms only that returned intent
+4. Stripe → signed webhook endpoint
+5. Trusted webhook handler delegates the monotonic financial effect to the
+   canonical backend settlement transaction
 ```
 
 **Configuration**:
@@ -75,25 +90,24 @@ const sig = req.headers.get('stripe-signature');
 const event = stripe.webhooks.constructEvent(body, sig, secret);
 ```
 
-2. **Idempotency**
+2. **Idempotency and atomic settlement**
 ```typescript
-// Check if already processed
-const existing = await supabase
-  .from('webhook_logs')
-  .select()
-  .eq('event_id', event.id)
-  .single();
-if (existing) return; // Already processed
+// Trusted callback boundary: the canonical settlement operation owns the
+// provider-event reservation and financial effect in one database transaction.
+const result = await settlementApi.applyProviderEvent({
+  provider: 'stripe',
+  eventId: event.id,
+  payload: verifiedPayload,
+});
 ```
 
 3. **Retry Handling**
 ```typescript
-// Log for retry visibility
-await supabase.from('webhook_logs').insert({
-  provider: 'stripe',
-  event_id: event.id,
-  status: 'processed'
-});
+// A retry receives the durable prior result. An indeterminate capture remains
+// quarantined for reconciliation; it is never blindly re-issued.
+if (result.status === 'reconciliation_required') {
+  await alertOperations(result.recoveryIdentity);
+}
 ```
 
 ---
@@ -110,8 +124,18 @@ await supabase.from('webhook_logs').insert({
 
 ## Adding New Integrations
 
-1. Create Edge Function in `supabase/functions/`
-2. Add secrets to Supabase dashboard
-3. Implement webhook handler if needed
-4. Add monitoring checks
-5. Document in this file
+1. Define the user outcome, provider failure model, and stable API acceptance
+   criteria.
+2. Add a validated, authorized, tenant-scoped NestJS contract and provider
+   adapter; keep provider secrets in the server-side secret store.
+3. Add a minimal trusted callback handler only when the provider requires a
+   public webhook boundary. The handler verifies authenticity and delegates
+   authoritative writes to the canonical backend transaction.
+4. Add idempotency, timeout, retry, duplicate, out-of-order, partial-failure,
+   reconciliation, and rollback/containment tests.
+5. Add exact-artifact deployment, monitoring, alerting, and recovery evidence,
+   then update this file and the applicable ADR.
+
+Browser and native code must not invoke a business Edge Function or Supabase
+table directly. Auth-specific ceremonies may use an approved auth function;
+all application data reads and writes traverse NestJS.

@@ -10,14 +10,22 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePolicyDto } from './dto/create-policy.dto';
 import { UpdatePolicyDto } from './dto/update-policy.dto';
+import { RoleScopedRequest } from '../auth/roles.guard';
+import { requireActorId } from '../common/require-actor-id';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Policy-template CRUD for `platform`. Split out of PlatformController to honour
@@ -26,6 +34,8 @@ import { UpdatePolicyDto } from './dto/update-policy.dto';
  */
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('platform')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlatformPoliciesController {
@@ -33,43 +43,56 @@ export class PlatformPoliciesController {
 
   @Get('policies')
   @ApiOperation({ summary: 'Get policy templates' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
-  async getPolicies(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.platformService.getPolicies(tenantId);
+  @Roles(UserRole.ADMIN)
+  async getPolicies(@Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.platformService.getPolicies(tenantId, req.organizationScope);
   }
 
   @Post('policies')
   @ApiOperation({ summary: 'Create a policy' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
-  async createPolicy(@Body() dto: CreatePolicyDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
-    return this.platformService.createPolicy(tenantId, userId, dto);
+  @Roles(UserRole.ADMIN)
+  async createPolicy(
+    @Body() dto: CreatePolicyDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    const userId = requireActorId(req.user?.sub);
+    return this.platformService.createPolicy(
+      tenantId,
+      userId,
+      dto,
+      req.organizationScope,
+    );
   }
 
   @Patch('policies/:id')
   @ApiOperation({ summary: 'Update a policy' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   async updatePolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePolicyDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.platformService.updatePolicy(
       id,
-      req.user?.tenant_id ?? '',
+      requireTenantId(req.user?.tenant_id),
       dto,
+      req.organizationScope,
     );
   }
 
   @Delete('policies/:id')
   @ApiOperation({ summary: 'Delete a policy' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)
+  @Roles(UserRole.ADMIN)
   async deletePolicy(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.platformService.deletePolicy(id, req.user?.tenant_id ?? '');
+    return this.platformService.deletePolicy(
+      id,
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope,
+    );
   }
 }

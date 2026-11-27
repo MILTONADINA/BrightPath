@@ -1,4 +1,7 @@
-import { PrismaService } from '../prisma/prisma.service';
+import {
+  JoinableDbClient,
+  withJoinedTransaction,
+} from '../common/joined-transaction.helper';
 
 /**
  * Soft-delete a class (is_active=false) AND cascade to its class_sections in one
@@ -7,11 +10,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * dropdowns / timetable-init / attendance / enrollment. Tenant-scoped.
  */
 export async function softDeleteClassCascade(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   id: string,
   tenantId: string,
 ) {
-  return prisma.$transaction(async (tx) => {
+  return withJoinedTransaction(prisma, async (tx) => {
     await tx.class_sections.updateMany({
       where: { class_id: id, tenant_id: tenantId, is_active: true },
       data: { is_active: false },

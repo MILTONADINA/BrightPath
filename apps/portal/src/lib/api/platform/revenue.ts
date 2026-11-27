@@ -1,10 +1,13 @@
 /**
- * Platform API — Revenue, Plan Catalog, DB-replacement helpers, Maintenance Mode (extended)
+ * Platform API — Revenue, plan catalog, and DB-replacement helpers
  */
 
 import { backendApi } from '../backend-api-client';
-import type { RateLimitConfig } from './types';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
+import { controlPlaneAuditEntityTypes, fetchControlPlaneAuditPage } from './control-plane-audit';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
+import { normalizeMrrData, normalizeMonthlyRevenue, normalizeOutstanding, normalizeRevenueByCountry, normalizeRevenueByPlan, normalizeTopTenants } from './revenue-response';
+import { requireCurrencyBuckets, requireExactWireMoney, requireRecord } from './exact-response';
 
 // ============================================================================
 // PLATFORM REVENUE
@@ -20,44 +23,36 @@ export type {
   OutstandingData,
 } from './revenue-types';
 
-import type {
-  CurrencyBucket,
-  MrrData,
-  MonthlyRevenueData,
-  RevenueByPlanData,
-  RevenueByCountryData,
-  TopTenantData,
-  OutstandingData,
-} from './revenue-types';
+import type { CurrencyBucket, MrrData, MonthlyRevenueData, RevenueByPlanData, RevenueByCountryData, TopTenantData, OutstandingData } from './revenue-types';
 
 export async function fetchMrrData(): Promise<MrrData> {
-  const { data } = await backendApi.get<MrrData>('/platform/revenue/mrr');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/mrr');
+  return normalizeMrrData(data);
 }
 
 export async function fetchMonthlyRevenue(): Promise<MonthlyRevenueData[]> {
-  const { data } = await backendApi.get<MonthlyRevenueData[]>('/platform/revenue/monthly');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/monthly');
+  return normalizeMonthlyRevenue(data);
 }
 
 export async function fetchRevenueByPlan(): Promise<RevenueByPlanData[]> {
-  const { data } = await backendApi.get<RevenueByPlanData[]>('/platform/revenue/by-plan');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/by-plan');
+  return normalizeRevenueByPlan(data);
 }
 
 export async function fetchRevenueByCountry(): Promise<RevenueByCountryData[]> {
-  const { data } = await backendApi.get<RevenueByCountryData[]>('/platform/revenue/by-country');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/by-country');
+  return normalizeRevenueByCountry(data);
 }
 
 export async function fetchTopPayingTenants(): Promise<TopTenantData[]> {
-  const { data } = await backendApi.get<TopTenantData[]>('/platform/revenue/top-tenants');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/top-tenants');
+  return normalizeTopTenants(data);
 }
 
 export async function fetchOutstandingInvoices(): Promise<OutstandingData[]> {
-  const { data } = await backendApi.get<OutstandingData[]>('/platform/revenue/outstanding');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/outstanding');
+  return normalizeOutstanding(data);
 }
 
 // ============================================================================
@@ -66,6 +61,7 @@ export async function fetchOutstandingInvoices(): Promise<OutstandingData[]> {
 
 export interface PlatformDashboardMetrics {
   totalTenants: number;
+  activeSubscriptions: number;
   totalActiveUsers: number;
   totalStudentsManaged: number;
   /**
@@ -73,7 +69,7 @@ export interface PlatformDashboardMetrics {
    * this figure is converted; currencies without a rate are listed in
    * `revenueUnconvertedCurrencies` and are NOT included in the number.
    */
-  revenueThisMonth: number;
+  revenueThisMonth: string;
   revenueCurrency?: string;
   revenueByCurrency?: CurrencyBucket[];
   revenueMixedCurrency?: boolean;
@@ -86,7 +82,7 @@ export interface PlatformDashboardTenant {
   type: string;
   subscription_plan: string | null;
   student_count: number;
-  status: string;
+  status: "active" | "suspended" | "inactive" | string;
   created_date: string;
 }
 
@@ -98,8 +94,19 @@ export interface PlatformPaymentIssue {
 }
 
 export async function fetchPlatformDashboardMetrics(): Promise<PlatformDashboardMetrics> {
-  const { data } = await backendApi.get<PlatformDashboardMetrics>('/platform/dashboard/metrics');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/dashboard/metrics');
+  const row = requireRecord(data, 'platform dashboard metrics response');
+  return {
+    ...row,
+    revenueThisMonth: requireExactWireMoney(
+      row.revenueThisMonth,
+      'revenueThisMonth',
+    ),
+    revenueByCurrency: requireCurrencyBuckets(
+      row.revenueByCurrency,
+      'revenueByCurrency',
+    ),
+  } as unknown as PlatformDashboardMetrics;
 }
 
 export async function fetchPlatformDashboardTenants(searchQuery?: string): Promise<PlatformDashboardTenant[]> {
@@ -132,25 +139,21 @@ export async function fetchTenantDirectoryList(): Promise<TenantDirectoryItem[]>
   // Canonical list route is GET /platform/tenants; '/platform/tenants/list'
   // matched the :id param route (id="list") and ParseUUIDPipe 400'd it, so the
   // whole directory failed to load.
-  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants');
-  return data;
+  return fetchAllPlatformTenantRows<TenantDirectoryItem>();
 }
 
 export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> {
-  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants/registry-list');
-  return data;
+  // INV-CONTRACT-010: '/platform/tenants/registry-list' is not a route. It fell
+  // through to `@Get('tenants/:id')` with id='registry-list', ParseUUIDPipe
+  // rejected it, and every mount of the platform tenant directory 400'd — the
+  // SAME shadowing already diagnosed for '/platform/tenants/list' seven lines
+  // above. Both names now resolve to the one canonical paginated list route.
+  return fetchAllPlatformTenantRows<TenantDirectoryItem>();
 }
 
-export async function platformSuspendTenant(tenantId: string): Promise<void> {
-  // Realigned to the canonical PATCH /platform/tenants/:id (UpdateTenantDto
-  // accepts status: 'suspended'); there is no dedicated /suspend sub-route.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'suspended' });
-}
-
-export async function platformActivateTenant(tenantId: string): Promise<void> {
-  // Realigned to PATCH /platform/tenants/:id with status: 'active'.
-  await backendApi.patch(`/platform/tenants/${tenantId}`, { status: 'active' });
-}
+// Suspend/activate through PATCH status is retired (feature 36 FR-022): a
+// tenant is restricted or lifted only through the separately catalogued
+// operations on /platform-admin/tenants/:id/restriction.
 
 export async function fetchTenantPrincipalUser(tenantId: string): Promise<{ id: string; full_name: string } | null> {
   const { data } = await backendApi.get<{ id: string; full_name: string } | null>(`/platform/tenants/${tenantId}/principal-user`);
@@ -186,21 +189,21 @@ export interface PlatformAuditLogFilters {
   search?: string;
 }
 
+// Feature 37 FR-002: repointed to the scoped GET /audit/search (operator =
+// control-plane facts only, no payload); see ./control-plane-audit.ts.
 export async function fetchPlatformAuditLogsFiltered(filters: PlatformAuditLogFilters): Promise<PlatformAuditLogEntry[]> {
-  const { data } = await backendApi.get<PlatformAuditLogEntry[]>('/platform/audit-logs/search', {
-    params: filters,
-  });
-  return data;
+  return fetchControlPlaneAuditPage(filters);
 }
 
+// GET /platform/audit-logs/actions scanned every tenant's audit rows and is
+// denied to the operator (FR-002). No control-plane action facet route exists
+// yet (open question s37), so the action filter is free text.
 export async function fetchAuditLogUniqueActions(): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>('/platform/audit-logs/actions');
-  return data;
+  return [];
 }
 
 export async function fetchAuditLogUniqueEntityTypes(): Promise<string[]> {
-  const { data } = await backendApi.get<string[]>('/platform/audit-logs/entity-types');
-  return data;
+  return controlPlaneAuditEntityTypes();
 }
 
 // ============================================================================
@@ -212,8 +215,8 @@ export interface PlanCatalogItem {
   tier_name: string;
   display_name: string;
   description: string | null;
-  monthly_price: number;
-  annual_price: number;
+  monthly_price: string;
+  annual_price: string;
   trial_days: number;
   is_active: boolean;
   sort_order: number;
@@ -246,42 +249,4 @@ export async function fetchPlanFeatures(): Promise<PlanFeatureItem[]> {
 export async function deletePlanCatalogItem(planId: string): Promise<void> {
   // Plan deletion lives under the finance platform-writes controller.
   await backendApi.delete(`/finance/subscription-plans/${planId}`);
-}
-
-// ============================================================================
-// MAINTENANCE MODE (direct DB replacement helpers)
-// ============================================================================
-
-export interface PlatformMaintenanceConfig {
-  id?: string;
-  enabled: boolean;
-  message: string;
-  scheduled_start?: string;
-  scheduled_end?: string;
-  allowed_ips?: string[];
-  updated_at?: string;
-  updated_by?: string;
-}
-
-export async function fetchPlatformMaintenanceMode(): Promise<PlatformMaintenanceConfig> {
-  // Canonical route is /platform/maintenance (not /maintenance-mode).
-  const { data } = await backendApi.get<PlatformMaintenanceConfig>('/platform/maintenance');
-  return data;
-}
-
-export async function updatePlatformMaintenanceMode(config: Partial<PlatformMaintenanceConfig>): Promise<void> {
-  await backendApi.put('/platform/maintenance', config);
-}
-
-// ============================================================================
-// RATE LIMIT CONFIG (direct DB replacement helpers)
-// ============================================================================
-
-export async function fetchRateLimitConfigsList(): Promise<RateLimitConfig[]> {
-  const { data } = await backendApi.get<RateLimitConfig[]>('/platform/rate-limits');
-  return data;
-}
-
-export async function updateRateLimitConfigById(id: string, updates: Partial<RateLimitConfig>): Promise<void> {
-  await backendApi.patch(`/platform/rate-limits/${id}`, updates);
 }

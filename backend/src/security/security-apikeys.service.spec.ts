@@ -1,10 +1,34 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import {
   API_KEY_ENFORCEMENT,
   SecurityApiKeysService,
 } from './security-apikeys.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+// Pin only Date: the fixtures below carry fixed 2026/2027 dates that the code under test compares with
+// the current time, so the real clock would eventually expire them. Timers stay real.
+const PINNED_NOW = new Date('2026-11-10T12:00:00Z');
+const PIN_ALL_BUT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+beforeEach(() =>
+  jest.useFakeTimers({ now: PINNED_NOW, doNotFake: [...PIN_ALL_BUT_DATE] }),
+);
+afterEach(() => jest.useRealTimers());
 
 describe('SecurityApiKeysService', () => {
   let service: SecurityApiKeysService;
@@ -33,6 +57,7 @@ describe('SecurityApiKeysService', () => {
             profiles: { findUnique: jest.fn() },
             api_keys: {
               findMany: jest.fn(),
+              count: jest.fn(),
               findFirst: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
@@ -44,6 +69,7 @@ describe('SecurityApiKeysService', () => {
 
     service = module.get(SecurityApiKeysService);
     prisma = module.get(PrismaService);
+    prisma.api_keys.count.mockResolvedValue(0);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -55,19 +81,30 @@ describe('SecurityApiKeysService', () => {
   describe('listKeys', () => {
     it('returns [] without a tenant', async () => {
       noTenant();
-      expect(await service.listKeys('u-1')).toEqual([]);
+      expect(await service.listKeys('u-1')).toEqual({
+        items: [],
+        total: 0,
+        pageInfo: { hasMore: false, nextCursor: null },
+        enforcement: API_KEY_ENFORCEMENT,
+      });
     });
 
     it('returns [] for empty userId without DB lookup', async () => {
-      expect(await service.listKeys('')).toEqual([]);
+      expect(await service.listKeys('')).toEqual({
+        items: [],
+        total: 0,
+        pageInfo: { hasMore: false, nextCursor: null },
+        enforcement: API_KEY_ENFORCEMENT,
+      });
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('maps DB rows to the portal shape', async () => {
       withTenant();
       prisma.api_keys.findMany.mockResolvedValue([keyRow]);
+      prisma.api_keys.count.mockResolvedValue(1);
       const result = await service.listKeys('u-1');
-      expect(result[0]).toEqual({
+      expect(result.items[0]).toEqual({
         id: 'k-1',
         tenant_id: 't-1',
         name: 'CI Key',
@@ -80,6 +117,7 @@ describe('SecurityApiKeysService', () => {
         status: 'active',
         created_at: '2026-01-01T00:00:00.000Z',
       });
+      expect(result.enforcement).toBe(API_KEY_ENFORCEMENT);
     });
 
     it('reports a key past its expires_at as status "expired", never "active"', async () => {
@@ -88,7 +126,7 @@ describe('SecurityApiKeysService', () => {
         { ...keyRow, expires_at: new Date(Date.now() - 60_000) },
       ]);
       const result = await service.listKeys('u-1');
-      expect(result[0].status).toBe('expired');
+      expect(result.items[0].status).toBe('expired');
     });
 
     it('reports a soft-revoked key as status "revoked" even if also expired', async () => {
@@ -101,8 +139,8 @@ describe('SecurityApiKeysService', () => {
         },
       ]);
       const result = await service.listKeys('u-1');
-      expect(result[0].status).toBe('revoked');
-      expect(result[0].is_active).toBe(false);
+      expect(result.items[0].status).toBe('revoked');
+      expect(result.items[0].is_active).toBe(false);
     });
 
     it('applies defaults for null scopes/rate/timestamps', async () => {
@@ -119,7 +157,7 @@ describe('SecurityApiKeysService', () => {
         },
       ]);
       const result = await service.listKeys('u-1');
-      expect(result[0]).toMatchObject({
+      expect(result.items[0]).toMatchObject({
         permissions: [],
         rate_limit: 1000,
         expires_at: null,
@@ -128,51 +166,29 @@ describe('SecurityApiKeysService', () => {
         created_at: '',
       });
     });
-  });
 
-  describe('createKey', () => {
-    it('throws when caller has no tenant', async () => {
-      noTenant();
-      await expect(
-        service.createKey('u-1', { name: 'x', permissions: [] }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('creates a key and returns a one-time secret', async () => {
+    it('returns a stable cursor and authoritative total when another page exists', async () => {
       withTenant();
-      prisma.api_keys.create.mockResolvedValue(keyRow);
-      const result = await service.createKey('u-1', {
-        name: 'CI Key',
-        permissions: ['read'],
-        rate_limit: 500,
-        expires_at: '2027-01-01T00:00:00Z',
+      const rows = Array.from({ length: 3 }, (_, index) => ({
+        ...keyRow,
+        id: `00000000-0000-4000-8000-00000000000${3 - index}`,
+      }));
+      prisma.api_keys.findMany.mockResolvedValue(rows);
+      prisma.api_keys.count.mockResolvedValue(8);
+
+      const result = await service.listKeys('u-1', undefined, 2);
+
+      expect(result.items).toHaveLength(2);
+      expect(result.total).toBe(8);
+      expect(result.pageInfo).toEqual({
+        hasMore: true,
+        nextCursor: rows[1].id,
       });
-      expect(result.secret).toMatch(/^bp_[0-9a-f]{48}$/);
-      expect(result.key.id).toBe('k-1');
-      // The creation response must state, at the moment of issuance, that the
-      // key authenticates nothing yet (security-enforcement.ts precedent) —
-      // rather than silently advertising scopes/rate-limit/expiry as controls.
-      expect(result.enforcement).toBe(API_KEY_ENFORCEMENT);
-      expect(result.enforcement.authenticates_requests).toBe(false);
-      expect(result.enforcement.scopes_enforced).toBe(false);
-      expect(result.enforcement.rate_limit_enforced).toBe(false);
-      expect(result.enforcement.expiry_enforced).toBe(false);
-      expect(result.enforcement.notes.length).toBeGreaterThan(0);
-      const data = prisma.api_keys.create.mock.calls[0][0].data;
-      expect(data.tenant_id).toBe('t-1');
-      expect(data.scopes).toEqual(['read']);
-      expect(data.rate_limit_per_hour).toBe(500);
-      expect(data.expires_at).toBeInstanceOf(Date);
-      expect(data.created_by).toBe('u-1');
-    });
-
-    it('defaults rate limit and null expiry when omitted', async () => {
-      withTenant();
-      prisma.api_keys.create.mockResolvedValue(keyRow);
-      await service.createKey('u-1', { name: 'CI', permissions: [] });
-      const data = prisma.api_keys.create.mock.calls[0][0].data;
-      expect(data.rate_limit_per_hour).toBe(1000);
-      expect(data.expires_at).toBeNull();
+      expect(prisma.api_keys.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't-1' },
+        orderBy: { id: 'desc' },
+        take: 3,
+      });
     });
   });
 
@@ -202,5 +218,92 @@ describe('SecurityApiKeysService', () => {
         data: { is_active: false },
       });
     });
+  });
+
+  // Feature 80 US-80.2 / BP-BLUEPRINT-0428-AC-001 (D4 anchor).
+  it('never returns key material after creation and keeps secret canaries out of responses and logs', async () => {
+    const CANARY = 'bp-canary-7f3e9c1d-secret-must-never-leave';
+    const logged: string[] = [];
+    const capture = (...args: unknown[]) => {
+      logged.push(
+        args
+          .map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))
+          .join(' '),
+      );
+    };
+    const spies = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map(
+      (m) => jest.spyOn(Logger.prototype as any, m).mockImplementation(capture),
+    );
+    const consoleSpies = (
+      ['log', 'warn', 'error', 'info', 'debug'] as const
+    ).map((m) => jest.spyOn(console as any, m).mockImplementation(capture));
+    try {
+      // Rows as stored after creation, including the hash column and canaries
+      // planted in every secret-bearing column a careless mapper might echo.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+      prisma.api_keys.findMany.mockResolvedValue([
+        {
+          ...keyRow,
+          key_hash: CANARY,
+          secret: CANARY,
+          raw_key: CANARY,
+          key: CANARY,
+          created_by: 'u-9',
+        },
+      ]);
+      prisma.api_keys.count.mockResolvedValue(1);
+      prisma.api_keys.findFirst.mockResolvedValue({
+        id: 'k-1',
+        key_hash: CANARY,
+      });
+      prisma.api_keys.update.mockResolvedValue({
+        ...keyRow,
+        key_hash: CANARY,
+        is_active: false,
+      });
+
+      const page = await service.listKeys('u-1');
+      const revoked = await service.revokeKey('u-1', 'k-1');
+
+      // Only the non-secret projection leaves the service.
+      expect(Object.keys(page.items[0]).sort()).toEqual([
+        'created_at',
+        'expires_at',
+        'id',
+        'is_active',
+        'key_prefix',
+        'last_used_at',
+        'name',
+        'permissions',
+        'rate_limit',
+        'status',
+        'tenant_id',
+      ]);
+      expect(revoked).toEqual({ success: true });
+      const responses = JSON.stringify({ page, revoked });
+      expect(responses).not.toContain(CANARY);
+      expect(responses).not.toMatch(/key_hash|raw_key|"secret"/);
+      // The revoke lookup never even selects the hash.
+      expect(prisma.api_keys.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ select: { id: true } }),
+      );
+
+      // Issuance stays unavailable: no creation path can mint or return key
+      // material until enforcement exists, and the disclosure says so.
+      expect(
+        (service as unknown as Record<string, unknown>).createKey,
+      ).toBeUndefined();
+      expect(
+        (service as unknown as Record<string, unknown>).create,
+      ).toBeUndefined();
+      expect(prisma.api_keys.create).not.toHaveBeenCalled();
+      expect(page.enforcement).toBe(API_KEY_ENFORCEMENT);
+      expect(page.enforcement.authenticates_requests).toBe(false);
+
+      // Nothing logged on these paths carries the canary.
+      expect(logged.join('\n')).not.toContain(CANARY);
+    } finally {
+      for (const spy of [...spies, ...consoleSpies]) spy.mockRestore();
+    }
   });
 });

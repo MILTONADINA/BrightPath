@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { failureSummaryText, parseTypedFailure } from "@/lib/api/validationFailure";
 import {
   DEFAULT_SESSION_SETTINGS,
   parseUserAgent,
@@ -36,24 +37,19 @@ export function useActiveSessions() {
       // Get the current auth session (flat shape from the backend API).
       const currentSession = await sessionsApi.getAuthSession();
 
-      // Fetch from our custom sessions table if the endpoint exists. This is
-      // best-effort: when the backend has no session-detail endpoint we fall
-      // back to surfacing just the current session instead of erroring out.
-      let sessions: Awaited<
-        ReturnType<typeof sessionsApi.fetchUserSessionsWithDetails>
-      > = [];
-      try {
-        sessions = await sessionsApi.fetchUserSessionsWithDetails(user.id);
-      } catch {
-        sessions = [];
-      }
+      // The server inventory is authoritative. A locally known browser session
+      // is not evidence that the inventory is complete, so detail failures must
+      // remain query errors rather than becoming a successful one-device list.
+      const sessions = await sessionsApi.fetchUserSessionsWithDetails(user.id);
 
       // If we have custom sessions, use those
       if (sessions?.length) {
-        return sessions.map((s) => {
+        return sessions.map((s): Session => {
           const parsed = parseUserAgent(s.user_agent);
           return {
             ...s,
+            // The session inventory has no separate update stamp; last activity is the latest change.
+            updated_at: s.last_active_at,
             device_type: parsed.device,
             browser: parsed.browser,
             os: parsed.os,
@@ -62,7 +58,7 @@ export function useActiveSessions() {
             // the exact row from the JWT session_id claim; only that ID is safe
             // to protect from revocation.
             is_current: Boolean(currentSession?.id && s.id === currentSession.id),
-          } as Session;
+          };
         });
       }
 
@@ -71,7 +67,7 @@ export function useActiveSessions() {
         const parsed = parseUserAgent(navigator.userAgent);
         return [
           {
-            id: currentSession.id || currentSession.access_token,
+            id: currentSession.id || currentSession.session_id,
             user_id: user.id,
             created_at: currentSession.created_at || new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -100,20 +96,14 @@ export function useSessionSettings() {
     queryFn: async () => {
       if (!profile?.tenant_id) return DEFAULT_SESSION_SETTINGS;
 
-      // Best-effort: fall back to defaults when the tenant has no stored
-      // session settings (or the endpoint is unavailable) instead of erroring.
-      try {
-        const [sessionSettings, securitySettings] = await Promise.all([
-          sessionsApi.fetchTenantSessionSettings(),
-          sessionsApi.fetchSecuritySettings(),
-        ]);
-        return {
-          ...(sessionSettings as unknown as SessionSettings),
-          enforcement: securitySettings.enforcement,
-        };
-      } catch {
-        return DEFAULT_SESSION_SETTINGS;
-      }
+      const [sessionSettings, securitySettings] = await Promise.all([
+        sessionsApi.fetchTenantSessionSettings(),
+        sessionsApi.fetchSecuritySettings(),
+      ]);
+      return {
+        ...(sessionSettings as unknown as SessionSettings),
+        enforcement: securitySettings.enforcement,
+      };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -143,11 +133,12 @@ export function useUpdateSessionSettings() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["session-settings"] });
+      void queryClient.invalidateQueries({ queryKey: ["session-settings"] });
       toast.success("Session settings updated");
     },
     onError: (error: Error) => {
-      toast.error(`Failed to update settings: ${error.message}`);
+      // US-53.2: text comes from the typed failure code, never the server message.
+      toast.error(failureSummaryText(parseTypedFailure(error)));
     },
   });
 }
@@ -175,7 +166,7 @@ export function useRevokeSession() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success("Session revoked");
     },
     onError: (error: Error) => {
@@ -224,7 +215,7 @@ export function useLogoutAllDevices() {
       }
     },
     onSuccess: (_, { keepCurrent }) => {
-      queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
       toast.success(
         keepCurrent ? "All other devices logged out" : "Logged out of all devices",
       );
@@ -246,7 +237,7 @@ export function useRecordActivity() {
       if (!authData) return;
 
       // Update last activity in sessions table
-      await sessionsApi.updateSessionActivity(authData.access_token);
+      await sessionsApi.updateSessionActivity(authData.id);
     },
   });
 }

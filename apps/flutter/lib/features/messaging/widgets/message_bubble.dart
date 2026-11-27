@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/performance/image_optimizer.dart';
+import '../domain/message_time.dart';
 import '../models/message_models.dart';
 
 /// A single chat message bubble with alignment based on sender.
@@ -23,7 +25,11 @@ class MessageBubble extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      // Feature 40 FR-002: own messages sit at the reading end, so the
+      // thread mirrors in right-to-left.
+      alignment: isMe
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.75,
@@ -34,11 +40,11 @@ class MessageBubble extends StatelessWidget {
           color: isMe
               ? theme.colorScheme.primary
               : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isMe ? 16 : 4),
-            bottomRight: Radius.circular(isMe ? 4 : 16),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(16),
+            topEnd: const Radius.circular(16),
+            bottomStart: Radius.circular(isMe ? 16 : 4),
+            bottomEnd: Radius.circular(isMe ? 4 : 16),
           ),
         ),
         child: Column(
@@ -72,8 +78,9 @@ class MessageBubble extends StatelessWidget {
       return Text(
         message.content,
         style: theme.textTheme.bodyMedium?.copyWith(
-          color:
-              isMe ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+          color: isMe
+              ? theme.colorScheme.onPrimary
+              : theme.colorScheme.onSurface,
         ),
       );
     }
@@ -86,7 +93,7 @@ class MessageBubble extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          _formatTime(message.createdAt),
+          messageClockLabel(message.createdAt),
           style: theme.textTheme.bodySmall?.copyWith(
             fontSize: 10,
             color: isMe
@@ -123,12 +130,6 @@ class MessageBubble extends StatelessWidget {
       ],
     );
   }
-
-  String _formatTime(DateTime dt) {
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
-  }
 }
 
 /// Date separator chip shown between messages on different days.
@@ -140,16 +141,7 @@ class DateSeparator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final now = DateTime.now();
-    String label;
-
-    if (_isSameDay(date, now)) {
-      label = 'Today';
-    } else if (_isSameDay(date, now.subtract(const Duration(days: 1)))) {
-      label = 'Yesterday';
-    } else {
-      label = '${date.day}/${date.month}/${date.year}';
-    }
+    final label = messageDateLabel(date);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -170,9 +162,5 @@ class DateSeparator extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

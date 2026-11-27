@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchUserProfile } from "@/lib/api/auth";
 import { fetchCountryPresetById } from "@/lib/api/settings";
 import { initializeTenantForSignup } from "@/lib/services/rpcService";
+import { isInstitutionLevel, type InstitutionLevel } from "@/lib/constants/institution-levels";
 import { backendApi } from "@/lib/backend-api";
 import {
   Card,
@@ -14,9 +15,7 @@ import {
 } from "@/components/ui/card";
 import { toast } from "sonner";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
-import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { getErrorMessage } from "@/lib/error-utils";
-import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { Box } from "@mui/material";
 import { SetupWizardSchoolForm } from "./SetupWizardSchoolForm";
 
@@ -28,11 +27,11 @@ export function SetupWizard() {
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCountry, setSelectedCountry] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState("");
   const [formData, setFormData] = useState({
     schoolName: "",
     currency: "KES",
     schoolType: "secondary",
+    institutionLevel: "" as InstitutionLevel | "",
     firstName: "",
     lastName: "",
   });
@@ -83,28 +82,30 @@ export function SetupWizard() {
       }
     };
 
-    fetchUserData();
+    void fetchUserData(); // void: fetchUserData catches and logs its own errors
   }, [user]);
 
+  // Feature 36 FR-009 / FR-012: setup has no plan or trial step. The client
+  // never requests a free plan, trial or tier activation; commercial terms
+  // come only from an approved offer the backend presents after setup.
+  // Feature 93 (US-93.2, FR-003): the wizard no longer offers a plan step or
+  // calls the prototype POST /entitlements/subscription
+  // (saas.subscription.create). That operation has no accepted requirement,
+  // acceptance or ADR, so it is absent from navigation and denied by the
+  // server. The controlled-release subscription is activated by a BrightPath
+  // operator (BP-SAAS-ACTIVATE-001); until then billing shows
+  // "No subscription - contact BrightPath".
   const handleCountrySelect = (countryId: string) => {
     setSelectedCountry(countryId);
     setStep(1);
   };
 
-  const handlePlanSelect = (planId: string, isCustom?: boolean) => {
-    if (isCustom) {
-      navigate("/contact");
-      return;
-    }
-    setSelectedPlan(planId);
-    setStep(2);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    if (!selectedPlan) {
-      toast.error("Choose a subscription plan before continuing.");
+    const institutionLevel = formData.institutionLevel;
+    if (!isInstitutionLevel(institutionLevel)) {
+      toast.error("Please select the institution level");
       return;
     }
 
@@ -132,6 +133,7 @@ export function SetupWizard() {
         countryCode: selectedCountry,
         currency: currency,
         schoolType: schoolType,
+        institutionLevel,
         fullName: fullName,
         email: user.email || "",
       });
@@ -142,9 +144,8 @@ export function SetupWizard() {
         throw new Error("Organization setup did not return a tenant identifier.");
       }
 
-      // The backend activates zero-cost Starter or starts a 30-day paid trial.
-      // Do not complete setup until that subscription row is persisted.
-      await subscribeToPlan(result.tenant_id, selectedPlan, true);
+      // No subscription, free plan or trial is requested here (FR-009,
+      // FR-012); activation is server-side from approved terms only.
 
       if (result?.school_id && result?.tenant_id) {
         // 1. Create grade scale from country preset
@@ -216,12 +217,11 @@ export function SetupWizard() {
       toast.success(
         "Setup complete! Your school is configured with country-specific settings."
       );
-      navigate("/dashboard");
+      void navigate("/dashboard"); // void: router navigation does not reject unhandled
       window.location.reload();
     } catch (error: unknown) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Setup wizard failed:", error);
-      });
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Setup wizard failed:", error);
       toast.error(getErrorMessage(error) || "Failed to complete setup");
     } finally {
       setIsLoading(false);
@@ -234,11 +234,9 @@ export function SetupWizard() {
         <CardHeader>
           <CardTitle>Complete Your Setup</CardTitle>
           <CardDescription>
-            Step {step + 1} of 3 -{" "}
+            Step {step + 1} of 2 -{" "}
             {step === 0
               ? "Country"
-              : step === 1
-              ? "Plan"
               : isGroup
               ? "Organization Details"
               : "School Details"}
@@ -247,19 +245,13 @@ export function SetupWizard() {
         <CardContent>
           {step === 0 && <CountrySelectionStep onNext={handleCountrySelect} />}
           {step === 1 && (
-            <PlanSelectionStep
-              onNext={handlePlanSelect}
-              onBack={() => setStep(0)}
-            />
-          )}
-          {step === 2 && (
             <SetupWizardSchoolForm
               formData={formData}
               setFormData={setFormData}
               isGroup={isGroup}
               isLoading={isLoading}
-              onBack={() => setStep(1)}
-              onSubmit={handleSubmit}
+              onBack={() => setStep(0)}
+              onSubmit={(e) => { void handleSubmit(e); }}
             />
           )}
         </CardContent>

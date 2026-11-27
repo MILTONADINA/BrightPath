@@ -6,6 +6,23 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllRows } from './pagination';
+
+async function fetchCompleteCounselingList<T>(
+  url: string,
+  params?: Record<string, unknown>,
+  alwaysSendOptions = false
+): Promise<T[]> {
+  return fetchAllRows<T>(
+    (cursor) =>
+      alwaysSendOptions || params || cursor
+        ? backendApi.get<T[]>(url, {
+            params: { ...params, limit: 100, ...(cursor ? { cursor } : {}) },
+          })
+        : backendApi.get<T[]>(url),
+    { resource: 'Counseling records', maxRows: 10_000 }
+  );
+}
 
 // ============================================
 // Types
@@ -49,28 +66,17 @@ export async function fetchCounselingSessions(filters?: {
   startDate?: string;
   endDate?: string;
 }): Promise<CounselingSession[]> {
-  const { data } = await backendApi.get<CounselingSession[]>('/counseling/sessions', {
-    params: filters,
-  });
-  return data;
+  return fetchCompleteCounselingList('/counseling/sessions', filters, true);
 }
 
 export async function fetchStudentCounselingHistory(
   studentId: string
 ): Promise<CounselingSession[]> {
-  const { data } = await backendApi.get<CounselingSession[]>(
-    `/counseling/students/${studentId}/history`
-  );
-  return data;
+  return fetchCompleteCounselingList(`/counseling/students/${studentId}/history`);
 }
 
-export async function fetchUpcomingSessions(
-  counselorId: string
-): Promise<CounselingSession[]> {
-  const { data } = await backendApi.get<CounselingSession[]>(
-    `/counseling/counselors/${counselorId}/upcoming`
-  );
-  return data;
+export async function fetchUpcomingSessions(counselorId: string): Promise<CounselingSession[]> {
+  return fetchCompleteCounselingList(`/counseling/counselors/${counselorId}/upcoming`);
 }
 
 // ============================================
@@ -86,12 +92,9 @@ export async function createCounselingSession(
 
 export async function updateCounselingSession(
   id: string,
-  updates: Partial<CounselingSession>
+  updates: Partial<Omit<CounselingSession, 'status'>>
 ): Promise<CounselingSession> {
-  const { data } = await backendApi.patch<CounselingSession>(
-    `/counseling/sessions/${id}`,
-    updates
-  );
+  const { data } = await backendApi.patch<CounselingSession>(`/counseling/sessions/${id}`, updates);
   return data;
 }
 
@@ -124,10 +127,7 @@ export async function addSessionNote(
   return data;
 }
 
-export async function scheduleFollowUp(
-  sessionId: string,
-  followUpDate: string
-): Promise<void> {
+export async function scheduleFollowUp(sessionId: string, followUpDate: string): Promise<void> {
   await backendApi.post(`/counseling/sessions/${sessionId}/follow-up`, {
     followUpDate,
   });
@@ -157,6 +157,9 @@ export interface SchoolCounselingSession {
   student_id: string;
   counselor_id: string | null;
   date: string;
+  /** Calendar day and wall-clock time are separate database values. */
+  session_date: string;
+  session_time?: string | null;
   type: 'academic' | 'behavioral' | 'career' | 'personal' | 'other';
   status: 'scheduled' | 'completed' | 'cancelled' | 'no_show';
   notes?: string | null;
@@ -167,37 +170,32 @@ export interface SchoolCounselingSession {
   };
 }
 
-export async function fetchSchoolCounselingSessions(
-  _schoolId?: string
-): Promise<SchoolCounselingSession[]> {
-  const { data } = await backendApi.get<SchoolCounselingSession[]>('/counseling/sessions');
-  return data;
+export async function fetchSchoolCounselingSessions(): Promise<SchoolCounselingSession[]> {
+  return fetchCompleteCounselingList('/counseling/sessions');
 }
 
-export async function createSchoolCounselingSession(
-  session: {
-    student_id: string;
-    date: string;
-    type: SchoolCounselingSession['type'];
-    notes?: string;
-    /** null until a counselor is assigned. */
-    counselor_id?: string | null;
-  },
-  _schoolId?: string,
-  _counselorId?: string
-): Promise<SchoolCounselingSession> {
-  const { data } = await backendApi.post<SchoolCounselingSession>(
-    '/counseling/sessions',
-    session
-  );
+export async function createSchoolCounselingSession(session: {
+  student_id: string;
+  date?: string;
+  session_date?: string;
+  session_time?: string;
+  type: SchoolCounselingSession['type'];
+  notes?: string;
+  /** null until a counselor is assigned. */
+  counselor_id?: string | null;
+}): Promise<SchoolCounselingSession> {
+  const { data } = await backendApi.post<SchoolCounselingSession>('/counseling/sessions', session);
   return data;
 }
 
 export async function updateSessionStatus(
   id: string,
-  status: SchoolCounselingSession['status']
+  status: 'completed' | 'cancelled'
 ): Promise<void> {
-  await backendApi.patch(`/counseling/sessions/${id}`, { status });
+  await backendApi.post(
+    `/counseling/sessions/${id}/${status === 'completed' ? 'complete' : 'cancel'}`,
+    {}
+  );
 }
 
 // ============================================
@@ -222,32 +220,24 @@ export interface WelfareRecord {
   };
 }
 
-export async function fetchWelfareRecords(_schoolId?: string): Promise<WelfareRecord[]> {
-  const { data } = await backendApi.get<WelfareRecord[]>('/counseling/welfare-records');
-  return data;
+export async function fetchWelfareRecords(): Promise<WelfareRecord[]> {
+  return fetchCompleteCounselingList<WelfareRecord>('/counseling/welfare-records', undefined, true);
 }
 
-export async function createWelfareRecord(
-  record: {
-    student_id: string;
-    category: WelfareRecord['category'];
-    severity: WelfareRecord['severity'];
-    description: string;
-    reported_by?: string;
-  },
-  _schoolId?: string
-): Promise<WelfareRecord> {
-  const { data } = await backendApi.post<WelfareRecord>(
-    '/counseling/welfare-records',
-    record
-  );
+export async function createWelfareRecord(record: {
+  student_id: string;
+  category: WelfareRecord['category'];
+  severity: WelfareRecord['severity'];
+  description: string;
+  reported_by?: string;
+}): Promise<WelfareRecord> {
+  const { data } = await backendApi.post<WelfareRecord>('/counseling/welfare-records', record);
   return data;
 }
 
 export async function updateWelfareStatus(
   id: string,
-  status: WelfareRecord['status'],
-  _userId?: string
+  status: WelfareRecord['status']
 ): Promise<void> {
   await backendApi.patch(`/counseling/welfare-records/${id}`, { status });
 }

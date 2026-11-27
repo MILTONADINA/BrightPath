@@ -1,5 +1,4 @@
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import type { SignupFormData } from "./hooks/useSchoolAdminSignup";
 
@@ -16,43 +15,21 @@ export function SchoolAdminSignupPersonalInfo({
 }: SchoolAdminSignupPersonalInfoProps) {
   return (
     <>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          gap: 2,
-        }}
-      >
-        <TextField
-          id="firstName"
-          label="First name"
-          placeholder="John"
-          value={formData.firstName}
-          onChange={(e) =>
-            setFormData({ ...formData, firstName: e.target.value })
-          }
-          error={!!errors.firstName}
-          helperText={errors.firstName}
-          required
-          fullWidth
-          size="small"
-        />
-
-        <TextField
-          id="lastName"
-          label="Last name"
-          placeholder="Doe"
-          value={formData.lastName}
-          onChange={(e) =>
-            setFormData({ ...formData, lastName: e.target.value })
-          }
-          error={!!errors.lastName}
-          helperText={errors.lastName}
-          required
-          fullWidth
-          size="small"
-        />
-      </Box>
+      <TextField
+        id="fullName"
+        label="Full name"
+        placeholder="John Kamau"
+        value={formData.fullName}
+        onChange={(e) =>
+          setFormData({ ...formData, fullName: e.target.value })
+        }
+        error={!!errors.fullName}
+        helperText={errors.fullName}
+        required
+        fullWidth
+        size="small"
+        inputProps={{ autoComplete: "name" }}
+      />
 
       <TextField
         id="email"
@@ -83,19 +60,6 @@ export function SchoolAdminSignupPersonalInfo({
         showStrength={true}
       />
 
-      <PasswordInput
-        id="confirmPassword"
-        label="Confirm Password *"
-        value={formData.confirmPassword}
-        onChange={(value) =>
-          setFormData({ ...formData, confirmPassword: value })
-        }
-        placeholder="Re-enter your password"
-        required
-        showStrength={false}
-        matchValue={formData.password}
-        showMatchIndicator={true}
-      />
     </>
   );
 }

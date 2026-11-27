@@ -9,18 +9,19 @@
  * Webhooks are server-to-server — no CORS headers are needed or sent.
  */
 
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import {
-  createClient,
-  SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 import { verifyGetSubscription, verifyPostSignature } from "./verify.ts";
+import { resolveInboundTenant } from "./tenant-resolution.ts";
 import { buildIncomingLogRow } from "./incoming-log.ts";
 import {
   classifyInboundInsert,
   classifyInboundLookup,
 } from "./incoming-persistence.ts";
-import { statusWriteConfirmed } from "./status-write-result.ts";
+import {
+  applyWhatsAppStatusWithRecovery,
+  recordUnmatchedWhatsAppStatus,
+} from "./status-persistence.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -162,38 +163,27 @@ serve(async (req) => {
             for (const status of value.statuses) {
               console.warn(`Status update: ${status.id} -> ${status.status}`);
 
-              const errorMessage = status.errors?.[0]?.message || null;
-
-              // Update the delivery status directly on `communication_logs`,
-              // mirroring the send-whatsapp writer. The former
-              // update_whatsapp_delivery_status RPC is defined NOWHERE in the
-              // repo, so every status callback errored and delivery never
-              // advanced past 'sent'. `provider_message_id` holds the WhatsApp
-              // wamid (set on send once the Cloud API responds), which is the
-              // same `status.id` Meta echoes back here. R32-08.
-              const statusWrite = await supabase
-                .from("communication_logs")
-                .update({
-                  status: status.status,
-                  error_message: errorMessage,
-                  delivered_at:
-                    status.status === "delivered" || status.status === "read"
-                      ? new Date(Number(status.timestamp) * 1000).toISOString()
-                      : null,
-                })
-                .eq("provider_message_id", status.id)
-                .select("id");
-
-              if (statusWrite.error) {
-                console.error("Failed to update status:", statusWrite.error);
-              }
-              if (!statusWriteConfirmed(statusWrite)) {
-                if (!statusWrite.error) {
+              const disposition = await applyWhatsAppStatusWithRecovery(
+                supabase,
+                status,
+              );
+              if (disposition === "retry") {
+                console.error(
+                  `Failed to persist WhatsApp status ${status.id}`,
+                );
+                webhookPersistFailed = true;
+              } else if (disposition === "no_match") {
+                const recorded = await recordUnmatchedWhatsAppStatus(
+                  supabase,
+                  status,
+                );
+                if (!recorded) {
+                  webhookPersistFailed = true;
+                } else {
                   console.error(
-                    `No communication log matched WhatsApp status ${status.id}`,
+                    `Untracked WhatsApp status ${status.id} was recorded for reconciliation`,
                   );
                 }
-                webhookPersistFailed = true;
               }
             }
           }
@@ -202,9 +192,7 @@ serve(async (req) => {
           if (value.messages) {
             for (const message of value.messages) {
               console.warn(
-                `Incoming message from ${message.from}: ${
-                  message.text?.body || message.type
-                }`,
+                `Incoming WhatsApp message ${message.id} (${message.type})`,
               );
 
               // Store the inbound message in `communication_logs` (the table
@@ -213,25 +201,40 @@ serve(async (req) => {
               // here: its recipient_id is a NOT-NULL FK to public_users, but an
               // inbound message arrives from an arbitrary external phone that has
               // no user identity. R32-07.
-              const tenantId = await findTenantByPhoneNumberId(
+              // The tenant is resolved as a three-way disposition from the
+              // validated whatsapp_settings row only (no legacy JSONB
+              // fallback, DEC-SETTINGS): a failed or AMBIGUOUS lookup is an
+              // error, never a guess that files this sender's phone number and
+              // message body under the wrong tenant.
+              const resolution = await resolveInboundTenant(
                 supabase,
                 value.metadata.phone_number_id,
               );
-              if (tenantId === null) {
+              if (resolution.disposition === "error") {
+                console.error(
+                  `[WhatsApp Webhook] Cannot attribute inbound message ` +
+                    `${message.id} for phone_number_id ` +
+                    `${value.metadata.phone_number_id}: ${resolution.reason}; ` +
+                    `NOT persisting — signaling retry`,
+                );
+                webhookPersistFailed = true;
+                continue;
+              }
+              if (resolution.disposition === "no_match") {
                 // No tenant matched this WhatsApp business number. tenant_id is
                 // NOT NULL, so we cannot persist an unattributed row here. Flag
                 // for a 5xx so Meta redelivers instead of the message being
                 // silently dropped, and log loudly for reconciliation. R32-07.
                 console.warn(
-                  `[WhatsApp Webhook] Inbound message ${message.id} from ` +
-                    `${message.from} has no matching tenant for phone_number_id ` +
-                    `${value.metadata.phone_number_id} (display ` +
-                    `${value.metadata.display_phone_number}); NOT persisting ` +
+                  `[WhatsApp Webhook] Inbound message ${message.id} has no ` +
+                    `matching tenant for phone_number_id ` +
+                    `${value.metadata.phone_number_id}; NOT persisting ` +
                     `(tenant_id is NOT NULL) — signaling retry`,
                 );
                 webhookPersistFailed = true;
                 continue;
               }
+              const tenantId = resolution.tenantId;
               // R63/R97: dedup on the WhatsApp wamid. Keep the checked lookup
               // for rows written before deterministic ids were introduced; a
               // lookup error must fail closed so Meta retries. The insert also
@@ -307,60 +310,6 @@ serve(async (req) => {
   }
 });
 
-/** Reduce a value to bare digits so formatting variants (spaces, dashes, a
- * leading '+') compare equal. Used only for the legacy JSONB fallback. */
-function normalizePhone(phone: unknown): string {
-  return typeof phone === "string" ? phone.replace(/\D/g, "") : "";
-}
-
-/**
- * Find the owning tenant for an inbound WhatsApp message by Meta's
- * `phone_number_id` — the opaque business-number id echoed in
- * `value.metadata.phone_number_id`.
- *
- * The authoritative source is the `whatsapp_settings` table: both the backend
- * (settings-comms.service) and the `store-integration-credentials` edge
- * function persist a tenant's `phone_number_id` there. This is the exact key
- * Meta sends, so it is the primary (indexed, exact) match. Keying off
- * `tenants.settings.whatsapp.phone_number` — as the previous code did — matched
- * a field NO writer ever sets, so every inbound message failed to resolve a
- * tenant and triggered a 503 redelivery storm.
- */
-async function findTenantByPhoneNumberId(
-  supabase: SupabaseClient,
-  phoneNumberId: string,
-): Promise<string | null> {
-  if (!phoneNumberId) return null;
-
-  // Primary: the table both sides actually write.
-  const primary = await supabase
-    .from("whatsapp_settings")
-    .select("tenant_id")
-    .eq("phone_number_id", phoneNumberId)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (primary.data?.tenant_id) return primary.data.tenant_id;
-
-  // Secondary fallback: some tenants held the id in the legacy
-  // tenants.settings.whatsapp.phone_number_id JSONB path (still read by
-  // send-whatsapp). Compare normalized digits so formatting variants resolve.
-  const target = normalizePhone(phoneNumberId);
-  if (target) {
-    const { data: candidates } = await supabase
-      .from("tenants")
-      .select("id, settings")
-      .contains("settings", { whatsapp: {} });
-    for (const t of candidates ?? []) {
-      const stored = normalizePhone(
-        (t.settings as { whatsapp?: { phone_number_id?: unknown } })?.whatsapp
-          ?.phone_number_id,
-      );
-      if (stored && stored === target) return t.id;
-    }
-  }
-
-  console.warn(
-    `[WhatsApp Webhook] No tenant found for phone_number_id: ${phoneNumberId}`,
-  );
-  return null;
-}
+// Inbound-tenant resolution lives in ./tenant-resolution.ts (resolveInboundTenant)
+// so the match / no_match / error disposition is unit-testable without booting
+// this server module.

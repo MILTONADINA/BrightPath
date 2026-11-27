@@ -53,8 +53,8 @@ export function useGradeSubmission() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["submission", variables.submission_id] });
-      queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission", variables.submission_id] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
       toast.success("Submission graded successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -66,12 +66,28 @@ export function useReturnSubmission() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ submissionId, feedback }: { submissionId: string; feedback?: string }) => {
+    mutationFn: async ({
+      submissionId,
+      score,
+      feedback,
+      baseResultVersion,
+    }: {
+      /** Journey attempt id. */
+      submissionId: string;
+      /** Feature 64 FR-009: a RETURN is a result version and carries the mark. */
+      score: string | number;
+      feedback?: string;
+      baseResultVersion?: number;
+    }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "assignment_submissions", submissionId);
 
-      const result = await assignmentsApi.returnSubmissionWithFeedback(submissionId, feedback);
+      const result = await assignmentsApi.returnSubmissionWithFeedback(submissionId, {
+        score,
+        feedback,
+        baseResultVersion,
+      });
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
@@ -82,8 +98,8 @@ export function useReturnSubmission() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["submission", data.id] });
-      queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
+      void queryClient.invalidateQueries({ queryKey: ["submission", data.id] });
+      void queryClient.invalidateQueries({ queryKey: ["assignment-submissions"] });
       toast.success("Submission returned to student");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -97,7 +113,9 @@ export function useStudentAssignmentsHook(studentId: string) {
     queryKey: ["student-assignments", studentId],
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
-      return assignmentsApi.fetchStudentAssignmentsWithSubmissions(studentId, profile.tenant_id);
+      // One argument: tenant scope is server-side from the JWT. The extra one
+      // was silently discarded.
+      return assignmentsApi.fetchStudentAssignmentsWithSubmissions(studentId);
     },
     enabled: !!studentId && !!profile?.tenant_id,
   });
@@ -147,8 +165,8 @@ export function useSubmitAssignment() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
-      queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
+      void queryClient.invalidateQueries({ queryKey: ["student-assignments"] });
       toast.success("Assignment submitted successfully");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },
@@ -171,7 +189,7 @@ export function useSaveAssignmentDraft() {
       });
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
+      void queryClient.invalidateQueries({ queryKey: ["student-submission", variables.assignment_id, variables.student_id] });
       toast.success("Draft saved");
     },
     onError: (error: unknown) => { toast.error(getErrorMessage(error)); },

@@ -1,36 +1,31 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { EmailService } from '../communication/email/email.service';
+import { SystemEmailCodeCustody } from '../communication/email/system-email/system-email-code-custody.helper';
 import {
   emailVerificationIdentifier,
-  mintVerificationChallenge,
-  sendVerificationCode,
+  latestVerificationChallenge,
+  spendVerificationAttempt,
+  verificationDeliveryDenied,
+  type GenerateCodeResult,
+  type ResendCodeResult,
+  type VerifyCodeResult,
 } from './auth-verification-challenge.helper';
+import {
+  issueVerificationCode,
+  verificationCodeAccepted,
+  VERIFICATION_CODE_DELIVERY_FAILED,
+} from './auth-verification-code-delivery.helper';
+import { AuthFactorAdmissionService } from './auth-factor-admission.service';
+import { FACTOR_NOT_ADMITTED } from './auth-factor-admission.helper';
+import { matchesOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
 
-export interface GenerateCodeResult {
-  success: boolean;
-  challengeId: string;
-  code?: string;
-  error?: string;
-  message?: string;
-}
-
-export interface ResendCodeResult {
-  success: boolean;
-  challengeId?: string;
-  code?: string;
-  error?: string;
-  message?: string;
-  retry_after_seconds?: number;
-}
-
-export interface VerifyCodeResult {
-  success: boolean;
-  error?: string;
-  message?: string;
-  attempts_remaining?: number;
-}
+export type {
+  GenerateCodeResult,
+  ResendCodeResult,
+  VerifyCodeResult,
+} from './auth-verification-challenge.helper';
 
 /**
  * AuthVerificationService — issues + verifies 6-digit EMAIL verification codes
@@ -47,36 +42,35 @@ export interface VerifyCodeResult {
 export class AuthVerificationService {
   private static readonly EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
   private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
-  private static readonly VERIFY_MAX_ATTEMPTS = 5; // per challenge window
-  private static readonly VERIFY_WINDOW_SEC = 10 * 60; // 10 minutes
 
-  // SECURITY: the code is a shared secret that gates email ownership — it must
-  // travel out-of-band (the email), NEVER in the API response, or any caller
-  // could "verify" an address they don't control. We send server-side and only
-  // echo the code back in non-production (so local dev, where SMTP is simulated,
-  // can still read it from the response/console).
-  private static readonly ECHO_CODE = process.env.NODE_ENV !== 'production';
+  private readonly factorAdmission: AuthFactorAdmissionService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
     private readonly email: EmailService,
-  ) {}
+    private readonly custody: SystemEmailCodeCustody,
+    @Optional() factorAdmission?: AuthFactorAdmissionService,
+  ) {
+    // FR-015: fail-closed even where a module has not registered the service.
+    this.factorAdmission =
+      factorAdmission ?? new AuthFactorAdmissionService(prisma);
+  }
 
   /** Issue the initial code (throttled at the controller). */
   async generate(email: string): Promise<GenerateCodeResult> {
-    const { code, challengeId } = await mintVerificationChallenge(
+    if (await verificationDeliveryDenied(this.factorAdmission, this.email))
+      return { ...FACTOR_NOT_ADMITTED };
+    const minted = await issueVerificationCode(
       this.prisma,
-      emailVerificationIdentifier(email),
+      this.email,
+      this.custody,
+      email,
       AuthVerificationService.EXPIRY_MS,
     );
-    await sendVerificationCode(this.email, email, code);
-    return {
-      success: true,
-      challengeId,
-      message: 'Verification code sent',
-      ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
-    };
+    // Never report a code as sent when no effect was initiated.
+    if (!minted) return { ...VERIFICATION_CODE_DELIVERY_FAILED };
+    return verificationCodeAccepted(minted, 'Verification code sent');
   }
 
   /**
@@ -100,8 +94,11 @@ export class AuthVerificationService {
         message: 'Invalid or expired verification challenge',
       };
     }
-    if (recent?.created_at) {
-      const elapsed = Date.now() - recent.created_at.getTime();
+    // The cooldown is per address, not per handle: a stale challenge id must not
+    // reset it (INV-SEC-014). Read the newest challenge minted for this email.
+    const latest = await latestVerificationChallenge(this.prisma, identifier);
+    if (latest?.created_at) {
+      const elapsed = Date.now() - latest.created_at.getTime();
       if (elapsed < AuthVerificationService.RESEND_COOLDOWN_MS) {
         return {
           success: false,
@@ -113,19 +110,17 @@ export class AuthVerificationService {
         };
       }
     }
-    const minted = await mintVerificationChallenge(
+    if (await verificationDeliveryDenied(this.factorAdmission, this.email))
+      return { ...FACTOR_NOT_ADMITTED };
+    const issued = await issueVerificationCode(
       this.prisma,
-      identifier,
+      this.email,
+      this.custody,
+      email,
       AuthVerificationService.EXPIRY_MS,
     );
-    const { code } = minted;
-    await sendVerificationCode(this.email, email, code);
-    return {
-      success: true,
-      challengeId: minted.challengeId,
-      message: 'Verification code resent',
-      ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
-    };
+    if (!issued) return { ...VERIFICATION_CODE_DELIVERY_FAILED };
+    return verificationCodeAccepted(issued, 'Verification code resent');
   }
 
   /** Validate a submitted code against one exact opaque email challenge. */
@@ -145,10 +140,25 @@ export class AuthVerificationService {
         message: 'Invalid verification code',
       };
     }
+    // Every guess spends the address budget first, including a guess against an
+    // already verified challenge: a verified handle must not re-verify for free.
+    const attempt = await spendVerificationAttempt(
+      this.rateLimit,
+      identifier,
+      record.id,
+    );
+    if (!attempt.allowed) {
+      return {
+        success: false,
+        error: 'max_attempts_exceeded',
+        message: 'Too many attempts. Please request a new code.',
+        attempts_remaining: 0,
+      };
+    }
     // Idempotent re-verify must STILL require the correct code — a blanket
     // success on any verified record let a caller pass with an arbitrary code.
     if (record.verified) {
-      return record.code === code
+      return matchesOnboardingOtpCode(record.code, code)
         ? { success: true, message: 'Email verified' }
         : {
             success: false,
@@ -163,22 +173,7 @@ export class AuthVerificationService {
         message: 'This code has expired. Please request a new one.',
       };
     }
-    // Brute-force lockout is per opaque challenge. An unauthenticated caller
-    // cannot spend the attempt budget of another signup flow sharing the email.
-    const attempt = await this.rateLimit.check(
-      `email-verify-attempt:${record.id}`,
-      AuthVerificationService.VERIFY_MAX_ATTEMPTS,
-      AuthVerificationService.VERIFY_WINDOW_SEC,
-    );
-    if (!attempt.allowed) {
-      return {
-        success: false,
-        error: 'max_attempts_exceeded',
-        message: 'Too many attempts. Please request a new code.',
-        attempts_remaining: 0,
-      };
-    }
-    if (record.code !== code) {
+    if (!matchesOnboardingOtpCode(record.code, code)) {
       return {
         success: false,
         error: 'invalid_code',

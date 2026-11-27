@@ -4,11 +4,11 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { createEvent, updateEvent, deleteEvent, fetchEvents, fetchEventById, rsvpToEvent, markEventAttendance, fetchEventAttendees, getEventStatistics, fetchUpcomingEvents, fetchEventsByMonth, type CreateEventInput, type UpdateEventInput, type EventListParams } from '@/lib/api/events';
+import { createEvent, updateEvent, deleteEvent, fetchEvents, fetchEventById, rsvpToEvent, markEventAttendance, fetchEventAttendees, getEventStatistics, fetchUpcomingEvents, fetchEventsByMonth, type CreateEventInput, type UpdateEventInput, type EventListParams, type EventAttendee } from '@/lib/api/events';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-type RSVPStatus = 'attending' | 'maybe' | 'declined';
+type RSVPStatus = EventAttendee['rsvp_status'];
 
 export const eventKeys = {
   all: ['events'] as const,
@@ -16,8 +16,8 @@ export const eventKeys = {
   list: (params: EventListParams) => [...eventKeys.lists(), params] as const,
   details: () => [...eventKeys.all, 'detail'] as const,
   detail: (id: string) => [...eventKeys.details(), id] as const,
-  upcoming: (orgId?: string, limit?: number) => [...eventKeys.all, 'upcoming', orgId, limit] as const,
-  byMonth: (year: number, month: number, orgId?: string) => [...eventKeys.all, 'month', year, month, orgId] as const,
+  upcoming: (limit?: number) => [...eventKeys.all, 'upcoming', limit] as const,
+  byMonth: (year: number, month: number) => [...eventKeys.all, 'month', year, month] as const,
   attendees: (eventId: string) => [...eventKeys.all, 'attendees', eventId] as const,
   stats: (eventId: string) => [...eventKeys.all, 'stats', eventId] as const,
 };
@@ -25,8 +25,8 @@ export const eventKeys = {
 // Queries
 export function useEvents(params: EventListParams = {}) { return useQuery({ queryKey: eventKeys.list(params), queryFn: () => fetchEvents(params) }); }
 export function useEvent(id: string | undefined, enabled = true) { return useQuery({ queryKey: eventKeys.detail(id!), queryFn: () => fetchEventById(id!), enabled: !!id && enabled }); }
-export function useUpcomingEvents(organizationId?: string, limit = 10) { return useQuery({ queryKey: eventKeys.upcoming(organizationId, limit), queryFn: () => fetchUpcomingEvents(organizationId, limit) }); }
-export function useEventsByMonth(year: number, month: number, organizationId?: string) { return useQuery({ queryKey: eventKeys.byMonth(year, month, organizationId), queryFn: () => fetchEventsByMonth(year, month, organizationId) }); }
+export function useUpcomingEvents(limit = 10) { return useQuery({ queryKey: eventKeys.upcoming(limit), queryFn: () => fetchUpcomingEvents(limit) }); }
+export function useEventsByMonth(year: number, month: number) { return useQuery({ queryKey: eventKeys.byMonth(year, month), queryFn: () => fetchEventsByMonth(year, month) }); }
 export function useEventAttendees(eventId: string) { return useQuery({ queryKey: eventKeys.attendees(eventId), queryFn: () => fetchEventAttendees(eventId), enabled: !!eventId }); }
 export function useEventStatistics(eventId: string) { return useQuery({ queryKey: eventKeys.stats(eventId), queryFn: () => getEventStatistics(eventId), enabled: !!eventId }); }
 
@@ -42,7 +42,7 @@ export function useCreateEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.created", entityType: "event", entityId: result?.id, details: { title: input.title } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: eventKeys.lists() }); queryClient.invalidateQueries({ queryKey: eventKeys.upcoming() }); queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.lists() }), queryClient.invalidateQueries({ queryKey: eventKeys.upcoming() }), queryClient.invalidateQueries({ queryKey: eventKeys.all })]); },
   });
 }
 
@@ -57,7 +57,7 @@ export function useUpdateEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.updated", entityType: "event", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.id) }); queryClient.invalidateQueries({ queryKey: eventKeys.lists() }); },
+    onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.id) }), queryClient.invalidateQueries({ queryKey: eventKeys.lists() })]); },
   });
 }
 
@@ -72,7 +72,7 @@ export function useDeleteEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.deleted", entityType: "event", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
   });
 }
 
@@ -87,7 +87,7 @@ export function useRSVPToEvent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.rsvp", entityType: "event_rsvp", details: { eventId, status } });
       return result;
     },
-    onSuccess: (_, variables) => { queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) }); queryClient.invalidateQueries({ queryKey: eventKeys.attendees(variables.eventId) }); queryClient.invalidateQueries({ queryKey: eventKeys.stats(variables.eventId) }); },
+    onSuccess: (_, variables) => { void Promise.all([queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) }), queryClient.invalidateQueries({ queryKey: eventKeys.attendees(variables.eventId) }), queryClient.invalidateQueries({ queryKey: eventKeys.stats(variables.eventId) })]); },
   });
 }
 
@@ -102,6 +102,6 @@ export function useMarkEventAttendance() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "event.attendance_marked", entityType: "event_attendance", entityId: attendeeId, details: { attended } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: eventKeys.all }); },
   });
 }

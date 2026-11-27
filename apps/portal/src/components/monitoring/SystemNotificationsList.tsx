@@ -9,12 +9,25 @@ import { Button } from "@/components/ui/button";
 import { useSystemNotifications } from "@/hooks/useSystemNotifications";
 import { formatDistanceToNow } from "date-fns";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => {
-  const { notifications, isLoading, markAsRead } = useSystemNotifications(tenantId);
+  const { notifications, isLoading, error, refetch, markAsRead } = useSystemNotifications(tenantId);
 
   if (isLoading) {
     return <div>Loading notifications...</div>;
+  }
+
+  if (error) {
+    // INV-TRUTH-001: this second consumer shares the same read; it must not
+    // render "No notifications" when the backend rejected the request.
+    return (
+      <ErrorState
+        error={error}
+        title="System notifications unavailable"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   const getNotificationIcon = (type: string) => {

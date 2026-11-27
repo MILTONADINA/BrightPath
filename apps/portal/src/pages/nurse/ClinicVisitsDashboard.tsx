@@ -14,11 +14,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
-import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
-interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time?: string; reason: string; treatment?: string; status: string; student?: { first_name?: string; last_name?: string; admission_number?: string } }
 
 export default function ClinicVisitsDashboard() {
   const { data: visits, isLoading, error, } = useClinicVisits();
@@ -38,7 +37,7 @@ export default function ClinicVisitsDashboard() {
       />
     );
   }
-  const typedVisits = (visits || []) as ClinicVisit[];
+  const typedVisits = visits || [];
   const observation = typedVisits.filter(v => v.status === "observation");
   const discharged = typedVisits.filter(v => v.status === "discharged");
   const referred = typedVisits.filter(v => v.status === "referred");
@@ -89,9 +88,9 @@ export default function ClinicVisitsDashboard() {
               <TableBody>
                 {typedVisits.slice(0, 20).map((v) => (
                   <TableRow key={v.id}>
-                    <TableCell>{format(new Date(v.visit_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{v.student ? `${v.student.first_name} ${v.student.last_name}` : v.student_id}</TableCell>
-                    <TableCell>{v.reason}</TableCell>
+                    <TableCell>{formatDbDate(v.visit_date, "MMM d, yyyy")}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{v.student_id}</TableCell>
+                    <TableCell>{v.complaint}</TableCell>
                     <TableCell>{v.treatment || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
                   </TableRow>

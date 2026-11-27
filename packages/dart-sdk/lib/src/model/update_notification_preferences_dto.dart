@@ -19,9 +19,13 @@ part 'update_notification_preferences_dto.g.dart';
 /// * [attendanceNotifications] - Receive attendance notifications
 /// * [feeNotifications] - Receive fee/payment notifications
 /// * [announcementNotifications] - Receive announcement notifications
-/// * [quietHoursEnabled] - Enable quiet hours (no notifications during set times)
 @BuiltValue()
-abstract class UpdateNotificationPreferencesDto implements Built<UpdateNotificationPreferencesDto, UpdateNotificationPreferencesDtoBuilder> {
+abstract class UpdateNotificationPreferencesDto
+    implements
+        Built<
+          UpdateNotificationPreferencesDto,
+          UpdateNotificationPreferencesDtoBuilder
+        > {
   /// Enable email notifications
   @BuiltValueField(wireName: r'email_enabled')
   bool? get emailEnabled;
@@ -54,24 +58,27 @@ abstract class UpdateNotificationPreferencesDto implements Built<UpdateNotificat
   @BuiltValueField(wireName: r'announcement_notifications')
   bool? get announcementNotifications;
 
-  /// Enable quiet hours (no notifications during set times)
-  @BuiltValueField(wireName: r'quiet_hours_enabled')
-  bool? get quietHoursEnabled;
-
   UpdateNotificationPreferencesDto._();
 
-  factory UpdateNotificationPreferencesDto([void updates(UpdateNotificationPreferencesDtoBuilder b)]) = _$UpdateNotificationPreferencesDto;
+  factory UpdateNotificationPreferencesDto([
+    void updates(UpdateNotificationPreferencesDtoBuilder b),
+  ]) = _$UpdateNotificationPreferencesDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateNotificationPreferencesDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateNotificationPreferencesDto> get serializer => _$UpdateNotificationPreferencesDtoSerializer();
+  static Serializer<UpdateNotificationPreferencesDto> get serializer =>
+      _$UpdateNotificationPreferencesDtoSerializer();
 }
 
-class _$UpdateNotificationPreferencesDtoSerializer implements PrimitiveSerializer<UpdateNotificationPreferencesDto> {
+class _$UpdateNotificationPreferencesDtoSerializer
+    implements PrimitiveSerializer<UpdateNotificationPreferencesDto> {
   @override
-  final Iterable<Type> types = const [UpdateNotificationPreferencesDto, _$UpdateNotificationPreferencesDto];
+  final Iterable<Type> types = const [
+    UpdateNotificationPreferencesDto,
+    _$UpdateNotificationPreferencesDto,
+  ];
 
   @override
   final String wireName = r'UpdateNotificationPreferencesDto';
@@ -137,13 +144,6 @@ class _$UpdateNotificationPreferencesDtoSerializer implements PrimitiveSerialize
         specifiedType: const FullType(bool),
       );
     }
-    if (object.quietHoursEnabled != null) {
-      yield r'quiet_hours_enabled';
-      yield serializers.serialize(
-        object.quietHoursEnabled,
-        specifiedType: const FullType(bool),
-      );
-    }
   }
 
   @override
@@ -152,7 +152,11 @@ class _$UpdateNotificationPreferencesDtoSerializer implements PrimitiveSerialize
     UpdateNotificationPreferencesDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -223,13 +227,6 @@ class _$UpdateNotificationPreferencesDtoSerializer implements PrimitiveSerialize
           ) as bool;
           result.announcementNotifications = valueDes;
           break;
-        case r'quiet_hours_enabled':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.quietHoursEnabled = valueDes;
-          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -258,4 +255,3 @@ class _$UpdateNotificationPreferencesDtoSerializer implements PrimitiveSerialize
     return result.build();
   }
 }
-

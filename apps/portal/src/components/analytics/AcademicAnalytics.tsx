@@ -10,23 +10,35 @@ import { StudentRankingCard } from "./StudentRankingCard";
 import { CoursePerformanceCard } from "./CoursePerformanceCard";
 import {
   useAdvancedAnalytics,
-  useStudentsAtRisk,
+  useReviewCues,
   useClassPerformanceComparison,
   useCoursePerformance,
 } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 
 export function AcademicAnalytics() {
-  const { profile } = useAuth();
   const { data: analyticsData, isLoading, error } = useAdvancedAnalytics();
-  const { data: studentsAtRisk } = useStudentsAtRisk();
-  const { data: classPerformance } = useClassPerformanceComparison(
-    profile?.school_id || ""
-  );
-  const { data: coursePerformance, isLoading: coursePerfLoading } =
-    useCoursePerformance();
+  const {
+    data: reviewCues,
+    isError: reviewCuesFailed,
+    refetch: refetchReviewCues,
+  } = useReviewCues();
+  // With no selected academic-year filter, the endpoint derives the caller's
+  // organization from the JWT and compares every active class in that scope.
+  // A school/organization id must never be sent as academicYearId.
+  const {
+    data: classPerformance,
+    isError: classPerformanceFailed,
+    refetch: refetchClassPerformance,
+  } = useClassPerformanceComparison();
+  const {
+    data: coursePerformance,
+    isLoading: coursePerfLoading,
+    isError: coursePerformanceFailed,
+    refetch: refetchCoursePerformance,
+  } = useCoursePerformance();
 
   if (isLoading) return <LoadingSpinner text="Analyzing academic data..." />;
   if (error) {
@@ -40,8 +52,12 @@ export function AcademicAnalytics() {
     );
   }
 
-  const topPerformers = analyticsData?.overview?.topPerformers || 0;
-  const atRiskCount = Array.isArray(studentsAtRisk) ? studentsAtRisk.length : 0;
+  const topPerformers = analyticsData?.overview?.topPerformers ?? 0;
+  const reviewCueCount = reviewCuesFailed
+    ? "—"
+    : Array.isArray(reviewCues)
+      ? reviewCues.length
+      : 0;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -59,7 +75,11 @@ export function AcademicAnalytics() {
               {analyticsData?.overview?.averageGPA.toFixed(2) || "N/A"}
             </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              School-wide average
+              {analyticsData?.scope?.level === "organization"
+                ? "School-wide average"
+                : analyticsData?.scope?.level === "tenant"
+                  ? "Tenant-wide average"
+                  : "Scoped average"}
             </Box>
           </CardContent>
         </Card>
@@ -91,23 +111,23 @@ export function AcademicAnalytics() {
               {topPerformers}
             </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              Students with A- average
+              Students averaging 80% or above
             </Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
             <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>
-              At Risk
+              Review Cues
             </CardTitle>
             <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
             <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
-              {atRiskCount}
+              {reviewCueCount}
             </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              Students with low grades
+              Suggested for teacher review
             </Box>
           </CardContent>
         </Card>
@@ -116,15 +136,24 @@ export function AcademicAnalytics() {
       {/* Charts */}
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <GradeDistributionChart />
-        <TrendChart
-          title="Class Performance Trend"
-          data={
-            classPerformance?.map((c) => ({
+        {classPerformanceFailed ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              Class performance is unavailable.{" "}
+              <Button variant="outline" size="sm" onClick={() => void refetchClassPerformance()} sx={{ ml: 1 }}>
+                Retry
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <TrendChart
+            title="Class Performance Trend"
+            data={classPerformance?.map((c) => ({
               name: c.className,
               value: c.averagePerformance,
-            })) || []
-          }
-        />
+            })) || []}
+          />
+        )}
       </Box>
 
       {/* Detailed Analytics */}
@@ -133,8 +162,20 @@ export function AcademicAnalytics() {
         <CoursePerformanceCard
           courses={coursePerformance ?? []}
           isLoading={coursePerfLoading}
+          isError={coursePerformanceFailed}
+          retry={() => void refetchCoursePerformance()}
         />
       </Box>
+      {reviewCuesFailed && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            Review cues could not be loaded.{" "}
+            <Button variant="outline" size="sm" onClick={() => void refetchReviewCues()} sx={{ ml: 1 }}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
     </Box>
   );
 }

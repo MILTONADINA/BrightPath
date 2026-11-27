@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
@@ -22,7 +22,9 @@ import {
 import { TRANSPORT_TRIPS_AVAILABLE, TRANSPORT_FUEL_AVAILABLE } from "@/lib/api/transport";
 import Box from "@mui/material/Box";
 import { TransportTabContent } from "./TransportTabContent";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { ScheduleTripDialog } from "./ScheduleTripDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function TransportOfficerDashboard() {
   const [activeTab, setActiveTab] = useState("fleet");
@@ -35,18 +37,35 @@ export default function TransportOfficerDashboard() {
     status: "scheduled" as const,
   });
 
-  const { data: stats, isLoading: statsLoading } = useTransportOfficerStats();
-  const { data: vehicles, isLoading: vehiclesLoading } = useVehicles();
-  const { data: routes } = useTransportRoutes();
-  const { data: trips } = useTransportTrips(20);
-  const { data: fuelLogs } = useFuelLogs(15);
+  const statsRead = useTransportOfficerStats();
+  const vehiclesRead = useVehicles();
+  const routesRead = useTransportRoutes();
+  const tripsRead = useTransportTrips(20);
+  const fuelRead = useFuelLogs(15);
+  const { data: stats, isLoading: statsLoading } = statsRead;
+  const { data: vehicles, isLoading: vehiclesLoading } = vehiclesRead;
+  const { data: routes } = routesRead;
+  const { data: trips } = tripsRead;
+  const { data: fuelLogs } = fuelRead;
 
   const scheduleTripMutation = useScheduleTrip();
   const updateTripStatusMutation = useUpdateTripStatus();
 
+  // One intent per pending submission: minted on the first submit, re-sent by
+  // every re-click until the mutation succeeds, then cleared. A re-click after
+  // a timeout therefore replays the committed trip instead of creating a second
+  // one. Editing the form makes it a different request, so it gets a new intent.
+  const pendingIntent = useRef<{ id: string; draft: string } | null>(null);
+
   const handleScheduleTrip = () => {
-    scheduleTripMutation.mutate(newTrip, {
+    if (scheduleTripMutation.isPending) return;
+    const draft = JSON.stringify(newTrip);
+    if (pendingIntent.current?.draft !== draft) {
+      pendingIntent.current = { id: crypto.randomUUID(), draft };
+    }
+    scheduleTripMutation.mutate({ ...newTrip, intent_id: pendingIntent.current.id }, {
       onSuccess: () => {
+        pendingIntent.current = null;
         setIsTripDialogOpen(false);
         setNewTrip({ vehicle_id: "", route_id: "", trip_date: "", purpose: "", status: "scheduled" });
       },
@@ -68,9 +87,19 @@ export default function TransportOfficerDashboard() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);
-  };
+  // fuel_logs.cost has no currency column, so the tenant's configured unit is
+  // the correct label. Hard-coding en-KE/KES printed "KSh" over a Nigerian
+  // school's naira fuel spend.
+  const { formatCurrency } = useTenantConfig();
+
+  const failedRead = [statsRead, vehiclesRead, routesRead, tripsRead, fuelRead]
+    .find((read) => read.error);
+  // INV-TRUTH-001: an outage in any fleet read is not an all-zero/empty fleet.
+  // Keep the failed state distinct and let the officer retry every dependent read.
+  if (failedRead?.error) {
+    return <ErrorState error={failedRead.error} title="Failed to load transport dashboard"
+      retry={() => void Promise.all([statsRead, vehiclesRead, routesRead, tripsRead, fuelRead].map((read) => read.refetch()))} />;
+  }
 
   const statCards = [
     { label: "Total Vehicles", value: stats?.totalVehicles || 0, icon: DirectionsBusIcon, color: "text-blue-600" },

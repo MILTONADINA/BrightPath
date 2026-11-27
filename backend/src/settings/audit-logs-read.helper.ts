@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { authoritativeAuditLogWhere } from '../audit/audit-read-scope.helper';
 
 export interface SettingsAuditLogsQuery {
   action?: string;
@@ -41,8 +42,9 @@ export async function readTenantAuditLogsPage(
     }
   }
 
+  // FR-013 (feature 78): authoritative facts only; client telemetry is excluded.
   const rows = await prisma.audit_logs.findMany({
-    where,
+    where: authoritativeAuditLogWhere(where),
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     skip: (page - 1) * limit,
     take: limit + 1,

@@ -4,6 +4,7 @@
  */
 
 import DownloadIcon from "@mui/icons-material/Download";
+import type { AssignmentFile } from "@/types/database";
 import DeleteIcon from "@mui/icons-material/Delete";
 import UploadIcon from "@mui/icons-material/Upload";
 import CloseIcon from "@mui/icons-material/Close";
@@ -18,16 +19,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
+import { openSafeUrl } from '@/lib/safe-url';
 
 interface CreateAssignmentAttachmentsProps {
   isEditMode: boolean;
-  existingAssignment: { files?: { id: string; file_name: string; file_url?: string; storage_path: string }[] } | undefined;
+  existingAssignment: { files?: AssignmentFile[] } | undefined;
   uploadedFiles: File[];
   getRootProps: () => Record<string, unknown>;
   getInputProps: () => Record<string, unknown>;
   isDragActive: boolean;
   removeUploadedFile: (index: number) => void;
-  handleDeleteExistingFile: (fileId: string, storagePath: string) => Promise<void>;
+  handleDeleteExistingFile: (fileId: string, storagePath: string) => void;
 }
 
 export function CreateAssignmentAttachments({
@@ -60,16 +62,16 @@ export function CreateAssignmentAttachments({
                   key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Download ${file.file_name}`}
+                      aria-label={`Download ${file.name}`}
                       onClick={() =>
-                        window.open(file.file_url || "", "_blank")
+                        openSafeUrl(file.url)
                       }
                     >
                       <DownloadIcon sx={{ height: 16, width: 16 }} />
@@ -78,14 +80,12 @@ export function CreateAssignmentAttachments({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      aria-label={`Delete ${file.file_name}`}
+                      aria-label={`Delete ${file.name}`}
                       sx={{ color: 'error.main' }}
-                      onClick={() =>
-                        handleDeleteExistingFile(
-                          file.id,
-                          file.storage_path
-                        )
-                      }
+                      onClick={() => {
+                        // The wire `url` is the assignment_files.file_path storage path.
+                        handleDeleteExistingFile(file.id, file.url);
+                      }}
                     >
                       <DeleteIcon sx={{ height: 16, width: 16 }} />
                     </Button>
@@ -134,7 +134,7 @@ export function CreateAssignmentAttachments({
             <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
           ) : (
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Drag & drop files here, or click to select
+              Drag &amp; drop files here, or click to select
             </Box>
           )}
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>

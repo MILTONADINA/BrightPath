@@ -1,82 +1,44 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-  Req,
-  ParseUUIDPipe,
-} from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LibraryService } from './library.service';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { LIBRARY_ROUTE_GUARDS } from './library-route-guards';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { WaiveFineDto } from './dto/library.dto';
+import { LibraryFineListQueryDto } from './dto/library-list-query.dto';
+import { LibraryFineListResponse } from './library-money.swagger';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
- * Library Fines Controller
- * Handles library fine listing, payment, and waiver.
+ * Library Fines Controller: the read-only legacy fine list.
+ *
+ * FR-021 (BP-LIBRARY-FINE-APPEAL-001): the prototype `POST /library/fines/:id/pay`
+ * and `POST /library/fines/:id/waive` routes are removed. A payment is recorded
+ * only through the finance ledger, and a waiver is only an appeal decision by the
+ * `library.fine.decide-appeal` capability (`POST /library/fine-appeals/:id/decision`).
  */
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('library')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(...LIBRARY_ROUTE_GUARDS)
 export class LibraryFinesController {
   constructor(private readonly libraryService: LibraryService) {}
 
-  // ========== FINES ==========
   @Get('fines')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'List library fines with optional filters' })
-  @ApiQuery({ name: 'studentId', required: false })
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: ['pending', 'paid', 'waived'],
-  })
-  findFines(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('status') status?: 'pending' | 'paid' | 'waived',
-  ) {
-    return this.libraryService.findFines(req.user?.tenant_id ?? '', {
-      studentId,
-      status,
-    });
-  }
-
-  @Post('fines/:id/pay')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Mark a fine as paid' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  payFine(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.libraryService.payFine(id, req.user?.tenant_id ?? '');
-  }
-
-  @Post('fines/:id/waive')
-  @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Waive a fine' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  waiveFine(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: WaiveFineDto,
-    @Req() req: Request,
-  ) {
-    return this.libraryService.waiveFine(
-      id,
-      req.user?.tenant_id ?? '',
-      data.reason,
-      req.user?.sub ?? '',
+  @LibraryFineListResponse()
+  findFines(@Req() req: Request, @Query() query: LibraryFineListQueryDto) {
+    return this.libraryService.findFines(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      { studentId: query.studentId, status: query.status },
     );
   }
 }

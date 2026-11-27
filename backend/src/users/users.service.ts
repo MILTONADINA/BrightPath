@@ -10,35 +10,19 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersProfileService } from './users-profile.service';
-import {
-  assertActorCanDeprovision,
-  deprovisionProfile,
-} from './users-deprovision.helper';
+import { deprovisionProfile } from './users-deprovision.helper';
 import { updateForcedPassword } from './users-password-change.helper';
-
-/**
- * PII clamp for admin/directory reads of profiles. Drops `phone` and
- * `consents` (Json PII) which the user directory does not render. Applied to
- * the multi-record `findAll` (exposed to TEACHER) and, for consistency, to the
- * single-record `findOne`/`findByEmail`. Mutation paths keep the full row.
- */
-const PROFILE_DIRECTORY_SELECT = {
-  id: true,
-  tenant_id: true,
-  school_id: true,
-  organization_id: true,
-  full_name: true,
-  email: true,
-  gender: true,
-  avatar_url: true,
-  status: true,
-  onboarding_complete: true,
-  email_verified: true,
-  must_change_password: true,
-  archived_at: true,
-  created_at: true,
-  updated_at: true,
-} as const;
+import { endAssuranceAfterPasswordChange } from '../security/factor-removal-revocation.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { createScopedProfile } from './users-create-school.helper';
+import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
+import {
+  PROFILE_DIRECTORY_SELECT,
+  loadUsersDirectoryPage,
+} from './users-directory-page.helper';
+import type { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { assertUnchangedProfileEmail } from './users-profile-email-identity.helper';
+import { resolveCreateIdentityEmail } from './users-create-identity.helper';
 
 @Injectable()
 export class UsersService {
@@ -48,13 +32,18 @@ export class UsersService {
     @Inject('SUPABASE_CLIENT') private readonly supabase: SupabaseClient,
   ) {}
 
-  // ============================================
-  // TENANT OWNERSHIP VERIFICATION
-  // ============================================
-
-  private async verifyProfileOwnership(id: string, tenantId: string) {
+  private async verifyProfileOwnership(
+    id: string,
+    tenantId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const profile = await this.prisma.profiles.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...profileOrganizationAuthorityWhere(scope),
+      },
+      select: { id: true, email: true },
     });
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -62,15 +51,27 @@ export class UsersService {
     return profile;
   }
 
-  // ============================================
-  // ADMIN USER MANAGEMENT (tenant-scoped)
-  // ============================================
-
-  async create(tenantId: string, data: Prisma.profilesUncheckedCreateInput) {
+  async create(
+    tenantId: string,
+    data: Prisma.profilesUncheckedCreateInput,
+    scope?: ActorOrganizationScope,
+  ) {
+    // INV-TENANCY-026/027: bind the email to the auth identity and require a
+    // pending invitation for this tenant before any profile row is written.
+    const email = await resolveCreateIdentityEmail(
+      this.prisma,
+      tenantId,
+      data.id,
+      data.email,
+    );
     try {
-      return await this.prisma.profiles.create({
-        data: { ...data, tenant_id: tenantId },
-      });
+      return await createScopedProfile(
+        this.prisma,
+        tenantId,
+        data,
+        email,
+        scope,
+      );
     } catch (err) {
       // profiles.id is a non-defaulted FK to the auth user, so a caller-supplied
       // id that does not reference an existing auth user (P2003) — or a
@@ -91,17 +92,21 @@ export class UsersService {
     }
   }
 
-  async findAll(tenantId: string) {
-    return this.prisma.profiles.findMany({
-      where: { tenant_id: tenantId },
-      select: PROFILE_DIRECTORY_SELECT,
-      take: 100,
-    });
+  async findAll(
+    tenantId: string,
+    scope?: ActorOrganizationScope,
+    query: ListUsersQueryDto = {},
+  ) {
+    return loadUsersDirectoryPage(this.prisma, tenantId, scope, query);
   }
 
-  async findOne(tenantId: string, id: string) {
+  async findOne(tenantId: string, id: string, scope?: ActorOrganizationScope) {
     const profile = await this.prisma.profiles.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...profileOrganizationAuthorityWhere(scope),
+      },
       select: PROFILE_DIRECTORY_SELECT,
     });
     if (!profile) {
@@ -117,18 +122,35 @@ export class UsersService {
     });
   }
 
-  async update(tenantId: string, id: string, data: Prisma.profilesUpdateInput) {
-    await this.verifyProfileOwnership(id, tenantId);
-    return this.prisma.profiles.update({ where: { id }, data });
+  async update(
+    tenantId: string,
+    id: string,
+    data: Prisma.profilesUpdateInput,
+    scope?: ActorOrganizationScope,
+  ) {
+    const current = await this.verifyProfileOwnership(id, tenantId, scope);
+    const { school_id: _pendingSchoolId, ...appliedData } =
+      data as Prisma.profilesUncheckedUpdateInput;
+    // INV-TENANCY-026: the sign-in email cannot change through the directory.
+    const email = assertUnchangedProfileEmail(current.email, appliedData.email);
+    return this.prisma.profiles.update({
+      where: { id },
+      data: { ...appliedData, email },
+      select: PROFILE_DIRECTORY_SELECT,
+    });
   }
 
-  async remove(tenantId: string, id: string, actorUserId: string) {
-    await this.verifyProfileOwnership(id, tenantId);
-    await assertActorCanDeprovision(this.prisma, tenantId, actorUserId, id);
-    // Archive + revoke roles + end sessions (see users-deprovision.helper.ts):
-    // a hard profile delete left the auth user, their user_roles and their live
-    // sessions intact, so a "deleted" user kept authenticating with their roles.
-    return deprovisionProfile(this.prisma, tenantId, id);
+  async remove(
+    tenantId: string,
+    id: string,
+    actorUserId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    await this.verifyProfileOwnership(id, tenantId, scope);
+    // Tenant revoke + identity-lifecycle decision, uniform response
+    // (INV-TENANCY-001): see users-deprovision.helper.ts.
+    const db = this.prisma;
+    return deprovisionProfile(db, this.supabase, tenantId, id, actorUserId);
   }
 
   // ── Delegated to UsersProfileService ──
@@ -157,8 +179,9 @@ export class UsersService {
     return profile?.must_change_password ?? false;
   }
 
-  updateForcedPassword(userId: string, newPassword: string) {
-    return updateForcedPassword(this.supabase, userId, newPassword);
+  async updateForcedPassword(userId: string, newPassword: string) {
+    await updateForcedPassword(this.supabase, userId, newPassword);
+    await endAssuranceAfterPasswordChange(this.prisma, userId); // F42 FR-016
   }
 
   async clearMustChangePassword(userId: string) {
@@ -168,7 +191,7 @@ export class UsersService {
     });
   }
 
-  getProfilesWithRoles(tenantId: string) {
-    return this.profileService.getProfilesWithRoles(tenantId);
+  getProfilesWithRoles(tenantId: string, scope?: ActorOrganizationScope) {
+    return this.profileService.getProfilesWithRoles(tenantId, scope);
   }
 }

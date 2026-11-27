@@ -17,6 +17,11 @@ describe('PortalCompatService', () => {
     // resolveTenantLocalDate -> resolveTenantTimezone reads tenants.timezone for
     // the @db.Date day-boundary fix (observed_date / assessment_date).
     tenants: { findUnique: jest.fn() },
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(mockPrisma),
+    ),
   };
 
   beforeEach(async () => {
@@ -54,6 +59,10 @@ describe('PortalCompatService', () => {
     });
 
     const arg = mockPrisma.daily_activity_reports.upsert.mock.calls[0][0];
+    expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+      where: { user_id: 'u-1', tenant_id: 't-1' },
+      select: { id: true },
+    });
     expect(arg.create.tenant_id).toBe('t-1');
     expect(arg.create.student_id).toBe('s-1');
     expect(arg.create.created_by).toBe('staff-1');

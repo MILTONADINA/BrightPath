@@ -4,13 +4,16 @@ import {
   ApiOperation,
   ApiResponse,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { AcademicYearsService } from './academic-years.service';
 import { CreateAcademicYearCompatDto } from './dto/create-academic-year-compat.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * AcademicYearsCompatController — exposes the legacy top-level
@@ -19,6 +22,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic-years')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicYearsCompatController {
@@ -29,8 +34,12 @@ export class AcademicYearsCompatController {
   @ApiOperation({ summary: 'Create an academic year (setup-wizard compat)' })
   @ApiResponse({ status: 201, description: 'Academic year created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  create(@Body() dto: CreateAcademicYearCompatDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+  create(
+    @Body() dto: CreateAcademicYearCompatDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.yearsService.create({
       tenant_id: tenantId,
       name: dto.name,

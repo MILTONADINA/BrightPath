@@ -1,22 +1,41 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { MiscEventsRsvpService } from './misc-events-rsvp.service';
+import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
+import { MiscEventsRsvpService } from './misc-events-rsvp.service';
 
 describe('MiscEventsRsvpService', () => {
   let service: MiscEventsRsvpService;
-  const prisma = {
-    profiles: { findUnique: jest.fn() },
-    calendar_events: { findFirst: jest.fn() },
-    event_attendees: {
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-    },
-  };
   const createdAt = new Date('2026-01-02T03:04:05.000Z');
   const respondedAt = new Date('2026-01-03T00:00:00.000Z');
+  const event = {
+    id: 'event-1',
+    organization_id: 'school-1',
+    created_by: 'teacher-1',
+    target_audience: 'all',
+    target_class_id: null,
+    target_grade_id: null,
+  };
+  const saved = {
+    id: 'attendee-1',
+    event_id: 'event-1',
+    user_id: 'user-1',
+    response_status: 'going',
+    attended: false,
+    responded_at: respondedAt,
+    created_at: createdAt,
+  };
+  const prisma: any = {
+    profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    event_attendees: { findFirst: jest.fn() },
+    students: { findMany: jest.fn() },
+    student_guardians: { findMany: jest.fn() },
+    student_enrollments: { findMany: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
+  };
+
+  const sqlText = (statement: any): string => statement.strings.join(' ');
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -27,150 +46,107 @@ describe('MiscEventsRsvpService', () => {
     }).compile();
     service = module.get(MiscEventsRsvpService);
     jest.clearAllMocks();
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.calendar_events.findFirst.mockResolvedValue({ id: 'e1' });
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'parent', organization_id: 'school-1' },
+    ]);
+    prisma.event_attendees.findFirst.mockResolvedValue(null);
+    prisma.students.findMany.mockResolvedValue([]);
+    prisma.student_guardians.findMany.mockResolvedValue([]);
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
+    prisma.$transaction.mockImplementation((callback: (tx: any) => unknown) =>
+      callback(prisma),
+    );
+    prisma.$queryRaw.mockImplementation((statement: any) =>
+      sqlText(statement).includes('INSERT INTO event_attendees')
+        ? [saved]
+        : [event],
+    );
   });
 
   it('throws Forbidden when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-    await expect(service.rsvp('u1', 'e1', { status: 'going' })).rejects.toThrow(
-      ForbiddenException,
+    await expect(
+      service.rsvp('user-1', 'event-1', { status: 'going' }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('404s when the parent event is not in the caller tenant', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    await expect(
+      service.rsvp('user-1', 'event-1', { status: 'going' }),
+    ).rejects.toThrow(NotFoundException);
+    const lock = prisma.$queryRaw.mock.calls[0][0];
+    expect(sqlText(lock)).toContain('tenant_id');
+    expect(lock.values).toEqual(
+      expect.arrayContaining(['tenant-1', 'event-1']),
     );
   });
 
-  it('404s when the event is not in the caller tenant', async () => {
-    prisma.calendar_events.findFirst.mockResolvedValueOnce(null);
-    await expect(service.rsvp('u1', 'e1', { status: 'going' })).rejects.toThrow(
-      NotFoundException,
-    );
-    expect(prisma.calendar_events.findFirst).toHaveBeenCalledWith({
-      where: { id: 'e1', tenant_id: 't1' },
-      select: { id: true },
+  it('maps an audience-authorized atomic RSVP upsert to the portal contract', async () => {
+    const result = await service.rsvp('user-1', 'event-1', {
+      status: 'going',
     });
-  });
-
-  it('creates a new self-RSVP row scoped to tenant + caller with attendee_type user', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue(null);
-    prisma.event_attendees.create.mockResolvedValue({
-      id: 'a1',
-      event_id: 'e1',
-      user_id: 'u1',
-      response_status: 'going',
-      attended: false,
-      responded_at: respondedAt,
-      created_at: createdAt,
-    });
-
-    const res = await service.rsvp('u1', 'e1', { status: 'going' });
-
-    expect(prisma.event_attendees.findFirst).toHaveBeenCalledWith({
-      where: {
-        event_id: 'e1',
-        tenant_id: 't1',
-        user_id: 'u1',
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    expect(prisma.event_attendees.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 't1',
-        event_id: 'e1',
-        user_id: 'u1',
-        attendee_type: 'user',
-        response_status: 'going',
-      }),
-    });
-    expect(prisma.event_attendees.update).not.toHaveBeenCalled();
-    expect(res).toEqual({
-      id: 'a1',
-      event_id: 'e1',
-      user_id: 'u1',
+    expect(result).toEqual({
+      id: 'attendee-1',
+      event_id: 'event-1',
+      user_id: 'user-1',
       rsvp_status: 'going',
       attended: false,
       rsvp_at: respondedAt.toISOString(),
       created_at: createdAt.toISOString(),
     });
-  });
-
-  it('updates the existing attendee row instead of creating a duplicate', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue({ id: 'a9' });
-    prisma.event_attendees.update.mockResolvedValue({
-      id: 'a9',
-      event_id: 'e1',
-      user_id: 'u1',
-      response_status: 'maybe',
-      attended: true,
-      responded_at: respondedAt,
-      created_at: createdAt,
-    });
-
-    const res = await service.rsvp('u1', 'e1', { status: 'maybe' });
-
-    expect(prisma.event_attendees.update).toHaveBeenCalledWith({
-      where: { id: 'a9' },
-      data: expect.objectContaining({
-        response_status: 'maybe',
-        responded_at: expect.any(Date),
-        updated_at: expect.any(Date),
-      }),
-    });
-    expect(prisma.event_attendees.create).not.toHaveBeenCalled();
-    expect(res.rsvp_status).toBe('maybe');
-    expect(res.attended).toBe(true);
-  });
-
-  it('collapses a concurrent-RSVP race: a P2002 on create returns the winning row without throwing or double-inserting', async () => {
-    // TOCTOU: both requests saw no existing row, so this path attempts create.
-    prisma.event_attendees.findFirst.mockResolvedValueOnce(null);
-    const p2002 = new Prisma.PrismaClientKnownRequestError('dup', {
-      code: 'P2002',
-      clientVersion: 'test',
-    });
-    prisma.event_attendees.create.mockRejectedValueOnce(p2002);
-    // Re-read after the unique violation finds the row the winner created.
-    prisma.event_attendees.findFirst.mockResolvedValueOnce({ id: 'winner' });
-    prisma.event_attendees.update.mockResolvedValue({
-      id: 'winner',
-      event_id: 'e1',
-      user_id: 'u1',
-      response_status: 'going',
-      attended: false,
-      responded_at: respondedAt,
-      created_at: createdAt,
-    });
-
-    const res = await service.rsvp('u1', 'e1', { status: 'going' });
-
-    expect(prisma.event_attendees.update).toHaveBeenCalledWith({
-      where: { id: 'winner' },
-      data: expect.objectContaining({ response_status: 'going' }),
-    });
-    expect(res.id).toBe('winner');
-    expect(res.rsvp_status).toBe('going');
-  });
-
-  it('rethrows a non-P2002 create error', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue(null);
-    prisma.event_attendees.create.mockRejectedValueOnce(new Error('boom'));
-    await expect(service.rsvp('u1', 'e1', { status: 'going' })).rejects.toThrow(
-      'boom',
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(sqlText(prisma.$queryRaw.mock.calls[1][0])).toContain(
+      'ON CONFLICT (tenant_id, event_id, user_id)',
     );
   });
 
-  it('maps a null responded_at to null rsvp_at', async () => {
-    prisma.event_attendees.findFirst.mockResolvedValue(null);
-    prisma.event_attendees.create.mockResolvedValue({
-      id: 'a2',
-      event_id: 'e1',
-      user_id: 'u1',
-      response_status: 'pending',
-      attended: false,
-      responded_at: null,
-      created_at: createdAt,
-    });
+  it('rejects an uninvited caller whose role is effective only in another school', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'parent', organization_id: 'school-2' },
+    ]);
+    await expect(
+      service.rsvp('user-1', 'event-1', { status: 'going' }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
 
-    const res = await service.rsvp('u1', 'e1', { status: 'pending' });
-    expect(res.rsvp_at).toBeNull();
+  it('allows an exact typed invitation even when no role is effective in the event school', async () => {
+    prisma.event_attendees.findFirst.mockResolvedValue({
+      attendee_type: 'parent',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'parent', organization_id: 'school-2' },
+    ]);
+    await expect(
+      service.rsvp('user-1', 'event-1', { status: 'maybe' }),
+    ).resolves.toEqual(expect.objectContaining({ id: 'attendee-1' }));
+    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+  });
+
+  it('does not preserve authorization from a legacy unauthorized self-RSVP row', async () => {
+    prisma.event_attendees.findFirst.mockResolvedValue({
+      attendee_type: 'user',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'parent', organization_id: 'school-2' },
+    ]);
+    await expect(
+      service.rsvp('user-1', 'event-1', { status: 'going' }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('maps a null responded_at to null rsvp_at', async () => {
+    prisma.$queryRaw.mockImplementation((statement: any) =>
+      sqlText(statement).includes('INSERT INTO event_attendees')
+        ? [{ ...saved, responded_at: null }]
+        : [event],
+    );
+    const result = await service.rsvp('user-1', 'event-1', {
+      status: 'pending',
+    });
+    expect(result.rsvp_at).toBeNull();
   });
 });

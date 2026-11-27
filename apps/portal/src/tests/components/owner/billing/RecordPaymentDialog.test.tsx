@@ -30,13 +30,16 @@ vi.mock('lucide-react', async (importOriginal) => {
   return mocked;
 });
 
+// Stable spy so a test can inspect the body the dialog hands the mutation.
+const recordPaymentMutate = vi.hoisted(() => vi.fn());
+
 vi.mock('@/hooks/useSubscriptionBilling', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
       mocked[key] = () => ({
-        recordPayment: { mutate: vi.fn(), isPending: false },
+        recordPayment: { mutate: recordPaymentMutate, isPending: false },
         data: [], isLoading: false, error: null,
       });
     } else {
@@ -108,6 +111,7 @@ const mockInvoice: any = {
   id: 'inv1',
   invoice_number: 'INV-001',
   total_amount: 15000,
+  currency: 'GHS',
   paid_amount: 0,
   due_date: '2024-02-15T00:00:00Z',
   status: 'pending',
@@ -140,6 +144,11 @@ describe('RecordPaymentDialog', () => {
   it('shows Balance Due label', () => {
     render(wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByText('Balance Due')).toBeTruthy();
+  });
+
+  it('renders the balance in the invoice row currency', () => {
+    render(wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />));
+    expect(screen.getByText('GH₵ 15,000')).toBeTruthy();
   });
 
   it('shows amount input with initial value', () => {
@@ -193,5 +202,49 @@ describe('RecordPaymentDialog', () => {
   it('shows payment method select', () => {
     render(wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />));
     expect(screen.getByTestId('select')).toBeTruthy();
+  });
+
+  // RecordSubscriptionPaymentDto.amount is @IsExactMoney: the backend rejects a
+  // JSON number outright, so the typed text must survive to the request body.
+  it('submits the typed amount as an exact decimal STRING, never a JS number', () => {
+    recordPaymentMutate.mockClear();
+    const { container } = render(
+      wrap(<RecordPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />)
+    );
+    fireEvent.change(screen.getByTestId('input-amount'), { target: { value: '1234.50' } });
+    fireEvent.change(screen.getByTestId('input-payment-reference'), { target: { value: 'REF-1' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    expect(recordPaymentMutate).toHaveBeenCalledTimes(1);
+    const body = recordPaymentMutate.mock.calls[0][0] as { amount: unknown };
+    expect(typeof body.amount).toBe('string');
+    expect(body.amount).toBe('1234.50');
+  });
+
+  it('seeds the amount from the invoice balance as an exact decimal string', () => {
+    recordPaymentMutate.mockClear();
+    const partiallyPaid = { ...mockInvoice, total_amount: '15000.00', paid_amount: '2500.25' };
+    const { container } = render(
+      wrap(<RecordPaymentDialog invoice={partiallyPaid} open={true} onOpenChange={vi.fn()} />)
+    );
+    const input = screen.getByTestId('input-amount') as HTMLInputElement;
+    expect(input.value).toBe('12499.75');
+
+    fireEvent.change(screen.getByTestId('input-payment-reference'), { target: { value: 'REF-2' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    const body = recordPaymentMutate.mock.calls[0][0] as { amount: unknown };
+    expect(body.amount).toBe('12499.75');
+  });
+
+  it('reads the real subscription-invoice amount field when legacy total_amount is absent', () => {
+    const subscriptionInvoice = {
+      id: 'sub-inv', invoice_number: 'SUB-1', amount: '250000.00',
+      currency: 'KES', status: 'pending', due_date: '2026-09-01',
+    } as any;
+    render(wrap(<RecordPaymentDialog invoice={subscriptionInvoice} open onOpenChange={vi.fn()} />));
+
+    expect(screen.getByText('KSh 250,000')).toBeTruthy();
+    expect(screen.getByTestId('input-amount')).toHaveProperty('value', '250000.00');
+    expect(screen.queryByText('Amount unavailable')).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -44,6 +44,7 @@ vi.mock('@mui/icons-material/PersonOff', () => ({ default: (props: any) => <svg 
 vi.mock('@mui/material/Box', () => ({ default: ({ children, component, ...props }: any) => { const Tag = component || 'div'; return <Tag {...props}>{children}</Tag>; } }));
 
 import { AttendanceTable, AttendanceStatsCards } from '@/pages/MarkAttendanceTable';
+import type { AttendanceDraft } from '@/pages/attendance-marking-guard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -58,7 +59,7 @@ const sampleEnrollments = [
   },
 ];
 
-const sampleAttendance = {
+const sampleAttendance: AttendanceDraft = {
   s1: { status: 'present', remarks: '' },
 };
 
@@ -85,6 +86,18 @@ describe('AttendanceTable', () => {
       />
     );
     expect(container).toBeTruthy();
+  });
+
+  it('shows a missing draft value as Not marked instead of Present', () => {
+    const { getAllByText } = wrap(
+      <AttendanceTable
+        enrollments={sampleEnrollments}
+        attendance={{}}
+        onStatusChange={vi.fn()}
+        onRemarksChange={vi.fn()}
+      />
+    );
+    expect(getAllByText('Not marked').length).toBeGreaterThan(0);
   });
 });
 

@@ -15,7 +15,8 @@ part 'academic_year_term_dto.g.dart';
 /// * [startDate] - Term start date
 /// * [endDate] - Term end date
 @BuiltValue()
-abstract class AcademicYearTermDto implements Built<AcademicYearTermDto, AcademicYearTermDtoBuilder> {
+abstract class AcademicYearTermDto
+    implements Built<AcademicYearTermDto, AcademicYearTermDtoBuilder> {
   /// Term name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -30,18 +31,24 @@ abstract class AcademicYearTermDto implements Built<AcademicYearTermDto, Academi
 
   AcademicYearTermDto._();
 
-  factory AcademicYearTermDto([void updates(AcademicYearTermDtoBuilder b)]) = _$AcademicYearTermDto;
+  factory AcademicYearTermDto([void updates(AcademicYearTermDtoBuilder b)]) =
+      _$AcademicYearTermDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AcademicYearTermDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AcademicYearTermDto> get serializer => _$AcademicYearTermDtoSerializer();
+  static Serializer<AcademicYearTermDto> get serializer =>
+      _$AcademicYearTermDtoSerializer();
 }
 
-class _$AcademicYearTermDtoSerializer implements PrimitiveSerializer<AcademicYearTermDto> {
+class _$AcademicYearTermDtoSerializer
+    implements PrimitiveSerializer<AcademicYearTermDto> {
   @override
-  final Iterable<Type> types = const [AcademicYearTermDto, _$AcademicYearTermDto];
+  final Iterable<Type> types = const [
+    AcademicYearTermDto,
+    _$AcademicYearTermDto,
+  ];
 
   @override
   final String wireName = r'AcademicYearTermDto';
@@ -74,7 +81,11 @@ class _$AcademicYearTermDtoSerializer implements PrimitiveSerializer<AcademicYea
     AcademicYearTermDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -138,4 +149,3 @@ class _$AcademicYearTermDtoSerializer implements PrimitiveSerializer<AcademicYea
     return result.build();
   }
 }
-

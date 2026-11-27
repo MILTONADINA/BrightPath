@@ -1,11 +1,16 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateFuelLogDto } from './dto/transport-trips.dto';
+import {
+  CreateFuelLogDto,
+  TRANSPORT_LIST_MAX_LIMIT,
+} from './dto/transport-trips.dto';
 import { fuel_logs } from '@prisma/client';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  authorizedTransportVehicleIds,
+} from './transport-read-organization-scope.helper';
+import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
+import type { TransportContext } from './transport-core.helper';
 
 export interface FuelLogView {
   id: string;
@@ -13,7 +18,7 @@ export interface FuelLogView {
   vehicle_id: string;
   date: Date;
   liters: number;
-  cost: number;
+  cost: string;
   odometer_reading: number | null;
   fuel_type: string | null;
   station: string | null;
@@ -26,47 +31,63 @@ export interface FuelLogView {
 /**
  * Fuel logs (portal FuelLog). Tenant is resolved from the caller's profile —
  * never trusted from the client — and every query is tenant-scoped. liters/cost
- * are Prisma Decimals and are coerced to plain numbers to match the portal
- * contract (FuelLog.liters / FuelLog.cost are `number`).
+ * are Prisma Decimals. Volume is dimensionless and may cross as a number;
+ * money remains a fixed-scale string on the wire.
  */
 @Injectable()
 export class TransportFuelService {
-  private static readonly MAX_TAKE = 200;
+  private static readonly MAX_TAKE = TRANSPORT_LIST_MAX_LIMIT;
 
   constructor(private readonly prisma: PrismaService) {}
-
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
 
   private view(row: fuel_logs): FuelLogView {
     return {
       ...row,
       liters: Number(row.liters),
-      cost: Number(row.cost),
+      cost: row.cost.toFixed(2),
     };
   }
 
-  async list(userId: string, limit = 15): Promise<FuelLogView[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+  /** One page, newest first; clients read page N+1 until a short page. */
+  async list(
+    actor: TransportContext,
+    limit = 20,
+    page = 1,
+  ): Promise<FuelLogView[]> {
+    const { tenantId, userId } = actor;
+    const vehicleIds = await authorizedTransportVehicleIds(
+      this.prisma,
+      tenantId,
+      userId,
+      TRANSPORT_OPERATION_ROLES,
+    );
+    const take = Math.min(limit, TransportFuelService.MAX_TAKE);
     const rows = await this.prisma.fuel_logs.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { date: 'desc' },
-      take: Math.min(limit, TransportFuelService.MAX_TAKE),
+      where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
+      orderBy: [{ date: 'desc' }, { id: 'asc' }],
+      take,
+      skip: (page - 1) * take,
     });
     return rows.map((r) => this.view(r));
   }
 
-  async create(userId: string, dto: CreateFuelLogDto): Promise<FuelLogView> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+  async create(
+    actor: TransportContext,
+    dto: CreateFuelLogDto,
+  ): Promise<FuelLogView> {
+    const { tenantId, userId } = actor;
+    const { organizationId } = await assertTransportTripOrganizations(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.vehicle_id,
+    );
     const vehicle = await this.prisma.transport_vehicles.findFirst({
-      where: { id: dto.vehicle_id, tenant_id: tenantId },
+      where: {
+        id: dto.vehicle_id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
       select: { id: true },
     });
     if (!vehicle) throw new BadRequestException('Vehicle not found in tenant');

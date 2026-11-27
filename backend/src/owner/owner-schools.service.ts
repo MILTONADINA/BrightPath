@@ -4,9 +4,19 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { APP_ROLES } from '../auth/app-roles';
 import { StaffService } from '../staff/staff.service';
+import { assignSchoolPrincipal } from './owner-principal-assign.helper';
+import { getAvailablePrincipals as getAvailablePrincipalsInScope } from './owner-school-directory.helper';
+import {
+  archiveOwnerSchool,
+  createOwnerSchool,
+  findOwnerSchoolProvisioning,
+  inviteOwnerSchoolPrincipal,
+  type OwnerSchoolInput,
+  type OwnerSchoolUpdateInput,
+  updateOwnerSchool,
+} from './owner-school-provisioning.helper';
+import { ownerSchoolScopeWhere } from './owner-school-scope.helper';
 
 @Injectable()
 export class OwnerSchoolsService {
@@ -28,7 +38,7 @@ export class OwnerSchoolsService {
 
   async findOrganizations(tenantId: string) {
     return this.prisma.organizations.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, parent_organization_id: null },
       orderBy: { name: 'asc' },
       take: 100,
     });
@@ -36,8 +46,13 @@ export class OwnerSchoolsService {
 
   async findOrganizationSchools(organizationId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const where = await ownerSchoolScopeWhere(
+      this.prisma,
+      organizationId,
+      tenantId,
+    );
     return this.prisma.schools.findMany({
-      where: { organization_id: organizationId, tenant_id: tenantId },
+      where,
       orderBy: { name: 'asc' },
       take: 100,
     });
@@ -53,7 +68,6 @@ export class OwnerSchoolsService {
       take: 100,
     });
   }
-
   async findSchoolById(schoolId: string, tenantId: string) {
     const school = await this.prisma.schools.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
@@ -61,102 +75,65 @@ export class OwnerSchoolsService {
     if (!school) throw new NotFoundException('School not found');
     return school;
   }
-
   async createSchool(
     organizationId: string,
     tenantId: string,
-    data: {
-      name: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      type?: string;
-    },
+    data: OwnerSchoolInput,
+    actorUserId: string,
+    operationKey: string,
   ) {
-    // organization_id comes from a path param; verify it belongs to the caller's
-    // tenant before the BYPASSRLS write so a tenant-A owner cannot anchor a school
-    // under a tenant-B organization. No-op when null/undefined.
-    await assertOrganizationInTenant(this.prisma, tenantId, organizationId);
-    return this.prisma.schools.create({
-      data: {
-        name: data.name,
-        address: data.address,
-        phone: data.phone,
-        email: data.email,
-        type: data.type ?? 'k12',
-        organization_id: organizationId,
-        tenant_id: tenantId,
-        is_active: true,
-      },
-    });
+    return createOwnerSchool(
+      this.prisma,
+      organizationId,
+      tenantId,
+      data,
+      actorUserId,
+      operationKey,
+    );
+  }
+
+  findSchoolProvisioning(
+    organizationId: string,
+    tenantId: string,
+    actorUserId: string,
+    operationKey: string,
+    data: OwnerSchoolInput,
+  ) {
+    return findOwnerSchoolProvisioning(
+      this.prisma,
+      organizationId,
+      tenantId,
+      actorUserId,
+      operationKey,
+      data,
+    );
   }
 
   async updateSchool(
     schoolId: string,
-    data: {
-      name?: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      type?: string;
-      is_active?: boolean;
-    },
+    data: OwnerSchoolUpdateInput,
     tenantId: string,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const school = await this.prisma.schools.findFirst({
-      where: { id: schoolId, tenant_id: tenantId },
-    });
-    if (!school) throw new NotFoundException('School not found');
-    return this.prisma.schools.update({ where: { id: schoolId }, data });
+    return updateOwnerSchool(this.prisma, schoolId, tenantId, data);
   }
 
   async deleteSchool(schoolId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const school = await this.prisma.schools.findFirst({
-      where: { id: schoolId, tenant_id: tenantId },
-    });
-    if (!school) throw new NotFoundException('School not found');
-    return this.prisma.schools.deleteMany({
-      where: { id: schoolId, tenant_id: tenantId },
-    });
+    return archiveOwnerSchool(this.prisma, schoolId, tenantId);
   }
 
   async getAvailablePrincipals(organizationId: string, tenantId: string) {
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    // PII clamp: project only the identity fields the principal picker renders,
-    // mirroring StaffByUserService. The bare `include` previously returned every
-    // staff scalar (salary / bank_account_number / national_id / tax_pin / nssf
-    // / nhif / date_of_birth) to the owner client.
-    return this.prisma.staff.findMany({
-      where: {
-        organization_id: organizationId,
-        tenant_id: tenantId,
-        designation: { contains: 'principal', mode: 'insensitive' },
-        deleted_at: null,
-      },
-      select: {
-        id: true,
-        user_id: true,
-        staff_number: true,
-        designation: true,
-        profiles: { select: { full_name: true, email: true } },
-      },
-      take: 100,
-    });
+    return getAvailablePrincipalsInScope(this.prisma, organizationId, tenantId);
   }
 
+  // Eligibility (active employment + the school's own organization + a principal
+  // designation) and the role grant run with the assignment in ONE transaction —
+  // see owner-principal-assign.helper.ts. Without them this recorded arbitrary
+  // same-tenant staff as principal, with no principal role: an inert principal.
   async assignPrincipal(schoolId: string, userId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
-    });
-    if (!staff) throw new NotFoundException('Staff member not found');
-    await this.prisma.schools.update({
-      where: { id: schoolId, tenant_id: tenantId },
-      data: { principal_id: staff.profile_id },
-    });
-    return { success: true, staffId: staff.id };
+    return assignSchoolPrincipal(this.prisma, schoolId, userId, tenantId);
   }
 
   async invitePrincipal(
@@ -167,33 +144,14 @@ export class OwnerSchoolsService {
     tenantId: string,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const school = await this.prisma.schools.findFirst({
-      where: { id: schoolId, tenant_id: tenantId },
-      select: { id: true, organization_id: true },
-    });
-    if (!school) throw new NotFoundException('School not found');
-    if (!school.organization_id) {
-      throw new NotFoundException('School has no organization defined');
-    }
-
-    // Canonical provisioning sends the invite and atomically creates staff + role.
-    const staff = await this.staffService.create(
-      {
-        fullName: name,
-        email,
-        hireDate: new Date().toISOString(),
-        designation: 'Principal',
-        role: APP_ROLES.PRINCIPAL,
-        organizationId: school.organization_id,
-      },
+    return inviteOwnerSchoolPrincipal(
+      this.prisma,
+      this.staffService,
+      schoolId,
+      email,
+      name,
       userId,
       tenantId,
     );
-
-    return {
-      success: true,
-      invited: email,
-      staffId: staff.id,
-    };
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/features/dashboard/screens/teacher_home_screen.dart';
 import 'package:brightpath/features/dashboard/providers/dashboard_profile_provider.dart';
 import 'package:brightpath/features/dashboard/providers/teacher_dashboard_provider.dart';
@@ -9,6 +10,8 @@ import 'package:brightpath/features/attendance/screens/attendance_models.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/shared/widgets/sync_status_indicator.dart';
+
+import '../../../helpers/fake_auth_notifier.dart';
 
 // ---------------------------------------------------------------------------
 // Minimal GoRouter so context.push / context.go don't crash.
@@ -45,6 +48,14 @@ Widget _buildScreen({
 }) {
   return ProviderScope(
     overrides: [
+      // This is a signed-in teacher's dashboard: the greeting and the
+      // "today" it is built around come from `tenantClockProvider`, which
+      // reads the tenant timezone off the authenticated identity. Without a
+      // fake identity the real notifier reaches Supabase.instance (never
+      // initialised in a widget test) and the whole provider graph errors.
+      authProvider.overrideWith(
+        () => FakeAuthNotifier(fakeRoles: const ['teacher']),
+      ),
       isOnlineProvider.overrideWithValue(online),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
@@ -145,7 +156,9 @@ void main() {
       await tester.pumpWidget(_buildScreen(primaryClass: _class));
       await tester.pumpAndSettle();
       expect(find.textContaining('Form 1 West'), findsWidgets);
-      expect(find.textContaining('32 students'), findsOneWidget);
+      // `/classes.capacity` is not enrollment, and this feed has no mark state.
+      expect(find.textContaining('32 students'), findsNothing);
+      expect(find.textContaining('Not marked'), findsNothing);
     });
 
     testWidgets('renders schedule cards from the provider', (tester) async {

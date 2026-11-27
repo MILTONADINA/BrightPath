@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { mockProviderMfa, startAuthenticator } from '../../helpers/provider-mfa';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -53,7 +54,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, disabled, onClick, variant, size }: any) => (
+  Button: ({ children, disabled, onClick, variant }: any) => (
     <button data-testid="button" disabled={disabled} onClick={onClick} data-variant={variant}>{children}</button>
   ),
 }));
@@ -78,7 +79,7 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogDescription: ({ children }: any) => <p>{children}</p>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h3>{children}</h3>,
-  DialogTrigger: ({ children, asChild }: any) => <div data-testid="dialog-trigger">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialog-trigger">{children}</div>,
 }));
 
 import { MFASetup } from '@/components/mfa/MFASetup';
@@ -88,6 +89,8 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('MFASetup', () => {
+  beforeEach(() => { mockProviderMfa(); });
+  afterEach(() => { vi.restoreAllMocks(); });
   it('renders without crashing', () => {
     const { container } = wrap(<MFASetup />);
     expect(container).toBeTruthy();
@@ -95,38 +98,39 @@ describe('MFASetup', () => {
 
   it('renders MFA title', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText('Multi-Factor Authentication')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Two-step sign-in' })).toBeInTheDocument();
   });
 
   it('renders description text', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText(/extra layer of security/i)).toBeTruthy();
+    expect(screen.getByText('Your role needs a second step to protect your school. Set up your authenticator app to continue.')).toBeInTheDocument();
   });
 
-  it('renders Add New Method section', () => {
+  it('renders the provider enrollment section', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText('Add New Method')).toBeTruthy();
+    expect(screen.getByLabelText(/Authenticator name/)).toBeRequired();
   });
 
   it('renders Authenticator App button', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText('Authenticator App')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Set up authenticator app' })).toBeDisabled();
   });
 
-  it('renders SMS button', () => {
+  it('never offers SMS enrollment', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText('SMS')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /SMS/i })).toBeNull();
   });
 
-  it('renders Email button', () => {
+  it('never offers email enrollment', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText('Email')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Email/i })).toBeNull();
   });
 
-  it('renders totp dialog trigger', () => {
+  it('enrolls a named TOTP authenticator through the BFF', async () => {
     wrap(<MFASetup />);
-    const triggers = screen.getAllByTestId('dialog-trigger');
-    expect(triggers.length).toBeGreaterThan(0);
+    await startAuthenticator();
+    const { bffMfaTransport } = await import('@/components/auth-ceremonies/mfa/mfa-transport');
+    expect(bffMfaTransport.enroll).toHaveBeenCalledWith('Work phone', expect.any(String));
   });
 
   it('does not show Active Methods when methods array is empty', () => {
@@ -136,37 +140,37 @@ describe('MFASetup', () => {
 
   it('renders authenticator app description', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText(/Google Authenticator or similar/i)).toBeTruthy();
+    expect(screen.getByText('Set up two authenticator apps or devices. If you lose one, you can still sign in with the other.')).toBeInTheDocument();
   });
 
-  it('renders SMS description', () => {
+  it('explains that weaker text-message factors are not offered', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText(/text message/i)).toBeTruthy();
+    expect(screen.getByText('Only an authenticator app can be used. Text-message and email codes are not offered.')).toBeInTheDocument();
   });
 
-  it('renders email description for MFA', () => {
+  it('directs lost-factor recovery to the operator instead of email codes', () => {
     wrap(<MFASetup />);
-    expect(screen.getByText(/Receive codes via email/i)).toBeTruthy();
+    expect(screen.getByText("Use your second device or app. If you have lost both, contact your school's BrightPath operator to verify you out of band.")).toBeInTheDocument();
   });
 
-  it('verify code inputs have maxLength 6', () => {
+  it('requires exactly six digits before enabling verification', async () => {
     wrap(<MFASetup />);
-    // All three dialogs render their inputs (one per method)
-    const codeInputs = screen.getAllByTestId('input-code');
-    codeInputs.forEach((input) => {
-      expect((input as HTMLInputElement).maxLength).toBe(6);
-    });
+    const input = await startAuthenticator();
+    fireEvent.change(input, { target: { value: '12345' } });
+    expect(screen.getByRole('button', { name: 'Verify code' })).toBeDisabled();
+    fireEvent.change(input, { target: { value: '123456' } });
+    expect(screen.getByRole('button', { name: 'Verify code' })).toBeEnabled();
   });
 
-  it('three method dialogs render', () => {
+  it('renders one inline enrollment surface instead of three method dialogs', () => {
     wrap(<MFASetup />);
-    const dialogs = screen.getAllByTestId('dialog');
-    expect(dialogs.length).toBe(3);
+    expect(screen.queryAllByRole('dialog')).toHaveLength(0);
+    expect(screen.getAllByRole('button', { name: 'Set up authenticator app' })).toHaveLength(1);
   });
 
   it('renders card container', () => {
     wrap(<MFASetup />);
-    expect(screen.getByTestId('card')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Two-step sign-in' })).toBeInTheDocument();
   });
 
   it('no longer renders the hardcoded "QR Code" placeholder text', () => {
@@ -174,13 +178,15 @@ describe('MFASetup', () => {
     expect(screen.queryByText('QR Code')).toBeNull();
   });
 
-  it('renders the server-minted QR image and manual secret after setup', () => {
+  it('renders the provider QR and manual secret after setup', async () => {
     wrap(<MFASetup />);
-    // Click the Authenticator App setup button -> handleSetup('totp') -> onSuccess
-    fireEvent.click(screen.getByText('Authenticator App'));
-    const img = screen.getByAltText('MFA QR code') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe('data:image/png;base64,QRDATA');
-    // Manual-entry fallback secret is shown for authenticator apps
-    expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeTruthy();
+    await startAuthenticator();
+    const expectedQr = await (await import('qrcode')).toDataURL(
+      'otpauth://totp/BrightPath:test?secret=JBSWY3DPEHPK3PXP&issuer=BrightPath',
+      { errorCorrectionLevel: 'M', margin: 1, width: 200 },
+    );
+    expect(await screen.findByRole('img', { name: 'QR code for adding BrightPath to your authenticator app' })).toHaveAttribute('src', expectedQr);
+    expect(screen.getByRole('link', { name: 'Open in authenticator app on this device' })).toHaveAttribute('href', 'otpauth://totp/BrightPath:test?secret=JBSWY3DPEHPK3PXP&issuer=BrightPath');
+    expect(screen.getByText('JBSW Y3DP EHPK 3PXP')).toBeInTheDocument();
   });
 });

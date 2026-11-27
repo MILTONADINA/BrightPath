@@ -3,6 +3,7 @@
  * Provides quick access to students, invoices, classes, actions
  */
 
+import type { SvgIconProps } from "@mui/material/SvgIcon";
 import React, { useEffect, useState } from "react";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -21,17 +22,23 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCapabilities } from "@/hooks/useCapabilities";
 
 interface MenuCommand {
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  path: string;
+  icon: React.ComponentType<SvgIconProps>;
   action: () => void;
   keywords?: string[];
 }
 
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const { user, isLoading: authLoading } = useAuth();
+  const { canAccessRoute, isCapabilityLoading } = useCapabilities();
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -48,66 +55,95 @@ export function CommandMenu() {
   const commands: MenuCommand[] = [
     {
       label: "Students",
+      path: "/students",
       icon: PeopleIcon,
-      action: () => navigate("/students"),
+      action: () => void navigate("/students"),
       keywords: ["students", "learners", "pupils"],
     },
     {
       label: "Invoices",
+      path: "/finance/invoices",
       icon: ReceiptIcon,
-      action: () => navigate("/finance/invoices"),
+      action: () => void navigate("/finance/invoices"),
       keywords: ["fees", "payments", "billing"],
     },
     {
       label: "Classes",
+      path: "/classes",
       icon: MenuBookIcon,
-      action: () => navigate("/classes"),
+      action: () => void navigate("/classes"),
       keywords: ["classes", "forms", "streams"],
     },
     {
       label: "Calendar",
+      path: "/calendar",
       icon: CalendarTodayIcon,
-      action: () => navigate("/calendar"),
+      action: () => void navigate("/calendar"),
       keywords: ["events", "schedule", "timetable"],
     },
     {
       label: "Reports",
+      path: "/analytics",
       icon: BarChartIcon,
-      action: () => navigate("/analytics"),
+      action: () => void navigate("/analytics"),
       keywords: ["analytics", "reports", "statistics"],
     },
     {
       label: "Messages",
+      path: "/messaging/inbox",
       icon: ChatIcon,
-      action: () => navigate("/messaging/inbox"),
+      action: () => void navigate("/messaging/inbox"),
       keywords: ["messages", "communication", "notifications"],
     },
     {
       label: "Grades",
+      path: "/grades/manager",
       icon: DescriptionIcon,
-      action: () => navigate("/grades/manager"),
+      action: () => void navigate("/grades/manager"),
       keywords: ["grades", "marks", "scores", "assessments"],
     },
     {
       label: "Settings",
+      path: "/settings",
       icon: SettingsIcon,
-      action: () => navigate("/settings"),
+      action: () => void navigate("/settings"),
       keywords: ["settings", "preferences", "configuration"],
     },
   ];
-
   const handleSelect = (item: MenuCommand) => {
     setOpen(false);
+    setQuery("");
     item.action();
   };
 
+  if (authLoading || isCapabilityLoading || !user) return null;
+  const visibleCommands = commands.filter((item) => canAccessRoute(item.path));
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredCommands = visibleCommands.filter((item) =>
+    !normalizedQuery ||
+    item.label.toLowerCase().includes(normalizedQuery) ||
+    item.keywords?.some((keyword) => keyword.includes(normalizedQuery))
+  );
+
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Search or jump to..." />
+    <CommandDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) setQuery("");
+      }}
+    >
+      <CommandInput
+        placeholder="Search or jump to..."
+        value={query}
+        onValueChange={setQuery}
+      />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
+        {filteredCommands.length === 0 && (
+          <CommandEmpty>No results found.</CommandEmpty>
+        )}
         <CommandGroup heading="Navigation">
-          {commands.map((item) => {
+          {filteredCommands.map((item) => {
             const Icon = item.icon;
             return (
               <CommandItem
@@ -115,7 +151,7 @@ export function CommandMenu() {
                 onSelect={() => handleSelect(item)}
               >
                 <Icon sx={{ mr: 1, height: 16, width: 16 }} />
-                <span>{item.label}</span>
+                <React.Fragment>{item.label}</React.Fragment>
               </CommandItem>
             );
           })}

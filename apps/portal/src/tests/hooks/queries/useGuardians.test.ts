@@ -124,9 +124,8 @@ describe('useGuardians hooks', () => {
         result.current.mutate({
           first_name: 'Jane',
           last_name: 'Doe',
-          phone: '0700000000',
-          relationship: 'mother',
-        } as Parameters<typeof result.current.mutate>[0]);
+          phone_primary: '0700000000',
+        });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(guardiansApi.createGuardian).toHaveBeenCalled();
@@ -140,7 +139,9 @@ describe('useGuardians hooks', () => {
         result.current.mutate({ id: 'g1', data: { first_name: 'Jane Updated' } });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(guardiansApi.updateGuardian).toHaveBeenCalledWith('g1', { first_name: 'Jane Updated' });
+      expect(guardiansApi.updateGuardian).toHaveBeenCalledWith('g1', {
+        first_name: 'Jane Updated',
+      });
     });
   });
 

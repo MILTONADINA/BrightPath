@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -35,6 +35,7 @@ import {
 } from "@/hooks/useTertiaryExams";
 import { useCourseOfferings } from "@/hooks/queries/useTertiaryTVET";
 import { Box } from "@mui/material";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const NO_VENUE = "__none__";
 
@@ -77,8 +78,10 @@ export default function ScheduleExamDialog({
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const createEntry = useCreateExamTimetableEntry();
-  const { data: offeringsData } = useCourseOfferings();
-  const { data: venuesData } = useExamVenues();
+  const offeringsQuery = useCourseOfferings();
+  const venuesQuery = useExamVenues();
+  const { data: offeringsData } = offeringsQuery;
+  const { data: venuesData } = venuesQuery;
 
   const offerings: OfferingLike[] = Array.isArray(offeringsData)
     ? (offeringsData as OfferingLike[])
@@ -88,7 +91,7 @@ export default function ScheduleExamDialog({
     : [];
 
   const form = useForm<ScheduleFormData>({
-    resolver: zodResolver(scheduleSchema),
+    resolver: zodFormResolver(scheduleSchema),
     defaultValues: {
       course_offering_id: "",
       exam_venue_id: NO_VENUE,
@@ -97,6 +100,12 @@ export default function ScheduleExamDialog({
       end_time: "",
     },
   });
+
+  const readError = offeringsQuery.error ?? venuesQuery.error;
+  if (readError) {
+    return <ErrorState error={readError} title="Exam scheduling data unavailable"
+      retry={() => void Promise.all([offeringsQuery.refetch(), venuesQuery.refetch()])} />;
+  }
 
   const handleSubmit = async (values: ScheduleFormData) => {
     try {
@@ -137,7 +146,7 @@ export default function ScheduleExamDialog({
         <Form {...form}>
           <Box
             component="form"
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onSubmit={(e) => { void form.handleSubmit(handleSubmit)(e); }}
             sx={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
             <FormField

@@ -15,7 +15,7 @@ export class CommMessagePersonDto {
 }
 
 export class CommMessageRecipientDto extends CommMessagePersonDto {
-  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time' })
   read_at!: string | null;
 }
 
@@ -29,7 +29,7 @@ export class CommMessageListItemDto {
   @ApiProperty({ format: 'uuid' })
   sender_id!: string;
 
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   recipient_id!: string | null;
 
   @ApiProperty()
@@ -44,7 +44,7 @@ export class CommMessageListItemDto {
   @ApiProperty()
   is_read!: boolean;
 
-  @ApiPropertyOptional({ nullable: true, format: 'date-time' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time' })
   read_at!: string | null;
 
   @ApiProperty()
@@ -53,7 +53,7 @@ export class CommMessageListItemDto {
   @ApiProperty({ enum: ['read', 'unread'] })
   status!: 'read' | 'unread';
 
-  @ApiPropertyOptional({ nullable: true, format: 'uuid' })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' })
   parent_message_id!: string | null;
 
   @ApiProperty({ format: 'date-time' })

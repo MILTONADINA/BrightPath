@@ -49,16 +49,15 @@ export function QuotaBlockDialog({
   alternativeAction,
 }: QuotaBlockDialogProps) {
   const navigate = useNavigate();
-  const _percentUsed = limit > 0 ? (currentUsage / limit) * 100 : 100;
 
   const handleUpgrade = () => {
-    navigate("/settings/billing?upgrade=true");
+    void navigate("/settings/billing?upgrade=true"); // void: router navigation does not reject unhandled
     onClose();
   };
 
   const handleContactSales = () => {
     // Open the help/support center (real public route) pre-filtered for sales enquiries
-    navigate("/help?type=custom-quote");
+    void navigate("/help?type=custom-quote"); // void: router navigation does not reject unhandled
     onClose();
   };
 

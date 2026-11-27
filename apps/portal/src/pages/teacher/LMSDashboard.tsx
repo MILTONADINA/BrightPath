@@ -27,6 +27,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import Box from "@mui/material/Box";
+import { LmsCapabilityGate } from "@/components/lms/LmsCapabilityGate";
 import {
   Tabs,
   TabsContent,
@@ -68,7 +69,7 @@ const LMSDashboard = () => {
   });
 
   // Fetch recent assignments
-  const { data: recentAssignments, isLoading: assignmentsLoading } = useQuery({
+  const { data: recentAssignments, isLoading: assignmentsLoading, error: assignmentsError, refetch: refetchAssignments } = useQuery({
     queryKey: ["lms-recent-assignments", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) return [];
@@ -103,11 +104,13 @@ const LMSDashboard = () => {
     );
   }
 
-  if (statsError) {
+  const readError = statsError || assignmentsError;
+  // INV-TRUTH-001: failed LMS assignments cannot become no recent work; forums remain explicitly deferred.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="LMS Dashboard" description="Manage your courses, assignments and discussions" />
-        <ErrorState error={statsError} retry={() => refetchStats()} />
+        <ErrorState error={readError} retry={() => { void Promise.all([refetchStats(), refetchAssignments()]); }} />
       </Box>
     );
   }
@@ -125,11 +128,14 @@ const LMSDashboard = () => {
           description="Overview of your learning management activities"
         />
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline" onClick={() => navigate("/teacher/materials")}>
-            <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Materials
-          </Button>
-          <Button onClick={() => navigate("/teacher/assignments/create")}>
+          {/* FR-001: the materials entry is absent unless the profile enables materials. */}
+          <LmsCapabilityGate capability="materials" variant="inline">
+            <Button variant="outline" onClick={() => { void navigate("/teacher/materials"); }}>
+              <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Materials
+            </Button>
+          </LmsCapabilityGate>
+          <Button onClick={() => { void navigate("/teacher/assignments/create"); }}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Assignment
           </Button>
@@ -212,7 +218,7 @@ const LMSDashboard = () => {
                         size="sm"
                         variant="ghost"
                         aria-label={`View ${assignment.title}`}
-                        onClick={() => navigate(`/teacher/assignments/${assignment.id}/submissions`)}
+                        onClick={() => { void navigate(`/teacher/assignments/${assignment.id}/submissions`); }}
                       >
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
@@ -226,7 +232,7 @@ const LMSDashboard = () => {
                   <Button
                     variant="outline"
                     sx={{ mt: 2 }}
-                    onClick={() => navigate("/teacher/assignments/create")}
+                    onClick={() => { void navigate("/teacher/assignments/create"); }}
                   >
                     Create Your First Assignment
                   </Button>
@@ -262,7 +268,7 @@ const LMSDashboard = () => {
                           </span>
                         </Box>
                       </Box>
-                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`} onClick={() => navigate(`/lms/forums/${forum.id}`)}>
+                      <Button size="sm" variant="ghost" aria-label={`View ${forum.title}`} onClick={() => { void navigate(`/lms/forums/${forum.id}`); }}>
                         <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </Box>

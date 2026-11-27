@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 // Mock the supabase client (required by backendApi)
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
@@ -13,6 +13,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 // Mock axios to avoid real HTTP calls in unit test runner
 vi.mock('axios', () => {
   const mockAxios = {
+    defaults: {},
     create: vi.fn(() => mockAxios),
     interceptors: {
       request: { use: vi.fn() },

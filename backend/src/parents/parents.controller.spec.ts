@@ -22,10 +22,15 @@ describe('ParentsController', () => {
 
   const mockPrisma = {
     $queryRaw: jest.fn(),
+    user_roles: { findMany: jest.fn() },
     parental_consents: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ParentsController, ParentsConsentsController],
       providers: [
@@ -81,13 +86,16 @@ describe('ParentsController', () => {
     });
 
     it('should throw ForbiddenException when non-admin parent accesses another parent data', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'parent', organization_id: null },
+      ]);
       const req = {
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
         userRoles: ['parent'],
       } as any;
 
       await expect(controller.getChildren(req, 'other-parent')).rejects.toThrow(
-        'Parents can only access their own data',
+        'Your role does not authorize this parent data',
       );
     });
 
@@ -104,6 +112,9 @@ describe('ParentsController', () => {
     });
 
     it('IDOR: admin role held in ANOTHER tenant does NOT bypass the own-data check', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'parent', organization_id: null },
+      ]);
       // RolesGuard only attaches roles held in the CURRENT JWT tenant. A caller
       // who is admin elsewhere but only a parent here has userRoles=['parent'],
       // so the admin bypass must NOT trigger for another parent's children.
@@ -113,7 +124,7 @@ describe('ParentsController', () => {
       } as any;
 
       await expect(controller.getChildren(req, 'other-parent')).rejects.toThrow(
-        'Parents can only access their own data',
+        'Your role does not authorize this parent data',
       );
       expect(mockParentsService.getParentChildren).not.toHaveBeenCalledWith(
         'tenant-1',
@@ -171,6 +182,7 @@ describe('ParentsController', () => {
       expect(mockParentsService.getParentalConsents).toHaveBeenCalledWith(
         'tenant-1',
         'parent-1',
+        undefined,
       );
     });
   });
@@ -179,6 +191,7 @@ describe('ParentsController', () => {
     it('should call parentsService.respondToConsent for the consent owner', async () => {
       mockPrisma.parental_consents.findFirst.mockResolvedValue({
         parent_id: 'parent-1',
+        students: { organization_id: 'school-a' },
       });
       mockParentsService.respondToConsent.mockResolvedValue({ success: true });
       // Admin bypass now reads the tenant-scoped req.userRoles attached by
@@ -196,6 +209,7 @@ describe('ParentsController', () => {
         'tenant-1',
         'consent-1',
         'granted',
+        undefined,
       );
     });
 
@@ -228,6 +242,7 @@ describe('ParentsController', () => {
       expect(mockParentsService.getConsentRecords).toHaveBeenCalledWith(
         'tenant-1',
         'parent-1',
+        undefined,
       );
     });
   });
@@ -254,98 +269,40 @@ describe('ParentsController', () => {
         'student-1',
         'medical',
         true,
+        undefined,
       );
     });
   });
 
-  // =========================================================================
-  // Branch coverage — req.user?.sub ?? '' and req.user?.tenant_id ?? ''
-  // =========================================================================
   describe('branch coverage — req.user undefined', () => {
-    // ParentsController handlers now read the admin bypass from the
-    // tenant-scoped req.userRoles, so an admin role is provided here. The
-    // ParentsConsentsController handlers still use the legacy $queryRaw path
-    // (untouched by this finding) and ignore userRoles.
     const reqNoUser = () => ({ userRoles: ['admin'] }) as any;
 
-    it('getChildren with undefined req.user (sub and tenant_id fall back)', async () => {
-      mockParentsService.getParentChildren.mockResolvedValue([]);
-      await controller.getChildren(reqNoUser(), 'parent-1');
-      expect(mockParentsService.getParentChildren).toHaveBeenCalledWith(
-        '',
-        'parent-1',
-      );
-    });
-
-    it('getLinkedStudents with undefined req.user', async () => {
-      mockParentsService.getParentLinkedStudents.mockResolvedValue([]);
-      await controller.getLinkedStudents(reqNoUser(), 'parent-1');
-      expect(mockParentsService.getParentLinkedStudents).toHaveBeenCalledWith(
-        '',
-        'parent-1',
-      );
-    });
-
-    it('getActiveChildren with undefined req.user', async () => {
-      mockParentsService.getParentChildrenActive.mockResolvedValue([]);
-      await controller.getActiveChildren(reqNoUser(), 'parent-1');
-      expect(mockParentsService.getParentChildrenActive).toHaveBeenCalledWith(
-        '',
-        'parent-1',
-      );
-    });
-
-    it('getConsents with undefined req.user', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
-      mockParentsService.getParentalConsents.mockResolvedValue([]);
-      await controller.getConsents(reqNoUser(), 'parent-1');
-      expect(mockParentsService.getParentalConsents).toHaveBeenCalledWith(
-        '',
-        'parent-1',
-      );
-    });
-
-    it('respondToConsent with undefined req.user', async () => {
-      mockPrisma.parental_consents.findFirst.mockResolvedValue({
-        parent_id: '',
-      });
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
-      mockParentsService.respondToConsent.mockResolvedValue({});
-      await controller.respondToConsent(reqNoUser(), 'c1', {
-        response: 'approved',
-      } as any);
-      expect(mockParentsService.respondToConsent).toHaveBeenCalledWith(
-        '',
-        'c1',
-        'approved',
-      );
-    });
-
-    it('getConsentRecords with undefined req.user', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
-      mockParentsService.getConsentRecords.mockResolvedValue([]);
-      await controller.getConsentRecords(reqNoUser(), 'parent-1');
-      expect(mockParentsService.getConsentRecords).toHaveBeenCalledWith(
-        '',
-        'parent-1',
-      );
-    });
-
-    it('grantConsent with undefined req.user', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
-      mockParentsService.grantConsent.mockResolvedValue({});
-      await controller.grantConsent(reqNoUser(), 'parent-1', {
-        studentId: 's1',
-        consentType: 'medical',
-        granted: true,
-      } as any);
-      expect(mockParentsService.grantConsent).toHaveBeenCalledWith(
-        '',
-        'parent-1',
-        's1',
-        'medical',
-        true,
-      );
+    it.each([
+      ['children', () => controller.getChildren(reqNoUser(), 'parent-1')],
+      [
+        'linked students',
+        () => controller.getLinkedStudents(reqNoUser(), 'parent-1'),
+      ],
+      [
+        'active children',
+        () => controller.getActiveChildren(reqNoUser(), 'parent-1'),
+      ],
+      ['consents', () => controller.getConsents(reqNoUser(), 'parent-1')],
+      [
+        'consent records',
+        () => controller.getConsentRecords(reqNoUser(), 'parent-1'),
+      ],
+      [
+        'grant consent',
+        () =>
+          controller.grantConsent(reqNoUser(), 'parent-1', {
+            studentId: 's1',
+            consentType: 'medical',
+            granted: true,
+          } as any),
+      ],
+    ])('fails closed for %s', async (_name, action) => {
+      await expect(action()).rejects.toThrow('Tenant context required');
     });
   });
 
@@ -372,13 +329,14 @@ describe('ParentsController', () => {
   // =========================================================================
   describe('branch coverage — validateParentAccess with no roles', () => {
     it('should throw ForbiddenException when user has no roles and accesses another parent', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
       const req = {
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
         userRoles: [],
       } as any;
 
       await expect(controller.getChildren(req, 'parent-2')).rejects.toThrow(
-        'Parents can only access their own data',
+        'Your role does not authorize this parent data',
       );
     });
   });
@@ -390,10 +348,13 @@ describe('ParentsController', () => {
     // These are the canonical (normalized) roles RolesGuard attaches to
     // req.userRoles. school_admin normalizes to admin upstream, so the
     // tenant-scoped set never carries the raw alias.
-    const adminRoles = ['platform_admin', 'owner', 'admin', 'principal'];
+    const adminRoles = ['admin', 'school_admin'];
 
     for (const role of adminRoles) {
       it(`should allow ${role} to access another parent's data`, async () => {
+        mockPrisma.user_roles.findMany.mockResolvedValue([
+          { role, organization_id: null },
+        ]);
         mockParentsService.getParentChildren.mockResolvedValue([]);
         const req = {
           user: { sub: 'user-1', tenant_id: 'tenant-1' },
@@ -407,6 +368,24 @@ describe('ParentsController', () => {
         );
       });
     }
+
+    it.each(['platform_admin', 'owner', 'principal'])(
+      'does not flatten %s into the ADMIN capability',
+      async (role) => {
+        mockPrisma.user_roles.findMany.mockResolvedValue([
+          { role, organization_id: null },
+        ]);
+        await expect(
+          controller.getChildren(
+            {
+              user: { sub: 'user-1', tenant_id: 'tenant-1' },
+              userRoles: [role],
+            } as any,
+            'parent-2',
+          ),
+        ).rejects.toThrow('Your role does not authorize this parent data');
+      },
+    );
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

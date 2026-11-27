@@ -109,18 +109,24 @@ describe('OrganizationDunningService', () => {
       await expect(service.getSettingsForCron('t1')).resolves.toEqual(valid);
     });
 
-    it('falls back to defaults on read error', async () => {
+    it('propagates a settings read error so the cron skips this tenant', async () => {
       prisma.tenant_settings.findUnique.mockRejectedValue(new Error('db'));
+      await expect(service.getSettingsForCron('t1')).rejects.toThrow('db');
+    });
+
+    it('uses defaults only after a successful not-found read', async () => {
+      prisma.tenant_settings.findUnique.mockResolvedValue(null);
       await expect(service.getSettingsForCron('t1')).resolves.toEqual(
         DEFAULT_DUNNING_SETTINGS,
       );
     });
 
-    it('falls back to defaults when tenant_settings is unavailable', async () => {
-      const bare = new OrganizationDunningService({} as any);
-      await expect(bare.getSettingsForCron('t1')).resolves.toEqual(
-        DEFAULT_DUNNING_SETTINGS,
-      );
+    it('preserves a stored disabled policy and its longer suspension delay', async () => {
+      const disabled = { ...valid, enabled: false, autoSuspendDays: 45 };
+      prisma.tenant_settings.findUnique.mockResolvedValue({
+        settings: disabled,
+      });
+      await expect(service.getSettingsForCron('t1')).resolves.toEqual(disabled);
     });
   });
 

@@ -1,5 +1,19 @@
 import { backendApi } from '../backendApi';
+import { fetchAllMaterialRows } from '../lms/material-pages';
+import { fetchAllStudentAttendanceRows } from '../student-portal/attendance-pages';
+import { fetchCompleteAssignments } from '../assignments/pages';
+import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
+import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import type { StudentPayment } from './dashboard';
+import { fetchMailboxRows } from '../communication/mailbox-pages';
+import { toExactMoneyString } from '@/lib/exact-money';
+
+function unwrapPageRows<T>(payload: unknown, route: string): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  const rows = (payload as { data?: unknown } | null)?.data;
+  if (Array.isArray(rows)) return rows as T[];
+  throw new Error(`${route} returned neither a list nor a { data, meta } page`);
+}
 
 // ============================================================================
 // STUDENT GRADES PAGE
@@ -20,9 +34,9 @@ export async function fetchStudentIdByProfile(
 /**
  * Fetch terms for student
  */
-export async function fetchTermsForStudent(_tenantId?: string) {
-  const { data } = await backendApi.get('/academic/terms');
-  return data;
+export async function fetchTermsForStudent(_tenantId?: string): Promise<{ id: string; name: string }[]> {
+  const { data } = await backendApi.get<{ data: { id: string; name: string }[] }>('/academic/terms');
+  return data.data;
 }
 
 /**
@@ -66,11 +80,7 @@ export async function fetchStudentGradesWithDetails(
 ): Promise<GradeWithFullDetails[]> {
   // Canonical route: GET /grades/student/:studentId returns the enriched
   // shape (subjects + assessments{terms}) the Academics tab renders.
-  const { data } = await backendApi.get<GradeWithFullDetails[]>(
-    `/grades/student/${studentId}`,
-    { params: { termId } }
-  );
-  return data;
+  return fetchAllStudentGradeRows<GradeWithFullDetails>(studentId, { termId });
 }
 
 // ============================================================================
@@ -80,8 +90,10 @@ export async function fetchStudentGradesWithDetails(
 export interface StudentInvoice {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
+  /** ISO-4217 unit of this row's amounts (`invoices.currency`). */
+  currency?: string | null;
+  total_amount: string;
+  paid_amount: string;
   status: string;
   due_date: string;
   created_at: string;
@@ -91,7 +103,7 @@ export interface StudentInvoice {
   invoice_items?: {
     id?: string;
     description: string;
-    amount: number;
+    amount: string;
   }[];
   payments?: StudentPayment[];
 }
@@ -107,16 +119,15 @@ export async function fetchStudentInvoices(
   // (Prisma Decimal → JSON string), NOT `paid_amount`. Map to the portal-wide
   // `paid_amount` convention + coerce Decimals to numbers, or the fee view
   // reads undefined → shows KES 0 paid + full balance on already-paid invoices.
-  const { data } = await backendApi.get<
-    Array<Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & {
-      amount_paid?: number | string | null;
-      total_amount?: number | string | null;
-    }>
-  >(`/finance/students/${studentId}/invoices`);
-  return (data ?? []).map(({ amount_paid, ...row }) => ({
+  type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & {
+    amount_paid?: string | null;
+    total_amount?: string | null;
+  };
+  const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
+  return rows.map(({ amount_paid, ...row }) => ({
     ...row,
-    total_amount: Number(row.total_amount ?? 0),
-    paid_amount: Number(amount_paid ?? 0),
+    total_amount: toExactMoneyString(row.total_amount ?? '0', 'invoice total'),
+    paid_amount: toExactMoneyString(amount_paid ?? '0', 'invoice paid amount'),
   }));
 }
 
@@ -146,10 +157,7 @@ export async function fetchStudentAttendanceRecords(
   fromDate: string,
   toDate: string
 ) {
-  const { data } = await backendApi.get(`/attendance/student/${studentId}/records`, {
-    params: { fromDate, toDate },
-  });
-  return data;
+  return fetchAllStudentAttendanceRows(studentId, fromDate, toDate);
 }
 
 /**
@@ -170,7 +178,7 @@ export async function fetchStudentAnnouncementsWithFilters(
   const { data } = await backendApi.get('/communication/announcements', {
     params: { classId: options?.classId, limit: options?.limit },
   });
-  return data;
+  return unwrapPageRows(data, 'GET /communication/announcements');
 }
 
 /**
@@ -179,10 +187,8 @@ export async function fetchStudentAnnouncementsWithFilters(
 export async function fetchStudentAssignmentsWithStatus(studentId: string, classId: string) {
   // Realigned to the canonical assignments list endpoint (GET /assignments)
   // which supports a classId filter; studentId is passed for forward-compat.
-  const { data } = await backendApi.get('/assignments', {
-    params: { classId, studentId },
-  });
-  return data;
+  void studentId; // caller identity is derived from the JWT on the backend.
+  return fetchCompleteAssignments({ classId });
 }
 
 /**
@@ -219,10 +225,7 @@ export async function fetchStudentBookLoansDetailed(studentId: string) {
  * Fetch student learning materials
  */
 export async function fetchStudentLearningMaterials(classId: string) {
-  const { data } = await backendApi.get('/lms/materials/detailed', {
-    params: { classId },
-  });
-  return data;
+  return fetchAllMaterialRows<unknown>('/lms/materials/detailed', { classId }, 'Class materials');
 }
 
 // ============================================================================
@@ -236,7 +239,7 @@ export async function fetchStudentSchoolAnnouncements(_tenantId?: string, limit 
   const { data } = await backendApi.get('/communication/announcements', {
     params: { type: 'announcement', limit },
   });
-  return data;
+  return unwrapPageRows(data, 'GET /communication/announcements');
 }
 
 export interface StudentMessage {
@@ -257,14 +260,12 @@ export interface StudentMessage {
  * client-side. We fetch once and keep the messages addressed to this profile.
  */
 export async function fetchStudentMessages(
-  profileId: string,
+  _profileId: string,
   _tenantId?: string,
   limit = 50
 ): Promise<StudentMessage[]> {
-  const { data } = await backendApi.get<StudentMessage[] | { data?: StudentMessage[] }>(
-    '/communication/messages',
-    { params: { limit } }
-  );
-  const rows = Array.isArray(data) ? data : (data?.data ?? []);
-  return rows.filter((m) => (m as { sender?: { id?: string } }).sender?.id !== profileId);
+  // The server owns the mailbox split and returns authoritative page metadata.
+  // Exhaust the inbox pages (under mailbox-pages' explicit safety ceiling)
+  // instead of filtering one capped page and calling the residue complete.
+  return fetchMailboxRows<StudentMessage>('inbox', limit);
 }

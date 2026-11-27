@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -131,18 +131,10 @@ describe('DataPrivacy', () => {
     );
   });
 
-  it('persists privacy toggle preferences via system settings', async () => {
-    upsertSystemSetting.mockResolvedValue(undefined);
+  it('does not offer disconnected privacy toggles or persist fabricated consent', () => {
     wrap(<DataPrivacy />);
-    fireEvent.click(screen.getByText('Save Privacy Settings'));
-    await waitFor(() => expect(upsertSystemSetting).toHaveBeenCalledTimes(1));
-    expect(upsertSystemSetting).toHaveBeenCalledWith(
-      't1',
-      'data_privacy_preferences',
-      expect.objectContaining({ dataRetention: true }),
-    );
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Privacy settings updated' }),
-    );
+    expect(screen.queryByText('Save Privacy Settings')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('switch')).not.toBeInTheDocument();
+    expect(upsertSystemSetting).not.toHaveBeenCalled();
   });
 });

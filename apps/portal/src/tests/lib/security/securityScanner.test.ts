@@ -4,7 +4,7 @@
  * We test the public API methods directly via the singleton.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn(), info: vi.fn() },

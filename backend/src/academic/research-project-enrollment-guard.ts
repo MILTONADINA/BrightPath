@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -11,16 +11,28 @@ export async function assertLiveProgramEnrollment(
   prisma: PrismaService,
   tenantId: string,
   enrollmentId: string,
-): Promise<void> {
+): Promise<{ organizationId: string }> {
   const enrollment = await prisma.student_program_enrollments.findFirst({
     where: {
       id: enrollmentId,
       tenant_id: tenantId,
       students: { deleted_at: null },
     },
-    select: { id: true },
+    select: {
+      id: true,
+      students: { select: { organization_id: true } },
+      programs: { select: { organization_id: true } },
+    },
   });
   if (!enrollment) {
     throw new NotFoundException('Student program enrollment not found');
   }
+  if (
+    enrollment.students.organization_id !== enrollment.programs.organization_id
+  ) {
+    throw new BadRequestException(
+      'Student and program enrollment must belong to the same school',
+    );
+  }
+  return { organizationId: enrollment.programs.organization_id };
 }

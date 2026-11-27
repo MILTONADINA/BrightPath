@@ -8,6 +8,7 @@ import {
   UseGuards,
   BadRequestException,
   NotFoundException,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,11 +24,13 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { UpdateOrgSchoolDto } from './dto/update-org-school.dto';
 import { SuspendSchoolDto } from './dto/suspend-school.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 /**
  * Write endpoints for a single school (an `organizations` row) in the caller's
  * tenant. Kept separate from OrganizationController to stay within the 150-line
- * controller god-file limit. Tenant scope is enforced in the service.
+ * controller god-file limit. The service enforces both tenant ownership and the
+ * RolesGuard's same-row organization scope against the literal `:id` target.
  */
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
@@ -39,9 +42,13 @@ export class OrganizationSchoolController {
   ) {}
 
   @Patch('schools/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
   @ApiOperation({ summary: 'Update a school in the caller tenant' })
   @ApiResponse({ status: 200, description: 'School updated successfully' })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed school id, invalid body or missing tenant context',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({
@@ -52,6 +59,7 @@ export class OrganizationSchoolController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateOrgSchoolDto,
+    @Req() req: RoleScopedRequest,
   ) {
     if (!user.tenant_id) {
       throw new BadRequestException('Tenant ID required');
@@ -60,6 +68,7 @@ export class OrganizationSchoolController {
       user.tenant_id,
       id,
       dto as unknown as Record<string, unknown>,
+      req.organizationScope,
     );
     if (!updated) {
       throw new NotFoundException('School not found');
@@ -68,11 +77,15 @@ export class OrganizationSchoolController {
   }
 
   @Put('schools/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
   @ApiOperation({
     summary: 'Suspend or reactivate a school in the caller tenant',
   })
   @ApiResponse({ status: 200, description: 'School updated successfully' })
+  @ApiResponse({
+    status: 400,
+    description: 'Malformed school id, invalid body or missing tenant context',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({
@@ -83,6 +96,7 @@ export class OrganizationSchoolController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SuspendSchoolDto,
+    @Req() req: RoleScopedRequest,
   ) {
     if (!user.tenant_id) {
       throw new BadRequestException('Tenant ID required');
@@ -92,6 +106,7 @@ export class OrganizationSchoolController {
       id,
       dto.active,
       dto.metadata,
+      req.organizationScope,
     );
     if (!updated) {
       throw new NotFoundException('School not found');

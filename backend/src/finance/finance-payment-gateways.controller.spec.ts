@@ -1,11 +1,17 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinancePaymentGatewaysController } from './finance-payment-gateways.controller';
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const tenantWideScope = { tenantWide: true, organizationIds: [] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope: tenantWideScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinancePaymentGatewaysController', () => {
   let controller: FinancePaymentGatewaysController;
@@ -14,6 +20,7 @@ describe('FinancePaymentGatewaysController', () => {
   beforeEach(async () => {
     svc = {
       listGateways: jest.fn().mockResolvedValue([]),
+      gatewayPage: jest.fn().mockResolvedValue({ data: [] }),
       listTransactions: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<FinancePaymentGatewaysService>;
     const module: TestingModule = await Test.createTestingModule({
@@ -30,37 +37,65 @@ describe('FinancePaymentGatewaysController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listGateways delegates with the caller sub', async () => {
-    await controller.listGateways(req);
-    expect(svc.listGateways).toHaveBeenCalledWith('u-1');
+  it('listGateways delegates the validated page query with the caller sub', async () => {
+    await controller.listGateways(req, { limit: 20 } as any);
+    expect(svc.gatewayPage).toHaveBeenCalledWith('u-1', { limit: 20 });
   });
 
   it('listTransactions passes parsed filters', async () => {
-    await controller.listTransactions(req, 'completed', 'inv-1', '50');
-    expect(svc.listTransactions).toHaveBeenCalledWith('u-1', {
+    await controller.listTransactions(req, {
       status: 'completed',
-      invoiceId: 'inv-1',
+      invoice_id: '9f39315d-9db8-4d79-9f15-5f3387fd9667',
       limit: 50,
     });
+    expect(svc.listTransactions).toHaveBeenCalledWith(
+      'u-1',
+      {
+        status: 'completed',
+        invoiceId: '9f39315d-9db8-4d79-9f15-5f3387fd9667',
+        limit: 50,
+        after: undefined,
+      },
+      tenantWideScope,
+    );
   });
 
-  it('listTransactions defaults limit to 100 when absent or NaN', async () => {
+  it('listTransactions preserves absent optional filters', async () => {
     await controller.listTransactions(req);
-    expect(svc.listTransactions).toHaveBeenCalledWith('u-1', {
-      status: undefined,
-      invoiceId: undefined,
-      limit: 100,
-    });
-    await controller.listTransactions(req, undefined, undefined, 'abc');
-    expect(svc.listTransactions).toHaveBeenLastCalledWith('u-1', {
-      status: undefined,
-      invoiceId: undefined,
-      limit: 100,
-    });
+    expect(svc.listTransactions).toHaveBeenCalledWith(
+      'u-1',
+      {
+        status: undefined,
+        invoiceId: undefined,
+        limit: undefined,
+        after: undefined,
+      },
+      tenantWideScope,
+    );
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.listGateways({ user: {} } as unknown as Request);
-    expect(svc.listGateways).toHaveBeenCalledWith('');
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.listGateways(
+        requestFixture({
+          user: {},
+          organizationScope: tenantWideScope,
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.listGateways).not.toHaveBeenCalled();
+  });
+
+  it('rejects school-scoped access to tenant-global gateway configuration', () => {
+    expect(() =>
+      controller.listGateways({
+        user: { sub: 'u-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as unknown as RoleScopedRequest),
+    ).toThrow('tenant-wide finance role');
+    expect(svc.listGateways).not.toHaveBeenCalled();
   });
 });

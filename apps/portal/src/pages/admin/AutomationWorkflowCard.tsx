@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { IconButton, Tooltip } from "@mui/material";
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
+import type { AutomationWorkflow } from "@/hooks/useAutomationWorkflows";
 
 const triggerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   schedule: "secondary",
@@ -22,19 +23,11 @@ const triggerColors: Record<string, "default" | "secondary" | "destructive" | "o
   threshold: "warning",
 };
 
-interface Workflow {
-  id: string;
-  name: string;
-  description?: string;
-  trigger_type: string;
-  is_active: boolean;
-  execution_count: number;
-  last_executed_at?: string;
-}
+type Workflow = Pick<AutomationWorkflow, "id" | "name" | "description" | "trigger_type" | "is_enabled" | "execution_count" | "last_executed_at">;
 
 interface AutomationWorkflowCardProps {
   workflow: Workflow;
-  onToggle: (id: string, currentState: boolean) => void;
+  onToggle: (id: string, nextEnabled: boolean) => void;
   onDelete: (id: string) => void;
   onConfigure?: (id: string) => void;
 }
@@ -50,9 +43,11 @@ export function AutomationWorkflowCard({ workflow, onToggle, onDelete, onConfigu
               {workflow.description || "No description"}
             </CardDescription>
           </div>
+          {/* INV-CONTRACT-004: the workflow endpoint has always emitted
+              `is_enabled`; `is_active` is its private database column. */}
           <Switch
-            checked={workflow.is_active}
-            onCheckedChange={() => onToggle(workflow.id, workflow.is_active)}
+            checked={workflow.is_enabled}
+            onCheckedChange={(nextEnabled) => onToggle(workflow.id, nextEnabled)}
             aria-label={`Toggle workflow ${workflow.name}`}
           />
         </Box>
@@ -62,8 +57,8 @@ export function AutomationWorkflowCard({ workflow, onToggle, onDelete, onConfigu
           <Badge variant={triggerColors[workflow.trigger_type] || "outline"}>
             {workflow.trigger_type}
           </Badge>
-          <Badge variant={workflow.is_active ? "default" : "secondary"}>
-            {workflow.is_active ? (
+          <Badge variant={workflow.is_enabled ? "default" : "secondary"}>
+            {workflow.is_enabled ? (
               <><PlayArrowIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Active</>
             ) : (
               <><PauseIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Inactive</>

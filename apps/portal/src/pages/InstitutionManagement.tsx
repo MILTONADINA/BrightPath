@@ -3,7 +3,6 @@ import AddIcon from "@mui/icons-material/Add";
 import BusinessIcon from "@mui/icons-material/Business";
 import DeleteIcon from "@mui/icons-material/Delete";
 import ErrorIcon from "@mui/icons-material/Error";
-import PlaceIcon from "@mui/icons-material/Place";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,25 +13,28 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrganizationInstitutions, useAssignInstitutionToOrg, useRemoveInstitutionFromOrg, useAvailableTenants, useUserOrganization } from "@/hooks/useSubscriptionManagement";
 import { useAuth } from "@/contexts/AuthContext";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
 
 const InstitutionManagement = () => {
   useAuth();
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
-  const [institutionToRemove, setInstitutionToRemove] = useState<string | null>(null);
+  // Removal is keyed by organization + member tenant (DELETE /finance/organizations/:orgId/institutions/:tenantId).
+  const [institutionToRemove, setInstitutionToRemove] = useState<{ organizationId: string; tenantId: string } | null>(null);
   const [selectedTenant, setSelectedTenant] = useState("");
   const [notes, setNotes] = useState("");
 
   // Get organization from profile
   // Get organization from hook
-  const { data: organizationId } = useUserOrganization();
+  const { data: organization, isLoading: organizationLoading, error: organizationError, refetch: refetchOrganization } = useUserOrganization();
+  const organizationId = organization?.id;
 
-  const { data: institutions, isLoading } = useOrganizationInstitutions(organizationId);
-  const { data: availableTenants } = useAvailableTenants(organizationId);
+  const { data: institutions, isLoading: institutionsLoading, error: institutionsError, refetch: refetchInstitutions } = useOrganizationInstitutions(organizationId);
+  const { data: availableTenants, isLoading: tenantsLoading, error: tenantsError, refetch: refetchTenants } = useAvailableTenants(organizationId);
   const assignInstitution = useAssignInstitutionToOrg();
   const removeInstitution = useRemoveInstitutionFromOrg();
 
@@ -65,6 +67,16 @@ const InstitutionManagement = () => {
       });
     }
   };
+
+  if (organizationLoading || institutionsLoading || tenantsLoading) {
+    return <DashboardLayout><Box sx={{ display: "flex", justifyContent: "center", py: 8 }}><CircularProgress /></Box></DashboardLayout>;
+  }
+
+  const error = organizationError || institutionsError || tenantsError;
+  // INV-TRUTH-001: a failed organization, institution, or selector read cannot become not-membership or an empty assignment form.
+  if (error) {
+    return <DashboardLayout><ErrorState error={error} retry={() => { void Promise.all([refetchOrganization(), refetchInstitutions(), refetchTenants()]); }} /></DashboardLayout>;
+  }
 
   if (!organizationId) {
     return (
@@ -103,53 +115,30 @@ const InstitutionManagement = () => {
             </Button>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-              <p>Loading institutions...</p>
-            ) : institutions && institutions.length > 0 ? (
+            {institutions && institutions.length > 0 ? (
               <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                {institutions.map((institution: unknown) => (
+                {institutions.map((institution) => (
                   <Card key={institution.id}>
                     <CardHeader>
                       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                           <CardTitle sx={{ fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: 1 }}>
                             <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
-                            {institution.tenant?.name}
+                            {institution.tenant_name}
                           </CardTitle>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                            <PlaceIcon sx={{ height: 12, width: 12 }} />
-                            {institution.tenant?.country_code}
-                          </Box>
                         </Box>
-                        <Badge
-                          variant={
-                            institution.status === "active"
-                              ? "default"
-                              : institution.status === "suspended"
-                              ? "destructive"
-                              : "secondary"
-                          }
-                        >
-                          {institution.status}
-                        </Badge>
                       </Box>
                     </CardHeader>
                     <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      {institution.notes && (
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{institution.notes}</Box>
-                      )}
                       <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Assigned: {new Date(institution.assigned_at).toLocaleDateString()}
-                        {institution.assigned_by_user && (
-                          <> by {institution.assigned_by_user.full_name}</>
-                        )}
                       </Box>
                       <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => {
-                            setInstitutionToRemove(institution.id);
+                            setInstitutionToRemove({ organizationId: institution.organization_id, tenantId: institution.tenant_id });
                             setRemoveConfirmOpen(true);
                           }}
                         >
@@ -195,11 +184,11 @@ const InstitutionManagement = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {availableTenants && availableTenants.length > 0 ? (
-                    availableTenants.map((tenant: unknown) => (
+                    availableTenants.map((tenant) => (
                       <SelectItem key={tenant.id} value={tenant.id}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <BusinessIcon sx={{ height: 16, width: 16 }} />
-                          {tenant.name} ({tenant.country_code})
+                          {tenant.name}
                         </Box>
                       </SelectItem>
                     ))

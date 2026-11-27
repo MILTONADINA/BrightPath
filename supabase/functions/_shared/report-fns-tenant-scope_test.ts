@@ -70,9 +70,16 @@ Deno.test("class-perf: assessment enrichment is not filtered by term_id = academ
     "get-class-performance must not filter assessments.term_id against the academic_year_id (different id space)",
   );
   // The assessments lookup must remain bounded by the graded assessment ids.
+  const assessmentRead = src.slice(
+    src.indexOf("const assessments ="),
+    src.indexOf("const assessmentMap"),
+  );
   assert(
-    /\.in\(\s*["']id["']\s*,\s*assessmentIds\s*\)/.test(src),
-    "get-class-performance assessments lookup must stay scoped to in(assessmentIds)",
+    /fetchAllStableKeysetRowsByIdBatches\(\s*assessmentIds/.test(
+      assessmentRead,
+    ) &&
+      /\.in\(\s*["']id["']\s*,\s*batchIds\s*\)/.test(assessmentRead),
+    "get-class-performance assessments lookup must batch and scope every page to the graded assessment ids",
   );
 });
 
@@ -92,9 +99,10 @@ Deno.test("get-attendance-report reads per-student status from attendance_entrie
     "must read per-student status from attendance_entries (student_id lives there), not attendance_records",
   );
   assert(
-    !/\.from\(\s*["']attendance_records["']\s*\)\s*[\s\S]{0,120}student_id/.test(
-      src,
-    ),
+    !/\.from\(\s*["']attendance_records["']\s*\)\s*[\s\S]{0,120}student_id/
+      .test(
+        src,
+      ),
     "must not select student_id off attendance_records — that column does not exist on the roster header",
   );
   assert(
@@ -128,7 +136,8 @@ Deno.test("R7-03: generate-subscription-invoice-pdf 404s (tenant-scoped) before 
   assert(sendEmailIdx >= 0, "exercises the email exfiltration path");
 
   assert(
-    callerIdx < scopeIdx && scopeIdx < notFoundIdx && notFoundIdx < sendEmailIdx,
+    callerIdx < scopeIdx && scopeIdx < notFoundIdx &&
+      notFoundIdx < sendEmailIdx,
     "auth + tenant-scoped lookup + 404 guard must all precede the send-email call",
   );
 });
@@ -143,6 +152,12 @@ Deno.test("generate-student-report queries grades against the real schema (asses
   const src = await read("generate-student-report");
   const helpers = await Deno.readTextFile(
     new URL("generate-student-report/report-helpers.ts", functionsDir),
+  );
+  const gradeEntries = await Deno.readTextFile(
+    new URL("generate-student-report/grade-entries.ts", functionsDir),
+  );
+  const currentEnrollment = await Deno.readTextFile(
+    new URL("generate-student-report/current-enrollment.ts", functionsDir),
   );
 
   // No reference to the non-existent `exams` relation or `grade.score`.
@@ -161,12 +176,13 @@ Deno.test("generate-student-report queries grades against the real schema (asses
 
   // Uses the real relation, the direct term_id filter, and marks_obtained.
   assert(
-    /assessment:assessments\(/.test(src),
+    /assessment:assessments!inner\(/.test(src),
     "must embed the real `assessments` relation via assessment_id",
   );
   assert(
-    /\.eq\(\s*["']term_id["']\s*,\s*termId\s*\)/.test(src),
-    "must filter on the direct grades.term_id column when a termId is given",
+    /studentGradePage\([\s\S]{0,180}\.from\(\s*["']grades["']\s*\)[\s\S]{0,180}termId/
+      .test(src),
+    "must route the grades query and optional term through the tested studentGradePage contract",
   );
   assert(
     /calculateAcademicAverages\(grades\)/.test(src),
@@ -181,23 +197,35 @@ Deno.test("generate-student-report queries grades against the real schema (asses
 
   // The grades read error must no longer be swallowed.
   assert(
-    /const\s*\{\s*data:\s*grades,\s*error:\s*gradesError\s*\}/.test(src),
+    /try\s*\{[\s\S]{0,160}await fetchAllStudentGrades\(/.test(src) &&
+      /catch\s*\(gradesError\)/.test(src),
     "must surface the grades query error instead of ignoring it",
   );
 
   // grades HAS a nullable `deleted_at` column — the read must exclude
   // soft-deleted rows so a purged grade never skews the report averages.
   assert(
-    /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(src),
+    /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(gradeEntries),
     "grades query must filter out soft-deleted rows via .is('deleted_at', null)",
   );
 
-  // The student's current class comes from the real `student_enrollments`
-  // relation. The pre-fix embed target `enrollments` does not exist → PGRST200
-  // → the student SELECT 404'd for every valid student.
+  // The student's current class comes from a separate, tenant-scoped read of
+  // the real `student_enrollments` table. Keeping it separate lets the query
+  // require a live status and soft-delete predicate instead of selecting an
+  // arbitrary historical relation row from an embed.
   assert(
-    /class_sections:student_enrollments\(/.test(src),
-    "must embed the real `student_enrollments` relation for the current class",
+    /loadCurrentStudentEnrollment\(/.test(src),
+    "must load the current enrollment through the guarded helper",
+  );
+  assert(
+    /\.from\(\s*["']student_enrollments["']\s*\)/.test(currentEnrollment) &&
+      /\.eq\(\s*["']tenant_id["']\s*,\s*tenantId\s*\)/.test(
+        currentEnrollment,
+      ) &&
+      /\.in\(\s*["']status["']\s*,\s*\[\.\.\.CURRENT_ENROLLMENT_STATUSES\]\s*\)/
+        .test(currentEnrollment) &&
+      /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(currentEnrollment),
+    "current enrollment must be tenant-scoped, live-status-only, and not soft-deleted",
   );
   assert(
     !/:enrollments\(/.test(src),

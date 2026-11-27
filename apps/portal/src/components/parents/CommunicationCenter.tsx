@@ -26,6 +26,8 @@ interface CommunicationCenterProps {
   studentId: string;
 }
 
+const STUDENT_THREAD_WINDOW = 200;
+
 export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const [newMessage, setNewMessage] = useState("");
   const { profile } = useAuth();
@@ -41,7 +43,8 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
     enabled: !!studentId && !!profile?.id,
   });
 
-  // Calculate stats from messages
+  // INV-TRUTH-004: the student-thread endpoint hard-caps its response at 200;
+  // without a total aggregate, both figures describe only the loaded rows.
   const totalMessages = messages?.length || 0;
   const readMessages = messages?.filter(m => m.status === "read").length || 0;
   const readRate = totalMessages > 0 ? Math.round((readMessages / totalMessages) * 100) : 0;
@@ -94,7 +97,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
       toast.success("Message sent successfully. The school will respond soon.");
       setNewMessage("");
 
-      queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
+      void queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
     } catch {
       toast.error("Unable to send message at this time.");
     }
@@ -110,7 +113,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
               <CardHeader sx={{ pb: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ChatIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Messages</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Messages loaded ({STUDENT_THREAD_WINDOW} maximum)</Box>
                 </Box>
               </CardHeader>
               <CardContent>
@@ -119,7 +122,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 ) : (
                   <>
                     <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalMessages}</Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total messages</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Capped thread response</Box>
                   </>
                 )}
               </CardContent>
@@ -129,7 +132,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
               <CardHeader sx={{ pb: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Read Rate</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Read rate (loaded messages)</Box>
                 </Box>
               </CardHeader>
               <CardContent>
@@ -138,7 +141,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 ) : (
                   <>
                     <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{readRate}%</Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Message read rate</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Up to {STUDENT_THREAD_WINDOW} loaded messages</Box>
                   </>
                 )}
               </CardContent>
@@ -180,7 +183,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 />
               </Box>
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button onClick={handleSendMessage} disabled={!newMessage.trim()}>
+                <Button onClick={() => { void handleSendMessage(); /* handleSendMessage catches its own errors */ }} disabled={!newMessage.trim()}>
                   <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Send Message
                 </Button>

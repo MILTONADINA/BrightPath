@@ -3,17 +3,18 @@ import { ForbiddenException } from '@nestjs/common';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 describe('AttendanceBulkService', () => {
+  const ATTENDANCE_DATE = new Date('2026-02-10T00:00:00.000Z');
   let service: AttendanceBulkService;
   let prisma: any;
 
   beforeEach(async () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
-      // validateStudentEnrollments resolves the class's sections first (classId
-      // is a classes.id; enrollments key on class_section_id). Default: one
-      // section so the enrollment lookup runs.
+      // Legacy section-homeroom ownership lookup. Enrollment validation now
+      // traverses this relation in the student_enrollments query itself.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
       },
@@ -22,13 +23,34 @@ describe('AttendanceBulkService', () => {
       class_subjects: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'teacher', organization_id: null },
+          { role: 'admin', organization_id: null },
+        ]),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: 'organization-1',
+        }),
+      },
       // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
       // and student is in-tenant first. Default: all owned (echo back the ids).
       attendance_records: {
         findMany: jest.fn().mockImplementation(({ where }: any) => {
           const ids = where.id?.in ?? [];
-          return Promise.resolve(ids.map((id: string) => ({ id })));
+          return Promise.resolve(
+            ids.map((id: string) => ({
+              id,
+              updated_at: new Date('2026-08-24T07:00:00.000Z'),
+            })),
+          );
         }),
+        updateMany: jest.fn().mockImplementation(({ where }: any) => ({
+          count: (where.id?.in ?? [where.id]).filter(Boolean).length,
+        })),
       },
       students: {
         findMany: jest.fn().mockImplementation(({ where }: any) => {
@@ -44,6 +66,31 @@ describe('AttendanceBulkService', () => {
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
+          // Same simulated database as the root client: the enrolment gate and
+          // the assignment gate now run inside the transaction, so tx reads must
+          // see the same fakes.
+          classes: prisma.classes,
+          staff: prisma.staff,
+          class_subjects: prisma.class_subjects,
+          user_roles: prisma.user_roles,
+          student_enrollments: prisma.student_enrollments,
+          attendance_records: {
+            // Shared rows, with the version column defaulted: per-test overrides
+            // supply class_id/date for the enrolment gate, and the version
+            // advance in the same transaction still needs updated_at.
+            findMany: jest.fn(async (args: any) =>
+              (await prisma.attendance_records.findMany(args)).map(
+                (row: any) => ({
+                  updated_at: new Date('2026-08-24T07:00:00.000Z'),
+                  // FR-016: every register carries its class's school leaf.
+                  organization_id: 'organization-1',
+                  status: 'draft',
+                  ...row,
+                }),
+              ),
+            ),
+            updateMany: prisma.attendance_records.updateMany,
+          },
           attendance_entries: {
             findMany: prisma.attendance_entries.findMany,
             update: prisma.attendance_entries.update,
@@ -67,7 +114,12 @@ describe('AttendanceBulkService', () => {
   describe('validateStudentEnrollments', () => {
     it('returns immediately for empty input', async () => {
       await expect(
-        service.validateStudentEnrollments([], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          [],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
       expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
     });
@@ -78,7 +130,12 @@ describe('AttendanceBulkService', () => {
         { student_id: 's2' },
       ]);
       await expect(
-        service.validateStudentEnrollments(['s1', 's2'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1', 's2'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
     });
 
@@ -91,63 +148,142 @@ describe('AttendanceBulkService', () => {
           ['s1', 's2', 's3'],
           'class-1',
           'tenant-1',
+          ATTENDANCE_DATE,
         ),
       ).rejects.toThrow(DomainException);
     });
 
-    it('resolves the class sections then scopes enrollment to those section ids', async () => {
-      prisma.class_sections.findMany.mockResolvedValue([
-        { id: 'sec-1' },
-        { id: 'sec-2' },
-      ]);
+    it('pushes the parent-class filter into the enrollment query', async () => {
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
-      await service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1');
-      // classId resolves to sections via class_id...
-      expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { class_id: 'class-1', tenant_id: 'tenant-1' },
-        }),
+      await service.validateStudentEnrollments(
+        ['s1'],
+        'class-1',
+        'tenant-1',
+        ATTENDANCE_DATE,
       );
-      // ...then enrollment is filtered by class_section_id IN those sections.
+      expect(prisma.class_sections.findMany).not.toHaveBeenCalled();
       expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             student_id: { in: ['s1'] },
-            class_section_id: { in: ['sec-1', 'sec-2'] },
+            class_sections: {
+              class_id: 'class-1',
+              tenant_id: 'tenant-1',
+            },
             tenant_id: 'tenant-1',
-            status: { in: ['active', 'enrolled'] },
-            deleted_at: null,
+            enrollment_date: { lte: ATTENDANCE_DATE },
+            OR: [
+              { completion_date: null },
+              { completion_date: { gte: ATTENDANCE_DATE } },
+            ],
+            AND: [
+              {
+                OR: [
+                  { deleted_at: null },
+                  { deleted_at: { gte: ATTENDANCE_DATE } },
+                ],
+              },
+            ],
           }),
-          take: 1,
         }),
       );
+      expect(
+        prisma.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
+      expect(
+        prisma.student_enrollments.findMany.mock.calls[0][0].where,
+      ).not.toHaveProperty('status');
     });
 
-    it('flags all students as unenrolled when the class has no sections', async () => {
-      prisma.class_sections.findMany.mockResolvedValue([]);
+    it('flags all students as unenrolled when no matching enrollment exists', async () => {
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
       await expect(
-        service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          ['s1'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).rejects.toThrow();
-      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('INV-TRUTH-004 keeps an enrollment beyond the old section cap visible', async () => {
+      prisma.class_sections.findMany.mockResolvedValue(
+        Array.from({ length: 200 }, (_, index) => ({ id: `sec-${index}` })),
+      );
+      prisma.student_enrollments.findMany.mockImplementation(({ where }: any) =>
+        Promise.resolve(
+          where.class_sections ? [{ student_id: 'student-late' }] : [],
+        ),
+      );
+
+      await expect(
+        service.validateStudentEnrollments(
+          ['student-late'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
+      ).resolves.toBeUndefined();
+      expect(prisma.class_sections.findMany).not.toHaveBeenCalled();
     });
 
     it('does not silently drop students in cohorts larger than 500', async () => {
-      // A large lecture cohort: a cap of 500 would truncate the enrolment
-      // lookup and falsely flag the overflow as not enrolled. take must equal
-      // the (already bounded) input size so every enrolled student is checked.
+      // A large lecture cohort: any cap would truncate the enrolment lookup and
+      // falsely flag the overflow as not enrolled.
       const studentIds = Array.from({ length: 600 }, (_, i) => `s${i}`);
       prisma.student_enrollments.findMany.mockResolvedValue(
         studentIds.map((student_id) => ({ student_id })),
       );
 
       await expect(
-        service.validateStudentEnrollments(studentIds, 'class-1', 'tenant-1'),
+        service.validateStudentEnrollments(
+          studentIds,
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
       ).resolves.toBeUndefined();
-      expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 600 }),
+      expect(
+        prisma.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
+    });
+
+    it('INV-TRUTH-004 reads past duplicate enrollment candidates', async () => {
+      const candidates = [
+        { student_id: 's1' },
+        { student_id: 's1' },
+        { student_id: 's2' },
+      ];
+      prisma.student_enrollments.findMany.mockImplementation(
+        ({ take }: { take?: number }) => {
+          // Model Prisma's non-native DISTINCT: SQL limiting happens before
+          // the client removes duplicate projections.
+          const limited = take ? candidates.slice(0, take) : candidates;
+          return Promise.resolve(
+            limited.filter(
+              (row, index) =>
+                limited.findIndex(
+                  (candidate) => candidate.student_id === row.student_id,
+                ) === index,
+            ),
+          );
+        },
       );
+
+      await expect(
+        service.validateStudentEnrollments(
+          ['s1', 's2'],
+          'class-1',
+          'tenant-1',
+          ATTENDANCE_DATE,
+        ),
+      ).resolves.toBeUndefined();
+      expect(
+        prisma.student_enrollments.findMany.mock.calls[0][0],
+      ).not.toHaveProperty('take');
     });
   });
 
@@ -191,10 +327,24 @@ describe('AttendanceBulkService', () => {
               attendance_record_id: 'r1',
               student_id: 's1',
             },
+            tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
           },
         }),
       );
       expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
+      expect(prisma.attendance_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'r1',
+            tenant_id: 'tenant-1',
+            updated_at: atTimestampVersion(
+              new Date('2026-08-24T07:00:00.000Z'),
+            ),
+          }),
+          data: { updated_at: expect.any(Date) },
+        }),
+      );
       expect(result).toHaveLength(2);
     });
 
@@ -247,7 +397,13 @@ describe('AttendanceBulkService', () => {
       await service.bulkUpsertEntries(data, 'tenant-1');
 
       expect(prisma.attendance_entries.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'e1' } }),
+        expect.objectContaining({
+          where: {
+            id: 'e1',
+            tenant_id: 'tenant-1',
+            organization_id: 'organization-1',
+          },
+        }),
       );
       expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
     });
@@ -350,7 +506,7 @@ describe('AttendanceBulkService', () => {
     // id; assertCanMarkEntries needs class_id — supply both).
     const recordInClass1 = () =>
       prisma.attendance_records.findMany.mockResolvedValue([
-        { id: 'rec-1', class_id: 'class-1' },
+        { id: 'rec-1', class_id: 'class-1', date: ATTENDANCE_DATE },
       ]);
 
     const allowWrite = () => {
@@ -372,14 +528,23 @@ describe('AttendanceBulkService', () => {
           'teacher',
         ]),
       ).rejects.toThrow(ForbiddenException);
-      // Rejected before any write.
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      // The assignment gate runs inside the Serializable unit; it must refuse
+      // before any entry is read or written.
+      expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
     });
 
     it('ALLOWS a plain teacher who is the class_teacher of the section', async () => {
       recordInClass1();
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-teacher-tag' });
+      prisma.classes.findFirst.mockResolvedValue({
+        class_teacher_id: 'staff-teacher-tag',
+        organization_id: 'organization-1',
+      });
       prisma.class_sections.findMany.mockResolvedValue([
-        { id: 'sec-1', class_teacher_id: 'teacher-1' }, // caller owns the class
+        { id: 'sec-1', class_teacher_id: 'staff-teacher-tag' },
       ]);
       // s1 is enrolled — the direct path now also runs the enrolment gate.
       prisma.student_enrollments.findMany.mockResolvedValue([
@@ -444,7 +609,7 @@ describe('AttendanceBulkService', () => {
     // class_id prevents a silent skip inside the enrolment guard.
     const recordInClass1 = () =>
       prisma.attendance_records.findMany.mockResolvedValue([
-        { id: 'rec-1', class_id: 'class-1' },
+        { id: 'rec-1', class_id: 'class-1', date: ATTENDANCE_DATE },
       ]);
 
     it('REJECTS a student not enrolled in the record class (before any write)', async () => {
@@ -454,7 +619,10 @@ describe('AttendanceBulkService', () => {
       await expect(
         service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
       ).rejects.toThrow(DomainException);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+      // Rolled back before any entry write (the check now runs in the tx).
+      expect(prisma.attendance_entries.upsert).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.createMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
     });
 
     it('resolves the record class and scopes the enrolment lookup to it', async () => {
@@ -464,19 +632,29 @@ describe('AttendanceBulkService', () => {
       await expect(
         service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
       ).rejects.toThrow(DomainException);
-      // The enrolment guard resolved rec-1 → class-1 → its sections…
-      expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { class_id: 'class-1', tenant_id: 'tenant-1' },
-        }),
-      );
-      // …and checked s1's live enrolment against them.
+      // The enrolment guard resolves rec-1 → class-1 inside the final query.
       expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             student_id: { in: ['s1'] },
+            class_sections: {
+              class_id: 'class-1',
+              tenant_id: 'tenant-1',
+            },
             tenant_id: 'tenant-1',
-            deleted_at: null,
+            enrollment_date: { lte: ATTENDANCE_DATE },
+            OR: [
+              { completion_date: null },
+              { completion_date: { gte: ATTENDANCE_DATE } },
+            ],
+            AND: [
+              {
+                OR: [
+                  { deleted_at: null },
+                  { deleted_at: { gte: ATTENDANCE_DATE } },
+                ],
+              },
+            ],
           }),
         }),
       );

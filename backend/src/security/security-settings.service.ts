@@ -1,12 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  scopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
   DEFAULT_SESSION_SETTINGS,
   DEFAULT_SETTINGS,
-  buildEnforcement,
   SecuritySettingsView,
   TenantSessionSettingsView,
 } from './security-settings.types';
+import { enforcementWithSupplyChain } from './security-supply-chain-posture.helper';
 
 export type { SecuritySettingsView, TenantSessionSettingsView };
 
@@ -16,7 +20,7 @@ export interface SessionWithDetailsView {
   user_id: string;
   ip_address: string;
   user_agent: string;
-  device_type: 'desktop' | 'mobile' | 'tablet';
+  device_type: 'desktop' | 'mobile' | 'tablet' | 'unknown';
   location?: string;
   is_current: boolean;
   created_at: string;
@@ -44,12 +48,12 @@ export class SecuritySettingsService {
   /** Tenant security settings, falling back to safe defaults. */
   async getSettings(userId: string): Promise<SecuritySettingsView> {
     const tenantId = await this.tenantOf(userId);
-    if (!tenantId)
-      return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
+    const enforcement = await enforcementWithSupplyChain(this.prisma);
+    if (!tenantId) return { ...DEFAULT_SETTINGS, enforcement };
     const row = await this.prisma.tenant_security_settings.findUnique({
       where: { tenant_id: tenantId },
     });
-    if (!row) return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
+    if (!row) return { ...DEFAULT_SETTINGS, enforcement };
     return {
       require_mfa: row.require_mfa ?? DEFAULT_SETTINGS.require_mfa,
       session_timeout_minutes:
@@ -65,7 +69,7 @@ export class SecuritySettingsService {
         row.lockout_duration_minutes ??
         DEFAULT_SETTINGS.lockout_duration_minutes,
       ip_whitelist_enabled: (row.ip_whitelist ?? []).length > 0,
-      enforcement: buildEnforcement(),
+      enforcement,
     };
   }
 
@@ -105,6 +109,8 @@ export class SecuritySettingsService {
   async getSessionDetails(
     userId: string,
     callerTenantId: string,
+    currentSessionId?: string | null,
+    scope?: ActorOrganizationScope,
   ): Promise<SessionWithDetailsView[]> {
     if (!callerTenantId) return [];
     const target = await this.prisma.profiles.findFirst({
@@ -112,22 +118,32 @@ export class SecuritySettingsService {
       select: {
         full_name: true,
         email: true,
+        organization_id: true,
         tenants: { select: { name: true } },
       },
     });
-    if (!target) return [];
+    if (
+      !target ||
+      !scopeCoversOrganization(
+        scope ?? { tenantWide: false, organizationIds: [] },
+        target.organization_id ?? null,
+      )
+    )
+      return [];
     const sessions = await this.prisma.user_sessions.findMany({
       where: { user_id: userId, tenant_id: callerTenantId, is_active: true },
       orderBy: { last_active_at: 'desc' },
       take: 100,
     });
-    return sessions.map((s, idx) => ({
+    return sessions.map((s) => ({
       id: s.id,
       user_id: s.user_id,
       ip_address: s.ip_address ?? '',
       user_agent: s.user_agent ?? '',
       device_type: this.deviceTypeOf(s.user_agent),
-      is_current: idx === 0,
+      is_current: Boolean(
+        currentSessionId && s.session_token === currentSessionId,
+      ),
       created_at: (s.started_at ?? new Date()).toISOString(),
       last_active_at: (
         s.last_active_at ??
@@ -144,23 +160,16 @@ export class SecuritySettingsService {
   /** Coarse device classification from the User-Agent string. */
   private deviceTypeOf(
     userAgent: string | null,
-  ): 'desktop' | 'mobile' | 'tablet' {
-    const ua = (userAgent ?? '').toLowerCase();
+  ): 'desktop' | 'mobile' | 'tablet' | 'unknown' {
+    const ua = userAgent?.trim().toLowerCase();
+    if (!ua) return 'unknown';
     if (/ipad|tablet/.test(ua)) return 'tablet';
     if (/mobi|android|iphone/.test(ua)) return 'mobile';
-    return 'desktop';
+    if (/windows|macintosh|x11|cros|linux/.test(ua)) return 'desktop';
+    return 'unknown';
   }
 
-  /**
-   * The CALLER'S OWN session, identified by the `session_id` claim on their JWT.
-   *
-   * This used to return the user's most-recently-active row. That was harmless
-   * only while user_sessions was never written; once it is populated, a user
-   * signed in on two devices gets whichever device was active last — so a UI
-   * that uses this to mean "this device" would terminate the WRONG session,
-   * i.e. sign you out and leave the other one alive. Falls back to
-   * most-recently-active only for a token with no session_id (nothing to match).
-   */
+  /** The caller's own session, keyed by the JWT session_id when available. */
   async getCurrentSession(userId: string, sessionId?: string | null) {
     if (!userId) return null;
     const session = await this.prisma.user_sessions.findFirst({
@@ -175,7 +184,7 @@ export class SecuritySettingsService {
     return {
       id: session.id,
       user_id: session.user_id,
-      tenant_id: session.tenant_id ?? '',
+      tenant_id: session.tenant_id,
       // NOT a credential. user_sessions.session_token now holds Supabase's
       // `session_id` claim (a UUID identifying the device session), because
       // nothing ever wrote this table before and a session id is what

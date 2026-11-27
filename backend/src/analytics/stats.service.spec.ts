@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
@@ -67,6 +68,7 @@ describe('StatsService', () => {
     },
     user_roles: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
     tenants: {
       count: jest.fn(),
@@ -74,6 +76,9 @@ describe('StatsService', () => {
     },
     schools: {
       count: jest.fn(),
+    },
+    organizations: {
+      findFirst: jest.fn(),
     },
     audit_logs: {
       count: jest.fn(),
@@ -110,6 +115,21 @@ describe('StatsService', () => {
     }).compile();
 
     service = module.get<StatsService>(StatsService);
+    mockPrismaService.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+    });
+    mockPrismaService.organizations.findFirst.mockResolvedValue({
+      id: 'org-1',
+    });
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'owner', organization_id: null },
+    ]);
+    // F19 FR-009: money is reported only in the tenant's explicitly
+    // configured ISO 4217 currency; there is no compiled-in default.
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'UTC',
+      currency: 'KES',
+    });
   });
 
   afterEach(() => {
@@ -131,22 +151,22 @@ describe('StatsService', () => {
       expect(result).toBe('tenant-1');
     });
 
-    it('should return empty string if user has no tenant', async () => {
+    it('should refuse with a 403 if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
-      const result = await service.getTenantId('user-1');
-
-      expect(result).toBe('');
+      await expect(service.getTenantId('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
-    it('should return empty string if tenant_id is empty string', async () => {
+    it('should refuse with a 403 if tenant_id is empty string', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: '',
       });
 
-      const result = await service.getTenantId('user-1');
-
-      expect(result).toBe('');
+      await expect(service.getTenantId('user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -185,12 +205,13 @@ describe('StatsService', () => {
         totalClasses: 10,
         attendanceRate: 90,
         collectionRate: 70,
+        currency: 'KES',
         passRate: 75,
-        revenue: 35000,
+        revenue: '35000.00',
         pendingInvites: 5,
       });
       // Revenue surfaced to the dashboard equals collected (amount_paid).
-      expect(result.revenue).toBe(35000);
+      expect(result.revenue).toBe('35000.00');
       // Pass rate counts only graded rows, scoped to the tenant.
       expect(mockPrismaService.grades.count).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -214,7 +235,7 @@ describe('StatsService', () => {
       expect(teacher).not.toHaveProperty('collectionRate');
       expect(teacher).toHaveProperty('attendanceRate');
     });
-    it('should return 0 attendance rate when no attendance entries exist', async () => {
+    it('returns null attendance rate when no attendance measurement exists', async () => {
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.staff.count.mockResolvedValue(0);
       mockPrismaService.classes.count.mockResolvedValue(0);
@@ -230,10 +251,10 @@ describe('StatsService', () => {
 
       const result = await service.getDashboardStats('user-1', ['admin']);
 
-      expect(result.attendanceRate).toBe(0);
+      expect(result.attendanceRate).toBeNull();
       expect(result.collectionRate).toBe(0);
       expect(result.passRate).toBe(0);
-      expect(result.revenue).toBe(0);
+      expect(result.revenue).toBe('0.00');
     });
 
     it('should return 0 collection rate when no invoices exist', async () => {
@@ -399,15 +420,15 @@ describe('StatsService', () => {
       expect(result).toHaveLength(2);
       expect(result[0]).toMatchObject({
         month: '2026-01',
-        invoiced: 1500,
-        collected: 1300,
-        outstanding: 200,
+        invoiced: '1500.00',
+        collected: '1300.00',
+        outstanding: '200.00',
       });
       expect(result[1]).toMatchObject({
         month: '2026-02',
-        invoiced: 2000,
-        collected: 1000,
-        outstanding: 1000,
+        invoiced: '2000.00',
+        collected: '1000.00',
+        outstanding: '1000.00',
       });
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -431,6 +452,39 @@ describe('StatsService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             status: { not: 'cancelled' },
+          }),
+        }),
+      );
+    });
+
+    it('INV-MONEY-003 scopes every monthly scalar to one documented currency', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'UTC',
+        currency: 'NGN',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-15T00:00:00Z'),
+          total_amount: 1000,
+          amount_paid: 250,
+        },
+      ]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result).toEqual([
+        {
+          month: '2026-01',
+          currency: 'NGN',
+          invoiced: '1000.00',
+          collected: '250.00',
+          outstanding: '750.00',
+        },
+      ]);
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            currency: { equals: 'NGN', mode: 'insensitive' },
           }),
         }),
       );
@@ -464,9 +518,7 @@ describe('StatsService', () => {
       expect(result[1].month).toBe('2026-03');
     });
 
-    it('rounds float-accumulated monthly money buckets to 2dp', async () => {
-      // Decimal(15,2) → Number accumulation drifts: 16.66+16.66+16.66 =
-      // 49.980000000000004 in JS floats; the API must return exactly 49.98.
+    it('sums monthly money as exact minor units and returns fixed strings', async () => {
       mockPrismaService.invoices.findMany.mockResolvedValue([
         {
           created_at: new Date('2026-01-05'),
@@ -488,15 +540,48 @@ describe('StatsService', () => {
       const result = await service.getFinancialTrends('user-1');
 
       expect(result).toHaveLength(1);
-      expect(result[0].invoiced).toBe(49.98);
-      expect(result[0].collected).toBe(30.6);
-      expect(result[0].outstanding).toBe(19.38);
+      expect(result[0].invoiced).toBe('49.98');
+      expect(result[0].collected).toBe('30.60');
+      expect(result[0].outstanding).toBe('19.38');
+    });
+
+    it('preserves invoice cents beyond the IEEE safe-integer boundary', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-05'),
+          total_amount: '90071992547409.93',
+          amount_paid: '0.01',
+        },
+      ]);
+
+      await expect(service.getFinancialTrends('user-1')).resolves.toEqual([
+        expect.objectContaining({
+          invoiced: '90071992547409.93',
+          collected: '0.01',
+          outstanding: '90071992547409.92',
+        }),
+      ]);
+    });
+
+    it('rejects malformed invoice money instead of publishing zero', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-05'),
+          total_amount: { bad: true },
+          amount_paid: '0.00',
+        },
+      ]);
+
+      await expect(service.getFinancialTrends('user-1')).rejects.toThrow(
+        'malformed invoice money',
+      );
     });
 
     it('buckets invoices.created_at (@db.Timestamptz) by tenant-local month', async () => {
       // UTC-10 tenant: 2026-02-01T00:30:00Z is 2026-01-31 14:30 local → Jan.
       mockPrismaService.tenants.findUnique.mockResolvedValue({
         timezone: 'Pacific/Honolulu',
+        currency: 'KES',
       });
       mockPrismaService.invoices.findMany.mockResolvedValue([
         {
@@ -727,10 +812,10 @@ describe('StatsService', () => {
     it('returns REAL tenant-scoped aggregates, not fabricated zeros', async () => {
       mockPrismaService.students.count.mockResolvedValue(50);
       mockPrismaService.profiles.count.mockResolvedValue(15);
-      // sms (first aggregate call) then whatsapp (second) from broadcast_logs
-      mockPrismaService.broadcast_logs.aggregate
-        .mockResolvedValueOnce({ _sum: { sent_count: 1234 } })
-        .mockResolvedValueOnce({ _sum: { sent_count: 567 } });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([
+        { counter_key: 'sms_sent', count_value: BigInt(1234) },
+        { counter_key: 'whatsapp_messages', count_value: BigInt(567) },
+      ]);
       // 256 MiB of stored files
       mockPrismaService.file_records.aggregate.mockResolvedValue({
         _sum: { size_bytes: BigInt(256 * 1024 * 1024) },
@@ -738,37 +823,26 @@ describe('StatsService', () => {
 
       const result = await service.calculateRealTimeUsage('user-1');
 
-      expect(result).toEqual({
-        seats_used: 50,
-        staff_count: 15,
-        sms_sent: 1234,
-        whatsapp_sent: 567,
-        storage_used_mb: 256,
-        // no faithful source — honestly null, never a fake 0
-        api_calls: null,
-      });
+      expect(result).toEqual(
+        expect.objectContaining({
+          seats_used: 50,
+          staff_count: 15,
+          sms_sent: 1234,
+          whatsapp_sent: 567,
+          storage_gb: 0.25,
+          periodStart: expect.any(String),
+          periodEnd: expect.any(String),
+          // no faithful source — honestly null, never a fake 0
+          api_calls: null,
+        }),
+      );
 
-      // sms_sent / whatsapp_sent come from broadcast_logs.sent_count, scoped to
-      // the tenant and the current billing period, split by channel.
-      expect(mockPrismaService.broadcast_logs.aggregate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            broadcast_type: 'sms',
-            sent_at: { gte: expect.any(Date) },
-          }),
-          _sum: { sent_count: true },
-        }),
-      );
-      expect(mockPrismaService.broadcast_logs.aggregate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            broadcast_type: 'whatsapp',
-          }),
-          _sum: { sent_count: true },
-        }),
-      );
+      const [usageSql, ...usageValues] =
+        mockPrismaService.$queryRaw.mock.calls[0];
+      expect(Array.from(usageSql).join('')).toContain('usage_counters');
+      expect(Array.from(usageSql).join('')).toContain('whatsapp_messages');
+      expect(usageValues).toContain('tenant-1');
+      expect(mockPrismaService.broadcast_logs.aggregate).not.toHaveBeenCalled();
       // storage from a SUM of non-deleted file_records.size_bytes.
       expect(mockPrismaService.file_records.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -781,23 +855,23 @@ describe('StatsService', () => {
     it('treats missing aggregate sums as zero (no rows yet)', async () => {
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.profiles.count.mockResolvedValue(0);
-      mockPrismaService.broadcast_logs.aggregate.mockResolvedValue({
-        _sum: { sent_count: null },
-      });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
       mockPrismaService.file_records.aggregate.mockResolvedValue({
         _sum: { size_bytes: null },
       });
 
       const result = await service.calculateRealTimeUsage('user-1');
 
-      expect(result).toEqual({
-        seats_used: 0,
-        staff_count: 0,
-        sms_sent: 0,
-        whatsapp_sent: 0,
-        storage_used_mb: 0,
-        api_calls: null,
-      });
+      expect(result).toEqual(
+        expect.objectContaining({
+          seats_used: 0,
+          staff_count: 0,
+          sms_sent: 0,
+          whatsapp_sent: 0,
+          storage_gb: 0,
+          api_calls: null,
+        }),
+      );
     });
 
     it('anchors the monthly SMS/WhatsApp window to the TENANT-LOCAL month start', async () => {
@@ -809,17 +883,14 @@ describe('StatsService', () => {
       });
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.profiles.count.mockResolvedValue(0);
-      mockPrismaService.broadcast_logs.aggregate.mockResolvedValue({
-        _sum: { sent_count: null },
-      });
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
       mockPrismaService.file_records.aggregate.mockResolvedValue({
         _sum: { size_bytes: null },
       });
 
-      await service.calculateRealTimeUsage('user-1');
+      const usage = await service.calculateRealTimeUsage('user-1');
 
-      const periodStart = mockPrismaService.broadcast_logs.aggregate.mock
-        .calls[0][0].where.sent_at.gte as Date;
+      const periodStart = new Date(usage.periodStart);
       // Formatted in the tenant tz it must land on the 1st at 00:00 local.
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Africa/Nairobi',
@@ -832,6 +903,21 @@ describe('StatsService', () => {
       expect(part('day')).toBe('01');
       expect(['00', '24']).toContain(part('hour')); // midnight (h23 or h24)
       expect(part('minute')).toBe('00');
+    });
+
+    it('fails distinctly when the canonical message meter cannot be read', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+      mockPrismaService.profiles.count.mockResolvedValue(0);
+      mockPrismaService.file_records.aggregate.mockResolvedValue({
+        _sum: { size_bytes: null },
+      });
+      mockPrismaService.$queryRaw.mockRejectedValueOnce(
+        new Error('usage-meter-offline'),
+      );
+
+      await expect(service.calculateRealTimeUsage('user-1')).rejects.toThrow(
+        'usage-meter-offline',
+      );
     });
   });
 
@@ -915,7 +1001,7 @@ describe('StatsService', () => {
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.invoices.count.mockResolvedValue(50);
 
-      const result = await service.fetchLatestUsageSnapshot();
+      const result = await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(result).toMatchObject({
         students: 100,
@@ -930,10 +1016,14 @@ describe('StatsService', () => {
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.invoices.count.mockResolvedValue(50);
 
-      await service.fetchLatestUsageSnapshot();
+      await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(mockPrismaService.students.count).toHaveBeenCalledWith({
-        where: { current_status: 'active', deleted_at: null },
+        where: {
+          tenant_id: 'tenant-1',
+          current_status: 'active',
+          deleted_at: null,
+        },
       });
     });
 
@@ -942,19 +1032,40 @@ describe('StatsService', () => {
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.invoices.count.mockResolvedValue(50);
 
-      await service.fetchLatestUsageSnapshot();
+      await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
-        where: { deleted_at: null },
+        where: { tenant_id: 'tenant-1', deleted_at: null },
       });
     });
 
     it('should return null on error', async () => {
       mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
 
-      const result = await service.fetchLatestUsageSnapshot();
+      const result = await service.fetchLatestUsageSnapshot('tenant-1');
 
       expect(result).toBeNull();
+    });
+
+    // INV-TENANCY-001: students/staff/invoices are tenant-scoped tables, so a
+    // COUNT with only soft-delete predicates is a platform-wide total. Every
+    // one of the three reads must carry the caller's tenant.
+    it('scopes all three usage counts to the caller tenant', async () => {
+      mockPrismaService.students.count.mockResolvedValue(1);
+      mockPrismaService.staff.count.mockResolvedValue(2);
+      mockPrismaService.invoices.count.mockResolvedValue(3);
+
+      await service.fetchLatestUsageSnapshot('tenant-9');
+
+      for (const table of [
+        mockPrismaService.students.count,
+        mockPrismaService.staff.count,
+        mockPrismaService.invoices.count,
+      ]) {
+        expect(table).toHaveBeenCalledWith({
+          where: expect.objectContaining({ tenant_id: 'tenant-9' }),
+        });
+      }
     });
   });
 
@@ -964,7 +1075,7 @@ describe('StatsService', () => {
       mockPrismaService.schools.count.mockResolvedValue(15);
       mockPrismaService.students.count.mockResolvedValue(500);
 
-      const result = await service.getNetworkAnalytics();
+      const result = await service.getNetworkAnalytics('user-1', 'org-1');
 
       expect(result).toEqual({ tenants: 5, schools: 15, totalStudents: 500 });
     });
@@ -974,19 +1085,25 @@ describe('StatsService', () => {
       mockPrismaService.schools.count.mockResolvedValue(15);
       mockPrismaService.students.count.mockResolvedValue(500);
 
-      await service.getNetworkAnalytics();
+      await service.getNetworkAnalytics('user-1', 'org-1');
 
       expect(mockPrismaService.students.count).toHaveBeenCalledWith({
-        where: { current_status: 'active', deleted_at: null },
+        where: {
+          tenant_id: 'tenant-1',
+          organization_id: 'org-1',
+          current_status: 'active',
+          deleted_at: null,
+        },
       });
     });
 
-    it('should return null on error', async () => {
-      mockPrismaService.tenants.count.mockRejectedValue(new Error('fail'));
+    it('should propagate a failed network aggregate', async () => {
+      const databaseFailure = new Error('fail');
+      mockPrismaService.tenants.count.mockRejectedValue(databaseFailure);
 
-      const result = await service.getNetworkAnalytics();
-
-      expect(result).toBeNull();
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        databaseFailure,
+      );
     });
   });
 
@@ -1020,14 +1137,30 @@ describe('StatsService', () => {
         rate: 80,
       });
       expect(result[1].rate).toBe(0);
+      const sql = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
+      const text = Array.isArray(sql)
+        ? sql.join(' ')
+        : ((sql as { strings?: string[] }).strings ?? []).join(' ');
+      expect(text).toContain('ar.tenant_id = c.tenant_id');
+      expect(text).toContain('ae.tenant_id = ar.tenant_id');
     });
 
-    it('should return empty array on error', async () => {
-      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing empty attendance', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(
+        new Error('TAGGED_ATTENDANCE_DB_FAILURE'),
+      );
 
-      const result = await service.getAttendanceByClass('tenant-1');
+      await expect(service.getAttendanceByClass('tenant-1')).rejects.toThrow(
+        'TAGGED_ATTENDANCE_DB_FAILURE',
+      );
+    });
 
-      expect(result).toEqual([]);
+    it('preserves a genuinely empty attendance result', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.getAttendanceByClass('tenant-1')).resolves.toEqual(
+        [],
+      );
     });
   });
 
@@ -1040,7 +1173,7 @@ describe('StatsService', () => {
 
       const result = await service.getRevenueByPaymentMethod('tenant-1');
 
-      expect(result).toEqual({ stripe: 60, unknown: 10 });
+      expect(result).toEqual({ stripe: '60.00', unknown: '10.00' });
       const raw = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
       const sql = Array.isArray(raw)
         ? raw.join('')
@@ -1049,12 +1182,32 @@ describe('StatsService', () => {
       expect(sql).toContain("metadata->>'manual_refunded_amount'");
     });
 
-    it('should return empty object on error', async () => {
-      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing empty revenue', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(
+        new Error('TAGGED_REVENUE_DB_FAILURE'),
+      );
 
-      const result = await service.getRevenueByPaymentMethod('tenant-1');
+      await expect(
+        service.getRevenueByPaymentMethod('tenant-1'),
+      ).rejects.toThrow('TAGGED_REVENUE_DB_FAILURE');
+    });
 
-      expect(result).toEqual({});
+    it('preserves a genuinely empty revenue breakdown', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(
+        service.getRevenueByPaymentMethod('tenant-1'),
+      ).resolves.toEqual({});
+    });
+
+    it('rejects malformed revenue money instead of returning zero', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { method: 'stripe', amount: { bad: true }, count: 1 },
+      ]);
+
+      await expect(
+        service.getRevenueByPaymentMethod('tenant-1'),
+      ).rejects.toThrow('malformed stored money');
     });
   });
 
@@ -1073,14 +1226,28 @@ describe('StatsService', () => {
         name: 'Alice',
         averageScore: 95.5,
       });
+      const sql = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
+      const text = Array.isArray(sql)
+        ? sql.join(' ')
+        : ((sql as { strings?: string[] }).strings ?? []).join(' ');
+      expect(text).toContain('s.tenant_id = g.tenant_id');
+      expect(text).toContain('p.tenant_id = g.tenant_id');
     });
 
-    it('should return empty array on error', async () => {
-      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing no performers', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(
+        new Error('TAGGED_PERFORMERS_DB_FAILURE'),
+      );
 
-      const result = await service.getTopPerformers('tenant-1');
+      await expect(service.getTopPerformers('tenant-1')).rejects.toThrow(
+        'TAGGED_PERFORMERS_DB_FAILURE',
+      );
+    });
 
-      expect(result).toEqual([]);
+    it('preserves a genuinely empty performer result', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await expect(service.getTopPerformers('tenant-1')).resolves.toEqual([]);
     });
   });
 
@@ -1089,7 +1256,7 @@ describe('StatsService', () => {
       mockPrismaService.audit_logs.count.mockResolvedValue(150);
       mockPrismaService.assignment_submissions.count.mockResolvedValue(75);
 
-      const result = await service.fetchEngagementMetrics();
+      const result = await service.fetchEngagementMetrics('tenant-1');
 
       expect(result).toEqual({
         logins: 150,
@@ -1098,12 +1265,27 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return empty array on error', async () => {
-      mockPrismaService.audit_logs.count.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing empty engagement', async () => {
+      mockPrismaService.audit_logs.count.mockRejectedValue(
+        new Error('TAGGED_ENGAGEMENT_DB_FAILURE'),
+      );
 
-      const result = await service.fetchEngagementMetrics();
+      await expect(service.fetchEngagementMetrics('tenant-1')).rejects.toThrow(
+        'TAGGED_ENGAGEMENT_DB_FAILURE',
+      );
+    });
 
-      expect(result).toEqual([]);
+    it('preserves genuinely zero engagement counts', async () => {
+      mockPrismaService.audit_logs.count.mockResolvedValue(0);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+
+      await expect(service.fetchEngagementMetrics('tenant-1')).resolves.toEqual(
+        {
+          logins: 0,
+          assignmentSubmissions: 0,
+          period: '30d',
+        },
+      );
     });
   });
 
@@ -1115,7 +1297,7 @@ describe('StatsService', () => {
         .mockResolvedValueOnce(10) // withdrawn
         .mockResolvedValueOnce(5); // transferred
 
-      const result = await service.getStudentEnrollmentStats();
+      const result = await service.getStudentEnrollmentStats('tenant-1');
 
       expect(result).toEqual({
         active: 200,
@@ -1125,12 +1307,22 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return zeros on error', async () => {
-      mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
+    it('propagates a database failure instead of publishing zero enrollment', async () => {
+      mockPrismaService.students.count.mockRejectedValue(
+        new Error('TAGGED_ENROLLMENT_DB_FAILURE'),
+      );
 
-      const result = await service.getStudentEnrollmentStats();
+      await expect(
+        service.getStudentEnrollmentStats('tenant-1'),
+      ).rejects.toThrow('TAGGED_ENROLLMENT_DB_FAILURE');
+    });
 
-      expect(result).toEqual({
+    it('preserves genuinely zero enrollment counts', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+
+      await expect(
+        service.getStudentEnrollmentStats('tenant-1'),
+      ).resolves.toEqual({
         active: 0,
         graduated: 0,
         withdrawn: 0,
@@ -1224,14 +1416,15 @@ describe('StatsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should return null on error', async () => {
+    it('should propagate a failed onboarding aggregate', async () => {
+      const databaseFailure = new Error('fail');
       mockPrismaService.onboarding_state.count.mockRejectedValue(
-        new Error('fail'),
+        databaseFailure,
       );
 
-      const result = await service.getOnboardingFunnelData('tenant-1');
-
-      expect(result).toBeNull();
+      await expect(service.getOnboardingFunnelData('tenant-1')).rejects.toBe(
+        databaseFailure,
+      );
     });
 
     it('should treat null current_step as step 0', async () => {
@@ -1353,6 +1546,57 @@ describe('StatsService', () => {
       expect(result[1].className).toBe('Class A');
       expect(result[1].averageScore).toBe(70);
       expect(result[1].passRate).toBe(100); // both 80 and 60 >= 50
+    });
+
+    it('INV-TRUTH-004 ranks class sections from every candidate page', async () => {
+      const firstPage = Array.from({ length: 100 }, (_, index) => ({
+        id: `cs-${String(index).padStart(3, '0')}`,
+        name: `Class ${index}`,
+      }));
+      mockPrismaService.class_sections.findMany
+        .mockResolvedValueOnce(firstPage)
+        .mockResolvedValueOnce([{ id: 'cs-100', name: 'True leader' }]);
+      mockPrismaService.grades.groupBy
+        .mockResolvedValueOnce([
+          {
+            class_section_id: 'cs-100',
+            _avg: { percentage: 99 },
+            _count: { _all: 1 },
+          },
+        ])
+        .mockResolvedValueOnce([
+          { class_section_id: 'cs-100', _count: { _all: 1 } },
+        ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-100', _count: { student_id: 1 } },
+      ]);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result).toHaveLength(101);
+      expect(result[0]).toMatchObject({ classId: 'cs-100', averageScore: 99 });
+      expect(mockPrismaService.class_sections.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'cs-099' }, skip: 1 }),
+      );
+    });
+
+    it('INV-TENANCY-001 scopes enrollment aggregates explicitly to the tenant', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Class A' },
+      ]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
+
+      await service.getClassComparisons('user-1');
+
+      expect(
+        mockPrismaService.student_enrollments.groupBy,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
     });
 
     it('should aggregate grades in SQL, not load every row into memory', async () => {
@@ -1504,13 +1748,13 @@ describe('StatsService', () => {
 
   it('fetchLatestUsageSnapshot — branch edge cases', async () => {
     try {
-      await service.fetchLatestUsageSnapshot();
+      await service.fetchLatestUsageSnapshot('tenant-1');
     } catch (_) {}
   });
 
   it('getNetworkAnalytics — branch edge cases', async () => {
     try {
-      await service.getNetworkAnalytics();
+      await service.getNetworkAnalytics('user-1', 'org-1');
     } catch (_) {}
   });
 
@@ -1582,60 +1826,59 @@ describe('StatsService', () => {
 
     it('fetchLatestUsageSnapshot handles string error', async () => {
       mockPrismaService.students.count.mockRejectedValue('count failure');
-      const result = await service.fetchLatestUsageSnapshot({
-        tenant_id: 'tn1',
-      } as any);
+      const result = await service.fetchLatestUsageSnapshot('tn1');
       expect(result).toBeDefined();
     });
 
     it('getNetworkAnalytics handles string error', async () => {
-      mockPrismaService.profiles.findMany.mockRejectedValue('net failure');
-      const result = await service.getNetworkAnalytics('tn1');
-      expect(result).toBeDefined();
+      mockPrismaService.tenants.count.mockRejectedValue('net failure');
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        'net failure',
+      );
     });
 
     it('getAttendanceByClass handles string error', async () => {
-      mockPrismaService.class_sections.findMany.mockRejectedValue(
+      mockPrismaService.$queryRaw.mockRejectedValue('att failure');
+      await expect(service.getAttendanceByClass('tn1')).rejects.toBe(
         'att failure',
       );
-      const result = await service.getAttendanceByClass('tn1');
-      expect(result).toEqual([]);
     });
 
     it('getRevenueByPaymentMethod handles string error', async () => {
-      mockPrismaService.invoices.findMany.mockRejectedValue('rev failure');
-      const result = await service.getRevenueByPaymentMethod('tn1');
-      expect(result).toBeDefined();
+      mockPrismaService.$queryRaw.mockRejectedValue('rev failure');
+      await expect(service.getRevenueByPaymentMethod('tn1')).rejects.toBe(
+        'rev failure',
+      );
     });
 
     it('getTopPerformers handles string error', async () => {
-      mockPrismaService.grades.findMany.mockRejectedValue('perf failure');
-      const result = await service.getTopPerformers('tn1');
-      expect(result).toEqual([]);
+      mockPrismaService.$queryRaw.mockRejectedValue('perf failure');
+      await expect(service.getTopPerformers('tn1')).rejects.toBe(
+        'perf failure',
+      );
     });
 
     it('fetchEngagementMetrics handles string error', async () => {
-      mockPrismaService.attendance_entries.count.mockRejectedValue(
+      mockPrismaService.audit_logs.count.mockRejectedValue('eng failure');
+      await expect(service.fetchEngagementMetrics('tn1')).rejects.toBe(
         'eng failure',
       );
-      const result = await service.fetchEngagementMetrics({
-        tenant_id: 'tn1',
-      } as any);
-      expect(result).toBeDefined();
     });
 
     it('getStudentEnrollmentStats handles string error', async () => {
-      mockPrismaService.students.findMany.mockRejectedValue('enroll failure');
-      const result = await service.getStudentEnrollmentStats('tn1');
-      expect(result).toBeDefined();
+      mockPrismaService.students.count.mockRejectedValue('enroll failure');
+      await expect(service.getStudentEnrollmentStats('tn1')).rejects.toBe(
+        'enroll failure',
+      );
     });
 
     it('getOnboardingFunnelData handles string error', async () => {
       mockPrismaService.onboarding_state.count.mockRejectedValue(
         'onboard failure',
       );
-      const result = await service.getOnboardingFunnelData('tn1');
-      expect(result).toBeDefined();
+      await expect(service.getOnboardingFunnelData('tn1')).rejects.toBe(
+        'onboard failure',
+      );
     });
   });
 
@@ -1703,16 +1946,17 @@ describe('StatsService', () => {
 
   describe('error catch branches — non-Error objects', () => {
     it('getNetworkAnalytics with string error (L336)', async () => {
+      // Keep tenants.findUnique: later tests resolve the configured currency.
       (mockPrismaService as any).tenants = {
+        ...mockPrismaService.tenants,
         count: jest.fn().mockRejectedValue('string err'),
       };
       (mockPrismaService as any).schools = {
         count: jest.fn().mockResolvedValue(0),
       };
-      try {
-        const r = await service.getNetworkAnalytics();
-        expect(r).toBeNull();
-      } catch (_) {}
+      await expect(service.getNetworkAnalytics('user-1', 'org-1')).rejects.toBe(
+        'string err',
+      );
     });
 
     it('fetchEngagementMetrics with string error (L445)', async () => {
@@ -1727,12 +1971,10 @@ describe('StatsService', () => {
 
     it('getOnboardingFunnelData with string error (L491)', async () => {
       (mockPrismaService as any).onboarding_state = {
-        findMany: jest.fn().mockRejectedValue('str err'),
+        count: jest.fn().mockRejectedValueOnce('str err').mockResolvedValue(0),
+        groupBy: jest.fn().mockResolvedValue([]),
       };
-      try {
-        const r = await service.getOnboardingFunnelData();
-        expect(r).toBeNull();
-      } catch (_) {}
+      await expect(service.getOnboardingFunnelData()).rejects.toBe('str err');
     });
   });
 
@@ -1747,10 +1989,9 @@ describe('StatsService', () => {
           .fn()
           .mockResolvedValue([{ date: new Date(), attendance_entries: [] }]),
       };
-      try {
-        const result = await service.getAttendanceTrends('u1', 7);
-        if (result?.length) expect(result[0].rate).toBe(0);
-      } catch (_) {}
+      const result = await service.getAttendanceTrends('u1', 7);
+      expect(result).toHaveLength(1);
+      expect(result[0].rate).toBe(0);
     });
   });
 

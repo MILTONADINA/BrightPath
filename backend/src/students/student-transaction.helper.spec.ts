@@ -1,11 +1,21 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { runStudentSerializableTransaction } from './student-transaction.helper';
+import {
+  runStudentReceiptTransaction,
+  runStudentSerializableTransaction,
+} from './student-transaction.helper';
 
 function writeConflict(): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError('write conflict', {
     code: 'P2034',
+    clientVersion: 'test',
+  });
+}
+
+function uniqueCollision(): Prisma.PrismaClientKnownRequestError {
+  return new Prisma.PrismaClientKnownRequestError('unique collision', {
+    code: 'P2002',
     clientVersion: 'test',
   });
 }
@@ -44,5 +54,18 @@ describe('runStudentSerializableTransaction', () => {
       runStudentSerializableTransaction(prisma, jest.fn()),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(transaction).toHaveBeenCalledTimes(3);
+  });
+
+  it('re-runs once after a receipt collision so the winner can be reconciled', async () => {
+    const transaction = jest
+      .fn()
+      .mockRejectedValueOnce(uniqueCollision())
+      .mockResolvedValueOnce('receipt-owned-effect');
+    const prisma = { $transaction: transaction } as unknown as PrismaService;
+
+    await expect(runStudentReceiptTransaction(prisma, jest.fn())).resolves.toBe(
+      'receipt-owned-effect',
+    );
+    expect(transaction).toHaveBeenCalledTimes(2);
   });
 });

@@ -10,6 +10,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
+import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -20,8 +22,8 @@ export class PlatformInsightsController {
 
   @Get('dashboard/metrics')
   @ApiOperation({ summary: 'Get platform dashboard metrics' })
-  @ApiResponse({ status: 200, description: 'Platform dashboard metric totals' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @PlatformDocs.ApiPlatformDashboardMetricsResponse()
+  @Roles()
   getDashboardMetrics() {
     return this.insights.getDashboardMetrics();
   }
@@ -30,6 +32,8 @@ export class PlatformInsightsController {
   @ApiOperation({ summary: 'Search platform audit logs with filters' })
   @ApiResponse({ status: 200, description: 'Filtered audit log entries' })
   @Roles(UserRole.PLATFORM_ADMIN)
+  @UseGuards(AuditDisclosureGuard)
+  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs/search', scope: 'platform' })
   searchAuditLogs(@Query() filters: SearchAuditLogsDto) {
     return this.insights.searchAuditLogs(filters);
   }
@@ -60,7 +64,7 @@ export class PlatformInsightsController {
 
   @Get('revenue/mrr')
   @ApiOperation({ summary: 'Get platform monthly recurring revenue' })
-  @ApiResponse({ status: 200, description: 'MRR, growth and projected ARR' })
+  @PlatformDocs.ApiPlatformMrrResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getMrr() {
     return this.insights.getMrr();

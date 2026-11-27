@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import { downloadDayLabel } from "@/lib/utils/download";
 import CircularProgress from "@mui/material/CircularProgress";
-import DescriptionIcon from "@mui/icons-material/Description";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import {
@@ -26,6 +26,8 @@ import { useExport } from "@/hooks/useExport";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { cohortExportsBuildEnabled } from "@/lib/cohort-exports/flag";
+import { routeClientExportToServerJob } from "@/lib/cohort-exports/client-export-gate";
 
 interface AnalyticsExportDialogProps {
   open: boolean;
@@ -44,7 +46,7 @@ export function AnalyticsExportDialog({
   onOpenChange,
   analyticsData,
 }: AnalyticsExportDialogProps) {
-  const [format, setFormat] = useState<"csv" | "excel" | "pdf" | "json">(
+  const [format, setFormat] = useState<"csv" | "excel" | "json">(
     "excel"
   );
   const [isExporting, setIsExporting] = useState(false);
@@ -52,7 +54,6 @@ export function AnalyticsExportDialog({
 
   const [selectedSections, setSelectedSections] = useState({
     overview: true,
-    academic: true,
     attendance: true,
     financial: true,
     students: true,
@@ -60,7 +61,6 @@ export function AnalyticsExportDialog({
 
   const sections = [
     { key: "overview", label: "Overview Statistics", icon: "\u{1F4CA}" },
-    { key: "academic", label: "Academic Performance", icon: "\u{1F4DA}" },
     { key: "attendance", label: "Attendance Records", icon: "\u2713" },
     { key: "financial", label: "Financial Data", icon: "\u{1F4B0}" },
     { key: "students", label: "Student Analytics", icon: "\u{1F465}" },
@@ -83,18 +83,45 @@ export function AnalyticsExportDialog({
       return;
     }
 
+    const dataToExport = selected.reduce((acc, section) => {
+      const data = analyticsData[section as keyof typeof analyticsData];
+      if (data && data.length > 0) {
+        acc[section] = data;
+      }
+      return acc;
+    }, {} as Record<string, Record<string, unknown>[]>);
+
+    if (Object.keys(dataToExport).length === 0) {
+      toast.error("No verified analytics data is available to export");
+      return;
+    }
+
+    const omitted = selected.filter((section) => !dataToExport[section]);
+    if (omitted.length > 0) {
+      toast.error(`Cannot export an incomplete report. No verified data for: ${omitted.join(", ")}`);
+      return;
+    }
+
+    if (format === "csv" && selected.length > 1) {
+      toast.error("CSV supports one section at a time. Select one section or use Excel/JSON.");
+      return;
+    }
+
+    // FR-008: loaded analytics rows are never built into a browser file (any format)
+    // when the cohort-export flag is ON; no server purpose exists, so it is refused.
+    if (
+      cohortExportsBuildEnabled() &&
+      (await routeClientExportToServerJob({ label: "Analytics report", server: null }))
+    ) {
+      onOpenChange(false);
+      return;
+    }
+
     setIsExporting(true);
 
     try {
-      const dataToExport = selected.reduce((acc, section) => {
-        const data = analyticsData[section as keyof typeof analyticsData];
-        if (data && data.length > 0) {
-          acc[section] = data;
-        }
-        return acc;
-      }, {} as Record<string, Record<string, unknown>[]>);
 
-      const timestamp = new Date().toISOString().split("T")[0];
+      const timestamp = downloadDayLabel();
       const filename = `analytics_report_${timestamp}`;
 
       if (format === "excel") {
@@ -129,10 +156,9 @@ export function AnalyticsExportDialog({
         URL.revokeObjectURL(url);
         toast.success("Excel report exported successfully");
       } else if (format === "csv") {
-        // Export first selected section as CSV
         const firstSection = Object.values(dataToExport)[0];
         if (firstSection) {
-          exportToCSV(firstSection, filename);
+          await exportToCSV(firstSection, filename);
         } else {
           toast.error("No data to export");
         }
@@ -142,14 +168,10 @@ export function AnalyticsExportDialog({
           ([section, rows]) => rows.map((r) => ({ section, ...r }))
         );
         if (combinedData.length > 0) {
-          exportToJSON(combinedData, filename);
+          await exportToJSON(combinedData, filename);
         } else {
           toast.error("No data to export");
         }
-      } else if (format === "pdf") {
-        // Render the current report view through the browser print dialog
-        window.print();
-        toast.success("Opening print dialog...");
       }
 
       onOpenChange(false);
@@ -179,7 +201,7 @@ export function AnalyticsExportDialog({
               <Select
                 value={format}
                 onValueChange={(value) =>
-                  setFormat(value as "csv" | "excel" | "json" | "pdf")
+                  setFormat(value as "csv" | "excel" | "json")
                 }
               >
                 <SelectTrigger>
@@ -202,12 +224,6 @@ export function AnalyticsExportDialog({
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />
                       JSON (.json)
-                    </Box>
-                  </SelectItem>
-                  <SelectItem value="pdf">
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <DescriptionIcon sx={{ height: 16, width: 16 }} />
-                      PDF (Print)
                     </Box>
                   </SelectItem>
                 </SelectContent>
@@ -243,7 +259,7 @@ export function AnalyticsExportDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button onClick={handleExport} disabled={isExporting}>
+            <Button onClick={() => { void handleExport(); }} disabled={isExporting}>
               {isExporting ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

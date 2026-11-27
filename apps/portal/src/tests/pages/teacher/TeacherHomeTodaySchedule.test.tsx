@@ -31,7 +31,6 @@ const makeSlot = (overrides = {}): TimetableSlotWithTime => ({
   id: 's1',
   start_time: '08:00',
   end_time: '09:00',
-  day_of_week: 1,
   subjects: { name: 'Mathematics' },
   classes: { name: 'Grade 10A' },
   room: '101',

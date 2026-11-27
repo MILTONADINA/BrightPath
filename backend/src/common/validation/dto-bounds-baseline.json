@@ -1,0 +1,29 @@
+{
+  "note": "Legacy unbounded DTO inputs (feature 53 FR-003). May only shrink.",
+  "entries": [
+    "integer-unbounded::academic/dto/academic.dto.ts::CoursesListQueryDto.page",
+    "integer-unbounded::academic/dto/list-subjects-query.dto.ts::ListSubjectsQueryDto.page",
+    "integer-unbounded::academic/dto/program-pages-query.dto.ts::ProgramPagesQueryDto.page",
+    "integer-unbounded::admin/dto/import-history-query.dto.ts::ImportHistoryQueryDto.page",
+    "integer-unbounded::ai/dto/ai.dto.ts::UpdateAiSettingsDto.daily_limit",
+    "integer-unbounded::analytics/dto/activity-feed-query.dto.ts::ActivityFeedQueryDto.offset",
+    "string-unbounded::analytics/report-templates.controller.ts::ReportTemplateBodyDto.report_type",
+    "integer-unbounded::assets/dto/assets.dto.ts::AssetsQueryDto.page",
+    "integer-unbounded::attendance/dto/attendance-configured-commit.dto.ts::CommitConfiguredSessionDto.base_roster_version",
+    "integer-unbounded::attendance/dto/attendance-correction.dto.ts::CorrectAttendanceMarkDto.base_version_no",
+    "integer-unbounded::attendance/dto/attendance-policy.dto.ts::PoliciesQueryDto.before_version_no",
+    "integer-unbounded::communication/dto/comm-message-stats.dto.ts::CommMessageStatsResponseDto.received",
+    "integer-unbounded::communication/dto/comm-message-stats.dto.ts::CommMessageStatsResponseDto.sent",
+    "integer-unbounded::communication/dto/comm-message-stats.dto.ts::CommMessageStatsResponseDto.total",
+    "integer-unbounded::communication/dto/comm-message-stats.dto.ts::CommMessageStatsResponseDto.unread",
+    "string-unbounded::communication/dto/create-message.dto.ts::CommunicationCreateMessageDto.recipient_type",
+    "integer-unbounded::exams-messages/dto/admin-tables-query.dto.ts::AdminTablesQueryDto.page",
+    "integer-unbounded::finance/dto/fee-policy.dto.ts::PublishFeePolicyDto.expected_revision",
+    "integer-unbounded::finance/dto/fee-policy.dto.ts::UpdateFeePolicyDto.expected_revision",
+    "integer-unbounded::medical-records/dto/list-medical-records-query.dto.ts::ListMedicalRecordsQueryDto.page",
+    "integer-unbounded::misc/dto/list-event-attendees-query.dto.ts::ListEventAttendeesQueryDto.page",
+    "integer-unbounded::offline/dto/create-offline-pack.dto.ts::CreateOfflinePackDto.file_count",
+    "integer-unbounded::teacher/dto/teacher-activity-feed-query.dto.ts::TeacherActivityFeedQueryDto.offset",
+    "integer-unbounded::university/dto/dvc-pending-query.dto.ts::DVCPendingQueryDto.page"
+  ]
+}

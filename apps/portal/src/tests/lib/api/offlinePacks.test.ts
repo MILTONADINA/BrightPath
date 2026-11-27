@@ -55,10 +55,12 @@ describe('api/offlinePacks', () => {
 
   it('fetchCoursesForPacks calls the real GET /academic/courses route', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'c1', course_name: 'Mathematics' },
-        { id: 'c2', course_name: 'Science' },
-      ],
+      data: {
+        data: [
+          { id: 'c1', course_name: 'Mathematics' },
+          { id: 'c2', course_name: 'Science' },
+        ],
+      },
     });
     const result = await fetchCoursesForPacks();
     expect(mockGet).toHaveBeenCalledWith('/academic/courses');
@@ -69,11 +71,13 @@ describe('api/offlinePacks', () => {
 
   it('fetchCoursesForPacks normalises course_name -> name and tolerates a name fallback', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'c1', course_name: 'History' },
-        { id: 'c2', name: 'Legacy Name' },
-        { id: 'c3' },
-      ],
+      data: {
+        data: [
+          { id: 'c1', course_name: 'History' },
+          { id: 'c2', name: 'Legacy Name' },
+          { id: 'c3' },
+        ],
+      },
     });
     const result = await fetchCoursesForPacks();
     expect(result).toEqual([
@@ -94,76 +98,60 @@ describe('api/offlinePacks', () => {
 
   it('fetchDepartmentsForPacks calls the real GET /departments route', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'd1', name: 'Sciences' },
-        { id: 'd2', name: 'Humanities' },
-      ],
+      data: {
+        data: [
+          { id: 'd1', name: 'Sciences' },
+          { id: 'd2', name: 'Humanities' },
+        ],
+        meta: { total: 2, page: 1, limit: 100, hasMore: false },
+      },
     });
     const result = await fetchDepartmentsForPacks();
-    expect(mockGet).toHaveBeenCalledWith('/departments');
+    expect(mockGet).toHaveBeenCalledWith('/departments', {
+      params: { schoolId: undefined, page: 1, limit: 100 },
+    });
     expect(mockGet).not.toHaveBeenCalledWith('/admin/departments');
     expect(result).toHaveLength(2);
     expect(result[1].name).toBe('Humanities');
   });
 
   it('fetchDepartmentsForPacks returns [] when backend returns no data', async () => {
-    mockGet.mockResolvedValue({ data: null });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    });
     const result = await fetchDepartmentsForPacks();
     expect(result).toEqual([]);
   });
 
   // ---- createOfflinePack ----
 
-  it('createOfflinePack posts to /lms/offline/packs with transformed payload', async () => {
-    await createOfflinePack({
+  it('createOfflinePack refuses to create an empty fake manifest', async () => {
+    await expect(createOfflinePack({
       name: 'History Pack',
       description: 'Grade 4 history',
       courseId: 'c1',
       departmentId: 'd1',
-    });
-
-    expect(mockPost).toHaveBeenCalledWith(
-      '/lms/offline/packs',
-      expect.objectContaining({
-        name: 'History Pack',
-        description: 'Grade 4 history',
-        course_id: 'c1',
-        department_id: 'd1',
-        size_bytes: 0,
-      })
-    );
+    })).rejects.toThrow('content packaging is not available');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
-  it('createOfflinePack sets course_id and department_id to null when empty strings', async () => {
-    await createOfflinePack({
+  it('does not turn empty references into an empty downloadable artifact', async () => {
+    await expect(createOfflinePack({
       name: 'General Pack',
       description: 'No course or department',
       courseId: '',
       departmentId: '',
-    });
-
-    expect(mockPost).toHaveBeenCalledWith(
-      '/lms/offline/packs',
-      expect.objectContaining({
-        course_id: null,
-        department_id: null,
-      })
-    );
+    })).rejects.toThrow('content packaging is not available');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
-  it('createOfflinePack includes manifest with version 1.0 and empty files', async () => {
-    await createOfflinePack({
+  it('never posts an empty files manifest as a completed pack', async () => {
+    await expect(createOfflinePack({
       name: 'English Pack',
       description: 'Grade 3',
       courseId: 'c2',
       departmentId: '',
-    });
-
-    const call = mockPost.mock.calls[0];
-    expect(call[1].manifest).toMatchObject({
-      version: '1.0',
-      files: [],
-    });
-    expect(call[1].manifest.created_at).toBeDefined();
+    })).rejects.toThrow('content packaging is not available');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });

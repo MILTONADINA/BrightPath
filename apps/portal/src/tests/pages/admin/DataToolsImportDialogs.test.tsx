@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -38,17 +38,17 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('StaffImportDialog', () => {
   it('renders StaffImportDialog without crashing', () => {
-    const { container } = wrap(<StaffImportDialog openfalse onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
+    const { container } = wrap(<StaffImportDialog open={false} onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders StudentsImportDialog without crashing', () => {
-    const { container } = wrap(<StudentsImportDialog openfalse onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
+    const { container } = wrap(<StudentsImportDialog open={false} onOpenChange={undefined as any} onImport={undefined as any} onComplete={undefined as any} />);
     expect(container).toBeTruthy();
   });
 
   it('renders PlaceholderImportDialog without crashing', () => {
-    const { container } = wrap(<PlaceholderImportDialog openfalse onOpenChange={undefined as any} importType={undefined as any} />);
+    const { container } = wrap(<PlaceholderImportDialog open={false} onOpenChange={undefined as any} importType={undefined as any} />);
     expect(container).toBeTruthy();
   });
 });

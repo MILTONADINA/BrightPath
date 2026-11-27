@@ -16,7 +16,7 @@ export function useStudentTour() {
   const steps: TourStep[] = [
     {
       title: "Welcome!",
-      content: "Here's a quick tour to help you get started with SchoolHub.",
+      content: "Here's a quick tour to help you get started with BrightPath.",
     },
     {
       title: "Your Dashboard",
@@ -27,7 +27,7 @@ export function useStudentTour() {
       content: "Check your grades and academic progress. Grades are released by your teachers after verification.",
       action: {
         label: "View My Grades",
-        onClick: () => navigate('/student/grades'),
+        onClick: () => { void navigate('/student/grades'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {
@@ -35,7 +35,7 @@ export function useStudentTour() {
       content: "Monitor your attendance record. Maintain good attendance for academic success!",
       action: {
         label: "View Attendance",
-        onClick: () => navigate('/student/attendance'),
+        onClick: () => { void navigate('/student/attendance'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {
@@ -43,7 +43,7 @@ export function useStudentTour() {
       content: "View your fee balance and make payments using M-Pesa or other methods.",
       action: {
         label: "View Fees",
-        onClick: () => navigate('/student/fees'),
+        onClick: () => { void navigate('/student/fees'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {
@@ -69,18 +69,16 @@ export function useParentTour() {
     },
     {
       title: "Academic Progress",
-      content: "Monitor your child's grades, attendance, and overall academic performance.",
-      action: {
-        label: "View Grades",
-        onClick: () => navigate('/parent/child-grades'),
-      },
+      // Feature-01 FR-014: no guardian grades screen is reachable in the first
+      // profile, so this step describes progress without linking to one.
+      content: "Monitor your child's attendance and overall academic performance.",
     },
     {
       title: "Fee Management",
       content: "View fee statements and make payments directly from the portal. Payment history is always available.",
       action: {
         label: "View Fees",
-        onClick: () => navigate('/parent/child-fees'),
+        onClick: () => { void navigate('/parent/child-fees'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {
@@ -88,7 +86,7 @@ export function useParentTour() {
       content: "Receive announcements from teachers and school administration. You can also send messages when needed.",
       action: {
         label: "View Messages",
-        onClick: () => navigate('/communication'),
+        onClick: () => { void navigate('/communication'); /* void: router navigation does not reject unhandled */ },
       },
     },
     {

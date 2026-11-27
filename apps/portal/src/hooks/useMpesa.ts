@@ -6,24 +6,15 @@ import { getErrorMessage } from "@/lib/error-utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-
-// Re-export types from API
-export type { PaymentRecord } from "@/lib/api/financial";
+import { mapPaymentStatusToReconcile } from "@/components/ux/ux-provider-outcome";
 
 export function useInitiateMpesaPayment() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ 
-      invoiceId, 
-      phoneNumber, 
-      amount 
-    }: { 
-      invoiceId: string; 
-      phoneNumber: string; 
-      amount: number;
-    }) => {
+    mutationFn: async (input: financialApi.MpesaPaymentInput) => {
+      const { invoiceId, phoneNumber, amount } = input;
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // Authorization check
@@ -44,13 +35,16 @@ export function useInitiateMpesaPayment() {
       return result;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+
       if (data?.status === "initiated" || data?.status === "pending") {
         toast.success("M-Pesa prompt sent! Please check your phone.");
-      } else {
+      } else if (mapPaymentStatusToReconcile(data) === "NOT_APPLIED") {
         toast.error("M-Pesa request failed.");
+      } else {
+        // FR-010: an unknown provider status is not a failure; never invite a second charge.
+        toast.info("M-Pesa request not confirmed. Check the payment status before trying again.");
       }
     },
     onError: (error: unknown) => {

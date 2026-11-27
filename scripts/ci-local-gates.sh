@@ -5,9 +5,27 @@
 # Usage: bash scripts/ci-local-gates.sh   (run from repo root)
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# Every Python child inherits this before the first source-tree gate runs.
+# Otherwise imported gate modules create ignored __pycache__ directories under
+# scripts/, and gate [14b] correctly rejects the runner's own generated files.
+export PYTHONDONTWRITEBYTECODE=1
 fail=0
 hr(){ echo "------------------------------------------------------------"; }
 
+# A god-file gate that finds NOTHING is indistinguishable from one whose tree
+# has vanished — `find missing/dir` prints an error to stderr and exits, and the
+# empty result reads as PASS. Every size gate below therefore asserts it saw a
+# plausible number of files first. Discovered when a frozen-copy run printed
+# PASS for gates [1]-[4] with "find: backend/src: No such file or directory".
+require_files() { # require_files <label> <count> <minimum>
+  if [ "$2" -lt "$3" ]; then
+    echo "FAIL: $1 scanned only $2 files (expected >= $3) — the tree is missing"
+    echo "      or the pattern broke, so an empty result is NOT a pass."
+    fail=1
+    return 1
+  fi
+  return 0
+}
 # The v3 manifest is committed only after GREEN, so RED cannot read it. Select
 # one immutable graph proof test from the exact PR base -> checked-out head
 # diff. The same entry point is used by hosted CI and the local mirror.
@@ -181,22 +199,70 @@ PY
 [ $? -ne 0 ] && fail=1
 if [ "${1:-}" = '--graph-proof-only' ]; then exit "$fail"; fi
 
-hr; echo "[1] Backend services <=200 lines"
-over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 200 {print}')
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
 
-hr; echo "[2] Backend controllers <=150 lines"
-over=$(find backend/src -name "*.controller.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 150 {print}')
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+# A `node --test` invocation on an EMPTIED file reports "# pass 1" and exits 0,
+# so a green exit status alone cannot prove that the named suite still exists.
+# Define this before the first gate that calls it: shell functions do not become
+# available until execution reaches their declaration.
+node_test_floor() {
+  _ntf_label="$1"; _ntf_file="$2"; _ntf_floor="$3"
+  _ntf_out=$(node --test --test-reporter=tap "$_ntf_file" 2>&1)
+  _ntf_status=$?
+  _ntf_tests=$(printf '%s\n' "$_ntf_out" | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+  _ntf_pass=$(printf '%s\n' "$_ntf_out" | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+  _ntf_tests=${_ntf_tests:-0}; _ntf_pass=${_ntf_pass:-0}
+  if [ "$_ntf_status" -ne 0 ] \
+      || [ "$_ntf_tests" -lt "$_ntf_floor" ] \
+      || [ "$_ntf_pass" -ne "$_ntf_tests" ]; then
+    echo "FAIL: $_ntf_label (exit $_ntf_status, $_ntf_pass/$_ntf_tests, floor $_ntf_floor):"
+    printf '%s\n' "$_ntf_out"
+    return 1
+  fi
+  echo "PASS ($_ntf_pass/$_ntf_tests, floor $_ntf_floor)"
+  return 0
+}
+
+hr; echo "[1] Backend services <=200 lines"
+svc_count=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" | wc -l | tr -d ' ')
+over=$(find backend/src -name "*.service.ts" -not -name "*.spec.ts" -exec wc -l {} \; | awk '$1 > 200 {print}')
+if require_files "backend services" "$svc_count" 200; then
+  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($svc_count files)"; fi
+fi
+
+hr; echo "[2] Nest @Controller route owners <=150 lines (semantic, not filename-based)"
+# A live controller can sit in gateway/helper-shaped files. Delegate to the
+# mutation-tested parser shared with the required code-quality workflow; a
+# `find '*.controller.ts'` walk would silently omit those route owners.
+GOD_FILE_OUT=$(python3 scripts/code-quality-subgates.py god-files 2>&1)
+GOD_FILE_STATUS=$?
+printf '%s\n' "$GOD_FILE_OUT"
+[ "$GOD_FILE_STATUS" -ne 0 ] && fail=1
 
 hr; echo "[3] Portal files <=300 lines"
-skip_list="types/database.types.ts|integrations/supabase/types.ts|lib/rbac/roles.ts|lib/rbac-constants.ts|lib/i18n-error-messages.ts|lib/constants/countries.ts|types/database.ts|types/common.ts|types/models/index.ts|lib/features/featureRegistry.ts|lib/features/planMatrix.ts|lib/error-messages.ts|lib/templates/csv-templates.ts"
-over=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) ! -name "*.test.*" ! -name "*.spec.*" ! -path "*/tests/*" -exec wc -l {} \; | awk '$1 > 300 {print}' | grep -Ev "$skip_list")
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+portal_count=$(find apps/portal/src -type f \
+  ! -name "*.test.*" ! -name "*.spec.*" ! -path "*/tests/*" \
+  ! -path "apps/portal/src/types/database.types.ts" \
+  ! -path "apps/portal/src/integrations/supabase/types.ts" \
+  | wc -l | tr -d ' ')
+over=$(find apps/portal/src -type f \
+  ! -name "*.test.*" ! -name "*.spec.*" ! -path "*/tests/*" \
+  ! -path "apps/portal/src/types/database.types.ts" \
+  ! -path "apps/portal/src/integrations/supabase/types.ts" \
+  -exec wc -l {} \; | awk '$1 > 300 {print}')
+if require_files "portal src" "$portal_count" 500; then
+  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($portal_count files)"; fi
+fi
 
 hr; echo "[4] Flutter lib <=200 lines"
-over=$(find apps/flutter/lib -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" -exec wc -l {} \; | awk '$1 > 200 {print}')
-if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS"; fi
+flutter_count=$(find apps/flutter/lib -type f \
+  ! -name "*.g.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" \
+  | wc -l | tr -d ' ')
+over=$(find apps/flutter/lib -type f \
+  ! -name "*.g.dart" ! -path "apps/flutter/lib/l10n/app_localizations*" \
+  -exec wc -l {} \; | awk '$1 > 200 {print}')
+if require_files "flutter lib" "$flutter_count" 200; then
+  if [ -n "$over" ]; then echo "FAIL:"; echo "$over"; fail=1; else echo "PASS ($flutter_count files)"; fi
+fi
 
 hr; echo "[5] No unbounded findMany (honors prisma-scan-allow-unbounded marker)"
 python3 - <<'PY'
@@ -207,36 +273,90 @@ def fmb(s,i):
         c=s[i]; d+= 1 if c=='{' else -1 if c=='}' else 0; i+=1
     return i-1 if d==0 else -1
 v=[]
+scanned=0
 for r,_,fs in os.walk('backend/src'):
     for f in fs:
         if not f.endswith('.ts') or f.endswith(('.spec.ts','.test.ts')): continue
         p=os.path.join(r,f); c=open(p,encoding='utf-8',errors='replace').read()
+        scanned+=1
         for m in re.finditer(r'\.findMany\(\s*\{',c):
             be=fmb(c,m.end()-1)
             if be==-1: continue
             body=c[m.end()-1:be+1]
             if 'prisma-scan-allow-unbounded' in body: continue
-            if not re.search(r'\btake\b\s*[:,}]',body): v.append(f"{p}:{c[:m.start()].count(chr(10))+1}")
+            # The take must cap THIS query, not a nested relation. A
+            # `take` inside include/select bounds the child rows per parent
+            # while the parent set stays unbounded — which read as a pass.
+            depth=0; top_take=False
+            for tok in re.finditer(r'[{}]|\btake\b', body):
+                t=tok.group(0)
+                if t=='{': depth+=1
+                elif t=='}': depth-=1
+                elif depth==1: top_take=True
+            if not top_take: v.append(f"{p}:{c[:m.start()].count(chr(10))+1}")
+# A walk that finds nothing is not a pass — see require_files above.
+if scanned < 400:
+    print(f"FAIL: scanned only {scanned} backend source files (expected >= 400)")
+    print("      — the tree is missing or the pattern broke.")
+    raise SystemExit(1)
 print("FAIL:" if v else "PASS"); [print(" ",x) for x in v]
 sys.exit(1 if v else 0)
 PY
 [ $? -ne 0 ] && fail=1
+# The shared parser covers every call spelling, including `findMany()` and
+# variable/spread arguments that the legacy inline literal scanner cannot see.
+python3 scripts/code-quality-subgates.py unbounded-queries
+[ $? -ne 0 ] && fail=1
 
-hr; echo "[6] Backend compiles (tsc build — ts-jest is transpile-only, so unit"
-echo "    tests do NOT catch type errors that break 'nest build'/deploy)"
+hr; echo "[5a] Capped reads may not masquerade as complete results."
+echo "     INV-TRUTH-004: count, sum, and difference claims over a bounded"
+echo "     read require authoritative totals, honest truncation metadata,"
+echo "     a cap-rejection guard, or an exhausted pager."
+node scripts/scan-capped-result-completeness.mjs --selftest && \
+  node scripts/scan-capped-result-completeness.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[6] Backend compiles and emits a complete deployable module graph."
+echo "    ts-jest is transpile-only, and dist/main.js alone does not prove"
+echo "    the modules it imports were emitted."
+echo "     INV-TENANCY-013: the school-scope reads are type-checked and built here."
 # Capture BOTH the output and the exit status. Grepping the pipe for "error TS"
 # meant a tsc that never ran (missing binary, bad config, OOM) produced no
 # matching line and the gate reported PASS — a compile gate that passes when the
 # compiler is absent protects nothing. npx is avoided for the same reason it is
 # avoided elsewhere in this repo: it resolves a doubled node_modules path here.
-TSC_OUT=$( cd backend && ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json 2>&1 )
-TSC_STATUS=$?
-if [ "$TSC_STATUS" -ne 0 ] || echo "$TSC_OUT" | grep -q "error TS"; then
-  echo "FAIL: backend tsc (exit $TSC_STATUS):"
-  echo "$TSC_OUT" | grep "error TS" | head -20
-  [ -z "$( echo "$TSC_OUT" | grep 'error TS' )" ] && echo "  (no 'error TS' lines — tsc failed to run at all)"
+# Regenerate the Prisma client FIRST. It is a build artefact of schema.prisma
+# that lives in node_modules, so it never reinstalls on a warm tree — and a
+# stale client makes tsc validate against a schema that no longer exists. That
+# is not hypothetical: it hid a service upserting on a compound unique the
+# current schema does not declare, and both this gate and the full backend
+# suite reported green.
+PRISMA_GEN_OUT=$( cd backend && ./node_modules/.bin/prisma generate 2>&1 )
+if [ $? -ne 0 ]; then
+  echo "FAIL: prisma generate (tsc would run against a stale client):"
+  echo "$PRISMA_GEN_OUT" | tail -10
+  fail=1
+fi
+BACKEND_BUILD_OUT=$( cd backend && npm run build 2>&1 )
+BACKEND_BUILD_STATUS=$?
+if [ "$BACKEND_BUILD_STATUS" -ne 0 ]; then
+  echo "FAIL: backend production build (exit $BACKEND_BUILD_STATUS):"
+  echo "$BACKEND_BUILD_OUT" | tail -25
   fail=1
 else echo "PASS"; fi
+node_test_floor 'backend build artifact completeness' scripts/backend-build-artifact.test.mjs 6
+[ $? -ne 0 ] && fail=1
+echo "     ADR-007 LB-06-F15: the built backend emits the release artifact module the"
+echo "     observation measures, and a route/OpenAPI set that differs from the allowlist fails."
+node_test_floor 'release artifact build emission' scripts/release-artifact-build.test.mjs 6
+[ $? -ne 0 ] && fail=1
+echo "     INV-CONTRACT-031: the assessments.deleted_at column and live-row partial"
+echo "     index exist as a new, ordered migration (assessment-soft-delete-migration.test.mjs)."
+node_test_floor 'assessment soft-delete migration index' scripts/assessment-soft-delete-migration.test.mjs 2
+[ $? -ne 0 ] && fail=1
+echo "     ADR-007: every backend route, Edge entrypoint and scheduled job is in backend/operation-catalogue.json."
+node_test_floor 'operation catalogue completeness' scripts/operation-catalogue.test.mjs 13
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
 echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
@@ -271,16 +391,54 @@ sys.exit(1 if bad else 0)
 PY
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[7b] React Router RSC advisory applicability guard"
+node scripts/check-react-router-rsc-exposure.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[7c] Compatibility-sensitive transitive overrides stay exact and importable."
+echo "     INV-STRUCT-007: an open-ended security override may cross a module"
+echo "     boundary even when the advisory is fixed; bind both manifests and"
+echo "     locks, then smoke the real CommonJS consumers."
+node scripts/check-override-runtime-compat.mjs --selftest && node scripts/check-override-runtime-compat.mjs
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[8] Custom semgrep invariants (.claude/semgrep/) — ratchet."
+echo "     Floor: MIN_TARGETS in the ratchet — a walk delegated to a"
+echo "     SUBPROCESS is invisible to the meta-gate, and a scan that covers"
+echo "     nothing reports 0 findings, which reads as compliance."
 echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
-bash scripts/semgrep-invariants-ratchet.sh
+echo "    INV-SEC-033: the raw-SQL sink rules are ratcheted here against the main"
+echo "    zero baseline; every dynamic Prisma.raw identifier is runtime-guarded."
+echo "     INV-TENANCY-012: brightpath-no-empty-identity-coercion flags a missing"
+echo "     tenant/actor coerced to '' instead of requireTenantId/requireActorId."
+sh scripts/semgrep-invariants-ratchet.sh --selftest && bash scripts/semgrep-invariants-ratchet.sh
+[ $? -ne 0 ] && fail=1
+node scripts/check-direct-db-calls.mjs --selftest \
+  && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[9] Portal typecheck ratchet. The portal's own 'typecheck' script points"
-echo "    at a solution tsconfig with files:[] and checks ZERO files; this"
-echo "    ratchet is the real check — and until now NOTHING invoked it."
+hr; echo "[9] Portal compilation and production module-linkage gates."
+echo "    INV-STRUCT-004: the package typecheck delegates to the real app-project"
+echo "    ratchet; a bare solution tsconfig with files:[] checks zero files."
+echo "    INV-STRUCT-009: Vite must not publish an exit-zero bundle after Rollup"
+echo "    reports a missing export or unresolved import."
+node_test_floor 'portal diagnostic-identity normalization and swap policy' \
+  scripts/portal-typecheck-diagnostics.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal typecheck ratchet fail-closed behavior' \
+  scripts/portal-typecheck-baseline.test.mjs 18
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal production-build warning policy' \
+  scripts/portal-production-build.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal/Stripe static type-contract mutation proof' \
+  scripts/portal-stripe-typecheck.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal crawl credential and environment boundary' \
+  apps/portal/scripts/crawl-config.test.mjs 8
+[ $? -ne 0 ] && fail=1
 bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
@@ -303,18 +461,46 @@ echo "     instead of silent."
 # handler. The previous pattern list matched only env-flag spellings, so a
 # short-circuited `if (false &&` / `if (0 &&` sailed through. Any always-false
 # conjunction in source is a mutation-test artefact, never real config.
-STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if \(false( |\)|&)|if \(0 &&|&& false\)|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
-  backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
-  | grep -vE '\.spec\.|\.test\.|_test\.' || true)
-if [ -n "$STUBS" ]; then
-  echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
-else echo "PASS"; fi
+# A grep over a missing tree returns nothing, which reads as PASS. Count the
+# files first so an absent checkout fails loudly instead of certifying clean.
+#
+# R122: the count covered TWO of the four grepped roots. 8,606 healthy
+# backend/portal files kept the single aggregate floor satisfied while
+# apps/flutter/lib and supabase/functions were asserted stub-free with no proof
+# they had ever been opened — rename either one and the gate still printed PASS
+# over an `if (false && ...)` in a payment edge function. Each root now carries
+# its own floor (INV-VERIFY-002), and a corpus that fails one is not scanned at
+# all rather than reported clean. (The old `|| MUT_SKIP=1` set a variable no
+# line ever read; require_files already sets fail=1 itself.)
+MUT_BACKEND=$(find backend/src -name "*.ts" 2>/dev/null | wc -l | tr -d ' ')
+MUT_PORTAL=$(find apps/portal/src \( -name "*.ts" -o -name "*.tsx" \) 2>/dev/null | wc -l | tr -d ' ')
+MUT_FLUTTER=$(find apps/flutter/lib -name "*.dart" 2>/dev/null | wc -l | tr -d ' ')
+MUT_EDGE=$(find supabase/functions -name "*.ts" 2>/dev/null | wc -l | tr -d ' ')
+MUT_CORPUS_OK=1
+require_files "mutation-stub scan (backend/src)" "$MUT_BACKEND" 3000 || MUT_CORPUS_OK=0
+require_files "mutation-stub scan (apps/portal/src)" "$MUT_PORTAL" 4000 || MUT_CORPUS_OK=0
+require_files "mutation-stub scan (apps/flutter/lib)" "$MUT_FLUTTER" 300 || MUT_CORPUS_OK=0
+require_files "mutation-stub scan (supabase/functions)" "$MUT_EDGE" 350 || MUT_CORPUS_OK=0
+if [ "$MUT_CORPUS_OK" -ne 1 ]; then
+  echo "FAIL: mutation-stub corpus incomplete — a root above is missing or was"
+  echo "      renamed, so its absence of matches proves nothing."
+else
+  STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|if[[:space:]]*\([[:space:]]*true[[:space:]]*\)|if[[:space:]]*\([[:space:]]*false([[:space:]]|\)|&&)|if[[:space:]]*\([[:space:]]*0[[:space:]]*&&|&&[[:space:]]*false\b|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
+    backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
+    | grep -vE '\.spec\.|\.test\.|_test\.' || true)
+  if [ -n "$STUBS" ]; then
+    echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
+  else
+    echo "PASS ($MUT_BACKEND backend, $MUT_PORTAL portal, $MUT_FLUTTER flutter, $MUT_EDGE edge files scanned)"
+  fi
+fi
 
 hr; echo "[11] Assertion-free spec ratchet. 2,461 blocks of the form"
 echo "     try { await x(); } catch (_) {} execute code, swallow every"
-echo "     exception and assert NOTHING — they inflate the 99/99/99/80 coverage"
+echo "     exception and assert NOTHING — they inflate the 99/99/99/81 coverage"
 echo "     gate while protecting nothing. Count may only go DOWN."
-sh scripts/assertion-free-spec-ratchet.sh
+sh scripts/assertion-free-spec-ratchet.sh --selftest \
+  && sh scripts/assertion-free-spec-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[12] Edge-function (Deno) test suite. NOTHING ran these — not CI, not"
@@ -324,8 +510,13 @@ echo "     renamed migration. An unrun test suite is worse than no suite: it"
 echo "     reads as coverage while protecting nothing."
 echo "     --no-check is required: 'deno check' fails on a pre-existing"
 echo "     npm:@types/node resolution issue unrelated to any change."
+# INV-SEC-036 (M-Pesa callback authenticity) is enforced by this gate: the
+# mpesa-webhook and _shared/mpesa-* Deno suites run in the full-suite call below.
 if command -v deno >/dev/null 2>&1; then
-  STRIPE_BEHAVIOR_OUT=$(deno test --no-lock --no-check --allow-all \
+  node --test scripts/test-edge-functions.test.mjs
+  [ $? -ne 0 ] && fail=1
+
+  STRIPE_BEHAVIOR_OUT=$(bash scripts/test-edge-functions.sh \
     supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts 2>&1)
   STRIPE_BEHAVIOR_STATUS=$?
   STRIPE_BEHAVIOR_PASSES=$(printf '%s\n' "$STRIPE_BEHAVIOR_OUT" \
@@ -340,19 +531,91 @@ if command -v deno >/dev/null 2>&1; then
     echo "PASS: Stripe fee-settlement behavior ($STRIPE_BEHAVIOR_PASSES tests)"
   fi
 
-  DENO_OUT=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1)
+  DENO_OUT=$(bash scripts/test-edge-functions.sh supabase/functions/ 2>&1)
   DENO_STATUS=$?
   # Gate on the real exit status, not on grepping the output — the pattern that
   # let gate [6] pass when tsc could not run at all.
+  #
+  # …AND on a floor. Deno discovers by the `*_test.ts` SUFFIX, so a rename or a
+  # deletion silently shrinks the suite and still exits 0: the count used to be
+  # interpolated into the PASS line and compared to nothing. Every sibling suite
+  # gate in this file pins a minimum (Stripe >= 4 above, dangerous-bash >= 10,
+  # loop-graph >= 23, migration regression >= 25); this one did not, for 201
+  # test files.
+  DENO_PASSES=$(printf '%s\n' "$DENO_OUT" | grep -oE '[0-9]+ passed' | tail -1 | awk '{print $1}')
+  DENO_PASSES=${DENO_PASSES:-0}
+  DENO_IGNORED=$(printf '%s\n' "$DENO_OUT" | grep -oE '[0-9]+ ignored' | tail -1 | awk '{print $1}')
+  DENO_IGNORED=${DENO_IGNORED:-0}
+  # A missing baseline used to degrade to `echo 0`, which is a floor every run
+  # clears — so deleting the baseline file turned the shrink guard off without
+  # turning anything red. The absence of the evidence a check depends on must be
+  # fatal, not a default (INV-VERIFY-002/INV-VERIFY-010).
+  if [ ! -f .deno-test-baseline ]; then
+    echo "FAIL: .deno-test-baseline is missing — the edge shrink floor cannot be evaluated."
+    fail=1
+    DENO_FLOOR=""
+  else
+    DENO_FLOOR=$(tr -d '[:space:]' < .deno-test-baseline)
+    case "$DENO_FLOOR" in
+      ''|*[!0-9]*)
+        echo "FAIL: .deno-test-baseline is not a number: '$DENO_FLOOR'"
+        fail=1
+        DENO_FLOOR=""
+        ;;
+    esac
+  fi
+  if [ -z "$DENO_FLOOR" ]; then DENO_FLOOR=999999; fi
   if [ "$DENO_STATUS" -ne 0 ]; then
     echo "FAIL: deno test (exit $DENO_STATUS):"
     echo "$DENO_OUT" | grep -E "FAILED|error:|AssertionError" | head -20
     fail=1
+  elif [ "$DENO_PASSES" -lt "$DENO_FLOOR" ]; then
+    echo "FAIL: edge suite shrank — $DENO_PASSES passed, floor $DENO_FLOOR."
+    echo "      A renamed or deleted *_test.ts file leaves this run GREEN."
+    echo "      If the drop is deliberate, lower .deno-test-baseline in the same commit."
+    fail=1
+  elif [ "$DENO_IGNORED" -gt 0 ]; then
+    echo "FAIL: $DENO_IGNORED edge test(s) IGNORED — a skipped test is not a passing one:"
+    printf '%s\n' "$DENO_OUT" | grep -E "ignored" | head -10
+    fail=1
   else
-    echo "PASS ($(echo "$DENO_OUT" | grep -oE '[0-9]+ passed' | tail -1))"
+    if [ "$DENO_PASSES" -gt "$DENO_FLOOR" ]; then
+      echo "     (floor can tighten: $DENO_FLOOR -> $DENO_PASSES in .deno-test-baseline)"
+    fi
+    echo "PASS ($DENO_PASSES passed, floor $DENO_FLOOR)"
+  fi
+
+  # INV-SEC-036 offline allowlist validator wrapper: one ACCEPT (exit 0) and one
+  # REJECT (exit 1) through the real locked-Deno wrapper, not just its _test.ts.
+  if bash scripts/validate-mpesa-allowlist.sh '196.201.214.200' >/dev/null 2>&1 \
+      && ! bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1; then
+    bash scripts/validate-mpesa-allowlist.sh '10.0.0.0/8' >/dev/null 2>&1
+    [ $? -eq 1 ] && echo "PASS: validate-mpesa-allowlist.sh ACCEPT exit 0 / REJECT exit 1" \
+      || { echo "FAIL: validate-mpesa-allowlist.sh REJECT did not exit 1"; fail=1; }
+  else
+    echo "FAIL: validate-mpesa-allowlist.sh wrapper ACCEPT/REJECT cases"
+    fail=1
+  fi
+
+  # INV-SEC-036 mutation proof: every M-Pesa control mutant must be killed by
+  # an assertion failure (a crash or a surviving mutant fails the gate).
+  if command -v python3 >/dev/null 2>&1; then
+    MPESA_MUT_OUT=$(python3 scripts/mpesa-mutation-proof.py 2>&1)
+    MPESA_MUT_STATUS=$?
+    if [ "$MPESA_MUT_STATUS" -ne 0 ]; then
+      echo "FAIL: M-Pesa mutation proof (exit $MPESA_MUT_STATUS):"
+      printf '%s\n' "$MPESA_MUT_OUT" | grep -E "SURVIVED|CRASHED|INVALID|RESULT|baseline" | head -20
+      fail=1
+    else
+      printf '%s\n' "$MPESA_MUT_OUT" | tail -1 | sed 's/^/PASS: M-Pesa mutation proof — /'
+    fi
+  else
+    echo "FAIL: python3 is not installed — the M-Pesa mutation proof cannot run."
+    fail=1
   fi
 else
-  echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
+  echo "FAIL: deno is not installed — the edge suite cannot run."
+  fail=1
 fi
 
 hr; echo "[13] Git hooks are EXECUTABLE. Git silently ignores a hook without the"
@@ -362,13 +625,44 @@ echo "     run on any commit since: that hook is the staged-secret scan (service
 echo "     -role keys, live payment keys, private-key blocks) plus the backend"
 echo "     manifest/lock consistency check. A planted credential confirmed the"
 echo "     hook was inert, and confirmed it blocks again after chmod +x."
+sh .husky/pre-commit --selftest
+[ $? -ne 0 ] && fail=1
+node_test_floor 'staged-secret end-to-end proof' scripts/precommit-secret-scan.test.mjs 5
+[ $? -ne 0 ] && fail=1
+# 2026-08-20: `[ -f "$h" ] || continue` also made ABSENCE pass. In a fresh
+# clone, after `pnpm install --ignore-scripts`, or after `rm -rf .husky/_`,
+# neither path exists, HOOK_BAD stays empty, and the gate certified a tree with
+# NO pre-commit hook at all — i.e. the staged-secret scan not running reads
+# exactly like it running clean. Presence is now mandatory.
 HOOK_BAD=""
+HOOK_MISSING=""
 HOOKS_DIR=$(git config core.hooksPath 2>/dev/null || echo ".git/hooks")
-for h in .husky/pre-commit "$HOOKS_DIR"/pre-commit; do
-  [ -f "$h" ] || continue
-  [ -x "$h" ] || HOOK_BAD="$HOOK_BAD $h"
-done
-if [ -n "$HOOK_BAD" ]; then
+if [ "$HOOKS_DIR" != ".husky" ]; then
+  echo "FAIL: core.hooksPath is '$HOOKS_DIR', expected the tracked worktree-portable .husky directory."
+  echo "  fix: pnpm install (the prepare script configures it)"
+  fail=1
+fi
+# Validate both the local bit and the INDEX mode. With core.fileMode=false a
+# newly added executable hook can be staged as 100644 while appearing +x here;
+# every clean checkout then silently skips it.
+HOOK_TRACKED_COUNT=$(git ls-files -- '.husky/*' | wc -l | tr -d ' ')
+require_files "tracked hook sources" "$HOOK_TRACKED_COUNT" 1 || fail=1
+HOOK_INDEX_MODE=$(git ls-files -s -- .husky/pre-commit | awk 'NR == 1 { print $1 }')
+[ "$HOOK_INDEX_MODE" != "100755" ] && HOOK_BAD="$HOOK_BAD .husky/pre-commit(index:$HOOK_INDEX_MODE)"
+TRACKED_HOOK_MODE_BAD=$(git ls-files -s -- '.husky/*' | awk '
+  $4 ~ /^\.husky\/(applypatch-msg|commit-msg|fsmonitor-watchman|post-applypatch|post-checkout|post-commit|post-index-change|post-merge|post-receive|post-rewrite|post-update|pre-applypatch|pre-auto-gc|pre-commit|pre-merge-commit|pre-push|pre-rebase|pre-receive|prepare-commit-msg|push-to-checkout|reference-transaction|sendemail-validate|update)$/ && $1 != "100755" { print $4 "(index:" $1 ")" }
+')
+[ -n "$TRACKED_HOOK_MODE_BAD" ] && HOOK_BAD="$HOOK_BAD $TRACKED_HOOK_MODE_BAD"
+if [ ! -f .husky/pre-commit ]; then
+  HOOK_MISSING=" .husky/pre-commit"
+elif [ ! -x .husky/pre-commit ]; then
+  HOOK_BAD="$HOOK_BAD .husky/pre-commit(worktree)"
+fi
+if [ -n "$HOOK_MISSING" ]; then
+  echo "FAIL: no pre-commit hook installed at:$HOOK_MISSING"
+  echo "  The staged-secret scan is NOT running. fix: pnpm install (runs husky)"
+  fail=1
+elif [ -n "$HOOK_BAD" ]; then
   echo "FAIL: hook(s) present but NOT executable (git will skip them):$HOOK_BAD"
   echo "  fix: chmod +x$HOOK_BAD"
   fail=1
@@ -388,7 +682,9 @@ import subprocess
 import sys
 
 source_path = re.compile(
-    rb"^(?:apps/[^/]+/src|backend/src|packages/[^/]+/src|supabase/functions)(?:/|$)"
+    rb"^(?:apps/portal/src|apps/marketing/src|apps/flutter/(?:lib|test)|"
+    rb"backend/(?:src|test|prisma)|packages/shared/src|packages/dart-sdk/lib|"
+    rb"supabase/(?:functions|migrations)|scripts|\.github/workflows|\.claude/hooks)(?:/|$)"
 )
 
 try:
@@ -398,6 +694,53 @@ try:
         stdout=subprocess.PIPE,
     ).stdout.split(b"\0")
     candidates = [path for path in tracked if path and source_path.match(path)]
+    # PER-ROOT FLOORS. Without any floor this gate fed git check-ignore an EMPTY
+    # list and printed PASS: a renamed tree (or a regex that stopped matching
+    # it) reads exactly like "no rule hides a source file".
+    #
+    # R122: one AGGREGATE floor of 8,000 was the shape INV-VERIFY-002 forbids —
+    # 5,107 portal + 3,530 backend paths satisfy it on their own, so
+    # supabase/functions (442) or packages/shared/src (8) could vanish entirely
+    # and this gate would still certify that no ignore rule hides them. Each
+    # tree is now named and floored on its own, so a missing sibling FAILS
+    # instead of being absorbed by a healthy neighbour. Counts measured
+    # 2026-08-22; the floors sit just under them.
+    ROOT_FLOORS = (
+        (rb"apps/portal/src", 4500),
+        (rb"apps/marketing/src", 20),
+        (rb"apps/flutter/lib", 350),
+        (rb"apps/flutter/test", 330),
+        (rb"backend/src", 3000),
+        (rb"backend/test", 5),
+        (rb"backend/prisma", 5),
+        (rb"packages/shared/src", 5),
+        (rb"packages/dart-sdk/lib", 250),
+        (rb"supabase/functions", 350),
+        (rb"supabase/migrations", 200),
+        (rb"scripts", 190),
+        (rb".github/workflows", 20),
+        (rb".claude/hooks", 5),
+    )
+    shortfalls = []
+    for root, floor in ROOT_FLOORS:
+        seen = sum(
+            1
+            for path in candidates
+            if path == root or path.startswith(root + b"/")
+        )
+        if seen < floor:
+            shortfalls.append(
+                f"{root.decode()}: scanned only {seen} tracked paths "
+                f"(floor {floor})"
+            )
+    if shortfalls:
+        print(
+            "FAIL: the ignore audit did not see a source tree it claims to "
+            "cover, so its empty result is NOT a pass:"
+        )
+        for shortfall in shortfalls:
+            print(f"  {shortfall}")
+        sys.exit(1)
     result = subprocess.run(
         ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
         input=b"\0".join(candidates) + (b"\0" if candidates else b""),
@@ -428,7 +771,7 @@ for index in range(0, len(fields), 4):
     )
     # Comments and blank lines never reach Git's matcher. A leading "!" is an
     # exception, while an escaped "\\!" remains a real (and unanchored) pattern.
-    if not origin.endswith(".gitignore") or pattern.startswith(("!", "/")):
+    if not origin.endswith(".gitignore") or pattern.startswith("!"):
         continue
     collisions.setdefault((origin, line_number, pattern), path)
 
@@ -446,17 +789,28 @@ PY
 echo "     [14b] LOCAL ONLY working-tree audit (useful before pushing):"
 # This half catches ignored, untracked files that exist on a developer machine,
 # but it is necessarily empty in CI when the ignore rule prevented checkout.
+# The same absence-check floor: `git status -- <missing path>` writes to stderr
+# and prints nothing, and nothing printed reads as "no ignored source file".
+IGNORED_ROOTS_OK=1
+for ignored_root in apps/portal/src apps/marketing/src apps/flutter/lib apps/flutter/test backend/src backend/test backend/prisma packages/shared/src packages/dart-sdk/lib supabase/functions supabase/migrations scripts .github/workflows .claude/hooks; do
+  [ -d "$ignored_root" ] || { echo "FAIL: $ignored_root is missing — the working-tree ignore audit cannot cover it."; IGNORED_ROOTS_OK=0; fail=1; }
+done
 IGNORED_SRC=$(git status --porcelain --ignored \
-  -- apps/*/src backend/src packages/*/src supabase/functions 2>/dev/null \
-  | grep '^!!' | grep -v node_modules | sed 's/^!! //')
-if [ -n "$IGNORED_SRC" ]; then
+  -- apps/portal/src apps/marketing/src apps/flutter/lib apps/flutter/test backend/src backend/test backend/prisma packages/shared/src packages/dart-sdk/lib supabase/functions supabase/migrations scripts .github/workflows .claude/hooks 2>/dev/null \
+  | grep '^!!' \
+  | grep -v node_modules \
+  | grep -vE '^!! (apps/flutter/lib|packages/dart-sdk/lib)/.*\.(g|freezed)\.dart$' \
+  | sed 's/^!! //')
+if [ "$IGNORED_ROOTS_OK" -ne 1 ]; then
+  echo "FAIL: working-tree ignore audit corpus incomplete (see above)."
+elif [ -n "$IGNORED_SRC" ]; then
   echo "FAIL: ignored path(s) inside a source tree — absent from a clean clone:"
   echo "$IGNORED_SRC" | sed 's/^/  /'
   echo "  Anchor the offending .gitignore rule (e.g. '/reports/' not 'reports/')."
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[15] Backend lint (the exact lint:ci command used by deploy CI)"
+hr; echo "[15a] Backend lint (the exact lint:ci command used by deploy CI)"
 # A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
 # Gate on the real exit status, never grepped output: failure to start must fail.
 LINT_OUT=$( cd backend && NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=4096" npm run lint:ci 2>&1 )
@@ -464,6 +818,17 @@ LINT_STATUS=$?
 if [ "$LINT_STATUS" -ne 0 ]; then
   echo "FAIL: backend lint:ci (exit $LINT_STATUS):"
   echo "$LINT_OUT"
+  fail=1
+else echo "PASS"; fi
+
+echo "     [15b] Portal lint (the exact zero-warning command used by web CI)"
+# Keep the local mirror faithful to the portal workflow. Capture and check the
+# real exit status so configuration, startup, warnings, and lint errors all fail.
+PORTAL_LINT_OUT=$(pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0 2>&1)
+PORTAL_LINT_STATUS=$?
+if [ "$PORTAL_LINT_STATUS" -ne 0 ]; then
+  echo "FAIL: portal zero-warning lint (exit $PORTAL_LINT_STATUS):"
+  echo "$PORTAL_LINT_OUT"
   fail=1
 else echo "PASS"; fi
 
@@ -475,47 +840,117 @@ hr; echo "[16] No credentials or unguarded auth seeding in supabase/migrations."
 # file had no environment guard. Nothing had ever read these files: no candidate
 # generator globs them, every semgrep rule is `languages: [ts]`, and
 # guard-invariants.mjs classifies .sql as a doc. This gate is that missing eye.
-CRED_HITS=$(grep -rniE \
-  "crypt\([\"'][^\"']+[\"']|password[[:space:]]*=[[:space:]]*[\"'][^\"']+[\"']|encrypted_password[[:space:]]*,?[[:space:]]*[\"'][^\"']{6,}[\"']" \
-  supabase/migrations/ 2>/dev/null | grep -v "^\s*--" | grep -viE "justified:|gen_random_uuid|:'[a-z_]+'" || true)
-AUTH_SEED=$(grep -rlniE "INSERT[[:space:]]+INTO[[:space:]]+auth\.users" supabase/migrations/ 2>/dev/null || true)
-if [ -n "$CRED_HITS" ]; then
-  echo "FAIL: credential literal in a migration — migrations RUN IN PRODUCTION:"
-  echo "$CRED_HITS" | head -10 | sed 's/^/  /'
-  echo "  Move seeds to scripts/dev-seed/ and pass secrets as psql variables."
-  fail=1
-elif [ -n "$AUTH_SEED" ]; then
-  echo "FAIL: migration writes auth.users directly — this creates real logins in prod:"
-  echo "$AUTH_SEED" | sed 's/^/  /'
+# Same reasoning as require_files: a grep over a missing supabase/migrations
+# returns nothing and reads as "no credentials", certifying a tree it never saw.
+MIG_SCANNED=$(find supabase/migrations -name "*.sql" 2>/dev/null | wc -l | tr -d ' ')
+require_files "migration credential scan" "$MIG_SCANNED" 100 || true
+# 2026-08-20: the three chained greps that used to live here were all blind —
+# line-based (so a wrapped INSERT INTO / auth.users never matched), a blanket
+# `grep -viE gen_random_uuid` that discarded every seed VALUES row wholesale,
+# and a `grep -v "^\s*--"` that could never fire because `grep -rn` prefixes
+# each line with `file:line:`. The scanner below parses comments and strings
+# instead, matches across newlines, and selftests itself before it certifies.
+node scripts/migration-credential-scan.mjs --selftest
+[ $? -ne 0 ] && fail=1
+if ! node scripts/migration-credential-scan.mjs supabase/migrations; then
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[17] R93/R96 migration semantic regression suite (seven PGlite tests)."
-# These assertions existed but no local gate or CI job invoked them. Use TAP and
-# require the expected minimum count as well as exit 0: an emptied test file is
-# another false green, not a passing migration gate.
-MIGRATION_OUT=$(node --test --test-reporter=tap \
-  supabase/migrations/tests/r93_migrations.test.mjs 2>&1)
-MIGRATION_STATUS=$?
-MIGRATION_TESTS=$(printf '%s\n' "$MIGRATION_OUT" \
-  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-MIGRATION_PASSES=$(printf '%s\n' "$MIGRATION_OUT" \
-  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-MIGRATION_TESTS=${MIGRATION_TESTS:-0}
-MIGRATION_PASSES=${MIGRATION_PASSES:-0}
-if [ "$MIGRATION_STATUS" -ne 0 ] \
-    || [ "$MIGRATION_TESTS" -lt 7 ] \
-    || [ "$MIGRATION_PASSES" -ne "$MIGRATION_TESTS" ]; then
-  echo "FAIL: R93/R96 migration regression tests (exit $MIGRATION_STATUS):"
-  printf '%s\n' "$MIGRATION_OUT"
+hr; echo "[17] All migration semantic regression suites."
+# The glob automatically includes every migration test file, while the runner
+# also pins the current filenames and minimum counts. Deleting, emptying, or
+# failing a suite must therefore turn this all-PR gate red.
+MIGRATION_GATE_OUT=$(bash scripts/run-migration-regression-gate.sh 2>&1)
+MIGRATION_GATE_STATUS=$?
+if [ "$MIGRATION_GATE_STATUS" -ne 0 ]; then
+  printf '%s\n' "$MIGRATION_GATE_OUT"
   fail=1
 else
-  echo "PASS ($MIGRATION_PASSES/$MIGRATION_TESTS)"
+  printf '%s\n' "$MIGRATION_GATE_OUT"
 fi
 
-hr; echo "[18] Dangerous-bash safety-rail regression suite."
+python_test_floor() {
+  _ptf_label="$1"; _ptf_floor="$2"; shift 2
+  _ptf_out=$(PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "$@" 2>&1)
+  _ptf_status=$?
+  _ptf_tests=$(printf '%s\n' "$_ptf_out" \
+    | awk '/^Ran [0-9]+ tests? in / {print $2}' | tail -1)
+  _ptf_tests=${_ptf_tests:-0}
+  if [ "$_ptf_status" -ne 0 ] || [ "$_ptf_tests" -lt "$_ptf_floor" ]; then
+    echo "FAIL: $_ptf_label (exit $_ptf_status, $_ptf_tests tests, floor $_ptf_floor):"
+    printf '%s\n' "$_ptf_out"
+    return 1
+  fi
+  echo "PASS ($_ptf_tests tests, floor $_ptf_floor)"
+  return 0
+}
+
+graph_runtime_contract() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B - "$@" <<'PYGRAPH'
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from scripts.masterpiece import engineering_graph as graph
+from scripts.masterpiece import engineering_graph_runtime as runtime
+from scripts.masterpiece.graph_completion import HANDLERS, task_tests
+from scripts.masterpiece.graph_check_worker import CHECKS, collect
+
+label, floor_text, *paths = sys.argv[1:]
+floor = int(floor_text)
+declared = [path.removesuffix('.py').replace('/', '.') for path in paths]
+registered = [module for modules in CHECKS.values() for module in modules]
+if floor <= 0 or len(declared) != len(set(declared)) or sorted(declared) != sorted(registered):
+    raise SystemExit('FAIL: graph gate inventory differs from the fixed registered worker')
+parent = Path(os.environ.get('RUNNER_TEMP', tempfile.gettempdir())).resolve(strict=True)
+if parent == graph.ROOT or graph.ROOT in parent.parents:
+    raise SystemExit('FAIL: graph CI evidence must be outside the repository')
+directory = Path(tempfile.mkdtemp(prefix='brightpath-graph-ci-', dir=parent)).resolve()
+print(f'Graph evidence retained: {directory}', flush=True)
+primary = [sys.executable, '-B', str(graph.ROOT / 'scripts/masterpiece/engineering_graph.py')]
+for operation in (['init'], ['run', '--task', 'GRAPH-PROJECTION'], ['run', '--task', 'GRAPH-RUNTIME']):
+    completed = subprocess.run([*primary, *operation, '--evidence-dir', str(directory)],
+                               cwd=graph.ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    print(completed.stdout, end='', flush=True)
+    if completed.returncode:
+        raise SystemExit(completed.returncode)
+    outcome = graph.strict_json(completed.stdout)
+    if operation[0] == 'run' and outcome.get('state') != 'PASSED':
+        raise SystemExit('FAIL: registered graph worker did not admit a complete successful attempt')
+view = runtime.observe(directory)
+if {item['id'] for item in view['checks']} != set(runtime.TASKS) or any(
+        item['state'] != 'VERIFIED_LOCAL_CHECK' for item in view['checks']):
+    raise SystemExit('FAIL: registered graph receipts are not current')
+total = 0
+successful = set()
+for item in view['checks']:
+    report = graph.strict_json((directory / item['attempt'] / 'result.json').read_bytes())
+    attempt = {'id': item['attempt'], 'task': item['id'], 'binding': view['binding']}
+    expected = collect(runtime.TASKS[item['id']]['check'])[1]
+    if not runtime.report_valid(report, attempt, expected):
+        raise SystemExit('FAIL: graph receipt has missing, skipped, adverse or incomplete viewer evidence')
+    total += report['tests_run']
+    successful.update(report['successes'])
+if total < floor:
+    raise SystemExit(f'FAIL: graph contract shrank ({total} tests, floor {floor})')
+for task in HANDLERS:
+    task_tests(task, successful)  # Fixed criterion cases must actually have run.
+print(f'PASS: {label} ({total} exact successful tests; floor {floor}; no product/sweep authority)')
+PYGRAPH
+}
+
+hr; echo "[18] PreToolUse safety-rail regression suites (dangerous-bash, god-files, invariants)."
 # This hook must inspect quoted/heredoc SQL without blocking harmless prose.
 # Gate both behavior and test count so the safety rail cannot silently go inert.
+# R122: the other two registered PreToolUse hooks had NO test in either
+# direction. god-files-guard.mjs classified paths relative to process.cwd(), so
+# it exited 0 for every over-limit write in any session not started at the repo
+# root (and in every worktree checkout); guard-invariants.mjs refused ordinary
+# `totalPages: number` declarations while admitting `amount!: number`, the
+# dominant spelling of the money field it exists to catch. A registered hook
+# that nothing exercises is the same dead check as an unrun suite.
 DANGEROUS_BASH_OUT=$(node --test --test-reporter=tap \
   .claude/hooks/guard-dangerous-bash.test.mjs 2>&1)
 DANGEROUS_BASH_STATUS=$?
@@ -526,7 +961,7 @@ DANGEROUS_BASH_PASSES=$(printf '%s\n' "$DANGEROUS_BASH_OUT" \
 DANGEROUS_BASH_TESTS=${DANGEROUS_BASH_TESTS:-0}
 DANGEROUS_BASH_PASSES=${DANGEROUS_BASH_PASSES:-0}
 if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
-    || [ "$DANGEROUS_BASH_TESTS" -lt 10 ] \
+    || [ "$DANGEROUS_BASH_TESTS" -lt 185 ] \
     || [ "$DANGEROUS_BASH_PASSES" -ne "$DANGEROUS_BASH_TESTS" ]; then
   echo "FAIL: dangerous-bash regression tests (exit $DANGEROUS_BASH_STATUS):"
   printf '%s\n' "$DANGEROUS_BASH_OUT"
@@ -534,6 +969,12 @@ if [ "$DANGEROUS_BASH_STATUS" -ne 0 ] \
 else
   echo "PASS ($DANGEROUS_BASH_PASSES/$DANGEROUS_BASH_TESTS)"
 fi
+node_test_floor 'god-file guard regression suite' .claude/hooks/god-files-guard.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'invariant guard regression suite' .claude/hooks/guard-invariants.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'post-edit checkout-path regression suite' .claude/hooks/checkout-path.test.mjs 5
+[ $? -ne 0 ] && fail=1
 
 hr; echo "[19] Offline service-worker E2E policy regression suite."
 # R95 added a policy test that distinguishes a truthful skip from mandatory
@@ -559,6 +1000,12 @@ else
   echo "PASS ($OFFLINE_POLICY_PASSES/$OFFLINE_POLICY_TESTS)"
 fi
 
+hr; echo "[19b] Supabase target guard: local tooling and E2E refuse a hosted or production project by default (INV-SEC-053)."
+node_test_floor 'supabase target guard (tooling)' scripts/supabase-target-guard.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node_test_floor 'supabase target guard (E2E resolver and config)' apps/portal/e2e/supabase-target.check.ts 9
+[ $? -ne 0 ] && fail=1
+
 hr; echo "[20] Loop-graph orchestrator regression suite."
 # The loop runner's resume, scope, evidence, and exclusive-lock behavior had 23
 # tests but nothing required them. Gate the file and its minimum count so an
@@ -573,7 +1020,7 @@ LOOP_GRAPH_PASSES=$(printf '%s\n' "$LOOP_GRAPH_OUT" \
 LOOP_GRAPH_TESTS=${LOOP_GRAPH_TESTS:-0}
 LOOP_GRAPH_PASSES=${LOOP_GRAPH_PASSES:-0}
 if [ "$LOOP_GRAPH_STATUS" -ne 0 ] \
-    || [ "$LOOP_GRAPH_TESTS" -lt 23 ] \
+    || [ "$LOOP_GRAPH_TESTS" -lt 25 ] \
     || [ "$LOOP_GRAPH_PASSES" -ne "$LOOP_GRAPH_TESTS" ]; then
   echo "FAIL: loop-graph regression tests (exit $LOOP_GRAPH_STATUS):"
   printf '%s\n' "$LOOP_GRAPH_OUT"
@@ -582,12 +1029,184 @@ else
   echo "PASS ($LOOP_GRAPH_PASSES/$LOOP_GRAPH_TESTS)"
 fi
 
-hr; echo "[21] Portal Vitest discovery matches every source test file."
+hr; echo "[21] Web surfaces build from this tree and their real suites pass."
 # The old include was rooted at src/tests/, so colocated tests under hooks/ and
 # lib/ existed but no runner could see them. Compare Vitest's actual discovery
-# to the filesystem inventory; this fails if the include narrows again.
+# to the filesystem inventory first; this fails if the include narrows again.
 node scripts/test-portal-vitest-discovery.mjs
 [ $? -ne 0 ] && fail=1
+
+# R124 then exposed the larger hole: the local CI mirror never RAN the portal
+# suite at all. A delegated portal lane could break a test and still be called
+# clean. Run the complete Vitest corpus in isolated, bounded shard processes.
+# A single isolated fork process accumulates asynchronous worker termination
+# state across thousands of files and can fail late under resource pressure;
+# sharding bounds that state without weakening per-file isolation. Aggregate
+# every shard's exit status and pass count so a missing or prematurely-
+# terminated shard cannot masquerade as green.
+node_test_floor 'portal shard execution and evidence retention' scripts/portal-shard-runner.test.mjs 4
+[ $? -ne 0 ] && fail=1
+PORTAL_MIN_TESTS=22591
+PORTAL_SHARDS=3
+PORTAL_PASSED=0
+PORTAL_TEST_STATUS=0
+PORTAL_LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/brightpath-portal-vitest.XXXXXX") || exit 1
+echo "Portal Vitest raw shard logs: $PORTAL_LOG_DIR"
+for PORTAL_SHARD_INDEX in $(seq 1 "$PORTAL_SHARDS"); do
+  PORTAL_SHARD_LOG="$PORTAL_LOG_DIR/shard-$PORTAL_SHARD_INDEX.log"
+  env \
+    CI=true \
+    NODE_ENV=test \
+    NODE_OPTIONS=--max-old-space-size=12288 \
+    NO_COLOR=1 \
+    FORCE_COLOR=0 \
+    VITE_SUPABASE_URL=http://localhost:54321 \
+    VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+    VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+    VITE_SUPABASE_PROJECT_ID=test-project \
+    VITE_ENABLE_PWA=false \
+    VITE_SANDBOX=1 \
+    pnpm --filter @brightpath/portal exec vitest run --no-coverage --reporter=dot \
+      --shard="$PORTAL_SHARD_INDEX/$PORTAL_SHARDS" > "$PORTAL_SHARD_LOG" 2>&1
+  PORTAL_SHARD_STATUS=$?
+  PORTAL_SHARD_PASSED=$(perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' "$PORTAL_SHARD_LOG" \
+    | awk '/^[[:space:]]*Tests[[:space:]]/ { for(i=1;i<=NF;i++) if($i=="passed") print $(i-1) }' \
+    | tail -1)
+  PORTAL_SHARD_PASSED=${PORTAL_SHARD_PASSED:-0}
+  PORTAL_PASSED=$((PORTAL_PASSED + PORTAL_SHARD_PASSED))
+  if [ "$PORTAL_SHARD_STATUS" -ne 0 ]; then
+    PORTAL_TEST_STATUS=$PORTAL_SHARD_STATUS
+    # Retain the complete failed shard in CI stdout too. A final combined tail
+    # can erase an earlier shard's actual failure behind later successful runs.
+    cat "$PORTAL_SHARD_LOG"
+  fi
+  echo "Portal shard $PORTAL_SHARD_INDEX/$PORTAL_SHARDS: exit $PORTAL_SHARD_STATUS, $PORTAL_SHARD_PASSED passed; $PORTAL_SHARD_LOG"
+done
+if [ "$PORTAL_TEST_STATUS" -ne 0 ] || [ "$PORTAL_PASSED" -lt "$PORTAL_MIN_TESTS" ]; then
+  echo "FAIL: portal Vitest (exit $PORTAL_TEST_STATUS, $PORTAL_PASSED passed across $PORTAL_SHARDS shards, floor $PORTAL_MIN_TESTS):"
+  echo "Complete raw shard logs retained at $PORTAL_LOG_DIR"
+  fail=1
+else
+  echo "PASS: portal Vitest — $PORTAL_PASSED tests across $PORTAL_SHARDS isolated shards"
+fi
+
+# The PWA-off check (INV-CONTRACT-019 inverse) is a real blocking PR suite, not a
+# workflow-shape assertion. Its command builds the portal before the contract
+# check and the Playwright preview start, so neither can attach to a stale build.
+PORTAL_PWA_CONTRACT_MIN_TESTS=2
+PORTAL_PWA_MIN_TESTS=1
+# INV-SEC-053: playwright.config.ts refuses a missing publishable key or a
+# hosted/production project. Mirror the CI job (ci-comprehensive.yml): the
+# offline proof needs no live backend, so name the local stack and the same
+# non-secret placeholder key. Without these the suite refuses before any test.
+PORTAL_PWA_OUT=$(env CI=true NO_COLOR=1 FORCE_COLOR=0 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+  VITE_SUPABASE_PROJECT_ID=local \
+  pnpm --filter @brightpath/portal test:e2e:offline 2>&1)
+PORTAL_PWA_STATUS=$?
+PORTAL_PWA_CONTRACT_TESTS=$(printf '%s\n' "$PORTAL_PWA_OUT" \
+  | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+  | awk '$2=="tests" && $3 ~ /^[0-9]+$/ { print $3 }' \
+  | tail -1)
+PORTAL_PWA_CONTRACT_PASSED=$(printf '%s\n' "$PORTAL_PWA_OUT" \
+  | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+  | awk '$2=="pass" && $3 ~ /^[0-9]+$/ { print $3 }' \
+  | tail -1)
+PORTAL_PWA_PASSED=$(printf '%s\n' "$PORTAL_PWA_OUT" \
+  | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+  | awk '/^[[:space:]]*[0-9]+ passed \(/ { print $1 }' \
+  | tail -1)
+PORTAL_PWA_CONTRACT_TESTS=${PORTAL_PWA_CONTRACT_TESTS:-0}
+PORTAL_PWA_CONTRACT_PASSED=${PORTAL_PWA_CONTRACT_PASSED:-0}
+PORTAL_PWA_PASSED=${PORTAL_PWA_PASSED:-0}
+if [ "$PORTAL_PWA_STATUS" -ne 0 ] \
+    || [ "$PORTAL_PWA_CONTRACT_TESTS" -lt "$PORTAL_PWA_CONTRACT_MIN_TESTS" ] \
+    || [ "$PORTAL_PWA_CONTRACT_PASSED" -ne "$PORTAL_PWA_CONTRACT_TESTS" ] \
+    || [ "$PORTAL_PWA_PASSED" -lt "$PORTAL_PWA_MIN_TESTS" ]; then
+  echo "FAIL: portal production-PWA suite (exit $PORTAL_PWA_STATUS, contract $PORTAL_PWA_CONTRACT_PASSED/$PORTAL_PWA_CONTRACT_TESTS floor $PORTAL_PWA_CONTRACT_MIN_TESTS, browser $PORTAL_PWA_PASSED floor $PORTAL_PWA_MIN_TESTS):"
+  printf '%s\n' "$PORTAL_PWA_OUT" | tail -120
+  fail=1
+else
+  echo "PASS: portal production-PWA — $PORTAL_PWA_CONTRACT_PASSED contract + $PORTAL_PWA_PASSED browser tests"
+fi
+
+# Marketing Playwright runs `next start`; without a fresh build it exercises
+# whichever .next directory happens to be on disk. The blocking workflow also
+# has independent TypeScript and zero-warning ESLint legs. Next 16's build does
+# not run ESLint, so a successful bundle cannot stand in for either static
+# check. Run all three before the contract + browser suite.
+MARKETING_TYPECHECK_OUT=$(pnpm --filter marketing typecheck 2>&1)
+MARKETING_TYPECHECK_STATUS=$?
+if [ "$MARKETING_TYPECHECK_STATUS" -ne 0 ]; then
+  echo "FAIL: marketing typecheck (exit $MARKETING_TYPECHECK_STATUS):"
+  printf '%s\n' "$MARKETING_TYPECHECK_OUT" | tail -120
+  fail=1
+else
+  echo "PASS: marketing typecheck"
+fi
+
+MARKETING_LINT_OUT=$(pnpm --filter marketing lint:ci 2>&1)
+MARKETING_LINT_STATUS=$?
+if [ "$MARKETING_LINT_STATUS" -ne 0 ]; then
+  echo "FAIL: marketing zero-warning lint (exit $MARKETING_LINT_STATUS):"
+  printf '%s\n' "$MARKETING_LINT_OUT" | tail -120
+  fail=1
+else
+  echo "PASS: marketing zero-warning lint"
+fi
+
+MARKETING_BUILD_OUT=$(env \
+  NEXT_TELEMETRY_DISABLED=1 \
+  NODE_OPTIONS=--max-old-space-size=4096 \
+  pnpm --filter marketing build 2>&1)
+MARKETING_BUILD_STATUS=$?
+if [ "$MARKETING_BUILD_STATUS" -ne 0 ]; then
+  echo "FAIL: marketing production build (exit $MARKETING_BUILD_STATUS):"
+  printf '%s\n' "$MARKETING_BUILD_OUT" | tail -120
+  echo "      Marketing E2E skipped: a stale .next build must not be tested."
+  fail=1
+else
+  echo "PASS: marketing production build"
+  # INV-TRUTH-028: the floors count the public-claims vocabulary controls and
+  # the Playwright public-claims case, and the title check fails the gate when
+  # that case is skipped, renamed or deleted.
+  MARKETING_CONTRACT_MIN_TESTS=26
+  MARKETING_E2E_MIN_TESTS=20
+  MARKETING_PUBLIC_CLAIMS_TITLE='public pages make no claim the draft release profile does not support'
+  MARKETING_TEST_OUT=$(env \
+    CI=true \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NO_COLOR=1 \
+    FORCE_COLOR=0 \
+    pnpm --filter marketing test:e2e 2>&1)
+  MARKETING_TEST_STATUS=$?
+  MARKETING_CONTRACT_PASSED=$(printf '%s\n' "$MARKETING_TEST_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | awk '$2=="pass" && $3 ~ /^[0-9]+$/ { print $3 }' \
+    | tail -1)
+  MARKETING_E2E_PASSED=$(printf '%s\n' "$MARKETING_TEST_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | awk '/^[[:space:]]*[0-9]+ passed \(/ { print $1 }' \
+    | tail -1)
+  MARKETING_PUBLIC_CLAIMS_PASSED=$(printf '%s\n' "$MARKETING_TEST_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | grep -E '^[[:space:]]*(✓|ok)[[:space:]]+[0-9]+ ' \
+    | grep -cF -- "$MARKETING_PUBLIC_CLAIMS_TITLE")
+  MARKETING_CONTRACT_PASSED=${MARKETING_CONTRACT_PASSED:-0}
+  MARKETING_E2E_PASSED=${MARKETING_E2E_PASSED:-0}
+  MARKETING_PUBLIC_CLAIMS_PASSED=${MARKETING_PUBLIC_CLAIMS_PASSED:-0}
+  if [ "$MARKETING_TEST_STATUS" -ne 0 ] \
+      || [ "$MARKETING_CONTRACT_PASSED" -lt "$MARKETING_CONTRACT_MIN_TESTS" ] \
+      || [ "$MARKETING_E2E_PASSED" -lt "$MARKETING_E2E_MIN_TESTS" ] \
+      || [ "$MARKETING_PUBLIC_CLAIMS_PASSED" -lt 1 ]; then
+    echo "FAIL: marketing suites (exit $MARKETING_TEST_STATUS, contracts $MARKETING_CONTRACT_PASSED/$MARKETING_CONTRACT_MIN_TESTS, E2E $MARKETING_E2E_PASSED/$MARKETING_E2E_MIN_TESTS, public-claims case passed $MARKETING_PUBLIC_CLAIMS_PASSED):"
+    printf '%s\n' "$MARKETING_TEST_OUT" | tail -120
+    fail=1
+  else
+    echo "PASS: marketing — $MARKETING_CONTRACT_PASSED contract + $MARKETING_E2E_PASSED E2E tests"
+  fi
+fi
 
 hr; echo "[22] Flutter workflow trigger and failure-propagation guards."
 # This also runs in workflow-guard-tests.yml. Keep an independent invocation in
@@ -600,7 +1219,7 @@ hr; echo "[23] Shared TypeScript package typechecks and is consumed by the porta
 # A green orphan-package typecheck does not prove either web surface consumes
 # the shared contract. Mutation tests keep this check fail-closed, then the live
 # check requires both the authenticated API factory and RBAC bridge.
-node --test --test-reporter=tap scripts/check-shared-portal-consumption.test.mjs
+node_test_floor 'shared/portal consumption proof' scripts/check-shared-portal-consumption.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
 SHARED_CONSUMPTION_OUT=$(node scripts/check-shared-portal-consumption.mjs 2>&1)
@@ -627,13 +1246,13 @@ hr; echo "[24] Lighthouse performance workflow is fail-closed."
 # The upstream action currently discards `lhci assert`'s exit status. These
 # regression tests require valid budget shape, an assertion-only follow-up
 # step, a pinned CLI, and failure propagation for both assertion passes.
-node --test --test-reporter=tap scripts/lighthouse-ci.test.mjs
+node_test_floor 'lighthouse workflow proof' scripts/lighthouse-ci.test.mjs 13
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[25] OpenAPI freshness guard behavior."
 # Prove that the gate compares against a real export, including the historical
 # false-green case where a stale spec received an unrelated incidental edit.
-node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs
+node_test_floor 'openapi freshness proof' scripts/check-openapi-freshness.test.mjs 4
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[26] OpenAPI document exactly matches a deterministic fresh export."
@@ -647,7 +1266,7 @@ else
   printf '%s\n' "$OPENAPI_FRESHNESS_OUT"
 fi
 
-hr; echo "[27] Generated mobile Dart SDK matches the canonical OpenAPI slice."
+hr; echo "[27] Generated Dart SDKs match their declared canonical OpenAPI surfaces."
 # This is the real pinned generator + build_runner comparison, not merely a
 # workflow-text guard. Capture its exit code so missing Dart/Java/network fails
 # closed and the remaining gates can still report their own results.
@@ -660,13 +1279,1387 @@ if [ "$MOBILE_SDK_STATUS" -ne 0 ]; then
 else
   printf '%s\n' "$MOBILE_SDK_OUT"
 fi
+node_test_floor 'legacy Dart SDK full-surface proof' packages/dart-sdk/tool/contract_surface.test.mjs 10
+[ $? -ne 0 ] && fail=1
 
-hr; echo "[28] Canonical backend verification receipt is fail-closed."
+LEGACY_SDK_OUT=$(bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check 2>&1)
+LEGACY_SDK_STATUS=$?
+if [ "$LEGACY_SDK_STATUS" -ne 0 ]; then
+  echo "FAIL: legacy Dart SDK contract freshness (exit $LEGACY_SDK_STATUS):"
+  printf '%s\n' "$LEGACY_SDK_OUT"
+  fail=1
+else
+  printf '%s\n' "$LEGACY_SDK_OUT"
+fi
+# Freshness proves the generated client matches the spec it was generated from.
+# It says nothing about which URL that client actually posts to — and the one
+# real (non-stub) suite in packages/dart-sdk/test/ that asserts exactly that was
+# executed by NOTHING: flutter-ci.yml and gate [40] both run `flutter test` with
+# working-directory apps/flutter, which never reaches a path dependency's test/
+# directory, and there is no melos/Makefile/package script that does. The
+# directory's README justified the gap with "until at least one file contains an
+# expect() there is nothing here for CI to verify" — a precondition
+# generated_contract_routing_test.dart met when it was written.
+if ! command -v dart >/dev/null 2>&1; then
+  echo "FAIL: dart is not on PATH, so the generated-SDK contract suite cannot run."
+  echo "      A skipped check is the failure mode this file exists to prevent."
+  fail=1
+else
+  SDK_CONTRACT_SUITE=test/generated_contract_routing_test.dart
+  if [ ! -f packages/dart-sdk/.dart_tool/package_config.json ]; then
+    # packages/dart-sdk/.gitignore excludes pubspec.lock, so a fresh CI checkout
+    # has none to enforce; enforce it where it exists rather than pretending.
+    SDK_PUB_FLAGS=""
+    [ -f packages/dart-sdk/pubspec.lock ] && SDK_PUB_FLAGS="--enforce-lockfile"
+    SDK_PUB_OUT=$(cd packages/dart-sdk && FLUTTER_SUPPRESS_ANALYTICS=true dart pub get $SDK_PUB_FLAGS 2>&1)
+    if [ $? -ne 0 ]; then
+      echo "FAIL: dart pub get in packages/dart-sdk:"
+      printf '%s\n' "$SDK_PUB_OUT" | tail -20
+      fail=1
+    fi
+  fi
+  SDK_BUILD_OUT=$(cd packages/dart-sdk && dart run build_runner build 2>&1)
+  SDK_BUILD_STATUS=$?
+  if [ "$SDK_BUILD_STATUS" -ne 0 ]; then
+    echo "FAIL: generated Dart SDK build_runner (exit $SDK_BUILD_STATUS):"
+    printf '%s\n' "$SDK_BUILD_OUT" | tail -30
+    fail=1
+  fi
+  SDK_CONTRACT_OUT=$(cd packages/dart-sdk && FLUTTER_SUPPRESS_ANALYTICS=true dart test "$SDK_CONTRACT_SUITE" 2>&1)
+  SDK_CONTRACT_STATUS=$?
+  # `+N` is the running pass count; the last one is the total that passed.
+  SDK_CONTRACT_PASSES=$(printf '%s\n' "$SDK_CONTRACT_OUT" | grep -oE "\+[0-9]+" | tail -1 | tr -d '+')
+  SDK_CONTRACT_PASSES=${SDK_CONTRACT_PASSES:-0}
+  if [ "$SDK_CONTRACT_STATUS" -ne 0 ] || [ "$SDK_CONTRACT_PASSES" -lt 5 ]; then
+    echo "FAIL: generated Dart SDK contract routing suite (exit $SDK_CONTRACT_STATUS, $SDK_CONTRACT_PASSES passed, floor 5):"
+    printf '%s\n' "$SDK_CONTRACT_OUT" | tail -30
+    fail=1
+  else
+    echo "PASS: generated Dart SDK contract routing — $SDK_CONTRACT_PASSES tests"
+  fi
+fi
+
+hr; echo "[28] Canonical backend verification receipt is fail-closed and current."
+echo "     INV-TENANCY-013: the specs run in the canonical backend jest run this receipt binds;"
+echo "     here every spec the clause names must at least exist on disk."
+tenancy013_missing=$(node -e '
+const fs = require("fs");
+const spec = fs.readFileSync("docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "utf8");
+const start = spec.indexOf("### INV-TENANCY-013");
+const end = spec.indexOf("\n### ", start + 5);
+const clause = spec.slice(start, end);
+const names = new Set(clause.match(/backend\/src\/[A-Za-z0-9_./-]+\.spec\.ts/g) || []);
+const missing = [...names].filter((f) => !fs.existsSync(f));
+if (names.size === 0) missing.push("(no spec named by INV-TENANCY-013)");
+process.stdout.write(missing.join("\n"));
+')
+if [ -n "$tenancy013_missing" ]; then
+  echo "FAIL: INV-TENANCY-013 names specs that do not exist:"
+  printf '%s\n' "$tenancy013_missing"
+  fail=1
+fi
+echo "     INV-CONTRACT-033: the exact-GET health-probe throttling exemption is proven by"
+echo "     app-throttler.guard.spec.ts, which runs only in the canonical backend run (not here)."
 # Uses a fake Docker binary and temporary Git repositories. It proves live
 # environment values cannot reach the canonical container and that HEAD,
 # staged/unstaged tracked changes, missing Jest summaries, low coverage, and a
 # failed child all invalidate the receipt. It never runs the backend suite.
-node --test scripts/canonical-backend-verification.test.mjs
+node_test_floor 'canonical backend verification proof' scripts/canonical-backend-verification.test.mjs 20
+[ $? -ne 0 ] && fail=1
+# Canonical verification owns a fresh anonymous node_modules volume and runs a
+# fail-closed npm ci from the tracked lockfile before Prisma generation/testing.
+# It never races focused tests through the shared writable bp_nm volume, and
+# the receipt still records the exact dependency-input fingerprint.
+node_test_floor 'canonical backend dependency binding' scripts/canonical-backend-verification-deps.test.mjs 10
+[ $? -ne 0 ] && fail=1
+node_test_floor 'quick verification fail-closed compatibility' scripts/quick-verify.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 43
+[ $? -ne 0 ] && fail=1
+node_test_floor 'operational Supabase error handling' scripts/operational-supabase-errors.test.mjs 3
+[ $? -ne 0 ] && fail=1
+
+# The behavioral tests above prove the verifier can reject bad receipts; they
+# do not prove the backend suite ran for THIS tree. The documented central
+# battery runs `run` immediately before this local mirror. Re-check its receipt
+# here so gate:local cannot certify delegated backend work without that exact
+# HEAD/staged/unstaged/untracked backend source having passed the canonical
+# Docker suite and coverage thresholds.
+BACKEND_RECEIPT_OUT=$(node scripts/canonical-backend-verification.mjs check 2>&1)
+BACKEND_RECEIPT_STATUS=$?
+if [ "$BACKEND_RECEIPT_STATUS" -ne 0 ]; then
+  echo "FAIL: no valid canonical backend receipt for the current source (exit $BACKEND_RECEIPT_STATUS):"
+  printf '%s\n' "$BACKEND_RECEIPT_OUT" | tail -80
+  echo "      Run: node scripts/canonical-backend-verification.mjs run"
+  fail=1
+else
+  printf '%s\n' "$BACKEND_RECEIPT_OUT"
+fi
+
+hr; echo "[28b] ci-local-gates PASS receipt is fail-closed and bound to HEAD, tree and gate script."
+echo "     INV-VERIFY-088: the receipt self-test runs here against a stub gates script, since the"
+echo "     real gates cannot run inside themselves. Tier A consumes the real receipt via 'check'."
+node_test_floor 'ci-local gates receipt fail-closed' scripts/ci-local-gates-receipt.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[29] Portal CSP is singular, profile-driven, and not broadly widened (INV-SEC-002)."
+node scripts/check-portal-csp.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal CSP single layer and profile-driven target (INV-SEC-002)' \
+  scripts/fr-010-portal-csp-single-layer.test.mjs 12
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[30] Verification workflows are wired and fail closed."
+python3 scripts/test-verification-workflow-guards.py --selftest
+[ $? -ne 0 ] && fail=1
+python3 scripts/test-verification-workflow-guards.py
+[ $? -ne 0 ] && fail=1
+python3 scripts/test-deploy-smoke-workflows.py
+[ $? -ne 0 ] && fail=1
+python3 scripts/test-security-workflow-guards.py
+[ $? -ne 0 ] && fail=1
+python3 scripts/test-schema-validation-guards.py
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-050: two-cycle branch graph recurrence behaviour."
+python3 scripts/test-branch-graph-recurrence.py
+[ $? -ne 0 ] && fail=1
+echo "     INV-CONC-037: no-queryraw-void-function Semgrep rule canary."
+python3 scripts/test_brightpath_semgrep_rules.py
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[31] Vendored applied DDL matches supabase/migrations."
+# The cascade drift test re-derives the live cascade set from raw DDL, but the
+# canonical Docker verification mounts backend/ ONLY, so supabase/migrations is
+# invisible there. backend/prisma/applied-ddl.sql vendors that DDL inside the
+# mount; if it goes stale the drift test silently stops seeing new cascades.
+DDL_TMP=$(mktemp)
+node -e "import('./scripts/vendor-applied-ddl.mjs').then(m=>{require('fs').writeFileSync(process.argv[1], m.buildAppliedDdl().text)})" "$DDL_TMP"
+if ! diff -q "$DDL_TMP" backend/prisma/applied-ddl.sql >/dev/null 2>&1; then
+  echo "FAIL: backend/prisma/applied-ddl.sql is stale."
+  echo "      Regenerate with: node scripts/vendor-applied-ddl.mjs"
+  diff "$DDL_TMP" backend/prisma/applied-ddl.sql | head -20
+  fail=1
+else
+  echo "PASS: vendored applied DDL is current."
+fi
+rm -f "$DDL_TMP"
+# The BASELINE half of the same evidence had no gate at all: vendor-applied-ddl
+# excludes baselines from what it regenerates, so a stale
+# backend/prisma/migrations/0_baseline/migration.sql could not be contradicted
+# by its canonical source, which does not exist inside the backend-only mount.
+# Compares the public-schema object contract the consumers actually read — the
+# vendored copy legitimately carries the auth schema and generated-column
+# clauses the Supabase dump does not.
+node scripts/check-vendored-baseline-freshness.mjs --selftest && node scripts/check-vendored-baseline-freshness.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[32] Portal full Chromium E2E executes against a fresh production build."
+# R106: the auth-bypass loop in apps/portal/e2e/security.spec.ts did
+# `if (!response) continue` when the API was unreachable, so all four probes
+# skipped their expect() and Playwright reported PASS — on the production
+# deploy path. Retain that mutation-sensitive contract check, then run the
+# complete 18-file Chromium suite. API- and credential-backed probes are
+# deliberately given no live service or secrets and may skip only with the
+# verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
+# but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
+# and requires its offline proof (INV-VERIFY-008). Security's 14 local passes
+# and seven live-API skips remain identity-bound inside the full report.
+node_test_floor 'portal security E2E assertion contract' \
+  apps/portal/e2e/security-spec-assertions.check.ts 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal full E2E JSON report contract' \
+  scripts/verify-portal-security-report.test.mjs 14
+[ $? -ne 0 ] && fail=1
+
+PORTAL_SECURITY_BUILD_OUT=$(env \
+  CI=true \
+  NODE_ENV=production \
+  NO_COLOR=1 \
+  FORCE_COLOR=0 \
+  VITE_API_URL=http://127.0.0.1:1/api/v1 \
+  VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+  VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+  VITE_SUPABASE_PROJECT_ID=test-project \
+  VITE_SENTRY_DSN= \
+  VITE_POSTHOG_KEY= \
+  VITE_RECAPTCHA_SITE_KEY= \
+  VITE_ENABLE_ANALYTICS=false \
+  VITE_ENABLE_PWA=false \
+  VITE_ENV=production \
+  VITE_SANDBOX=1 \
+  pnpm --filter @brightpath/portal build 2>&1)
+PORTAL_SECURITY_BUILD_STATUS=$?
+if [ "$PORTAL_SECURITY_BUILD_STATUS" -ne 0 ]; then
+  echo "FAIL: portal full-E2E production build (exit $PORTAL_SECURITY_BUILD_STATUS):"
+  printf '%s\n' "$PORTAL_SECURITY_BUILD_OUT" | tail -120
+  echo "      Full portal E2E skipped: a stale dist tree must not be tested."
+  fail=1
+else
+  PORTAL_SECURITY_REPORT=$(mktemp "/tmp/brightpath-portal-security.XXXXXX")
+  PORTAL_SECURITY_REPORT_STATUS=$?
+  if [ "$PORTAL_SECURITY_REPORT_STATUS" -ne 0 ] || [ -z "$PORTAL_SECURITY_REPORT" ]; then
+    echo "FAIL: could not allocate the portal security JSON report (exit $PORTAL_SECURITY_REPORT_STATUS)."
+    fail=1
+  else
+    PORTAL_SECURITY_OUT=$(env \
+      CI=true \
+      NODE_ENV=production \
+      NO_COLOR=1 \
+      FORCE_COLOR=0 \
+      APP_URL=http://127.0.0.1:8080 \
+      API_URL=http://127.0.0.1:1/api/v1 \
+      E2E_REQUIRE_API=false \
+      E2E_SERVE_BUILD=true \
+      E2E_REQUIRE_SERVICE_WORKER=false \
+      E2E_BACKEND_URL= \
+      E2E_USER_EMAIL= \
+      E2E_USER_PASSWORD= \
+      E2E_ADMIN_EMAIL= \
+      E2E_ADMIN_PASSWORD= \
+      E2E_TEACHER_EMAIL= \
+      E2E_TEACHER_PASSWORD= \
+      E2E_PARENT_EMAIL= \
+      E2E_PARENT_PASSWORD= \
+      E2E_STUDENT_EMAIL= \
+      E2E_STUDENT_PASSWORD= \
+      E2E_FINANCE_EMAIL= \
+      E2E_FINANCE_PASSWORD= \
+      VITE_API_URL=http://127.0.0.1:1/api/v1 \
+      VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
+      VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+      VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+      VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+      VITE_SUPABASE_PROJECT_ID=test-project \
+      VITE_SENTRY_DSN= \
+      VITE_POSTHOG_KEY= \
+      VITE_RECAPTCHA_SITE_KEY= \
+      VITE_ENABLE_ANALYTICS=false \
+      VITE_ENABLE_PWA=false \
+      VITE_ENV=production \
+      VITE_SANDBOX=1 \
+      PLAYWRIGHT_JSON_OUTPUT_FILE="$PORTAL_SECURITY_REPORT" \
+      pnpm --filter @brightpath/portal exec playwright test \
+        --reporter=json --fail-on-flaky-tests 2>&1)
+    PORTAL_SECURITY_STATUS=$?
+    PORTAL_SECURITY_VERIFY_OUT=$(node scripts/verify-portal-security-report.mjs \
+      "$PORTAL_SECURITY_REPORT" 2>&1)
+    PORTAL_SECURITY_VERIFY_STATUS=$?
+    rm -f -- "$PORTAL_SECURITY_REPORT"
+    if [ "$PORTAL_SECURITY_STATUS" -ne 0 ] \
+        || [ "$PORTAL_SECURITY_VERIFY_STATUS" -ne 0 ]; then
+      echo "FAIL: portal full E2E (Playwright exit $PORTAL_SECURITY_STATUS, report verifier exit $PORTAL_SECURITY_VERIFY_STATUS):"
+      printf '%s\n' "$PORTAL_SECURITY_OUT" | tail -120
+      printf '%s\n' "$PORTAL_SECURITY_VERIFY_OUT"
+      fail=1
+    else
+      printf '%s\n' "$PORTAL_SECURITY_VERIFY_OUT"
+    fi
+  fi
+fi
+
+hr; echo "[33] Portal tests may not vi.mock the module under test."
+# Eight portal page suites did `vi.mock('@/pages/X', () => ({ default: stub }))`
+# and then asserted on that stub, so the page never rendered — three of them
+# carried a comment blaming a source bug that did not exist. A suite that
+# describes its own stub cannot fail, which is the same dead-check shape as an
+# unwired gate. Run the guard's own tests first (a scanner that always returns
+# an empty list would otherwise report PASS forever), then the live scan, and
+# require the scanned-file count so an empty walk cannot pass vacuously.
+SELF_MOCK_TEST_OUT=$(node --test --test-reporter=tap \
+  scripts/check-portal-self-mocks.test.mjs 2>&1)
+SELF_MOCK_TEST_STATUS=$?
+SELF_MOCK_TESTS=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+SELF_MOCK_PASSES=$(printf '%s\n' "$SELF_MOCK_TEST_OUT" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+SELF_MOCK_TESTS=${SELF_MOCK_TESTS:-0}
+SELF_MOCK_PASSES=${SELF_MOCK_PASSES:-0}
+if [ "$SELF_MOCK_TEST_STATUS" -ne 0 ] \
+    || [ "$SELF_MOCK_TESTS" -lt 18 ] \
+    || [ "$SELF_MOCK_PASSES" -ne "$SELF_MOCK_TESTS" ]; then
+  echo "FAIL: self-mock guard regression tests (exit $SELF_MOCK_TEST_STATUS):"
+  printf '%s\n' "$SELF_MOCK_TEST_OUT"
+  fail=1
+else
+  SELF_MOCK_OUT=$(node scripts/check-portal-self-mocks.mjs 2>&1)
+  SELF_MOCK_STATUS=$?
+  SELF_MOCK_SCANNED=$(printf '%s\n' "$SELF_MOCK_OUT" \
+    | grep -oE 'portal test files scanned: [0-9]+' | tail -1 | grep -oE '[0-9]+$')
+  SELF_MOCK_SCANNED=${SELF_MOCK_SCANNED:-0}
+  if [ "$SELF_MOCK_STATUS" -ne 0 ] || [ "$SELF_MOCK_SCANNED" -lt 1500 ]; then
+    echo "FAIL: portal self-mock scan (exit $SELF_MOCK_STATUS, scanned $SELF_MOCK_SCANNED):"
+    printf '%s\n' "$SELF_MOCK_OUT"
+    fail=1
+  else
+    echo "PASS ($SELF_MOCK_PASSES/$SELF_MOCK_TESTS guard tests; $SELF_MOCK_SCANNED test files clean)"
+  fi
+fi
+
+hr; echo "[34] Portal vacuous-test ratchet. Gate [11] covers backend spec files"
+echo "     only, for one shape, so all 2,313 portal test files were ungated —"
+echo "     and portal vacuity looks different: an it() with zero assertions, or"
+echo "     one whose only expect() hides inside .forEach()/if() over something"
+echo "     never proved non-empty (queryAllBy* returns [], so the callback never"
+echo "     runs). Count may only go DOWN. List them with:"
+echo "       sh scripts/portal-vacuous-test-ratchet.sh --list"
+# Prove the detector can still fire BEFORE believing its number, and require
+# the fixture count: a ratchet whose detector was quietly gutted reports a
+# falling count and reads as progress.
+VACUOUS_SELFTEST=$(sh scripts/portal-vacuous-test-ratchet.sh --selftest 2>&1)
+VACUOUS_SELFTEST_STATUS=$?
+VACUOUS_CASES=$(printf '%s\n' "$VACUOUS_SELFTEST" \
+  | awk '/^selftest cases:/ {print $3 + $6}' | tail -1)
+VACUOUS_CASES=${VACUOUS_CASES:-0}
+if [ "$VACUOUS_SELFTEST_STATUS" -ne 0 ] || [ "$VACUOUS_CASES" -lt 67 ]; then
+  echo "FAIL: vacuity detector selftest (exit $VACUOUS_SELFTEST_STATUS, $VACUOUS_CASES cases):"
+  printf '%s\n' "$VACUOUS_SELFTEST"
+  fail=1
+else
+  VACUOUS_OUT=$(sh scripts/portal-vacuous-test-ratchet.sh 2>&1)
+  VACUOUS_STATUS=$?
+  printf '%s\n' "$VACUOUS_OUT"
+  if [ "$VACUOUS_STATUS" -ne 0 ]; then
+    fail=1
+  else
+    echo "($VACUOUS_CASES detector selftest cases green)"
+  fi
+fi
+
+hr; echo "[34b] Backend vacuous-test ratchet (the residue gate [11] cannot see)."
+echo "     Gate [11] ratchets try/catch-swallow blocks; gate [34] walks only"
+echo "     apps/portal/src. A backend it() with NO assertion and NO swallow was"
+echo "     invisible to both while still feeding the 99/99/99/81 coverage gate."
+echo "     Same detector as [34], pointed at backend/src with the swallow blocks"
+echo "     excluded so the number is actionable rather than a shadow of [11]."
+echo "     Floors sit JUST under the measured values (1,333 files / 19,636"
+echo "     parsed blocks on 2026-08-20), for the reason the ratchet documents:"
+echo "     slack lets a parser regression report PASS while it is going blind."
+BE_VACUOUS_OUT=$(SCAN_ROOT=backend/src TEST_SUFFIXES=.spec.ts LABEL=backend \
+  EXCLUDE_CATCH_SWALLOW=1 BASELINE_FILE=backend/.vacuous-test-baseline \
+  MIN_FILES=1300 MIN_BLOCKS=19000 \
+  sh scripts/portal-vacuous-test-ratchet.sh 2>&1)
+BE_VACUOUS_STATUS=$?
+printf '%s\n' "$BE_VACUOUS_OUT"
+[ "$BE_VACUOUS_STATUS" -ne 0 ] && fail=1
+
+hr; echo "[36] Portal tests must reference the product they claim to test."
+# 31 suites imported nothing but vitest and asserted on literals they had just
+# written — including one that re-implemented sanitizeHTML inside the test while
+# the real @/lib/input-sanitization (SecureForm, useFileUpload, bulk import) went
+# untouched. Gate [33] needs a vi.mock to see a file and gate [34] needs a
+# missing or tautological assertion; these had neither, so 411 green tests
+# covered nothing. The checker selftests its classifier before it certifies.
+node scripts/check-portal-orphan-tests.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-portal-orphan-tests.mjs apps/portal/src
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[37] A role RANK is never the authorization for a record."
+echo "     getRoleLevel(role) <= MAX_INVITER_LEVEL answers \"may this person"
+echo "     invite someone\". Three edge functions used it to answer \"may this"
+echo "     person read a child's grades\", which admits bursar/finance/professor"
+echo "     /exam_officer (35), attachment_coordinator (34), industrial_liaison"
+echo "     (33), games_master (32), platform_admin (5) and vendor (1). It was"
+echo "     fixed in three separate rounds because each pass covered only the"
+echo "     instances that had been reported — so it is enforced mechanically."
+node scripts/check-role-rank-gates.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-role-rank-gates.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[38] A money Semgrep rule must match money as this repo spells it."
+echo "     brightpath-no-parsefloat-on-money was written with \\w*, which cannot"
+echo "     cross a '.' or a '[' — so parseFloat(invoice.amount), the DOMINANT"
+echo "     spelling, never matched and the rule reported clean over exactly the"
+echo "     code it exists to find. The ratchet counted that zero as compliance."
+node scripts/check-semgrep-money-patterns.mjs --selftest \
+  && node scripts/check-semgrep-money-patterns.mjs \
+  && python3 scripts/check-flutter-money-scale.py --selftest \
+  && python3 scripts/check-flutter-money-scale.py
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[39] Portal money is never formatted without saying WHICH money."
+echo "     apps/portal/src/lib/utils.ts declares formatCurrency(amount,"
+echo "     currency = \"KES\"), so formatCurrency(x) stamps Kenyan shillings on"
+echo "     a figure whose denomination the call site never established."
+echo "     invoices.currency/payments.currency are VARCHAR(3) PER ROW, so the"
+echo "     default is wrong for every non-KES tenant and every mixed ledger."
+echo "     R119 fixed the four parent-home sites; a hand sweep will not hold"
+echo "     the rest, because the failure is invisible on a KES tenant. Ratchet."
+node scripts/check-portal-money-currency.mjs --selftest && node scripts/check-portal-money-currency.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[40] The Flutter app analyzes clean and its whole suite passes."
+echo "     This script calls itself a local mirror of the CI gates, but it"
+echo "     never ran flutter at all: gate [22] only checks the WORKFLOW's"
+echo "     trigger/failure wiring statically and gate [4] only counts lines."
+echo "     That is how 196 broken Flutter tests and an exit-1 analyze sat in"
+echo "     the tree with all 39 other gates green. flutter-ci.yml would have"
+echo "     caught it, but only after a push — which is exactly the gap a local"
+echo "     mirror exists to close. The floor is the no-silent-shrink guard:"
+echo "     a runner that dies early reports few tests, not zero."
+FLUTTER_MIN_TESTS=2916
+if ! command -v flutter >/dev/null 2>&1; then
+  echo "FAIL: flutter is not on PATH, so this gate cannot run."
+  echo "      A skipped check is the failure mode this file exists to prevent."
+  echo "      Install Flutter (apps/flutter/.fvmrc pins the version) or run the"
+  echo "      gates in the CI image, which installs it via subosito/flutter-action."
+  fail=1
+else
+  FLUTTER_BUILD_OUT=$(cd apps/flutter && dart run build_runner build 2>&1)
+  FLUTTER_BUILD_STATUS=$?
+  if [ "$FLUTTER_BUILD_STATUS" -ne 0 ]; then
+    echo "FAIL: Flutter generated parts (exit $FLUTTER_BUILD_STATUS):"
+    printf '%s\n' "$FLUTTER_BUILD_OUT" | tail -30
+    fail=1
+  fi
+  FLUTTER_ANALYZE_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter analyze 2>&1)
+  if [ $? -ne 0 ]; then
+    echo "FAIL: flutter analyze (errors, warnings, and infos are fatal):"
+    printf '%s\n' "$FLUTTER_ANALYZE_OUT" | tail -40
+    fail=1
+  else
+    echo "PASS: flutter analyze — 0 errors, 0 warnings, 0 infos"
+  fi
+  FLUTTER_TEST_OUT=$(cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test 2>&1)
+  FLUTTER_TEST_STATUS=$?
+  # `+N` is the running pass count; the last one is the total that passed.
+  FLUTTER_PASSED=$(printf '%s\n' "$FLUTTER_TEST_OUT" | grep -oE "\+[0-9]+" | tail -1 | tr -d '+')
+  FLUTTER_PASSED=${FLUTTER_PASSED:-0}
+  if [ "$FLUTTER_TEST_STATUS" -ne 0 ]; then
+    echo "FAIL: flutter test ($FLUTTER_PASSED passed before failing):"
+    printf '%s\n' "$FLUTTER_TEST_OUT" | sed -n '/^Failing tests:/,$p' | head -40
+    fail=1
+  elif [ "$FLUTTER_PASSED" -lt "$FLUTTER_MIN_TESTS" ]; then
+    echo "FAIL: flutter test reported only $FLUTTER_PASSED tests (floor $FLUTTER_MIN_TESTS)."
+    echo "      A green run over a shrunken suite is not a pass — the runner"
+    echo "      died early, or tests were deleted rather than fixed."
+    fail=1
+  else
+    echo "PASS: flutter test — $FLUTTER_PASSED passed (floor $FLUTTER_MIN_TESTS)"
+  fi
+fi
+
+hr; echo "[58] Flutter transport trust fails closed in every build."
+echo "     INV-SEC-021: API and health endpoints require HTTPS; application"
+echo "     callbacks, custom trust/socket factories, cleartext/debug trust"
+echo "     exceptions, and pre-ADR pin activation remain mechanically absent."
+node_test_floor 'Flutter transport-trust mutation proof' \
+  scripts/check-flutter-transport-trust.test.mjs 24
+[ $? -ne 0 ] && fail=1
+node scripts/check-flutter-transport-trust.mjs --selftest \
+  && node scripts/check-flutter-transport-trust.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[41] Spec-driven development: every rule is a clause, every gate"
+echo "     is traceable to one. docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+echo "     is the loop's source of truth. Forty-two gates had accumulated with"
+echo "     no written statement of WHICH guarantee each one protects, so a"
+echo "     weakened gate was indistinguishable from a deliberately narrowed"
+echo "     one, and the invariants in CLAUDE.md were violated dozens of times"
+echo "     because prose in a rules file is not a check. Cited paths must be"
+echo "     runner-wired checks or suite-collected tests; human agent controls"
+echo "     are separately ratcheted as PROCESS rather than mechanical proof."
+echo "     INV-VERIFY-056: blueprint bytes, classifications, candidates,"
+echo "     dispositions, and semantic-review provenance are exact; mutable work may"
+echo "     remain explicitly incomplete, but incomplete work cannot freeze an anchor."
+echo "     INV-VERIFY-061: every gate banner label is unique, so a clause citing"
+echo "     gate [N] names exactly one gate; the traceability check refuses a repeat."
+node_test_floor 'duplicate gate label mutation proof' \
+  scripts/check-spec-traceability-duplicate-gates.test.mjs 2
+[ $? -ne 0 ] && fail=1
+# GE-TOOL-PARITY-004 (INV-VERIFY-052): the graph recipe below is invoked with
+# exactly the modules registered in graph_check_worker.CHECKS, each once. Its own
+# guard refuses any other inventory, and test_graph_integration.CiGraphContractTests
+# reads this whole checked-in command to fail on drift in either direction. The
+# number after the label is the minimum total test count and must equal the
+# registered planned count (49 projection + 1571 runtime): that test fails until
+# it is raised with new tests, and lowering it is a deliberate edit.
+node_test_floor 'BFF owner-decision env contract' scripts/check-bff-config-contract.test.mjs 1 && \
+  node --test scripts/check-masterpiece-lifecycle.test.mjs && \
+  node scripts/check-spec-traceability.mjs --selftest && node scripts/check-spec-traceability.mjs && \
+  node scripts/check-masterpiece-lifecycle.mjs && \
+  node scripts/check-release-authority-readiness.mjs --selftest && \
+  node scripts/check-release-authority-readiness.mjs && \
+  python_test_floor 'blueprint reconciliation mutation proofs' 23 \
+    scripts/masterpiece/test_blueprint_reconciliation.py && \
+  graph_runtime_contract 'graph primary control, execution, handoff and authority adapters' 1638 \
+    scripts/masterpiece/test_engineering_graph.py \
+    scripts/masterpiece/test_engineering_graph_runtime.py \
+    scripts/masterpiece/test_graph_authorities.py \
+    scripts/masterpiece/test_graph_controller.py \
+    scripts/masterpiece/test_graph_handoffs.py \
+    scripts/masterpiece/test_graph_bootstrap.py \
+    scripts/masterpiece/test_graph_workspace.py \
+    scripts/masterpiece/test_graph_admission.py \
+    scripts/masterpiece/test_graph_scopes.py \
+    scripts/masterpiece/test_graph_feature_semantics.py \
+    scripts/masterpiece/test_graph_reservations.py \
+    scripts/masterpiece/test_graph_completion.py \
+    scripts/masterpiece/test_graph_dashboard.py \
+    scripts/masterpiece/test_graph_execution.py \
+    scripts/masterpiece/test_graph_integration.py \
+    scripts/masterpiece/test_graph_product_tasks.py \
+    scripts/masterpiece/test_graph_product_declarations.py \
+    scripts/masterpiece/test_graph_product_execution.py \
+    scripts/masterpiece/test_graph_blueprint_capture.py \
+    scripts/masterpiece/test_graph_blueprint_initial.py \
+    scripts/masterpiece/test_graph_product_compact.py \
+    scripts/masterpiece/test_graph_product_generated.py \
+    scripts/masterpiece/test_graph_generated.py \
+    scripts/masterpiece/test_graph_agent_topology.py \
+    scripts/masterpiece/test_graph_ge_bridge.py \
+    scripts/masterpiece/test_graph_git_publication.py \
+    scripts/masterpiece/test_graph_agent_execution.py \
+    scripts/masterpiece/test_detector_contract.py \
+    scripts/masterpiece/test_control_plane.py && \
+  python3 scripts/masterpiece/build_blueprint_task_catalog.py --root . --check && \
+  python3 scripts/masterpiece/blueprint_reconciliation.py --root . --structure
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[42] DTO validation bounds fit the columns they ultimately write."
+echo "     INV-CONTRACT-007: @Max, @MaxLength and bounded numeric regexes"
+echo "     are useful only when the accepted value fits the destination; a"
+echo "     database overflow turns an actionable field-level 400 into a 500."
+echo "     The explicit binding ratchet fails closed when either end moves."
+node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-column-bounds.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[43] Shipped code may depend only on the applied database schema."
+echo "     INV-CONTRACT-008 / INV-CONTRACT-031 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
+echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
+echo "     are labelled as undeployed; every known blocker is ratcheted."
+node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[44] An invokable subject needs a behavioural regression proof."
+echo "     INV-VERIFY-024: reading source proves only that a guard exists and"
+echo "     stays green when the guard is neutered. Exported/injectable, hard-wired"
+echo "     and unexported text-only handler buckets are independently ratcheted"
+echo "     across Edge, backend, portal, marketing, and Flutter; legitimate"
+echo "     source-driven class/topology sweeps require explicit structural proof."
+node scripts/check-behavioural-proofs.mjs --selftest && node scripts/check-behavioural-proofs.mjs
+[ $? -ne 0 ] && fail=1
+node scripts/check-cross-surface-source-proofs.mjs --selftest && node scripts/check-cross-surface-source-proofs.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[45] Supabase edge writes must inspect the resolved error result."
+echo "     INV-CONC-003: supabase-js resolves failed writes as { error }; it"
+echo "     does not throw. The detector walks every deployable edge source,"
+echo "     fails closed on a shrunken corpus, and is ratcheted at zero."
+node_test_floor 'edge unchecked-write detector proof' scripts/scan-edge-unchecked-writes.test.mjs 14
+[ $? -ne 0 ] && fail=1
+node scripts/scan-edge-unchecked-writes.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[45a] Browser Supabase Auth and Functions failures must be observed."
+echo "     INV-CONC-005: auth-js and functions-js resolve ordinary failures as"
+echo "     { error }; rejection-only catch blocks cannot see them. The detector"
+echo "     parses every Portal and marketing production source, rejects unknown"
+echo "     SDK spellings and corpus shrinkage, and ratchets unchecked sites at zero."
+node scripts/check-browser-supabase-resolved-errors.mjs --selftest \
+  && node scripts/check-browser-supabase-resolved-errors.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[46] Whole Nest request objects use runtime-validatable DTO classes."
+echo "     INV-CONTRACT-011: Record/any/interfaces disappear at runtime, so"
+echo "     the global ValidationPipe cannot whitelist or validate their fields."
+node scripts/check-controller-dto-bindings.mjs --selftest && node scripts/check-controller-dto-bindings.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[47] Prisma native date/money types match the applied DDL."
+echo "     INV-TIME-002: schema.prisma alone cannot prove the production column"
+echo "     precision/type; compare it to baseline plus vendored applied DDL."
+node scripts/check-prisma-applied-native-types.mjs --selftest && node scripts/check-prisma-applied-native-types.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[48] Clean-sweep state is derived from frozen, exclusive evidence."
+echo "     INV-VERIFY-026/INV-VERIFY-027/INV-VERIFY-028/INV-VERIFY-030/"
+echo "     INV-VERIFY-031/INV-VERIFY-032/INV-VERIFY-033/INV-VERIFY-034/"
+echo "     INV-VERIFY-045/INV-VERIFY-046/INV-VERIFY-047/INV-VERIFY-048/"
+echo "     INV-VERIFY-049/INV-VERIFY-050/INV-VERIFY-051: exact lane"
+echo "     + recovered-fleet receipts, every"
+echo "     historical-origin roll-forward, manifest-derived <=40-file angle/surface,"
+echo "     frozen repeat identity,"
+echo "     bounded detector fan-out, canonical ordered verification, explicit origin"
+echo "     correction, an exact live-tree reachability denominator, source-exact"
+echo "     candidates, durable repeat replay, and mode-safe atomic publication"
+echo "     reject mutations; detector execution is binary/model/config pinned,"
+echo "     sensitivity-calibrated at the production envelope, and event-durable."
+# test_control_plane.py is the slow module (114 tests). It runs in the
+# background while the fast modules run, and the gate still waits for it:
+# its exit status AND its test-count floor decide PASS.
+_bg_dir="$(mktemp -d)"
+_bg_cp_pid="$_bg_dir/pid"
+python3 scripts/masterpiece/reachability.py --check
+[ $? -ne 0 ] && fail=1
+# Start slow test in background
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
+  scripts/masterpiece/test_control_plane.py \
+  >"$_bg_dir/out" 2>&1 &
+echo $! > "$_bg_cp_pid"
+# Run fast tests synchronously (one call per module so floor check is accurate)
+python_test_floor 'masterpiece coverage-contract proofs' 10 \
+  scripts/masterpiece/test_coverage_contract.py
+[ $? -ne 0 ] && fail=1
+python_test_floor 'masterpiece loop-learning proofs' 24 \
+  scripts/masterpiece/test_loop_learning.py
+[ $? -ne 0 ] && fail=1
+python_test_floor 'masterpiece reachability proofs' 8 \
+  scripts/masterpiece/test_reachability.py
+[ $? -ne 0 ] && fail=1
+python_test_floor 'masterpiece fix-waves proofs' 4 \
+  scripts/masterpiece/test_fix_waves.py
+[ $? -ne 0 ] && fail=1
+node_test_floor 'masterpiece frozen-runner mutation proof' scripts/masterpiece/run-round.test.mjs 48
+[ $? -ne 0 ] && fail=1
+node_test_floor 'masterpiece archived-workflow recovery proof' scripts/masterpiece/recover-clause-workflow.test.mjs 5
+[ $? -ne 0 ] && fail=1
+python3 scripts/masterpiece/loop.py --self-test
+[ $? -ne 0 ] && fail=1
+python3 scripts/masterpiece/loop.py status >/dev/null
+[ $? -ne 0 ] && fail=1
+# Wait for the background slow test
+if [ -f "$_bg_cp_pid" ]; then
+  _cp_pid=$(cat "$_bg_cp_pid")
+  echo "Waiting for control-plane test (PID $_cp_pid) …"
+  wait "$_cp_pid"
+  _cp_rc=$?
+  _cp_tests=$(awk '/^Ran [0-9]+ tests? in / {print $2}' "$_bg_dir/out" | tail -1)
+  _cp_tests=${_cp_tests:-0}
+  if [ "$_cp_rc" -ne 0 ] || [ "$_cp_tests" -lt 114 ]; then
+    echo "FAIL: control-plane proofs (exit $_cp_rc, $_cp_tests tests, floor 114)"
+    tail -30 "$_bg_dir/out"
+    fail=1
+  else
+    echo "PASS: control-plane proofs ($_cp_tests tests, floor 114)"
+  fi
+  rm -rf "$_bg_dir"
+fi
+
+hr; echo "[49] New web styling uses MUI sx/styled; Tailwind debt only shrinks."
+echo "     INV-STRUCT-008: an existing utility initializer is grandfathered"
+echo "     only at its exact path and normalized shape. Moving it into a new"
+echo "     component is new Tailwind code even when the total count is flat."
+node scripts/check-web-mui-only.mjs --selftest && node scripts/check-web-mui-only.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[50] Async Flutter tests wait for causes, not scheduler-turn counts."
+echo "     INV-VERIFY-029: a fixed number of event-loop turns is load-dependent;"
+echo "     causal waits remain bounded by a real elapsed-time deadline."
+node scripts/check-flutter-async-test-waits.mjs --selftest && node scripts/check-flutter-async-test-waits.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[51] Exhaustive pagers have a throwing materialisation ceiling."
+echo "     INV-TRUTH-006: completing a capped read may not trade a wrong answer"
+echo "     for an outage or a silent truncation. Every accumulating pager is"
+echo "     classified, corpus-floored, mutation-proven, and ratcheted."
+node scripts/scan-unbounded-materialization.mjs --selftest && node scripts/scan-unbounded-materialization.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[52] Supabase-js and nested Prisma reads use only applied schema."
+echo "     INV-CONTRACT-008: gate [43] covers RPCs/top-level Prisma/raw SQL; this"
+echo "     complementary resolver covers PostgREST chains and relation includes."
+node scripts/scan-unapplied-schema-deps.mjs --selftest && node scripts/scan-unapplied-schema-deps.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[53] Published query filters survive the global validation pipe."
+echo "     INV-CONTRACT-009: OpenAPI and @ApiQuery keys must be whitelisted by"
+echo "     the complete query DTO, while genuinely unknown keys stay rejected."
+node scripts/scan-query-contract-drift.mjs --selftest && node scripts/scan-query-contract-drift.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[54] Every client-input binding is runtime validated."
+echo "     INV-SEC-008: emitted Nest metatypes, validating pipes, the global"
+echo "     ValidationPipe, and OpenAPI request bodies must agree end to end."
+echo "     INV-CONTRACT-038: a client scalar is validated by a DTO at the boundary;"
+echo "     the gate sees the binding only, not the DTO rules: the controller and"
+echo "     helpers specs run under npm test; the integration spec runs only in"
+echo "     .github/workflows/backend-deploy.yml, not in this script."
+node scripts/check-endpoint-dto-binding.mjs --selftest && node scripts/check-endpoint-dto-binding.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[55] Database schema and privilege changes execute only as migrations."
+echo "     INV-CONTRACT-013: repository utilities cannot transmit arbitrary SQL"
+echo "     or apply direct DDL outside the reviewed, ordered migration ledger."
+node_test_floor 'migration-only DDL guard regression suite' scripts/check-migration-only-ddl.test.mjs 11
+[ $? -ne 0 ] && fail=1
+node scripts/check-migration-only-ddl.mjs --selftest && node scripts/check-migration-only-ddl.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[56] Structured success responses publish concrete OpenAPI schemas."
+echo "     INV-CONTRACT-023: a generated client cannot consume description-only"
+echo "     2xx metadata as the object, array, or page the server actually emits."
+node_test_floor 'OpenAPI response-schema shrink-only maintenance path' \
+  scripts/check-openapi-response-schemas.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node scripts/check-openapi-response-schemas.mjs --selftest \
+  && node scripts/check-openapi-response-schemas.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[57] Ratchet maintenance can only tighten reviewed debt."
+echo "     INV-VERIFY-038: missing/malformed baselines, growth, identity swaps,"
+echo "     cross-counter subsidies, stale concurrent writers, and equality writes"
+echo "     all fail closed; every maintenance-capable script is registered."
+node_test_floor 'shared shrink-only ratchet mutation proof' \
+  scripts/shrink-only-ratchet.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node_test_floor 'ratchet bootstrap proposal read-only proof' \
+  scripts/ratchet-bootstrap-proposals.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node scripts/check-ratchet-maintenance-policy.mjs --selftest \
+  && node scripts/check-ratchet-maintenance-policy.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[59] Portal promises are awaited, handled, or voided."
+echo "     INV-TRUTH-027: an unhandled rejection in apps/portal is a silent UI"
+echo "     failure. no-floating-promises/no-misused-promises debt is a"
+echo "     shrink-only fingerprint multiset; a fixed site cannot pay for a new one."
+node scripts/portal-floating-promises-ratchet.mjs --selftest \
+  && node scripts/portal-floating-promises-ratchet.mjs
+[ $? -ne 0 ] && fail=1
+hr; echo "[62] Every public table created by a migration enables RLS and a policy."
+echo "     INV-TENANCY-010: replaying supabase/migrations in order, each public"
+echo "     table needs ENABLE ROW LEVEL SECURITY, a CREATE POLICY, and a tenant_id"
+echo "     column or a reasoned entry in the closed control-plane catalogue."
+node scripts/check-migration-rls.mjs --selftest && node scripts/check-migration-rls.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration RLS lint mutation proof' scripts/check-migration-rls.test.mjs 68
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[63] The published API stays backward compatible with the released snapshot."
+echo "     INV-CONTRACT-032: removed operations/2xx fields, new required inputs,"
+echo "     narrowed enums and changed types are refused unless reviewed."
+node scripts/check-openapi-breaking.mjs --selftest \
+  && node scripts/check-openapi-breaking.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'OpenAPI breaking-change mutation proof' scripts/check-openapi-breaking.test.mjs 17
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[64] No merge-conflict markers in tracked or working-tree text files."
+echo "     INV-VERIFY-059: a start/separator/end marker triple fails the build."
+node scripts/check-conflict-markers.mjs --selftest \
+  && node scripts/check-conflict-markers.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'conflict-marker gate mutation proof' scripts/check-conflict-markers.test.mjs 10
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[35] Every tree-walking gate asserts it scanned something."
+# Enforced mechanically because fixing it by sweep failed three times: gates
+# 1/2/4, then 3 + the backend ratchet, then 5/10/16 — each pass covered the
+# reported instances rather than all of them. A find/grep over a missing tree
+# returns nothing, and nothing found reads as nothing wrong.
+node scripts/check-gate-floors.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-gate-floors.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
+# First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
+# the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
+node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs
+[ $? -ne 0 ] && fail=1
+# Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
+# exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves
+# the local stack stopped.
+bash scripts/check-migration-replay.sh --selftest
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[65] Runner placement and local-runner routing hold for every workflow."
+echo "     INV-VERIFY-050: the runner-placement rule fails a workflow that"
+echo "     walks zero jobs (floor 1), so an emptied workflow proves nothing."
+echo "     INV-VERIFY-050: every non-privileged pull_request job routes through"
+echo "     vars.BP_LINUX_RUNNER; hosted exemptions are a closed, reasoned list."
+node_test_floor 'privileged runner-placement rule zero-job floor and local-runner routing' \
+  scripts/privileged-runner-rule.test.mjs 42
+[ $? -ne 0 ] && fail=1
+node_test_floor 'governance bootstrap source and required-context hostile cases' \
+  scripts/check-governance-bootstrap-source.test.mjs 29
+[ $? -ne 0 ] && fail=1
+node scripts/check-governance-bootstrap-source.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-governance-bootstrap-source.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[66] Ledger-integrity derivation for the masterpiece convergence rule."
+echo "     INV-VERIFY-067/069/073/074/075: critical-category hypotheses, cycle budget"
+echo "     (K >= 4, M <= 3), redesign and residual caps, and CLOSED regression-test"
+echo "     hash pins are derived from state.json by ledger_integrity.py. Clauses"
+echo "     INV-VERIFY-066/068/070/071/072/076/077/078 are PROCESS, not checked here."
+echo "     INV-VERIFY-053(2): the module-convergence decision and the REPEAT-2 close-on-COMPLETE"
+echo "     refusal are proven by test_convergence_decision.py and test_graph_lifecycle_convergence.py."
+python_test_floor 'ledger-integrity derivation and convergence decision proofs' 67 \
+  scripts/masterpiece/test_ledger_integrity.py \
+  scripts/masterpiece/test_convergence_decision.py \
+  scripts/masterpiece/test_graph_lifecycle_convergence.py
+[ $? -ne 0 ] && fail=1
+python3 -B scripts/masterpiece/ledger_integrity.py --state scripts/masterpiece/state.json --root .
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[69] Migration versions are unique, names are YYYYMMDDHHMMSS_snake.sql, and new migrations sort after the merge base (INV-DATA-005)."
+node_test_floor 'migration-order gate rules and fail-closed fixtures' \
+  scripts/check-migration-order.test.mjs 20
+[ $? -ne 0 ] && fail=1
+mo_base=$(bash scripts/check-migration-order-ci.sh) || fail=1
+node scripts/check-migration-order.mjs ${mo_base:+--base "$mo_base"}
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[67] Every path a product declaration names resolves at HEAD (INV-VERIFY-083)."
+echo "     A PR that deletes or renames a file must not leave a product task or"
+echo "     boundary naming it: the engineering graph would refuse later, far from"
+echo "     the cause. Read paths must be tracked at HEAD; write paths need a HEAD"
+echo "     parent directory. The working tree is never consulted."
+python3 scripts/check-declared-paths-exist.py
+[ $? -ne 0 ] && fail=1
+python_test_floor 'declared-path gate mutation proofs' 14 scripts/masterpiece/test_declared_paths_exist.py
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[68] Third-party source text never enters the repository's documents."
+echo "     INV-STRUCT-011: a study of AGPL/GPL software (Canvas LMS, Canvas"
+echo "     Android) records behaviour and path:line evidence, never the source"
+echo "     statement, grep output, fenced source block or UI string at that line."
+echo "     PR #343 carried ten such lines inside its evidence JSON while stating"
+echo "     none existed. Floor: MIN_FILES tracked Markdown files, or the scan fails."
+node_test_floor 'third-party source-text detector mutation proof' \
+  scripts/check-third-party-source-text.test.mjs 11
+[ $? -ne 0 ] && fail=1
+node scripts/check-third-party-source-text.mjs --selftest \
+  && node scripts/check-third-party-source-text.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[70] Roles E2E static verification (check, typecheck, lint) runs and fails the build (INV-VERIFY-085)."
+echo "     The check suite needs the loopback Supabase env; the floor fails a suite"
+echo "     that shrinks to nothing while the verify command still exits zero."
+ROLES_VERIFY_FLOOR=225
+ROLES_VERIFY_OUT=$(env CI=true NO_COLOR=1 FORCE_COLOR=0 \
+  VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+  VITE_SUPABASE_PROJECT_ID=local \
+  pnpm --filter @brightpath/portal e2e:roles:verify 2>&1)
+ROLES_VERIFY_STATUS=$?
+ROLES_VERIFY_TESTS=$(printf '%s\n' "$ROLES_VERIFY_OUT" | awk '$1=="ℹ" && $2=="tests" && $3 ~ /^[0-9]+$/ { print $3 }' | tail -1)
+ROLES_VERIFY_PASS=$(printf '%s\n' "$ROLES_VERIFY_OUT" | awk '$1=="ℹ" && $2=="pass" && $3 ~ /^[0-9]+$/ { print $3 }' | tail -1)
+ROLES_VERIFY_TESTS=${ROLES_VERIFY_TESTS:-0}; ROLES_VERIFY_PASS=${ROLES_VERIFY_PASS:-0}
+if [ "$ROLES_VERIFY_STATUS" -ne 0 ] \
+    || [ "$ROLES_VERIFY_TESTS" -lt "$ROLES_VERIFY_FLOOR" ] \
+    || [ "$ROLES_VERIFY_PASS" -ne "$ROLES_VERIFY_TESTS" ]; then
+  echo "FAIL: roles E2E static verification (exit $ROLES_VERIFY_STATUS, $ROLES_VERIFY_PASS/$ROLES_VERIFY_TESTS, floor $ROLES_VERIFY_FLOOR):"
+  printf '%s\n' "$ROLES_VERIFY_OUT"
+  fail=1
+else
+  echo "PASS ($ROLES_VERIFY_PASS/$ROLES_VERIFY_TESTS, floor $ROLES_VERIFY_FLOOR)"
+fi
+
+hr; echo "[71] Self-host deploy tests run, and the set they run is non-empty (INV-VERIFY-086)."
+echo "     deploy/selfhost/tests is run by no other gate. Each test file runs here by its"
+echo "     literal path, and a file in the directory that no line below names FAILS, so a"
+echo "     new test cannot sit unrun. A missing or emptied tree FAILS: a find over a missing"
+echo "     directory returns nothing, which must not read as nothing wrong (gate [35])."
+selfhost_files=$(find deploy/selfhost/tests -maxdepth 1 -type f \( -name '*.test.mjs' -o -name '*.sh' \) | sort)
+selfhost_count=$(printf '%s\n' "$selfhost_files" | grep -c '[^[:space:]]')
+if [ "$selfhost_count" -lt 2 ]; then
+  echo "FAIL: deploy/selfhost/tests holds $selfhost_count test file(s) (floor 2)."
+  fail=1
+fi
+for selfhost_f in $selfhost_files; do
+  case "$selfhost_f" in
+    deploy/selfhost/tests/crontab-example.test.mjs|deploy/selfhost/tests/regression.sh) ;;
+    deploy/selfhost/tests/backend-env-passthrough.test.mjs) ;; # INV-VERIFY-095, floor below
+    deploy/selfhost/tests/staging-release-root.test.mjs) ;; # INV-AUTHZ-045, floor below
+    deploy/selfhost/tests/envoy-query-apikey.test.mjs) ;; # run by regression.sh (test_envoy_query_apikey_linear)
+    deploy/selfhost/tests/synthetic-seed.test.mjs) ;; # run by regression.sh (test_synthetic_seed_contract)
+    deploy/selfhost/tests/release-authority-preflight.test.mjs) ;; # ADR-007 RELEASE-AUTH-AC-012, floor below
+    *) echo "FAIL: $selfhost_f is not run by gate [71]; add it with its literal path."; fail=1 ;;
+  esac
+done
+node_test_floor 'self-host crontab example contract' deploy/selfhost/tests/crontab-example.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'self-host backend env pass-through (INV-VERIFY-095)' deploy/selfhost/tests/backend-env-passthrough.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'staging release root generator (INV-AUTHZ-045)' deploy/selfhost/tests/staging-release-root.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'release-authority read-only preflight refuses without boot material (ADR-007 AC-012)' deploy/selfhost/tests/release-authority-preflight.test.mjs 1
+[ $? -ne 0 ] && fail=1
+selfhost_out=$(bash deploy/selfhost/tests/regression.sh 2>&1)
+selfhost_status=$?
+selfhost_pass=$(printf '%s\n' "$selfhost_out" | grep -c '^PASS ')
+if [ "$selfhost_status" -ne 0 ] || [ "$selfhost_pass" -lt 1 ] || printf '%s\n' "$selfhost_out" | grep -q '^FAIL '; then
+  echo "FAIL: deploy/selfhost/tests/regression.sh (exit $selfhost_status, $selfhost_pass passed):"
+  printf '%s\n' "$selfhost_out" | tail -n 40
+  fail=1
+else
+  echo "PASS deploy/selfhost/tests/regression.sh ($selfhost_pass passed)"
+fi
+
+hr; echo "[72] Feature 14 persistence contract: exact schema, scope classes, namespaces, JSON boundary."
+echo "     INV-TENANCY-029: FR-001 intended fields are PROPOSAL unless Prisma, the ordered"
+echo "     migration and DTO/OpenAPI all carry them; FR-014 tenant_id / NOT NULL leaf"
+echo "     organization_id or a reviewed closed catalogue class; FR-006 authority"
+echo "     namespaces; FR-008 registered JSON extensions. Shrink-only fingerprint baseline."
+node_test_floor 'domain persistence contract shrink-only maintenance path' \
+  scripts/check-domain-persistence-contract.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node scripts/check-domain-persistence-contract.mjs --selftest \
+  && node scripts/check-domain-persistence-contract.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[73] New migrations pass feature-14 review; history tables are append-only."
+echo "     INV-TENANCY-030: each table created at/after the review cutoff has static RLS,"
+echo "     USING + WITH CHECK policies, a tenant/school access-path index, a restore note"
+echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
+node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
+[ $? -ne 0 ] && fail=1
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[74] A local green artifact is never labelled release-ready."
+echo "     INV-VERIFY-092: guarded release labels need five verified receipts from a"
+echo "     configured source; per-channel labels need a verified profile approval."
+node_test_floor 'release label guard' scripts/check-release-label.US-14.6.test.mjs 12
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[82] Country evidence stays falsifiable until the evidence runner accepts it (INV-VERIFY-093)."
+echo "     Feature 11: every docs/product/country-evidence JSON record is validated."
+echo "     An ENABLED label, a personal-data-shaped value, a broken evidential record"
+echo "     or a missing directory fails. A green run admits nothing."
+if ( cd backend && npx --no-install ts-node --transpile-only \
+  ../backend/src/common/country-profiles/evidence-records.cli.ts ); then
+  echo "PASS evidence-records.cli"
+else
+  echo "FAIL: evidence-records.cli (INV-VERIFY-093)"
+  fail=1
+fi
+
+hr; echo "[83] Cross-repo backend contract proofs run where their evidence lives (INV-VERIFY-010)."
+echo "     The canonical backend receipt mounts only backend/. Assertions that read"
+echo "     supabase/, docs/, apps/ or other repository files run here instead, where"
+echo "     a missing file throws. Floors equal the exact number of moved tests."
+node_test_floor 'cross-repo migration DDL contracts' \
+  scripts/cross-repo-contracts/migration-text-contracts.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo inbound callback edge functions' \
+  scripts/cross-repo-contracts/inbound-provider-callback-edge.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo academic-versions--FR-021.cohort-capacity-guard' \
+  scripts/cross-repo-contracts/academic-versions--FR-021.cohort-capacity-guard.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--asset-register-cells' \
+  scripts/cross-repo-contracts/assets--asset-register-cells.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--bff-mfa.pglite' \
+  scripts/cross-repo-contracts/auth--bff-mfa.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo domain-persistence--FR-016.decimal-string-contract' \
+  scripts/cross-repo-contracts/domain-persistence--FR-016.decimal-string-contract.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-023-FR-016-FR-013-records' \
+  scripts/cross-repo-contracts/identity--identity-FR-023-FR-016-FR-013-records.test.mjs 12
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo institution-rules--institution-rules-sc-004' \
+  scripts/cross-repo-contracts/institution-rules--institution-rules-sc-004.test.mjs 57
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo library--library-offline-boundary' \
+  scripts/cross-repo-contracts/library--library-offline-boundary.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo assets--FR-009.stock-projection-backfill' \
+  scripts/cross-repo-contracts/assets--FR-009.stock-projection-backfill.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo audit--platform-audit-fr-004-fr-007' \
+  scripts/cross-repo-contracts/audit--platform-audit-fr-004-fr-007.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth-ceremonies--fr-002-password-ceremony' \
+  scripts/cross-repo-contracts/auth-ceremonies--fr-002-password-ceremony.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--web-credentials--fr-008-unsafe-cookie-request-policy' \
+  scripts/cross-repo-contracts/auth--web-credentials--fr-008-unsafe-cookie-request-policy.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--web-credentials--fr-012-refresh-cas-terminal-fence' \
+  scripts/cross-repo-contracts/auth--web-credentials--fr-012-refresh-cas-terminal-fence.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo clinical-billing--clinical-billing.FR-008' \
+  scripts/cross-repo-contracts/clinical-billing--clinical-billing.FR-008.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo clinical-medication--clinical-medication.FR-001' \
+  scripts/cross-repo-contracts/clinical-medication--clinical-medication.FR-001.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-provider-data-exchange-fr-003' \
+  scripts/cross-repo-contracts/common--graph-provider-data-exchange-fr-003.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo export--cohort-export-us-52-3-fr-011-fr-018' \
+  scripts/cross-repo-contracts/export--cohort-export-us-52-3-fr-011-fr-018.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo files--lifecycle--fr-007-capability-custody' \
+  scripts/cross-repo-contracts/files--lifecycle--fr-007-capability-custody.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo finance-adjustments--legacy--FR-009.legacy-currency' \
+  scripts/cross-repo-contracts/finance-adjustments--legacy--FR-009.legacy-currency.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo finance-adjustments--rows--FR-013' \
+  scripts/cross-repo-contracts/finance-adjustments--rows--FR-013.test.mjs 4
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo grades--FR-006.grade-max-exact' \
+  scripts/cross-repo-contracts/grades--FR-006.grade-max-exact.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo tvet--tvet-placement-result-fr-013' \
+  scripts/cross-repo-contracts/tvet--tvet-placement-result-fr-013.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--fr-016-fr-017-pin-policy' \
+  scripts/cross-repo-contracts/common--fr-016-fr-017-pin-policy.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-department-acceptance-rows-fr003-006' \
+  scripts/cross-repo-contracts/common--graph-department-acceptance-rows-fr003-006.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-domain-persistence-acceptance' \
+  scripts/cross-repo-contracts/common--graph-domain-persistence-acceptance.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--graph-provider-custody-acceptance' \
+  scripts/cross-repo-contracts/common--graph-provider-custody-acceptance.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo auth--roles.guard' \
+  scripts/cross-repo-contracts/auth--roles.guard.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo session-replay--us-42-8-replay-off-by-default' \
+  scripts/cross-repo-contracts/session-replay--us-42-8-replay-off-by-default.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--us-17-1-payroll-separation' \
+  scripts/cross-repo-contracts/staff--us-17-1-payroll-separation.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--fr-012-hr-payroll-separation' \
+  scripts/cross-repo-contracts/staff--fr-012-hr-payroll-separation.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--payroll--payroll-register-cells' \
+  scripts/cross-repo-contracts/staff--payroll--payroll-register-cells.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo staff--work-leave--FR-012.leave-ledger' \
+  scripts/cross-repo-contracts/staff--work-leave--FR-012.leave-ledger.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo tenancy-lifecycle--tenancy-acceptance.FR-001' \
+  scripts/cross-repo-contracts/tenancy-lifecycle--tenancy-acceptance.FR-001.test.mjs 2
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo grades--scale-trigram-search.pglite' \
+  scripts/cross-repo-contracts/grades--scale-trigram-search.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo queues--scale-job-dead-letter.pglite' \
+  scripts/cross-repo-contracts/queues--scale-job-dead-letter.pglite.test.mjs 1
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo identity--identity-FR-012-US-21.8-propagation' \
+  scripts/cross-repo-contracts/identity--identity-FR-012-US-21.8-propagation.test.mjs 3
+[ $? -ne 0 ] && fail=1
+node_test_floor 'cross-repo common--workflow-contract--FR-004.transition-record' \
+  scripts/cross-repo-contracts/common--workflow-contract--FR-004.transition-record.test.mjs 3
+node_test_floor 'cross-repo auth--inv-sec-080-template' \
+  scripts/cross-repo-contracts/auth--inv-sec-080-template.test.mjs 2
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[84] Backend jest suites that read repository files run on the host (INV-VERIFY-010, INV-VERIFY-097)."
+echo "     The canonical backend receipt mounts only backend/, so tests that read"
+echo "     supabase/, docs/, apps/ or other files outside it live in"
+echo "     *.repo-contract.test.ts (not collected there) and run here via"
+echo "     jest.repo-contract.config.js, where a missing file throws."
+echo "     INV-VERIFY-097: a spec that the canonical jest config collects must read"
+echo "     nothing outside backend/; check-backend-jest-mount-scope.mjs resolves every"
+echo "     __dirname/process.cwd() path a spec can compute and fails on an escape."
+echo "     The floor equals the exact number of moved tests."
+jest_repo_contract_floor() { # jest_repo_contract_floor <floor>
+  _jr_out=$(cd backend && npx jest -c jest.repo-contract.config.js --silent 2>&1)
+  _jr_status=$?
+  _jr_total=$(printf '%s\n' "$_jr_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) total.*/\1/p' | tail -1)
+  _jr_pass=$(printf '%s\n' "$_jr_out" | sed -n 's/^Tests:.* \([0-9][0-9]*\) passed.*/\1/p' | tail -1)
+  _jr_total=${_jr_total:-0}; _jr_pass=${_jr_pass:-0}
+  if [ "$_jr_status" -ne 0 ] || [ "$_jr_total" -lt "$1" ] || [ "$_jr_pass" -ne "$_jr_total" ]; then
+    echo "FAIL: backend repo-contract jest (exit $_jr_status, $_jr_pass/$_jr_total, floor $1):"
+    printf '%s\n' "$_jr_out" | tail -n 60
+    return 1
+  fi
+  echo "PASS ($_jr_pass/$_jr_total, floor $1)"
+  return 0
+}
+jest_repo_contract_floor 77
+[ $? -ne 0 ] && fail=1
+
+# INV-VERIFY-097: no jest-collected backend spec may resolve a path above
+# backend/, where the canonical mount has nothing to read.
+node scripts/check-backend-jest-mount-scope.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-backend-jest-mount-scope.mjs
+[ $? -ne 0 ] && fail=1
+
+# Feature 80 supply-chain gates [75]-[81]. Every scanner below proves a
+# non-empty population per target and none ends in a concealed success: a
+# removed target, a zero population, a scanner error or an expired exception
+# FAILS (FR-012, US-80.3). Scratch directories come from mktemp; they are removed
+# on success and kept (path echoed) on failure so the evidence can be read.
+sc_scratch() { # sc_scratch <label>: prints a fresh scratch directory or nothing
+  _sc_dir=$(mktemp -d "${TMPDIR:-/tmp}/brightpath-$1.XXXXXX" 2>/dev/null)
+  if [ -n "$_sc_dir" ] && [ -d "$_sc_dir" ]; then printf '%s\n' "$_sc_dir"; fi
+}
+
+hr; echo "[75] No secret-shaped variable carries a public build prefix (INV-SEC-065)."
+echo "     FR-007: VITE_, NEXT_PUBLIC_ and EXPO_PUBLIC_ values are compiled into"
+echo "     browser bundles. Workflows, portal and marketing sources and the env"
+echo "     examples are scanned with a floor per root; a missing root or example"
+echo "     file is a removed target and fails."
+node_test_floor 'FR-007 public-prefix scanner rules and per-root floors' \
+  scripts/feature-80-fr-007-public-secret-prefix.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node scripts/check-public-secret-prefix.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[76] Client builds with server-secret canaries leak no canary (INV-SEC-066)."
+echo "     FR-010: one random canary per server-secret name from the committed env"
+echo "     examples; portal and marketing are built with them and every artifact"
+echo "     plus its build log is scanned raw, base64, hex and URL-encoded (large files"
+echo "     in overlapping chunks, never skipped). A failed build, an empty log or an"
+echo "     empty artifact proves nothing and fails."
+node_test_floor 'FR-010 canary generation, encodings and target floors' \
+  scripts/feature-80-fr-010-secret-canary.test.mjs 10
+[ $? -ne 0 ] && fail=1
+SC_CANARY_DIR=$(sc_scratch canary-build)
+if [ -z "$SC_CANARY_DIR" ]; then
+  echo "FAIL: could not allocate the canary build directory."
+  fail=1
+else
+  if node scripts/secret-canary-scan.mjs build --out "$SC_CANARY_DIR"; then
+    rm -rf "$SC_CANARY_DIR"
+  else
+    echo "     Canary build logs and artifacts kept for inspection: $SC_CANARY_DIR"
+    fail=1
+  fi
+fi
+
+hr; echo "[77] Supply-chain exceptions expire to failure; the workspace audit gates at HIGH (INV-SEC-067)."
+echo "     FR-011/FR-012/US-80.3: security/supply-chain-exceptions.json is the only"
+echo "     exception channel. An expired or incomplete entry fails, an advisory muted"
+echo "     in package.json pnpm.auditConfig without a live entry fails, and the"
+echo "     production pnpm audit fails on a missing lockfile, a scanner error, a zero"
+echo "     population, an unknown severity or an uncovered HIGH/CRITICAL finding."
+node_test_floor 'FR-012 scanner-evidence adapter and muted-advisory rules' \
+  scripts/feature-80-fr-012-scanner-evidence.test.mjs 9
+[ $? -ne 0 ] && fail=1
+node_test_floor 'US-80.3 removed target and expired exception fail the CLI' \
+  scripts/feature-80-us-80-3-scans-cannot-pass-silently.test.mjs 9
+[ $? -ne 0 ] && fail=1
+SC_AUDIT_DIR=$(sc_scratch pnpm-audit)
+if [ -z "$SC_AUDIT_DIR" ]; then
+  echo "FAIL: could not allocate the pnpm audit report directory."
+  fail=1
+else
+  pnpm audit --prod --json > "$SC_AUDIT_DIR/pnpm-audit.json" 2> "$SC_AUDIT_DIR/pnpm-audit.err"
+  SC_AUDIT_STATUS=$?
+  node scripts/check-supply-chain-exceptions.mjs \
+    --pnpm-audit "$SC_AUDIT_DIR/pnpm-audit.json" --audit-status "$SC_AUDIT_STATUS" --threshold HIGH
+  if [ $? -ne 0 ]; then
+    echo "     pnpm audit exit $SC_AUDIT_STATUS; last stderr lines:"
+    tail -n 20 "$SC_AUDIT_DIR/pnpm-audit.err"
+    echo "     Audit report kept for inspection: $SC_AUDIT_DIR"
+    fail=1
+  else
+    rm -rf "$SC_AUDIT_DIR"
+  fi
+fi
+
+hr; echo "[78] Security overrides agree between the root and backend manifests (INV-STRUCT-005)."
+echo "     FR-021: package.json pnpm.overrides and backend/package.json overrides"
+echo "     must pin the same specifier for every shared package. Each manifest must"
+echo "     contribute overrides; an emptied block is a removed target, not agreement."
+node_test_floor 'FR-021 cross-manifest override rules and manifest floors' \
+  scripts/feature-80-fr-021-override-consistency.test.mjs 6
+[ $? -ne 0 ] && fail=1
+node scripts/check-override-consistency.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[79] Every deployable surface yields a CycloneDX 1.5 SBOM bound to its lockfile (INV-SEC-068)."
+echo "     FR-022/O-80-6: the exact pinned @cyclonedx/cyclonedx-npm generates one SBOM"
+echo "     per surface; verify fails on a missing SBOM, wrong format, zero components"
+echo "     or a lockfile digest different from the committed lockfile."
+node_test_floor 'FR-022 SBOM evaluation, lockfile binding and surface floor' \
+  scripts/feature-80-fr-022-sbom.test.mjs 7
+[ $? -ne 0 ] && fail=1
+SC_SBOM_DIR=$(sc_scratch sbom)
+if [ -z "$SC_SBOM_DIR" ]; then
+  echo "FAIL: could not allocate the SBOM directory."
+  fail=1
+else
+  if node scripts/sbom.mjs all "$SC_SBOM_DIR"; then
+    rm -rf "$SC_SBOM_DIR"
+  else
+    echo "     SBOM output kept for inspection: $SC_SBOM_DIR"
+    fail=1
+  fi
+fi
+
+hr; echo "[80] Build provenance binds exact artifact digests to protected-branch source (INV-SEC-069)."
+echo "     FR-013/FR-014: a rebuilt artifact with identical file names, a wrong-branch"
+echo "     record and an unrecorded surface are rejected. record refuses a branch other"
+echo "     than main/dev by design, so it runs in security.yml on main; locally the"
+echo "     rule proofs below run, with a floor, for every supply-chain script."
+node_test_floor 'Feature 80 supply-chain rule proofs (FR-007/010/011/012/013/021/022)' \
+  scripts/feature-80-supply-chain.test.mjs 6
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[81] Container and IaC scans prove a non-empty tracked population and fail closed (INV-SEC-071)."
+echo "     FR-012/US-80.3: the pinned Trivy release (exact version, embedded checks)"
+echo "     scans the tracked Dockerfiles; compose files"
+echo "     and workflow YAML are scanned by the BP-IAC rules. A removed target, a zero"
+echo "     population, a missing/empty report, a scanner error, an uncovered HIGH or"
+echo "     an expired exception fails. A missing or wrong-version scanner FAILS; it is"
+echo "     never read as a pass."
+node_test_floor 'FR-012/US-80.3 container and IaC scan rules' \
+  scripts/feature-80-fr-012-container-iac-scan.test.mjs 10
+[ $? -ne 0 ] && fail=1
+echo "     SEC-F7/F17/F23/F10/F11: monitoring and data ports bind 127.0.0.1, no secret has a compose default,"
+echo "     monitoring .env is mode 600, and the DB backup workflow uploads only age ciphertext."
+node_test_floor 'ops hardening: loopback ports, no default secrets, private .env, encrypted backup artifact' \
+  scripts/sec-ops-hardening.test.mjs 9
+[ $? -ne 0 ] && fail=1
+SC_TRIVY_WANT=$(node -e "import('./scripts/check-container-iac-scan.mjs').then(m=>console.log(m.TRIVY_VERSION))" 2>/dev/null)
+SC_TRIVY_HAVE=$(trivy --version 2>/dev/null | awk '/^Version:/ {print $2; exit}')
+if [ -z "$SC_TRIVY_WANT" ]; then
+  echo "FAIL: could not read the pinned Trivy version from scripts/check-container-iac-scan.mjs."
+  fail=1
+elif ! command -v trivy >/dev/null 2>&1; then
+  echo "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy $SC_TRIVY_WANT)."
+  fail=1
+elif [ "$SC_TRIVY_HAVE" != "$SC_TRIVY_WANT" ]; then
+  echo "FAIL: trivy ${SC_TRIVY_HAVE:-unknown} found; the gate is pinned to $SC_TRIVY_WANT."
+  fail=1
+else
+  SC_TRIVY_DIR=$(sc_scratch trivy-config)
+  if [ -z "$SC_TRIVY_DIR" ]; then
+    echo "FAIL: could not allocate the Trivy report directory."
+    fail=1
+  else
+    trivy config --skip-check-update --quiet --format json \
+      --output "$SC_TRIVY_DIR/trivy-config.json" \
+      --skip-dirs '**/node_modules' . 2> "$SC_TRIVY_DIR/trivy.err"
+    SC_TRIVY_STATUS=$?
+    if node scripts/check-container-iac-scan.mjs \
+        --trivy-report "$SC_TRIVY_DIR/trivy-config.json" --trivy-status "$SC_TRIVY_STATUS" --threshold HIGH; then
+      rm -rf "$SC_TRIVY_DIR"
+    else
+      echo "     trivy exit $SC_TRIVY_STATUS; last stderr lines:"
+      tail -n 20 "$SC_TRIVY_DIR/trivy.err"
+      echo "     Trivy report kept for inspection: $SC_TRIVY_DIR"
+      fail=1
+    fi
+  fi
+fi
+
+hr; echo "[85] Invariant scans: one tenant day per read-modify-write; absent evidence fails closed."
+echo "     INV-TIME-003: the Flutter attendance editor resolves the tenant day exactly once"
+echo "     (in the loader), captures the load result's day, and the write path consumes"
+echo "     that capture. A second resolution, an uncarried capture, or a device-clock"
+echo "     read in the editor fails the gate; the file floor makes a moved library fail."
+node scripts/check-attendance-day-resolution.mjs --selftest \
+  && node scripts/check-attendance-day-resolution.mjs
+[ $? -ne 0 ] && fail=1
+echo "     INV-VERIFY-010: a gate that answers a missing evidence tree with an empty"
+echo "     result certifies a tree it never read. The walker must make the absence fatal."
+node scripts/scan-mount-fallback-evidence.mjs --selftest \
+  && node scripts/scan-mount-fallback-evidence.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[87] Every assignable role is reachable, and a direct Edge gate admits its aliases."
+echo "     INV-AUTHZ-002: a role the product can assign but no boundary admits"
+echo "     gives its holder a 403 on the workflow it exists for. university_bursar"
+echo "     was inert across 29 controllers and instructor could not reach the TVET"
+echo "     dashboard; both were found by reading a report, not by a gate. Every"
+echo "     controller @Roles(...) is resolved statically (literals, UserRole/APP_ROLES"
+echo "     members, role constants, getStaffRoles(), capability-grant maps) — an"
+echo "     argument the resolver cannot read FAILS instead of counting as empty —"
+echo "     and every literal Edge role set compared against a RAW value must carry"
+echo "     the canonical aliases of the roles it admits."
+node scripts/check-role-reachability.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-role-reachability.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'role reachability and Edge alias mutation proof' \
+  scripts/check-role-reachability.test.mjs 8
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[88] A write GRANT to authenticated is never gated only by a tenant predicate."
+echo "     INV-AUTHZ-003: an RLS policy is only as strong as the GRANT beneath it."
+echo "     tenant_id = get_user_tenant_id() is not a role gate: with INSERT/UPDATE"
+echo "     /DELETE granted to authenticated any signed-in user writes any row of"
+echo "     their own tenant through PostgREST and bypasses every controller and"
+echo "     RBAC check. A revocation once covered three tables for anon and left the"
+echo "     identical grant open for authenticated across ~178 tables, so the whole"
+echo "     migration chain is replayed from empty and the FINAL privilege/policy"
+echo "     state is judged, including ALL TABLES IN SCHEMA and default privileges."
+node scripts/check-grant-before-rls.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-grant-before-rls.mjs
+[ $? -ne 0 ] && fail=1
+node_test_floor 'grant-before-RLS replay mutation proof' \
+  scripts/check-grant-before-rls.test.mjs 15
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[86] A gate is proven able to fail before it is trusted."
+echo "     INV-VERIFY-001: a checker's --selftest is the table of hostile cases that"
+echo "     proves its detector fires. A gate that runs the checker without it, runs it"
+echo "     only after the plain run, or masks its exit status has an enforcement"
+echo "     branch nobody has ever seen. Six gates were in exactly that state (16, 30,"
+echo "     35, 36, 37, 65) while gate [16]'s own comment claimed the scanner"
+echo "     \"selftests itself before it certifies\"."
+node scripts/check-gate-mutation-proofs.mjs --selftest \
+  && node scripts/check-gate-mutation-proofs.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[89] Every guard has a test that proves it still ADMITS the legitimate path (INV-SEC-003)."
+echo "     A guard whose only tests assert rejection is green while the product"
+echo "     blocks real users. Every backend/src/**/*.guard.ts must be imported by a"
+echo "     backend spec holding a test that DECLARES the allow in its title and"
+echo "     ASSERTS an allowing outcome; a guard that does not yet is recorded by"
+echo "     module path in scripts/.guard-preservation-baseline.json, which is"
+echo "     shrink-only — a new guard can never enter it. Guard, spec and"
+echo "     admit-evidence floors make a renamed tree fail instead of pass."
+node scripts/check-guard-preservation.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-guard-preservation.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[90] No test double computes what its own suite asserts (INV-VERIFY-023)."
+echo "     R120: the bulk-import suite re-implemented bulk-import-validate inside"
+echo "     its invoke mock and asserted a duplicates field the deployed function"
+echo "     never returned. Gate [33] saw that shape on one surface only. Rule A:"
+echo "     no suite may mock the module it imports as its subject — backend,"
+echo "     supabase/functions and portal. Rule B: an invoke double may route on the"
+echo "     invoked function name, never branch on the request payload. Each"
+echo "     surface asserts its own test-file floor."
+node scripts/check-test-double-reimplementation.mjs --selftest
+[ $? -ne 0 ] && fail=1
+node scripts/check-test-double-reimplementation.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[91] A tenant-scoped Prisma call carries tenant evidence; a role row carries its organization; a client scope argument is transmitted or removed (INV-TENANCY-001/002/003)."
+echo "     Backend Prisma runs as service_role and bypasses RLS, so the predicate in"
+echo "     the query IS the isolation. The probe reads backend query code and fails on"
+echo "     a tenant-scoped call whose literal filter names no tenant (an ID-only"
+echo "     update/delete/find), on a user_roles read that selects role without"
+echo "     organization_id, and on a function that accepts a school/organization"
+echo "     scope argument and never uses it (the R121 dropped-schoolId shape)."
+echo "     Reviewed debt is exact identities in scripts/tenancy-invariants-baseline.json"
+echo "     and may only shrink; every root has its own file/call floor and the Dart"
+echo "     detector has a declaration floor, so a moved tree fails instead of"
+echo "     certifying a tree it never read."
+echo "     Tenant scope is decided on the AST, never on words in the call text: a"
+echo "     comment that mentions tenant cannot exempt an unscoped where (R141). The"
+echo "     shapes that decision surfaced are triaged one at a time in"
+echo "     scripts/tenancy-blindspot-triage.md (BASELINE/FIX/IDENTITY_LIFECYCLE with"
+echo "     a file:line reason), pinned by TRIAGE_SIZE/TRIAGE_SHA256; a triaged shape"
+echo "     that stops occurring, and a FIX shape that comes back, both fail."
+echo "     The closed IDENTITY_LIFECYCLE class (deprovision, staff offboarding and"
+echo "     GDPR erasure) is not debt: it is a pinned catalogue in"
+echo "     scripts/tenancy-identity-lifecycle-allowlist.json, every entry citing the"
+echo "     test that keeps the tenant response uniform, and an entry that no longer"
+echo "     occurs or a catalogue edit without a re-pin fails."
+node scripts/check-tenancy-invariants.mjs --selftest \
+  && node scripts/check-tenancy-invariants.mjs
 [ $? -ne 0 ] && fail=1
 
 hr

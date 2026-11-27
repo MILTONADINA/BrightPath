@@ -25,8 +25,8 @@ export function useProgramsWithDetails() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["programs", profile?.tenant_id],
-    queryFn: () => fetchProgramsWithDetails(profile!.tenant_id!),
-    enabled: !!profile?.tenant_id,
+    queryFn: () => fetchProgramsWithDetails(profile!.school_id!),
+    enabled: !!profile?.school_id,
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -54,7 +54,7 @@ export function useSaveProgram(isEditing = false) {
   return useMutation({
     mutationFn: async ({ data, existingId }: { data: ProgramFormData; existingId?: string }) => {
       if (!profile?.tenant_id || !profile?.school_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       const action = existingId ? "update" : "create";
       await requirePermission(profile.id, action, "program", existingId);
 
@@ -72,8 +72,8 @@ export function useSaveProgram(isEditing = false) {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success(isEditing ? "Program updated" : "Program created");
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -91,7 +91,7 @@ export function useDeleteProgram() {
   return useMutation({
     mutationFn: async (id: string) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "delete", "program", id);
 
       const result = await deleteProgram(id);
@@ -107,8 +107,8 @@ export function useDeleteProgram() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program deleted");
+      void queryClient.invalidateQueries({ queryKey: ["programs"] });
     },
     onError: (error: Error) => {
       toast.error(error.message);

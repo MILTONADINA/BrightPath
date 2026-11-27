@@ -1,4 +1,4 @@
-import { IsBoolean, IsString, IsUUID } from 'class-validator';
+import { IsBoolean, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 // Swagger otherwise published the generic consents type/version body here and
@@ -8,8 +8,9 @@ export class ParentGrantConsentDto {
   @IsUUID()
   studentId!: string;
 
-  @ApiProperty({ description: 'Type of consent being granted' })
+  @ApiProperty({ description: 'Type of consent being granted', maxLength: 100 })
   @IsString()
+  @MaxLength(100)
   consentType!: string;
 
   @ApiProperty({ description: 'Whether consent is granted or revoked' })

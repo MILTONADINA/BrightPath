@@ -1,11 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { computeRiskScore, type RiskFactor } from './analytics-risk.util';
 import {
-  computeRiskScore,
-  deriveStatus,
-  statusWhere,
-  type RiskFactor,
-} from './analytics-risk.util';
+  type AnalyticsAccessContext,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
+import {
+  emptyKeysetPage,
+  type KeysetPage,
+} from './analytics-keyset-page.helper';
+import { listScopedRiskAlertWindow } from './analytics-risk-alerts-page.helper';
+import {
+  toRiskAlertCueRow,
+  type RiskAlertCueRow,
+} from './legacy-risk-alert-cue.helper';
 
 export interface StudentRiskScore {
   student_id: string;
@@ -15,21 +23,6 @@ export interface StudentRiskScore {
   factors: RiskFactor[];
   calculated_at: string;
 }
-
-export interface RiskAlertItem {
-  id: string;
-  student_id: string;
-  student_name?: string;
-  alert_type: string;
-  severity: string;
-  description: string;
-  status: 'new' | 'acknowledged' | 'resolved' | 'dismissed';
-  created_at: string;
-  acknowledged_at?: string;
-  resolved_at?: string;
-}
-
-const iso = (d: Date | null): string => (d ?? new Date()).toISOString();
 
 /**
  * Risk-analytics reads/computes: lists risk_alerts and derives per-student risk
@@ -48,53 +41,27 @@ export class AnalyticsRiskService {
     return u?.tenant_id ?? null;
   }
 
-  private async names(
-    tenantId: string,
-    ids: string[],
-  ): Promise<Map<string, string>> {
-    if (!ids.length) return new Map();
-    const rows = await this.prisma.students.findMany({
-      where: { tenant_id: tenantId, id: { in: [...new Set(ids)] } },
-      select: { id: true, first_name: true, last_name: true },
-      take: 1000,
-    });
-    return new Map(
-      rows.map((r) => [r.id, `${r.first_name} ${r.last_name}`.trim()]),
-    );
-  }
-
+  /**
+   * FR-007: legacy risk_alerts rows listed as review-required cues. No
+   * severity, score or level is read into the response; the state comes from
+   * the legacy acknowledge/resolve flags and is never CONFIRMED_BY_HUMAN.
+   */
   async listAlerts(
     userId: string,
     status?: string,
-    severity?: string,
-  ): Promise<RiskAlertItem[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
-    const rows = await this.prisma.risk_alerts.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...statusWhere(status),
-        ...(severity ? { severity } : {}),
-      },
-      orderBy: { created_at: 'desc' },
-      take: 1000,
-    });
-    const names = await this.names(
+    context?: AnalyticsAccessContext,
+    paging?: { limit?: number; after?: string },
+  ): Promise<KeysetPage<RiskAlertCueRow>> {
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
+    if (!tenantId) return emptyKeysetPage(paging);
+    const { rows, meta } = await listScopedRiskAlertWindow(
+      this.prisma,
       tenantId,
-      rows.map((r) => r.student_id),
+      { status },
+      context,
+      paging,
     );
-    return rows.map((r) => ({
-      id: r.id,
-      student_id: r.student_id,
-      student_name: names.get(r.student_id),
-      alert_type: r.alert_type,
-      severity: r.severity,
-      description: r.description ?? '',
-      status: deriveStatus(r),
-      created_at: iso(r.created_at),
-      ...(r.acknowledged_at ? { acknowledged_at: iso(r.acknowledged_at) } : {}),
-      ...(r.resolved_at ? { resolved_at: iso(r.resolved_at) } : {}),
-    }));
+    return { data: rows.map(toRiskAlertCueRow), meta };
   }
 
   private async signals(
@@ -127,6 +94,7 @@ export class AnalyticsRiskService {
   async calculate(
     userId: string,
     studentId: string,
+    context?: AnalyticsAccessContext,
   ): Promise<StudentRiskScore> {
     const now = new Date().toISOString();
     const empty: StudentRiskScore = {
@@ -136,12 +104,14 @@ export class AnalyticsRiskService {
       factors: [],
       calculated_at: now,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return empty;
-    const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { first_name: true, last_name: true },
-    });
+    const student = context
+      ? await assertAnalyticsStudentAccess(this.prisma, context, studentId)
+      : await this.prisma.students.findFirst({
+          where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+          select: { first_name: true, last_name: true },
+        });
     if (!student) return empty;
     const { rate, avg } = await this.signals(tenantId, studentId);
     return {
@@ -155,18 +125,25 @@ export class AnalyticsRiskService {
   async calculateBulk(
     userId: string,
     studentIds: string[],
+    context?: AnalyticsAccessContext,
   ): Promise<StudentRiskScore[]> {
-    const tenantId = await this.tenant(userId);
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return [];
-    const students = await this.prisma.students.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        id: { in: [...new Set(studentIds)] },
-      },
-      select: { id: true, first_name: true, last_name: true },
-      take: 1000,
-    });
+    const students = context
+      ? await Promise.all(
+          [...new Set(studentIds)].map((studentId) =>
+            assertAnalyticsStudentAccess(this.prisma, context, studentId),
+          ),
+        )
+      : await this.prisma.students.findMany({
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            id: { in: [...new Set(studentIds)] },
+          },
+          select: { id: true, first_name: true, last_name: true },
+          take: 1000,
+        });
     const now = new Date().toISOString();
     const out: StudentRiskScore[] = [];
     for (const s of students) {

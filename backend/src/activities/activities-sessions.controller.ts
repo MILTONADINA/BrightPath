@@ -9,7 +9,6 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,29 +16,37 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
 import {
   CreateSessionDto,
   UpdateSessionDto,
-  CancelSessionDto,
-  RecordSessionAttendanceDto,
   SessionsQueryDto,
 } from './dto/activities.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
+import { sessionsListFilters } from './activities-sessions.helpers';
+import { EffectCardinality } from './activities-operations';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('activities')
+@EffectCardinality('ZERO_OR_ONE')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ActivitiesSessionsController {
   constructor(private readonly activitiesService: ActivitiesService) {}
 
   @Post(':activityId/sessions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Create a session for an activity' })
   @ApiParam({ name: 'activityId', format: 'uuid' })
   @ApiResponse({ status: 201, description: 'Session created' })
@@ -50,32 +57,33 @@ export class ActivitiesSessionsController {
     @Body() dto: CreateSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createSession({
-      ...dto,
-      activity_id: activityId,
-      tenant_id: tenantId,
-    });
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.activitiesService.createSession(
+      {
+        ...dto,
+        activity_id: activityId,
+        tenant_id: tenantId,
+      },
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Get('sessions/list')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'List activity sessions with optional filters' })
   @ApiResponse({ status: 200, description: 'List of sessions' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findSessions(@Req() req: Request, @Query() query: SessionsQueryDto) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findSessions(tenantId, {
-      activityId: query.activityId,
-      fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
-      toDate: query.toDate ? new Date(query.toDate) : undefined,
-      upcoming: query.upcoming === 'true',
-    });
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.activitiesService.findSessions(
+      tenantId,
+      requireActorId(req.user?.sub),
+      sessionsListFilters(query),
+    );
   }
 
   @Patch('sessions/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @ApiOperation({ summary: 'Update a session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Session updated' })
@@ -87,45 +95,12 @@ export class ActivitiesSessionsController {
     @Body() dto: UpdateSessionDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateSession(id, tenantId, dto);
-  }
-
-  @Post('sessions/:id/cancel')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Cancel a session with reason' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Session cancelled' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
-  cancelSession(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CancelSessionDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.cancelSession(id, tenantId, dto.reason);
-  }
-
-  @Post('sessions/:id/attendance')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  @ApiOperation({ summary: 'Record attendance for a session' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Attendance recorded' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Session not found' })
-  recordSessionAttendance(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RecordSessionAttendanceDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.recordSessionAttendance(
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.activitiesService.updateSession(
       id,
       tenantId,
-      dto.attendees,
+      requireActorId(req.user?.sub),
+      dto,
     );
   }
 }

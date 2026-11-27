@@ -217,7 +217,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useAssessmentGrades('a1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(gradesApi.fetchAssessmentGrades).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.fetchAssessmentGrades).toHaveBeenCalledWith('a1');
     });
 
     it('should not fetch when assessmentId is empty', () => {
@@ -255,7 +255,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useAssessment('a1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(gradesApi.fetchAssessmentById).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.fetchAssessmentById).toHaveBeenCalledWith('a1');
     });
 
     it('should not fetch when id is empty', () => {
@@ -269,7 +269,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useAssessmentStats('a1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(gradesApi.getAssessmentStatistics).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.getAssessmentStatistics).toHaveBeenCalledWith('a1');
     });
 
     it('should not fetch when assessmentId is empty', () => {
@@ -290,8 +290,8 @@ describe('useGrades Hooks', () => {
         class_id: 'c1',
         subject_id: 'sub1',
         term_id: 't1',
-        score: 85,
-        max_score: 100,
+        marks_obtained: 85,
+        max_marks: 100,
       };
 
       await act(async () => {
@@ -299,7 +299,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.enterGrade).toHaveBeenCalledWith(input, 'user1');
+      expect(gradesApi.enterGrade).toHaveBeenCalledWith(input);
     });
   });
 
@@ -308,8 +308,8 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useBulkEnterGrades(), { wrapper });
 
       const grades = [
-        { student_id: 's1', assessment_id: 'a1', class_id: 'c1', subject_id: 'sub1', term_id: 't1', score: 85, max_score: 100 },
-        { student_id: 's2', assessment_id: 'a1', class_id: 'c1', subject_id: 'sub1', term_id: 't1', score: 72, max_score: 100 },
+        { student_id: 's1', assessment_id: 'a1', class_id: 'c1', subject_id: 'sub1', term_id: 't1', marks_obtained: 85, max_marks: 100 },
+        { student_id: 's2', assessment_id: 'a1', class_id: 'c1', subject_id: 'sub1', term_id: 't1', marks_obtained: 72, max_marks: 100 },
       ];
 
       await act(async () => {
@@ -317,7 +317,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.bulkEnterGrades).toHaveBeenCalledWith(grades, 'user1');
+      expect(gradesApi.bulkEnterGrades).toHaveBeenCalledWith(grades);
     });
   });
 
@@ -326,11 +326,11 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useUpdateGrade(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ id: 'g1', data: { score: 90 } });
+        result.current.mutate({ id: 'g1', data: { marks_obtained: 90 } });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.updateGrade).toHaveBeenCalledWith('g1', { score: 90 });
+      expect(gradesApi.updateGrade).toHaveBeenCalledWith('g1', { marks_obtained: 90 });
     });
   });
 
@@ -344,8 +344,8 @@ describe('useGrades Hooks', () => {
         class_id: 'c1',
         subject_id: 'sub1',
         term_id: 't1',
-        score: 88,
-        max_score: 100,
+        marks_obtained: 88,
+        max_marks: 100,
       };
 
       await act(async () => {
@@ -353,10 +353,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.upsertGrade).toHaveBeenCalledWith(
-        { ...input, tenant_id: 'tenant1' },
-        'user1'
-      );
+      expect(gradesApi.upsertGrade).toHaveBeenCalledWith({ ...input, tenant_id: 'tenant1' });
     });
   });
 
@@ -365,7 +362,7 @@ describe('useGrades Hooks', () => {
       const { result } = renderHook(() => useBulkUpsertGrades(), { wrapper });
 
       const grades = [
-        { student_id: 's1', assessment_id: 'a1', class_id: 'c1', subject_id: 'sub1', term_id: 't1', score: 85, max_score: 100 },
+        { student_id: 's1', assessment_id: 'a1', class_id: 'c1', subject_id: 'sub1', term_id: 't1', marks_obtained: 85, max_marks: 100 },
       ];
 
       await act(async () => {
@@ -374,8 +371,7 @@ describe('useGrades Hooks', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(gradesApi.bulkUpsertGrades).toHaveBeenCalledWith(
-        grades.map(g => ({ ...g, tenant_id: 'tenant1' })),
-        'user1'
+        grades.map(g => ({ ...g, tenant_id: 'tenant1' }))
       );
     });
   });
@@ -389,7 +385,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.verifyGrade).toHaveBeenCalledWith('g1', 'tenant1', 'user1');
+      expect(gradesApi.verifyGrade).toHaveBeenCalledWith('g1');
     });
   });
 
@@ -402,7 +398,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.deleteGrade).toHaveBeenCalledWith('g1', 'tenant1');
+      expect(gradesApi.deleteGrade).toHaveBeenCalledWith('g1');
     });
   });
 
@@ -414,14 +410,14 @@ describe('useGrades Hooks', () => {
 
       const input = {
         name: 'Final Exam',
-        assessment_type: 'exam' as const,
+        type: 'exam' as const,
         term_id: 't1',
         class_id: 'c1',
         subject_id: 'sub1',
-        max_score: 100,
+        max_marks: 100,
         weight: 40,
         date: '2026-06-15',
-        tenant_id: 'tenant1',
+        status: 'draft' as const,
       };
 
       await act(async () => {

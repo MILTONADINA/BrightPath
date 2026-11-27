@@ -1,3 +1,4 @@
+import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrincipalService } from './principal.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,6 +11,7 @@ describe('PrincipalService', () => {
     staff: { count: jest.fn() },
     students: { count: jest.fn() },
     user_roles: { count: jest.fn() },
+    notifications: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -34,8 +36,11 @@ describe('PrincipalService', () => {
       expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
-    it('returns empty string when no tenant and no user', async () => {
-      expect(await service.resolveTenantId(undefined, undefined)).toBe('');
+    it('refuses with a 401 when no tenant and no user', async () => {
+      await expect(
+        service.resolveTenantId(undefined, undefined),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('looks up profile tenant when only userId given', async () => {
@@ -43,9 +48,11 @@ describe('PrincipalService', () => {
       expect(await service.resolveTenantId(undefined, 'u-1')).toBe('t-2');
     });
 
-    it('returns empty string when profile has no tenant', async () => {
+    it('refuses with a 403 when profile has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
-      expect(await service.resolveTenantId(undefined, 'u-1')).toBe('');
+      await expect(service.resolveTenantId(undefined, 'u-1')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -106,12 +113,43 @@ describe('PrincipalService', () => {
   });
 
   describe('systemAlerts', () => {
-    it('returns [] when tenant is empty', () => {
-      expect(service.systemAlerts('')).toEqual([]);
+    it('returns [] when tenant is empty', async () => {
+      await expect(service.systemAlerts('', 'principal-1')).resolves.toEqual(
+        [],
+      );
     });
 
-    it('returns [] (no system_alerts table) for a real tenant', () => {
-      expect(service.systemAlerts('t-1')).toEqual([]);
+    it('returns unread system notifications for the exact tenant and recipient', async () => {
+      mockPrisma.notifications.findMany.mockResolvedValue([
+        {
+          body: 'Configure backups',
+          link_url: '/settings/backups',
+          metadata: { notification_type: 'warning' },
+        },
+        { body: 'Maintenance complete', link_url: null, metadata: null },
+      ]);
+      await expect(service.systemAlerts('t-1', 'principal-1')).resolves.toEqual(
+        [
+          {
+            type: 'warning',
+            message: 'Configure backups',
+            action: '/settings/backups',
+          },
+          { type: 'info', message: 'Maintenance complete' },
+        ],
+      );
+      expect(mockPrisma.notifications.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't-1',
+          recipient_id: 'principal-1',
+          type: 'system',
+          read_at: null,
+          deleted_at: null,
+        },
+        select: { body: true, link_url: true, metadata: true },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
     });
   });
 });

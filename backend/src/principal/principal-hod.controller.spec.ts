@@ -46,7 +46,14 @@ describe('PrincipalHodController', () => {
   });
 
   it('resolves the tenant from the JWT and delegates to the service', async () => {
-    const req = { user: { sub: 'u1', tenant_id: 'tenant-1' } } as any;
+    const organizationScope = {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    };
+    const req = {
+      user: { sub: 'u1', tenant_id: 'tenant-1' },
+      organizationScope,
+    } as any;
     await controller.assignHod(dto, req);
 
     expect(mockPrincipal.resolveTenantId).toHaveBeenCalledWith(
@@ -57,6 +64,9 @@ describe('PrincipalHodController', () => {
       'tenant-1',
       dto.department_id,
       dto.hod_id,
+      'u1',
+      organizationScope,
+      'audit tool',
     );
   });
 
@@ -66,7 +76,10 @@ describe('PrincipalHodController', () => {
       ...dto,
       tenant_id: 'attacker',
     } as unknown as PrincipalAssignHodDto;
-    const req = { user: { sub: 'u2', tenant_id: 'real-tenant' } } as any;
+    const req = {
+      user: { sub: 'u2', tenant_id: 'real-tenant' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
     await controller.assignHod(forged, req);
     expect(mockHod.assignHod.mock.calls[0][0]).toBe('real-tenant');

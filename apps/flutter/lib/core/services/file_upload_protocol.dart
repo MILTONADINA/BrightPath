@@ -3,76 +3,87 @@ import 'dart:io';
 import 'file_upload_http.dart';
 import 'file_upload_models.dart';
 
-/// Durable upload reservation for a stable storage path.
+/// Durable upload checkpoint for one queued upload (feature 26 FR-012/FR-013).
 ///
-/// New operations persist the presigned capability before PUT. Legacy queue
-/// rows contain only the path/metadata because they were checkpointed after a
-/// successful PUT; [putWasAcknowledged] preserves that migration contract.
+/// Only non-authorizing data may be serialized: file identity and progress.
+/// The server-selected signed capability ([uploadUrl], [uploadUrlExpiresAt]) and
+/// the server-selected object key ([path]) are populated exclusively by
+/// [FileUploadProtocol.reserve] for one attempt, live only in memory, and are
+/// never written by [toReservationPatch]/[toUploadedPatch].
+///
+/// [fromData] deliberately ignores the legacy `uploadUrl`, `uploadUrlExpiresAt`
+/// and `uploadedPath` keys, so a checkpoint restored from a queue record holds
+/// no authority and must reacquire a capability before any byte transfer.
 class FileUploadCheckpoint {
-  final String path;
   final String category;
   final String fileName;
   final String mimeType;
   final int sizeBytes;
+
+  /// Progress state: the provider acknowledged this reservation's bytes.
+  final bool putAcknowledged;
+
+  /// In-memory-only one-purpose capability. Null on a restored checkpoint.
   final String? uploadUrl;
   final int? uploadUrlExpiresAt;
 
+  /// In-memory-only server-selected object key, required to confirm.
+  final String? path;
+
   const FileUploadCheckpoint({
-    required this.path,
     required this.category,
     required this.fileName,
     required this.mimeType,
     required this.sizeBytes,
+    this.putAcknowledged = false,
     this.uploadUrl,
     this.uploadUrlExpiresAt,
+    this.path,
   });
 
   static FileUploadCheckpoint? fromData(Map<String, dynamic> data) {
-    final path = data['uploadedPath'];
     final category = data['uploadCategory'];
     final fileName = data['uploadFileName'];
     final mimeType = data['uploadMimeType'];
     final sizeBytes = data['uploadSizeBytes'];
-    final uploadUrl = data['uploadUrl'];
-    final uploadUrlExpiresAt = data['uploadUrlExpiresAt'];
-    if (path is! String ||
-        category is! String ||
+    if (category is! String ||
         fileName is! String ||
         mimeType is! String ||
         sizeBytes is! int) {
       return null;
     }
+    // A legacy record's uploadUrl/uploadUrlExpiresAt/uploadedPath are NOT
+    // read: a previously issued capability never authorizes a new attempt.
     return FileUploadCheckpoint(
-      path: path,
       category: category,
       fileName: fileName,
       mimeType: mimeType,
       sizeBytes: sizeBytes,
-      uploadUrl: uploadUrl is String ? uploadUrl : null,
-      uploadUrlExpiresAt: uploadUrlExpiresAt is int ? uploadUrlExpiresAt : null,
+      putAcknowledged: putWasAcknowledged(data),
     );
   }
 
   static bool putWasAcknowledged(Map<String, dynamic> data) {
     final explicit = data['uploadPutAcknowledged'];
     if (explicit is bool) return explicit;
+    // Legacy rows were checkpointed after a successful PUT and carry no URL.
     return !data.containsKey('uploadUrl');
   }
 
-  bool hasUsableUploadUrl(int now) =>
+  /// True only for a capability this process recently received and that has not
+  /// expired. A restored checkpoint always returns false.
+  bool hasUsableCapability(int now) =>
       uploadUrl != null &&
       uploadUrl!.isNotEmpty &&
+      path != null &&
+      path!.isNotEmpty &&
       (uploadUrlExpiresAt == null || uploadUrlExpiresAt! > now + 5000);
 
   Map<String, dynamic> toReservationPatch() => {
-        'uploadedPath': path,
         'uploadCategory': category,
         'uploadFileName': fileName,
         'uploadMimeType': mimeType,
         'uploadSizeBytes': sizeBytes,
-        if (uploadUrl != null) 'uploadUrl': uploadUrl,
-        if (uploadUrlExpiresAt != null)
-          'uploadUrlExpiresAt': uploadUrlExpiresAt,
         'uploadPutAcknowledged': false,
       };
 
@@ -107,11 +118,11 @@ class FileUploadProtocol {
     );
     final expiresIn = presigned['expiresIn'];
     return FileUploadCheckpoint(
-      path: presigned['path'] as String,
       category: category,
       fileName: fileName,
       mimeType: mimeType,
       sizeBytes: sizeBytes,
+      path: presigned['path'] as String,
       uploadUrl: presigned['uploadUrl'] as String,
       uploadUrlExpiresAt: expiresIn is num
           ? DateTime.now()
@@ -144,8 +155,12 @@ class FileUploadProtocol {
     FileUploadCheckpoint checkpoint, {
     bool preserveDioException = false,
   }) {
+    final path = checkpoint.path;
+    if (path == null || path.isEmpty) {
+      throw const FileUploadException('Upload reservation has no object key');
+    }
     return _http.confirmUpload(
-      path: checkpoint.path,
+      path: path,
       category: checkpoint.category,
       fileName: checkpoint.fileName,
       mimeType: checkpoint.mimeType,

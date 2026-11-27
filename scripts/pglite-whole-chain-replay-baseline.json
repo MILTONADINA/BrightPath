@@ -1,0 +1,6 @@
+{
+  "clause": "INV-DATA-012",
+  "note": "Shrink-only. Every entry is a migration that fails a whole-chain replay into PGlite with the Supabase stub in scripts/lib/pglite-whole-chain-replay.mjs, or a Prisma column the replayed schema does not match. Remove an entry when it stops failing; never add one to make a change pass.",
+  "replay_failures": [],
+  "mismatches": []
+}

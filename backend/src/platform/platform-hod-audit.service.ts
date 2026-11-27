@@ -1,13 +1,15 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { normalizeRole, APP_ROLES } from '../auth/app-roles';
-import { assertHodUserInTenant } from '../principal/principal-hod-tenant-guard';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { APP_ROLES } from '../auth/app-roles';
 import { AssignHodDto } from './dto/assign-hod.dto';
+import { completePlatformAuditIdScan } from './platform-hod-audit-pagination.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  departmentScopeWhere,
+  hodRoleScopeWhere,
+  requireHodAuditScope,
+} from './platform-hod-audit-scope.helper';
+import { assignPlatformHod } from './platform-hod-audit-assignment.helper';
 
 export interface DepartmentOption {
   id: string;
@@ -45,28 +47,47 @@ export class PlatformHodAuditService {
 
   /** Whether the caller themself holds a platform-admin role (any tenant). */
   async isPlatformAdmin(userId: string): Promise<{ isPlatformAdmin: boolean }> {
-    const roles = await this.prisma.user_roles.findMany({
-      where: { user_id: userId },
-      select: { role: true },
-      take: 100,
+    // INV-TRUTH-004: ask the database for the capability itself; filtering a
+    // capped role prefix can hide a later platform_admin/super_admin grant.
+    const grant = await this.prisma.user_roles.findFirst({
+      where: {
+        user_id: userId,
+        role: {
+          in: [APP_ROLES.PLATFORM_ADMIN, 'super_admin'],
+          mode: 'insensitive',
+        },
+      },
+      select: { id: true },
     });
-    const isPlatformAdmin = roles.some(
-      (r) => normalizeRole(r.role) === APP_ROLES.PLATFORM_ADMIN,
-    );
-    return { isPlatformAdmin };
+    return { isPlatformAdmin: grant !== null };
   }
 
   /** Departments in the caller's tenant, flagged with whether a HOD is bound. */
-  async departments(userId: string): Promise<DepartmentOption[]> {
+  async departments(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ): Promise<DepartmentOption[]> {
+    const scope = requireHodAuditScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const departments = await this.prisma.departments.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, head_of_department_id: true },
-      orderBy: { name: 'asc' },
-      take: 1000,
-    });
+    const departments = await completePlatformAuditIdScan((cursorArgs, take) =>
+      this.prisma.departments.findMany({
+        ...cursorArgs,
+        where: { tenant_id: tenantId, ...departmentScopeWhere(scope) },
+        select: {
+          id: true,
+          name: true,
+          head_of_department_id: true,
+          organization_id: true,
+          school_id: true,
+          created_at: true,
+        },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
     if (!departments.length) return [];
+    departments.sort((a, b) => a.name.localeCompare(b.name));
 
     const assignments = await this.prisma.hod_assignments.findMany({
       // prisma-scan-allow-unbounded: bounded by the in:departmentIds set
@@ -87,15 +108,27 @@ export class PlatformHodAuditService {
   }
 
   /** HOD-role users in the caller's tenant with no active department. */
-  async orphanedHods(userId: string): Promise<OrphanedHodRow[]> {
+  async orphanedHods(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ): Promise<OrphanedHodRow[]> {
+    const scope = requireHodAuditScope(actorScope);
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
 
-    const hodRoles = await this.prisma.user_roles.findMany({
-      where: { tenant_id: tenantId, role: { in: HOD_ROLES } },
-      select: { user_id: true },
-      take: 500,
-    });
+    const hodRoles = await completePlatformAuditIdScan((cursorArgs, take) =>
+      this.prisma.user_roles.findMany({
+        ...cursorArgs,
+        where: {
+          tenant_id: tenantId,
+          role: { in: HOD_ROLES },
+          ...hodRoleScopeWhere(scope),
+        },
+        select: { id: true, user_id: true, created_at: true },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
     const hodUserIds = [...new Set(hodRoles.map((r) => r.user_id))];
     if (!hodUserIds.length) return [];
 
@@ -114,12 +147,21 @@ export class PlatformHodAuditService {
 
     const profiles = await this.prisma.profiles.findMany({
       // prisma-scan-allow-unbounded: bounded by the in:orphanIds set
-      where: { id: { in: orphanIds }, tenant_id: tenantId },
+      where: {
+        id: { in: orphanIds },
+        tenant_id: tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
+      },
       select: { id: true, full_name: true, email: true },
     });
     const profileById = new Map(profiles.map((p) => [p.id, p]));
+    const visibleIds = scope.tenantWide
+      ? orphanIds
+      : profiles.map((profile) => profile.id);
 
-    return orphanIds.map((id) => {
+    return visibleIds.map((id) => {
       const profile = profileById.get(id);
       return {
         id,
@@ -134,39 +176,9 @@ export class PlatformHodAuditService {
   async assignHod(
     userId: string,
     dto: AssignHodDto,
+    actorScope?: ActorOrganizationScope,
   ): Promise<{ success: boolean }> {
     const tenantId = await this.tenant(userId);
-    if (!tenantId) throw new BadRequestException('Tenant context required');
-
-    const department = await this.prisma.departments.findFirst({
-      where: { id: dto.departmentId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!department) throw new NotFoundException('Department not found');
-
-    // Re-assert the HOD user belongs to this tenant before the write.
-    await assertHodUserInTenant(this.prisma, tenantId, dto.hodId);
-
-    const existing = await this.prisma.hod_assignments.findFirst({
-      where: {
-        tenant_id: tenantId,
-        department_id: dto.departmentId,
-        user_id: dto.hodId,
-        end_date: null,
-      },
-      select: { id: true },
-    });
-    if (existing) return { success: true };
-
-    const today = await resolveTenantLocalDate(this.prisma, tenantId);
-    await this.prisma.hod_assignments.create({
-      data: {
-        tenant_id: tenantId,
-        department_id: dto.departmentId,
-        user_id: dto.hodId,
-        start_date: today,
-      },
-    });
-    return { success: true };
+    return assignPlatformHod(this.prisma, tenantId, dto, actorScope);
   }
 }

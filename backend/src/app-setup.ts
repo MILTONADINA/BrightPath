@@ -1,13 +1,22 @@
-import {
-  INestApplication,
-  ValidationPipe,
-  Logger,
-  BadRequestException,
-} from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import helmet from 'helmet';
+import { BrightPathValidationPipe } from './common/validation/brightpath-validation.pipe';
+import { createBodyCapMiddleware } from './common/security-content/body-cap.middleware';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { createBrightPathOpenApiDocument } from './openapi-response-envelope';
+import { isReleaseRestrictedRuntime } from './common/guards/release-admission.guard';
+import { BFF_COOKIE } from './auth/bff-http-policy.helper';
+import { BFF_SESSION_SECURITY } from './auth/bff-web-session.swagger';
+import { resolveTrustProxyHops } from './server-runtime.helper';
+import { isExplicitDevelopmentOrTest } from './common/runtime-environment';
+import {
+  ApiAuthorityCorsPolicy,
+  apiAuthorityBffCorsBinding,
+} from './common/api-authority-cors-policy.helper';
+import { LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES } from './integrations/lms-video-webhook.helper';
+import { SENSITIVE_NO_STORE_CACHE_CONTROL } from './common/interceptors/response.interceptor';
 
 // Single source of truth for runtime app configuration, shared by the
 // long-running server entry (`main.ts` → app.listen, used locally and by any
@@ -22,20 +31,22 @@ const SWAGGER_PROD_SERVER =
 /** Apply every global pipe/interceptor/middleware to a created Nest app. */
 export function configureApp(
   app: INestApplication,
-  opts: { skipCors?: boolean } = {},
+  opts: { skipCors?: boolean; allowSwaggerExport?: boolean } = {},
 ): void {
   const logger = new Logger('AppSetup');
 
   // Structured logging interceptor — every request logged with tenantId, userId, duration
   app.useGlobalInterceptors(new LoggingInterceptor());
 
-  // Behind a proxy (Vercel), trust the leftmost X-Forwarded-For so req.ip is the
-  // real client IP. Without this the rate limiter (ThrottlerGuard) and request
-  // logging key on the proxy IP, so every client shares one bucket — making
-  // per-IP limits either useless or accidentally global. Trust exactly one hop.
+  // Behind a proxy (Vercel, or Cloudflare Tunnel + Caddy when self-hosted), trust
+  // exactly the configured number of X-Forwarded-For hops (default 1) so req.ip
+  // is the real client IP. Without this the rate limiter (ThrottlerGuard) and
+  // request logging key on the proxy IP, so every client shares one bucket —
+  // making per-IP limits either useless or accidentally global. A malformed
+  // TRUST_PROXY_HOPS throws here, so the process fails closed at boot.
   const expressInstance = app.getHttpAdapter?.()?.getInstance?.() as
     { set?: (k: string, v: unknown) => void } | undefined;
-  expressInstance?.set?.('trust proxy', 1);
+  expressInstance?.set?.('trust proxy', resolveTrustProxyHops(process.env));
 
   // HTTP security headers (Batch 1.1)
   app.use(
@@ -45,7 +56,9 @@ export function configureApp(
       hidePoweredBy: true,
       dnsPrefetchControl: { allow: false },
       ieNoOpen: true,
-      hsts: { maxAge: 31536000, includeSubDomains: true, preload: true },
+      // O-79-1 (feature 79): no HSTS preload until the LB-29 domain and
+      // subdomain lifecycle is approved; the shorter interim max-age is open.
+      hsts: { maxAge: 31536000, includeSubDomains: true, preload: false },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       contentSecurityPolicy: false, // JSON API — CSP unnecessary.
       crossOriginEmbedderPolicy: false, // Required for mobile clients
@@ -61,10 +74,7 @@ export function configureApp(
       res: { setHeader: (k: string, v: string) => void },
       next: () => void,
     ) => {
-      res.setHeader(
-        'Cache-Control',
-        'no-store, no-cache, must-revalidate, proxy-revalidate',
-      );
+      res.setHeader('Cache-Control', SENSITIVE_NO_STORE_CACHE_CONTROL);
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
       res.setHeader('Surrogate-Control', 'no-store');
@@ -77,9 +87,9 @@ export function configureApp(
   // conflicting headers. The long-running container entry (main.ts) keeps the
   // NestJS-managed CORS below.
   if (!opts.skipCors) {
-    const isProduction = process.env.NODE_ENV === 'production';
+    const isProduction = !isExplicitDevelopmentOrTest();
     const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
-    const allowedOrigins = (
+    const staticOrigins = (
       isProduction
         ? [frontendUrl, process.env.MARKETING_URL]
         : [
@@ -94,6 +104,13 @@ export function configureApp(
             frontendUrl,
           ]
     ).filter((o): o is string => Boolean(o));
+    // FR-009: this entry always answers credentialed CORS, so while the BFF is
+    // enabled only the exact BFF_PORTAL_ORIGIN is admitted here.
+    const corsPolicy = new ApiAuthorityCorsPolicy({
+      staticOrigins,
+      allowLoopback: false,
+      bff: apiAuthorityBffCorsBinding(process.env),
+    });
     app.enableCors({
       // F-073: use the function-origin callback so a DISALLOWED origin gets
       // NEITHER Access-Control-Allow-Origin NOR Access-Control-Allow-Credentials.
@@ -105,7 +122,7 @@ export function configureApp(
         origin: string | undefined,
         cb: (err: Error | null, allow?: boolean) => void,
       ) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || corsPolicy.decideCredentialed(origin)) {
           cb(null, true);
         } else {
           cb(null, false);
@@ -119,46 +136,68 @@ export function configureApp(
         'Accept',
         'X-Requested-With',
         'X-BrightPath-Surface',
+        'X-Request-Id',
+        'Idempotency-Key',
         'X-Idempotency-Key',
       ],
     });
   }
 
-  // Global validation pipe for DTOs
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      exceptionFactory: (errors) => {
-        logger.error(`Validation failed for ${errors.length} fields`);
-        return new BadRequestException({
-          message: 'Validation failed',
-          errors: errors.map((e) => ({
-            field: e.property,
-            constraints: e.constraints,
-          })),
-        });
-      },
-    }),
-  );
+  // Global validation pipe for DTOs (feature 53 FR-002/FR-007): whitelist,
+  // forbidNonWhitelisted and transform with typed VALIDATION.* failures.
+  app.useGlobalPipes(new BrightPathValidationPipe());
 
   // API versioning — all endpoints prefixed with /api/v1
   app.setGlobalPrefix('api/v1');
 
   // Body parsing
+  // Feature 55 FR-002: provider callbacks are verified over their exact raw
+  // bytes, so this prefix (and only this prefix) keeps the body as a Buffer.
+  // Mounted before express.json so the JSON parser never re-serialises it.
+  // Operator routes under .../callbacks/receipts keep ordinary JSON parsing.
+  const rawCallbackBody = express.raw({ type: () => true, limit: '64kb' });
+  app.use(
+    '/api/v1/integrations/callbacks',
+    (
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) =>
+      req.path.startsWith('/receipts/')
+        ? next()
+        : rawCallbackBody(req, res, next),
+  );
+  // FR-023: provider callbacks are verified over their exact raw bytes.
+  app.use(
+    '/api/v1/payments/providers',
+    express.raw({ type: () => true, limit: '64kb' }),
+  );
+  // Feature 72 FR-003: the video provider webhook must see the exact signed
+  // bytes, so its path gets a capped raw parser before the global JSON parser.
+  app.use(
+    '/api/v1/integrations/video/webhooks',
+    express.raw({ type: () => true, limit: LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES }),
+  );
+  // Body parsing. The per-route cap (feature 79 FR-015, O-79-6: 1 MB default,
+  // larger caps justified per route) parses JSON/urlencoded bodies first and
+  // answers 413 before any guard, pipe or handler; the 10mb parsers below stay
+  // as the transport ceiling and skip an already-consumed body.
+  app.use(createBodyCapMiddleware());
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-  maybeSetupSwagger(app, logger);
+  maybeSetupSwagger(app, logger, opts.allowSwaggerExport === true);
 }
 
-/** Swagger is on outside production, when explicitly enabled, or for export. */
-function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
-  const enableSwagger =
-    process.env.NODE_ENV !== 'production' ||
-    process.env.SWAGGER_ENABLED === 'true' ||
-    process.env.SWAGGER_EXPORT === 'true';
+/** Swagger is never runtime-discoverable while production is contained. */
+function maybeSetupSwagger(
+  app: INestApplication,
+  logger: Logger,
+  allowSwaggerExport: boolean,
+): void {
+  const exportMode =
+    allowSwaggerExport && process.env.SWAGGER_EXPORT === 'true';
+  const enableSwagger = exportMode || !isReleaseRestrictedRuntime(process.env);
   if (!enableSwagger) return;
 
   const swaggerConfig = new DocumentBuilder()
@@ -166,7 +205,11 @@ function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
     .setDescription(
       'Multi-surface school management platform API. ' +
         'Serves web portal (React/MUI), native apps (Flutter), and PWA. ' +
-        'All business data access goes through this API — no direct database calls from clients.',
+        'All business data access goes through this API — no direct database calls from clients. ' +
+        'A tenant without an active subscription is denied business operations with HTTP 402 ' +
+        'and error.code "SUBSCRIPTION.INACTIVE" (SubscriptionGuard); other 402s carry their own ' +
+        'domain code (e.g. "PAYMENT.INSUFFICIENT_FUNDS"). Operations marked ' +
+        '`x-subscription-guard-exempt` never return the subscription 402.',
     )
     .setVersion('1.0')
     .addBearerAuth(
@@ -178,11 +221,22 @@ function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
       },
       'supabase-jwt',
     )
+    .addCookieAuth(
+      BFF_COOKIE,
+      {
+        type: 'apiKey',
+        in: 'cookie',
+        name: BFF_COOKIE,
+        description:
+          'ADR-005 portal session cookie, set by POST /api/v1/auth/web-session/login',
+      },
+      BFF_SESSION_SECURITY,
+    )
     .addServer('http://localhost:3000', 'Local development')
     .addServer(SWAGGER_PROD_SERVER, 'Production')
     .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  const document = createBrightPathOpenApiDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
@@ -193,7 +247,7 @@ function maybeSetupSwagger(app: INestApplication, logger: Logger): void {
   });
 
   // Export OpenAPI spec to file (for Dart SDK generation) — server entry only.
-  if (process.env.SWAGGER_EXPORT === 'true') {
+  if (exportMode) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require('fs') as typeof import('fs');
     fs.writeFileSync('./openapi.json', JSON.stringify(document, null, 2));

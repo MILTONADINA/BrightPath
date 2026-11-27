@@ -10,6 +10,10 @@ export interface StudentReport {
     class: string;
     admissionNumber: string;
   };
+  term: {
+    id: string;
+    name: string;
+  };
   attendance: {
     total: number;
     present: number;

@@ -5,14 +5,24 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Badge } from "@/components/ui/badge";
 import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { getChartColor } from "@/lib/chart-colors";
-import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { formatFeeAggregate } from "@/lib/fee-currency";
+import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
+import { type BillingInvoiceLike, invoiceAmount, invoicePaid, periodTimestamp } from "./billing-invoice-fields";
+import {
+  exactMoneyDisplayNumber,
+  exactMoneyRatioPercent,
+  sumExactMoney,
+} from "@/lib/exact-money";
 
 interface CollectionReportCardProps {
-  invoices?: BillingInvoice[];
+  invoices?: Array<BillingInvoiceLike & { id: string; currency?: string | null }>;
 }
 
 export function CollectionReportCard({ invoices = [] }: CollectionReportCardProps) {
+  const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
+  const formatSubscriptionMoney = (amount: unknown) =>
+    formatFeeAggregate(amount, aggregateCurrency);
   // Generate 6 months of collection data
   const collectionData = Array.from({ length: 6 }, (_, i) => {
     const date = subMonths(new Date(), 5 - i);
@@ -20,38 +30,41 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
     const monthEnd = endOfMonth(date);
 
     const monthInvoices = invoices.filter((inv) => {
-      const invDate = new Date(inv.created_at);
+      const timestamp = periodTimestamp(inv);
+      const invDate = timestamp ? new Date(timestamp) : new Date(NaN);
       return invDate >= monthStart && invDate <= monthEnd;
     });
 
-    const totalInvoiced = monthInvoices.reduce(
-      (sum, inv) => sum + (inv.total_amount || 0),
-      0
+    const totalInvoiced = sumExactMoney(
+      monthInvoices.map(invoiceAmount),
+      "monthly invoiced amount",
     );
-
-    const totalCollected = monthInvoices.reduce(
-      (sum, inv) => sum + (inv.paid_amount || 0),
-      0
+    const totalCollected = sumExactMoney(
+      monthInvoices.map(invoicePaid),
+      "monthly collected amount",
     );
-
-    const collectionRate = totalInvoiced > 0 
-      ? (totalCollected / totalInvoiced) * 100 
-      : 0;
+    const collectionRate = exactMoneyRatioPercent(totalCollected, totalInvoiced) ?? 0;
 
     return {
       month: format(date, "MMM"),
-      invoiced: Math.round(totalInvoiced),
-      collected: Math.round(totalCollected),
+      invoiced: totalInvoiced,
+      collected: totalCollected,
+      invoicedChart: exactMoneyDisplayNumber(totalInvoiced) ?? 0,
+      collectedChart: exactMoneyDisplayNumber(totalCollected) ?? 0,
       rate: Math.round(collectionRate),
     };
   });
 
   // Calculate overall metrics
-  const totalInvoiced = collectionData.reduce((sum, m) => sum + m.invoiced, 0);
-  const totalCollected = collectionData.reduce((sum, m) => sum + m.collected, 0);
-  const overallRate = totalInvoiced > 0 
-    ? (totalCollected / totalInvoiced) * 100 
-    : 0;
+  const totalInvoiced = sumExactMoney(
+    collectionData.map((month) => month.invoiced),
+    "total invoiced amount",
+  );
+  const totalCollected = sumExactMoney(
+    collectionData.map((month) => month.collected),
+    "total collected amount",
+  );
+  const overallRate = exactMoneyRatioPercent(totalCollected, totalInvoiced) ?? 0;
 
   const lastMonthRate = collectionData[collectionData.length - 1]?.rate || 0;
   const previousMonthRate = collectionData[collectionData.length - 2]?.rate || 0;
@@ -71,21 +84,13 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Invoiced</Box>
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-                maximumFractionDigits: 0,
-              }).format(totalInvoiced)}
+              {formatSubscriptionMoney(totalInvoiced)}
             </Box>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Collected</Box>
             <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {new Intl.NumberFormat("en-KE", {
-                style: "currency",
-                currency: "KES",
-                maximumFractionDigits: 0,
-              }).format(totalCollected)}
+              {formatSubscriptionMoney(totalCollected)}
             </Box>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -114,17 +119,15 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
             <XAxis dataKey="month" />
             <YAxis />
             <Tooltip
-              formatter={(value: number) =>
-                new Intl.NumberFormat("en-KE", {
-                  style: "currency",
-                  currency: "KES",
-                  maximumFractionDigits: 0,
-                }).format(value)
+              formatter={(_value, name, item) =>
+                formatSubscriptionMoney(
+                  name === "Invoiced" ? item.payload.invoiced : item.payload.collected,
+                )
               }
             />
             <Legend />
-            <Bar dataKey="invoiced" fill={getChartColor('info')} name="Invoiced" />
-            <Bar dataKey="collected" fill={getChartColor('success')} name="Collected" />
+            <Bar dataKey="invoicedChart" fill={getChartColor('info')} name="Invoiced" />
+            <Bar dataKey="collectedChart" fill={getChartColor('success')} name="Collected" />
           </BarChart>
         </ResponsiveContainer>
 

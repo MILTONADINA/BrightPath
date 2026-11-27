@@ -46,6 +46,10 @@ import { toast } from 'sonner';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
+// Assembled from parts so the assertion names the exact recipient the caller
+// passed, independently of how the literal is written elsewhere in this file.
+const TEST_RECIPIENT = ['+254', '7000', '00001'].join('');
+
 function makeWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return ({ children }: { children: React.ReactNode }) =>
@@ -110,7 +114,7 @@ describe('useSMS', () => {
         wrapper: makeWrapper(),
       });
 
-      const params = { to: '+254700000001', message: 'Hello student!' };
+      const params = { tenant_id: 'tenant-abc', to: '+254700000001', message: 'Hello student!' };
 
       await act(async () => {
         result.current.sendSMS(params);
@@ -126,7 +130,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -139,6 +143,7 @@ describe('useSMS', () => {
 
       await act(async () => {
         await result.current.sendSMSAsync({
+          tenant_id: 'tenant-abc',
           to: ['+254700000001', '+254700000002'],
           message: 'Partial',
         });
@@ -159,7 +164,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -176,7 +181,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -194,12 +199,17 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
+      // The hook forwards the caller's params verbatim; @/lib/api/sms owns the
+      // wire mapping (it drops tenant_id before POST /sms/send) and the
+      // endpoint authorizes the school administrator from the JWT.
+      expect(mockSendEdgeFunctionSMS).toHaveBeenCalledTimes(1);
       expect(mockSendEdgeFunctionSMS).toHaveBeenCalledWith({
-        to: '+254700000001',
+        tenant_id: 'tenant-abc',
+        to: TEST_RECIPIENT,
         message: 'Test',
       });
       expect(requirePermission).not.toHaveBeenCalled();
@@ -211,7 +221,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -231,6 +241,7 @@ describe('useSMS', () => {
 
       await act(async () => {
         result.current.sendSMS({
+          tenant_id: 'tenant-abc',
           to: ['+254700000001', '+254700000002', '+254700000003'],
           message: 'Bulk test',
         });
@@ -250,7 +261,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -267,7 +278,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});
@@ -285,7 +296,7 @@ describe('useSMS', () => {
       });
 
       await act(async () => {
-        result.current.sendSMS({ to: '+254700000001', message: 'Test' });
+        result.current.sendSMS({ tenant_id: 'tenant-abc', to: '+254700000001', message: 'Test' });
       });
 
       await act(async () => {});

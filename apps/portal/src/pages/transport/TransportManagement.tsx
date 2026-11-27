@@ -13,36 +13,41 @@ import { fetchTransportRoutes, createTransportRoute, type TransportRoute } from 
 import { fetchMyOrganizationId } from "@/lib/api/profile";
 import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
+import { AssignLearnerDialog } from "./custody/AssignLearnerDialog";
 
 export default function TransportManagement() {
   const { toast } = useToast();
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
   const [newRoute, setNewRoute] = useState({
     route_name: "",
     driver_name: "",
     driver_phone: "",
     vehicle_number: "",
     capacity: 0,
-    fee_amount: 0,
+    // INV-MONEY-002: monthly_fee is @IsExactMoney — the fee stays as the TEXT
+    // the admin typed and is converted once, at the API boundary. `parseFloat`
+    // here produced NaN for an empty field and a JSON number for a filled one.
+    fee_amount: "",
   });
 
   const { data: routes, isLoading } = useQuery({
     queryKey: ["transport-routes", profile?.tenant_id],
-    queryFn: () => fetchTransportRoutes(profile?.tenant_id),
+    queryFn: () => fetchTransportRoutes(profile?.tenant_id ?? undefined),
     enabled: !!profile?.tenant_id,
   });
 
   const addRouteMutation = useMutation({
     mutationFn: async (route: typeof newRoute) => {
-      let orgId = profile?.organization_id; 
-      
+      let orgId = profile?.organization_id;
+
       if (!orgId) {
         // Fetch explicit organization ID
         orgId = await fetchMyOrganizationId() as string;
       }
-      
+
       // Fallback to tenant_id if orgId is still missing (assuming 1:1 map for simple tenants)
       if (!orgId && profile?.tenant_id) {
          orgId = profile.tenant_id;
@@ -51,7 +56,7 @@ export default function TransportManagement() {
       if (!orgId) {
         throw new Error("Organization context missing");
       }
-      
+
       // Map form state to API input
       return createTransportRoute({
         ...route,
@@ -61,7 +66,7 @@ export default function TransportManagement() {
       }, profile?.tenant_id || undefined);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      void queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
       toast({ title: "Route added successfully" });
       setIsDialogOpen(false);
       setNewRoute({
@@ -70,7 +75,7 @@ export default function TransportManagement() {
         driver_phone: "",
         vehicle_number: "",
         capacity: 0,
-        fee_amount: 0,
+        fee_amount: "",
       });
     },
     onError: (error: Error) => {
@@ -88,6 +93,10 @@ export default function TransportManagement() {
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Manage school transport routes and assignments</Box>
         </div>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+        {/* US-38.3: trip-seat assignment; the server decides capacity and consent. */}
+        <Button variant="outline" onClick={() => setAssignOpen(true)}>Assign learner</Button>
+        <AssignLearnerDialog open={assignOpen} onClose={() => setAssignOpen(false)} />
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -140,8 +149,10 @@ export default function TransportManagement() {
                 <Label>Monthly Fee</Label>
                 <Input
                   type="number"
+                  min={0}
+                  step="0.01"
                   value={newRoute.fee_amount}
-                  onChange={(e) => setNewRoute({ ...newRoute, fee_amount: parseFloat(e.target.value) })}
+                  onChange={(e) => setNewRoute({ ...newRoute, fee_amount: e.target.value })}
                 />
               </div>
               <Button onClick={() => addRouteMutation.mutate(newRoute)} sx={{ width: '100%' }}>
@@ -150,6 +161,7 @@ export default function TransportManagement() {
             </Box>
           </DialogContent>
         </Dialog>
+        </Box>
       </Box>
 
       <Card>

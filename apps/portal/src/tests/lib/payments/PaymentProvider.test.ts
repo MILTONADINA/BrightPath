@@ -8,10 +8,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   MPesaProvider,
   MTNMoMoProvider,
-  CardProvider,
-  BankProvider,
   PaymentManager,
 } from "@/lib/payments/PaymentProvider";
+import * as providerModule from "@/lib/payments/PaymentProvider";
 
 // Shared mock functions for backendApi calls
 const mockPost = vi.fn();
@@ -26,7 +25,7 @@ vi.mock("@/lib/api/backendApi", () => ({
 }));
 
 // Mock supabase (no longer used by PaymentProvider, but still imported transitively)
-vi.mock("@/integrations/supabase/client", () => ({
+vi.mock("@/lib/auth/supabase-client", () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
@@ -66,7 +65,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 1000,
+        amount: '1000.00',
         currency: "KES",
         phoneNumber: "254712345678",
         reference: "INV-001",
@@ -97,7 +96,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 1000,
+        amount: '1000.00',
         currency: "KES",
         phoneNumber: "invalid",
         reference: "INV-001",
@@ -111,7 +110,7 @@ describe("Payment Providers", () => {
       mockGet.mockResolvedValue({
         data: {
           status: "completed",
-          amount: 1000,
+          amount: '1000.00',
           paid_at: "2023-01-01T00:00:00Z",
         },
         status: 200,
@@ -120,7 +119,7 @@ describe("Payment Providers", () => {
       const result = await provider.getStatus("test-transaction-id");
 
       expect(result.status).toBe("success");
-      expect(result.amount).toBe(1000);
+      expect(result.amount).toBe('1000.00');
     });
   });
 
@@ -141,7 +140,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await provider.initiate({
-        amount: 10000,
+        amount: '10000.00',
         currency: "UGX",
         phoneNumber: "256712345678",
         reference: "INV-002",
@@ -154,7 +153,7 @@ describe("Payment Providers", () => {
 
     it("should require phone number", async () => {
       const result = await provider.initiate({
-        amount: 10000,
+        amount: '10000.00',
         currency: "UGX",
         reference: "INV-002",
       });
@@ -166,7 +165,7 @@ describe("Payment Providers", () => {
     it("should return false for unsupported currency in MTN MoMo", async () => {
       const paymentDetails = {
         invoiceId: "inv_123",
-        amount: 1000,
+        amount: '1000.00',
         currency: "USD", // Unsupported
         description: "Test payment",
         customer: {
@@ -180,77 +179,13 @@ describe("Payment Providers", () => {
     });
   });
 
-  describe("CardProvider", () => {
-    const provider = new CardProvider();
-
-    it("is gated: card initiation fails fast and never calls a payments route", async () => {
-      // The generic CardProvider.initiate is intentionally gated. The live card
-      // flow runs through POST /finance/stripe/create-intent (StripeGateway),
-      // which takes { invoiceId, amount } — not this provider's
-      // { reference, email, currency } shape. There is no /payments/card/initiate
-      // backend route, so this returns a structured failure instead of firing a
-      // doomed 404.
-      const result = await provider.initiate({
-        amount: 5000,
-        currency: "USD",
-        email: "test@example.com",
-        reference: "INV-003",
-      });
-
-      expect(result.success).toBe(false);
-      expect(result.provider).toBe("card");
-      expect(result.error).toContain("finance gateway");
-      expect(mockPost).not.toHaveBeenCalled();
-    });
-
-    it("should verify Stripe webhook", async () => {
-      const payload = {
-        type: "payment_intent.succeeded",
-        data: {
-          object: {
-            id: "pi_test123",
-            amount: 500000,
-            currency: "usd",
-            status: "succeeded",
-            metadata: {
-              invoice_number: "INV-003",
-            },
-          },
-        },
-      };
-
-      const result = await provider.verifyWebhook(payload, "test-signature");
-
-      expect(result).not.toBeNull();
-      expect(result?.status).toBe("success");
-      expect(result?.amount).toBe(5000); // Stripe uses cents
-    });
-  });
-
-  describe("BankProvider", () => {
-    const provider = new BankProvider();
-
-    it("should create pending bank transfer record", async () => {
-      mockPost.mockResolvedValue({
-        data: {
-          id: "bank-123",
-          payment_reference: "test-transaction-id",
-          status: "pending",
-        },
-        status: 201,
-      });
-
-      const result = await provider.initiate({
-        amount: 100000,
-        currency: "USD",
-        reference: "INV-004",
-        description: "Bank transfer payment",
-        metadata: { tenant_id: "test-tenant" },
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.provider).toBe("bank");
-    });
+  // FR-028 R6: the bank/card provider module had no production importer and
+  // its BankProvider called POST /payments/bank/initiate, a route the profile
+  // disables (DISABLE-SPEC). The module is deleted; a restored export — and so
+  // a restored portal caller of that route — must fail this spec.
+  it("exposes no bank or card provider", () => {
+    expect("CardProvider" in providerModule).toBe(false);
+    expect("BankProvider" in providerModule).toBe(false);
   });
 
   describe("PaymentManager", () => {
@@ -271,7 +206,7 @@ describe("Payment Providers", () => {
       });
 
       const result = await manager.initiate("mpesa", {
-        amount: 1000,
+        amount: '1000.00',
         currency: "KES",
         phoneNumber: "254712345678",
         reference: "INV-001",
@@ -284,7 +219,7 @@ describe("Payment Providers", () => {
       const manager = new PaymentManager();
 
       const result = await manager.initiate("unknown", {
-        amount: 1000,
+        amount: '1000.00',
         currency: "USD",
         reference: "INV-001",
       });

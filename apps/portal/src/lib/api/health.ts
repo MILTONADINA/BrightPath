@@ -6,6 +6,17 @@
  */
 
 import { backendApi } from './backendApi';
+import { fetchAllNumberedRows } from './pagination';
+import type { MedicalRecord } from './health-medical';
+export {
+  fetchMedicalRecords,
+  fetchMedicalRecordStatistics,
+  fetchMedicalRecordByStudent,
+  createMedicalRecord,
+  updateMedicalRecord,
+  deleteMedicalRecord,
+} from './health-medical';
+export type { MedicalRecord, MedicalRecordPage } from './health-medical';
 
 // ============= INTERFACES =============
 
@@ -62,7 +73,6 @@ export async function recordClinicVisit(input: {
   weight?: number;
   referred_to?: string;
   return_to_class?: boolean;
-  attended_by?: string;
   notes?: string;
 }): Promise<ClinicVisit> {
   const { data } = await backendApi.post<ClinicVisit>('/clinic-visits', input);
@@ -83,15 +93,21 @@ export async function fetchClinicVisits(params: {
   endDate?: string;
   attendedBy?: string;
 }): Promise<ClinicVisit[]> {
-  const { data } = await backendApi.get<ClinicVisit[]>('/clinic-visits', { params });
-  return data;
+  return fetchAllNumberedRows<ClinicVisit>(
+    (page) => backendApi.get('/clinic-visits', {
+      params: { ...params, page, limit: 100 },
+    }),
+    { resource: 'Clinic visit interval' },
+  );
 }
 
 export async function getStudentClinicHistory(studentId: string): Promise<ClinicVisit[]> {
-  const { data } = await backendApi.get<ClinicVisit[]>(
-    `/clinic-visits/student/${studentId}`
+  return fetchAllNumberedRows<ClinicVisit>(
+    (page) => backendApi.get(`/clinic-visits/student/${studentId}`, {
+      params: { page, limit: 100 },
+    }),
+    { resource: 'Student clinic history' },
   );
-  return data;
 }
 
 export async function getClinicStatistics(
@@ -190,65 +206,12 @@ export async function getStudentHealthProfile(studentId: string): Promise<{
 
 // ============= MEDICAL RECORDS =============
 
-export interface MedicalRecord {
-  id: string;
-  student_id: string;
-  tenant_id: string;
-  blood_type?: string;
-  allergies?: string[];
-  medications?: string[];
-  conditions?: string[];
-  emergency_contact?: string;
-  emergency_phone?: string;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export async function fetchMedicalRecords(_tenantId?: string): Promise<MedicalRecord[]> {
-  const { data } = await backendApi.get<MedicalRecord[]>('/medical-records');
-  return data;
-}
-
-export async function fetchMedicalRecordByStudent(
-  studentId: string
-): Promise<MedicalRecord | null> {
-  const { data } = await backendApi.get<MedicalRecord | null>(
-    `/medical-records/student/${studentId}`
-  );
-  return data;
-}
-
-export async function createMedicalRecord(
-  input: Record<string, unknown>,
-  _tenantId?: string
-): Promise<MedicalRecord> {
-  const { data } = await backendApi.post<MedicalRecord>('/medical-records', input);
-  return data;
-}
-
-export async function updateMedicalRecord(
-  studentId: string,
-  updates: Record<string, unknown>
-): Promise<MedicalRecord> {
-  const { data } = await backendApi.patch<MedicalRecord>(
-    `/medical-records/student/${studentId}`,
-    updates
-  );
-  return data;
-}
-
-export async function deleteMedicalRecord(studentId: string): Promise<void> {
-  await backendApi.delete(`/medical-records/student/${studentId}`);
-}
-
 // ============= TENANT-SCOPED CLINIC VISITS (for hooks) =============
 
 export async function fetchClinicVisitsForTenant(
   _tenantId?: string
 ): Promise<ClinicVisit[]> {
-  const { data } = await backendApi.get<ClinicVisit[]>('/clinic-visits');
-  return data;
+  return fetchClinicVisits({});
 }
 
 export async function createClinicVisitWithTenant(

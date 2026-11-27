@@ -44,7 +44,7 @@ export default function CreateAssignment() {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
+      <Button variant="ghost" onClick={() => { void navigate("/teacher/assignments"); }}>
         <ArrowLeft sx={{ height: 16, width: 16, mr: 1 }} />
         Back to Assignments
       </Button>
@@ -55,7 +55,7 @@ export default function CreateAssignment() {
       />
 
       <Form {...form}>
-        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gap: 3 }}>
             <CreateAssignmentForm
               form={form}
@@ -63,7 +63,7 @@ export default function CreateAssignment() {
               terms={terms}
               selectedCourse={selectedCourse}
               isEditMode={isEditMode}
-              existingAssignment={existingAssignment}
+              existingAssignment={existingAssignment ?? undefined}
               uploadedFiles={uploadedFiles}
               getRootProps={getRootProps}
               getInputProps={getInputProps}
@@ -76,7 +76,7 @@ export default function CreateAssignment() {
               form={form}
               isEditMode={isEditMode}
               isSaving={createAssignment.isPending || updateAssignment.isPending}
-              onCancel={() => navigate("/teacher/assignments")}
+              onCancel={() => { void navigate("/teacher/assignments"); }}
             />
           </Box>
         </Box>

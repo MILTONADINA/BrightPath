@@ -23,6 +23,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 
 interface WhiteLabelConfig {
@@ -44,16 +45,16 @@ interface WhiteLabelConfig {
 }
 
 const DEFAULT_CONFIG: WhiteLabelConfig = {
-  platform_name: "BrightPath",
-  platform_tagline: "Education Management for Africa",
-  primary_color: "#6366f1",
-  secondary_color: "#a855f7",
-  accent_color: "#22c55e",
-  enable_custom_domains: true,
-  default_domain: "bright-path-ten.vercel.app", // configure your domain
-  footer_text: "© 2026 BrightPath. All rights reserved.",
-  support_email: "miltonadina@gmail.com",
-  support_phone: "+254 700 000 000",
+  platform_name: "",
+  platform_tagline: "",
+  primary_color: "",
+  secondary_color: "",
+  accent_color: "",
+  enable_custom_domains: false,
+  default_domain: "",
+  footer_text: "",
+  support_email: "",
+  support_phone: "",
 };
 
 export default function WhiteLabelSettings() {
@@ -106,7 +107,7 @@ export default function WhiteLabelSettings() {
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>White-Label Settings</Box>
             <Box component="p" sx={{ color: 'text.secondary' }}>
-              Customize platform branding and appearance
+              Recorded branding preferences — not yet applied to any live surface
             </Box>
           </div>
           <Button onClick={handleSave} disabled={saveMutation.isPending}>
@@ -114,6 +115,12 @@ export default function WhiteLabelSettings() {
             Save Changes
           </Button>
         </Box>
+
+        <Alert severity="warning" data-testid="whitelabel-not-applied">
+          Stored, not applied. Nothing reads this configuration yet — the portal,
+          marketing site and platform emails still render their built-in branding
+          whatever is saved here.
+        </Alert>
 
         <Tabs defaultValue="branding" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>

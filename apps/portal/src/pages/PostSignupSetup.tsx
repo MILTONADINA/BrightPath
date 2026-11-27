@@ -4,10 +4,9 @@ import CircularProgress from "@mui/material/CircularProgress";
 import SchoolIcon from "@mui/icons-material/School";
 // import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
-// import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import { Button } from "@/components/ui/button";
@@ -29,10 +28,17 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { InstitutionLevelSelect } from "@/components/institution/InstitutionLevelSelect";
+import { isInstitutionLevel, type InstitutionLevel } from "@/lib/constants/institution-levels";
 
 const setupSchema = z.object({
   schoolName: z.string().min(3, "School name must be at least 3 characters"),
   schoolType: z.enum(["primary", "secondary", "tertiary", "mixed"]),
+  // schools.level of the new leaf (closed vocabulary), never derived from schoolType.
+  institutionLevel: z.custom<InstitutionLevel>(
+    (value) => isInstitutionLevel(value),
+    "Please select the institution level",
+  ),
   country: z.string().min(1, "Please select a country"),
   currency: z.string().min(1, "Currency is required"),
 });
@@ -48,7 +54,7 @@ export default function PostSignupSetup() {
   const { mutateAsync: initializeTenant } = useInitializeTenant();
 
   const form = useForm<z.infer<typeof setupSchema>>({
-    resolver: zodResolver(setupSchema),
+    resolver: zodFormResolver(setupSchema),
     defaultValues: {
       schoolName: "",
       schoolType: "secondary",
@@ -82,6 +88,7 @@ export default function PostSignupSetup() {
         p_country_code: values.country,
         p_currency: values.currency,
         p_school_type: values.schoolType,
+        p_institution_level: values.institutionLevel,
         p_full_name: user.user_metadata?.full_name || user.email.split("@")[0],
         p_email: user.email,
         p_user_id: user.id,
@@ -91,17 +98,17 @@ export default function PostSignupSetup() {
       // The RPC creates the tenant, but we need the local profile to reflect it for RBAC
       let retries = 0;
       const profileUpdated = false;
-      
+
       while (retries < 5 && !profileUpdated) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         await refreshUserData();
-        // Check if we have the tenant_id in the newly refreshed profile? 
+        // Check if we have the tenant_id in the newly refreshed profile?
         // We rely on AuthContext's refreshProfile updating the state.
         // For simplicity, we just wait a bit and assume success if no error thrown earlier.
         // Ideally we check `profile` from useAuth() but it might be stale in this closure.
         retries++;
       }
-      
+
       toast.success("School setup complete!");
       // Force hard reload to ensure all contexts pick up the new tenant
       window.location.href = "/";
@@ -136,7 +143,7 @@ export default function PostSignupSetup() {
           </Alert>
 
           <Form {...form}>
-            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="form" onSubmit={(e) => { void form.handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="schoolName"
@@ -204,6 +211,20 @@ export default function PostSignupSetup() {
                   )}
                 />
               </Box>
+
+              <FormField
+                control={form.control}
+                name="institutionLevel"
+                render={({ field, fieldState }) => (
+                  <InstitutionLevelSelect
+                    id="institutionLevel"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    error={!!fieldState.error}
+                    helperText={fieldState.error?.message}
+                  />
+                )}
+              />
 
               <FormField
                 control={form.control}

@@ -1,11 +1,18 @@
+import { requestFixture } from '../../test/request-fixture';
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceOrgMgmtController } from './finance-org-mgmt.controller';
 import { FinanceOrgMgmtService } from './finance-org-mgmt.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const organizationScope = { tenantWide: false, organizationIds: ['o-1'] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceOrgMgmtController', () => {
   let controller: FinanceOrgMgmtController;
@@ -36,10 +43,44 @@ describe('FinanceOrgMgmtController', () => {
 
   it('billing-contact get/set delegate with the sub', async () => {
     await controller.getBillingContact(req, 'o-1');
-    expect(svc.getBillingContact).toHaveBeenCalledWith('u-1', 'o-1');
+    expect(svc.getBillingContact).toHaveBeenCalledWith(
+      'u-1',
+      'o-1',
+      organizationScope,
+    );
     const dto = { name: 'Jane', email: 'b@x.com' };
     await controller.setBillingContact(req, 'o-1', dto);
-    expect(svc.setBillingContact).toHaveBeenCalledWith('u-1', 'o-1', dto);
+    expect(svc.setBillingContact).toHaveBeenCalledWith(
+      'u-1',
+      'o-1',
+      dto,
+      organizationScope,
+    );
+  });
+
+  it('keeps tenant-bound billing-contact aliases off the platform role', () => {
+    for (const handler of [
+      FinanceOrgMgmtController.prototype.getBillingContact,
+      FinanceOrgMgmtController.prototype.setBillingContact,
+    ]) {
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+        UserRole.ADMIN,
+        UserRole.FINANCE,
+      ]);
+    }
+  });
+
+  it('preserves platform-only cross-tenant organization routes', () => {
+    for (const handler of [
+      FinanceOrgMgmtController.prototype.availableTenants,
+      FinanceOrgMgmtController.prototype.listInstitutions,
+      FinanceOrgMgmtController.prototype.addInstitution,
+      FinanceOrgMgmtController.prototype.removeInstitution,
+    ]) {
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([
+        UserRole.PLATFORM_ADMIN,
+      ]);
+    }
   });
 
   it('list-institutions delegates by orgId', async () => {
@@ -56,11 +97,10 @@ describe('FinanceOrgMgmtController', () => {
     expect(svc.addInstitution).toHaveBeenCalledWith('o-1', { tenantId: 't-2' });
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.getBillingContact(
-      { user: {} } as unknown as Request,
-      'o-1',
-    );
-    expect(svc.getBillingContact).toHaveBeenCalledWith('', 'o-1');
+  it('refuses with 401 when the JWT has no sub', async () => {
+    await expect(async () =>
+      controller.getBillingContact(requestFixture({ user: {} }), 'o-1'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(svc.getBillingContact).not.toHaveBeenCalled();
   });
 });

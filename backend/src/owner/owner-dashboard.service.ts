@@ -1,36 +1,59 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { uniqueByOrganization } from './owner-dashboard.helper';
+import {
+  ownerCollectionRates,
+  uniqueByOrganization,
+} from './owner-dashboard.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
+import { loadAllOwnerSchools } from './owner-complete-read.helper';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
 
 @Injectable()
 export class OwnerDashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getDashboardSchools(tenantId: string, search?: string) {
-    const schools = await this.prisma.schools.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(search
-          ? { name: { contains: search, mode: 'insensitive' as const } }
-          : {}),
-      },
-      select: {
-        id: true,
-        name: true,
-        is_active: true,
-        organization_id: true,
-        principal_id: true,
-      },
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+  async getDashboardSchools(
+    tenantId: string,
+    search?: string,
+    organizationId?: string,
+    actorUserId?: string,
+  ) {
+    const actorScope = actorUserId
+      ? await resolveActorCapabilityOrganizationScope(
+          this.prisma,
+          tenantId,
+          actorUserId,
+          ['owner', 'org_admin', 'admin'],
+        )
+      : { tenantWide: true, organizationIds: [] };
+    if (organizationId) {
+      assertScopeCoversOrganization(actorScope, organizationId, 'that school');
+    }
+    const authorizedOrganizationIds = actorScope.tenantWide
+      ? undefined
+      : actorScope.organizationIds;
+    const schools = await loadAllOwnerSchools(
+      this.prisma,
+      tenantId,
+      search,
+      organizationId,
+      authorizedOrganizationIds,
+    );
+    const organizationWhere = organizationId
+      ? { organization_id: organizationId }
+      : authorizedOrganizationIds
+        ? { organization_id: { in: authorizedOrganizationIds } }
+        : {};
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
         where: {
           tenant_id: tenantId,
+          ...organizationWhere,
           deleted_at: null,
           current_status: 'active',
         },
@@ -38,7 +61,7 @@ export class OwnerDashboardService {
       }),
       this.prisma.staff.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
         _count: { id: true },
       }),
     ]);
@@ -56,16 +79,16 @@ export class OwnerDashboardService {
     const principals =
       principalIds.length > 0
         ? await this.prisma.profiles.findMany({
-            where: { id: { in: principalIds } },
+            // INV-TENANCY-001: owner enrichment still needs an explicit tenant
+            // predicate because backend Prisma bypasses RLS.
+            where: { id: { in: principalIds }, tenant_id: tenantId },
             select: { id: true, full_name: true },
-            take: 500,
+            take: principalIds.length,
           })
         : [];
     const principalMap = new Map(principals.map((p) => [p.id, p.full_name]));
 
-    // R67: collapse to one row per organization — students/staff counts are
-    // org-wide, so one-row-per-school would repeat the same total on every
-    // sibling school (over-count). Mirrors the fixed getSchoolComparison.
+    // Counts are organization-wide, so emit one representative school per org.
     return uniqueByOrganization(schools).map((school) => ({
       id: school.id,
       name: school.name,
@@ -88,112 +111,55 @@ export class OwnerDashboardService {
         enrollment_date: { gte: threeMonthsAgo },
       },
     });
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, organization_id: true },
-      take: 100,
-    });
-    // R9-12: sum money in the database with groupBy/_sum instead of loading a
-    // take:500-capped row set and summing in JS — a partial sum is
-    // mathematically wrong for any tenant with >500 invoices and there is no
-    // ordering that makes it correct. groupBy aggregates the WHOLE set.
+    const schools = await loadAllOwnerSchools(this.prisma, tenantId);
+    // Database aggregation keeps invoice totals complete beyond any page cap.
     const invoiceSums = await this.prisma.invoices.groupBy({
       by: ['organization_id'],
       where: buildOwnerInvoiceWhere(tenantId),
       _sum: { total_amount: true, amount_paid: true },
     });
 
-    const invoicesByOrg = new Map<
-      string,
-      { totalInvoiced: number; totalPaid: number }
-    >();
-    for (const row of invoiceSums) {
-      const orgId = row.organization_id ?? '';
-      invoicesByOrg.set(orgId, {
-        totalInvoiced: Number(row._sum.total_amount || 0),
-        totalPaid: Number(row._sum.amount_paid || 0),
-      });
-    }
-
-    // R67: invoices carry only organization_id, so the collection rate is
-    // org-wide — collapse to one row per organization (mirrors
-    // getDashboardSchools) instead of repeating the same rate per sibling school.
-    const collectionRates = uniqueByOrganization(schools).map((school) => {
-      const orgData = invoicesByOrg.get(school.organization_id ?? '') ?? {
-        totalInvoiced: 0,
-        totalPaid: 0,
-      };
-      return {
-        schoolId: school.id,
-        schoolName: school.name,
-        rate:
-          orgData.totalInvoiced > 0
-            ? Math.round((orgData.totalPaid / orgData.totalInvoiced) * 100)
-            : 0,
-      };
-    });
+    const collectionRates = ownerCollectionRates(schools, invoiceSums);
 
     return { recentEnrollments, collectionRates };
   }
 
   async getSchoolsWithPrincipals(tenantId: string) {
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true, is_active: true, organization_id: true },
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+    const schools = await loadAllOwnerSchools(this.prisma, tenantId);
 
-    // BDB-7: batch the principal lookup — the old shape ran 2 queries per
-    // school (up to 200 round trips on the owner dashboard). Two grouped
-    // queries now serve every school.
-    const orgIds = [
+    // The schools row is the assignment source of truth. An organization can
+    // legitimately have several principal-role grants during a handover, so
+    // choosing an arbitrary role would display someone who is not assigned.
+    const profileIds = [
       ...new Set(
         schools
-          .map((s) => s.organization_id)
-          .filter((x): x is string => x != null),
+          .map((school) => school.principal_id)
+          .filter((id): id is string => id !== null),
       ),
     ];
-    const principalRoles = orgIds.length
-      ? await this.prisma.user_roles.findMany({
-          where: {
-            tenant_id: tenantId,
-            organization_id: { in: orgIds },
-            role: 'principal',
-          },
-          select: { user_id: true, organization_id: true },
-          take: 500,
-        })
-      : [];
-    const principalByOrg = new Map(
-      principalRoles.map((r) => [r.organization_id, r.user_id]),
-    );
-    const profileIds = [...new Set(principalRoles.map((r) => r.user_id))];
     const profiles = profileIds.length
       ? await this.prisma.profiles.findMany({
-          where: { id: { in: profileIds } },
+          // INV-TENANCY-001: role-derived profile IDs do not replace the
+          // mandatory tenant predicate on a service-role query.
+          where: { id: { in: profileIds }, tenant_id: tenantId },
           select: { id: true, full_name: true, email: true },
-          take: 500,
+          take: profileIds.length,
         })
       : [];
     const profileById = new Map(profiles.map((p) => [p.id, p]));
 
     return schools.map((school) => {
-      {
-        const principalId = school.organization_id
-          ? principalByOrg.get(school.organization_id)
-          : undefined;
-        const profile = principalId ? profileById.get(principalId) : undefined;
-        const principalInfo = profile
-          ? { name: profile.full_name, email: profile.email }
-          : null;
-        return {
-          id: school.id,
-          name: school.name,
-          is_active: school.is_active,
-          principal: principalInfo,
-        };
-      }
+      const principalId = school.principal_id;
+      const profile = principalId ? profileById.get(principalId) : undefined;
+      return {
+        id: school.id,
+        organization_id: school.organization_id,
+        name: school.name,
+        is_active: school.is_active,
+        principal_id: principalId,
+        principal_name: profile?.full_name ?? null,
+        principal_email: profile?.email ?? null,
+      };
     });
   }
 }

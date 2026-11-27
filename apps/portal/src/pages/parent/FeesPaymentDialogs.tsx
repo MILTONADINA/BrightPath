@@ -10,18 +10,19 @@ import { BankTransferDialog } from "@/components/fees/BankTransferDialog";
 import { PaymentMethodSelector } from "@/components/fees/PaymentMethodSelector";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 export interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  balance: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
   status: string;
   due_date: string;
   student_id: string;
+  currency: string | null;
   students?: {
     profiles?: {
       full_name: string;
@@ -48,7 +49,6 @@ interface FeesPaymentDialogsProps {
   setBankTransferDialogOpen: (open: boolean) => void;
   stripeDialogOpen: boolean;
   setStripeDialogOpen: (open: boolean) => void;
-  currency: string;
 }
 
 export function FeesPaymentDialogs({
@@ -69,7 +69,6 @@ export function FeesPaymentDialogs({
   setBankTransferDialogOpen,
   stripeDialogOpen,
   setStripeDialogOpen,
-  currency,
 }: FeesPaymentDialogsProps) {
   return (
     <>
@@ -91,7 +90,9 @@ export function FeesPaymentDialogs({
             {selectedInvoice && (
               <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(selectedInvoice.balance, currency)}</Box>
+                {/* INV-MONEY-001: balances inherit their invoice row's unit;
+                    a tenant/profile default can mislabel historical invoices. */}
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatStoredFeeMoney(selectedInvoice.balance, selectedInvoice.currency)}</Box>
               </Box>
             )}
           </Box>
@@ -142,6 +143,7 @@ export function FeesPaymentDialogs({
           invoiceNumber={selectedInvoice.invoice_number}
           studentId={selectedInvoice.student_id}
           outstandingAmount={selectedInvoice.balance}
+          currency={selectedInvoice.currency}
         />
       )}
 
@@ -153,6 +155,7 @@ export function FeesPaymentDialogs({
           invoiceId={selectedInvoice.id}
           invoiceNumber={selectedInvoice.invoice_number}
           amount={selectedInvoice.balance}
+          currency={selectedInvoice.currency}
         />
       )}
 

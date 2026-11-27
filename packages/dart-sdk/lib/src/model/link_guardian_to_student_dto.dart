@@ -12,7 +12,7 @@ part 'link_guardian_to_student_dto.g.dart';
 /// LinkGuardianToStudentDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant UUID
+/// * [tenantId] - Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.
 /// * [studentId] - Student UUID to link
 /// * [guardianId] - Guardian UUID to link
 /// * [relationship] - Relationship to the student
@@ -22,10 +22,12 @@ part 'link_guardian_to_student_dto.g.dart';
 /// * [custodyRights] - Custody rights level
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class LinkGuardianToStudentDto implements Built<LinkGuardianToStudentDto, LinkGuardianToStudentDtoBuilder> {
-  /// Tenant UUID
+abstract class LinkGuardianToStudentDto
+    implements
+        Built<LinkGuardianToStudentDto, LinkGuardianToStudentDtoBuilder> {
+  /// Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.
   @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
+  String? get tenantId;
 
   /// Student UUID to link
   @BuiltValueField(wireName: r'student_id')
@@ -63,21 +65,28 @@ abstract class LinkGuardianToStudentDto implements Built<LinkGuardianToStudentDt
 
   LinkGuardianToStudentDto._();
 
-  factory LinkGuardianToStudentDto([void updates(LinkGuardianToStudentDtoBuilder b)]) = _$LinkGuardianToStudentDto;
+  factory LinkGuardianToStudentDto([
+    void updates(LinkGuardianToStudentDtoBuilder b),
+  ]) = _$LinkGuardianToStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(LinkGuardianToStudentDtoBuilder b) => b
-      ..isPrimaryContact = false
-      ..isEmergencyContact = true
-      ..canPickup = true;
+    ..isPrimaryContact = false
+    ..isEmergencyContact = true
+    ..canPickup = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LinkGuardianToStudentDto> get serializer => _$LinkGuardianToStudentDtoSerializer();
+  static Serializer<LinkGuardianToStudentDto> get serializer =>
+      _$LinkGuardianToStudentDtoSerializer();
 }
 
-class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGuardianToStudentDto> {
+class _$LinkGuardianToStudentDtoSerializer
+    implements PrimitiveSerializer<LinkGuardianToStudentDto> {
   @override
-  final Iterable<Type> types = const [LinkGuardianToStudentDto, _$LinkGuardianToStudentDto];
+  final Iterable<Type> types = const [
+    LinkGuardianToStudentDto,
+    _$LinkGuardianToStudentDto,
+  ];
 
   @override
   final String wireName = r'LinkGuardianToStudentDto';
@@ -87,11 +96,13 @@ class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGu
     LinkGuardianToStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
+    if (object.tenantId != null) {
+      yield r'tenant_id';
+      yield serializers.serialize(
+        object.tenantId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'student_id';
     yield serializers.serialize(
       object.studentId,
@@ -132,7 +143,9 @@ class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGu
       yield r'custody_rights';
       yield serializers.serialize(
         object.custodyRights,
-        specifiedType: const FullType(LinkGuardianToStudentDtoCustodyRightsEnum),
+        specifiedType: const FullType(
+          LinkGuardianToStudentDtoCustodyRightsEnum,
+        ),
       );
     }
     if (object.notes != null) {
@@ -150,7 +163,11 @@ class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGu
     LinkGuardianToStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -189,7 +206,9 @@ class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGu
         case r'relationship':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LinkGuardianToStudentDtoRelationshipEnum),
+            specifiedType: const FullType(
+              LinkGuardianToStudentDtoRelationshipEnum,
+            ),
           ) as LinkGuardianToStudentDtoRelationshipEnum;
           result.relationship = valueDes;
           break;
@@ -217,7 +236,9 @@ class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGu
         case r'custody_rights':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LinkGuardianToStudentDtoCustodyRightsEnum),
+            specifiedType: const FullType(
+              LinkGuardianToStudentDtoCustodyRightsEnum,
+            ),
           ) as LinkGuardianToStudentDtoCustodyRightsEnum;
           result.custodyRights = valueDes;
           break;
@@ -258,60 +279,85 @@ class _$LinkGuardianToStudentDtoSerializer implements PrimitiveSerializer<LinkGu
 }
 
 class LinkGuardianToStudentDtoRelationshipEnum extends EnumClass {
-
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'mother')
-  static const LinkGuardianToStudentDtoRelationshipEnum mother = _$linkGuardianToStudentDtoRelationshipEnum_mother;
+  static const LinkGuardianToStudentDtoRelationshipEnum mother =
+      _$linkGuardianToStudentDtoRelationshipEnum_mother;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'father')
-  static const LinkGuardianToStudentDtoRelationshipEnum father = _$linkGuardianToStudentDtoRelationshipEnum_father;
+  static const LinkGuardianToStudentDtoRelationshipEnum father =
+      _$linkGuardianToStudentDtoRelationshipEnum_father;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'guardian')
-  static const LinkGuardianToStudentDtoRelationshipEnum guardian = _$linkGuardianToStudentDtoRelationshipEnum_guardian;
+  static const LinkGuardianToStudentDtoRelationshipEnum guardian =
+      _$linkGuardianToStudentDtoRelationshipEnum_guardian;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'grandmother')
-  static const LinkGuardianToStudentDtoRelationshipEnum grandmother = _$linkGuardianToStudentDtoRelationshipEnum_grandmother;
+  static const LinkGuardianToStudentDtoRelationshipEnum grandmother =
+      _$linkGuardianToStudentDtoRelationshipEnum_grandmother;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'grandfather')
-  static const LinkGuardianToStudentDtoRelationshipEnum grandfather = _$linkGuardianToStudentDtoRelationshipEnum_grandfather;
+  static const LinkGuardianToStudentDtoRelationshipEnum grandfather =
+      _$linkGuardianToStudentDtoRelationshipEnum_grandfather;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'aunt')
-  static const LinkGuardianToStudentDtoRelationshipEnum aunt = _$linkGuardianToStudentDtoRelationshipEnum_aunt;
+  static const LinkGuardianToStudentDtoRelationshipEnum aunt =
+      _$linkGuardianToStudentDtoRelationshipEnum_aunt;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'uncle')
-  static const LinkGuardianToStudentDtoRelationshipEnum uncle = _$linkGuardianToStudentDtoRelationshipEnum_uncle;
+  static const LinkGuardianToStudentDtoRelationshipEnum uncle =
+      _$linkGuardianToStudentDtoRelationshipEnum_uncle;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'sibling')
-  static const LinkGuardianToStudentDtoRelationshipEnum sibling = _$linkGuardianToStudentDtoRelationshipEnum_sibling;
+  static const LinkGuardianToStudentDtoRelationshipEnum sibling =
+      _$linkGuardianToStudentDtoRelationshipEnum_sibling;
+
   /// Relationship to the student
   @BuiltValueEnumConst(wireName: r'other')
-  static const LinkGuardianToStudentDtoRelationshipEnum other = _$linkGuardianToStudentDtoRelationshipEnum_other;
+  static const LinkGuardianToStudentDtoRelationshipEnum other =
+      _$linkGuardianToStudentDtoRelationshipEnum_other;
 
-  static Serializer<LinkGuardianToStudentDtoRelationshipEnum> get serializer => _$linkGuardianToStudentDtoRelationshipEnumSerializer;
+  static Serializer<LinkGuardianToStudentDtoRelationshipEnum> get serializer =>
+      _$linkGuardianToStudentDtoRelationshipEnumSerializer;
 
-  const LinkGuardianToStudentDtoRelationshipEnum._(String name): super(name);
+  const LinkGuardianToStudentDtoRelationshipEnum._(String name) : super(name);
 
-  static BuiltSet<LinkGuardianToStudentDtoRelationshipEnum> get values => _$linkGuardianToStudentDtoRelationshipEnumValues;
-  static LinkGuardianToStudentDtoRelationshipEnum valueOf(String name) => _$linkGuardianToStudentDtoRelationshipEnumValueOf(name);
+  static BuiltSet<LinkGuardianToStudentDtoRelationshipEnum> get values =>
+      _$linkGuardianToStudentDtoRelationshipEnumValues;
+  static LinkGuardianToStudentDtoRelationshipEnum valueOf(String name) =>
+      _$linkGuardianToStudentDtoRelationshipEnumValueOf(name);
 }
 
 class LinkGuardianToStudentDtoCustodyRightsEnum extends EnumClass {
-
   /// Custody rights level
   @BuiltValueEnumConst(wireName: r'full')
-  static const LinkGuardianToStudentDtoCustodyRightsEnum full = _$linkGuardianToStudentDtoCustodyRightsEnum_full;
+  static const LinkGuardianToStudentDtoCustodyRightsEnum full =
+      _$linkGuardianToStudentDtoCustodyRightsEnum_full;
+
   /// Custody rights level
   @BuiltValueEnumConst(wireName: r'partial')
-  static const LinkGuardianToStudentDtoCustodyRightsEnum partial = _$linkGuardianToStudentDtoCustodyRightsEnum_partial;
+  static const LinkGuardianToStudentDtoCustodyRightsEnum partial =
+      _$linkGuardianToStudentDtoCustodyRightsEnum_partial;
+
   /// Custody rights level
   @BuiltValueEnumConst(wireName: r'none')
-  static const LinkGuardianToStudentDtoCustodyRightsEnum none = _$linkGuardianToStudentDtoCustodyRightsEnum_none;
+  static const LinkGuardianToStudentDtoCustodyRightsEnum none =
+      _$linkGuardianToStudentDtoCustodyRightsEnum_none;
 
-  static Serializer<LinkGuardianToStudentDtoCustodyRightsEnum> get serializer => _$linkGuardianToStudentDtoCustodyRightsEnumSerializer;
+  static Serializer<LinkGuardianToStudentDtoCustodyRightsEnum> get serializer =>
+      _$linkGuardianToStudentDtoCustodyRightsEnumSerializer;
 
-  const LinkGuardianToStudentDtoCustodyRightsEnum._(String name): super(name);
+  const LinkGuardianToStudentDtoCustodyRightsEnum._(String name) : super(name);
 
-  static BuiltSet<LinkGuardianToStudentDtoCustodyRightsEnum> get values => _$linkGuardianToStudentDtoCustodyRightsEnumValues;
-  static LinkGuardianToStudentDtoCustodyRightsEnum valueOf(String name) => _$linkGuardianToStudentDtoCustodyRightsEnumValueOf(name);
+  static BuiltSet<LinkGuardianToStudentDtoCustodyRightsEnum> get values =>
+      _$linkGuardianToStudentDtoCustodyRightsEnumValues;
+  static LinkGuardianToStudentDtoCustodyRightsEnum valueOf(String name) =>
+      _$linkGuardianToStudentDtoCustodyRightsEnumValueOf(name);
 }
-

@@ -1,16 +1,45 @@
+import { sumExactMoney } from "@/lib/exact-money";
+import { formatCurrency } from "@/lib/utils";
+
 interface CurrencyInvoice {
-  amount: number;
+  amount: string;
   currency: string;
   status: string;
+}
+
+interface CurrencyTotal {
+  amount: string;
+  /** null = invoices with no recorded currency (FR-009); never defaulted. */
+  currency: string | null;
+}
+
+/**
+ * Money whose currency is not recorded is shown as a bare amount with that
+ * fact stated, never defaulted to a currency (INV-MONEY-001, FR-009).
+ */
+export function formatRecordedMoney(amount: string, currency: string | null): string {
+  return currency ? formatCurrency(amount, currency) : `${amount} (currency not recorded)`;
+}
+
+export function formatCurrencyTotals(totals: CurrencyTotal[]): string {
+  if (totals.length === 0) return "—";
+  return [...totals]
+    .sort((left, right) =>
+      left.currency === null ? 1 : right.currency === null ? -1 : left.currency.localeCompare(right.currency))
+    .map(({ currency, amount }) => formatRecordedMoney(amount, currency))
+    .join(" · ");
 }
 
 export function formatInvoiceTotalsByCurrency(
   invoices: CurrencyInvoice[],
   status: string
 ): string {
-  const totals = invoices.reduce<Record<string, number>>((result, invoice) => {
+  const totals = invoices.reduce<Record<string, string>>((result, invoice) => {
     if (invoice.status === status) {
-      result[invoice.currency] = (result[invoice.currency] ?? 0) + invoice.amount;
+      result[invoice.currency] = sumExactMoney(
+        [result[invoice.currency] ?? "0.00", invoice.amount],
+        `${invoice.currency} invoice total`,
+      );
     }
     return result;
   }, {});
@@ -22,8 +51,7 @@ export function formatInvoiceTotalsByCurrency(
 
   return entries
     .map(
-      ([currency, amount]) =>
-        `${currency} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+      ([currency, amount]) => formatCurrency(amount, currency)
     )
     .join(" · ");
 }

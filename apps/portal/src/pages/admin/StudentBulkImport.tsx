@@ -10,39 +10,15 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useBulkImportStudents, useStudentStats } from "@/hooks/queries/useStudentServices";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { parseCSV } from "@/lib/csvParser";
-import type { CreateStudentInput } from "@/lib/api/students";
-
-/**
- * Maps a parsed CSV row (documented columns: first_name, last_name, email,
- * date_of_birth, gender, grade_level, class_name) to the backend
- * CreateStudentDto whitelist. admission_number and enrollment_date are required
- * by the DTO but not part of the documented columns, so they are taken from the
- * row when present and otherwise defaulted (admission auto-numbered by row).
- */
-function rowToStudentInput(
-  row: Record<string, unknown>,
-  index: number,
-): CreateStudentInput {
-  const get = (k: string): string => String(row[k] ?? "").trim();
-  const gender = get("gender").toLowerCase();
-  return {
-    first_name: get("first_name"),
-    last_name: get("last_name"),
-    email: get("email") || undefined,
-    date_of_birth: get("date_of_birth"),
-    gender: (["male", "female", "other"].includes(gender) ? gender : "other") as
-      CreateStudentInput["gender"],
-    admission_number:
-      get("admission_number") ||
-      `IMP-${new Date().getFullYear()}-${String(index + 1).padStart(4, "0")}`,
-    enrollment_date:
-      get("enrollment_date") || new Date().toISOString().slice(0, 10),
-  };
-}
+import { tenantToday } from "@/lib/date/tenant-day";
+import { rowToStudentInput } from "@/pages/admin/student-bulk-import-row";
+import type { CreateStudentInput } from "@/hooks/queries/useStudentServices";
 
 import Box from "@mui/material/Box";
 export default function StudentBulkImport() {
@@ -51,8 +27,9 @@ export default function StudentBulkImport() {
   const [result, setResult] = useState<{ success: number; failed: number; errors?: string[] } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: stats } = useStudentStats();
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useStudentStats();
   const bulkImport = useBulkImportStudents();
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -63,13 +40,14 @@ export default function StudentBulkImport() {
   };
 
   const handleImport = async () => {
-    if (!file) return;
+    if (!file || isTenantConfigLoading) return;
+    const tenantDay = tenantToday(locale.timezone);
 
     let students: CreateStudentInput[];
     try {
       const rows = await parseCSV(file);
       students = rows
-        .map((row, index) => rowToStudentInput(row, index))
+        .map((row, index) => rowToStudentInput(row, index, tenantDay))
         .filter((s) => s.first_name && s.last_name && s.date_of_birth);
     } catch {
       setResult({ success: 0, failed: 1, errors: ["Could not read the file. Please upload a valid CSV with a header row."] });
@@ -92,6 +70,10 @@ export default function StudentBulkImport() {
       },
     });
   };
+
+  if (statsLoading) return <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: 200 }}><CircularProgress /></Box>;
+  // INV-TRUTH-001: a rejected stats read is unknown, not two zero student totals beside an enabled import form.
+  if (statsError) return <ErrorState error={statsError} title="Student totals unavailable" retry={() => void refetchStats()} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -141,7 +123,7 @@ export default function StudentBulkImport() {
                 <Box component="span" sx={{ fontWeight: 500 }}>{file.name}</Box>
                 <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>({(file.size / 1024).toFixed(1)} KB)</Box>
               </Box>
-              <Button onClick={handleImport} disabled={bulkImport.isPending}>
+              <Button onClick={() => { void handleImport(); /* handleImport catches its own errors */ }} disabled={bulkImport.isPending || isTenantConfigLoading}>
                 {bulkImport.isPending ? (<><CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />Importing...</>) : "Import Students"}
               </Button>
             </Box>

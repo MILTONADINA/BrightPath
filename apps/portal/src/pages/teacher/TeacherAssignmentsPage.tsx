@@ -4,13 +4,13 @@
  */
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import AddIcon from "@mui/icons-material/Add";
 import DescriptionIcon from "@mui/icons-material/Description";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useTeacherAssignments,
-  usePublishAssignment,
   useCloseAssignment,
   useDeleteAssignment,
 } from "@/hooks/useAssignments";
@@ -38,7 +38,12 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AssignmentStatus } from "@/types/database";
 import Box from "@mui/material/Box";
+import { ErrorState } from '@/components/shared/ErrorState';
 import { AssignmentCard } from "./AssignmentCard";
+import {
+  PublishConfirmDialog,
+  type PublishTarget,
+} from "@/components/lms/assignment-journey/PublishConfirmDialog";
 
 export default function TeacherAssignments() {
   const navigate = useNavigate();
@@ -47,12 +52,14 @@ export default function TeacherAssignments() {
   const [courseFilter, setCourseFilter] = useState<string>("all");
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const { data: assignments, isLoading } = useTeacherAssignments({
+  const { data: assignments, isLoading, error, refetch } = useTeacherAssignments({
     status: statusFilter === "all" ? undefined : statusFilter,
     courseId: courseFilter === "all" ? undefined : courseFilter,
   });
 
-  const publishAssignment = usePublishAssignment();
+  const queryClient = useQueryClient();
+  // Feature 64 US-64.1: publishing goes through the versioned confirm dialog (audience + school-local due).
+  const [publishTarget, setPublishTarget] = useState<PublishTarget | null>(null);
   const closeAssignment = useCloseAssignment();
   const deleteAssignment = useDeleteAssignment();
 
@@ -69,20 +76,30 @@ export default function TeacherAssignments() {
     closed: assignments?.filter((a) => a.status === "closed").length || 0,
   };
 
-  const handlePublish = async (id: string) => {
-    await publishAssignment.mutateAsync(id);
+  // A never-published (draft) row has seen version 0; a stale value is refused by the server (409).
+  const handlePublish = (id: string) => {
+    const row = assignments?.find((a) => a.id === id);
+    if (!row) return;
+    setPublishTarget({
+      id: row.id,
+      title: row.title,
+      className: row.class?.name ?? null,
+      dueAt: row.due_date ?? null,
+      knownVersion: 0,
+    });
   };
 
-  const handleClose = async (id: string) => {
-    await closeAssignment.mutateAsync(id);
+  const handleClose = (id: string) => {
+    closeAssignment.mutate(id);
   };
 
-  const handleDelete = async () => {
-    if (deleteId) {
-      await deleteAssignment.mutateAsync(deleteId);
-      setDeleteId(null);
-    }
+  const handleDelete = () => {
+    if (!deleteId) return;
+    deleteAssignment.mutate(deleteId, { onSuccess: () => { setDeleteId(null); } });
   };
+
+  // INV-TRUTH-001: a failed assignments read is unavailable, not four zero KPIs.
+  if (error) return <ErrorState error={error} retry={() => { void refetch(); }} />;
 
   if (isLoading) {
     return (
@@ -97,8 +114,8 @@ export default function TeacherAssignments() {
       <PageHeader
         title="Assignments"
         description="Create and manage homework assignments for your classes"
-        action={
-          <Button onClick={() => navigate("/teacher/assignments/new")}>
+        actions={
+          <Button onClick={() => { void navigate("/teacher/assignments/new"); }}>
             <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Create Assignment
           </Button>
@@ -185,13 +202,22 @@ export default function TeacherAssignments() {
           <CardContent sx={{ py: 6, textAlign: 'center' }}>
             <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
             <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>No assignments found</Box>
-            <Button onClick={() => navigate("/teacher/assignments/new")}>
+            <Button onClick={() => { void navigate("/teacher/assignments/new"); }}>
               <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Create Your First Assignment
             </Button>
           </CardContent>
         </Card>
       )}
+
+      <PublishConfirmDialog
+        open={publishTarget !== null}
+        target={publishTarget}
+        onClose={() => setPublishTarget(null)}
+        onPublished={() => {
+          void queryClient.invalidateQueries({ queryKey: ["teacher-assignments"] });
+        }}
+      />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
@@ -207,7 +233,7 @@ export default function TeacherAssignments() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText' }}
+              color="error"
             >
               Delete
             </AlertDialogAction>

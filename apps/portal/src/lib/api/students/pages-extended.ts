@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchStudentRecordPage } from './record-pages';
 import { prodConsole } from '@/lib/production-logger';
 import type { ActivityItem } from './core';
 
@@ -49,18 +50,35 @@ export async function fetchStudentWithEnrollmentsForMaterials(profileId: string)
  */
 export async function fetchEnrolledSubjectsFromTimetable(classIds: string[]) {
   if (classIds.length === 0) return [];
-  const { data } = await backendApi.get('/academic/subjects/by-classes', {
-    params: { classIds: classIds.join(',') },
-  });
-  return data;
+  const responses = await Promise.all(
+    classIds.map((classId) =>
+      backendApi.get<Array<{ id: string }>>(`/classes/${classId}/subjects`),
+    ),
+  );
+  const byId = new Map<string, { id: string }>();
+  for (const response of responses) {
+    for (const subject of response.data) byId.set(subject.id, subject);
+  }
+  return [...byId.values()];
+}
+
+/** One page of GET /academic/materials/by-courses (INV-TRUTH-004: check meta.hasMore). */
+export interface CourseMaterialsPage<T = unknown> {
+  data: T[];
+  meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
 }
 
 /**
- * Fetch course materials for student
+ * Fetch one page of course materials for student. Callers must follow
+ * meta.nextCursor until meta.hasMore is false before treating the list as complete.
  */
-export async function fetchCourseMaterialsForStudent(courseIds: string[], _tenantId?: string) {
-  const { data } = await backendApi.get('/academic/materials/by-courses', {
-    params: { courseIds: courseIds.join(',') },
+export async function fetchCourseMaterialsForStudent(
+  courseIds: string[],
+  _tenantId?: string,
+  after?: string,
+): Promise<CourseMaterialsPage> {
+  const { data } = await backendApi.get<CourseMaterialsPage>('/academic/materials/by-courses', {
+    params: { courseIds: courseIds.join(','), ...(after ? { after } : {}) },
   });
   return data;
 }
@@ -131,7 +149,6 @@ export async function fetchStudentTranscriptInfo(studentId: string): Promise<{
   }
 }
 
-export async function fetchStudentTranscriptHistory(studentId: string): Promise<unknown[]> {
-  const { data } = await backendApi.get(`/students/${studentId}/transcript-history`);
-  return data;
+export async function fetchStudentTranscriptHistory(studentId: string, cursor?: string) {
+  return fetchStudentRecordPage<unknown>(`/students/${studentId}/transcript-history`, cursor);
 }

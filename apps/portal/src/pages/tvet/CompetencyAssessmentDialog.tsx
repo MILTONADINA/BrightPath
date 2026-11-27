@@ -1,177 +1,254 @@
 /**
- * Competency Assessment Create Dialog
- * Form for recording a new competency assessment
+ * Competency assessment (feature 91, Screen Requirements item 2).
+ *
+ * New assessments go through the attempt and component-outcome flow: open an
+ * attempt under the reassessment policy, then record each immutable component
+ * outcome in the effective rule's vocabulary, with an approved accommodation
+ * where needed. This dialog never derives, sends or shows a client-computed
+ * overall result (FR-008); the legacy theory/practical form and its hard-coded
+ * both-competent assumption are gone (FR-006). Online-only.
  */
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { useMemo, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import MenuItem from '@mui/material/MenuItem';
+import Skeleton from '@mui/material/Skeleton';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import { useAuth } from '@/contexts/AuthContext';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  useCompetencyAccommodations,
+  useCompetencyAttempts,
+  useCompetencyRuleVersion,
+  useCompetencyUnitVersionOptions,
+} from '@/hooks/useTvet/competencyAttempts';
+import { AccommodationDialog } from './competency-attempts/AccommodationDialog';
+import { AttemptHistory } from './competency-attempts/AttemptHistory';
+import { ComponentOutcomeDialog } from './competency-attempts/ComponentOutcomeDialog';
+import { OpenAttemptDialog } from './competency-attempts/OpenAttemptDialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import Box from "@mui/material/Box";
-
-const resultOptions = [
-  { value: "competent", label: "Competent (C)" },
-  { value: "not_yet_competent", label: "Not Yet Competent (NYC)" },
-];
-
-interface CompetencyUnit {
-  id: string;
-  code: string;
-  title: string;
-}
-
-interface AssessmentFormData {
-  student_id: string;
-  enrollment_id: string;
-  competency_unit_id: string;
-  theory_result: string;
-  practical_result: string;
-  remarks: string;
-}
+  UUID_RE,
+  competencyReadUnavailable,
+  type CompetencyAccommodation,
+  type CompetencyAttempt,
+} from './competency-attempts/competency-contract';
+import {
+  COMPETENCY_OFFLINE_COPY,
+  describeCompetencyRefusal,
+  useCompetencyOnline,
+} from './competency-attempts/competency-copy';
 
 interface CompetencyAssessmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  formData: AssessmentFormData;
-  onFormDataChange: (data: AssessmentFormData) => void;
-  units: CompetencyUnit[] | undefined;
-  onSubmit: () => void;
-  isPending: boolean;
 }
 
-export function CompetencyAssessmentDialog({
-  open,
-  onOpenChange,
-  formData,
-  onFormDataChange,
-  units,
-  onSubmit,
-  isPending,
-}: CompetencyAssessmentDialogProps) {
+type Step = null | 'attempt' | 'outcome' | 'accommodation';
+
+function mergeById<T extends { id: string }>(server: T[], local: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const row of server) map.set(row.id, row);
+  for (const row of local) if (!map.has(row.id)) map.set(row.id, row);
+  return [...map.values()];
+}
+
+export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAssessmentDialogProps) {
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  const online = useCompetencyOnline();
+  const [studentId, setStudentId] = useState('');
+  const [unitVersionId, setUnitVersionId] = useState('');
+  const [step, setStep] = useState<Step>(null);
+  const [sessionAttempts, setSessionAttempts] = useState<CompetencyAttempt[]>([]);
+  const [sessionAccommodations, setSessionAccommodations] = useState<CompetencyAccommodation[]>([]);
+  const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null);
+
+  const learnerValid = UUID_RE.test(studentId.trim());
+  const learner = learnerValid ? studentId.trim() : '';
+  const units = useCompetencyUnitVersionOptions(organizationId);
+  const unitVersion = units.data?.data.find((u) => u.id === unitVersionId) ?? null;
+  const rule = useCompetencyRuleVersion(organizationId, unitVersion?.rule_version_id ?? null);
+  const attemptsQuery = useCompetencyAttempts(organizationId, learner, unitVersion?.unit_key ?? '', unitVersion?.id ?? '');
+  const accommodationsQuery = useCompetencyAccommodations(organizationId, learner, unitVersion?.id ?? '');
+
+  const attempts = useMemo(
+    () =>
+      mergeById(attemptsQuery.data?.data ?? [], sessionAttempts).filter(
+        (a) => a.student_id === learner && a.unit_version_id === unitVersion?.id,
+      ),
+    [attemptsQuery.data, sessionAttempts, learner, unitVersion?.id],
+  );
+  const accommodations = useMemo(
+    () =>
+      mergeById(accommodationsQuery.data?.data ?? [], sessionAccommodations).filter(
+        (a) => a.student_id === learner && a.unit_version_id === unitVersion?.id,
+      ),
+    [accommodationsQuery.data, sessionAccommodations, learner, unitVersion?.id],
+  );
+  const selected = attempts.find((a) => a.id === selectedAttemptId) ?? null;
+  const ruleView = rule.data ?? null;
+
+  const reset = () => {
+    setStudentId('');
+    setUnitVersionId('');
+    setStep(null);
+    setSessionAttempts([]);
+    setSessionAccommodations([]);
+    setSelectedAttemptId(null);
+  };
+
+  const close = () => {
+    reset();
+    onOpenChange(false);
+  };
+
+  const onOpened = (attempt: CompetencyAttempt) => {
+    setSessionAttempts((prev) => mergeById([attempt], prev));
+    setSelectedAttemptId(attempt.id);
+  };
+
+  if (!organizationId) {
+    return (
+      <Dialog open={open} onClose={close} aria-labelledby="assessment-title">
+        <DialogTitle id="assessment-title">Record competency assessment</DialogTitle>
+        <DialogContent>
+          <Alert severity="warning">No school is selected for this account.</Alert>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={close}>Close</Button>
+        </DialogActions>
+      </Dialog>
+    );
+  }
+
+  const unitsRefusal = units.isError ? describeCompetencyRefusal(units.error) : null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
-        <DialogHeader>
-          <DialogTitle>Record Competency Assessment</DialogTitle>
-          <DialogDescription>
-            Assess student competency for a specific unit
-          </DialogDescription>
-        </DialogHeader>
-        <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="student">Student *</Label>
-            <Input
-              id="student"
-              placeholder="Enter student ID"
-              value={formData.student_id}
-              onChange={(e) => onFormDataChange({ ...formData, student_id: e.target.value })}
+    <>
+      <Dialog open={open && step === null} onClose={close} fullWidth maxWidth="md" aria-labelledby="assessment-title">
+        <DialogTitle id="assessment-title">Record competency assessment</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {!online && <Alert severity="warning">{COMPETENCY_OFFLINE_COPY}</Alert>}
+            <TextField
+              label="Learner ID"
+              value={studentId}
+              onChange={(e) => {
+                setStudentId(e.target.value);
+                setSelectedAttemptId(null);
+              }}
+              error={studentId !== '' && !learnerValid}
+              helperText={studentId !== '' && !learnerValid ? 'Enter the learner identifier shown on the record.' : ' '}
             />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="enrollment">Program Enrollment *</Label>
-            <Input
-              id="enrollment"
-              placeholder="Enter program enrollment ID"
-              value={formData.enrollment_id}
-              onChange={(e) => onFormDataChange({ ...formData, enrollment_id: e.target.value })}
-            />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="unit">Competency Unit *</Label>
-            <Select
-              value={formData.competency_unit_id}
-              onValueChange={(value) =>
-                onFormDataChange({ ...formData, competency_unit_id: value })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select unit" />
-              </SelectTrigger>
-              <SelectContent>
-                {units?.map((unit) => (
-                  <SelectItem key={unit.id} value={unit.id}>
-                    {unit.code} - {unit.title}
-                  </SelectItem>
+            {units.isPending ? (
+              <Skeleton variant="rounded" height={56} aria-label="Loading units" />
+            ) : unitsRefusal ? (
+              <Alert
+                severity={unitsRefusal.kind === 'denied' ? 'error' : 'warning'}
+                action={unitsRefusal.kind === 'denied' ? undefined : <Button onClick={() => void units.refetch()}>Retry</Button>}
+              >
+                {unitsRefusal.kind === 'denied' ? unitsRefusal.message : 'The competency units could not be loaded.'}
+              </Alert>
+            ) : (units.data?.data.length ?? 0) === 0 ? (
+              <Alert severity="info">No competency units are defined for this school yet.</Alert>
+            ) : (
+              <TextField
+                select
+                label="Competency unit version"
+                value={unitVersionId}
+                onChange={(e) => {
+                  setUnitVersionId(e.target.value);
+                  setSelectedAttemptId(null);
+                }}
+              >
+                {(units.data?.data ?? []).map((u) => (
+                  <MenuItem key={u.id} value={u.id}>
+                    {u.unit_key}, version {u.version_no} ({u.state})
+                  </MenuItem>
                 ))}
-              </SelectContent>
-            </Select>
-          </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="theory">Theory Result</Label>
-              <Select
-                value={formData.theory_result}
-                onValueChange={(value) =>
-                  onFormDataChange({ ...formData, theory_result: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select result" />
-                </SelectTrigger>
-                <SelectContent>
-                  {resultOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="practical">Practical Result</Label>
-              <Select
-                value={formData.practical_result}
-                onValueChange={(value) =>
-                  onFormDataChange({ ...formData, practical_result: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select result" />
-                </SelectTrigger>
-                <SelectContent>
-                  {resultOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label htmlFor="remarks">Remarks</Label>
-            <Textarea
-              id="remarks"
-              placeholder="Assessment feedback and notes..."
-              value={formData.remarks}
-              onChange={(e) => onFormDataChange({ ...formData, remarks: e.target.value })}
-            />
-          </Box>
-        </Box>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+              </TextField>
+            )}
+            {unitVersion && rule.isPending && <Skeleton variant="rounded" height={40} aria-label="Loading rule" />}
+            {unitVersion && rule.isError && (
+              <Alert severity="warning">
+                {competencyReadUnavailable(rule.error)
+                  ? 'The rule details for this unit are not available. Outcome and accommodation entry stay disabled.'
+                  : 'The rule for this unit could not be loaded.'}
+              </Alert>
+            )}
+            {unitVersion && learner && (
+              <Box>
+                {attemptsQuery.isPending && attemptsQuery.fetchStatus !== 'idle' ? (
+                  <Skeleton variant="rounded" height={80} aria-label="Loading attempts" />
+                ) : (
+                  <AttemptHistory
+                    attempts={attempts}
+                    selectedId={selectedAttemptId}
+                    onSelect={(a) => setSelectedAttemptId(a.id)}
+                    partial={attemptsQuery.isError}
+                  />
+                )}
+              </Box>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+          <Button onClick={close}>Close</Button>
+          <Button disabled={!online || !unitVersion || !learner} onClick={() => setStep('accommodation')}>
+            Record accommodation
           </Button>
-          <Button onClick={onSubmit} disabled={isPending}>
-            {isPending ? "Saving..." : "Save Assessment"}
+          <Button disabled={!online || !selected} onClick={() => setStep('outcome')}>
+            Record component outcome
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <Button variant="contained" disabled={!online || !unitVersion || !learner} onClick={() => setStep('attempt')}>
+            Open attempt
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {unitVersion && learner && step === 'attempt' && (
+        <OpenAttemptDialog
+          open
+          onClose={() => setStep(null)}
+          organizationId={organizationId}
+          studentId={learner}
+          unitVersion={unitVersion}
+          rule={ruleView}
+          priorAttempts={attemptsQuery.isSuccess ? attempts.length : null}
+          onOpened={onOpened}
+        />
+      )}
+      {selected && step === 'outcome' && (
+        <ComponentOutcomeDialog
+          open
+          onClose={() => setStep(null)}
+          organizationId={organizationId}
+          attempt={selected}
+          rule={ruleView}
+          accommodations={accommodations}
+          onRecorded={(outcome) =>
+            setSessionAttempts((prev) =>
+              mergeById([{ ...selected, outcomes: [...selected.outcomes, outcome] }], prev),
+            )
+          }
+        />
+      )}
+      {unitVersion && learner && step === 'accommodation' && (
+        <AccommodationDialog
+          open
+          onClose={() => setStep(null)}
+          organizationId={organizationId}
+          studentId={learner}
+          unitVersion={unitVersion}
+          rule={ruleView}
+          existing={accommodations}
+          onRecorded={(record) => setSessionAccommodations((prev) => [...prev, record])}
+        />
+      )}
+    </>
   );
 }

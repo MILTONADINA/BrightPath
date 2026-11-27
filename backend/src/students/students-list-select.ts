@@ -41,6 +41,9 @@ export const STUDENTS_LIST_SELECT = {
     },
   },
   student_guardians: {
+    // Primary contact only: the list shows one primary-guardian line.
+    where: { is_primary_contact: true },
+    take: 1,
     select: {
       id: true,
       guardians: {
@@ -53,4 +56,12 @@ export const STUDENTS_LIST_SELECT = {
       },
     },
   },
+} satisfies Prisma.studentsSelect;
+
+/** Identity-only projection used by boarding WARDEN discovery. */
+export const WARDEN_STUDENT_IDENTITY_SELECT = {
+  id: true,
+  admission_number: true,
+  first_name: true,
+  last_name: true,
 } satisfies Prisma.studentsSelect;

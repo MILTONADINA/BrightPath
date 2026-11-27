@@ -1,175 +1,30 @@
-import { useEffect, useState } from "react";
-import CircularProgress from "@mui/material/CircularProgress";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
-import { useToast } from "@/hooks/useToast";
-import { prodConsole } from "@/lib/logging/prod-console";
-import { Box } from "@mui/material";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 
 /**
- * OAuth Callback Handler
- *
- * Handles OAuth authentication callbacks from social providers (Google, Azure, Facebook, Twitter).
- *
- * Flow:
- * 1. Verifies OAuth session is established
- * 2. Checks if user profile exists, creates if missing
- * 3. Checks if user has roles assigned, assigns default if missing
- * 4. Redirects to appropriate page based on user role or completion status
+ * Former OAuth callback. OAuth sign-in is OFF in release 1 (O-05-1, FR-016)
+ * and every credential ceremony is NestJS-mediated (FR-011, ADR-005), so this
+ * page has no success path: it never reads a provider session, code or token
+ * from the URL. Any query or fragment is stripped from history before the
+ * user is sent back to sign-in.
  */
 export default function AuthCallback() {
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [status, setStatus] = useState<"processing" | "success" | "error">("processing");
 
   useEffect(() => {
-    const handleOAuthCallback = async () => {
-      try {
-        // Get the current session
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-
-        if (sessionError) {
-          throw new Error(`Session error: ${sessionError.message}`);
-        }
-
-        if (!session) {
-          throw new Error("No session found after OAuth authentication");
-        }
-
-        const userId = session.user.id;
-        const userEmail = session.user.email || "";
-        const _userName = session.user.user_metadata?.full_name ||
-          session.user.user_metadata?.name ||
-          userEmail.split("@")[0];
-
-        prodConsole.log("[AuthCallback] OAuth session established", { userId, userEmail });
-
-        // Check if profile exists via API
-        const profile = await fetchUserProfile(userId);
-
-        // If no profile exists, redirect to school signup
-        if (!profile) {
-          prodConsole.warn("[AuthCallback] No profile found for OAuth user, redirecting to signup");
-          toast({
-            title: "Welcome!",
-            description: "Let's set up your school account",
-          });
-          navigate("/school-admin/signup", { replace: true });
-          return;
-        }
-
-        // If no tenant_id, redirect to school signup to complete setup
-        if (!profile.tenant_id) {
-          prodConsole.warn("[AuthCallback] No tenant for OAuth user, redirecting to signup");
-          toast({
-            title: "Welcome!",
-            description: "Let's finish setting up your school",
-          });
-          navigate("/school-admin/signup", { replace: true });
-          return;
-        }
-
-        // Check if user has roles assigned via API
-        const roles = await getUserRolesForOAuthCallback(userId, profile.tenant_id);
-
-        // If no roles assigned, redirect to setup required page
-        if (!roles || roles.length === 0) {
-          prodConsole.warn("[AuthCallback] No roles assigned to OAuth user");
-          toast({
-            title: "Account Setup Required",
-            description: "Your account is being set up. Please contact your administrator.",
-            variant: "destructive",
-          });
-          navigate("/setup-required", { replace: true });
-          return;
-        }
-
-        // User has profile and roles, redirect based on role
-        const primaryRole = roles[0].role;
-        prodConsole.log("[AuthCallback] Redirecting based on role", { primaryRole });
-
-        setStatus("success");
-
-        // Role-based navigation
-        switch (primaryRole) {
-          case "platform_admin":
-            navigate("/platform-admin/dashboard", { replace: true });
-            break;
-          case "owner":
-          case "school_admin":
-          case "admin":
-            navigate("/dashboard", { replace: true });
-            break;
-          case "principal":
-            navigate("/principal/dashboard", { replace: true });
-            break;
-          case "teacher":
-            navigate("/teacher/home", { replace: true });
-            break;
-          case "student":
-            navigate("/student/home", { replace: true });
-            break;
-          case "parent":
-            navigate("/parent/home", { replace: true });
-            break;
-          default:
-            navigate("/dashboard", { replace: true });
-        }
-      } catch (error) {
-        prodConsole.error("[AuthCallback] OAuth callback error:", error);
-        setStatus("error");
-
-        toast({
-          title: "Authentication Error",
-          description: error instanceof Error ? error.message : "Failed to complete authentication",
-          variant: "destructive",
-        });
-
-        // Redirect back to auth page after a delay
-        setTimeout(() => {
-          navigate("/auth", { replace: true });
-        }, 3000);
-      }
-    };
-
-    handleOAuthCallback();
-  }, [navigate, toast]);
+    window.history.replaceState({}, document.title, window.location.pathname);
+    void navigate("/auth", { replace: true }); // navigate never rejects
+  }, [navigate]);
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-      <Box sx={{ textAlign: 'center', p: 4, bgcolor: 'background.paper', borderRadius: '8px', boxShadow: 3, maxWidth: '28rem' }}>
-        {status === "processing" && (
-          <>
-            <CircularProgress size={48} sx={{ color: 'primary.main', mx: 'auto', mb: 2 }} />
-            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Completing Sign In...</Box>
-            <Box component="p" sx={{ color: 'text.secondary' }}>Please wait while we set up your account</Box>
-          </>
-        )}
-
-        {status === "success" && (
-          <>
-            <Box sx={{ height: '48px', width: '48px', bgcolor: 'success.light', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
-              <Box component="svg" sx={{ height: 24, width: 24, color: 'green' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </Box>
-            </Box>
-            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Success!</Box>
-            <Box component="p" sx={{ color: 'text.secondary' }}>Redirecting you now...</Box>
-          </>
-        )}
-
-        {status === "error" && (
-          <>
-            <Box sx={{ height: '48px', width: '48px', bgcolor: 'error.light', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
-              <Box component="svg" sx={{ height: 24, width: 24, color: 'red' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </Box>
-            </Box>
-            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Authentication Failed</Box>
-            <Box component="p" sx={{ color: 'text.secondary' }}>Redirecting you back to sign in...</Box>
-          </>
-        )}
+    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
+      <Box sx={{ textAlign: "center", p: 4, bgcolor: "background.paper", borderRadius: 2, boxShadow: 3, maxWidth: "28rem" }}>
+        <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
+          This sign-in option is not available
+        </Typography>
+        <Typography color="text.secondary">Returning you to sign in...</Typography>
       </Box>
     </Box>
   );

@@ -1,3 +1,5 @@
+import { calendarDayInTimeZone } from "../_shared/tenant-calendar.ts";
+
 export interface UsageCountResult {
   count: number | null;
   error: unknown;
@@ -15,17 +17,28 @@ export interface UsageSnapshotDependencies {
   persist(row: Record<string, unknown>): Promise<UsagePersistResult>;
 }
 
+/**
+ * The tenant's OWN provisioned limits, read from `tenants` by the caller.
+ * Nullable because both columns are `Int?` — a tenant with no recorded limit
+ * reports null, never a stand-in number.
+ *
+ * `max_storage_gb` is deliberately absent: no such column exists on `tenants`
+ * (baseline migration.sql:6740-6742 has max_schools / max_students / max_staff
+ * only), and storage quotas live on the plan catalogue, not the tenant row. The
+ * old response hard-coded 50 next to two other invented figures.
+ */
+export interface TenantUsageLimits {
+  max_students: number | null;
+  max_staff: number | null;
+}
+
 export interface UsageSnapshot {
   tenant_id: string;
   students: number;
   staff: number;
   users: number;
   computed_at: string;
-  limits: {
-    max_students: number;
-    max_staff: number;
-    max_storage_gb: number;
-  };
+  limits: TenantUsageLimits;
 }
 
 function errorDetail(error: unknown): string {
@@ -64,6 +77,8 @@ export async function computeAndPersistUsageSnapshot(
   tenantId: string,
   dependencies: UsageSnapshotDependencies,
   now = new Date(),
+  timeZone = "UTC",
+  limits: TenantUsageLimits = { max_students: null, max_staff: null },
 ): Promise<UsageSnapshot> {
   const [studentResult, staffResult, userResult] = await Promise.all([
     dependencies.countStudents(),
@@ -81,16 +96,22 @@ export async function computeAndPersistUsageSnapshot(
     staff,
     users,
     computed_at: computedAt,
+    // INV-TRUTH-002 (F1152): these were the literals 1000 / 100 / 50, which
+    // contradicted the tenant's own stored limits (DEFAULT 100 / 20) on every
+    // default tenant — the same response simultaneously reported a usage count
+    // and a limit it had invented. They now come from the caller's `tenants`
+    // row; a tenant with no recorded limit reports null, not a number.
     limits: {
-      max_students: 1000,
-      max_staff: 100,
-      max_storage_gb: 50,
+      max_students: limits.max_students,
+      max_staff: limits.max_staff,
     },
   };
 
   const persisted = await dependencies.persist({
     tenant_id: tenantId,
-    snapshot_date: computedAt.slice(0, 10),
+    // snapshot_date is a SQL DATE. The old UTC slice assigned activity near
+    // midnight to the wrong billing day for tenants east/west of UTC.
+    snapshot_date: calendarDayInTimeZone(now, timeZone),
     active_students: students,
     active_staff: staff,
     updated_at: computedAt,

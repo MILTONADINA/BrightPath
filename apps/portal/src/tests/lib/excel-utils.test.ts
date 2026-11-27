@@ -13,7 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => {
   const mockRow = { font: {} as Record<string, unknown>, fill: {} as Record<string, unknown> };
   const mockWorksheet = {
-    addRow: vi.fn(() => mockRow),
+    addRow: vi.fn((_values?: unknown) => mockRow),
     getRow: vi.fn(() => mockRow),
     columns: [{ width: 15 }, { width: 15 }, { width: 15 }],
     eachRow: vi.fn(),
@@ -132,7 +132,7 @@ describe('lib/excel-utils.ts', () => {
       const data = [{ name: '=1+1', plus: '+CMD', minus: '-2', at: '@X', age: 30 }];
       await exportToExcel(data, 'inj');
       // First addRow call is the header; the data row is a later call.
-      const dataRow = mocks.mockWorksheet.addRow.mock.calls.at(-1)?.[0];
+      const dataRow = mocks.mockWorksheet.addRow.mock.lastCall?.[0];
       expect(dataRow).toEqual(["'=1+1", "'+CMD", "'-2", "'@X", 30]);
     });
   });
@@ -163,7 +163,7 @@ describe('lib/excel-utils.ts', () => {
 
     it('neutralizes formula-injection cells but leaves a number untouched', async () => {
       await exportAOAToExcel([['Header'], ['=1+1', '\tTAB', 7]], 'inj-aoa');
-      const dataRow = mocks.mockWorksheet.addRow.mock.calls.at(-1)?.[0];
+      const dataRow = mocks.mockWorksheet.addRow.mock.lastCall?.[0];
       expect(dataRow).toEqual(["'=1+1", "'\tTAB", 7]);
     });
   });

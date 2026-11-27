@@ -3,11 +3,12 @@ updates:
   # Enable version updates for npm
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "dev"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
       day: "monday"
       time: "09:00"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 1
     reviewers:
       - "MILTONADINA"
     assignees:
@@ -47,9 +48,11 @@ updates:
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "dev"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
       day: "monday"
+    open-pull-requests-limit: 0
     reviewers:
       - "MILTONADINA"
     labels:
@@ -61,11 +64,12 @@ updates:
   # Enable version updates for Dart/Flutter (pub) — native app
   - package-ecosystem: "pub"
     directory: "/apps/flutter"
+    target-branch: "dev"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
       day: "monday"
       time: "09:00"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 1
     reviewers:
       - "MILTONADINA"
     assignees:
@@ -85,11 +89,12 @@ updates:
   # Enable version updates for Dart/Flutter (pub) — shared Dart SDK
   - package-ecosystem: "pub"
     directory: "/packages/dart-sdk"
+    target-branch: "dev"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
       day: "monday"
       time: "09:00"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 0
     reviewers:
       - "MILTONADINA"
     assignees:

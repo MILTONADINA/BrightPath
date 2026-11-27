@@ -27,7 +27,7 @@ export type { AISettings, AdmissionNumberSettings, ContractOverride, SecurityEve
 export function useAISettings(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['ai-settings', tenantId],
-    queryFn: () => fetchAISettings(tenantId!),
+    queryFn: () => fetchAISettings(),
     enabled: !!tenantId,
   });
 }
@@ -36,7 +36,7 @@ export function useAISettings(tenantId: string | undefined) {
 export function useAdmissionNumberSettings(tenantId: string | undefined) {
   return useQuery({
     queryKey: ['admission-number-settings', tenantId],
-    queryFn: () => fetchAdmissionNumberSettings(tenantId!),
+    queryFn: () => fetchAdmissionNumberSettings(),
     enabled: !!tenantId,
   });
 }
@@ -61,7 +61,7 @@ export function useContractOverrides(tenantId: string | undefined) {
 export function useSecurityEvents(tenantId: string | undefined, limit = 100) {
   return useQuery({
     queryKey: ['security-events', tenantId, limit],
-    queryFn: () => fetchSecurityEvents(tenantId!, limit),
+    queryFn: () => fetchSecurityEvents(limit),
     enabled: !!tenantId,
   });
 }
@@ -69,7 +69,7 @@ export function useSecurityEvents(tenantId: string | undefined, limit = 100) {
 export function useSecurityAuditLogs(tenantId: string | undefined, limit = 100) {
   return useQuery({
     queryKey: ['security-audit-logs', tenantId, limit],
-    queryFn: () => fetchAuditLogs(tenantId!, limit),
+    queryFn: () => fetchAuditLogs(limit),
     enabled: !!tenantId,
   });
 }

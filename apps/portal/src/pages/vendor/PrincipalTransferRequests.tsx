@@ -37,18 +37,35 @@ import {
   usePendingTransferRequests,
   useDecideTransferRequest,
 } from "@/hooks/usePrincipalTransfer";
+import { useAuth } from "@/contexts/AuthContext";
 import { format, formatDistanceToNow } from "date-fns";
 
 import Box from "@mui/material/Box";
 
 interface DecisionDialog {
   requestId: string;
+  tenantId: string;
   decision: "APPROVED" | "REJECTED";
   tenantName: string;
   newEmail: string;
 }
 
 export default function PrincipalTransferRequests() {
+  const { hasRole } = useAuth();
+
+  if (!hasRole("platform_admin")) {
+    return (
+      <ErrorState
+        title="Transfer review unavailable"
+        message="Principal transfer decisions are restricted to platform administrators."
+      />
+    );
+  }
+
+  return <PlatformTransferReviewQueue />;
+}
+
+function PlatformTransferReviewQueue() {
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialog | null>(null);
 
   const { data: requests, isLoading, error, } = usePendingTransferRequests();
@@ -58,6 +75,7 @@ export default function PrincipalTransferRequests() {
     if (decisionDialog) {
       decideRequest.mutate({
         requestId: decisionDialog.requestId,
+        tenantId: decisionDialog.tenantId,
         decision: decisionDialog.decision,
       });
       setDecisionDialog(null);
@@ -180,6 +198,7 @@ export default function PrincipalTransferRequests() {
                         onClick={() =>
                           setDecisionDialog({
                             requestId: request.id,
+                            tenantId: request.tenant_id,
                             decision: "APPROVED",
                             tenantName: request.tenant_name || "Unknown School",
                             newEmail: request.to_principal?.email || "",
@@ -196,6 +215,7 @@ export default function PrincipalTransferRequests() {
                         onClick={() =>
                           setDecisionDialog({
                             requestId: request.id,
+                            tenantId: request.tenant_id,
                             decision: "REJECTED",
                             tenantName: request.tenant_name || "Unknown School",
                             newEmail: request.to_principal?.email || "",

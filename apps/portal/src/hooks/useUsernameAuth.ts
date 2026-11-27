@@ -3,6 +3,7 @@
  * Phase 1: Hook for username operations
  */
 
+import { prodConsole } from "@/lib/production-logger";
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -14,34 +15,39 @@ import {
 
 export function useUsernameAuth() {
   const { user, profile } = useAuth();
+  const userId = user?.id;
   const [identity, setIdentity] = useState<UserIdentity | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasUsername, setHasUsername] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   const loadIdentity = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
 
     setIsLoading(true);
+    setError(null);
     try {
-      const data = await getUserIdentity(user.id);
+      const data = await getUserIdentity(userId);
       setIdentity(data);
       setHasUsername(!!data);
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error('Load identity error:', error);
+      // INV-TRUTH-001: retain the last identity and expose the read failure;
+      // an outage must not be represented as `hasUsername: false`.
+      setError(error);
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setIsLoading(false);
       return;
     }
 
-    loadIdentity();
-  }, [user, loadIdentity]);
+    void loadIdentity();
+  }, [userId, loadIdentity]);
 
   const setUsername = async (
     username: string,
@@ -100,6 +106,7 @@ export function useUsernameAuth() {
     identity,
     hasUsername,
     isLoading,
+    error,
     setUsername,
     checkUsernameAvailability,
     reloadIdentity: loadIdentity

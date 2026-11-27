@@ -73,8 +73,12 @@ post_install do |installer|
     replaced_privacy_targets << target.name
   end
 
+  # firebase_messaging and package_info_plus ship through Swift Package Manager
+  # now that sentry_flutter requires it (mixed SPM + CocoaPods mode), so their
+  # CocoaPods resource targets legitimately do not exist. The override applies
+  # only when a plugin is still integrated as a pod.
   missing_targets = privacy_manifest_overrides.keys - replaced_privacy_targets
   unless missing_targets.empty?
-    raise "Privacy manifest resource targets not found: #{missing_targets.join(', ')}"
+    Pod::UI.warn "Privacy manifest overrides not applied (not CocoaPods targets): #{missing_targets.join(', ')}"
   end
 end

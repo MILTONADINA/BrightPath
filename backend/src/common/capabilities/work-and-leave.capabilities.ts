@@ -1,0 +1,62 @@
+import type { ActorOrganizationScope } from '../organization-scope.helper';
+
+/**
+ * BPA-WORK-AND-LEAVE (features/feature-43-work-and-leave.md) capability
+ * vocabulary. Role labels (`HOD`, `ADMIN`, `PRINCIPAL`) create no authority for
+ * these operations (Data Ownership & Isolation, "Approver"): every operation
+ * names exactly one capability below and asks the grant port for the schools
+ * in which the caller holds it.
+ *
+ * Grants are deny-by-default. The grant source (OWNER-GRANT-001) is undecided,
+ * so the only provider shipped in this build is {@link DENY_ALL_WORK_LEAVE_GRANTS}:
+ * every capability-gated operation is refused until an approved grant source
+ * replaces it. Self-service operations (own leave request, own notice
+ * acknowledgement, own assessment response) need no grant: the caller's staff
+ * id is derived from the authenticated principal, never from the request.
+ */
+export const WORK_LEAVE_CAPABILITIES = {
+  RELATIONSHIP_RECORD: 'employment.relationship.record',
+  TERMS_CHANGE: 'employment.terms.change',
+  TERMS_NOTICE: 'employment.terms.notice',
+  TERMS_READ: 'employment.terms.read',
+  SCHEDULE_PUBLISH: 'employment.schedule.publish',
+  CLOCK_MANUAL: 'employment.clock.manual',
+  CLOCK_QR: 'employment.clock.qr',
+  CLOCK_CARD: 'employment.clock.card',
+  CLOCK_LOCATION: 'employment.clock.location',
+  CLOCK_BIOMETRIC: 'employment.clock.biometric',
+  CAPTURE_READ: 'employment.capture.read',
+  TIME_READ: 'employment.time.read',
+  TIMESHEET_PREPARE: 'employment.timesheet.prepare',
+  TIMESHEET_APPROVE: 'employment.timesheet.approve',
+  LEAVE_POLICY_PUBLISH: 'employment.leave.policy.publish',
+  LEAVE_DECIDE: 'employment.leave.decide',
+  LEAVE_READ: 'employment.leave.read',
+  LEAVE_EMERGENCY_RECORD: 'employment.leave.emergency.record',
+  ASSESSMENT_CRITERIA_PUBLISH: 'employment.assessment.criteria.publish',
+  ASSESSMENT_RECORD: 'employment.assessment.record',
+  PAYROLL_INPUT_ADMIT: 'payroll.input.admit',
+} as const;
+
+export type WorkLeaveCapability =
+  (typeof WORK_LEAVE_CAPABILITIES)[keyof typeof WORK_LEAVE_CAPABILITIES];
+
+/**
+ * Answers the schools in which `actorUserId` holds `capability`, or null when
+ * the caller holds it nowhere. Never derived from role labels.
+ */
+export interface WorkLeaveGrantPort {
+  scopeFor(
+    tenantId: string,
+    actorUserId: string,
+    capability: WorkLeaveCapability,
+  ): Promise<ActorOrganizationScope | null>;
+}
+
+/** Injection token for the grant port. */
+export const WORK_LEAVE_GRANTS = Symbol('WORK_LEAVE_GRANTS');
+
+/** Deny-by-default: no grant source is approved (OWNER-GRANT-001). */
+export const DENY_ALL_WORK_LEAVE_GRANTS: WorkLeaveGrantPort = {
+  scopeFor: async () => null,
+};

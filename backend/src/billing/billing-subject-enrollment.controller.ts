@@ -14,13 +14,15 @@ import {
   ApiOperation,
   ApiParam,
   ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BillingSubjectEnrollmentService } from './billing-subject-enrollment.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AutoEnrollCoreDto } from './dto/auto-enroll-core.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * Auto-enroll a student into the tenant's core subjects. Used by academic
@@ -28,6 +30,8 @@ import { AutoEnrollCoreDto } from './dto/auto-enroll-core.dto';
  */
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingSubjectEnrollmentController {
@@ -46,10 +50,14 @@ export class BillingSubjectEnrollmentController {
   @ApiOperation({ summary: 'Auto-enroll a student into all core subjects' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   autoEnrollCore(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Body() _dto: AutoEnrollCoreDto,
   ) {
-    return this.svc.autoEnrollCore(req.user?.sub ?? '', studentId);
+    return this.svc.autoEnrollCore(
+      requireActorId(req.user?.sub),
+      studentId,
+      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+    );
   }
 }

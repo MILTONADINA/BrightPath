@@ -55,8 +55,9 @@ describe('SecondaryService', () => {
       update: jest.fn(),
     },
     academic_years: { findFirst: jest.fn() },
-    staff: { findFirst: jest.fn() },
+    staff: { findFirst: jest.fn(), findMany: jest.fn() },
     students: { findFirst: jest.fn(), count: jest.fn() },
+    guardians: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
     // R5-18 IDOR guard resolves the caller's roles from user_roles; an empty
     // result means non-restricted (staff/internal) so tenant scoping is unchanged.
@@ -77,9 +78,12 @@ describe('SecondaryService', () => {
     }).compile();
     service = module.get<SecondaryService>(SecondaryService);
     jest.clearAllMocks();
-    // Default: caller has no restrictive roles → R5-18 horizontal-IDOR guard
-    // no-ops, so these facade tests exercise the unchanged tenant-scoped reads.
-    mockPrisma.user_roles.findMany.mockResolvedValue([]);
+    // Default: caller is tenant-wide staff → R5-18 horizontal-IDOR guard and
+    // the SEC-F8-SIB school guard admit it, so these facade tests exercise the
+    // unchanged tenant-scoped reads.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     // R16-01: appointPrefect / createUniversityApplication / createCareerAssessment /
     // registerSubjectCombination now FK-guards the body student_id +
     // combination_id. Default both to an in-tenant row so the facade write tests
@@ -96,6 +100,12 @@ describe('SecondaryService', () => {
 
   it('getFormStreams scopes to tenant via class_sections', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.staff.findMany.mockResolvedValue([
+      {
+        id: 'tch-1',
+        users: { first_name: 'Amina', last_name: 'Njeri' },
+      },
+    ]);
     mockPrisma.class_sections.findMany.mockResolvedValue([
       {
         id: 'cs-1',
@@ -114,8 +124,26 @@ describe('SecondaryService', () => {
         where: { tenant_id: tenantId, is_active: true },
       }),
     );
+    // INV-CONTRACT-004 + INV-TENANCY-001: the response name must come from
+    // the real staff identity, and that lookup must carry the caller's tenant.
+    expect(mockPrisma.staff.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['tch-1'] },
+        tenant_id: tenantId,
+        deleted_at: null,
+        users: { tenant_id: tenantId },
+      },
+      select: {
+        id: true,
+        users: { select: { first_name: true, last_name: true } },
+      },
+    });
     expect(result).toEqual([
-      expect.objectContaining({ id: 'cs-1', stream_name: 'Form 4 East' }),
+      expect.objectContaining({
+        id: 'cs-1',
+        stream_name: 'Form 4 East',
+        class_teacher_name: 'Amina Njeri',
+      }),
     ]);
   });
 
@@ -150,6 +178,7 @@ describe('SecondaryService', () => {
       stream_name: 'Form 3 West',
     });
     expect(result[0].class_teacher_id).toBeUndefined();
+    expect(result[0].class_teacher_name).toBeNull();
     expect(result[0].max_capacity).toBeUndefined();
   });
 
@@ -176,6 +205,10 @@ describe('SecondaryService', () => {
   });
 
   it('getUniversityApplications scopes to tenant', async () => {
+    // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.university_applications.findMany.mockResolvedValue([]);
     await service.getUniversityApplications(userId);
@@ -212,6 +245,10 @@ describe('SecondaryService', () => {
   });
 
   it('getCareerAssessments scopes to tenant', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_assessments.findMany.mockResolvedValue([]);
     await service.getCareerAssessments(userId, 'student-1');
@@ -222,7 +259,52 @@ describe('SecondaryService', () => {
     );
   });
 
+  it('threads route-authorized learner roles through the career ownership guard', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    // An assigned NURSE row the route did not admit must not widen access.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'nurse', organization_id: null },
+      { role: 'parent', organization_id: 'school-a' },
+    ]);
+    mockPrisma.students.findFirst.mockResolvedValue(null);
+    mockPrisma.guardians.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getCareerAssessments(userId, 'other-student', ['parent']),
+    ).rejects.toThrow("You can only access your own children's data");
+    // The ['parent'] route roles reached validateParentChildAccess: the self
+    // check, then the guardian link for exactly that learner.
+    expect(mockPrisma.guardians.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          user_id: userId,
+          student_guardians: {
+            some: expect.objectContaining({ student_id: 'other-student' }),
+          },
+        }),
+      }),
+    );
+    expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('retains career access for a staff role that authorized the route', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: null },
+    ]);
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.career_assessments.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.getCareerAssessments(userId, 'student-1', ['teacher']),
+    ).resolves.toEqual([]);
+  });
+
   it('listCareerAssessments delegates and scopes to tenant', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_assessments.findMany.mockResolvedValue([{ id: 'ca-1' }]);
 
@@ -237,7 +319,64 @@ describe('SecondaryService', () => {
     );
   });
 
+  // SEC-F8-REV: school-scoped coverage beside the tenant-wide (NULL-org)
+  // fixtures above — the same facade calls with a TEACHER@school-A row.
+  describe('SEC-F8-REV school-scoped staff rows', () => {
+    const teacherA = [{ role: 'teacher', organization_id: 'school-a' }];
+    const SCHOOL_A = { organization_id: { in: ['school-a'] } };
+
+    it('SEC-F8-REV listCareerAssessments carries the school-A predicate', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.career_assessments.findMany.mockResolvedValue([]);
+      await service.listCareerAssessments(userId, 25);
+      expect(
+        mockPrisma.career_assessments.findMany.mock.calls[0][0].where.students,
+      ).toEqual(SCHOOL_A);
+    });
+
+    it('SEC-F8-REV getCareerAssessments refuses a school-B learner for TEACHER@A', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({
+        id: 'stu-b',
+        organization_id: 'school-b',
+      });
+      await expect(
+        service.getCareerAssessments(userId, 'stu-b', ['teacher']),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('SEC-F8-REV getPrefectBoard carries the school-A predicate', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findMany.mockResolvedValue([]);
+      await service.getPrefectBoard(userId);
+      expect(
+        mockPrisma.prefect_board.findMany.mock.calls[0][0].where.students,
+      ).toEqual(SCHOOL_A);
+    });
+
+    it('SEC-F8-REV getUniversityApplications carries the school-A predicate', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue(teacherA);
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findMany.mockResolvedValue([]);
+      await service.getUniversityApplications(userId, undefined, undefined, [
+        'teacher',
+      ]);
+      expect(
+        mockPrisma.university_applications.findMany.mock.calls[0][0].where
+          .students,
+      ).toEqual(SCHOOL_A);
+    });
+  });
+
   it('getCareerStats delegates and returns tenant-scoped counselor stats', async () => {
+    // SEC-F8: career reads/writes need a route-authorizing staff row.
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     // Full-set DB aggregates: total-sessions count (no follow_up_date filter),
     // pending-reviews count (with one), and a COUNT(DISTINCT student_id) raw.
@@ -350,6 +489,58 @@ describe('SecondaryService', () => {
         expect.objectContaining({
           orderBy: { combination_name: 'asc' },
           take: 100,
+        }),
+      );
+    });
+
+    /**
+     * The portal's "Total Students" tile and each combination card read
+     * `student_count`. It is neither a column on subject_combinations
+     * (baseline migration.sql has no such column, and applied-ddl.sql never
+     * adds one) nor anything this method returned — so every school saw 0
+     * students on every combination, which reads as "nobody has chosen this"
+     * rather than "we never counted".
+     */
+    it('REGRESSION: returns the real active-enrolment count per combination', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([
+        {
+          id: 'sc-1',
+          combination_name: 'Sciences',
+          _count: { student_subject_combinations: 37 },
+        },
+      ]);
+
+      const rows = (await service.getSubjectCombinations(userId)) as Array<
+        Record<string, unknown>
+      >;
+
+      expect(rows[0].student_count).toBe(37);
+      // The raw Prisma aggregate is not leaked onto the wire shape.
+      expect(rows[0]._count).toBeUndefined();
+      expect(rows[0].combination_name).toBe('Sciences');
+    });
+
+    /**
+     * A row survives a combination CHANGE (`change_reason` exists for exactly
+     * that), so an unfiltered count would keep charging a leaver against the
+     * combination's max_capacity.
+     */
+    it('counts only CURRENT members, not historical rows', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.subject_combinations.findMany.mockResolvedValue([]);
+
+      await service.getSubjectCombinations(userId);
+
+      expect(mockPrisma.subject_combinations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: {
+            _count: {
+              select: {
+                student_subject_combinations: { where: { status: 'active' } },
+              },
+            },
+          },
         }),
       );
     });
@@ -528,6 +719,10 @@ describe('SecondaryService', () => {
 
   describe('getUniversityApplications', () => {
     it('filters by studentId when provided', async () => {
+      // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findMany.mockResolvedValue([]);
 
@@ -544,6 +739,10 @@ describe('SecondaryService', () => {
     });
 
     it('filters by status when not "All"', async () => {
+      // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findMany.mockResolvedValue([]);
 
@@ -557,6 +756,10 @@ describe('SecondaryService', () => {
     });
 
     it('does not add status filter when status is "All"', async () => {
+      // SEC-F8 sibling: staff list needs a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.university_applications.findMany.mockResolvedValue([]);
 
@@ -657,6 +860,10 @@ describe('SecondaryService', () => {
 
   describe('createCareerAssessment', () => {
     it('creates assessment with parsed results and recommendations', async () => {
+      // SEC-F8: career reads/writes need a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
 
@@ -680,6 +887,10 @@ describe('SecondaryService', () => {
     });
 
     it('defaults results to {} and recommendations to [] when not provided', async () => {
+      // SEC-F8: career reads/writes need a route-authorizing staff row.
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-2' });
 
@@ -717,7 +928,7 @@ describe('SecondaryService', () => {
       );
     });
 
-    it('defaults studentId to userId when not provided', async () => {
+    it('resolves an omitted studentId from the profile to students.id', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
 
@@ -727,7 +938,7 @@ describe('SecondaryService', () => {
         mockPrisma.student_subject_combinations.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: tenantId, student_id: userId },
+          where: { tenant_id: tenantId, student_id: 'stu-1' },
         }),
       );
     });

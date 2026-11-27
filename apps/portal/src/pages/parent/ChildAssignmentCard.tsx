@@ -21,10 +21,10 @@ interface Assignment {
   id: string;
   title: string;
   description?: string;
-  due_date: string;
+  due_date: string | null;
   total_points?: number;
-  course?: { name?: string };
-  class_section?: { name?: string };
+  course?: { name?: string } | null;
+  class_section?: { name?: string } | null;
   child_submission?: SubmissionInfo;
 }
 

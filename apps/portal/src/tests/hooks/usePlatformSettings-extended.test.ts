@@ -2,8 +2,7 @@
  * Extended tests for usePlatformSettings hooks
  *
  * Covers mutation hooks and edge cases not covered by the base test:
- * useCreateApiKey, useDeleteApiKey, useToggleApiKey, useSaveChangelogEntry,
- * useDeleteChangelogEntry, usePublishChangelogEntry, useSaveMaintenanceConfig,
+ * useSaveChangelogEntry, useDeleteChangelogEntry, usePublishChangelogEntry,
  * useBulkAssignHODs, useSaveTenantCRM, useCreateContractOverride,
  * useDeletePlanCatalogItem, useSavePlatformSettingsArrayItem,
  * useDeletePlatformSettingsArrayItem, useSavePlatformSettingsValue
@@ -30,25 +29,41 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 }));
 
 vi.mock('@/lib/api/platform', () => ({
-  fetchApiKeys: vi.fn().mockResolvedValue([
-    { id: 'k1', name: 'Test Key', key_prefix: 'bp_1234...', permissions: ['read'], is_active: true, usage_count: 0, created_at: '2026-01-01', last_used_at: null, expires_at: null },
-  ]),
-  saveApiKeys: vi.fn().mockResolvedValue(undefined),
-  fetchChangelogEntries: vi.fn().mockResolvedValue([
-    { id: 'cl1', title: 'v1.0', description: 'Initial', is_published: false, published_at: null, created_at: '2026-01-01' },
-  ]),
+  fetchApiKeys: vi
+    .fn()
+    .mockResolvedValue([
+      {
+        id: 'k1',
+        name: 'Test Key',
+        key_prefix: 'bp_1234...',
+        permissions: ['read'],
+        is_active: true,
+        usage_count: 0,
+        created_at: '2026-01-01',
+        last_used_at: null,
+        expires_at: null,
+        authenticates_requests: false,
+      },
+    ]),
+  fetchChangelogEntries: vi
+    .fn()
+    .mockResolvedValue([
+      {
+        id: 'cl1',
+        title: 'v1.0',
+        description: 'Initial',
+        is_published: false,
+        published_at: null,
+        created_at: '2026-01-01',
+      },
+    ]),
   saveChangelogEntries: vi.fn().mockResolvedValue(undefined),
-  fetchMaintenanceConfig: vi.fn().mockResolvedValue({ enabled: false, message: '', scheduled_start: null, scheduled_end: null }),
-  saveMaintenanceConfig: vi.fn().mockResolvedValue(undefined),
   fetchOrphanedHODs: vi.fn().mockResolvedValue([{ id: 'hod1', name: 'Dr. Smith' }]),
   fetchDepartmentsForAudit: vi.fn().mockResolvedValue([{ id: 'dept1', name: 'Science' }]),
   assignHodToDepartment: vi.fn().mockResolvedValue({ success: true }),
   fetchTenantAnalyticsComparison: vi.fn().mockResolvedValue({ tenants: [] }),
   fetchTenantCRMData: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
-  fetchAllTenantsList: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
-  fetchContractOverrides: vi.fn().mockResolvedValue([]),
-  createContractOverride: vi.fn().mockResolvedValue(undefined),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
   deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
@@ -59,18 +74,40 @@ vi.mock('@/lib/api/platform', () => ({
   fetchTenantCountsByLevel: vi.fn().mockResolvedValue({ primary: 5, secondary: 3 }),
   fetchUsageQuotasData: vi.fn().mockResolvedValue({
     quotas: [
-      { plan_tier: 'basic', max_students: 500, max_staff: 50, max_storage_gb: 25, max_sms_monthly: 2000, max_api_calls_daily: 5000 },
+      {
+        plan_tier: 'basic',
+        max_students: 500,
+        max_staff: 50,
+        max_storage_gb: 25,
+        max_sms_monthly: 2000,
+        max_api_calls_daily: 5000,
+      },
     ],
     usage: [
       {
-        tenant_id: 't1', tenant_name: 'School A', plan_tier: 'basic',
-        students_used: 600, students_limit: 500,
-        staff_used: 0, staff_limit: 0,
-        storage_used_gb: 0, storage_limit_gb: 0,
-        sms_used: 0, sms_limit: 0,
+        tenant_id: 't1',
+        tenant_name: 'School A',
+        plan_tier: 'basic',
+        students_used: 600,
+        students_limit: 500,
+        staff_used: 0,
+        staff_limit: 0,
+        storage_used_gb: 0,
+        storage_limit_gb: 0,
+        sms_used: 0,
+        sms_limit: 0,
       },
     ],
   }),
+}));
+
+// useAllTenantsList/useContractOverrides/useCreateContractOverride read and
+// write through the contract-overrides module (3128ee159c), not the platform
+// barrel, so the readers must live on this mock too.
+vi.mock('@/lib/api/contractOverrides', () => ({
+  fetchTenantsForAdmin: vi.fn().mockResolvedValue([{ id: 't1', name: 'School A' }]),
+  fetchContractOverrides: vi.fn().mockResolvedValue([]),
+  createContractOverride: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('sonner', () => ({
@@ -78,14 +115,11 @@ vi.mock('sonner', () => ({
 }));
 
 import * as platformApi from '@/lib/api/platform';
+import * as contractOverridesApi from '@/lib/api/contractOverrides';
 import {
-  useCreateApiKey,
-  useDeleteApiKey,
-  useToggleApiKey,
   useSaveChangelogEntry,
   useDeleteChangelogEntry,
   usePublishChangelogEntry,
-  useSaveMaintenanceConfig,
   useBulkAssignHODs,
   useSaveTenantCRM,
   useCreateContractOverride,
@@ -112,138 +146,75 @@ function createWrapper() {
     React.createElement(QueryClientProvider, { client: qc }, children);
 }
 
+type WebhookItem = { id: string; url: string };
+
 describe('usePlatformSettings Extended Mutations', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  describe('useCreateApiKey', () => {
-    it('should create an API key and return the full key string', async () => {
-      const { result } = renderHook(() => useCreateApiKey(), { wrapper: createWrapper() });
-      await waitFor(() => expect(result.current.mutate).toBeDefined());
-
-      await act(async () => {
-        result.current.mutate({ name: 'New Key', permissions: ['read', 'write'] });
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.saveApiKeys).toHaveBeenCalled();
-      // The returned key should start with 'bp_'
-      expect(result.current.data).toMatch(/^bp_/);
-    });
-  });
-
-  describe('useDeleteApiKey', () => {
-    it('should delete key and save updated list', async () => {
-      const { result } = renderHook(() => useDeleteApiKey(), { wrapper: createWrapper() });
-      await waitFor(() => expect(result.current.mutate).toBeDefined());
-
-      await act(async () => {
-        result.current.mutate('k1');
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.saveApiKeys).toHaveBeenCalled();
-    });
-  });
-
-  describe('useToggleApiKey', () => {
-    it('should toggle key active state', async () => {
-      const { result } = renderHook(() => useToggleApiKey(), { wrapper: createWrapper() });
-      await waitFor(() => expect(result.current.mutate).toBeDefined());
-
-      await act(async () => {
-        result.current.mutate('k1');
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.saveApiKeys).toHaveBeenCalled();
-    });
-  });
-
   describe('useSaveChangelogEntry', () => {
-    it('should save new entry', async () => {
+    it('refuses to report a new entry persisted without durable CRUD', async () => {
       const { result } = renderHook(() => useSaveChangelogEntry(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.mutate).toBeDefined());
 
       await act(async () => {
-        result.current.mutate({
-          id: 'cl-new',
-          title: 'v2.0',
-          description: 'New features',
-          is_published: false,
-          published_at: null,
-          created_at: '2026-04-01',
-        });
+        await expect(
+          result.current.mutateAsync({
+            id: 'cl-new',
+            version: 'v2.0',
+            title: 'v2.0',
+            content: 'New features',
+            type: 'feature',
+            is_published: false,
+            created_at: '2026-04-01',
+          })
+        ).rejects.toThrow('Changelog changes are unavailable');
       });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.saveChangelogEntries).toHaveBeenCalled();
+      expect(platformApi.saveChangelogEntries).not.toHaveBeenCalled();
     });
 
-    it('should update existing entry', async () => {
+    it('refuses to report an existing entry updated without durable CRUD', async () => {
       const { result } = renderHook(() => useSaveChangelogEntry(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.mutate).toBeDefined());
 
       await act(async () => {
-        result.current.mutate({
-          id: 'cl1',
-          title: 'v1.0 Updated',
-          description: 'Updated desc',
-          is_published: false,
-          published_at: null,
-          created_at: '2026-01-01',
-        });
+        await expect(
+          result.current.mutateAsync({
+            id: 'cl1',
+            version: 'v1.0',
+            title: 'v1.0 Updated',
+            content: 'Updated desc',
+            type: 'feature',
+            is_published: false,
+            created_at: '2026-01-01',
+          })
+        ).rejects.toThrow('Changelog changes are unavailable');
       });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });
   });
 
   describe('useDeleteChangelogEntry', () => {
-    it('should delete entry', async () => {
+    it('refuses to report deletion without durable CRUD', async () => {
       const { result } = renderHook(() => useDeleteChangelogEntry(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.mutate).toBeDefined());
 
       await act(async () => {
-        result.current.mutate('cl1');
+        await expect(result.current.mutateAsync('cl1')).rejects.toThrow(
+          'Changelog changes are unavailable'
+        );
       });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });
   });
 
   describe('usePublishChangelogEntry', () => {
-    it('should publish entry', async () => {
+    it('refuses to report publication without a durable endpoint', async () => {
       const { result } = renderHook(() => usePublishChangelogEntry(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.mutate).toBeDefined());
 
       await act(async () => {
-        result.current.mutate('cl1');
+        await expect(result.current.mutateAsync('cl1')).rejects.toThrow(
+          'Changelog changes are unavailable'
+        );
       });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    });
-  });
-
-  describe('useSaveMaintenanceConfig', () => {
-    it('should save maintenance config with enabled=true', async () => {
-      const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
-
-      await act(async () => {
-        result.current.mutate({ enabled: true, message: 'Maintenance in progress', scheduled_start: null, scheduled_end: null });
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.saveMaintenanceConfig).toHaveBeenCalled();
-    });
-
-    it('should save maintenance config with enabled=false', async () => {
-      const { result } = renderHook(() => useSaveMaintenanceConfig(), { wrapper: createWrapper() });
-
-      await act(async () => {
-        result.current.mutate({ enabled: false, message: '', scheduled_start: null, scheduled_end: null });
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });
   });
 
@@ -294,7 +265,9 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useCreateContractOverride', () => {
     it('should create override', async () => {
-      const { result } = renderHook(() => useCreateContractOverride(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useCreateContractOverride(), {
+        wrapper: createWrapper(),
+      });
 
       await act(async () => {
         result.current.mutate({
@@ -308,7 +281,7 @@ describe('usePlatformSettings Extended Mutations', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.createContractOverride).toHaveBeenCalled();
+      expect(contractOverridesApi.createContractOverride).toHaveBeenCalled();
     });
   });
 
@@ -327,7 +300,9 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useSavePlatformSettingsArrayItem', () => {
     it('should save array item', async () => {
-      const { result } = renderHook(() => useSavePlatformSettingsArrayItem(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useSavePlatformSettingsArrayItem<WebhookItem>(), {
+        wrapper: createWrapper(),
+      });
 
       await act(async () => {
         result.current.mutate({
@@ -344,7 +319,9 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useDeletePlatformSettingsArrayItem', () => {
     it('should delete array item', async () => {
-      const { result } = renderHook(() => useDeletePlatformSettingsArrayItem(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useDeletePlatformSettingsArrayItem<WebhookItem>(), {
+        wrapper: createWrapper(),
+      });
 
       await act(async () => {
         result.current.mutate({
@@ -361,7 +338,9 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('useSavePlatformSettingsValue', () => {
     it('should save settings value', async () => {
-      const { result } = renderHook(() => useSavePlatformSettingsValue(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useSavePlatformSettingsValue(), {
+        wrapper: createWrapper(),
+      });
 
       await act(async () => {
         result.current.mutate({ key: 'branding', value: { logo: 'url' } });
@@ -374,7 +353,9 @@ describe('usePlatformSettings Extended Mutations', () => {
   // Dynamic import query hooks
   describe('useTenantAnalyticsComparison', () => {
     it('should fetch analytics', async () => {
-      const { result } = renderHook(() => useTenantAnalyticsComparison(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useTenantAnalyticsComparison(), {
+        wrapper: createWrapper(),
+      });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual({ tenants: [] });
     });
@@ -391,6 +372,8 @@ describe('usePlatformSettings Extended Mutations', () => {
     it('should fetch all tenants', async () => {
       const { result } = renderHook(() => useAllTenantsList(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toEqual([{ id: 't1', name: 'School A' }]);
+      expect(contractOverridesApi.fetchTenantsForAdmin).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -398,6 +381,7 @@ describe('usePlatformSettings Extended Mutations', () => {
     it('should fetch overrides for tenant', async () => {
       const { result } = renderHook(() => useContractOverrides('t1'), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(contractOverridesApi.fetchContractOverrides).toHaveBeenCalledWith('t1');
     });
   });
 
@@ -417,7 +401,9 @@ describe('usePlatformSettings Extended Mutations', () => {
 
   describe('usePlatformSettingsValue', () => {
     it('should fetch settings value by key', async () => {
-      const { result } = renderHook(() => usePlatformSettingsValue('webhooks'), { wrapper: createWrapper() });
+      const { result } = renderHook(() => usePlatformSettingsValue('webhooks'), {
+        wrapper: createWrapper(),
+      });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
     });
   });

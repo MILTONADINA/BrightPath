@@ -123,7 +123,7 @@ describe('toCreateStudentInput', () => {
   });
 
   it('never emits the rejected raw form keys', () => {
-    const out = toCreateStudentInput(baseForm) as Record<string, unknown>;
+    const out = toCreateStudentInput(baseForm);
     expect(out).not.toHaveProperty('full_name');
     expect(out).not.toHaveProperty('admission_date');
     expect(out).not.toHaveProperty('guardian_name');
@@ -149,5 +149,14 @@ describe('toCreateStudentInput', () => {
     expect(out).not.toHaveProperty('email');
     expect(out).not.toHaveProperty('special_needs');
     expect(out).not.toHaveProperty('guardian_first_name');
+  });
+
+  it.each([
+    { class_section_id: 'cs-1', academic_year_id: undefined },
+    { class_section_id: undefined, academic_year_id: 'ay-1' },
+  ])('rejects a partial initial-enrollment pair: %o', (partial) => {
+    expect(() => toCreateStudentInput({ ...baseForm, ...partial })).toThrow(
+      /must be provided together/i
+    );
   });
 });

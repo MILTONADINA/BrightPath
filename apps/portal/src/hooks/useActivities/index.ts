@@ -9,9 +9,20 @@ export type {
     UpdateActivityInput,
     SessionData,
     ApiError,
+    ActivitiesStats,
+    ActivityPage,
+    ParticipantPage,
+    NumberedPageMeta,
+    ActivityListFilters,
+    ParticipationListFilters,
 } from './types';
 
-export { useActivities, useActivity, useActivityParticipation } from './queries';
+export {
+    useActivities,
+    useActivity,
+    useActivityParticipation,
+    useCompleteActivityParticipation,
+} from './queries';
 
 export { useCreateActivity, useUpdateActivity, useDeleteActivity } from './mutations';
 

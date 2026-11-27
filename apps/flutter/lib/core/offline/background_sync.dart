@@ -3,13 +3,22 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../features/messaging/data/message_replay.dart' show MessageReplay;
+import '../../features/messaging/data/message_replay_dispatch.dart';
 import '../../features/messaging/repositories/messages_repository.dart';
+import '../../features/security/data/observation_replay.dart';
+import '../../features/security/data/round_observation_api.dart';
+import '../../features/security/data/security_api.dart';
+import '../../features/transport/data/transport_api.dart';
 import '../api/api_client.dart';
 import '../auth/app_secure_storage.dart';
+import '../auth/native_session_isolate_mutex.dart';
+import '../auth/refresh_only_session.dart';
 import '../auth/sync_session_fence.dart';
+import '../database/app_database.dart';
 import '../services/file_upload_service.dart';
 import 'background_task_outcome.dart';
 import 'sync_queue.dart';
+import 'sync_queue_drift_store.dart';
 import 'sync_queue_isolate_lock.dart';
 import 'sync_service.dart';
 
@@ -36,8 +45,10 @@ Future<int> runQueueFlush({
   required SyncQueueManager queue,
   CurrentUserIdProvider? currentUserId,
   CurrentTenantIdProvider? currentTenantId,
+  CurrentGenerationProvider? currentGeneration,
   FileUploadReplay? uploadReplay,
   MessageReplay? messageReplay,
+  SecurityObservationReplay? observationReplay,
 }) async {
   await queue.init();
   if (queue.pendingCount == 0) return 0;
@@ -46,11 +57,16 @@ Future<int> runQueueFlush({
     queue: queue,
     currentUserId: currentUserId,
     currentTenantId: currentTenantId,
+    // ADR-012 F7: a job firing after a re-login must not dispatch work
+    // captured under the earlier session generation.
+    currentGeneration: currentGeneration,
     // WorkManager runs outside an interactive account-recovery flow;
     // unknown-owner legacy writes must never be guessed onto the active account.
     allowLegacyUnownedOperations: false,
     uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),
     messageReplay: messageReplay ?? _backgroundMessageReplay(api),
+    observationReplay:
+        observationReplay ?? buildObservationReplay(RoundObservationApi(api)),
   );
   return service.processQueue();
 }
@@ -61,14 +77,11 @@ Future<int> runQueueFlush({
 MessageReplay _backgroundMessageReplay(ApiClient api) {
   final repo = MessagesRepository(api);
   return (op) async {
-    final data = op.data;
-    await repo.sendMessage(
-      conversationId: data['conversationId'] as String,
-      content: data['content'] as String,
-      clientMessageId: data['clientMessageId'] as String,
-      contentType: (data['contentType'] as String?) ?? 'text',
-      attachmentUrl: data['attachmentUrl'] as String?,
-      replyToId: data['replyToId'] as String?,
+    await replayMessageChannelOperation(
+      repo,
+      op,
+      createIncident: SecurityApi(api).createIncident,
+      transportCapture: (queued) => TransportApi(api).send(queued),
     );
   };
 }
@@ -97,8 +110,11 @@ FileUploadReplay _backgroundUploadReplay(
 /// next period.
 Future<bool> runBackgroundSyncTask({
   FlutterSecureStorage storage = appSecureStorage,
+  Future<AppDatabase> Function()? databaseFactory,
 }) async {
+  AppDatabase? database;
   try {
+    final opened = database = await (databaseFactory ?? AppDatabase.open)();
     return await reportBackgroundTaskOutcome(
       () async {
         // F-008: fence the background drain to the user whose session is current
@@ -108,15 +124,21 @@ Future<bool> runBackgroundSyncTask({
         await _rejectHiddenLegacyFence(storage, userId, tenantId);
         await runQueueFlush(
           api: ApiClient(storage: storage),
-          queue: SyncQueueManager(storage: storage),
+          queue: driftSyncQueue(opened, legacyStorage: storage),
           currentUserId: () => userId,
           currentTenantId: () => tenantId,
+          currentGeneration: () => persistedSessionGeneration(storage),
         );
       },
       onError: (error) => debugPrint('[background-sync] flush failed: $error'),
     );
   } finally {
+    // WorkManager destroys this engine when the task returns. Retire the
+    // coordinators it registered — the queue mutex, and the session mutex it
+    // took if it refreshed first — so no name points at a dead port.
     await SyncQueueIsolateLock.retireOwnedCoordinatorForEngineShutdown();
+    await NativeSessionIsolateMutex.retireOwnedCoordinator();
+    await database?.close();
   }
 }
 

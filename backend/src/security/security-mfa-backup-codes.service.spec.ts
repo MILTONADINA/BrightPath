@@ -32,9 +32,21 @@ describe('SecurityMfaBackupCodesService', () => {
 
   const mfa = {
     getMFAStatus: jest.fn(),
-    getMFASecret: jest.fn(),
-    markVerified: jest.fn().mockResolvedValue(undefined),
+    getMFAChallengeFactor: jest.fn(),
+    markVerified: jest.fn().mockResolvedValue({
+      factorId: 'factor-v1',
+      factorVersion: 1,
+      verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+    }),
   } as unknown as SecurityMfaService;
+
+  const factor = {
+    id: 'factor-v1',
+    version: 1,
+    secret: 'SECRET',
+    secretEncrypted: 'cipher-v1',
+    verifiedAt: null,
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -69,12 +81,14 @@ describe('SecurityMfaBackupCodesService', () => {
       expect(transaction).toHaveBeenCalledTimes(1);
       // The bare (non-tx) client is never used for the writes.
       expect(executeRaw).not.toHaveBeenCalled();
-      // Inside the tx: 1 invalidate UPDATE + 1 multi-row INSERT (not a per-code
-      // loop) — both go through the tx handle so a failure rolls back together.
-      expect(txExecuteRaw).toHaveBeenCalledTimes(2);
+      // Inside the tx: user lock, invalidate UPDATE, then one multi-row INSERT.
+      expect(txExecuteRaw).toHaveBeenCalledTimes(3);
 
-      const updateSql = txExecuteRaw.mock.calls[0][0];
-      const insertSql = txExecuteRaw.mock.calls[1][0];
+      const lockSql = txExecuteRaw.mock.calls[0][0];
+      const updateSql = txExecuteRaw.mock.calls[1][0];
+      const insertSql = txExecuteRaw.mock.calls[2][0];
+      expect(lockSql.sql).toMatch(/pg_advisory_xact_lock/);
+      expect(lockSql.values).toContain('mfa-backup:u1');
       expect(updateSql.sql).toMatch(/UPDATE public\.mfa_backup_codes/);
       expect(insertSql.sql).toMatch(/INSERT INTO public\.mfa_backup_codes/);
       // Single multi-row INSERT carries one hash per fresh code.
@@ -87,6 +101,7 @@ describe('SecurityMfaBackupCodesService', () => {
       // run inside $transaction, the failure must propagate (the DB rolls the
       // invalidation back) and NO codes are returned to the caller.
       txExecuteRaw
+        .mockResolvedValueOnce(1)
         .mockResolvedValueOnce(1)
         .mockRejectedValueOnce(new Error('insert boom'));
 
@@ -101,7 +116,7 @@ describe('SecurityMfaBackupCodesService', () => {
       const codes = await service.regenerate('u1');
       expect(codes).toHaveLength(10);
       expect(transaction).toHaveBeenCalledTimes(1);
-      expect(txExecuteRaw).toHaveBeenCalledTimes(2);
+      expect(txExecuteRaw).toHaveBeenCalledTimes(3);
     });
 
     it('returns PLAINTEXT codes, never the stored hash', async () => {
@@ -111,6 +126,20 @@ describe('SecurityMfaBackupCodesService', () => {
         expect(c.length).toBe(8);
         expect(c).not.toBe(sha256(c));
       });
+    });
+
+    it('uses a distinct per-user lock before invalidating either batch', async () => {
+      await service.regenerate('user-lock-alpha', 't1');
+      const alpha = txExecuteRaw.mock.calls[0][0];
+      txExecuteRaw.mockClear();
+      await service.regenerate('user-lock-beta', 't1');
+      const beta = txExecuteRaw.mock.calls[0][0];
+
+      expect(alpha.sql).toMatch(/pg_advisory_xact_lock/);
+      expect(beta.sql).toMatch(/pg_advisory_xact_lock/);
+      expect(alpha.values).toContain('mfa-backup:user-lock-alpha');
+      expect(beta.values).toContain('mfa-backup:user-lock-beta');
+      expect(alpha.values).not.toEqual(beta.values);
     });
   });
 
@@ -183,14 +212,14 @@ describe('SecurityMfaBackupCodesService', () => {
 
     it('returns secret-not-found when enabled but no secret', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
-      (mfa.getMFASecret as jest.Mock).mockResolvedValue(null);
+      (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(null);
       const r = await service.verifyMfa('u1', '123456');
       expect(r).toEqual({ valid: false, message: 'MFA secret not found' });
     });
 
     it('accepts a valid TOTP code (method=totp), never touching backup codes', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
-      (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
+      (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(factor);
       // verify() resolves a VerifyResult object, NOT a boolean.
       (otplib.verify as jest.Mock).mockResolvedValue({
         valid: true,
@@ -200,16 +229,24 @@ describe('SecurityMfaBackupCodesService', () => {
       });
 
       const r = await service.verifyMfa('u1', '123456');
-      expect(r).toEqual({ valid: true, method: 'totp' });
+      expect(r).toEqual({
+        valid: true,
+        method: 'totp',
+        factorProof: {
+          factorId: 'factor-v1',
+          factorVersion: 1,
+          verifiedAt: new Date('2026-08-01T00:00:00.000Z'),
+        },
+      });
       // A valid TOTP code stamps the enrollment verified (status flips to active).
-      expect(mfa.markVerified).toHaveBeenCalledWith('u1');
+      expect(mfa.markVerified).toHaveBeenCalledWith('u1', factor);
       // Backup-code path not consulted on TOTP success.
       expect(queryRaw).not.toHaveBeenCalled();
     });
 
     it('falls back to a backup code when TOTP fails, returning remaining count', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
-      (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
+      (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(factor);
       (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
       // 1st queryRaw = consume (returns a row), 2nd = remaining count.
       queryRaw
@@ -220,13 +257,17 @@ describe('SecurityMfaBackupCodesService', () => {
       expect(r).toEqual({
         valid: true,
         method: 'backup_code',
+        factorProof: expect.objectContaining({
+          factorId: 'factor-v1',
+          factorVersion: 1,
+        }),
         backupCodesRemaining: 9,
       });
     });
 
     it('does NOT treat an invalid { valid: false } result as a TOTP pass (2FA bypass regression)', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
-      (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
+      (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(factor);
       // verify() returns a truthy object even on failure; reading `.valid` is
       // mandatory or every forged code would pass and fully bypass 2FA.
       (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
@@ -240,7 +281,7 @@ describe('SecurityMfaBackupCodesService', () => {
 
     it('rejects when both TOTP and backup code fail', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
-      (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
+      (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(factor);
       (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
       queryRaw.mockResolvedValueOnce([]); // consume: no match
 
@@ -250,7 +291,7 @@ describe('SecurityMfaBackupCodesService', () => {
 
     it('enforces single-use: a consumed backup code cannot be reused', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
-      (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
+      (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(factor);
       (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
 
       // First use: consume matches, then remaining count.
@@ -266,5 +307,19 @@ describe('SecurityMfaBackupCodesService', () => {
       const second = await service.verifyMfa('u1', 'abcd1234');
       expect(second).toEqual({ valid: false });
     });
+  });
+
+  it('rejects a valid old TOTP when the factor version rotated before CAS', async () => {
+    (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
+    (mfa.getMFAChallengeFactor as jest.Mock).mockResolvedValue(factor);
+    (otplib.verify as jest.Mock).mockResolvedValue({ valid: true });
+    (mfa.markVerified as jest.Mock).mockResolvedValueOnce(null);
+
+    await expect(service.verifyMfa('u1', '123456')).resolves.toEqual({
+      valid: false,
+      message: 'MFA factor changed; try again',
+    });
+    expect(mfa.markVerified).toHaveBeenCalledWith('u1', factor);
+    expect(queryRaw).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,11 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { CourseWithDetails, CoursePayload } from "@/types/database";
 import type { ApiError } from "./types";
+import {
+  fetchCoursePageWithRelations,
+  fetchCoursesWithRelations,
+  type CoursePageParams,
+} from "@/lib/api/classes";
 
 export function useCourses(programId?: string) {
   const { profile } = useAuth();
@@ -19,11 +24,35 @@ export function useCourses(programId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const params: Record<string, unknown> = {};
-      if (programId) params.program_id = programId;
+      const courses: CourseWithDetails[] = await fetchCoursesWithRelations({ programId });
+      return courses;
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
 
-      const { data } = await backendApi.get("/academic/courses", { params });
-      return Array.isArray(data) ? (data as CourseWithDetails[]) : [];
+export function useCoursePage(params: CoursePageParams) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["course-page", profile?.tenant_id, params],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("Not authenticated");
+      const page = await fetchCoursePageWithRelations(params);
+      const data: CourseWithDetails[] = page.data;
+      return { ...page, data };
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+/** Overall tenant catalogue count, independent of management search/page state. */
+export function useCourseCount() {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["course-count", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("Not authenticated");
+      return (await fetchCoursePageWithRelations({ page: 1, limit: 1 })).meta.total;
     },
     enabled: !!profile?.tenant_id,
   });
@@ -53,8 +82,8 @@ export function useCreateCourse() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -87,8 +116,8 @@ export function useUpdateCourse() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
     onError: (error: unknown) => {
       const err = error as ApiError;
@@ -119,8 +148,8 @@ export function useDeleteCourse() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
+      void queryClient.invalidateQueries({ queryKey: ["courses"] });
     },
     onError: (error: unknown) => {
       const message = error instanceof Error ? error.message : 'Unknown error';

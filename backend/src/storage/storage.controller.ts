@@ -9,27 +9,29 @@ import {
   Query,
   Req,
   StreamableFile,
-  UploadedFile,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiConsumes,
+  ApiExtraModels,
   ApiOperation,
   ApiResponse,
   ApiTags,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { StorageService } from './storage.service';
-import { StorageFilesService, UploadedFileLike } from './storage-files.service';
+import { StorageFilesService } from './storage-files.service';
 import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
 import { UploadBodyDto, DownloadQueryDto } from './dto/storage-files.dto';
-import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
+import { NativeSessionCustodyStorageTransferErrorDto } from './dto/storage-transfer.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { UploadAdmissionGuard } from '../common/guards/upload-admission.guard';
+import { LegacyFilePath } from '../common/decorators/legacy-file-path.decorator';
 
 const SIGN_ROLES = [
   UserRole.ADMIN,
@@ -51,22 +53,46 @@ export class StorageController {
     private readonly files: StorageFilesService,
   ) {}
 
+  /**
+   * Feature 26 FR-012: DISABLED (deny by default). The client chose the path
+   * segment and received a public URL, so this route can never satisfy
+   * server-selected transfer. It refuses before any multipart parsing, byte
+   * read or provider call. The request schema stays documented so the
+   * contract change is explicit; uploads use the server-issued reservation.
+   */
   @Post('upload')
+  @LegacyFilePath()
   @Roles(...SIGN_ROLES)
-  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
+  @UseGuards(UploadAdmissionGuard)
   @ApiConsumes('multipart/form-data')
-  @ApiOperation({ summary: 'Upload a file to a tenant-scoped bucket/path' })
-  @ApiResponse({ status: 201, description: 'File uploaded' })
-  @ApiResponse({ status: 400, description: 'Unsupported bucket / no file' })
-  upload(
-    @Body() dto: UploadBodyDto,
-    @UploadedFile() file: UploadedFileLike | undefined,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.files.upload(req.user.sub, dto.bucket, dto.path, file);
+  @ApiExtraModels(UploadBodyDto, NativeSessionCustodyStorageTransferErrorDto)
+  @ApiBody({
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(UploadBodyDto) },
+        {
+          type: 'object',
+          required: ['file'],
+          properties: { file: { type: 'string', format: 'binary' } },
+        },
+      ],
+    },
+  })
+  @ApiOperation({
+    summary: 'Disabled: legacy client-path upload (use an upload reservation)',
+    deprecated: true,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'STORAGE.TRANSFER.LEGACY_UPLOAD_DISABLED — always refused',
+    type: NativeSessionCustodyStorageTransferErrorDto,
+  })
+  upload(): never {
+    return this.files.upload();
   }
 
   @Get('download')
+  @LegacyFilePath()
   @Roles(...SIGN_ROLES)
   @Header('Cache-Control', 'private, no-store')
   // SECURITY: never let a (user-controlled) stored object render inline on our
@@ -92,6 +118,7 @@ export class StorageController {
   }
 
   @Post('signed-url')
+  @LegacyFilePath()
   @HttpCode(HttpStatus.OK)
   @Roles(...SIGN_ROLES)
   @ApiOperation({

@@ -4,6 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  type AnalyticsAccessContext,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
 
 /**
  * Predictive-analytics risk alerts (risk_alerts). The Prisma model uses
@@ -27,37 +31,82 @@ export class RiskAlertsService {
     return profile.tenant_id;
   }
 
-  private async findScoped(alertId: string, tenantId: string) {
+  private async findScoped(
+    alertId: string,
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
     const alert = await this.prisma.risk_alerts.findFirst({
       where: { id: alertId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, student_id: true },
     });
     if (!alert) {
       throw new NotFoundException('Risk alert not found');
     }
+    if (context) {
+      await assertAnalyticsStudentAccess(
+        this.prisma,
+        context,
+        alert.student_id,
+      );
+    }
+    return alert;
   }
 
-  async acknowledge(userId: string, alertId: string) {
-    const tenantId = await this.resolveTenant(userId);
-    await this.findScoped(alertId, tenantId);
-    return this.prisma.risk_alerts.update({
-      where: { id: alertId },
-      data: {
+  private async mutate(
+    userId: string,
+    alertId: string,
+    data: Record<string, unknown>,
+    context?: AnalyticsAccessContext,
+  ) {
+    const tenantId = context?.tenantId ?? (await this.resolveTenant(userId));
+    const alert = await this.findScoped(alertId, tenantId, context);
+    const result = await this.prisma.risk_alerts.updateMany({
+      where: {
+        id: alert.id,
+        tenant_id: tenantId,
+        student_id: alert.student_id,
+      },
+      data,
+    });
+    if (result.count !== 1) {
+      throw new NotFoundException('Risk alert not found');
+    }
+    const updated = await this.prisma.risk_alerts.findFirst({
+      where: {
+        id: alert.id,
+        tenant_id: tenantId,
+        student_id: alert.student_id,
+      },
+    });
+    if (!updated) throw new NotFoundException('Risk alert not found');
+    return updated;
+  }
+
+  acknowledge(
+    userId: string,
+    alertId: string,
+    context?: AnalyticsAccessContext,
+  ) {
+    return this.mutate(
+      userId,
+      alertId,
+      {
         is_acknowledged: true,
         acknowledged_by: userId,
         acknowledged_at: new Date(),
         updated_at: new Date(),
       },
-    });
+      context,
+    );
   }
 
-  async resolve(userId: string, alertId: string) {
-    const tenantId = await this.resolveTenant(userId);
-    await this.findScoped(alertId, tenantId);
+  resolve(userId: string, alertId: string, context?: AnalyticsAccessContext) {
     const now = new Date();
-    return this.prisma.risk_alerts.update({
-      where: { id: alertId },
-      data: {
+    return this.mutate(
+      userId,
+      alertId,
+      {
         is_resolved: true,
         resolved_at: now,
         is_acknowledged: true,
@@ -65,20 +114,21 @@ export class RiskAlertsService {
         acknowledged_at: now,
         updated_at: now,
       },
-    });
+      context,
+    );
   }
 
-  async dismiss(userId: string, alertId: string) {
-    const tenantId = await this.resolveTenant(userId);
-    await this.findScoped(alertId, tenantId);
+  dismiss(userId: string, alertId: string, context?: AnalyticsAccessContext) {
     const now = new Date();
-    return this.prisma.risk_alerts.update({
-      where: { id: alertId },
-      data: {
+    return this.mutate(
+      userId,
+      alertId,
+      {
         is_resolved: true,
         resolved_at: now,
         updated_at: now,
       },
-    });
+      context,
+    );
   }
 }

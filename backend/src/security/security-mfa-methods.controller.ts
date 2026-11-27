@@ -9,14 +9,23 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { SecurityService } from './security.service';
+import { SecurityMfaMethodsService } from './security-mfa-methods.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RequireMfaProof } from '../auth/mfa-proof.decorator';
+import { requireActorId } from '../common/require-actor-id';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: Request) =>
+  requireActorId((req.user as { sub?: string })?.sub);
 const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
 
 /**
@@ -29,10 +38,15 @@ const ADMINS = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER];
  */
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SecurityMfaMethodsController {
-  constructor(private readonly security: SecurityService) {}
+  constructor(
+    private readonly security: SecurityService,
+    private readonly methods: SecurityMfaMethodsService,
+  ) {}
 
   @Post('mfa/methods/:mfaId/verify')
   @HttpCode(200)
@@ -53,6 +67,6 @@ export class SecurityMfaMethodsController {
     @Req() req: Request,
     @Param('mfaId', ParseUUIDPipe) mfaId: string,
   ) {
-    return this.security.removeMfaMethodById(sub(req), mfaId);
+    return this.methods.removeById(sub(req), mfaId);
   }
 }

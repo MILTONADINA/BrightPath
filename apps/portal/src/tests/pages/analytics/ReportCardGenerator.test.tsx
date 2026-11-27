@@ -9,15 +9,15 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
-const backendGet = vi.fn(async (url: string) => {
+const backendGet = vi.fn(async (url: string, ..._rest: unknown[]) => {
   if (url === '/academic/terms') {
     return {
       data: [
@@ -33,13 +33,17 @@ const backendGet = vi.fn(async (url: string) => {
 });
 
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: { get: (...args: any[]) => backendGet(...args) }
+  backendApi: { get: (url: string, ...rest: unknown[]) => backendGet(url, ...rest) }
 }));
 
-const fetchClassEnrollmentsWithDetails = vi.fn(async () => [] as any[]);
+const fetchClassEnrollmentsWithDetails = vi.fn(async (..._args: unknown[]) => [] as any[]);
 vi.mock('@/lib/api/enrollments/core', () => ({
   fetchClassEnrollmentsWithDetails: (...args: any[]) =>
     fetchClassEnrollmentsWithDetails(...args),
+}));
+
+vi.mock('@/lib/api/grades/core', () => ({
+  generateReportCard: vi.fn(),
 }));
 
 vi.mock('@/lib/utils/download', () => ({
@@ -86,7 +90,7 @@ describe('ReportCardGenerator', () => {
   it('loads real tenant terms from the backend (not hardcoded placeholder ids)', async () => {
     wrap(<ReportCardGenerator />);
     // Term dropdown is data-driven: it must query the real backend terms route
-    // so a genuine term UUID is sent to the generate-report-card edge function.
+    // so a genuine term UUID is sent to the canonical report-card endpoint.
     await waitFor(() => {
       expect(backendGet).toHaveBeenCalledWith('/academic/terms');
     });

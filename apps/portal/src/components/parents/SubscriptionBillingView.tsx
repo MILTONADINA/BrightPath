@@ -9,6 +9,7 @@ import { SubscriptionInvoiceList } from "./SubscriptionInvoiceList";
 import { SubscriptionPlanCard } from "./SubscriptionPlanCard";
 import { PaymentMethodManager } from "./PaymentMethodManager";
 import { BillingInvoice } from "@/types/common";
+import { fetchInvoiceRows } from "@/lib/api/financial/invoice-list-pages";
 
 export function SubscriptionBillingView() {
   const { profile } = useAuth();
@@ -35,20 +36,29 @@ export function SubscriptionBillingView() {
         setIsLoading(false);
         return;
       }
-      
+
       try {
         // Tenant is derived from the JWT server-side; passing tenant_id as a
         // query param is rejected as non-whitelisted (400) by the global
         // forbidNonWhitelisted ValidationPipe, so it must NOT be sent.
-        const { data } = await backendApi.get("/finance/invoices", {
-          params: { limit: 100 },
-        });
+        const data = await fetchInvoiceRows({ limit: 100 });
 
-        setInvoices((data || []).map((inv: Record<string, unknown>) => ({
+        const rows: BillingInvoice[] = (data || []).map((inv) => ({
           ...inv,
+          organization_id: inv.organization_id ?? null,
+          plan_instance_id: null,
           billing_period_start: inv.created_at,
-          billing_period_end: inv.due_date
-        })) as BillingInvoice[]);
+          billing_period_end: inv.due_date,
+          total_amount: inv.total_amount ?? "0.00",
+          paid_amount: inv.amount_paid ?? "0.00",
+          paid_at: null,
+          // BillingInvoice's optional extended fields are absent-or-string;
+          // the wire row carries an explicit null for "not set".
+          subtotal: inv.subtotal ?? undefined,
+          discount_amount: inv.discount_amount ?? undefined,
+          notes: inv.notes ?? undefined,
+        }));
+        setInvoices(rows);
         setLoadError(false);
       } catch {
         // Surface a genuine fetch failure instead of masquerading as "no invoices".
@@ -57,8 +67,8 @@ export function SubscriptionBillingView() {
       }
       setIsLoading(false);
     };
-    
-    fetchInvoices();
+
+    void fetchInvoices(); // fetchInvoices catches its own errors
   }, [profile?.tenant_id]);
 
   if (isLoading) {

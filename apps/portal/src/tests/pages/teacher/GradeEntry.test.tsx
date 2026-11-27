@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+let timetableError: Error | null = null;
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -10,12 +11,13 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'teacher' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'teacher' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/hooks/useTimetable', () => ({
-  useTeacherTimetable: () => ({ data: [], isLoading: false, error: null })
+  useTeacherTimetable: () => ({ data: [], isLoading: false, error: timetableError, refetch: vi.fn() })
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
 vi.mock('@/lib/api/teacher-portal', () => ({
   teacherPortalService: {
@@ -64,7 +66,7 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/pages/teacher/GradeEntryStatusCard', () => ({
-  GradeEntryStatusCard: (props: any) => <div data-testid="GradeEntryStatusCard" />
+  GradeEntryStatusCard: () => <div data-testid="GradeEntryStatusCard" />
 }));
 
 import GradeEntry from '@/pages/teacher/GradeEntry';
@@ -75,6 +77,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GradeEntry', () => {
+  it('INV-TRUTH-001: distinguishes a timetable outage from no classes', async () => { timetableError = new Error('offline'); const { findByTestId, queryByText } = wrap(<GradeEntry />); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText(/No classes assigned/)).toBeNull(); timetableError = null; });
   it('renders without crashing', () => {
     const { container } = wrap(<GradeEntry />);
     expect(container).toBeTruthy();

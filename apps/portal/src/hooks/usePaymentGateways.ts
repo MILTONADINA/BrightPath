@@ -6,14 +6,16 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { PaymentProvider, PaymentGateway, PaymentTransaction } from "@/lib/api/financial";
+export type { PaymentGateway, PaymentTransaction } from "@/lib/api/financial";
+/** Gateway provider kind, as reported on {@link financialApi.PaymentGateway.type}. */
+export type PaymentProvider = financialApi.PaymentGateway["type"];
 
 export function usePaymentGateways() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: gateways, isLoading } = useQuery({
+  const gatewaysQuery = useQuery({
     queryKey: ["payment-gateways"],
     queryFn: async () => {
       return financialApi.fetchPaymentGateways();
@@ -22,8 +24,9 @@ export function usePaymentGateways() {
 
   const configureGateway = useMutation({
     mutationFn: async (params: {
-      provider: financialApi.PaymentProvider;
-      config: unknown;
+      gatewayId: string;
+      provider: PaymentProvider;
+      config: Record<string, unknown>;
       is_test_mode?: boolean;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
@@ -31,7 +34,7 @@ export function usePaymentGateways() {
       // Authorization check
       await requirePermission(profile.id, "create", "payment_gateways");
 
-      const result = await financialApi.configurePaymentGateway(params);
+      const result = await financialApi.configurePaymentGateway(params.gatewayId, params.config);
 
       // Audit log
       await logAuditEvent({
@@ -46,7 +49,7 @@ export function usePaymentGateways() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
+      void queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
       toast({
         title: "Gateway Configured",
         description: "Payment gateway has been set up",
@@ -83,7 +86,7 @@ export function usePaymentGateways() {
       return result;
     },
     onSuccess: (_, { is_active }) => {
-      queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
+      void queryClient.invalidateQueries({ queryKey: ["payment-gateways"] });
       toast({
         title: is_active ? "Gateway Activated" : "Gateway Deactivated",
         description: `Payment gateway has been ${is_active ? "enabled" : "disabled"}`,
@@ -99,20 +102,30 @@ export function usePaymentGateways() {
   });
 
   return {
-    gateways,
-    isLoading,
+    gateways: gatewaysQuery.data,
+    isLoading: gatewaysQuery.isLoading,
+    error: gatewaysQuery.error,
+    refetch: gatewaysQuery.refetch,
     configureGateway: configureGateway.mutate,
     toggleGateway: toggleGateway.mutate,
   };
 }
 
 export function usePaymentTransactions(filters?: { status?: string; invoice_id?: string }) {
-  const { data: transactions, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["payment-transactions", filters],
     queryFn: async () => {
       return financialApi.fetchPaymentTransactions(filters);
     },
   });
 
-  return { transactions, isLoading };
+  return {
+    transactions: query.data?.transactions,
+    aggregates: query.data?.aggregates,
+    settledAggregates: query.data?.settledAggregates,
+    total: query.data?.total,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }

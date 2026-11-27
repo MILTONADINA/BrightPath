@@ -3,10 +3,10 @@ import { renderHook, waitFor, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useInvoice, useRecordPayment, useFeeStats } from '@/hooks/useFees';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 // Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     from: vi.fn(),
     auth: {
@@ -211,7 +211,7 @@ describe('useFees Hooks', () => {
 
       await result.current.mutateAsync({
         invoice_id: 'inv1',
-        amount: 500,
+        amount: '500.00',
         payment_method: 'mpesa',
         student_id: 'student1',
         receipt_number: 'RCP-1',

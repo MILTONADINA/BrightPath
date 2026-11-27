@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -85,27 +85,33 @@ vi.mock('@mui/icons-material/Info', () => ({ default: () => <span data-testid="i
 vi.mock('@mui/material/CircularProgress', () => ({ default: () => <span data-testid="circular-progress" /> }));
 
 import { AirtelMoneyPaymentDialog } from '@/components/fees/AirtelMoneyPaymentDialog';
+import type { Invoice } from '@/types/common';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-const defaultInvoice = {
+const defaultInvoice: Invoice = {
   id: 'inv-1',
+  invoice_number: 'INV-1',
   student_id: 'student-1',
   term_id: 'term-1',
-  total_amount: 10000,
-  amount_paid: 0,
-  status: 'pending' as const,
+  total_amount: '10000',
+  paid_amount: '0',
+  status: 'pending',
   due_date: '2026-06-01',
   created_at: '2026-01-01',
+  updated_at: '2026-01-01',
+  created_by: 'user-1',
+  notes: null,
+  last_reminder_sent_at: null,
+  reminder_count: 0,
   currency: 'UGX',
-  items: [],
 };
 
 const defaultProps = {
   open: true,
   onOpenChange: vi.fn(),
   invoice: defaultInvoice,
-  balance: 10000,
+  balance: '10000',
 };
 
 const wrap = (ui: React.ReactElement) =>
@@ -198,9 +204,47 @@ describe('AirtelMoneyPaymentDialog', () => {
     expect(btn).not.toBeDisabled();
   });
 
+  it('offers an exact sub-unit balance in a two-decimal currency', () => {
+    wrap(
+      <AirtelMoneyPaymentDialog
+        {...defaultProps}
+        balance="0.50"
+        invoice={{ ...defaultInvoice, currency: 'GHS' }}
+      />
+    );
+    fireEvent.change(screen.getByPlaceholderText('0712345678 or 233712345678'), {
+      target: { value: '0712345678' },
+    });
+    expect(screen.getByText('Send Payment Request')).not.toBeDisabled();
+  });
+
+  it('explains and disables a fractional whole-unit mobile-money balance', () => {
+    wrap(
+      <AirtelMoneyPaymentDialog
+        {...defaultProps}
+        balance="0.50"
+        invoice={{ ...defaultInvoice, currency: 'KES' }}
+      />
+    );
+    expect(screen.getByText(/accepts only whole KES units/)).toBeInTheDocument();
+    expect(screen.getByText(/Choose bank transfer/)).toBeInTheDocument();
+    expect(screen.getByText('Send Payment Request')).toBeDisabled();
+  });
+
   it('shows the balance formatted with currency', () => {
     wrap(<AirtelMoneyPaymentDialog {...defaultProps} />);
-    expect(screen.getByText('UGX 10000')).toBeInTheDocument();
+    expect(screen.getByText('UGX 10000.00')).toBeInTheDocument();
+  });
+
+  it('renders a non-UGX invoice in its own currency', () => {
+    wrap(
+      <AirtelMoneyPaymentDialog
+        {...defaultProps}
+        invoice={{ ...defaultInvoice, currency: 'ZMW' }}
+      />
+    );
+    expect(screen.getByText('ZMW 10000.00')).toBeInTheDocument();
+    expect(screen.queryByText('UGX 10000.00')).not.toBeInTheDocument();
   });
 
   it('derives the dialing prefix from the invoice currency (Zambia, not Uganda)', () => {

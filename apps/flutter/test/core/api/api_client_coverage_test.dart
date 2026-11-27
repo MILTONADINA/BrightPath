@@ -16,8 +16,8 @@
 //
 // The 401 refresh branch in AuthInterceptor.onError is intentionally NOT
 // exercised here because it calls Supabase.instance directly (forbidden in a
-// pure flutter test). Certificate pinning is skipped on the test platform
-// (kIsWeb false but pinning only enforced in release mode).
+// pure flutter test). The production client leaves the platform transport
+// adapter unmodified.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -28,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/native_transport_session.dart';
 
 /// Records every request that flows through Dio and returns a canned JSON body.
 /// This lets the REAL ApiClient.get/post/patch/delete methods + the
@@ -79,15 +80,21 @@ class _DelegationSpyClient extends ApiClient {
   _DelegationSpyClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> get<T>(String path,
-      {Map<String, dynamic>? queryParameters,}) async {
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     getPaths.add(path);
     getQueries.add(queryParameters);
     return Response<T>(requestOptions: RequestOptions(path: path));
   }
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add(MapEntry(path, data));
     return Response<T>(requestOptions: RequestOptions(path: path));
   }
@@ -173,9 +180,10 @@ void main() {
   });
 
   group('ApiClient — AuthInterceptor token attach (via real request flow)', () {
-    test('attaches Bearer token from secure storage when present', () async {
+    test('attaches the memory credential from the native session authority',
+        () async {
       final storage = FakeSecureStorage();
-      storage.seed('access_token', 'jwt-abc-123');
+      installTransportSession(storage, 'jwt-abc-123');
       final client = ApiClient(storage: storage);
       final adapter = _RecordingAdapter();
       client.dio.httpClientAdapter = adapter;
@@ -252,7 +260,10 @@ void main() {
   group('ApiClient — base config (regression guard)', () {
     test('dio getter exposes the configured base URL and timeouts', () {
       final client = ApiClient(storage: FakeSecureStorage());
-      expect(client.dio.options.baseUrl, 'http://10.0.2.2:3000/api/v1');
+      expect(
+        client.dio.options.baseUrl,
+        'https://brightpath-backend-delta.vercel.app/api/v1',
+      );
       expect(client.dio.options.connectTimeout, const Duration(seconds: 15));
       expect(client.dio.options.receiveTimeout, const Duration(seconds: 15));
     });

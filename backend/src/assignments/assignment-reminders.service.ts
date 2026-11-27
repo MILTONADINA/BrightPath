@@ -8,7 +8,8 @@ import {
   CreateAssignmentReminderDto,
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
-import { assertAssignmentMutator } from './assignment-tenant-guard';
+import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { createRemindersWithinCap } from './assignment-reminders-create.helper';
 
 /**
  * AssignmentRemindersService — list / create / update the reminder rules bound
@@ -41,21 +42,38 @@ export class AssignmentRemindersService {
   private async assertAssignmentInTenant(
     assignmentId: string,
     tenantId: string,
-  ): Promise<{ created_by: string | null }> {
+  ): Promise<{
+    created_by: string | null;
+    class_id: string | null;
+    subject_id: string | null;
+  }> {
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
-      select: { id: true, created_by: true },
+      select: { id: true, created_by: true, class_id: true, subject_id: true },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
-    return { created_by: assignment.created_by };
+    return assignment;
   }
 
   /** List reminder rules for one assignment, tenant-scoped, newest first. */
-  async listReminders(assignmentId: string, userId: string) {
+  async listReminders(
+    assignmentId: string,
+    userId: string,
+    roles: string[] = [],
+  ) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.assertAssignmentInTenant(assignmentId, tenantId);
+    const assignment = await this.assertAssignmentInTenant(
+      assignmentId,
+      tenantId,
+    );
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
     return this.prisma.assignment_reminders.findMany({
       where: {
         assignment_id: assignmentId,
@@ -75,28 +93,23 @@ export class AssignmentRemindersService {
     roles?: string[],
   ) {
     const tenantId = await this.resolveTenantId(userId);
-    const { created_by } = await this.assertAssignmentInTenant(
+    const assignment = await this.assertAssignmentInTenant(
       assignmentId,
       tenantId,
     );
     // Object-level authz: only the assignment's owner (or a privileged role) may
     // manage its reminder rules — mirrors assertAssignmentMutator on the parent.
-    assertAssignmentMutator(created_by, userId, roles);
-    const created = await this.prisma.$transaction(
-      reminders.map((r) =>
-        this.prisma.assignment_reminders.create({
-          data: {
-            tenant_id: tenantId,
-            assignment_id: assignmentId,
-            reminder_type: r.reminder_type,
-            days_offset: r.days_offset,
-            message_template: r.message_template ?? null,
-            is_enabled: r.is_enabled ?? true,
-          },
-        }),
-      ),
-    );
-    return created;
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
+    return createRemindersWithinCap(this.prisma, {
+      tenantId,
+      assignmentId,
+      reminders,
+    });
   }
 
   /** Update one reminder rule after asserting it is in the caller's tenant. */
@@ -116,13 +129,22 @@ export class AssignmentRemindersService {
     }
     // Only the parent assignment's owner (or a privileged role) may alter its
     // reminder rules — the reminder inherits the assignment's ownership.
-    const { created_by } = await this.assertAssignmentInTenant(
+    const assignment = await this.assertAssignmentInTenant(
       reminder.assignment_id,
       tenantId,
     );
-    assertAssignmentMutator(created_by, userId, roles);
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
     return this.prisma.assignment_reminders.update({
-      where: { id: reminderId },
+      where: {
+        id: reminderId,
+        tenant_id: tenantId,
+        assignment_id: reminder.assignment_id,
+      },
       data: {
         ...(updates.reminder_type !== undefined && {
           reminder_type: updates.reminder_type,

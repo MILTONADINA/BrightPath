@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,23 +9,50 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 'school-1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const { dailyQuery, trendQuery } = vi.hoisted(() => ({
+  dailyQuery: {
+    data: { present: 42, absent: 8, late: 2, excused: 1, total: 53, attendanceRate: 79.2 },
+    isLoading: false,
+    error: null as Error | null,
+  },
+  trendQuery: {
+    data: [] as Array<{ date: string; displayDate: string; attendanceRate: number; present: number; absent: number }> | undefined,
+    isLoading: false,
+    isError: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+}));
+let requestedDate: string | undefined;
 
 vi.mock('@/hooks/useAttendanceStats', () => ({
-  useSchoolAttendanceStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAttendanceTrends: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSchoolAttendanceStats: (date?: string) => {
+    requestedDate = date;
+    return dailyQuery;
+  },
+  useAttendanceTrends: () => trendQuery,
+}));
+
+const tenant = vi.hoisted(() => ({ timezone: 'Africa/Nairobi' }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: tenant.timezone }, isLoading: false }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ title, message, retry, retryLabel }: any) => (
+    <div role="alert">
+      <span>{title}</span><span>{message}</span>
+      {retry && <button onClick={retry}>{retryLabel}</button>}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ title, description }: any) => <div><h1>{title}</h1><p>{description}</p></div>
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -37,11 +64,24 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ sx: _sx, ...props }: any) => <input {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+}));
+
+vi.mock('recharts', () => ({
+  ResponsiveContainer: ({ children }: any) => <div>{children}</div>,
+  LineChart: ({ data, children }: any) => (
+    <div data-testid="trend-chart">{data.map((point: any) => point.displayDate).join('|')}{children}</div>
+  ),
+  Line: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  CartesianGrid: () => null,
+  Tooltip: () => null,
+  Legend: () => null,
 }));
 
 import AttendanceReports from '@/pages/analytics/AttendanceReports';
@@ -52,8 +92,67 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttendanceReports', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<AttendanceReports />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    dailyQuery.data = { present: 42, absent: 8, late: 2, excused: 1, total: 53, attendanceRate: 79.2 };
+    dailyQuery.isLoading = false;
+    dailyQuery.error = null;
+    trendQuery.data = [];
+    trendQuery.isLoading = false;
+    trendQuery.isError = false;
+    trendQuery.error = null;
+    trendQuery.refetch.mockReset();
+    requestedDate = undefined;
+    tenant.timezone = 'Africa/Nairobi';
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('shows a retryable trend outage while preserving the successful daily summary', () => {
+    trendQuery.data = undefined;
+    trendQuery.isError = true;
+    trendQuery.error = new Error('trend service offline');
+
+    const { getByRole, getByText, queryByText } = wrap(<AttendanceReports />);
+
+    expect(getByText('42')).toBeTruthy();
+    expect(getByRole('alert').textContent).toContain('Attendance trend unavailable');
+    expect(getByRole('alert').textContent).toContain('7-day trend could not be loaded');
+    expect(queryByText('No attendance data available for the past 7 days')).toBeNull();
+    fireEvent.click(getByText('Retry attendance trend'));
+    expect(trendQuery.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the genuine successful no-trend-data state', () => {
+    const { getByText, queryByRole } = wrap(<AttendanceReports />);
+
+    expect(queryByRole('alert')).toBeNull();
+    expect(getByText('No attendance data available for the past 7 days')).toBeTruthy();
+  });
+
+  it('preserves successful tagged trend content', () => {
+    trendQuery.data = [{
+      date: '2026-08-13',
+      displayDate: 'TAGGED THURSDAY',
+      attendanceRate: 80,
+      present: 40,
+      absent: 10,
+    }];
+
+    const { getByTestId, getByText, queryByRole } = wrap(<AttendanceReports />);
+
+    expect(queryByRole('alert')).toBeNull();
+    expect(getByTestId('trend-chart').textContent).toContain('TAGGED THURSDAY');
+    expect(getByText(/Average: 80%/)).toBeTruthy();
+  });
+
+  it('seeds the report filter from the tenant calendar day', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-21T12:30:00.000Z'));
+    tenant.timezone = 'Pacific/Kiritimati';
+
+    const { getByDisplayValue } = wrap(<AttendanceReports />);
+
+    expect(getByDisplayValue('2026-08-22')).toBeTruthy();
+    expect(requestedDate).toBe('2026-08-22');
   });
 });

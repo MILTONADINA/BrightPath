@@ -7,9 +7,20 @@ import {
 } from '@nestjs/common';
 import { FinanceProcurementService } from './finance-procurement.service';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PendingMigrationException } from '../common/pending-schema.helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
+const REQUEST_ID = '11111111-1111-4111-8111-111111111111';
+const SCHOOL: ActorOrganizationScope = {
+  tenantWide: false,
+  organizationIds: ['org-1'],
+};
+const TENANT_WIDE: ActorOrganizationScope = {
+  tenantWide: true,
+  organizationIds: [],
+};
 
 describe('FinanceProcurementService', () => {
   let service: FinanceProcurementService;
@@ -18,6 +29,9 @@ describe('FinanceProcurementService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      },
       purchase_requisitions: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
@@ -25,15 +39,35 @@ describe('FinanceProcurementService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue({ id: 'r-1', title: 'X' }),
       },
+      idempotency_keys: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
       purchase_orders: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { total_amount: '0.00' } }),
       },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
+      $queryRaw: jest
+        .fn()
+        .mockImplementation((sql: { strings: string[] }) =>
+          sql.strings.join('').includes('to_jsonb(req)')
+            ? [{ id: 'r-1', unit_code: 'KES' }]
+            : [{ days: null }],
+        ),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
       suppliers: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
       },
     };
+    prisma.$transaction.mockImplementation(async (work: (tx: any) => unknown) =>
+      work(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceProcurementService,
@@ -48,14 +82,22 @@ describe('FinanceProcurementService', () => {
   it('stats aggregates the four counters', async () => {
     prisma.purchase_requisitions.count
       .mockResolvedValueOnce(3)
-      .mockResolvedValueOnce(2);
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(0);
     prisma.purchase_orders.count.mockResolvedValueOnce(5);
     prisma.suppliers.count.mockResolvedValueOnce(7);
-    expect(await service.stats(U)).toEqual({
+    prisma.purchase_requisitions.groupBy = jest.fn().mockResolvedValue([]);
+    expect(await service.stats(U, TENANT_WIDE)).toEqual({
       pendingRequisitions: 3,
       approvedRequisitions: 2,
       activePOs: 5,
       suppliers: 7,
+      creationCurrency: 'KES',
+      monthlySpendByCurrency: [],
+      unmeasuredMonthlyOrders: 0,
+      avgApprovalDays: null,
+      topCategory: null,
+      totalRequisitions: 0,
     });
   });
 
@@ -66,31 +108,116 @@ describe('FinanceProcurementService', () => {
         tenant_id: T,
         title: 'Books',
         category: 'supplies',
-        estimated_cost: 5000,
+        estimated_cost: '5000.00',
         priority: 'high',
         status: 'pending',
       },
     ]);
-    const res = await service.listRequisitions(U, 9999);
-    expect(res[0]).toMatchObject({
+    const res = await service.listRequisitions(U, 9999, TENANT_WIDE);
+    expect(res.data[0]).toMatchObject({
       id: 'r1',
-      estimated_cost: 5000,
+      estimated_cost: '5000.00',
       priority: 'high',
     });
     expect(prisma.purchase_requisitions.findMany.mock.calls[0][0].take).toBe(
-      200,
+      101,
     );
+    expect(prisma.purchase_requisitions.findMany.mock.calls[0][0].omit).toEqual(
+      { currency: true },
+    );
+  });
+
+  it('listRequisitions returns one bounded page with a stable continuation (INV-TRUTH-022)', async () => {
+    const rows = [1, 2, 3].map((i) => ({
+      id: `r${i}`,
+      tenant_id: T,
+      title: 'Books',
+      category: 'supplies',
+      estimated_cost: '1.00',
+      priority: 'normal',
+      status: 'pending',
+      created_at: new Date(2026, 0, i),
+    }));
+    prisma.purchase_requisitions.findMany.mockResolvedValueOnce(rows);
+    prisma.purchase_requisitions.count.mockResolvedValueOnce(3);
+    const res = await service.listRequisitions(U, 2, TENANT_WIDE);
+    expect(
+      prisma.purchase_requisitions.findMany.mock.calls[0][0],
+    ).toMatchObject({
+      take: 3,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    });
+    expect(res.data.map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(res.meta).toMatchObject({ total: 3, limit: 2, hasMore: true });
+    expect(res.meta.nextCursor).toEqual(expect.any(String));
+
+    await service.listRequisitions(
+      U,
+      2,
+      TENANT_WIDE,
+      res.meta.nextCursor as string,
+    );
+    expect(
+      prisma.purchase_requisitions.findMany.mock.calls[1][0],
+    ).toMatchObject({
+      cursor: { id: 'r3' },
+      skip: 0,
+    });
+  });
+
+  it('listRequisitions exposes an applied row unit without relabelling a legacy null', async () => {
+    prisma.purchase_requisitions.findMany.mockResolvedValueOnce([
+      {
+        id: 'r1',
+        tenant_id: T,
+        title: 'Books',
+        category: 'supplies',
+        estimated_cost: '12.34',
+      },
+      {
+        id: 'r2',
+        tenant_id: T,
+        title: 'Legacy',
+        category: 'supplies',
+        estimated_cost: '1.00',
+      },
+    ]);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      { id: 'r1', unit_code: 'NGN' },
+      { id: 'r2', unit_code: null },
+    ]);
+
+    const rows = await service.listRequisitions(U, 20, TENANT_WIDE);
+
+    expect(rows.data.map((row) => row.currency)).toEqual(['NGN', null]);
+    const sql = prisma.$queryRaw.mock.calls[0][0];
+    expect(sql.strings.join('')).toContain('to_jsonb(req)->>');
+    expect(sql.strings.join('')).not.toMatch(/\b(?:req\.)?currency\b/);
   });
 
   it('createRequisition sets tenant + requested_by + pending', async () => {
     // No recent duplicate -> the create path runs (idempotency backstop).
     prisma.purchase_requisitions.findFirst.mockResolvedValueOnce(null);
-    await service.createRequisition(U, {
-      title: 'Books',
-      category: 'supplies',
-      estimated_cost: 5000,
-      priority: 'normal',
-    });
+    const result = await service.createRequisition(
+      U,
+      {
+        client_request_id: REQUEST_ID,
+        title: 'Books',
+        category: 'supplies',
+        estimated_cost: '5000.00',
+        priority: 'normal',
+      },
+      TENANT_WIDE,
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw.mock.calls[0][0].strings.join('')).toContain(
+      'pg_advisory_xact_lock',
+    );
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('')).toContain(
+      'to_jsonb(req)->>',
+    );
     expect(
       prisma.purchase_requisitions.create.mock.calls[0][0].data,
     ).toMatchObject({
@@ -99,38 +226,97 @@ describe('FinanceProcurementService', () => {
       category: 'supplies',
       status: 'pending',
       requested_by: U,
+      organization_id: null,
     });
+    expect(
+      prisma.purchase_requisitions.create.mock.calls[0][0].data,
+    ).not.toHaveProperty('currency');
+    expect(result.currency).toBe('KES');
   });
 
-  it('createRequisition returns the prior pending row on a recent duplicate (no double-create)', async () => {
-    // A double-submit of the same pending requisition within the window must
-    // return the existing row and NOT insert a second requisition.
-    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+  it('replays one durable client request and rejects changed payload reuse', async () => {
+    const first = await service.createRequisition(
+      U,
+      {
+        client_request_id: REQUEST_ID,
+        title: 'Books',
+        category: 'supplies',
+        estimated_cost: '5000.00',
+        priority: 'normal',
+      },
+      TENANT_WIDE,
+    );
+    const reservation = prisma.idempotency_keys.create.mock.calls[0][0].data;
+    prisma.idempotency_keys.findUnique.mockResolvedValue({
+      ...reservation,
+      response: reservation.response,
+    });
+    prisma.purchase_requisitions.findFirst.mockResolvedValue({
       id: 'r-prior',
       tenant_id: T,
       title: 'Books',
       category: 'supplies',
-      estimated_cost: 5000,
+      estimated_cost: '5000.00',
       status: 'pending',
     });
-    const res = await service.createRequisition(U, {
-      title: 'Books',
-      category: 'supplies',
-      estimated_cost: 5000,
-      priority: 'normal',
-    });
+    const res = await service.createRequisition(
+      U,
+      {
+        client_request_id: REQUEST_ID,
+        title: 'Books',
+        category: 'supplies',
+        estimated_cost: '5000.00',
+        priority: 'normal',
+      },
+      TENANT_WIDE,
+    );
     expect(res.id).toBe('r-prior');
-    // The dedup lookup keys on tenant + requester + title + cost + pending.
-    expect(
-      prisma.purchase_requisitions.findFirst.mock.calls[0][0].where,
-    ).toMatchObject({
-      tenant_id: T,
-      requested_by: U,
-      title: 'Books',
-      estimated_cost: 5000,
-      status: 'pending',
-    });
-    expect(prisma.purchase_requisitions.create).not.toHaveBeenCalled();
+    expect(first.id).toBe('r-1');
+    expect(prisma.purchase_requisitions.create).toHaveBeenCalledTimes(1);
+    await expect(
+      service.createRequisition(
+        U,
+        {
+          client_request_id: REQUEST_ID,
+          title: 'Changed',
+          category: 'supplies',
+          estimated_cost: '5000.00',
+          priority: 'normal',
+        },
+        TENANT_WIDE,
+      ),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('fails requisition creation closed when row currency is not deployed', async () => {
+    const missingColumn = Object.assign(
+      new Error('The column `purchase_requisitions.currency` does not exist'),
+      { code: 'P2022' },
+    );
+    prisma.$queryRaw.mockRejectedValueOnce(missingColumn);
+
+    const failure = await service
+      .createRequisition(
+        U,
+        {
+          client_request_id: REQUEST_ID,
+          title: 'Books',
+          category: 'supplies',
+          estimated_cost: '5000.00',
+          priority: 'normal',
+        },
+        TENANT_WIDE,
+      )
+      .catch((error) => error);
+
+    expect(failure).toBeInstanceOf(PendingMigrationException);
+    expect(failure.message).toContain(
+      '20260825110000_procurement_row_currency.sql',
+    );
+    // The insert and schema probe share one transaction. The probe failure
+    // rolls that insert back; no durable idempotency outcome is recorded.
+    expect(prisma.purchase_requisitions.create).toHaveBeenCalledTimes(1);
+    expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
   });
 
   it('updateRequisitionStatus stamps approver on approval (from pending)', async () => {
@@ -138,7 +324,12 @@ describe('FinanceProcurementService', () => {
     prisma.purchase_requisitions.findFirst
       .mockResolvedValueOnce({ status: 'pending' })
       .mockResolvedValueOnce({ id: 'r-1', title: 'X', status: 'approved' });
-    await service.updateRequisitionStatus(U, 'r-1', { status: 'approved' });
+    await service.updateRequisitionStatus(
+      U,
+      'r-1',
+      { status: 'approved' },
+      TENANT_WIDE,
+    );
     const call = prisma.purchase_requisitions.updateMany.mock.calls[0][0];
     expect(call.data.status).toBe('approved');
     expect(call.data.approved_by).toBe(U);
@@ -148,6 +339,25 @@ describe('FinanceProcurementService', () => {
     expect(call.where.status).toBe('pending');
   });
 
+  it('INV-AUTHZ-023: rejects a direct pending-to-completed approval bypass', async () => {
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+      status: 'pending',
+      requested_by: 'different-requester',
+      approved_by: null,
+      approved_at: null,
+    });
+
+    await expect(
+      service.updateRequisitionStatus(
+        U,
+        'r-1',
+        { status: 'completed' },
+        TENANT_WIDE,
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
+  });
+
   it('R66: updateRequisitionStatus blocks the requester approving their OWN requisition (SoD)', async () => {
     // Pre-read returns requested_by === the approver → self-approval.
     prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
@@ -155,7 +365,12 @@ describe('FinanceProcurementService', () => {
       requested_by: U,
     });
     await expect(
-      service.updateRequisitionStatus(U, 'r-1', { status: 'approved' }),
+      service.updateRequisitionStatus(
+        U,
+        'r-1',
+        { status: 'approved' },
+        TENANT_WIDE,
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
   });
@@ -167,14 +382,24 @@ describe('FinanceProcurementService', () => {
     // Another PATCH won the race → status no longer 'pending' → count 0.
     prisma.purchase_requisitions.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(
-      service.updateRequisitionStatus(U, 'r-1', { status: 'approved' }),
+      service.updateRequisitionStatus(
+        U,
+        'r-1',
+        { status: 'approved' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(ConflictException);
   });
 
   it('updateRequisitionStatus 404s when the requisition is not in the tenant', async () => {
     prisma.purchase_requisitions.findFirst.mockResolvedValueOnce(null);
     await expect(
-      service.updateRequisitionStatus(U, 'r-x', { status: 'rejected' }),
+      service.updateRequisitionStatus(
+        U,
+        'r-x',
+        { status: 'rejected' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(NotFoundException);
     // No write may run after a failed pre-read.
     expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
@@ -185,7 +410,12 @@ describe('FinanceProcurementService', () => {
       status: 'approved',
     });
     await expect(
-      service.updateRequisitionStatus(U, 'r-1', { status: 'approved' }),
+      service.updateRequisitionStatus(
+        U,
+        'r-1',
+        { status: 'approved' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
   });
@@ -195,7 +425,12 @@ describe('FinanceProcurementService', () => {
       status: 'rejected',
     });
     await expect(
-      service.updateRequisitionStatus(U, 'r-1', { status: 'pending' }),
+      service.updateRequisitionStatus(
+        U,
+        'r-1',
+        { status: 'pending' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
   });
@@ -206,7 +441,12 @@ describe('FinanceProcurementService', () => {
       .mockResolvedValueOnce(null); // post-update fetch miss
     prisma.purchase_requisitions.updateMany.mockResolvedValueOnce({ count: 1 });
     await expect(
-      service.updateRequisitionStatus(U, 'r-1', { status: 'rejected' }),
+      service.updateRequisitionStatus(
+        U,
+        'r-1',
+        { status: 'rejected' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -214,7 +454,12 @@ describe('FinanceProcurementService', () => {
     prisma.purchase_requisitions.findFirst
       .mockResolvedValueOnce({ status: 'pending' })
       .mockResolvedValueOnce({ id: 'r-1', title: 'X', status: 'rejected' });
-    await service.updateRequisitionStatus(U, 'r-1', { status: 'rejected' });
+    await service.updateRequisitionStatus(
+      U,
+      'r-1',
+      { status: 'rejected' },
+      TENANT_WIDE,
+    );
     expect(
       prisma.purchase_requisitions.updateMany.mock.calls[0][0].data,
     ).not.toHaveProperty('approved_by');
@@ -228,7 +473,7 @@ describe('FinanceProcurementService', () => {
         tenant_id: T,
         po_number: 'PO1',
         supplier_id: 's1',
-        total_amount: 9000,
+        total_amount: '9000.00',
         status: 'pending',
         order_date: null,
         expected_delivery: null,
@@ -237,16 +482,21 @@ describe('FinanceProcurementService', () => {
     prisma.suppliers.findMany.mockResolvedValueOnce([
       { id: 's1', name: 'Acme' },
     ]);
-    const res = await service.listOrders(U);
+    prisma.$queryRaw.mockResolvedValueOnce([{ id: 'o1', unit_code: 'GHS' }]);
+    const res = await service.listOrders(U, TENANT_WIDE);
     expect(res[0]).toMatchObject({
       po_number: 'PO1',
-      total_amount: 9000,
+      total_amount: '9000.00',
+      currency: 'GHS',
       suppliers: { name: 'Acme' },
     });
     // suppliers resolved by the supplier_ids present, scoped to tenant.
     expect(prisma.suppliers.findMany.mock.calls[0][0].where).toEqual({
       id: { in: ['s1'] },
       tenant_id: T,
+    });
+    expect(prisma.purchase_orders.findMany.mock.calls[0][0].omit).toEqual({
+      currency: true,
     });
   });
 
@@ -257,13 +507,13 @@ describe('FinanceProcurementService', () => {
         tenant_id: T,
         po_number: 'PO2',
         supplier_id: null,
-        total_amount: 100,
+        total_amount: '100.00',
         status: 'pending',
         order_date: null,
         expected_delivery: null,
       },
     ]);
-    const res = await service.listOrders(U);
+    const res = await service.listOrders(U, TENANT_WIDE);
     expect(res[0].suppliers).toBeNull();
     // No supplier_ids -> no lookup issued.
     expect(prisma.suppliers.findMany).not.toHaveBeenCalled();
@@ -273,29 +523,118 @@ describe('FinanceProcurementService', () => {
     prisma.suppliers.findMany.mockResolvedValueOnce([
       { id: 's1', tenant_id: T, name: 'Acme', rating: 4.5, is_active: true },
     ]);
-    expect((await service.listSuppliers(U))[0]).toMatchObject({
+    expect((await service.listSuppliers(U, TENANT_WIDE))[0]).toMatchObject({
       name: 'Acme',
       rating: 4.5,
       is_active: true,
     });
   });
 
+  it('applies the authorizing same-row school scope to every procurement read', async () => {
+    await service.listRequisitions(U, 20, SCHOOL);
+    await service.listOrders(U, SCHOOL);
+    await service.listSuppliers(U, SCHOOL);
+    expect(
+      prisma.purchase_requisitions.findMany.mock.calls[0][0].where,
+    ).toEqual({
+      tenant_id: T,
+      organization_id: { in: ['org-1'] },
+    });
+    expect(prisma.purchase_orders.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: T,
+      organization_id: { in: ['org-1'] },
+    });
+    expect(prisma.suppliers.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: T,
+      organization_id: { in: ['org-1'] },
+    });
+  });
+
+  it('delegates currency stamping to the database and returns its stored unit', async () => {
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce(null);
+    const result = await service.createRequisition(
+      U,
+      {
+        client_request_id: REQUEST_ID,
+        organization_id: 'org-1',
+        title: 'Books',
+        category: 'supplies',
+        estimated_cost: '12.34',
+        priority: 'normal',
+      },
+      SCHOOL,
+    );
+    expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+      where: { id: 'org-1', tenant_id: T },
+      select: { id: true },
+    });
+    expect(
+      prisma.purchase_requisitions.create.mock.calls[0][0].data,
+    ).toMatchObject({
+      tenant_id: T,
+      organization_id: 'org-1',
+      estimated_cost: '12.34',
+    });
+    expect(
+      prisma.purchase_requisitions.create.mock.calls[0][0].data,
+    ).not.toHaveProperty('currency');
+    expect(result.currency).toBe('KES');
+  });
+
+  it('rejects an organization outside the same authorizing role row', async () => {
+    await expect(
+      service.createRequisition(
+        U,
+        {
+          client_request_id: REQUEST_ID,
+          organization_id: 'org-2',
+          title: 'Books',
+          category: 'supplies',
+          estimated_cost: '12.34',
+          priority: 'normal',
+        },
+        SCHOOL,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.purchase_requisitions.create).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when a tenant read lacks organization-scope evidence', async () => {
+    await expect(service.listRequisitions(U)).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.listOrders(U)).rejects.toThrow(ForbiddenException);
+    await expect(service.listSuppliers(U)).rejects.toThrow(ForbiddenException);
+  });
+
   it('degrades / guards without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect((await service.stats(U)).suppliers).toBe(0);
-    expect(await service.listRequisitions(U)).toEqual([]);
-    expect(await service.listOrders(U)).toEqual([]);
-    expect(await service.listSuppliers(U)).toEqual([]);
+    expect((await service.stats(U, TENANT_WIDE)).suppliers).toBe(0);
+    expect((await service.listRequisitions(U, 20, TENANT_WIDE)).data).toEqual(
+      [],
+    );
+    expect(await service.listOrders(U, TENANT_WIDE)).toEqual([]);
+    expect(await service.listSuppliers(U, TENANT_WIDE)).toEqual([]);
     await expect(
-      service.createRequisition(U, {
-        title: 't',
-        category: 'c',
-        estimated_cost: 1,
-        priority: 'low',
-      }),
+      service.createRequisition(
+        U,
+        {
+          client_request_id: REQUEST_ID,
+          title: 't',
+          category: 'c',
+          estimated_cost: '1.00',
+          priority: 'low',
+        },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(ForbiddenException);
     await expect(
-      service.updateRequisitionStatus(U, 'r', { status: 'approved' }),
+      service.updateRequisitionStatus(
+        U,
+        'r',
+        { status: 'approved' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(ForbiddenException);
   });
 });

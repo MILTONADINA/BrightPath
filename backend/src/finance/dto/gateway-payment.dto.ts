@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsString,
-  IsNumber,
   IsInt,
   IsUUID,
   IsOptional,
@@ -10,6 +9,7 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export class MpesaInitiateDto {
   @ApiProperty()
@@ -26,7 +26,8 @@ export class MpesaInitiateDto {
   @ApiProperty({ example: 5000 })
   @IsInt()
   @Min(1)
-  amount!: number;
+  @Max(100_000_000)
+  amount!: number; // justified: INV-MONEY-002 — whole-KES provider unit; @IsInt + the charge guard require a safe integer before Daraja.
 }
 
 export class StripeIntentDto {
@@ -35,10 +36,9 @@ export class StripeIntentDto {
   @IsUUID()
   invoiceId!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
+  amount!: string;
 }
 
 export class MobileMoneyInitiateDto {
@@ -53,17 +53,19 @@ export class MobileMoneyInitiateDto {
   @MaxLength(20)
   phone!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  @Max(100_000_000)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
+  amount!: string;
 
-  @ApiProperty()
-  @IsNotEmpty()
+  @ApiPropertyOptional({
+    deprecated: true,
+    description:
+      'Ignored legacy client reference; the server creates the provider reference.',
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(100)
-  reference!: string;
+  reference?: string;
 }
 
 /**
@@ -73,26 +75,31 @@ export class MobileMoneyInitiateDto {
  * student_id is DERIVED server-side from the invoice (never the client), so this
  * DTO carries only the invoice, the amount, and optional supporting references.
  */
+export class PayableBankAccountsQueryDto {
+  @ApiProperty({ description: 'Invoice whose currency selects destinations' })
+  @IsNotEmpty()
+  @IsUUID()
+  invoice_id!: string;
+}
+
 export class BankTransferDto {
   @ApiProperty()
   @IsNotEmpty()
   @IsUUID()
   invoice_id!: string;
 
-  @ApiProperty({ example: 5000 })
-  @IsNumber()
-  @Min(1)
-  @Max(100_000_000)
-  amount!: number;
+  @ApiProperty({ example: '5000.00', type: String })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
+  amount!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Bank transaction reference the payer enters from their bank',
     example: 'FT26ABC1234',
   })
-  @IsOptional()
+  @IsNotEmpty()
   @IsString()
   @MaxLength(255)
-  payment_reference?: string;
+  payment_reference!: string;
 
   @ApiPropertyOptional({ description: 'Free-text notes from the payer' })
   @IsOptional()
@@ -100,10 +107,9 @@ export class BankTransferDto {
   @MaxLength(2000)
   notes?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Which configured school bank account the transfer targeted',
   })
-  @IsOptional()
   @IsUUID()
-  bank_account_id?: string;
+  bank_account_id!: string;
 }

@@ -9,6 +9,8 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,9 +18,12 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ProgramsService } from './academic/programs.service';
+import { requestActorId, requestTenantId } from './common/request-identity';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -26,15 +31,14 @@ import {
   CreateProgramDto,
   UpdateProgramDto,
 } from './academic/dto/academic.dto';
-
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('academic')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AcademicProgramsCoursesController {
   constructor(private readonly programsService: ProgramsService) {}
-
-  // Programs
   @Post('programs')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new program' })
@@ -45,11 +49,10 @@ export class AcademicProgramsCoursesController {
     @Body() data: CreateProgramDto,
   ) {
     return this.programsService.create(
-      req.user!.sub,
+      requestActorId(req),
       data as unknown as Prisma.programsUncheckedCreateInput,
     );
   }
-
   @Get('programs')
   @Roles(
     UserRole.ADMIN,
@@ -61,12 +64,22 @@ export class AcademicProgramsCoursesController {
   )
   @ApiOperation({ summary: 'List all programs for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of programs' })
-  findAllPrograms(@Request() req: Express.Request) {
-    return this.programsService.findAll(req.user!.sub);
+  findAllPrograms(
+    @Request() req: Express.Request,
+    @Query('organizationId') organizationId?: string,
+    @Query('schoolId') legacySchoolId?: string,
+  ) {
+    if (organizationId && legacySchoolId && organizationId !== legacySchoolId) {
+      throw new BadRequestException(
+        'organizationId and schoolId must identify the same organization',
+      );
+    }
+    return this.programsService.findAll(
+      requestActorId(req),
+      organizationId ?? legacySchoolId,
+    );
   }
-
-  // Must be declared BEFORE `programs/:id` so the literal `enrollment-counts`
-  // segment is matched as a static route — otherwise `:id` (ParseUUIDPipe)
+  // Declared before `programs/:id` so ParseUUIDPipe cannot capture this literal.
   // captures it and 400s, silently zeroing the admin enrollment stats.
   @Get('programs/enrollment-counts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
@@ -75,9 +88,8 @@ export class AcademicProgramsCoursesController {
   })
   @ApiResponse({ status: 200, description: 'Map of program id -> count' })
   getProgramEnrollmentCounts(@Request() req: Express.Request) {
-    return this.programsService.getEnrollmentCounts(req.user!.sub);
+    return this.programsService.getEnrollmentCounts(requestActorId(req));
   }
-
   @Get('programs/:id')
   @Roles(
     UserRole.ADMIN,
@@ -95,9 +107,12 @@ export class AcademicProgramsCoursesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.findOne(id, req.user!.tenant_id || '');
+    return this.programsService.findOne(
+      id,
+      requestTenantId(req),
+      requestActorId(req),
+    );
   }
-
   @Patch('programs/:id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a program' })
@@ -109,7 +124,12 @@ export class AcademicProgramsCoursesController {
     @Body() data: UpdateProgramDto,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.update(id, req.user!.tenant_id || '', data);
+    return this.programsService.update(
+      id,
+      requestTenantId(req),
+      data,
+      requestActorId(req),
+    );
   }
 
   @Delete('programs/:id')
@@ -121,6 +141,10 @@ export class AcademicProgramsCoursesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.remove(id, req.user!.tenant_id || '');
+    return this.programsService.remove(
+      id,
+      requestTenantId(req),
+      requestActorId(req),
+    );
   }
 }

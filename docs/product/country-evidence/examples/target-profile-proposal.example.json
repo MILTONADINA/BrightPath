@@ -1,0 +1,16 @@
+{
+  "schema": "bp.country-evidence.v1",
+  "kind": "TARGET_PROFILE_PROPOSAL",
+  "id": "example-target-profile-proposal",
+  "evidential": false,
+  "status": "PROPOSAL",
+  "non_evidential_notice": "TEMPLATE ONLY. NOT EVIDENCE AND NOT A RELEASE. A target-profile proposal never satisfies runtime release admission and is never labelled ENABLED; only the signed release profile (ADR-007) can enable anything. This example names no country and cites no research.",
+  "record": {
+    "country_code": "<ISO 3166-1 alpha-2 code from the closed African catalogue>",
+    "cohort_label": "<cohort the target is designed and tested for>",
+    "research_refs": [],
+    "approver": "<role of the reviewer who approved the target>",
+    "approved_at": null,
+    "status": "PROPOSAL"
+  }
+}

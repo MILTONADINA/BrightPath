@@ -1,4 +1,10 @@
-import { IsString, IsUUID, IsOptional, IsDateString } from 'class-validator';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsDateString,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -24,9 +30,13 @@ export class PrincipalTransferRequestDto {
   @IsUUID()
   currentPrincipalId?: string;
 
-  @ApiPropertyOptional({ description: 'Reason for the transfer request' })
+  @ApiPropertyOptional({
+    description: 'Reason for the transfer request',
+    maxLength: 1000,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(1000)
   reason?: string;
 
   @ApiPropertyOptional({

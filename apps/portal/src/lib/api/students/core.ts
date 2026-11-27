@@ -6,7 +6,14 @@
  */
 
 import { backendApi } from '../backendApi';
+import { assertScopeApplied, normalizeOrganizationScope } from './org-scope';
+import { fetchAllWindowedRows } from '../pagination';
 import { fetchStudents } from './list';
+import {
+  EMPTY_RECORD_PAGE,
+} from './record-page-model';
+import { fetchStudentRecordPage } from './record-pages';
+export { OrganizationScopeUnsupportedError } from './org-scope';
 export { fetchStudents };
 export type { StudentsListParams } from './list';
 
@@ -108,10 +115,41 @@ export async function deleteStudent(id: string): Promise<void> {
   await backendApi.delete(`/students/${id}`);
 }
 
-/** Get student statistics */
-export async function getStudentStats(_organizationId?: string): Promise<{ total: number }> {
-  const { data } = await backendApi.get<{ total: number }>('/students/stats');
-  return data;
+/**
+ * Get student statistics.
+ *
+ * INV-TENANCY-003. `organizationId` used to be `_organizationId` — accepted,
+ * named in the signature, and never transmitted. `GET /students/stats` counts
+ * by `tenant_id` alone, so on a tenant holding two schools the number rendered
+ * in one school's "Students" card was both schools' enrolment.
+ *
+ * The scope is now SENT, and the response must name the organization it
+ * filtered by. Until the endpoint gains that dimension a scoped call fails
+ * closed rather than returning the tenant total under a school heading. An
+ * unscoped call (every live caller today) is unchanged.
+ */
+export interface StudentStatistics {
+  total: number;
+  active: number;
+  suspended: number;
+  newThisMonth: number;
+  inactive: number;
+  organization_id?: string | null;
+}
+
+export async function getStudentStats(
+  organizationId?: string,
+): Promise<StudentStatistics> {
+  const scope = normalizeOrganizationScope(organizationId);
+  if (!scope) {
+    const { data } = await backendApi.get<StudentStatistics>('/students/stats');
+    return data;
+  }
+  const { data } = await backendApi.get<StudentStatistics>(
+    '/students/stats',
+    { params: { organization_id: scope } },
+  );
+  return assertScopeApplied('Student statistics', scope, data);
 }
 
 /**
@@ -131,26 +169,9 @@ export async function bulkImportStudents(
   };
 }
 
-/** Fetch students for CSV export via the backend export endpoint. */
-export async function fetchStudentsForExport(schoolId: string): Promise<Record<string, unknown>[]> {
-  // Backend uses tenantId param - schoolId maps to tenant context
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/export/students/json', {
-    params: { tenantId: schoolId }
-  });
-  return data || [];
-}
-
-/**
- * Fetch staff for CSV export
- * Uses backend export endpoint instead of direct Supabase calls
- */
-export async function fetchStaffForExport(schoolId: string): Promise<Record<string, unknown>[]> {
-  // Backend uses tenantId param - schoolId maps to tenant context
-  const { data } = await backendApi.get<Record<string, unknown>[]>('/export/staff/json', {
-    params: { tenantId: schoolId }
-  });
-  return data || [];
-}
+// CSV export reads live in ./exports (INV-TENANCY-003 refusal included); they
+// are re-exported here so `@/lib/api/students` imports keep resolving.
+export { fetchStudentsForExport, fetchStaffForExport } from './exports';
 
 /**
  * Fetch lightweight students list for dropdowns (reports, selectors)
@@ -186,31 +207,30 @@ export interface CounselingSessionInput {
 }
 
 /**
- * Fetch certificates for a student
+ * Fetch one page of certificates for a student (continue with meta.nextCursor)
  */
-export async function fetchStudentCertificates(studentId?: string) {
-  if (!studentId) return [];
-  const { data } = await backendApi.get(`/students/${studentId}/certificates`);
-  return data;
+export async function fetchStudentCertificates(studentId?: string, cursor?: string) {
+  if (!studentId) return EMPTY_RECORD_PAGE;
+  return fetchStudentRecordPage<unknown>(`/students/${studentId}/certificates`, cursor);
 }
 
 /**
- * Fetch achievements for a student
+ * Fetch one page of achievements for a student (continue with meta.nextCursor)
  */
-export async function fetchStudentAchievements(studentId?: string) {
-  if (!studentId) return [];
-  const { data } = await backendApi.get(`/students/${studentId}/achievements`);
-  return data;
+export async function fetchStudentAchievements(studentId?: string, cursor?: string) {
+  if (!studentId) return EMPTY_RECORD_PAGE;
+  return fetchStudentRecordPage<unknown>(`/students/${studentId}/achievements`, cursor);
 }
 
 /**
  * Fetch counseling sessions for a student or counselor
  */
 export async function fetchCounselingSessions(studentId?: string, counselorId?: string) {
-  const { data } = await backendApi.get('/students/counseling/sessions', {
-    params: { studentId, counselorId },
-  });
-  return data;
+  return fetchAllWindowedRows<unknown>((page, limit) =>
+    backendApi.get<unknown[]>('/students/counseling/sessions', {
+      params: { studentId, counselorId, page, limit },
+    }),
+  );
 }
 
 /**

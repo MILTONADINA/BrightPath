@@ -2,34 +2,39 @@
 #
 # PR CI runs the portal suite in 16 shards with --no-coverage for speed, which
 # left the vitest coverage thresholds enforcing nothing. This job runs the
-# full instrumented suite on a weekly cadence (and on demand) and fails if
+# full instrumented suite on every push to main (and on demand) and fails if
 # coverage regresses below the ratchet floors in vitest.config.ts.
 # Floors are baseline-derived and may only move UP.
 name: Portal Coverage Gate
 
 on:
-  schedule:
-    - cron: '0 4 * * 1' # Mondays 04:00 UTC
+  # Owner decision 2026-09-29: scans run only on pushes to main (plus manual
+  # dispatch); no PR, schedule or other-branch triggers. See INV-VERIFY-050.
+  push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   coverage:
     name: Full instrumented vitest + ratchet floors
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 120
     defaults:
       run:
         working-directory: apps/portal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 9.15.4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: 24
+          node-version: '24.21.0'
           cache: pnpm
 
       - name: Install dependencies
@@ -39,9 +44,12 @@ jobs:
       - name: Run full suite with coverage (thresholds enforced by vitest)
         run: npx vitest run --coverage --reporter=dot
 
+      - name: Assert the complete production coverage denominator
+        run: node ../../scripts/check-portal-coverage-surface.mjs coverage/coverage-final.json
+
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: portal-coverage-${{ github.run_id }}
           path: apps/portal/coverage/coverage-final.json

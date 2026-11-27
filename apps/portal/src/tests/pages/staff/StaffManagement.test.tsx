@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User', currency: 'KES' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User', currency: 'KES' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -23,7 +23,7 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/csvParser', () => ({ bulkImportStaff: vi.fn().mockResolvedValue({ success: 0, failed: 0, errors: [] }) }));
 
-vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@/lib/excel-utils', () => ({ exportTemplateToExcel: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('@/lib/constants/roles', () => ({ STAFF_ROLE_OPTIONS: [{ value: 'teacher', label: 'Teacher' }, { value: 'admin', label: 'Admin' }] }));
 

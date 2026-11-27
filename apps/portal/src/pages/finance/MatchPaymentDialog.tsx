@@ -16,8 +16,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { UnmatchedPayment } from "@/lib/api/finance";
-import { formatCurrency } from "@/lib/utils";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
+import { ProviderOutcomePanel } from "@/components/ux/ProviderOutcomePanel";
+import { unknownOutcomeFromError } from "@/components/ux/ux-provider-outcome";
 
 interface MatchPaymentDialogProps {
   open: boolean;
@@ -25,9 +27,30 @@ interface MatchPaymentDialogProps {
   selectedPayment: UnmatchedPayment | null;
   selectedInvoiceId: string;
   setSelectedInvoiceId: (id: string) => void;
-  studentInvoices: Array<{ id: string; invoice_number: string; balance: number | null }> | undefined;
+  studentInvoices:
+    | Array<{
+        id: string;
+        invoice_number: string;
+        /** INV-TRUTH-002: the option label derives outstanding from these two
+         *  columns. The stored `balance` is NOT authoritative — it has no
+         *  DEFAULT, so untouched rows carry NULL — and is kept here only
+         *  because the wire still sends it. */
+        total_amount: string | null;
+        amount_paid?: string | null;
+        balance?: string | null;
+        /** Each option states its own unit; matching across currencies must
+         *  be visible, not hidden behind a shared "KSh". */
+        currency?: string | null;
+      }>
+    | undefined;
   onMatch: () => void;
   isPending: boolean;
+  /**
+   * FR-010: the last match attempt's error. An unknown outcome (reconcile
+   * required, or sent but unanswered) withdraws "Confirm Match" and offers
+   * check status by the payment reference only.
+   */
+  matchError?: unknown;
 }
 
 export function MatchPaymentDialog({
@@ -39,7 +62,9 @@ export function MatchPaymentDialog({
   studentInvoices,
   onMatch,
   isPending,
+  matchError = null,
 }: MatchPaymentDialogProps) {
+  const unknownOutcome = unknownOutcomeFromError(matchError, selectedPayment?.id ?? null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -60,14 +85,14 @@ export function MatchPaymentDialog({
                     {selectedPayment.students?.first_name} {selectedPayment.students?.last_name}
                   </Box>
                 </div>
-                <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(selectedPayment.amount)}</Box>
+                <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatStoredFeeMoney(selectedPayment.amount, selectedPayment.currency)}</Box>
               </Box>
             </Box>
 
             <ArrowForwardIcon sx={{ mx: 'auto', height: 24, width: 24, color: 'text.secondary' }} />
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</label>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</Box>
               <Select value={selectedInvoiceId} onValueChange={setSelectedInvoiceId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose an invoice to match" />
@@ -75,7 +100,8 @@ export function MatchPaymentDialog({
                 <SelectContent>
                   {studentInvoices?.map((invoice) => (
                     <SelectItem key={invoice.id} value={invoice.id}>
-                      {invoice.invoice_number} - Balance: {formatCurrency(invoice.balance || 0)}
+                      {/* INV-TRUTH-002: derive from the ledger; the stored `balance` has no DEFAULT and NULL || 0 offered a settled invoice for matching. */}
+                      {invoice.invoice_number} - Balance: {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -89,16 +115,17 @@ export function MatchPaymentDialog({
           </Box>
         )}
 
+        {unknownOutcome ? <ProviderOutcomePanel reference={unknownOutcome.reference} headingLevel="h3" /> : null}
+
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button
-            onClick={onMatch}
-            disabled={!selectedInvoiceId || isPending}
-          >
-            {isPending ? "Matching..." : "Confirm Match"}
-          </Button>
+          {unknownOutcome ? null : (
+            <Button onClick={onMatch} disabled={!selectedInvoiceId || isPending}>
+              {isPending ? "Matching..." : "Confirm Match"}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

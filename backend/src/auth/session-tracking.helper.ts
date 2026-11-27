@@ -1,6 +1,33 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SecurityService } from '../security/security.service';
+import { Prisma } from '@prisma/client';
+import { revokeBffSessionsForScope } from './web-credentials/bff-revocation.helper';
+
+export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
+
+/** Tenant cutoffs need distinct natural keys under the per-session uniqueness invariant. */
+export function allSessionsRevokedToken(tenantId?: string | null): string {
+  return tenantId
+    ? `${ALL_SESSIONS_REVOKED_TOKEN}:${tenantId}`
+    : ALL_SESSIONS_REVOKED_TOKEN;
+}
+
+type SessionStore = Pick<PrismaService, 'user_sessions' | '$executeRaw'> &
+  Partial<Pick<PrismaService, '$transaction'>>;
+
+async function lockSessionKey(
+  tx: Pick<PrismaService, '$executeRaw'>,
+  userId: string,
+  sessionToken: string,
+): Promise<void> {
+  await tx.$executeRaw(Prisma.sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext('brightpath-user-session'),
+      hashtext(${`${userId}:${sessionToken}`})
+    )
+  `);
+}
 
 /**
  * Device-session tracking for `public.user_sessions`.
@@ -27,7 +54,7 @@ import type { SecurityService } from '../security/security.service';
 export function sessionIdFromPayload(
   payload: Record<string, unknown>,
 ): string | null {
-  const raw = payload.session_id;
+  const raw = payload.session_id ?? payload.sid;
   return typeof raw === 'string' && raw.length > 0 ? raw : null;
 }
 
@@ -64,45 +91,35 @@ export async function recordUserSession(
   if (!sessionId) return;
 
   try {
-    // No unique index on session_token, so update-then-create rather than
-    // upsert. A repeat login on the same session refreshes it instead of
-    // stacking duplicate rows in the user's device list.
-    const updated = await prisma.user_sessions.updateMany({
-      where: {
-        user_id: args.userId,
-        session_token: sessionId,
-        is_active: true,
-        ended_at: null,
-      },
-      data: {
-        last_active_at: new Date(),
-        expires_at: expiryFromPayload(args.payload),
-        ip_address: args.ip,
-        user_agent: args.userAgent,
-        updated_at: new Date(),
-      },
-    });
-    if (updated.count > 0) return;
-
-    // A terminal row is a revocation tombstone. Never turn it back into an
-    // active session, or a login-hook request racing with logout wins later.
-    const existing = await prisma.user_sessions.findFirst({
-      where: { user_id: args.userId, session_token: sessionId },
-      select: { id: true },
-    });
-    if (existing) return;
-
-    await prisma.user_sessions.create({
-      data: {
-        user_id: args.userId,
-        tenant_id: args.tenantId,
-        session_token: sessionId,
-        ip_address: args.ip,
-        user_agent: args.userAgent,
-        expires_at: expiryFromPayload(args.payload),
-        is_active: true,
-      },
-    });
+    const write = async (tx: SessionStore) => {
+      await lockSessionKey(tx, args.userId, sessionId);
+      // Applied-schema fallback: update-then-insert under the DB lock. This
+      // never names the pending compound unique and never reactivates a
+      // terminal row.
+      const refreshed = await tx.user_sessions.updateMany({
+        where: { user_id: args.userId, session_token: sessionId },
+        data: {
+          last_active_at: new Date(),
+          expires_at: expiryFromPayload(args.payload),
+          ip_address: args.ip,
+          user_agent: args.userAgent,
+          updated_at: new Date(),
+        },
+      });
+      if (refreshed.count > 0) return;
+      await tx.user_sessions.create({
+        data: {
+          user_id: args.userId,
+          tenant_id: args.tenantId,
+          session_token: sessionId,
+          ip_address: args.ip,
+          user_agent: args.userAgent,
+          expires_at: expiryFromPayload(args.payload),
+          is_active: true,
+        },
+      });
+    };
+    await prisma.$transaction((tx) => write(tx as SessionStore));
   } catch (error) {
     logger.warn(
       `Could not record device session for ${args.userId}: ` +
@@ -114,24 +131,115 @@ export async function recordUserSession(
 /**
  * Has this session been explicitly revoked?
  *
- * FAIL-OPEN ON ABSENCE, fail-closed only on an explicit revocation. A missing
- * row means "no opinion", not "revoked": sessions that predate this tracking,
- * and any client that never calls the login hook, must keep working. Only a row
- * that someone deliberately deactivated — sign-out-everywhere, lockout,
- * offboarding — rejects the token.
+ * An exact terminal row revokes one tracked device. A logout-all sentinel also
+ * revokes an absent/untracked session when its JWT was issued at or before the
+ * cutoff. In the absence of either signal, a missing row remains no-opinion so
+ * pre-existing sessions survive deployment and a newly minted token can sign
+ * in after logout-all.
  */
 export async function isSessionRevoked(
   prisma: PrismaService,
   userId: string,
   sessionId: string | null,
+  issuedAtSeconds?: number,
+  tenantId?: string | null,
 ): Promise<boolean> {
-  if (!sessionId) return false;
-  const row = await prisma.user_sessions.findFirst({
-    where: { user_id: userId, session_token: sessionId },
-    select: { is_active: true, ended_at: true },
+  if (!sessionId && issuedAtSeconds === undefined) return false;
+  const cutoffTokens = [
+    ALL_SESSIONS_REVOKED_TOKEN,
+    ...(tenantId ? [allSessionsRevokedToken(tenantId)] : []),
+  ];
+  const rows = await prisma.user_sessions.findMany({
+    // prisma-scan-allow-unbounded: one user's exact session token plus logout-all sentinel is bounded.
+    where: {
+      user_id: userId,
+      OR: [
+        ...(sessionId ? [{ session_token: sessionId }] : []),
+        { session_token: { in: cutoffTokens } },
+      ],
+    },
+    select: { session_token: true, is_active: true, ended_at: true },
   });
-  if (!row) return false;
-  return row.is_active === false || row.ended_at !== null;
+  const exactIsTerminal = rows.some(
+    (row) =>
+      row.session_token === sessionId &&
+      (row.is_active === false || row.ended_at !== null),
+  );
+  if (exactIsTerminal) {
+    return true;
+  }
+
+  const issuedAtMs =
+    typeof issuedAtSeconds === 'number' && Number.isFinite(issuedAtSeconds)
+      ? issuedAtSeconds * 1000
+      : null;
+  return rows.some((row) => {
+    if (!cutoffTokens.includes(row.session_token) || !row.ended_at) {
+      return false;
+    }
+    // A token without iat cannot prove it was minted after logout-all.
+    return issuedAtMs === null || issuedAtMs <= row.ended_at.getTime();
+  });
+}
+
+/**
+ * Revoke both tracked and previously unseen sessions.
+ *
+ * The terminal sentinel is a per-user cutoff. Supabase JWT `iat` lets the
+ * strategy reject any older bearer token while allowing a genuinely new sign
+ * in after the cutoff. When a PrismaService is supplied both writes run in one
+ * transaction; transaction clients reuse their caller's transaction.
+ */
+export async function revokeAllUserSessions(
+  prisma: SessionStore,
+  userId: string,
+  options: { tenantId?: string; now?: Date; transactionClient?: boolean } = {},
+): Promise<{ count: number }> {
+  const now = options.now ?? new Date();
+  const cutoffToken = allSessionsRevokedToken(options.tenantId);
+  const write = async (tx: SessionStore) => {
+    const result = await tx.user_sessions.updateMany({
+      where: {
+        user_id: userId,
+        ...(options.tenantId ? { tenant_id: options.tenantId } : {}),
+        session_token: { not: ALL_SESSIONS_REVOKED_TOKEN },
+        is_active: true,
+      },
+      data: { is_active: false, ended_at: now, updated_at: now },
+    });
+    await lockSessionKey(tx, userId, cutoffToken);
+    const refreshed = await tx.user_sessions.updateMany({
+      where: { user_id: userId, session_token: cutoffToken },
+      data: {
+        expires_at: now,
+        is_active: false,
+        ended_at: now,
+        updated_at: now,
+      },
+    });
+    if (refreshed.count === 0) {
+      await tx.user_sessions.create({
+        data: {
+          user_id: userId,
+          tenant_id: options.tenantId ?? null,
+          session_token: cutoffToken,
+          expires_at: now,
+          is_active: false,
+          ended_at: now,
+          updated_at: now,
+        },
+      });
+    }
+    // Feature 42 FR-015/016/017: the portal BFF sessions of the same scope
+    // are revoked in this transaction; a BFF failure rolls everything back.
+    await revokeBffSessionsForScope(tx, userId, options.tenantId);
+    return result;
+  };
+
+  if (!options.transactionClient && typeof prisma.$transaction === 'function') {
+    return prisma.$transaction((tx) => write(tx));
+  }
+  return write(prisma);
 }
 
 /**
@@ -150,7 +258,7 @@ export async function recordSuccessfulLogin(
   },
   args: {
     userId: string;
-    tenantId: string;
+    tenantId?: string;
     ip: string;
     userAgent: string | null;
     sessionId?: string | null;
@@ -169,6 +277,9 @@ export async function recordSuccessfulLogin(
     ip,
     userAgent: args.userAgent,
   });
+
+  // Tenant audit events require a tenant; global actors still record their login/session.
+  if (!tenantId) return;
 
   // Swallow audit failures so a logging hiccup never blocks the session.
   try {

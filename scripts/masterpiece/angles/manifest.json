@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "corpus_contract": "scripts/masterpiece/corpus-contract.json",
+  "tasks": [
+    {
+      "id": "c1",
+      "kind": "sweep",
+      "brief": "c1.txt"
+    },
+    {
+      "id": "c2",
+      "kind": "sweep",
+      "brief": "c2.txt"
+    },
+    {
+      "id": "c3",
+      "kind": "sweep",
+      "brief": "c3.txt"
+    },
+    {
+      "id": "c4",
+      "kind": "sweep",
+      "brief": "c4.txt"
+    },
+    {
+      "id": "c5",
+      "kind": "sweep",
+      "brief": "c5.txt"
+    },
+    {
+      "id": "c6",
+      "kind": "sweep",
+      "brief": "c6.txt"
+    },
+    {
+      "id": "c7",
+      "kind": "sweep",
+      "brief": "c7.txt"
+    },
+    {
+      "id": "c8",
+      "kind": "sweep",
+      "brief": "c8.txt"
+    },
+    {
+      "id": "c9",
+      "kind": "sweep",
+      "brief": "c9.txt"
+    },
+    {
+      "id": "c10",
+      "kind": "self_review",
+      "brief": "c10.txt",
+      "pinned_ref": "be7589d0b",
+      "assignment": "pinned_diff"
+    }
+  ]
+}

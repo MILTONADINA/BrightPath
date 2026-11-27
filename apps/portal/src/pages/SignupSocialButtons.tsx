@@ -6,7 +6,9 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 
 interface SignupSocialButtonsProps {
-  handleSocialSignup: (provider: string) => void;
+  handleSocialSignup: (
+    provider: "google" | "azure" | "facebook" | "twitter"
+  ) => void;
 }
 
 export function SignupSocialButtons({ handleSocialSignup }: SignupSocialButtonsProps) {

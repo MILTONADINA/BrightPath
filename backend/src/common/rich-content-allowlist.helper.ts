@@ -1,0 +1,146 @@
+/**
+ * Allowlist sanitizer for user-supplied rich content (features/feature-09 FR-025,
+ * BP-COMMS-MESSAGE-LIFECYCLE-001). Fail closed: only the tags listed for a
+ * surface survive, and they survive bare, with every attribute removed. Any other
+ * tag is removed, and its text is kept. Every remaining "<" or ">" becomes an
+ * entity, so no unknown fragment can reassemble into a live tag. Bump the
+ * version whenever the allowlist or the rules change.
+ */
+export const RICH_CONTENT_SANITIZER_VERSION = 2;
+
+export type RichContentSurface = 'in_app' | 'email' | 'sms';
+
+const FORMATTING_TAGS: ReadonlySet<string> = new Set([
+  'b',
+  'strong',
+  'i',
+  'em',
+  'br',
+  'p',
+  'ul',
+  'ol',
+  'li',
+]);
+
+/** Plain text only: SMS carries no markup. */
+const ALLOWED_TAGS: Record<RichContentSurface, ReadonlySet<string>> = {
+  in_app: FORMATTING_TAGS,
+  email: FORMATTING_TAGS,
+  sms: new Set<string>(),
+};
+
+const MAX_RICH_CONTENT_CHARS = 10000;
+
+/** Elements whose content is never displayable text; the whole element goes. */
+const DROPPED_ELEMENTS = [
+  'script',
+  'style',
+  'iframe',
+  'object',
+  'embed',
+  'svg',
+  'math',
+  'noscript',
+  'template',
+  'textarea',
+  'title',
+  'head',
+] as const;
+const DROPPED_OPEN = new RegExp(`<(${DROPPED_ELEMENTS.join('|')})\\b`, 'gi');
+const DROPPED_CLOSE: ReadonlyMap<string, RegExp> = new Map(
+  DROPPED_ELEMENTS.map((name) => [name, new RegExp(`<\\/${name}\\s*>`, 'gi')]),
+);
+/**
+ * Removal passes before the input is treated as hostile. Each pass can only
+ * expose a new element by joining text around a removed one, so ordinary
+ * content settles in one or two; past the cap the open-to-end rule below cuts
+ * everything from the first dropped-element tag (deny by default).
+ */
+const MAX_DROP_PASSES = 32;
+/** An unterminated dropped element runs to the end of the input. */
+const DROPPED_OPEN_TO_END =
+  /<(script|style|iframe|object|embed|svg|math|noscript|template|textarea|title|head)\b[\s\S]*$/i;
+/** Any opening, closing or self-closing tag. Attributes are matched and discarded. */
+const ANY_TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?\/?>/g;
+/** Scheme-based URLs that would execute or embed content when rendered. */
+const ACTIVE_SCHEMES = /\b(javascript|vbscript|data)\s*:/gi;
+/** C0/C1 control characters, except tab and newline. */
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+/** Bidirectional overrides and isolates, used to disguise text direction. */
+const BIDI_CONTROLS = /[\u202A-\u202E\u2066-\u2069]/g;
+
+/**
+ * One pass of `text.replace(/<(script|...)\b[\s\S]*?<\/\1\s*>/gi, '')` in
+ * linear time (SEC-F19, CWE-1333). That lazy pattern rescans to the end of the
+ * input for every opening tag that has no closing tag, which is quadratic.
+ * Here each opening tag is paired with the first closing tag of the same name
+ * after it, found by a per-name forward cursor, so no character is rescanned:
+ * a remembered closing tag is reused while it is still ahead, and "none left"
+ * holds for every later opening tag of that name.
+ */
+export function removeDroppedElements(text: string): string {
+  const nextClose = new Map<string, { at: number; end: number }>();
+  let out = '';
+  let kept = 0;
+  DROPPED_OPEN.lastIndex = 0;
+  let open = DROPPED_OPEN.exec(text);
+  while (open !== null) {
+    const name = open[1].toLowerCase();
+    const contentStart = DROPPED_OPEN.lastIndex;
+    let close = nextClose.get(name);
+    if (close === undefined || (close.at !== -1 && close.at < contentStart)) {
+      const pattern = DROPPED_CLOSE.get(name) as RegExp;
+      pattern.lastIndex = contentStart;
+      const found = pattern.exec(text);
+      close = found
+        ? { at: found.index, end: pattern.lastIndex }
+        : { at: -1, end: -1 };
+      nextClose.set(name, close);
+    }
+    if (close.at === -1) {
+      DROPPED_OPEN.lastIndex = open.index + 1;
+    } else {
+      out += text.slice(kept, open.index);
+      kept = close.end;
+      DROPPED_OPEN.lastIndex = close.end;
+    }
+    open = DROPPED_OPEN.exec(text);
+  }
+  return out + text.slice(kept);
+}
+
+export function sanitizeRichContent(
+  content: string,
+  surface: RichContentSurface,
+): string {
+  const allowed = ALLOWED_TAGS[surface];
+  // Control characters go first, so no input can forge a placeholder below.
+  let text = content.replace(CONTROL_CHARS, '').replace(BIDI_CONTROLS, '');
+  let previous: string;
+  let passes = 0;
+  do {
+    previous = text;
+    text = removeDroppedElements(text);
+    passes += 1;
+  } while (text !== previous && passes < MAX_DROP_PASSES);
+  text = text.replace(DROPPED_OPEN_TO_END, '').replace(ACTIVE_SCHEMES, '');
+
+  // Allowed tags are swapped for placeholders, every other angle bracket is
+  // text, then the placeholders are restored as bare tags.
+  const kept: string[] = [];
+  text = text.replace(ANY_TAG, (_match, close: string, name: string) => {
+    const tag = name.toLowerCase();
+    if (!allowed.has(tag)) return '';
+    kept.push(`<${close}${tag}>`);
+    return `\u0001${kept.length - 1}\u0002`;
+  });
+  text =
+    surface === 'sms'
+      ? text.replace(/[<>]/g, '')
+      : text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  text = text.replace(
+    /\u0001(\d+)\u0002/g,
+    (_m, index: string) => kept[Number(index)],
+  );
+  return text.trim().slice(0, MAX_RICH_CONTENT_CHARS);
+}

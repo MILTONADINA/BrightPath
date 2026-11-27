@@ -20,7 +20,7 @@
 // followed by a live-verified reference_number response), this endpoint returns
 // HTTP 501 so the caller fails fast with a clear, honest message instead of a
 // generic 500. The onboarding UI no longer offers bank transfer as an option.
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { serve } from "../_shared/release-contained-serve.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 

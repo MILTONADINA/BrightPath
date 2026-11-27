@@ -31,6 +31,7 @@ import {
   useCreateCalendarEvent,
 } from "@/hooks/useCalendarEvents";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth } from "date-fns";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
 
@@ -162,7 +163,7 @@ export default function SchoolCalendar() {
                 .map(([date, dayEvents]) => (
                   <Box key={date} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
                     <Box sx={{ fontWeight: 500, fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
-                      {format(new Date(date), "EEEE, MMMM d")}
+                      {formatDbDate(date, "EEEE, MMMM d")}
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {dayEvents?.map((event) => (

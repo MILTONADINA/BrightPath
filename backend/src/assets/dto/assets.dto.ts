@@ -1,9 +1,12 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiHideProperty,
+  ApiProperty,
+  ApiPropertyOptional,
+} from '@nestjs/swagger';
 import {
   IsString,
   IsUUID,
   IsOptional,
-  IsNumber,
   IsInt,
   Min,
   Max,
@@ -13,9 +16,51 @@ import {
   IsDateString,
   IsNotEmpty,
   MaxLength,
+  IsIn,
+  Matches,
+  ValidateIf,
   ValidateNested,
+  registerDecorator,
+  type ValidationOptions,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsExactMoney } from '../../common/exact-money.decorator';
+import { ASSET_CLASS_CODES } from '../asset-class-enablement.helper';
+
+/** FR-015: money carries a canonical ISO-4217 code on the same row. */
+export const ISO_4217_CODE = /^[A-Z]{3}$/;
+/** Validate the currency whenever either side of the money pair is sent. */
+const moneyOrCurrencySent = (o: {
+  purchase_price?: unknown;
+  purchase_currency?: unknown;
+}) => o.purchase_price !== undefined || o.purchase_currency !== undefined;
+
+/** Typed constraint name for a key that only an append-only version may change. */
+export const ASSET_CONDITION_APPEND_ONLY = 'ASSET.CONDITION.APPEND_ONLY';
+
+/**
+ * FR-004: refuses the decorated key whenever it is present (any value,
+ * including null), so PATCH /assets/:id can never overwrite condition or
+ * location in place. The 400 names the constraint ASSET.CONDITION.APPEND_ONLY.
+ */
+export function RefusedAppendOnlyAssetField(
+  options?: ValidationOptions,
+): PropertyDecorator {
+  return (target: object, propertyName: string | symbol) => {
+    registerDecorator({
+      name: ASSET_CONDITION_APPEND_ONLY,
+      target: target.constructor,
+      propertyName: String(propertyName),
+      options: {
+        message: `${ASSET_CONDITION_APPEND_ONLY}: $property changes only through POST /assets/:id/condition-events`,
+        ...options,
+      },
+      validator: {
+        validate: (value: unknown) => value === undefined,
+      },
+    });
+  };
+}
 
 // ============ ASSET CATEGORIES ============
 
@@ -26,10 +71,56 @@ export class CreateAssetCategoryDto {
   @MaxLength(200)
   category_name!: string;
 
-  @ApiPropertyOptional({ description: 'Category description' })
+  @ApiPropertyOptional({ description: 'Category description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
+
+  // FR-001 (BP-BLUEPRINT-0749-001): the closed class this category belongs to.
+  // A specialist class is refused at the service with ASSET.CLASS.NOT_ENABLED.
+  @ApiPropertyOptional({
+    description: 'Asset class (closed vocabulary)',
+    enum: ASSET_CLASS_CODES,
+  })
+  @IsOptional()
+  @IsIn(ASSET_CLASS_CODES)
+  asset_class_code?: string;
+
+  // FR-003 (BP-BLUEPRINT-0750-001): the policy an operation needs. Optional at
+  // create; a value left unset denies the operation (ASSET.POLICY.INCOMPLETE).
+  @ApiPropertyOptional({ description: 'Unit of measure', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  measure_unit?: string;
+
+  @ApiPropertyOptional({ description: 'ISO-4217 valuation currency' })
+  @IsOptional()
+  @Matches(ISO_4217_CODE, { message: 'valuation_currency must be ISO-4217' })
+  valuation_currency?: string;
+
+  @ApiPropertyOptional({ description: 'Maintenance / inspection rule' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  maintenance_rule?: string;
+
+  @ApiPropertyOptional({ description: 'Data classification of the category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  data_class?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window start (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_from?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window end (exclusive date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
 }
 
 export class UpdateAssetCategoryDto {
@@ -39,10 +130,54 @@ export class UpdateAssetCategoryDto {
   @MaxLength(200)
   category_name?: string;
 
-  @ApiPropertyOptional({ description: 'Category description' })
+  @ApiPropertyOptional({ description: 'Category description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
+
+  // FR-001: changing a category's class is subject to the same enablement check.
+  @ApiPropertyOptional({
+    description: 'Asset class (closed vocabulary)',
+    enum: ASSET_CLASS_CODES,
+  })
+  @IsOptional()
+  @IsIn(ASSET_CLASS_CODES)
+  asset_class_code?: string;
+
+  // FR-003: the same policy fields as create (see CreateAssetCategoryDto).
+  @ApiPropertyOptional({ description: 'Unit of measure', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  measure_unit?: string;
+
+  @ApiPropertyOptional({ description: 'ISO-4217 valuation currency' })
+  @IsOptional()
+  @Matches(ISO_4217_CODE, { message: 'valuation_currency must be ISO-4217' })
+  valuation_currency?: string;
+
+  @ApiPropertyOptional({ description: 'Maintenance / inspection rule' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  maintenance_rule?: string;
+
+  @ApiPropertyOptional({ description: 'Data classification of the category' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  data_class?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window start (date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_from?: string;
+
+  @ApiPropertyOptional({ description: 'Effective window end (exclusive date)' })
+  @IsOptional()
+  @IsDateString()
+  effective_to?: string;
 }
 
 // ============ ASSETS ============
@@ -54,9 +189,10 @@ export class CreateAssetDto {
   @MaxLength(200)
   asset_name!: string;
 
-  @ApiPropertyOptional({ description: 'Asset description' })
+  @ApiPropertyOptional({ description: 'Asset description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -75,6 +211,17 @@ export class CreateAssetDto {
   @MaxLength(255)
   serial_number?: string;
 
+  // FR-004 (BP-BLUEPRINT-0751-001): barcode is part of the school-scoped
+  // identity; a conflicting barcode in the same school is refused, not merged.
+  @ApiPropertyOptional({
+    description: 'Barcode (unique within the school)',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  barcode?: string;
+
   @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
   @IsString()
@@ -92,21 +239,28 @@ export class CreateAssetDto {
   @IsDateString()
   purchase_date?: string;
 
-  // R14-07 (sweep): purchase_price/current_value are non-negative money; a
-  // negative value corrupts asset-value rollups. Bound them with @Min(0)/@Max.
-  @ApiPropertyOptional({ description: 'Purchase price', example: 25000 })
+  // R14-07 (sweep): purchase_price is non-negative money; a negative value
+  // corrupts asset-value rollups. FR-005 (BP-BLUEPRINT-0751-001): carrying value
+  // is derived from transactions, so current_value is NOT a request property.
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    example: '25000.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
-  @ApiPropertyOptional({ description: 'Current value', example: 20000 })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  current_value?: number;
+  // FR-015 (BP-BLUEPRINT-0751-001): a price without its canonical currency is
+  // refused at the ValidationPipe; the currency is never defaulted.
+  @ApiPropertyOptional({
+    description: 'ISO-4217 currency code of purchase_price',
+    example: 'USD',
+    maxLength: 3,
+  })
+  @ValidateIf(moneyOrCurrencySent)
+  @Matches(ISO_4217_CODE, { message: 'purchase_currency must be ISO-4217' })
+  purchase_currency?: string;
 
   // The assets table has a supplier VarChar(255) column (schema.prisma); the
   // edit form round-trips an existing asset's supplier value, so the DTO must
@@ -165,9 +319,10 @@ export class UpdateAssetDto {
   @MaxLength(200)
   asset_name?: string;
 
-  @ApiPropertyOptional({ description: 'Asset description' })
+  @ApiPropertyOptional({ description: 'Asset description', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({ description: 'Asset code', maxLength: 100 })
@@ -181,6 +336,17 @@ export class UpdateAssetDto {
   @IsString()
   @MaxLength(255)
   serial_number?: string;
+
+  // FR-004 (BP-BLUEPRINT-0751-001): barcode is part of the school-scoped
+  // identity; a conflicting barcode in the same school is refused, not merged.
+  @ApiPropertyOptional({
+    description: 'Barcode (unique within the school)',
+    maxLength: 255,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  barcode?: string;
 
   @ApiPropertyOptional({ description: 'Manufacturer', maxLength: 255 })
   @IsOptional()
@@ -200,19 +366,22 @@ export class UpdateAssetDto {
   purchase_date?: string;
 
   // R14-07 (sweep): mirror CreateAssetDto money bounds on update.
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
-  @ApiPropertyOptional({ description: 'Current value' })
-  @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  current_value?: number;
+  // FR-015: the currency travels with the price; see CreateAssetDto.
+  @ApiPropertyOptional({
+    description: 'ISO-4217 currency code of purchase_price',
+    maxLength: 3,
+  })
+  @ValidateIf(moneyOrCurrencySent)
+  @Matches(ISO_4217_CODE, { message: 'purchase_currency must be ISO-4217' })
+  purchase_currency?: string;
 
   // Mirror CreateAssetDto: the edit form re-submits an asset's supplier value.
   @ApiPropertyOptional({ description: 'Supplier', maxLength: 255 })
@@ -221,11 +390,12 @@ export class UpdateAssetDto {
   @MaxLength(255)
   supplier?: string;
 
-  @ApiPropertyOptional({ description: 'Location', maxLength: 255 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  location?: string;
+  // FR-004 (BP-BLUEPRINT-0751-001): location changes only by appending a
+  // version (POST /assets/:id/condition-events). Sending it here is refused
+  // with the typed constraint ASSET.CONDITION.APPEND_ONLY.
+  @ApiHideProperty()
+  @RefusedAppendOnlyAssetField()
+  location?: never;
 
   @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
   @IsOptional()
@@ -233,11 +403,10 @@ export class UpdateAssetDto {
   @MaxLength(50)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Condition', maxLength: 50 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  condition?: string;
+  // FR-004: condition is versioned the same way as location (see above).
+  @ApiHideProperty()
+  @RefusedAppendOnlyAssetField()
+  condition?: never;
 
   // Mirror CreateAssetDto: the edit form re-submits the asset's category /
   // organization FK. Without these the global forbidNonWhitelisted pipe 400s
@@ -261,9 +430,10 @@ export class AssignAssetDto {
   @IsUUID()
   assigned_to!: string;
 
-  @ApiPropertyOptional({ description: 'Assignment notes' })
+  @ApiPropertyOptional({ description: 'Assignment notes', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 }
 
@@ -278,9 +448,10 @@ export class AssetTransferItemDto {
   @IsUUID()
   to_user!: string;
 
-  @ApiPropertyOptional({ description: 'New location' })
+  @ApiPropertyOptional({ description: 'New location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   to_location?: string;
 }
 
@@ -304,6 +475,15 @@ export class TransferAssetsDto {
 // ============ INVENTORY ITEMS ============
 
 export class CreateInventoryItemDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'School (organization) the item belongs to. Required unless the caller or tenant has exactly one school.',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+
   @ApiProperty({ description: 'Item name', example: 'A4 Printer Paper' })
   @IsString()
   @IsNotEmpty()
@@ -332,17 +512,20 @@ export class CreateInventoryItemDto {
   @Max(10_000_000)
   quantity?: number;
 
-  @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams' })
+  @ApiPropertyOptional({ description: 'Unit of measure', example: 'reams', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   unit?: string;
 
-  @ApiPropertyOptional({ description: 'Unit price', example: 450 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal unit price',
+    example: '450.00',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10_000_000)
-  unit_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  unit_price?: string;
 
   @ApiPropertyOptional({ description: 'Reorder level', example: 10 })
   @IsOptional()
@@ -352,11 +535,13 @@ export class CreateInventoryItemDto {
   reorder_level?: number;
 
   @ApiPropertyOptional({
+    maxLength: 255,
     description: 'Storage location',
     example: 'Store Room 1',
   })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Supplier', example: 'Text Book Centre' })
@@ -394,17 +579,19 @@ export class UpdateInventoryItemDto {
   @Max(10_000_000)
   quantity?: number;
 
-  @ApiPropertyOptional({ description: 'Unit of measure' })
+  @ApiPropertyOptional({ description: 'Unit of measure', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   unit?: string;
 
-  @ApiPropertyOptional({ description: 'Unit price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal unit price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10_000_000)
-  unit_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  unit_price?: string;
 
   @ApiPropertyOptional({ description: 'Reorder level' })
   @IsOptional()
@@ -413,9 +600,10 @@ export class UpdateInventoryItemDto {
   @Max(10_000_000)
   reorder_level?: number;
 
-  @ApiPropertyOptional({ description: 'Storage location' })
+  @ApiPropertyOptional({ description: 'Storage location', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Supplier' })
@@ -435,9 +623,10 @@ export class AssetsQueryDto {
   @IsUUID()
   category_id?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by status' })
+  @ApiPropertyOptional({ description: 'Filter by status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({
@@ -448,9 +637,10 @@ export class AssetsQueryDto {
   @IsUUID()
   assigned_to?: string;
 
-  @ApiPropertyOptional({ description: 'Search term' })
+  @ApiPropertyOptional({ description: 'Search term', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   search?: string;
 
   // F-021: validate page/limit as bounded integers. `limit=abc` (NaN) and

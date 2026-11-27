@@ -1,16 +1,21 @@
+import { requireTenantId } from '../common/require-tenant-id';
 import { Controller, Get, Query, UseGuards, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
-  ApiQuery,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import { StudentEnrollmentsCompatQueryDto } from './dto/enrollment-read-queries.dto';
+import { StudentEnrollmentRowResponseDto } from './dto/enrollment-list-response.dto';
 import { StudentEnrollmentsCompatService } from './student-enrollments-compat.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { studentListReader } from '../common/student-list-scope.helper';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiBadRequestParams } from '../common/decorators/api-student-scope-responses.decorator';
 
 /**
  * StudentEnrollmentsCompatController — legacy top-level GET /student-enrollments
@@ -19,6 +24,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
  */
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('student-enrollments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentEnrollmentsCompatController {
@@ -27,15 +34,25 @@ export class StudentEnrollmentsCompatController {
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List student enrollments (flat array)' })
-  @ApiQuery({ name: 'class_section_id', required: false, format: 'uuid' })
-  @ApiQuery({ name: 'status', required: false })
-  @ApiResponse({ status: 200, description: 'Enrollment rows' })
+  @ApiResponse({
+    status: 200,
+    description: 'Enrollment rows',
+    type: StudentEnrollmentRowResponseDto,
+    isArray: true,
+  })
+  @ApiBadRequestParams()
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   list(
-    @Req() req: Request,
-    @Query('class_section_id') classSectionId?: string,
-    @Query('status') status?: string,
+    @Req() req: RoleScopedRequest,
+    @Query() query: StudentEnrollmentsCompatQueryDto,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.service.list(tenantId, { classSectionId, status });
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    return this.service.list(tenantId, studentListReader(req), {
+      classSectionId: query.class_section_id,
+      status: query.status,
+      page: query.page,
+      limit: query.limit,
+    });
   }
 }

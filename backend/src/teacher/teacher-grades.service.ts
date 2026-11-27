@@ -7,10 +7,13 @@ import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
 import { assertNoVerifiedGradeInBatch } from '../grades/grades-verified-lock.helper';
+import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 import {
-  loadAssessmentRosterPage,
-  AssessmentRosterPageQuery,
-} from './teacher-assessment-roster.helper';
+  assertSectionsWithinGradeScope,
+  gradeSectionScope,
+  loadAuthorizedAssessmentRosterPage,
+} from './teacher-grade-section-scope';
+import { AssessmentRosterPageQuery } from './teacher-assessment-roster.helper';
 // prettier-ignore
 import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertMarksWithinMax, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections } from './teacher-grade-refs.guard';
 
@@ -64,30 +67,28 @@ export class TeacherGradesService {
       where: { id: assessmentId, tenant_id: tenantId },
       select: { class_section_id: true, subject_id: true, term_id: true },
     });
-    if (!assessment?.class_section_id || !assessment.term_id) {
-      return { students: [], hasMore: false, nextCursor: null };
+    // F1088: CreateTeacherAssessmentDto marks term_id OPTIONAL, so an assessment
+    // can be persisted without one. Returning an empty page here made that
+    // assessment look like a class with no enrolled students while saveGrades
+    // rejected the very same row ('Assessment missing required fields') — the
+    // teacher could neither see nor grade it, with no error to act on. An error
+    // must never render as a legitimate empty result: surface the SAME distinct
+    // failure saveGrades already raises so both halves of the workflow agree.
+    if (!assessment) throw new NotFoundException('Assessment not found');
+    if (!assessment.class_section_id || !assessment.term_id) {
+      throw new NotFoundException('Assessment missing required fields');
     }
 
-    // Object-level auth (R88 parity): gate a plain teacher to a (class, subject)
-    // they teach — cross-class roster IDOR. assessment.class_section_id is a
-    // classes.id, so authz resolves via class_subjects under that class.
-    await assertClassSubjectAccess(
+    return loadAuthorizedAssessmentRosterPage(
       this.prisma,
       this.ownership,
-      assessment.class_section_id,
-      assessment.subject_id ?? '',
-      tenantId,
-      caller?.userId,
-      caller?.roles,
-    );
-
-    return loadAssessmentRosterPage(
-      this.prisma,
       {
         assessmentId,
         tenantId,
         classId: assessment.class_section_id,
+        subjectId: assessment.subject_id ?? '',
         termId: assessment.term_id,
+        caller,
       },
       query,
     );
@@ -140,6 +141,15 @@ export class TeacherGradesService {
       },
       tenantId,
     );
+    const classSectionIds = await gradeSectionScope(
+      this.prisma,
+      classId,
+      subjectId,
+      tenantId,
+      enteredBy,
+      roles,
+    );
+    assertSectionsWithinGradeScope(sectionByStudent.values(), classSectionIds);
     // Grade-immutability: verified-lock check INSIDE a Serializable tx so a
     // concurrent publish aborts+retries, never silently overwrites (atomic).
     await this.prisma.$transaction(
@@ -152,6 +162,16 @@ export class TeacherGradesService {
             assessment_id: assessmentId,
             term_id: termId,
           })),
+          tenantId,
+        );
+        const lockedMax = await assertAssessmentsAcceptGradeWrites(
+          tx,
+          tenantId,
+          grades.map((grade) => ({
+            assessmentId,
+            marksObtained: grade.marks,
+            expectedMaxMarks: assessment.max_marks,
+          })),
         );
         await Promise.all(
           buildGradeUpserts(tx, grades, sectionByStudent, {
@@ -159,7 +179,7 @@ export class TeacherGradesService {
             subjectId,
             termId,
             tenantId,
-            maxMarks: assessment.max_marks,
+            maxMarks: lockedMax.get(assessmentId) ?? assessment.max_marks,
             enteredBy,
           }),
         );

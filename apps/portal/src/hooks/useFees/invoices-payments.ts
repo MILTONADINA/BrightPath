@@ -2,7 +2,7 @@
  * Fees - invoices, payments, reconciliation
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as financialApi from '@/lib/api/financial';
 import { reconcilePayment } from '@/lib/api/finance';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +10,12 @@ import { logPaymentProcessing, logAuditEvent } from '@/lib/audit/auditLogger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { toast } from 'sonner';
 import type { CreateInvoiceInput, RecordPaymentInput } from './types';
+import {
+    classifyInfiniteFinanceFailure,
+    financeNextPageParam,
+    financeQueryAuthority,
+    useAuthoritativeFinanceContinuation,
+} from '@/hooks/finance-query-state';
 
 /**
  * Reconcile a payment with an invoice
@@ -18,16 +24,20 @@ export function useReconcilePayment() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async ({ paymentId, invoiceId, amount }: { paymentId: string; invoiceId: string; amount: number }) => {
+        // `amount` stays TEXT: ReconcilePaymentDto.amount is @IsExactMoney, which
+        // rejects a JSON number (INV-MONEY-002).
+        mutationFn: async ({ paymentId, invoiceId, amount }: { paymentId: string; invoiceId: string; amount: string }) => {
             return reconcilePayment(paymentId, invoiceId, amount);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['invoices'] });
-            queryClient.invalidateQueries({ queryKey: ['payments'] });
-            queryClient.invalidateQueries({ queryKey: ['recent-invoices'] });
-            queryClient.invalidateQueries({ queryKey: ['recent-payments'] });
-            queryClient.invalidateQueries({ queryKey: ['payment-history'] });
-            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+              queryClient.invalidateQueries({ queryKey: ['payments'] }),
+              queryClient.invalidateQueries({ queryKey: ['recent-invoices'] }),
+              queryClient.invalidateQueries({ queryKey: ['recent-payments'] }),
+              queryClient.invalidateQueries({ queryKey: ['payment-history'] }),
+              queryClient.invalidateQueries({ queryKey: ['finance-stats'] }),
+            ]);
         },
     });
 }
@@ -56,9 +66,11 @@ export function useCreateInvoice() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['invoices'] });
-            queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
-            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+              queryClient.invalidateQueries({ queryKey: ['fee-stats'] }),
+              queryClient.invalidateQueries({ queryKey: ['finance-stats'] }),
+            ]);
         },
         onError: (error: Error) => {
             // A rejected create used to leave the dialog open with no explanation,
@@ -82,26 +94,50 @@ export function useInvoice(id: string) {
 }
 
 export function useInvoices(filters?: { status?: string; student_id?: string }) {
-    const { profile } = useAuth();
+    const { profile, roles, user } = useAuth();
+    const queryClient = useQueryClient();
+    const authority = financeQueryAuthority({ profile, roles, user });
+    const queryKey = ['invoices', filters, authority] as const;
 
-    return useQuery({
-        queryKey: ['invoices', profile?.tenant_id, filters],
-        queryFn: async () => {
-            if (!profile?.tenant_id) return [];
-            // fetchInvoices takes ONE argument: the axios `params` object.
-            // Passing the tenant id as that argument made axios reject with
-            // "target must be an object" BEFORE issuing the request (every
-            // invoice list failed) and silently dropped `filters`. Tenant
-            // scoping is derived from the JWT server-side.
-            return (
-                financialApi.fetchInvoices({
-                    status: filters?.status,
-                    student_id: filters?.student_id,
-                }) || []
-            );
-        },
+    const query = useInfiniteQuery({
+        queryKey,
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) => financialApi.fetchInvoicePage({
+            status: filters?.status,
+            student_id: filters?.student_id,
+            limit: 100,
+            after: pageParam,
+        }),
+        getNextPageParam: financeNextPageParam,
         enabled: !!profile?.tenant_id,
     });
+    const pages = query.data?.pages;
+    const continuation = useAuthoritativeFinanceContinuation(
+        query,
+        queryClient,
+        queryKey,
+        { generationBound: true },
+    );
+    const failure = classifyInfiniteFinanceFailure({
+        error: query.error,
+        generationBound: true,
+        hasPages: Boolean(pages),
+        isFetchNextPageError: query.isFetchNextPageError,
+    });
+    const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
+    return {
+        ...query,
+        fetchNextPage: continuation.fetchNextPage,
+        refetch: continuation.refetch,
+        data: snapshotConflict ? [] : pages?.flatMap((page) => page.data) ?? [],
+        loadMoreError: failure.continuationError ?? continuation.contractError,
+        restartFromFirstPage: continuation.restartFromFirstPage,
+        snapshotConflict,
+        // A continuation failure must not replace successfully loaded invoice
+        // rows with the initial-load error state.
+        isError: failure.suppressQueryError ? false : query.isError,
+        error: failure.suppressQueryError ? null : query.error,
+    };
 }
 
 export function useDeleteInvoice() {
@@ -129,27 +165,56 @@ export function useDeleteInvoice() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['invoices'] });
-            queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
-            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+              queryClient.invalidateQueries({ queryKey: ['fee-stats'] }),
+              queryClient.invalidateQueries({ queryKey: ['finance-stats'] }),
+            ]);
         }
     });
 }
 
 export function usePayments(filters?: { invoice_id?: string; payment_method?: string }) {
-    const { profile } = useAuth();
-
-    return useQuery({
-        queryKey: ['payments', profile?.tenant_id, filters],
-        queryFn: async () => {
-            if (!profile?.tenant_id) return [];
-            const b = await financialApi.fetchPayments(
-              filters?.payment_method ? { method: filters.payment_method } : undefined
-            );
-            return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
-        },
-        enabled: !!profile?.tenant_id,
+    const { profile, roles, user } = useAuth();
+    const queryClient = useQueryClient();
+    const authority = financeQueryAuthority({ profile, roles, user });
+    const queryKey = ['payments', filters, authority] as const;
+    const query = useInfiniteQuery({
+        queryKey,
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) => financialApi.fetchPaymentsPage({
+          method: filters?.payment_method,
+          limit: 100,
+          after: pageParam,
+        }),
+        getNextPageParam: financeNextPageParam,
+        enabled: Boolean(profile?.id && profile.tenant_id),
     });
+    const pages = query.data?.pages;
+    const continuation = useAuthoritativeFinanceContinuation(
+      query,
+      queryClient,
+      queryKey,
+      { generationBound: true },
+    );
+    const failure = classifyInfiniteFinanceFailure({
+      error: query.error,
+      generationBound: true,
+      hasPages: Boolean(pages),
+      isFetchNextPageError: query.isFetchNextPageError,
+    });
+    const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
+    return {
+      ...query,
+      fetchNextPage: continuation.fetchNextPage,
+      refetch: continuation.refetch,
+      data: snapshotConflict ? [] : pages?.flatMap((page) => page.data) ?? [],
+      loadMoreError: failure.continuationError ?? continuation.contractError,
+      restartFromFirstPage: continuation.restartFromFirstPage,
+      snapshotConflict,
+      isError: failure.suppressQueryError ? false : query.isError,
+      error: failure.suppressQueryError ? null : query.error,
+    };
 }
 
 export function useRecordPayment() {
@@ -171,18 +236,15 @@ export function useRecordPayment() {
             return payment;
         },
         onSuccess: (_payment, variables) => {
-            queryClient.invalidateQueries({ queryKey: ['invoices'] });
-            queryClient.invalidateQueries({ queryKey: ['payments'] });
-            queryClient.invalidateQueries({ queryKey: ['payment-history'] });
-            queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
-            queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
-            // Prefix-match invalidation only hits keys sharing the exact first
-            // element, so ['invoices'] never refreshes the single-invoice detail
-            // (['invoice', id]) or its payment history (['invoice-payments', id]).
-            // Invalidate both explicitly so the Invoice Detail page shows the new
-            // balance/status immediately (prevents a stale double-record).
-            queryClient.invalidateQueries({ queryKey: ['invoice', variables.invoice_id] });
-            queryClient.invalidateQueries({ queryKey: ['invoice-payments', variables.invoice_id] });
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['invoices'] }),
+              queryClient.invalidateQueries({ queryKey: ['payments'] }),
+              queryClient.invalidateQueries({ queryKey: ['payment-history'] }),
+              queryClient.invalidateQueries({ queryKey: ['fee-stats'] }),
+              queryClient.invalidateQueries({ queryKey: ['finance-stats'] }),
+              queryClient.invalidateQueries({ queryKey: ['invoice', variables.invoice_id] }),
+              queryClient.invalidateQueries({ queryKey: ['invoice-payments', variables.invoice_id] }),
+            ]);
         },
     });
 }

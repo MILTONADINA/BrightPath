@@ -32,12 +32,19 @@ export const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/Class
 
 // Library
 export const LibraryDashboard = lazyWithRetry(() => import("@/pages/library/LibraryDashboard"), "LibraryDashboard");
+export const LibraryCatalogue = lazyWithRetry(() => import("@/pages/library/LibraryCatalogue"), "LibraryCatalogue");
+export const LibraryCopiesLicences = lazyWithRetry(() => import("@/pages/library/LibraryCopiesLicences"), "LibraryCopiesLicences");
+export const LibraryCirculationDesk = lazyWithRetry(() => import("@/pages/library/LibraryCirculationDesk"), "LibraryCirculationDesk");
+export const LibraryLossDamage = lazyWithRetry(() => import("@/pages/library/LibraryLossDamage"), "LibraryLossDamage");
+export const LibraryFinesAppeals = lazyWithRetry(() => import("@/pages/library/LibraryFinesAppeals"), "LibraryFinesAppeals");
 export const OverdueBooks = lazyWithRetry(() => import("@/pages/library/OverdueBooks"), "OverdueBooks");
 export const BorrowingHistory = lazyWithRetry(() => import("@/pages/library/BorrowingHistory"), "BorrowingHistory");
 
 // Scheduling
 export const ClassTimetable = lazyWithRetry(() => import("@/pages/scheduling/ClassTimetable"), "ClassTimetable");
 export const TimetableViewer = lazyWithRetry(() => import("@/pages/scheduling/TimetableViewer"), "TimetableViewer");
+// Feature 89 draft/publication authoring (presentation only; backend capability + ReleaseAdmissionGuard stay authoritative).
+export const TimetableAuthoring = lazyWithRetry(() => import("@/pages/Timetable"), "TimetableAuthoring");
 export const TimetableGeneratorPage = lazyWithRetry(() => import("@/pages/scheduling/TimetableGeneratorPage"), "TimetableGeneratorPage");
 export const ScheduleCreator = lazyWithRetry(() => import("@/pages/scheduling/ScheduleCreator"), "ScheduleCreator");
 export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling/AdvancedScheduling"), "AdvancedScheduling");
@@ -45,6 +52,7 @@ export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling
 // Communication
 export const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
 export const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
+export const AnnouncementVersionsPage = lazyWithRetry(() => import("@/pages/communication/versions/AnnouncementVersionsPage"), "AnnouncementVersionsPage");
 
 // Messaging
 export const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessages"), "InboxMessages");
@@ -57,7 +65,7 @@ export const MessagingChannelsPage = lazyWithRetry(() => import("@/pages/messagi
 export const ConversationsPage = lazyWithRetry(() => import("@/pages/messaging/ConversationsPage"), "ConversationsPage");
 
 // Notifications
-export const NotificationCenter = lazyWithRetry(() => import("@/pages/platform/NotificationCenter"), "NotificationCenter");
+export const NotificationCenter = lazyWithRetry(() => import("@/pages/notifications/NotificationCenter"), "NotificationCenter");
 
 // Grades
 export const ReportCardGenerator = lazyWithRetry(() => import("@/pages/grades/ReportCardGenerator"), "ReportCardGenerator");
@@ -75,6 +83,8 @@ export const GradeScaleSnapshotPage = lazyWithRetry(() => import("@/pages/gradin
 export const AttendanceTracker = lazyWithRetry(() => import("@/pages/attendance/AttendanceTracker"), "AttendanceTracker");
 export const AttendanceStatsDashboard = lazyWithRetry(() => import("@/pages/attendance/AttendanceStatsDashboard"), "AttendanceStatsDashboard");
 export const AttendanceSessionDetail = lazyWithRetry(() => import("@/pages/attendance/AttendanceSessionDetail"), "AttendanceSessionDetail");
+export const AttendancePolicyAdmin = lazyWithRetry(() => import("@/pages/attendance/AttendancePolicyAdmin"), "AttendancePolicyAdmin");
+export const ConfiguredSessionMark = lazyWithRetry(() => import("@/pages/attendance/ConfiguredSessionMark"), "ConfiguredSessionMark");
 export const MarkAttendance = lazyWithRetry(() => import("@/pages/MarkAttendance"), "MarkAttendance");
 
 // Academic
@@ -83,6 +93,10 @@ export const AcademicCalendarManager = lazyWithRetry(() => import("@/pages/acade
 export const AcademicDataManager = lazyWithRetry(() => import("@/pages/academic/AcademicDataManager"), "AcademicDataManager");
 export const CourseCreditsPage = lazyWithRetry(() => import("@/pages/academic/CourseCreditsPage"), "CourseCreditsPage");
 export const EnrollmentsManager = lazyWithRetry(() => import("@/pages/academic/EnrollmentsManager"), "EnrollmentsManager");
+export const WithdrawLearnerPage = lazyWithRetry(() => import("@/pages/enrolment-exit/WithdrawLearnerPage"), "WithdrawLearnerPage");
+export const AssessmentPolicyManager = lazyWithRetry(() => import("@/pages/academic/AssessmentPolicyManager"), "AssessmentPolicyManager");
+export const AssessmentDefinitionForm = lazyWithRetry(() => import("@/pages/academic/AssessmentDefinitionForm"), "AssessmentDefinitionForm");
+export const AssessmentDefinitionsPage = lazyWithRetry(() => import("@/pages/academic/AssessmentDefinitionsPage"), "AssessmentDefinitionsPage");
 
 // Settings
 export const CountriesManager = lazyWithRetry(() => import("@/pages/settings/CountriesManager"), "CountriesManager");
@@ -103,6 +117,7 @@ export const MFASettingsPage = lazyWithRetry(() => import("@/pages/security/MFAS
 
 // Activities
 export const ActivitiesDashboard = lazyWithRetry(() => import("@/pages/activities/ActivitiesDashboard"), "ActivitiesDashboard");
+export const MediaPublicationReviewPage = lazyWithRetry(() => import("@/pages/activities/MediaPublicationReviewPage"), "MediaPublicationReviewPage");
 export const UsageTrackingPage = lazyWithRetry(() => import("@/pages/analytics/UsageTrackingPage"), "UsageTrackingPage");
 export const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
 
@@ -113,6 +128,7 @@ export const CalendarEventsManager = lazyWithRetry(() => import("@/pages/calenda
 export const TransportDashboard = lazyWithRetry(() => import("@/pages/transport/TransportDashboard"), "TransportDashboard");
 export const TransportFleet = lazyWithRetry(() => import("@/pages/transport/TransportFleet"), "TransportFleet");
 export const TransportRouteManagement = lazyWithRetry(() => import("@/pages/transport/TransportRouteManagement"), "TransportRouteManagement");
+export const TransportCustodyOversight = lazyWithRetry(() => import("@/pages/transport/TransportCustodyOversight"), "TransportCustodyOversight");
 
 // Health
 export const MedicalRecordsPage = lazyWithRetry(() => import("@/pages/health/MedicalRecordsPage"), "MedicalRecordsPage");
@@ -130,6 +146,7 @@ export const AssignmentSubmissions = lazyWithRetry(() => import("@/pages/lms/Ass
 export const AssignmentsDashboard = lazyWithRetry(() => import("@/pages/lms/AssignmentsDashboard"), "AssignmentsDashboard");
 export const DiscussionForums = lazyWithRetry(() => import("@/pages/lms/DiscussionForums"), "DiscussionForums");
 export const ForumDetail = lazyWithRetry(() => import("@/pages/lms/ForumDetail"), "ForumDetail");
+export const QuizExaminerKeyView = lazyWithRetry(() => import("@/pages/lms/QuizExaminerKeyView"), "QuizExaminerKeyView");
 
 // Events
 export const EventAttendeesPage = lazyWithRetry(() => import("@/pages/events/EventAttendeesPage"), "EventAttendeesPage");
@@ -137,6 +154,28 @@ export const EventAttendeesPage = lazyWithRetry(() => import("@/pages/events/Eve
 // Boarding
 export const DormitoryManagement = lazyWithRetry(() => import("@/pages/boarding/DormitoryManagement"), "DormitoryManagement");
 export const BoardingDashboard = lazyWithRetry(() => import("@/pages/boarding/BoardingDashboard"), "BoardingDashboard");
+// Boarding custody (feature 06): dashboard, placement, occupancy, roll call,
+// leave, transitions, reconciliation, welfare. Welfare is its own restricted
+// route; no other boarding screen links to it.
+export const DormitoryCustodyDashboard = lazyWithRetry(() => import("@/pages/boarding/DormitoryCustodyDashboard"), "DormitoryCustodyDashboard");
+export const BoardingPlacementPage = lazyWithRetry(() => import("@/pages/boarding/PlacementPage"), "BoardingPlacementPage");
+export const BoardingOccupancyPage = lazyWithRetry(() => import("@/pages/boarding/OccupancyPage"), "BoardingOccupancyPage");
+export const BoardingRollCallPage = lazyWithRetry(() => import("@/pages/boarding/RollCallPage"), "BoardingRollCallPage");
+export const BoardingLeaveDecisionPage = lazyWithRetry(() => import("@/pages/boarding/LeaveDecisionPage"), "BoardingLeaveDecisionPage");
+export const BoardingCustodyTransitionsPage = lazyWithRetry(() => import("@/pages/boarding/CustodyTransitionsPage"), "BoardingCustodyTransitionsPage");
+export const BoardingReconciliationPage = lazyWithRetry(() => import("@/pages/boarding/ReconciliationPage"), "BoardingReconciliationPage");
+export const BoardingWelfarePage = lazyWithRetry(() => import("@/pages/boarding/WelfarePage"), "BoardingWelfarePage");
+/** [path, page] pairs registered through rbacRoute in shared.routes.tsx. */
+export const BOARDING_CUSTODY_ROUTES = [
+  ["/boarding/dormitories/:id/dashboard", DormitoryCustodyDashboard],
+  ["/boarding/placements", BoardingPlacementPage],
+  ["/boarding/occupancy", BoardingOccupancyPage],
+  ["/boarding/roll-call", BoardingRollCallPage],
+  ["/boarding/leave", BoardingLeaveDecisionPage],
+  ["/boarding/transitions", BoardingCustodyTransitionsPage],
+  ["/boarding/reconciliation", BoardingReconciliationPage],
+  ["/boarding/welfare", BoardingWelfarePage],
+] as const;
 
 // Curriculum
 export const SubjectCatalogManager = lazyWithRetry(() => import("@/pages/curriculum/SubjectCatalogManager"), "SubjectCatalogManager");
@@ -146,8 +185,21 @@ export const CourseMaterialsPage = lazyWithRetry(() => import("@/pages/curriculu
 export const SharedResourcesDashboard = lazyWithRetry(() => import("@/pages/resources/SharedResourcesDashboard"), "SharedResourcesDashboard");
 
 // Staff
-export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })), "StaffLeaveManagement");
+// Feature 43: the legacy staff leave screen is retired; /staff/leave renders
+// the policy-versioned self-service page (no removed approve/reject/deny route).
+export const StaffLeaveManagement = lazyWithRetry(() => import("@/pages/hr/work-leave/leave/MyLeavePage"), "StaffLeaveManagement");
+
+// Careers (feature 32, O-32-1): closed-state applicant shell only; performs no submission
+export const CareersApplicationIntake = lazyWithRetry(() => import("@/pages/careers/ApplicationIntake"), "CareersApplicationIntake");
 
 // Advanced Features
 export const HouseManagement = lazyWithRetry(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })), "HouseManagement");
 export const ClinicManagement = lazyWithRetry(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })), "ClinicManagement");
+export const Profile = lazyWithRetry(() => import("@/pages/Profile"), "Profile");
+export const SubscriptionRequired = lazyWithRetry(() => import("@/pages/SubscriptionRequired"), "SubscriptionRequired");
+
+// features/feature-09 (US-09.2 to US-09.4): communication-safety staff screens
+export const ModerationWorkspacePage = lazyWithRetry(() => import("@/pages/communication/moderation/ModerationWorkspacePage"), "ModerationWorkspacePage");
+export const EmergencyConsolePage = lazyWithRetry(() => import("@/pages/communication/emergency/EmergencyConsolePage"), "EmergencyConsolePage");
+export const DispatchStatusPage = lazyWithRetry(() => import("@/pages/communication/dispatch/DispatchStatusPage"), "DispatchStatusPage");
+export const CommunicationPreferencesPage = lazyWithRetry(() => import("@/pages/communication/preferences/CommunicationPreferencesPage"), "CommunicationPreferencesPage");

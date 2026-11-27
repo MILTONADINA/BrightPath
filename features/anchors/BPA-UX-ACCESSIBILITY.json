@@ -1,0 +1,368 @@
+{
+ "feature": "BPA-UX-ACCESSIBILITY",
+ "tasks": {
+  "PRODUCT-D1-BPA-UX-ACCESSIBILITY": [
+   {
+    "requirement": "BP-UX-ACCESSIBILITY-001",
+    "acceptance": "BP-UX-ACCESSIBILITY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-ATTENDANCE-RESEARCH-001",
+    "acceptance": "BP-UX-ATTENDANCE-RESEARCH-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-DESIGN-RELEASE-GATES-001",
+    "acceptance": "BP-UX-DESIGN-RELEASE-GATES-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-DRAFT-FILE-001",
+    "acceptance": "BP-UX-DRAFT-FILE-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-EFFECT-CONFIRMATION-001",
+    "acceptance": "BP-UX-EFFECT-CONFIRMATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-ERROR-RECOVERY-001",
+    "acceptance": "BP-UX-ERROR-RECOVERY-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-FORM-INPUT-001",
+    "acceptance": "BP-UX-FORM-INPUT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-LOCALE-RENDERING-001",
+    "acceptance": "BP-UX-LOCALE-RENDERING-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-OUTCOME-OBSERVATION-001",
+    "acceptance": "BP-UX-OUTCOME-OBSERVATION-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-PERFORMANCE-SEMANTICS-001",
+    "acceptance": "BP-UX-PERFORMANCE-SEMANTICS-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-PLAIN-CONTENT-001",
+    "acceptance": "BP-UX-PLAIN-CONTENT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-RESPONSIVE-LAYOUT-001",
+    "acceptance": "BP-UX-RESPONSIVE-LAYOUT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-UX-THEME-CONTRACT-001",
+    "acceptance": "BP-UX-THEME-CONTRACT-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPA-UX-ACCESSIBILITY": [
+   {
+    "requirement": "BP-UX-ACCESSIBILITY-001",
+    "acceptance": "BP-UX-ACCESSIBILITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects"
+   },
+   {
+    "requirement": "BP-UX-ATTENDANCE-RESEARCH-001",
+    "acceptance": "BP-UX-ATTENDANCE-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift"
+   },
+   {
+    "requirement": "BP-UX-DESIGN-RELEASE-GATES-001",
+    "acceptance": "BP-UX-DESIGN-RELEASE-GATES-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance"
+   },
+   {
+    "requirement": "BP-UX-DRAFT-FILE-001",
+    "acceptance": "BP-UX-DRAFT-FILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-DRAFT-FILE-AC-001: restart restores only the promised encrypted draft; attached never shown before scan"
+   },
+   {
+    "requirement": "BP-UX-EFFECT-CONFIRMATION-001",
+    "acceptance": "BP-UX-EFFECT-CONFIRMATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible"
+   },
+   {
+    "requirement": "BP-UX-ERROR-RECOVERY-001",
+    "acceptance": "BP-UX-ERROR-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-ERROR-RECOVERY-AC-001: errors retain work and hide account existence; unknown outcome offers reconcile, not charge-again"
+   },
+   {
+    "requirement": "BP-UX-FORM-INPUT-001",
+    "acceptance": "BP-UX-FORM-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation"
+   },
+   {
+    "requirement": "BP-UX-LOCALE-RENDERING-001",
+    "acceptance": "BP-UX-LOCALE-RENDERING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-LOCALE-RENDERING-AC-001: Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts and correct formats"
+   },
+   {
+    "requirement": "BP-UX-OUTCOME-OBSERVATION-001",
+    "acceptance": "BP-UX-OUTCOME-OBSERVATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment"
+   },
+   {
+    "requirement": "BP-UX-PERFORMANCE-SEMANTICS-001",
+    "acceptance": "BP-UX-PERFORMANCE-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-PERFORMANCE-SEMANTICS-AC-001: virtualization keeps focus and row identity; optimistic pending is not success; context change never flashes other content"
+   },
+   {
+    "requirement": "BP-UX-PLAIN-CONTENT-001",
+    "acceptance": "BP-UX-PLAIN-CONTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-PLAIN-CONTENT-AC-001: single-part names, non-Western addresses and family labels valid; errors blame-free; no unsupported safety facts"
+   },
+   {
+    "requirement": "BP-UX-RESPONSIVE-LAYOUT-001",
+    "acceptance": "BP-UX-RESPONSIVE-LAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-RESPONSIVE-LAYOUT-AC-001: data reachable at every approved width and text scale; no hover-only action or undersized target"
+   },
+   {
+    "requirement": "BP-UX-THEME-CONTRACT-001",
+    "acceptance": "BP-UX-THEME-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-policy-helper.spec.ts::BPA-UX-ACCESSIBILITY D2 BP-UX-THEME-CONTRACT-AC-001: changing a semantic token passes contrast and cross-script tests on MUI v7 and Flutter"
+   }
+  ],
+  "PRODUCT-D3-BPA-UX-ACCESSIBILITY": [
+   {
+    "requirement": "BP-UX-ACCESSIBILITY-001",
+    "acceptance": "BP-UX-ACCESSIBILITY-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/ux-accessibility-critical-journeys.spec.ts::chromium::BPA-UX-ACCESSIBILITY D3 BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects"
+   },
+   {
+    "requirement": "BP-UX-ATTENDANCE-RESEARCH-001",
+    "acceptance": "BP-UX-ATTENDANCE-RESEARCH-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/ux-attendance-lowend-usability.spec.ts::chromium::BPA-UX-ACCESSIBILITY D3 BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift"
+   },
+   {
+    "requirement": "BP-UX-DESIGN-RELEASE-GATES-001",
+    "acceptance": "BP-UX-DESIGN-RELEASE-GATES-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/ux-release-gate-evidence.spec.ts::chromium::BPA-UX-ACCESSIBILITY D3 BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance"
+   },
+   {
+    "requirement": "BP-UX-DRAFT-FILE-001",
+    "acceptance": "BP-UX-DRAFT-FILE-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/ux-draft-file-lifecycle.test.tsx::BPA-UX-ACCESSIBILITY D3 BP-UX-DRAFT-FILE-AC-001: restart restores only the promised encrypted draft; attached never shown before scan"
+   },
+   {
+    "requirement": "BP-UX-EFFECT-CONFIRMATION-001",
+    "acceptance": "BP-UX-EFFECT-CONFIRMATION-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/ux-effect-confirmation.spec.ts::chromium::BPA-UX-ACCESSIBILITY D3 BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible"
+   },
+   {
+    "requirement": "BP-UX-ERROR-RECOVERY-001",
+    "acceptance": "BP-UX-ERROR-RECOVERY-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/ux-error-recovery.test.tsx::BPA-UX-ACCESSIBILITY D3 BP-UX-ERROR-RECOVERY-AC-001: errors retain work and hide account existence; unknown outcome offers reconcile, not charge-again"
+   },
+   {
+    "requirement": "BP-UX-FORM-INPUT-001",
+    "acceptance": "BP-UX-FORM-INPUT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/ux-form-input.test.tsx::BPA-UX-ACCESSIBILITY D3 BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation"
+   },
+   {
+    "requirement": "BP-UX-LOCALE-RENDERING-001",
+    "acceptance": "BP-UX-LOCALE-RENDERING-AC-001",
+    "anchor": "DART-CASE apps/flutter/test/i18n/locale_rendering_test.dart::BPA-UX-ACCESSIBILITY D3 BP-UX-LOCALE-RENDERING-AC-001: Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts and correct formats"
+   },
+   {
+    "requirement": "BP-UX-OUTCOME-OBSERVATION-001",
+    "acceptance": "BP-UX-OUTCOME-OBSERVATION-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/ux-deployed-journey-synthetics.spec.ts::chromium::BPA-UX-ACCESSIBILITY D3 BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment"
+   },
+   {
+    "requirement": "BP-UX-PERFORMANCE-SEMANTICS-001",
+    "acceptance": "BP-UX-PERFORMANCE-SEMANTICS-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/ux-performance-semantics.test.tsx::BPA-UX-ACCESSIBILITY D3 BP-UX-PERFORMANCE-SEMANTICS-AC-001: virtualization keeps focus and row identity; optimistic pending is not success; context change never flashes other content"
+   },
+   {
+    "requirement": "BP-UX-PLAIN-CONTENT-001",
+    "acceptance": "BP-UX-PLAIN-CONTENT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/ux-plain-content.test.tsx::BPA-UX-ACCESSIBILITY D3 BP-UX-PLAIN-CONTENT-AC-001: single-part names, non-Western addresses and family labels valid; errors blame-free; no unsupported safety facts"
+   },
+   {
+    "requirement": "BP-UX-RESPONSIVE-LAYOUT-001",
+    "acceptance": "BP-UX-RESPONSIVE-LAYOUT-AC-001",
+    "anchor": "PLAYWRIGHT-CASE apps/portal/e2e/ux-responsive-layout.spec.ts::chromium::BPA-UX-ACCESSIBILITY D3 BP-UX-RESPONSIVE-LAYOUT-AC-001: data reachable at every approved width and text scale; no hover-only action or undersized target"
+   },
+   {
+    "requirement": "BP-UX-THEME-CONTRACT-001",
+    "acceptance": "BP-UX-THEME-CONTRACT-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/ux-theme-contrast.test.ts::BPA-UX-ACCESSIBILITY D3 BP-UX-THEME-CONTRACT-AC-001: changing a semantic token passes contrast and cross-script tests on MUI v7 and Flutter"
+   }
+  ],
+  "PRODUCT-D4-BPA-UX-ACCESSIBILITY": [
+   {
+    "requirement": "BP-UX-ACCESSIBILITY-001",
+    "acceptance": "BP-UX-ACCESSIBILITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/response-format.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects"
+   },
+   {
+    "requirement": "BP-UX-ATTENDANCE-RESEARCH-001",
+    "acceptance": "BP-UX-ATTENDANCE-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift"
+   },
+   {
+    "requirement": "BP-UX-DESIGN-RELEASE-GATES-001",
+    "acceptance": "BP-UX-DESIGN-RELEASE-GATES-AC-001",
+    "anchor": "JEST-CASE backend/src/common/guards/release-admission.guard.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance"
+   },
+   {
+    "requirement": "BP-UX-DRAFT-FILE-001",
+    "acceptance": "BP-UX-DRAFT-FILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/storage-object.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-DRAFT-FILE-AC-001: restart restores only the promised encrypted draft; attached never shown before scan"
+   },
+   {
+    "requirement": "BP-UX-EFFECT-CONFIRMATION-001",
+    "acceptance": "BP-UX-EFFECT-CONFIRMATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/idempotency.interceptor.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible"
+   },
+   {
+    "requirement": "BP-UX-ERROR-RECOVERY-001",
+    "acceptance": "BP-UX-ERROR-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/filters/http-exception.filter.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-ERROR-RECOVERY-AC-001: errors retain work and hide account existence; unknown outcome offers reconcile, not charge-again"
+   },
+   {
+    "requirement": "BP-UX-FORM-INPUT-001",
+    "acceptance": "BP-UX-FORM-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/dto/int4-write-bounds.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation"
+   },
+   {
+    "requirement": "BP-UX-LOCALE-RENDERING-001",
+    "acceptance": "BP-UX-LOCALE-RENDERING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/canonical-currency.decorator.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-LOCALE-RENDERING-AC-001: Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts and correct formats"
+   },
+   {
+    "requirement": "BP-UX-OUTCOME-OBSERVATION-001",
+    "acceptance": "BP-UX-OUTCOME-OBSERVATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/logging.interceptor.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment"
+   },
+   {
+    "requirement": "BP-UX-PERFORMANCE-SEMANTICS-001",
+    "acceptance": "BP-UX-PERFORMANCE-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/keyset-pagination.helper.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-PERFORMANCE-SEMANTICS-AC-001: virtualization keeps focus and row identity; optimistic pending is not success; context change never flashes other content"
+   },
+   {
+    "requirement": "BP-UX-PLAIN-CONTENT-001",
+    "acceptance": "BP-UX-PLAIN-CONTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/errors/index.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-PLAIN-CONTENT-AC-001: single-part names, non-Western addresses and family labels valid; errors blame-free; no unsupported safety facts"
+   },
+   {
+    "requirement": "BP-UX-RESPONSIVE-LAYOUT-001",
+    "acceptance": "BP-UX-RESPONSIVE-LAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/materialization-limit.helper.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-RESPONSIVE-LAYOUT-AC-001: data reachable at every approved width and text scale; no hover-only action or undersized target"
+   },
+   {
+    "requirement": "BP-UX-THEME-CONTRACT-001",
+    "acceptance": "BP-UX-THEME-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/interceptors/response.interceptor.spec.ts::BPA-UX-ACCESSIBILITY D4 BP-UX-THEME-CONTRACT-AC-001: changing a semantic token passes contrast and cross-script tests on MUI v7 and Flutter"
+   }
+  ],
+  "PRODUCT-D5-BPA-UX-ACCESSIBILITY": [
+   {
+    "requirement": "BP-UX-ACCESSIBILITY-001",
+    "acceptance": "BP-UX-ACCESSIBILITY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-ACCESSIBILITY-AC-001: automated and manual checks catch focus, chart-only, gesture-only and target-size defects"
+   },
+   {
+    "requirement": "BP-UX-ATTENDANCE-RESEARCH-001",
+    "acceptance": "BP-UX-ATTENDANCE-RESEARCH-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-ATTENDANCE-RESEARCH-AC-001: independent teacher sessions on the target low-end device cover gloves, text scale, screen reader, bulk confirmation and roster drift"
+   },
+   {
+    "requirement": "BP-UX-DESIGN-RELEASE-GATES-001",
+    "acceptance": "BP-UX-DESIGN-RELEASE-GATES-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-DESIGN-RELEASE-GATES-AC-001: reviewed wireflow cannot close release acceptance"
+   },
+   {
+    "requirement": "BP-UX-DRAFT-FILE-001",
+    "acceptance": "BP-UX-DRAFT-FILE-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-DRAFT-FILE-AC-001: restart restores only the promised encrypted draft; attached never shown before scan"
+   },
+   {
+    "requirement": "BP-UX-EFFECT-CONFIRMATION-001",
+    "acceptance": "BP-UX-EFFECT-CONFIRMATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-EFFECT-CONFIRMATION-AC-001: stale confirmation for another amount or subject cannot commit; destructive check stays keyboard-accessible"
+   },
+   {
+    "requirement": "BP-UX-ERROR-RECOVERY-001",
+    "acceptance": "BP-UX-ERROR-RECOVERY-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-ERROR-RECOVERY-AC-001: errors retain work and hide account existence; unknown outcome offers reconcile, not charge-again"
+   },
+   {
+    "requirement": "BP-UX-FORM-INPUT-001",
+    "acceptance": "BP-UX-FORM-INPUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-FORM-INPUT-AC-001: autofill cannot select role, consent, payer link or destructive confirmation"
+   },
+   {
+    "requirement": "BP-UX-LOCALE-RENDERING-001",
+    "acceptance": "BP-UX-LOCALE-RENDERING-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-LOCALE-RENDERING-AC-001: Arabic mixed-direction identifiers and Ethiopic text render with reviewed fonts and correct formats"
+   },
+   {
+    "requirement": "BP-UX-OUTCOME-OBSERVATION-001",
+    "acceptance": "BP-UX-OUTCOME-OBSERVATION-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-OUTCOME-OBSERVATION-AC-001: green component test cannot claim user success; deployed synthetics and observation support only their environment"
+   },
+   {
+    "requirement": "BP-UX-PERFORMANCE-SEMANTICS-001",
+    "acceptance": "BP-UX-PERFORMANCE-SEMANTICS-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-PERFORMANCE-SEMANTICS-AC-001: virtualization keeps focus and row identity; optimistic pending is not success; context change never flashes other content"
+   },
+   {
+    "requirement": "BP-UX-PLAIN-CONTENT-001",
+    "acceptance": "BP-UX-PLAIN-CONTENT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-PLAIN-CONTENT-AC-001: single-part names, non-Western addresses and family labels valid; errors blame-free; no unsupported safety facts"
+   },
+   {
+    "requirement": "BP-UX-RESPONSIVE-LAYOUT-001",
+    "acceptance": "BP-UX-RESPONSIVE-LAYOUT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-RESPONSIVE-LAYOUT-AC-001: data reachable at every approved width and text scale; no hover-only action or undersized target"
+   },
+   {
+    "requirement": "BP-UX-THEME-CONTRACT-001",
+    "acceptance": "BP-UX-THEME-CONTRACT-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-ux-accessibility-acceptance.spec.ts::BPA-UX-ACCESSIBILITY D5 BP-UX-THEME-CONTRACT-AC-001: changing a semantic token passes contrast and cross-script tests on MUI v7 and Flutter"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D3-BPA-UX-ACCESSIBILITY": [
+   "apps/portal/e2e/ux-accessibility-critical-journeys.spec.ts",
+   "apps/portal/e2e/ux-attendance-lowend-usability.spec.ts",
+   "apps/portal/e2e/ux-release-gate-evidence.spec.ts",
+   "apps/portal/src/tests/ux-draft-file-lifecycle.test.tsx",
+   "apps/portal/e2e/ux-effect-confirmation.spec.ts",
+   "apps/portal/src/tests/ux-error-recovery.test.tsx",
+   "apps/portal/src/tests/ux-form-input.test.tsx",
+   "apps/flutter/test/i18n/locale_rendering_test.dart",
+   "apps/portal/e2e/ux-deployed-journey-synthetics.spec.ts",
+   "apps/portal/src/tests/ux-performance-semantics.test.tsx",
+   "apps/portal/src/tests/ux-plain-content.test.tsx",
+   "apps/portal/e2e/ux-responsive-layout.spec.ts",
+   "apps/portal/src/tests/ux-theme-contrast.test.ts"
+  ],
+  "PRODUCT-D2-BPA-UX-ACCESSIBILITY": [
+   "backend/src/common/graph-ux-accessibility-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D5-BPA-UX-ACCESSIBILITY": [
+   "backend/src/common/graph-ux-accessibility-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {
+  "PRODUCT-D3-BPA-UX-ACCESSIBILITY": [
+   "apps/flutter/lib/i18n/locale_rendering.dart"
+  ]
+ }
+}

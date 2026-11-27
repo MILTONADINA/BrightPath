@@ -6,7 +6,6 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 // Mock dependencies
@@ -25,7 +24,7 @@ vi.mock('@/lib/auth/usernameAuth', () => ({
 }));
 
 const mockResetPassword = vi.fn();
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       resetPasswordForEmail: (...args: unknown[]) => mockResetPassword(...args),
@@ -95,13 +94,14 @@ describe('Auth Page', () => {
   it('should render login form', () => {
     renderAuth();
     expect(screen.getByText('Welcome back')).toBeDefined();
-    expect(screen.getByLabelText(/email or username/i)).toBeDefined();
+    expect(screen.getByLabelText(/^email/i)).toBeDefined();
     expect(screen.getByText('Sign in')).toBeDefined();
   });
 
-  it('should render social login buttons', () => {
+  it('does not offer disabled social login', () => {
     renderAuth();
-    expect(screen.getByTestId('social-buttons')).toBeDefined();
+    expect(screen.queryByTestId('social-buttons')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /google|facebook|microsoft/i })).not.toBeInTheDocument();
   });
 
   it('should handle successful login', async () => {
@@ -109,7 +109,7 @@ describe('Auth Page', () => {
 
     renderAuth();
 
-    const emailInput = screen.getByLabelText(/email or username/i);
+    const emailInput = screen.getByLabelText(/^email/i);
     const passwordInput = screen.getByTestId('password');
     const submitBtn = screen.getByText('Sign in');
 
@@ -127,7 +127,7 @@ describe('Auth Page', () => {
 
     renderAuth();
 
-    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'bad@test.com' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'bad@test.com' } });
     fireEvent.change(screen.getByTestId('password'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByText('Sign in'));
 
@@ -141,7 +141,7 @@ describe('Auth Page', () => {
 
     renderAuth();
 
-    fireEvent.change(screen.getByLabelText(/email or username/i), { target: { value: 'user@test.com' } });
+    fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'user@test.com' } });
     fireEvent.change(screen.getByTestId('password'), { target: { value: 'pass' } });
     fireEvent.click(screen.getByText('Sign in'));
 
@@ -150,11 +150,10 @@ describe('Auth Page', () => {
     });
   });
 
-  it('should navigate to signup page', () => {
+  it('does not offer disabled self-service signup', () => {
     renderAuth();
-    const signupBtn = screen.getByText('Sign up');
-    fireEvent.click(signupBtn);
-    expect(mockNavigate).toHaveBeenCalledWith('/school-admin/signup');
+    expect(screen.queryByText('Sign up')).not.toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should navigate to accept invitation page', () => {
@@ -164,11 +163,10 @@ describe('Auth Page', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/accept-invitation');
   });
 
-  it('should navigate to resume signup page', () => {
+  it('does not offer resuming disabled self-service signup', () => {
     renderAuth();
-    const resumeLink = screen.getByText(/Started signing up\? Resume your registration/i);
-    fireEvent.click(resumeLink);
-    expect(mockNavigate).toHaveBeenCalledWith('/resume-signup');
+    expect(screen.queryByText(/Started signing up\? Resume your registration/i)).not.toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should show forgot password link', () => {

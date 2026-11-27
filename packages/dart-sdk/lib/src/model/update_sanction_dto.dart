@@ -12,19 +12,15 @@ part 'update_sanction_dto.g.dart';
 ///
 /// Properties:
 /// * [sanctionType] - Type of sanction
-/// * [status] - Status
 /// * [startDate] - Start date
 /// * [endDate] - End date
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateSanctionDto implements Built<UpdateSanctionDto, UpdateSanctionDtoBuilder> {
+abstract class UpdateSanctionDto
+    implements Built<UpdateSanctionDto, UpdateSanctionDtoBuilder> {
   /// Type of sanction
   @BuiltValueField(wireName: r'sanction_type')
   String? get sanctionType;
-
-  /// Status
-  @BuiltValueField(wireName: r'status')
-  String? get status;
 
   /// Start date
   @BuiltValueField(wireName: r'start_date')
@@ -40,16 +36,19 @@ abstract class UpdateSanctionDto implements Built<UpdateSanctionDto, UpdateSanct
 
   UpdateSanctionDto._();
 
-  factory UpdateSanctionDto([void updates(UpdateSanctionDtoBuilder b)]) = _$UpdateSanctionDto;
+  factory UpdateSanctionDto([void updates(UpdateSanctionDtoBuilder b)]) =
+      _$UpdateSanctionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSanctionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateSanctionDto> get serializer => _$UpdateSanctionDtoSerializer();
+  static Serializer<UpdateSanctionDto> get serializer =>
+      _$UpdateSanctionDtoSerializer();
 }
 
-class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctionDto> {
+class _$UpdateSanctionDtoSerializer
+    implements PrimitiveSerializer<UpdateSanctionDto> {
   @override
   final Iterable<Type> types = const [UpdateSanctionDto, _$UpdateSanctionDto];
 
@@ -65,13 +64,6 @@ class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctio
       yield r'sanction_type';
       yield serializers.serialize(
         object.sanctionType,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
         specifiedType: const FullType(String),
       );
     }
@@ -104,7 +96,11 @@ class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctio
     UpdateSanctionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -125,13 +121,6 @@ class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctio
             specifiedType: const FullType(String),
           ) as String;
           result.sanctionType = valueDes;
-          break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.status = valueDes;
           break;
         case r'start_date':
           final valueDes = serializers.deserialize(
@@ -182,4 +171,3 @@ class _$UpdateSanctionDtoSerializer implements PrimitiveSerializer<UpdateSanctio
     return result.build();
   }
 }
-

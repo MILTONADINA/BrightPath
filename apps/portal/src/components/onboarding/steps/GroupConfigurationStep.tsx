@@ -4,7 +4,7 @@ import BusinessIcon from "@mui/icons-material/Business";
 import CircularProgress from "@mui/material/CircularProgress";
 import InfoIcon from "@mui/icons-material/Info";
 import { useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import {
   getCurrentOnboardingUser,
@@ -56,7 +56,7 @@ export function GroupConfigurationStep({
 }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [step, setStep] = useState<"count" | "details">("count");
-  const [defaultCurrency, setDefaultCurrency] = useState<string>("KES");
+  const [defaultCurrency, setDefaultCurrency] = useState<string>("");
   const { toast } = useToast();
 
   const {
@@ -67,10 +67,10 @@ export function GroupConfigurationStep({
     setValue,
     formState: { errors },
   } = useForm<GroupConfigForm>({
-    resolver: zodResolver(groupConfigSchema),
+    resolver: zodFormResolver(groupConfigSchema),
     defaultValues: {
       numberOfSchools: 1,
-      currency: "KES",
+      currency: "",
       schools: [],
     },
     mode: "onChange",
@@ -89,9 +89,9 @@ export function GroupConfigurationStep({
       try {
         const user = await getCurrentOnboardingUser();
         if (!user) return;
-        const tenantId = await getUserTenantId(user.id);
+        const tenantId = await getUserTenantId();
         if (!tenantId) return;
-        const curr = await getTenantCurrency(tenantId);
+        const curr = await getTenantCurrency();
         if (curr) {
           setDefaultCurrency(curr);
           setValue("currency", curr);
@@ -101,13 +101,21 @@ export function GroupConfigurationStep({
         prodConsole.error("Failed to load user currency:", error);
       }
     };
-    loadUserCurrency();
+    void loadUserCurrency(); // void: loadUserCurrency catches and logs its own errors
   }, [setValue]);
 
   const handleContinueToDetails = () => {
     const count = numberOfSchools;
     if (count < 1 || count > 50) {
       toast({ title: "Invalid number", description: "Please enter between 1 and 50 schools", variant: "destructive" });
+      return;
+    }
+    if (!currency) {
+      toast({
+        title: "Currency required",
+        description: "Select the currency this school group will use.",
+        variant: "destructive",
+      });
       return;
     }
     const newSchools = Array.from({ length: count }, () => ({
@@ -193,7 +201,7 @@ export function GroupConfigurationStep({
         <CardDescription>Provide details for each school in your group</CardDescription>
       </CardHeader>
       <CardContent>
-        <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit, onInvalid)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {fields.map((field, index) => (
               <SchoolDetailCard

@@ -4,6 +4,8 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
+import { withStepUp } from "@/lib/web-session/step-up-broker";
+import { invalidateSessionRoles } from "@/lib/auth/session-roles";
 
 export interface RoleContext {
   id: string;
@@ -20,9 +22,16 @@ export interface RoleContext {
   updated_at: string;
 }
 
+export interface RoleContextPage {
+  items: RoleContext[];
+  hasMore: boolean;
+  nextCursor: string | null;
+}
+
 export interface CreateRoleContextData {
   user_id: string;
   role: string;
+  organization_id?: string;
   department_id?: string;
   title?: string;
   is_acting?: boolean;
@@ -59,7 +68,9 @@ export async function createRoleContext(
   roleData: CreateRoleContextData
 ): Promise<{ success: boolean; roleContext?: RoleContext; error?: string }> {
   try {
-    const { data } = await backendApi.post<RoleContext>('/auth/roles/contexts', roleData);
+    const { data } = await withStepUp('ROLE_GRANT', () => backendApi.post<RoleContext>('/auth/roles/contexts', roleData));
+    // A role grant changed authority: the session's shared roles read is stale.
+    invalidateSessionRoles();
     return { success: true, roleContext: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -76,7 +87,8 @@ export async function updateRoleContext(
   updates: Partial<CreateRoleContextData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.patch(`/auth/roles/contexts/${roleContextId}`, updates);
+    await withStepUp('ROLE_GRANT', () => backendApi.patch(`/auth/roles/contexts/${roleContextId}`, updates));
+    invalidateSessionRoles();
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -104,7 +116,8 @@ export async function deleteRoleContext(
   roleContextId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await backendApi.delete(`/auth/roles/contexts/${roleContextId}`);
+    await withStepUp('ROLE_GRANT', () => backendApi.delete(`/auth/roles/contexts/${roleContextId}`));
+    invalidateSessionRoles();
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -116,7 +129,12 @@ export async function deleteRoleContext(
 /**
  * List role contexts for tenant
  */
-export async function listTenantRoleContexts(): Promise<RoleContext[]> {
-  const { data } = await backendApi.get<RoleContext[]>('/auth/roles/contexts');
-  return data || [];
+export async function listTenantRoleContexts(
+  cursor?: string,
+  take = 50,
+): Promise<RoleContextPage> {
+  const { data } = await backendApi.get<RoleContextPage>('/auth/roles/contexts', {
+    params: { ...(cursor ? { cursor } : {}), take },
+  });
+  return data;
 }

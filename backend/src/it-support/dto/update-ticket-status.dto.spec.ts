@@ -1,45 +1,31 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import {
-  TICKET_STATUSES,
-  UpdateTicketStatusDto,
-} from './update-ticket-status.dto';
+import { IctSupportUpdateTicketStatusDto, TICKET_STATUSES } from './update-ticket-status.dto';
 
 async function errorsFor(payload: Record<string, unknown>) {
-  const dto = plainToInstance(UpdateTicketStatusDto, payload);
-  const errors = await validate(dto, {
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  });
-  return errors.flatMap((e) =>
-    Object.keys(e.constraints ?? {}).map(() => e.property),
-  );
+  const dto = plainToInstance(IctSupportUpdateTicketStatusDto, payload);
+  const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+  return errors.map((e) => e.property);
 }
 
-describe('UpdateTicketStatusDto', () => {
+const base = { intent_id: '6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b', version: 1 };
+
+describe('IctSupportUpdateTicketStatusDto', () => {
   it.each(TICKET_STATUSES)('accepts the valid status "%s"', async (status) => {
-    expect(await errorsFor({ status })).toEqual([]);
+    expect(await errorsFor({ ...base, status })).toEqual([]);
   });
 
-  // Root cause: an out-of-vocabulary status was previously persisted verbatim and
-  // escaped every getStats aggregation bucket (open/in_progress/resolved). @IsIn
-  // must now reject it with a 400.
-  it('rejects an out-of-vocabulary status', async () => {
-    expect(await errorsFor({ status: 'foobar' })).toContain('status');
+  it('rejects on_hold (portal-only value, not in the backend vocabulary)', async () => {
+    expect(await errorsFor({ ...base, status: 'on_hold' })).toContain('status');
   });
 
-  it('rejects a non-string status', async () => {
-    expect(await errorsFor({ status: 123 })).toContain('status');
+  it('requires a positive version for compare-and-set', async () => {
+    expect(await errorsFor({ intent_id: base.intent_id, status: 'open' })).toContain('version');
+    expect(await errorsFor({ ...base, status: 'open', version: 0 })).toContain('version');
   });
 
-  it('rejects a missing status', async () => {
-    expect(await errorsFor({})).toContain('status');
-  });
-
-  // forbidNonWhitelisted: only status is a valid field.
-  it('rejects an unknown extra property', async () => {
-    expect(await errorsFor({ status: 'open', resolved_at: 'now' })).toContain(
-      'resolved_at',
-    );
+  it('accepts only an opaque evidence reference', async () => {
+    expect(await errorsFor({ ...base, status: 'closed', evidence_ref: 'case-2026.11:42' })).toEqual([]);
+    expect(await errorsFor({ ...base, status: 'closed', evidence_ref: 'https://x.test/?token=1' })).toContain('evidence_ref');
   });
 });

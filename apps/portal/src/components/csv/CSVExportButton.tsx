@@ -23,7 +23,8 @@ export function CSVExportButton({
     setExporting(true);
 
     try {
-      await exportToExcel(data, filename, entityType);
+      // FR-008: false = the browser built no file (server request or refusal shown).
+      if ((await exportToExcel(data, filename, entityType)) === false) return;
 
       toast({
         title: "Export Successful",
@@ -43,7 +44,7 @@ export function CSVExportButton({
 
   return (
     <Button
-      onClick={handleExport}
+      onClick={() => { void handleExport(); }}
       disabled={exporting || data.length === 0}
       variant="outline"
     >

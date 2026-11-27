@@ -25,7 +25,7 @@ export function useUpdateCommunicationSettings() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "communication_settings.updated", entityType: "communication_settings", details: { updates: Object.keys(settings) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["communication_settings"] }); toast.success("Communication settings updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["communication_settings"] }); toast.success("Communication settings updated"); },
     onError: (error: Error) => { toast.error(`Failed to update settings: ${error.message}`); },
   });
 }
@@ -47,14 +47,14 @@ export function useUpdateCommunicationPermission() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "communication_permission.updated", entityType: "communication_permission", details: { role, channel, permissions } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["communication_permissions"] }); toast.success("Permission updated"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["communication_permissions"] }); toast.success("Permission updated"); },
     onError: (error: Error) => { toast.error(`Failed to update permission: ${error.message}`); },
   });
 }
 
 export function useAllowedRecipients() {
   const { profile } = useAuth();
-  return useQuery({ queryKey: ["allowed_recipients", profile?.id], queryFn: async () => { if (!profile?.id || !profile?.tenant_id) return []; return communicationApi.fetchAllowedRecipients(profile.id, profile.tenant_id); }, enabled: !!profile?.id && !!profile?.tenant_id });
+  return useQuery({ queryKey: ["allowed_recipients", profile?.id], queryFn: async () => { if (!profile?.id || !profile?.tenant_id) return []; return communicationApi.fetchAllowedRecipients(); }, enabled: !!profile?.id && !!profile?.tenant_id });
 }
 
 export function useMessageApprovals() {
@@ -64,8 +64,8 @@ export function useMessageApprovals() {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
       const data = await communicationApi.fetchMessageApprovals(profile.tenant_id);
-      interface ApprovalItem { communication?: { body?: string | null; recipients?: Array<{ count: number }> }; [key: string]: unknown }
-      return (data || []).map((item: ApprovalItem): MessageApprovalWithDetails => ({ ...(item as unknown as Omit<MessageApprovalWithDetails, 'message_preview' | 'recipient_count'>), message_preview: item.communication?.body || "", recipient_count: item.communication?.recipients?.[0]?.count || 0 }));
+      type ApprovalItem = communicationApi.MessageApproval & { communication?: { body?: string | null; recipients?: Array<{ count: number }> } };
+      return (data || []).map((item: ApprovalItem): MessageApprovalWithDetails => ({ ...(item as unknown as Omit<MessageApprovalWithDetails, 'message_preview' | 'recipient_count'>), message_preview: item.communication?.body || "", recipient_count: null }));
     },
     enabled: !!profile?.tenant_id,
   });
@@ -83,7 +83,7 @@ export function useApproveMessage() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: `message_approval.${status}`, entityType: "message_approval", entityId: approvalId, details: { status, rejectionReason } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["message_approvals"] }); toast.success("Message approval processed"); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["message_approvals"] }); toast.success("Message approval processed"); },
     onError: (error: Error) => { toast.error(`Failed to process approval: ${error.message}`); },
   });
 }

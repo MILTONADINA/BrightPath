@@ -7,7 +7,7 @@
  * It is the canonical location for isOffline(), enableOfflineMode(),
  * disableOfflineMode(), handleSupabaseError(), and the useIsOnline() React hook.
  * It is intentionally separate from the storage/queue modules in src/lib/offline/.
- * Widely used: supabase client, error-recovery, useOfflineSync, useOfflineQuery,
+ * Widely used: supabase client, error-recovery,
  * and the OfflineIndicator component all import from this file.
  */
 
@@ -31,11 +31,16 @@ export const enableOfflineMode = () => {
   if (!isOfflineMode) {
     isOfflineMode = true;
     if (!offlineModeNotified) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn('[Offline Mode] App is running in offline mode');
-      });
-      toast.warning('Working offline', {
-        description: 'Some features may be limited. Changes will sync when connection is restored.',
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.warn('[Offline Mode] App is running in offline mode');
+        })
+        .catch(() => {
+          // logger chunk failed to load; the user-facing toast below still reports the state
+        });
+      // Feature 39 FR-002 (LB-18): the portal is online-only; never promise a sync.
+      toast.warning('You are offline', {
+        description: 'Nothing was saved. Unsaved input on this device will be lost.',
       });
       offlineModeNotified = true;
     }
@@ -48,27 +53,11 @@ export const enableOfflineMode = () => {
 const startConnectionCheck = () => {
   if (connectionCheckInterval) return;
 
-  connectionCheckInterval = setInterval(async () => {
+  const pingConnection = async () => {
     try {
-      // Resolve base URL with fallback using PROJECT_ID
-      const baseUrl = import.meta.env.VITE_SUPABASE_URL ??
-        (import.meta.env.VITE_SUPABASE_PROJECT_ID
-          ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
-          : undefined);
-
-      const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-      if (!baseUrl || !key) {
-        return; // Can't check without URL/key
-      }
-
-      // Use auth health endpoint for reliable health check
-      // NOTE: Use GET, not HEAD — Supabase returns 405 Method Not Allowed for HEAD requests
-      const response = await fetch(`${baseUrl}/auth/v1/health`, {
+      // Probe the same-origin BFF; production carries no provider configuration.
+      const response = await fetch('/api/v1/health', {
         method: 'GET',
-        headers: {
-          'apikey': key,
-        },
       });
 
       if (response.ok) {
@@ -82,6 +71,10 @@ const startConnectionCheck = () => {
     } catch {
       successfulPings = 0;
     }
+  };
+
+  connectionCheckInterval = setInterval(() => {
+    void pingConnection(); // pingConnection catches its own errors
   }, 15 * 1000); // Check every 15 seconds
 };
 
@@ -104,9 +97,13 @@ export const disableOfflineMode = () => {
   if (isOfflineMode) {
     isOfflineMode = false;
     stopConnectionCheck();
-    import("@/lib/production-logger").then(({ prodConsole }) => {
-      prodConsole.log('[Offline Mode] Back online');
-    });
+    import("@/lib/production-logger")
+      .then(({ prodConsole }) => {
+        prodConsole.log('[Offline Mode] Back online');
+      })
+      .catch(() => {
+        // logger chunk failed to load; the user-facing toast below still reports the state
+      });
     toast.success('Connection restored', {
       description: 'All features are now available.',
     });

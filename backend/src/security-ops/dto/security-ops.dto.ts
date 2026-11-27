@@ -1,27 +1,29 @@
 import {
+  IsInt,
   IsUUID,
   IsString,
   IsOptional,
   IsIn,
   IsISO8601,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
  * Log a patrol round. The officer (officer_id) and tenant are always derived
- * from the JWT, never trusted from the body. `id` is optional so an offline
- * client can supply a stable UUID and replay idempotently.
+ * from the JWT, never trusted from the body. `id` is required so every offline
+ * create has a stable replay identity even when the response is lost.
  */
 export class CreateSecurityRoundDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     format: 'uuid',
     description: 'Client-supplied id (offline idempotency)',
   })
-  @IsOptional()
   @IsUUID()
-  id?: string;
+  id!: string;
 
   @ApiProperty({ description: 'Checkpoint patrolled', maxLength: 255 })
   @IsString()
@@ -40,22 +42,40 @@ export class CreateSecurityRoundDto {
   notes?: string;
 }
 
-/** List filter for patrol rounds (paginated). */
-export class RoundQueryDto extends PaginationQueryDto {}
+/** Offset controls implemented by both security list services. */
+export class SecurityOffsetQueryDto {
+  @ApiPropertyOptional({ default: 25, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  limit?: number = 25;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100000 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  @Transform(({ value }) => Number.parseInt(String(value), 10))
+  page?: number;
+}
+
+/** List filter for patrol rounds (offset-paginated). */
+export class RoundQueryDto extends SecurityOffsetQueryDto {}
 
 /**
  * Report a security incident. The reporter (reported_by) and tenant are always
- * derived from the JWT, never trusted from the body. `id` is optional so an
- * offline client can supply a stable UUID and replay idempotently.
+ * derived from the JWT, never trusted from the body. `id` is required so every
+ * offline create has a stable replay identity even when the response is lost.
  */
 export class CreateIncidentDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     format: 'uuid',
     description: 'Client-supplied id (offline idempotency)',
   })
-  @IsOptional()
   @IsUUID()
-  id?: string;
+  id!: string;
 
   @ApiProperty({ description: 'Incident type' })
   @IsString()
@@ -96,5 +116,5 @@ export class CreateIncidentDto {
   action_taken?: string;
 }
 
-/** List filter for incidents (paginated). */
-export class IncidentQueryDto extends PaginationQueryDto {}
+/** List filter for incidents (offset-paginated). */
+export class IncidentQueryDto extends SecurityOffsetQueryDto {}

@@ -9,13 +9,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
-import { DuplicatePaymentDetector } from "./DuplicatePaymentDetector";
+import {
+  DuplicatePaymentDetector,
+  type DuplicateVerificationState,
+} from "./DuplicatePaymentDetector";
 import { formatCurrency } from "@/lib/utils";
 import { Invoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { compareExactMoney, normalizeExactMoney, subtractExactMoney } from "@/lib/exact-money";
 
 interface PaymentFormData {
-  amount: number;
+  // The amount stays as the user's TYPED TEXT all the way to the request body.
+  // CreatePaymentDto.amount is @IsExactMoney (exact decimal string) and a float
+  // round-trip cannot represent every 2dp value, so there is no parseFloat here
+  // — only a derived numeric view for the on-screen balance arithmetic.
+  amount: string;
   method: PaymentMethod;
   payment_reference: string;
   phone_number?: string;
@@ -23,10 +31,11 @@ interface PaymentFormData {
 
 interface RecordPaymentFormProps {
   invoice: Invoice;
-  balance: number;
+  balance: string;
   currency: string;
   formData: PaymentFormData;
   onFormDataChange: (data: PaymentFormData) => void;
+  onDuplicateVerificationChange?: (state: DuplicateVerificationState) => void;
 }
 
 export function RecordPaymentForm({
@@ -35,9 +44,12 @@ export function RecordPaymentForm({
   currency,
   formData,
   onFormDataChange,
+  onDuplicateVerificationChange,
 }: RecordPaymentFormProps) {
-  const isPartialPayment = formData.amount < balance;
-  const remainingAfterPayment = balance - formData.amount;
+  const amountVsZero = compareExactMoney(formData.amount, "0.00");
+  const amountVsBalance = compareExactMoney(formData.amount, balance);
+  const isPartialPayment = amountVsBalance === -1;
+  const remainingAfterPayment = subtractExactMoney(balance, formData.amount) ?? balance;
   const shouldCheckDuplicate =
     formData.payment_reference.length > 0 &&
     (formData.method === "mpesa" ||
@@ -87,9 +99,9 @@ export function RecordPaymentForm({
           min="0.01"
           max={balance}
           step="0.01"
-          value={formData.amount || ""}
+          value={formData.amount}
           onChange={(e) =>
-            onFormDataChange({ ...formData, amount: parseFloat(e.target.value) || 0 })
+            onFormDataChange({ ...formData, amount: e.target.value })
           }
           required
           sx={{ minHeight: '44px' }}
@@ -104,12 +116,17 @@ export function RecordPaymentForm({
             </Badge>
           )}
         </Box>
-        {formData.amount > 0 && formData.amount < balance && (
+        {amountVsZero === 1 && amountVsBalance === -1 && (
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onFormDataChange({ ...formData, amount: balance })}
+            onClick={() =>
+              onFormDataChange({
+                ...formData,
+                amount: normalizeExactMoney(balance) ?? formData.amount,
+              })
+            }
             sx={{ width: '100%' }}
           >
             Pay Full Amount
@@ -143,11 +160,12 @@ export function RecordPaymentForm({
           <DuplicatePaymentDetector
             transactionId={formData.payment_reference}
             paymentMethod={formData.method}
+            onVerificationStateChange={onDuplicateVerificationChange}
           />
         )}
       </Box>
 
-      {/* Phone Number (for SMS receipt) */}
+      {/* Receipt phone contact for SMS delivery */}
       {(formData.method === "mpesa" ||
         formData.method === "airtel_money" ||
         formData.method === "mtn_momo") && (

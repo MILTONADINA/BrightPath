@@ -1,44 +1,48 @@
 /**
- * Helpers for ITTabContent.
- * Extracted to keep the .tsx file as a component-only export
- * (required by react-refresh/only-export-components).
+ * Helpers for the ICT support views (component-free exports kept out of the
+ * .tsx component files for react-refresh/only-export-components).
+ *
+ * FR-007: status and priority are conveyed by their text label; colour is
+ * supplementary. The portal-only `on_hold` status no longer exists (the
+ * backend vocabulary is `open | in_progress | resolved | closed`).
  */
+import Chip from '@mui/material/Chip';
+import {
+  ICT_DEVICE_STATUS_LABEL,
+  ICT_PRIORITY_LABEL,
+  ICT_STATUS_LABEL,
+  labelOf,
+} from '@/components/ict-support/ict-format';
 
-import { Badge } from "@/components/ui/badge";
-import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
-import DnsIcon from "@mui/icons-material/Dns";
-import HelpIcon from "@mui/icons-material/Help";
-import LaptopIcon from "@mui/icons-material/Laptop";
-import SecurityIcon from "@mui/icons-material/Security";
-import WifiIcon from "@mui/icons-material/Wifi";
+const STATUS_COLOR: Record<string, 'default' | 'primary' | 'success' | 'warning'> = {
+  open: 'warning',
+  in_progress: 'primary',
+  resolved: 'success',
+  closed: 'default',
+};
+
+const PRIORITY_COLOR: Record<string, 'default' | 'warning' | 'error'> = {
+  critical: 'error',
+  high: 'warning',
+};
 
 export function getStatusBadge(status: string) {
-  switch (status) {
-    case "resolved": return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Resolved</Badge>;
-    case "in_progress": return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>In Progress</Badge>;
-    case "open": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Open</Badge>;
-    case "on_hold": return <Badge sx={{ bgcolor: 'grey.100', color: 'text.primary' }}>On Hold</Badge>;
-    default: return <Badge variant="secondary">{status}</Badge>;
-  }
+  return (
+    <Chip size="small" variant="outlined" color={STATUS_COLOR[status] ?? 'default'}
+      label={`Status: ${labelOf(ICT_STATUS_LABEL, status)}`} />
+  );
 }
 
 export function getPriorityBadge(priority: string) {
-  switch (priority) {
-    case "critical": return <Badge variant="destructive">Critical</Badge>;
-    case "high": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>High</Badge>;
-    case "normal": return <Badge variant="outline">Normal</Badge>;
-    case "low": return <Badge variant="secondary">Low</Badge>;
-    default: return <Badge variant="outline">{priority}</Badge>;
-  }
+  return (
+    <Chip size="small" variant="outlined" color={PRIORITY_COLOR[priority] ?? 'default'}
+      label={labelOf(ICT_PRIORITY_LABEL, priority)} />
+  );
 }
 
-export function getCategoryIcon(category: string) {
-  switch (category) {
-    case "hardware": return <LaptopIcon sx={{ height: 16, width: 16 }} />;
-    case "network": return <WifiIcon sx={{ height: 16, width: 16 }} />;
-    case "software": return <DesktopWindowsIcon sx={{ height: 16, width: 16 }} />;
-    case "security": return <SecurityIcon sx={{ height: 16, width: 16 }} />;
-    case "server": return <DnsIcon sx={{ height: 16, width: 16 }} />;
-    default: return <HelpIcon sx={{ height: 16, width: 16 }} />;
-  }
+export function getDeviceStatusBadge(status: string) {
+  return (
+    <Chip size="small" variant="outlined" color={status === 'active' ? 'success' : 'default'}
+      label={`Status: ${labelOf(ICT_DEVICE_STATUS_LABEL, status)}`} />
+  );
 }

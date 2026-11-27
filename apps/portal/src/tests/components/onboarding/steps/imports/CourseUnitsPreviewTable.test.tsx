@@ -190,6 +190,17 @@ describe('PreviewTable', () => {
     expect(screen.getAllByText('-').length).toBeGreaterThan(0);
   });
 
+  it('renders "-" instead of inventing order 1 when order is absent', () => {
+    const data: ParsedCourseUnit[] = [
+      { row: 2, course_code: 'C1', unit_code: 'U1', unit_name: 'Test', credits: 4 },
+    ];
+    renderPreviewTable(data);
+
+    const row = screen.getByText('U1').closest('tr');
+    expect(row?.textContent).toContain('-');
+    expect(row?.textContent).not.toMatch(/Test41$/);
+  });
+
   it('shows "Showing first 10 of N" when more than 10 rows', () => {
     const data: ParsedCourseUnit[] = Array.from({ length: 13 }, (_, i) => ({
       row: i + 2,

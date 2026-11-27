@@ -26,13 +26,12 @@ describe('CommCreateAnnouncementDto', () => {
   it('should validate optional fields', async () => {
     const { plainToInstance } = require('class-transformer');
     const { validate } = require('class-validator');
-    const dtos = require('./comm-announcements.dto');
-    const Cls = Object.values(dtos).find((v) => typeof v === 'function');
-    if (Cls) {
-      const dto = plainToInstance(Cls as any, { title: 'T' });
-      await validate(dto);
-    }
-    expect(true).toBe(true);
+    const { CommCreateAnnouncementDto } = require('./comm-announcements.dto');
+    const dto = plainToInstance(CommCreateAnnouncementDto, { title: 'T' });
+    const errors = await validate(dto);
+    expect(errors.map((e: { property: string }) => e.property)).not.toContain(
+      'title',
+    );
   });
 
   it('rejects content > 10000 chars', async () => {

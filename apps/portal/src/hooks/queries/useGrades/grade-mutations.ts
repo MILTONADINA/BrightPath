@@ -29,7 +29,7 @@ export function useEnterGrade() {
 
             await requirePermission(user.id, "create", "grades");
 
-            const result = await enterGrade(input, user.id);
+            const result = await enterGrade(input);
 
             await logAuditEvent({
                 userId: user.id,
@@ -43,15 +43,17 @@ export function useEnterGrade() {
             return result;
         },
         onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({
+            void Promise.all([
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.studentGrades(variables.student_id, variables.term_id)
-            });
-            queryClient.invalidateQueries({
+            }),
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.classGrades(variables.class_id, variables.subject_id, variables.assessment_id)
-            });
-            queryClient.invalidateQueries({
+            }),
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.statistics(variables.class_id, variables.subject_id, variables.assessment_id)
-            });
+            }),
+            ]);
             toast.success("Grade entered successfully");
         },
         onError: (error: Error) => {
@@ -70,7 +72,7 @@ export function useBulkEnterGrades() {
 
             await requirePermission(user.id, "create", "grades");
 
-            const result = await bulkEnterGrades(grades, user.id);
+            const result = await bulkEnterGrades(grades);
 
             await logAuditEvent({
                 userId: user.id,
@@ -83,7 +85,7 @@ export function useBulkEnterGrades() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+            void queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grades entered successfully");
         },
         onError: (error: Error) => {
@@ -116,7 +118,7 @@ export function useUpdateGrade() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+            void queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grade updated successfully");
         },
         onError: (error: Error) => {
@@ -135,7 +137,7 @@ export function useUpsertGrade() {
 
             await requirePermission(user.id, "create", "grades");
 
-            const result = await upsertGrade({ ...input, tenant_id: profile.tenant_id }, user.id);
+            const result = await upsertGrade({ ...input, tenant_id: profile.tenant_id });
 
             await logAuditEvent({
                 userId: user.id,
@@ -149,10 +151,12 @@ export function useUpsertGrade() {
             return result;
         },
         onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
-            queryClient.invalidateQueries({
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: gradeKeys.all }),
+              queryClient.invalidateQueries({
                 queryKey: gradeKeys.assessmentGrades(variables.assessment_id)
-            });
+            }),
+            ]);
             toast.success("Grade saved successfully");
         },
         onError: (error: Error) => {
@@ -173,7 +177,6 @@ export function useBulkUpsertGrades() {
 
             const result = await bulkUpsertGrades(
                 grades.map(g => ({ ...g, tenant_id: profile.tenant_id! })),
-                user.id
             );
 
             await logAuditEvent({
@@ -187,7 +190,7 @@ export function useBulkUpsertGrades() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+            void queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grades saved successfully");
         },
         onError: (error: Error) => {
@@ -206,7 +209,7 @@ export function useVerifyGrade() {
 
             await requirePermission(user.id, "update", "grades", gradeId);
 
-            const result = await verifyGrade(gradeId, profile.tenant_id, user.id);
+            const result = await verifyGrade(gradeId);
 
             await logAuditEvent({
                 userId: user.id,
@@ -220,7 +223,7 @@ export function useVerifyGrade() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+            void queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grade verified");
         },
         onError: (error: Error) => {
@@ -239,7 +242,7 @@ export function useDeleteGrade() {
 
             await requirePermission(profile.id, "delete", "grades", gradeId);
 
-            const result = await deleteGrade(gradeId, profile.tenant_id);
+            const result = await deleteGrade(gradeId);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -253,7 +256,7 @@ export function useDeleteGrade() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: gradeKeys.all });
+            void queryClient.invalidateQueries({ queryKey: gradeKeys.all });
             toast.success("Grade deleted");
         },
         onError: (error: Error) => {

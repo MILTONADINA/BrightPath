@@ -49,7 +49,7 @@ vi.mock('@/components/ui/calendar', () => ({
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: any) => <div>{children}</div>,
   PopoverContent: ({ children }: any) => <div data-testid="popover-content">{children}</div>,
-  PopoverTrigger: ({ children, asChild }: any) => <div data-testid="popover-trigger">{children}</div>,
+  PopoverTrigger: ({ children }: any) => <div data-testid="popover-trigger">{children}</div>,
 }));
 
 vi.mock('@mui/material/Box', () => ({
@@ -81,8 +81,6 @@ const defaultProps = {
   setSelectedTerm: vi.fn(),
   selectedStatus: 'all',
   setSelectedStatus: vi.fn(),
-  includeGuardianDetails: true,
-  setIncludeGuardianDetails: vi.fn(),
   includeItems: false,
   setIncludeItems: vi.fn(),
   classes: [{ id: 'cs1', name: 'Grade 1' }, { id: 'cs2', name: 'Grade 2' }],
@@ -135,9 +133,9 @@ describe('InvoiceExportFilters', () => {
     expect(screen.getByText('Export Options')).toBeInTheDocument();
   });
 
-  it('shows include guardian details checkbox label', () => {
+  it('does not advertise guardian data the invoice list does not return', () => {
     wrap(<InvoiceExportFilters {...defaultProps} />);
-    expect(screen.getByText('Include guardian contact details')).toBeInTheDocument();
+    expect(screen.queryByText('Include guardian contact details')).toBeNull();
   });
 
   it('shows include invoice line items checkbox label', () => {

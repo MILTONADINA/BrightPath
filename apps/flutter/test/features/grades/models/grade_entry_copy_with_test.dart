@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/grades/models/grade_entry.dart';
+import 'package:brightpath/features/grades/models/grade_scale.dart';
 
 void main() {
   group('GradeEntryModel copyWith and updateMarks', () {
@@ -51,7 +52,7 @@ void main() {
         maxMarks: 100,
       );
 
-      entry.updateMarks(92);
+      entry.updateMarks(92, scale: defaultGradeScaleBands);
 
       expect(entry.marksObtained, 92);
       expect(entry.letterGrade, 'A');
@@ -66,7 +67,7 @@ void main() {
         letterGrade: 'B',
       );
 
-      entry.updateMarks(null);
+      entry.updateMarks(null, scale: defaultGradeScaleBands);
 
       expect(entry.marksObtained, isNull);
       expect(entry.letterGrade, isNull);

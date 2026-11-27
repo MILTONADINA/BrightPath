@@ -30,7 +30,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import Box from "@mui/material/Box";
 
-const reportTypes = [
+const reportTypes: ReadonlyArray<{
+  id: ReportFormData["report_type"];
+  label: string;
+}> = [
   { id: "finance", label: "Finance" },
   { id: "academic", label: "Academic" },
   { id: "attendance", label: "Attendance" },
@@ -94,9 +97,12 @@ export function CreateReportTemplateDialog({
             <Label htmlFor="type">Report Type</Label>
             <Select
               value={formData.report_type}
-              onValueChange={(value: typeof formData.report_type) =>
-                setFormData({ ...formData, report_type: value })
-              }
+              onValueChange={(value) => {
+                const reportType = reportTypes.find((type) => type.id === value);
+                if (reportType) {
+                  setFormData({ ...formData, report_type: reportType.id });
+                }
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -163,7 +169,7 @@ export function DeleteReportTemplateDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+            color="error"
             onClick={onDelete}
           >
             Delete

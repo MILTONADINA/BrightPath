@@ -29,9 +29,25 @@ describe('CalendarController', () => {
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
     },
+    // R120-26: the default GET /calendar/events window is now the TENANT-local
+    // calendar month (INV-TIME-001), so the controller resolves
+    // tenants.timezone. calendar-events-read.controller.spec.ts owns the
+    // boundary assertions; this mock only keeps the delegation tests running.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
   };
 
   const mockUser = { id: 'user-1', sub: 'user-1' };
+  const mockRoleRequest = {
+    user: mockUser,
+    organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+  };
+  const mockUpdateRequest = {
+    user: mockUser,
+    authorizedRoles: ['teacher'],
+    organizationScope: mockRoleRequest.organizationScope,
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -124,6 +140,7 @@ describe('CalendarController', () => {
           title: 'Parent Meeting',
           tenantId: 'tenant-1',
         }),
+        'user-1',
       );
     });
 
@@ -137,6 +154,7 @@ describe('CalendarController', () => {
       await controller.createEvent(dto as any, mockUser);
       expect(mockCalendarService.createEvent).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'event' }),
+        'user-1',
       );
     });
 
@@ -156,7 +174,23 @@ describe('CalendarController', () => {
             custom: true,
           }),
         }),
+        'user-1',
       );
+    });
+
+    it('preserves the tenant day of offset-bearing @db.Date inputs', async () => {
+      mockCalendarService.createEvent.mockResolvedValue({ id: 'ev-day' });
+      await controller.createEvent(
+        {
+          title: 'Nairobi day',
+          startDate: '2026-08-15T00:00:00+03:00',
+          endDate: '2026-08-15T23:00:00+03:00',
+        } as any,
+        mockUser,
+      );
+      const event = mockCalendarService.createEvent.mock.calls[0][0];
+      expect(event.startDate.toISOString()).toBe('2026-08-15T00:00:00.000Z');
+      expect(event.endDate.toISOString()).toBe('2026-08-15T00:00:00.000Z');
     });
   });
 
@@ -210,13 +244,18 @@ describe('CalendarController', () => {
       const result = await controller.updateEvent(
         'ev-1',
         { title: 'Updated' } as any,
-        mockUser,
+        mockUpdateRequest as any,
       );
       expect(result).toEqual({ id: 'ev-1', title: 'Updated' });
       expect(mockCalendarService.updateEvent).toHaveBeenCalledWith(
         'ev-1',
         'tenant-1',
         expect.any(Object),
+        {
+          userId: 'user-1',
+          roles: ['teacher'],
+          organizationScope: mockRoleRequest.organizationScope,
+        },
       );
     });
 
@@ -228,12 +267,12 @@ describe('CalendarController', () => {
           startDate: '2026-03-25T09:00:00Z',
           endDate: '2026-03-25T10:00:00Z',
         } as any,
-        mockUser,
+        mockUpdateRequest as any,
       );
       const patch = mockCalendarService.updateEvent.mock.calls[0][2];
       expect(patch.startDate).toBeInstanceOf(Date);
       expect(patch.endDate).toBeInstanceOf(Date);
-      expect(patch.startDate.toISOString()).toBe('2026-03-25T09:00:00.000Z');
+      expect(patch.startDate.toISOString()).toBe('2026-03-25T00:00:00.000Z');
     });
 
     it('should leave an omitted date undefined (no NaN Date)', async () => {
@@ -241,7 +280,7 @@ describe('CalendarController', () => {
       await controller.updateEvent(
         'ev-1',
         { title: 'Renamed' } as any,
-        mockUser,
+        mockUpdateRequest as any,
       );
       const patch = mockCalendarService.updateEvent.mock.calls[0][2];
       expect(patch.startDate).toBeUndefined();
@@ -252,11 +291,15 @@ describe('CalendarController', () => {
   describe('deleteEvent', () => {
     it('should delete a calendar event and return success', async () => {
       mockCalendarService.deleteEvent.mockResolvedValue(undefined);
-      const result = await controller.deleteEvent('ev-1', mockUser);
+      const result = await controller.deleteEvent(
+        'ev-1',
+        mockRoleRequest as any,
+      );
       expect(result).toEqual({ success: true });
       expect(mockCalendarService.deleteEvent).toHaveBeenCalledWith(
         'ev-1',
         'tenant-1',
+        mockRoleRequest.organizationScope,
       );
     });
   });
@@ -285,11 +328,33 @@ describe('CalendarController', () => {
       );
       expect(mockRes.setHeader).toHaveBeenCalledWith(
         'Content-Disposition',
-        expect.stringContaining('attachment; filename=calendar-'),
+        expect.stringContaining('attachment; filename="calendar-'),
       );
       expect(mockRes.send).toHaveBeenCalledWith(
         'BEGIN:VCALENDAR\nEND:VCALENDAR',
       );
+    });
+
+    it('normalizes inclusive export bounds to tenant calendar days', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Atlantic/Cape_Verde',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        timezone: 'Atlantic/Cape_Verde',
+      });
+      mockCalendarService.getEvents.mockResolvedValue([]);
+      mockCalendarService.exportToICal.mockResolvedValue('BEGIN:VCALENDAR');
+      await controller.exportToICal(
+        mockRoleRequest as any,
+        {
+          startDate: '2026-09-01T00:00:00-01:00',
+          endDate: '2026-09-30T23:00:00-01:00',
+        } as any,
+        { setHeader: jest.fn(), send: jest.fn() } as any,
+      );
+      const call = mockCalendarService.getEvents.mock.calls[0];
+      expect(call[1].toISOString()).toBe('2026-09-01T00:00:00.000Z');
+      expect(call[2].toISOString()).toBe('2026-09-30T00:00:00.000Z');
     });
   });
 
@@ -311,7 +376,7 @@ describe('CalendarController', () => {
       });
       const result = await controller.createAcademicYearCalendar(
         dto as any,
-        mockUser,
+        mockRoleRequest as any,
       );
       expect(result).toEqual({ id: 'ay-1' });
       expect(
@@ -325,6 +390,7 @@ describe('CalendarController', () => {
           ]),
           holidays: [],
         }),
+        'user-1',
       );
     });
 
@@ -337,12 +403,41 @@ describe('CalendarController', () => {
       mockCalendarService.createAcademicYearCalendar.mockResolvedValue({
         id: 'ay-2',
       });
-      await controller.createAcademicYearCalendar(dto as any, mockUser);
+      await controller.createAcademicYearCalendar(
+        dto as any,
+        mockRoleRequest as any,
+      );
       expect(
         mockCalendarService.createAcademicYearCalendar,
       ).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ terms: [], holidays: [] }),
+        'user-1',
+      );
+    });
+
+    it('preserves each tenant calendar day in academic term inputs', async () => {
+      mockCalendarService.createAcademicYearCalendar.mockResolvedValue([]);
+      await controller.createAcademicYearCalendar(
+        {
+          name: 'AY 2026',
+          startDate: '2026-01-01T00:00:00+03:00',
+          endDate: '2026-12-31T00:00:00+03:00',
+          terms: [
+            {
+              name: 'Term 1',
+              startDate: '2026-01-15T00:00:00+03:00',
+              endDate: '2026-04-15T00:00:00+03:00',
+            },
+          ],
+        } as any,
+        mockRoleRequest as any,
+      );
+      const academic =
+        mockCalendarService.createAcademicYearCalendar.mock.calls[0][1];
+      expect(academic.startDate.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+      expect(academic.terms[0].startDate.toISOString()).toBe(
+        '2026-01-15T00:00:00.000Z',
       );
     });
   });
@@ -357,14 +452,34 @@ describe('CalendarController', () => {
         attendees: ['user-2', 'user-3'],
       };
       mockCalendarService.checkConflicts.mockResolvedValue({ conflicts: [] });
-      const result = await controller.checkConflicts(dto as any, mockUser);
+      const result = await controller.checkConflicts(
+        dto as any,
+        mockRoleRequest as any,
+      );
       expect(result).toEqual({ conflicts: [] });
       expect(mockCalendarService.checkConflicts).toHaveBeenCalledWith(
         'tenant-1',
         expect.any(Date),
         expect.any(Date),
         ['user-2', 'user-3'],
+        'user-1',
+        ['admin', 'principal', 'teacher', 'hod'],
       );
+    });
+
+    it('checks conflicts against the whole tenant calendar day', async () => {
+      mockCalendarService.checkConflicts.mockResolvedValue([]);
+      await controller.checkConflicts(
+        {
+          startDate: '2026-03-25T09:00:00+03:00',
+          endDate: '2026-03-25T11:00:00+03:00',
+          attendees: [],
+        } as any,
+        mockRoleRequest as any,
+      );
+      const call = mockCalendarService.checkConflicts.mock.calls[0];
+      expect(call[1].toISOString()).toBe('2026-03-25T00:00:00.000Z');
+      expect(call[2].toISOString()).toBe('2026-03-25T00:00:00.000Z');
     });
   });
 

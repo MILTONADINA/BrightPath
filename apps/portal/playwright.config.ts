@@ -1,49 +1,57 @@
 import { defineConfig, devices } from '@playwright/test';
+import { resolveE2ESupabaseTarget } from './e2e/supabase-target.ts';
+import { stagingTlsLaunchArgs } from './e2e/staging-tls.ts';
 
-const serviceWorkerRequired =
-  process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
+const serviceWorkerRequired = process.env.E2E_REQUIRE_SERVICE_WORKER === 'true';
+const productionBuildRequired = serviceWorkerRequired || process.env.E2E_SERVE_BUILD === 'true';
+// Throws (and stops the run) when the configured Supabase target is production or an
+// unapproved hosted project. There is no hosted default (INV-SEC-053).
+const supabaseTarget = resolveE2ESupabaseTarget(process.env);
 
 export default defineConfig({
   testDir: './e2e',
+  // The per-role suite needs the local stack and its own config (pnpm run e2e:roles).
+  testIgnore: ['roles/**'],
   timeout: 30000,
-  retries: 1,
+  retries: 0,
   workers: 1,
+  forbidOnly: Boolean(process.env.CI),
   reporter: 'html',
   use: {
-    baseURL: 'http://localhost:8080',
+    baseURL: process.env.APP_URL || 'http://localhost:8080',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
   webServer: {
     // Vite's development server never emits the generated /sw.js worker.
-    // The dedicated offline command builds with VITE_ENABLE_PWA=true, then
-    // sets E2E_REQUIRE_SERVICE_WORKER=true so Playwright serves that build.
+    // The PWA-off command (test:e2e:offline) sets E2E_SERVE_BUILD=true so
+    // Playwright serves the production build it has just made.
     // Ordinary E2E remains on the development server and may honestly skip
     // the production-only service-worker assertion.
-    command: serviceWorkerRequired
-      ? 'pnpm preview --host 127.0.0.1 --port 8080'
-      : 'pnpm dev',
+    command: productionBuildRequired ? 'pnpm preview --host 127.0.0.1 --port 8080' : 'pnpm dev',
     port: 8080,
-    timeout: serviceWorkerRequired ? 120000 : 60000,
-    // Never let the offline job attach to an unrelated development server:
-    // it must exercise the production build and its generated /sw.js.
-    reuseExistingServer: !process.env.CI && !serviceWorkerRequired,
+    timeout: productionBuildRequired ? 120000 : 60000,
+    // Never let a production-build lane attach to an unrelated development
+    // server: offline and full local E2E proofs must exercise the dist tree
+    // generated immediately before Playwright starts.
+    reuseExistingServer: !process.env.CI && !productionBuildRequired,
     env: {
-      // Default to the real prod Supabase project so authenticated specs
-      // (auth.fixture.ts) can sign in against the live auth API. The
-      // publishable key is client-safe by Supabase's design — `sb_publishable_`
-      // prefix is the explicit "OK to ship in client bundle" marker.
-      // Override via env vars to point at a sandbox project.
-      VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co',
-      VITE_SUPABASE_PUBLISHABLE_KEY: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0',
-      VITE_SUPABASE_PROJECT_ID: process.env.VITE_SUPABASE_PROJECT_ID || 'goyccjlekcczyyjipcqx',
+      // The Supabase target comes only from the resolver (INV-SEC-053): the local
+      // stack by default, a hosted project only with ALLOW_HOSTED_SUPABASE_TARGET=true.
+      VITE_SUPABASE_URL: supabaseTarget.apiUrl,
+      VITE_SUPABASE_PUBLISHABLE_KEY: supabaseTarget.publishableKey,
+      VITE_SUPABASE_PROJECT_ID: supabaseTarget.projectId,
       VITE_ENV: 'test',
     },
   },
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        // Pins the local staging leaf only (e2e/staging-tls.ts); empty for every other target.
+        launchOptions: { args: stagingTlsLaunchArgs(process.env) },
+      },
     },
   ],
 });

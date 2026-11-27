@@ -15,12 +15,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { useSubscriptionAnalytics } from "@/hooks/useSubscriptionAnalytics";
 import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
+import { formatCurrency } from "@/lib/utils";
+import {
+  maxExactRevenue,
+  revenueProgressPercent,
+} from "./subscription-revenue-progress";
 
 import Box from "@mui/material/Box";
 
 export default function SubscriptionAnalyticsDashboard() {
 
-  const { revenueTrend, mrr, arr, avgInvoice, collectionRate, paymentMethods, currency = SUBSCRIPTION_LEDGER_CURRENCY, error, isLoading } = useSubscriptionAnalytics();
+  const { revenueTrend, currentMonthCollections, totalCollections, avgInvoice, collectionRate, paymentMethods, currency = SUBSCRIPTION_LEDGER_CURRENCY, error, isLoading } = useSubscriptionAnalytics();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -36,9 +41,8 @@ export default function SubscriptionAnalyticsDashboard() {
       />
     );
   }
-  const formatMoney = (amount: number) =>
-    new Intl.NumberFormat("en", { style: "currency", currency }).format(amount);
-  const maxRevenue = Math.max(1, ...(revenueTrend ?? []).map((row) => row.revenue));
+  const formatMoney = (amount: unknown) => formatCurrency(amount, currency);
+  const maxRevenue = maxExactRevenue(revenueTrend ?? []);
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Subscription Analytics" description="Revenue and subscription metrics" />
@@ -46,24 +50,24 @@ export default function SubscriptionAnalyticsDashboard() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MRR</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collected This Month</CardTitle>
             <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formatMoney(mrr || 0)}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{formatMoney(currentMonthCollections ?? '0.00')}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>ARR</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Collected</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{formatMoney(arr || 0)}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{formatMoney(totalCollections ?? '0.00')}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Invoice</CardTitle>
             <ReceiptIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{formatMoney(avgInvoice || 0)}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{formatMoney(avgInvoice ?? '0.00')}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -86,7 +90,7 @@ export default function SubscriptionAnalyticsDashboard() {
                       <Box component="span" sx={{ fontWeight: 500 }}>{m.month}</Box>
                       <span>{formatMoney(m.revenue)}</span>
                     </Box>
-                    <Progress value={Math.min((m.revenue / maxRevenue) * 100, 100)} sx={{ height: 8 }} />
+                    <Progress value={revenueProgressPercent(m.revenue, maxRevenue)} sx={{ height: 8 }} />
                   </Box>
                 ))}
               </Box>

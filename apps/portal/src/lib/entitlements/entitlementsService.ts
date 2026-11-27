@@ -23,31 +23,36 @@ export interface EntitlementCheckResult {
 }
 
 /**
- * Get all entitlements for a tenant (plan + addons)
- * Returns default entitlements if the backend call fails
+ * Get all entitlements for a tenant (plan + addons).
+ *
+ * INV-TRUTH-001. This resolves ONLY with what the entitlements service actually
+ * said. It used to answer a failed `GET /entitlements/tenant/:id` with a
+ * hard-coded five-feature array (student_management / academics / finance /
+ * communication / reports, every one `is_enabled: true` and `limit_value: null`
+ * = unlimited). That is invented plan data: /admin/entitlements rendered it as
+ * the tenant's real entitlements — five rows with an infinity limit — for a
+ * tenant whose plan may grant none of them, and `getFeatureLimit` below turned
+ * the same fabrication into "unlimited" so `requireWithinLimit` waved every
+ * quota through.
+ *
+ * An outage is not a plan. The failure is propagated so each caller can fail
+ * closed in the way that suits it: the middleware answers
+ * `{ enabled: false, reason: 'Error checking entitlements' }`, FeatureGuard sets
+ * `canAccess = false`, and a page shows an error state instead of a plan the
+ * tenant does not have.
  */
 export async function getTenantEntitlements(tenantId: string): Promise<Entitlement[]> {
-  try {
-    const { data } = await backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`);
-    return data || [];
-  } catch (error) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.warn('Error fetching entitlements, using defaults:', error);
-    
-    // Return default entitlements instead of throwing
-    // This ensures the UI loads even if the backend call fails
-    return [
-      { feature_key: 'student_management', is_enabled: true, limit_value: null },
-      { feature_key: 'academics', is_enabled: true, limit_value: null },
-      { feature_key: 'finance', is_enabled: true, limit_value: null },
-      { feature_key: 'communication', is_enabled: true, limit_value: null },
-      { feature_key: 'reports', is_enabled: true, limit_value: null },
-    ];
-  }
+  const { data } = await backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`);
+  return data || [];
 }
 
 /**
- * Check if tenant has access to a specific feature
+ * Check if tenant has access to a specific feature.
+ *
+ * Propagates an entitlements-service failure rather than answering `false`,
+ * which would be indistinguishable from "your plan does not include this".
+ * Callers that must not throw (EntitlementsMiddleware.getFeatureStatus,
+ * FeatureGuard) already catch and deny.
  */
 export async function hasFeatureAccess(
   tenantId: string,
@@ -59,7 +64,11 @@ export async function hasFeatureAccess(
 }
 
 /**
- * Get feature limit value (null = unlimited)
+ * Get feature limit value (null = unlimited).
+ *
+ * `null` means the plan says unlimited. A failed lookup must therefore NOT
+ * resolve — returning null there granted an unlimited quota off the back of an
+ * outage (EntitlementsMiddleware.requireWithinLimit returns early on null).
  */
 export async function getFeatureLimit(
   tenantId: string,
@@ -74,8 +83,8 @@ export async function getFeatureLimit(
  * Log an entitlement denial for analytics
  */
 export async function logEntitlementDenial(
-  tenantId: string,
-  userId: string | null,
+  _tenantId: string,
+  _userId: string | null,
   featureKey: string,
   denialReason: string,
   requestedAction?: string,
@@ -103,7 +112,21 @@ export async function checkFeatureAccess(
   featureKey: string,
   requestedAction?: string
 ): Promise<EntitlementCheckResult> {
-  const hasAccess = await hasFeatureAccess(tenantId, featureKey);
+  let hasAccess: boolean;
+  try {
+    hasAccess = await hasFeatureAccess(tenantId, featureKey);
+  } catch (error) {
+    // Fail closed, and say which of the two it is. "We could not check" is not
+    // "your plan excludes this", and it is certainly not "go ahead".
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Entitlement check failed; denying access:', error);
+    return {
+      allowed: false,
+      reason: 'Your plan entitlements could not be verified right now. Please retry in a moment.',
+      denialCode: 'permission_denied',
+      featureId: featureKey,
+    };
+  }
 
   if (!hasAccess) {
     await logEntitlementDenial(

@@ -41,7 +41,7 @@ export function useMFA() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
+      void queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
       toast({ title: "MFA method added", description: "Please verify your MFA method to activate it." });
     },
     onError: (error: unknown) => {
@@ -64,7 +64,7 @@ export function useMFA() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
+      void queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
       toast({ title: "MFA verified", description: "Your MFA method is now active." });
     },
     onError: (error: unknown) => {
@@ -86,7 +86,7 @@ export function useMFA() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
+      void queryClient.invalidateQueries({ queryKey: ["mfa-methods"] });
       toast({ title: "MFA method removed" });
     },
     onError: (error: unknown) => {
@@ -97,7 +97,8 @@ export function useMFA() {
   return {
     methods: methods || [], isLoading,
     setupMFA: setupMutation.mutate, setupMFAAsync: setupMutation.mutateAsync,
-    verifyMFA: verifyMutation.mutate, removeMFA: removeMutation.mutate,
+    verifyMFA: verifyMutation.mutate, verifyMFAAsync: verifyMutation.mutateAsync,
+    removeMFA: removeMutation.mutate, removeMFAAsync: removeMutation.mutateAsync,
     isSettingUp: setupMutation.isPending, isVerifying: verifyMutation.isPending, isRemoving: removeMutation.isPending,
   };
 }

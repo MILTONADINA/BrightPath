@@ -23,6 +23,7 @@ describe('FinanceMessageTemplatesService', () => {
     profiles: { findUnique: jest.Mock };
     message_templates: {
       findMany: jest.Mock;
+      count: jest.Mock;
       create: jest.Mock;
       updateMany: jest.Mock;
       findFirst: jest.Mock;
@@ -35,6 +36,7 @@ describe('FinanceMessageTemplatesService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       message_templates: {
         findMany: jest.fn().mockResolvedValue([row]),
+        count: jest.fn().mockResolvedValue(1),
         create: jest.fn().mockResolvedValue(row),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue(row),
@@ -53,8 +55,8 @@ describe('FinanceMessageTemplatesService', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('list maps channel[0] → type and filters by type', async () => {
-    const res = await service.list(U, 'sms');
-    expect(res[0]).toMatchObject({
+    const res = await service.list(U, { type: 'sms' });
+    expect(res.data[0]).toMatchObject({
       id: 'm-1',
       type: 'sms',
       variables: ['name'],
@@ -63,6 +65,29 @@ describe('FinanceMessageTemplatesService', () => {
       tenant_id: T,
       channel: { has: 'sms' },
     });
+    expect(prisma.message_templates.count.mock.calls[0][0].where).toEqual({
+      tenant_id: T,
+      channel: { has: 'sms' },
+    });
+  });
+
+  it('list returns one bounded page with a stable continuation (INV-TRUTH-022)', async () => {
+    const rows = [1, 2, 3].map((i) => ({ ...row, id: `m-${i}` }));
+    prisma.message_templates.findMany.mockResolvedValueOnce(rows);
+    prisma.message_templates.count.mockResolvedValueOnce(3);
+    const res = await service.list(U, { limit: 2 });
+    expect(prisma.message_templates.findMany.mock.calls[0][0]).toMatchObject({
+      take: 3,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    });
+    expect(res.data.map((r) => r.id)).toEqual(['m-1', 'm-2']);
+    expect(res.meta).toMatchObject({ total: 3, limit: 2, hasMore: true });
+    expect(res.meta.nextCursor).toEqual(expect.any(String));
+  });
+
+  it('list clamps the page size to 100 rows', async () => {
+    await service.list(U, { limit: 9999 });
+    expect(prisma.message_templates.findMany.mock.calls[0][0].take).toBe(101);
   });
 
   it('create writes type into channel[] + falls back to type for category', async () => {
@@ -118,7 +143,7 @@ describe('FinanceMessageTemplatesService', () => {
 
   it('degrades without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.list(U)).toEqual([]);
+    expect((await service.list(U)).data).toEqual([]);
     await expect(service.create(U, {} as any)).rejects.toThrow(
       ForbiddenException,
     );
@@ -147,12 +172,12 @@ describe('FinanceMessageTemplatesService', () => {
       },
     ]);
     const res = await service.list(U);
-    expect(res[0]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
       type: 'email',
       variables: [],
       is_default: false,
     });
-    expect(res[0].subject).toBeUndefined();
+    expect(res.data[0].subject).toBeUndefined();
     // no type → no channel filter
     expect(prisma.message_templates.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: T,

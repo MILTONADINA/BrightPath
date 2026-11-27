@@ -11,7 +11,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import PeopleIcon from "@mui/icons-material/People";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ export default function NetworkWizard() {
   const navigate = useNavigate();
 
   const form = useForm<NetworkFormData>({
-    resolver: zodResolver(networkSchema),
+    resolver: zodFormResolver(networkSchema),
     defaultValues: {
       name: "",
       description: "",
@@ -49,10 +49,8 @@ export default function NetworkWizard() {
   const onSubmit = async (data: NetworkFormData) => {
     setIsLoading(true);
     try {
-      const network = await createNetwork({
-        name: data.name,
-        description: data.description,
-      });
+      // PlatformNetwork has no description field (no /platform/networks resource yet).
+      const network = await createNetwork({ name: data.name });
 
       setNetworkId(network.id);
       toast({
@@ -78,9 +76,10 @@ export default function NetworkWizard() {
       title: "Setup complete",
       description: "Your network has been created successfully.",
     });
-    navigate(networkId ? `/platform/networks?created=${networkId}` : "/platform/networks");
+    void navigate(networkId ? `/platform/networks?created=${networkId}` : "/platform/networks"); // navigate result is handled by the router
   };
 
+  const submitForm = form.handleSubmit(onSubmit);
   return (
     <Box sx={{ maxWidth: '56rem', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -120,7 +119,7 @@ export default function NetworkWizard() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="form" onSubmit={(e) => { void submitForm(e); /* onSubmit catches its own errors */ }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="name"

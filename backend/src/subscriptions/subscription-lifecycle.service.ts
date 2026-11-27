@@ -5,10 +5,13 @@ import { SubscriptionStatus } from './subscription.service';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
 import { DunningLevel } from './dunning-ladder';
+import { dispatchDunningNotifications } from './dunning-dispatch.helper';
+import { activateDuePrincipalTransfers } from '../organization/principal-transfer-transition.helper';
 import {
   processDunningForTenant,
   DunningTenantDeps,
 } from './dunning-tenant-processor';
+import { reportClockOnlyPastDueRetired } from './lifecycle/saas-legacy-clock-retirement.helper';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -28,18 +31,9 @@ export class SubscriptionLifecycleService {
     const now = new Date();
 
     try {
-      const expiredActive = await this.prisma.tenant_subscription.updateMany({
-        where: {
-          status: SubscriptionStatus.ACTIVE,
-          current_period_end: { lt: now },
-        },
-        data: { status: SubscriptionStatus.PAST_DUE, updated_at: now },
-      });
-      if (expiredActive.count > 0) {
-        this.logger.warn(
-          `Marked ${expiredActive.count} active subscription(s) as past_due`,
-        );
-      }
+      // FR-009: elapsed time alone never enters past-due; the only entry is
+      // SaasPastDueService's recorded policy-versioned transition.
+      await reportClockOnlyPastDueRetired(this.prisma, this.logger, now);
 
       const expiredTrials = await this.prisma.tenant_subscription.updateMany({
         where: {
@@ -74,6 +68,9 @@ export class SubscriptionLifecycleService {
 
       await this.processDunning(now);
       await this.statusService.invalidateSubscriptionCaches();
+      // The same external cron also activates approved principal transfers.
+      // Run it last so a malformed legacy transfer cannot block billing state.
+      await activateDuePrincipalTransfers(this.prisma);
     } catch (error) {
       this.logger.error(
         'Subscription expiration check failed',
@@ -91,7 +88,8 @@ export class SubscriptionLifecycleService {
   private async processDunning(now: Date): Promise<void> {
     // Cursor-paginate the FULL past-due set: a fixed take:500 starved the tail
     // once >500 tenants were PAST_DUE (reminder tiers don't change status, so the
-    // same 500 re-occupied the window) → some auto-suspended with no notice.
+    // same 500 re-occupied the window) → some tenants never got their notice.
+    // The suspend tier is denied (FR-010); only reminders are sent.
     // tenant_id is unique per subscription, so it is a stable id cursor.
     const deps: DunningTenantDeps = {
       prisma: this.prisma,
@@ -111,7 +109,7 @@ export class SubscriptionLifecycleService {
       });
       if (!page.length) break;
       for (const sub of page) {
-        // Contain a transient per-tenant DB fault (e.g. the suspend update) to
+        // Contain a transient per-tenant DB fault (e.g. a settings read) to
         // that tenant — otherwise it aborts the whole hourly loop, leaving the
         // remaining past-due tenants unprocessed and caches un-invalidated.
         try {
@@ -129,6 +127,7 @@ export class SubscriptionLifecycleService {
 
   private async sendDunningNotification(
     tenantId: string,
+    episodeAt: Date,
     daysPastDue: number,
     level: DunningLevel,
     cfg: {
@@ -145,42 +144,22 @@ export class SubscriptionLifecycleService {
         return;
       }
 
-      const adminRoles = await this.prisma.user_roles.findMany({
-        where: {
-          tenant_id: tenantId,
-          role: { in: ['admin', 'school_admin', 'owner'] },
+      await dispatchDunningNotifications(
+        {
+          prisma: this.prisma,
+          notifications: this.notificationService,
+          logger: this.logger,
         },
-        select: { user_id: true },
-        take: 100,
-      });
-      const admins = adminRoles.map((r) => ({ id: r.user_id }));
-
-      // Per-recipient/per-level/per-DAY idempotency — the cron runs hourly and
-      // without this re-sent the same dunning notice every hour.
-      const startOfToday = new Date();
-      startOfToday.setHours(0, 0, 0, 0);
-
-      for (const admin of admins) {
-        const alreadySent = await this.prisma.notifications.findFirst({
-          where: {
-            tenant_id: tenantId,
-            recipient_id: admin.id,
-            created_at: { gte: startOfToday },
-            metadata: { path: ['dunningLevel'], equals: level },
-          },
-          select: { id: true },
-        });
-        if (alreadySent) continue;
-        await this.notificationService.sendNotification({
+        {
           tenantId,
-          userId: admin.id,
+          episodeAt,
+          daysPastDue,
+          level,
+          channels,
           title,
           message,
-          type: level === 'warning' ? 'warning' : 'info',
-          channels,
-          data: { daysPastDue, dunningLevel: level },
-        });
-      }
+        },
+      );
     } catch (error) {
       this.logger.error(
         `Failed to send dunning ${level} for tenant ${tenantId}: ${error instanceof Error ? error.message : String(error)}`,

@@ -7,7 +7,7 @@
 
 import axios from 'axios';
 import { backendApi } from '../backendApi';
-import { getCurrentUser } from '../user-context';
+import { fetchAllRows } from '../pagination';
 
 // ============================================
 // Types
@@ -18,12 +18,17 @@ export interface UserSession {
   user_id: string;
   ip_address: string;
   user_agent: string;
-  device_type: 'desktop' | 'mobile' | 'tablet';
+  device_type: 'desktop' | 'mobile' | 'tablet' | 'unknown';
   location?: string;
   is_current: boolean;
   created_at: string;
   last_active_at: string;
   expires_at: string;
+}
+
+interface UserSessionPage {
+  items: UserSession[];
+  pageInfo: { hasMore: boolean; nextCursor: string | null };
 }
 
 export interface SecurityEvent {
@@ -47,8 +52,19 @@ export interface SecurityEvent {
 // ============================================
 
 export async function fetchUserSessions(userId: string): Promise<UserSession[]> {
-  const { data } = await backendApi.get<UserSession[]>(`/security/sessions/${userId}`);
-  return data;
+  return fetchAllRows<UserSession>(async (cursor) => {
+    const { data } = await backendApi.get<UserSessionPage>(
+      `/security/sessions/${userId}`,
+      { params: { limit: 100, ...(cursor ? { cursor } : {}) } },
+    );
+    return {
+      data: data.items,
+      meta: {
+        hasMore: data.pageInfo.hasMore,
+        nextCursor: data.pageInfo.nextCursor,
+      },
+    };
+  }, { resource: 'Session inventory' });
 }
 
 export async function terminateSession(sessionId: string): Promise<void> {
@@ -89,31 +105,20 @@ export async function logSecurityEvent(
 // MFA
 // ============================================
 
-export async function getMFAStatus(
-  _userId: string
-): Promise<{ enabled: boolean; method?: string; verified?: boolean }> {
-  const { data } = await backendApi.get<{
-    enabled: boolean;
-    method?: string;
-    verified?: boolean;
-  }>('/security/2fa/status');
-  return data;
-}
-
-export async function enableMFA(
-  userId: string,
-  method: 'totp' | 'sms' | 'email'
-): Promise<{ secret?: string; qrCode?: string }> {
-  const { data } = await backendApi.post<{ secret?: string; qrCode?: string }>(
-    `/security/mfa/${userId}/enable`,
-    { method }
-  );
-  return data;
-}
-
-export async function disableMFA(userId: string): Promise<void> {
-  await backendApi.post(`/security/mfa/${userId}/disable`);
-}
+// MFA status/enrolment and the derived per-user MFAMethod view live in
+// ./sessions-mfa.helper (portal 300-line cap); re-exported here so importers of
+// this module — and of the `@/lib/api/sessions` barrel — see the same surface.
+export {
+  getMFAStatus,
+  enableMFA,
+  disableMFA,
+  fetchMFAMethods,
+  setupMFAMethod,
+  verifyMFAMethod,
+  removeMFAMethod,
+  verifyTOTPCode,
+} from './sessions-mfa.helper';
+export type { MFAMethod } from './sessions-mfa.helper';
 
 // ============================================
 // Security Settings
@@ -149,37 +154,66 @@ export interface APIKey {
   key_prefix: string;
   permissions: string[];
   rate_limit: number;
-  expires_at?: string;
-  last_used_at?: string;
+  expires_at?: string | null;
+  last_used_at?: string | null;
   is_active: boolean;
+  status: 'active' | 'expired' | 'revoked';
   created_at: string;
 }
 
-export async function fetchAPIKeys(): Promise<APIKey[]> {
+export interface APIKeyEnforcement {
+  authenticates_requests: boolean;
+  scopes_enforced: boolean;
+  rate_limit_enforced: boolean;
+  expiry_enforced: boolean;
+  notes: string[];
+}
+
+interface APIKeyPage {
+  items: APIKey[];
+  total: number;
+  pageInfo: { hasMore: boolean; nextCursor: string | null };
+  enforcement: APIKeyEnforcement;
+}
+
+export interface APIKeyInventory {
+  keys: APIKey[];
+  enforcement: APIKeyEnforcement | null;
+}
+
+export async function fetchAPIKeyInventory(): Promise<APIKeyInventory> {
   try {
-    const { data } = await backendApi.get<APIKey[]>('/security/api-keys');
-    return Array.isArray(data) ? data : [];
+    let enforcement: APIKeyEnforcement | null = null;
+    const keys = await fetchAllRows<APIKey>(async (cursor) => {
+      const { data } = await backendApi.get<APIKeyPage>('/security/api-keys', {
+        params: { limit: 100, ...(cursor ? { cursor } : {}) },
+      });
+      if (!data.enforcement) {
+        throw new Error('API-key enforcement status is missing from the server response');
+      }
+      enforcement ??= data.enforcement;
+      return {
+        data: data.items,
+        meta: {
+          hasMore: data.pageInfo.hasMore,
+          nextCursor: data.pageInfo.nextCursor,
+        },
+      };
+    }, { resource: 'API-key inventory' });
+    return { keys, enforcement };
   } catch (error) {
-    // Tenant API-key management is not yet implemented on the backend;
-    // degrade to an empty list so the page renders an empty state.
+    // A legacy backend with no management route cannot issue a usable key.
+    // Preserve the explicit unknown enforcement state instead of pretending
+    // that an empty list means authenticated API-key access is available.
     if (axios.isAxiosError(error) && error.response?.status === 404) {
-      return [];
+      return { keys: [], enforcement: null };
     }
     throw error;
   }
 }
 
-export async function createAPIKey(params: {
-  name: string;
-  permissions: string[];
-  rate_limit?: number;
-  expires_at?: string;
-}): Promise<{ key: APIKey; secret: string }> {
-  const { data } = await backendApi.post<{ key: APIKey; secret: string }>(
-    '/security/api-keys',
-    params
-  );
-  return data;
+export async function fetchAPIKeys(): Promise<APIKey[]> {
+  return (await fetchAPIKeyInventory()).keys;
 }
 
 export async function revokeAPIKey(id: string): Promise<void> {
@@ -224,71 +258,6 @@ export async function createErrorLog(
 
 export async function resolveErrorLog(errorId: string): Promise<void> {
   await backendApi.post(`/security/error-logs/${errorId}/resolve`);
-}
-
-// ============================================
-// MFA Methods
-// ============================================
-
-export interface MFAMethod {
-  id: string;
-  user_id: string;
-  method: 'totp' | 'sms' | 'email';
-  secret?: string;
-  qrCode?: string;
-  is_verified: boolean;
-  created_at: string;
-  verified_at?: string;
-  last_used_at?: string;
-}
-
-// MFA is modelled per user (one enrollment); there is no GET .../methods route
-// (it always 404'd — R20). Derive the zero-or-one method from /status.
-export async function fetchMFAMethods(userId: string): Promise<MFAMethod[]> {
-  const status = await getMFAStatus(userId);
-  if (!status.enabled) return [];
-  return [{
-    id: userId,
-    user_id: userId,
-    method: (status.method as MFAMethod['method']) ?? 'totp',
-    is_verified: status.verified ?? false,
-    created_at: new Date().toISOString(),
-  }];
-}
-
-// Enroll a method. The TOTP secret + QR are minted SERVER-SIDE by .../enable
-// (otplib); the browser never generates the secret. POST .../methods never existed.
-export async function setupMFAMethod(
-  userId: string,
-  method: 'totp' | 'sms' | 'email'
-): Promise<MFAMethod> {
-  const { secret, qrCode } = await enableMFA(userId, method);
-  return { id: userId, user_id: userId, method, secret, qrCode, is_verified: false, created_at: new Date().toISOString() };
-}
-
-export async function verifyMFAMethod(mfaId: string): Promise<void> {
-  await backendApi.post(`/security/mfa/methods/${mfaId}/verify`);
-}
-
-export async function removeMFAMethod(mfaId: string): Promise<void> {
-  await backendApi.delete(`/security/mfa/methods/${mfaId}`);
-}
-
-// Hardened server-side verifier: POST /security/mfa/:userId/verify (otplib +
-// single-use backup codes). The secret is held server-side and NOT shipped from
-// the browser, so `secret` is accepted for back-compat but unused. The old
-// /security/mfa/verify-totp route never existed (always 404'd) — R9-32.
-export async function verifyTOTPCode(
-  code: string,
-  _secret?: string
-): Promise<{ valid: boolean; message?: string }> {
-  const user = await getCurrentUser();
-  if (!user?.id) return { valid: false, message: 'Not authenticated' };
-  const { data } = await backendApi.post<{ valid: boolean; message?: string }>(
-    `/security/mfa/${user.id}/verify`,
-    { code }
-  );
-  return data;
 }
 
 // ============================================

@@ -12,25 +12,29 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiOkResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
 import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceBankService } from './finance-bank.service';
-import {
-  AirtelInitiateDto,
-  BankInitiateDto,
-  StripeRefundDto,
-} from './dto/payments-gateway.dto';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { AirtelInitiateDto, BankInitiateDto } from './dto/payments-gateway.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
+import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
+import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import { disabledOperation } from '../finance-adjustments/legacy/legacy-finance-writer.guard';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
 // their own invoice server-side, and by-reference scopes to their student_ids.
 // Refunds are a staff-only money-movement action — never parent/student.
 const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
+
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 
 /**
  * `/payments/*` alias surface consumed by the portal's PaymentGateway
@@ -52,26 +56,32 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Look up a payment by its gateway payment_reference',
   })
+  @ApiOkResponse({ type: PaymentByReferenceResponseDto, nullable: true })
   @ApiParam({ name: 'reference' })
   byReference(
     @Param('reference') reference: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.service.findByReference(
       req.user.sub,
       reference,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
 
   @Post('airtel/initiate')
+  @MobileMoneyPrompt('airtel')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
-  airtel(@Body() dto: AirtelInitiateDto, @Req() req: AuthenticatedRequest) {
+  @ApiResponse({ status: 201, description: 'Created' })
+  @LegacyFinanceWriterRoute()
+  airtel(@Body() dto: AirtelInitiateDto, @Req() req: RoleScopedRequest) {
     return this.service.airtelInitiate(
       req.user.sub,
       dto,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
 
@@ -80,14 +90,25 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
-  bankInitiate(@Body() dto: BankInitiateDto, @Req() req: AuthenticatedRequest) {
-    return this.bank.bankInitiate(req.user.sub, dto, req.authorizedRoles ?? []);
+  @LegacyFinanceWriterRoute()
+  bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
+    return this.bank.bankInitiate(
+      req.user.sub,
+      dto,
+      req.authorizedRoles ?? [],
+      ...tenantArg(req),
+    );
   }
 
+  // FR-029: no provider refund operation is admitted; answers the registered
+  // 404 from the guard before any read and never reaches a provider writer.
   @Post('stripe/refund')
   @Roles(...REFUND_ROLES)
-  @ApiOperation({ summary: 'Refund a Stripe payment' })
-  stripeRefund(@Body() dto: StripeRefundDto, @Req() req: AuthenticatedRequest) {
-    return this.service.stripeRefund(req.user.sub, dto);
+  @ApiOperation({
+    summary: 'Refund a Stripe payment (disabled: no provider refund operation)',
+  })
+  @LegacyFinanceWriterRoute()
+  stripeRefund(): never {
+    throw disabledOperation();
   }
 }

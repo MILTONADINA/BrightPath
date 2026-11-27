@@ -27,6 +27,7 @@ import {
   fetchDVCFaculties,
   fetchResearchProjects,
   fetchThesisSubmissions,
+  fetchDVCPending,
   // Department Chair Dashboard
   fetchDeptChairStats,
   fetchDeptCourses,
@@ -50,6 +51,8 @@ export type {
   LecturerStats,
   RegistrarStats,
   DVCStats,
+  DVCPendingItem,
+  DVCPendingPage,
   DeptChairStats,
 } from '@/lib/api/university';
 
@@ -190,6 +193,14 @@ export function useThesisSubmissions(tenantId: string | undefined) {
     queryKey: ['dvc-thesis-submissions', tenantId],
     queryFn: () => fetchThesisSubmissions(tenantId!),
     enabled: !!tenantId,
+  });
+}
+
+export function useDVCPending(tenantId: string | undefined, kind: 'research' | 'thesis', page: number, enabled = true) {
+  return useQuery({
+    queryKey: ['dvc-pending', tenantId, kind, page],
+    queryFn: () => fetchDVCPending(kind, page),
+    enabled: !!tenantId && enabled,
   });
 }
 

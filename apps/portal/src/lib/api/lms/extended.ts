@@ -3,6 +3,8 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows } from '../pagination';
+import { fetchAllMaterialRows } from './material-pages';
 import type { CourseMaterial } from './materials';
 
 // ============================================================================
@@ -13,12 +15,16 @@ export interface CourseMaterialWithDetails extends CourseMaterial {
   courses?: { name: string; code: string } | null;
   classes?: { name: string } | null;
   profiles?: { full_name: string } | null;
-  category?: 'notes' | 'assignment' | 'past_paper' | 'reference' | 'other';
+  category?: CourseMaterial['material_type'];
   download_count?: number;
 }
 
 export async function fetchCourseMaterialsWithDetails(_tenantId?: string): Promise<CourseMaterialWithDetails[]> {
-  const { data } = await backendApi.get<CourseMaterialWithDetails[]>('/lms/materials/detailed');
+  const data = await fetchAllMaterialRows<CourseMaterialWithDetails>(
+    '/lms/materials/detailed',
+    {},
+    'Course materials'
+  );
   return data.map(m => ({ ...m, category: (m.material_type as CourseMaterialWithDetails['category']) || 'other', download_count: 0 }));
 }
 
@@ -73,8 +79,14 @@ export async function deleteCourseMaterialWithStorage(materialId: string): Promi
   await backendApi.delete(`/lms/materials/${materialId}`, { params: { deleteStorage: true } });
 }
 
-export async function downloadCourseMaterial(materialId: string, filePath?: string): Promise<string> {
-  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`, { params: { filePath } });
+/**
+ * Returns a short-lived signed URL for the material's server-stored file. The
+ * storage key is chosen by NestJS from the material record; the client never
+ * sends a storage path. `_filePath` is accepted only so existing callers still
+ * compile and is deliberately ignored (the backend rejects a `filePath` query).
+ */
+export async function downloadCourseMaterial(materialId: string, _filePath?: string): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`);
   return data.url;
 }
 
@@ -118,10 +130,12 @@ function normaliseReportStatus(status?: string | null): ClassEnrollmentForReport
 }
 
 export async function fetchClassEnrollmentsForReports(classId: string): Promise<ClassEnrollmentForReport[]> {
-  const { data } = await backendApi.get<DetailedEnrollmentRow[]>(`/enrollments/class/${classId}/detailed`, {
-    params: { status: 'enrolled' },
-  });
-  return data.map((row) => {
+  const enrollments = await fetchAllNumberedRows<DetailedEnrollmentRow>((page) =>
+    backendApi.get<DetailedEnrollmentRow[]>('/enrollments', {
+      params: { classSectionId: classId, status: 'enrolled', page, limit: 100 },
+    }),
+  );
+  return enrollments.map((row) => {
     const student = row.students;
     const fullName =
       student?.profiles?.full_name ||

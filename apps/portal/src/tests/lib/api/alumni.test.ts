@@ -25,14 +25,13 @@ import {
   fetchAlumniById,
   addAlumniEmployment,
   updateAlumniEmployment,
-  recordAlumniDonation,
-  markThankYouSent,
   fetchAlumniDonations,
   getAlumniDonationStats,
   createAlumniEvent,
   fetchAlumniEvents,
   getAlumniStatistics,
 } from '@/lib/api/alumni';
+import * as alumniApi from '@/lib/api/alumni';
 
 describe('api/alumni', () => {
   beforeEach(() => {
@@ -64,7 +63,9 @@ describe('api/alumni', () => {
   it('fetchAlumni calls GET /alumni with params', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
     const result = await fetchAlumni({ graduationYear: 2020, limit: 10 });
-    expect(mockGet).toHaveBeenCalledWith('/alumni', { params: { graduationYear: 2020, limit: 10 } });
+    expect(mockGet).toHaveBeenCalledWith('/alumni', {
+      params: { graduationYear: 2020, search: undefined, limit: 100 },
+    });
     expect(result).toHaveLength(1);
   });
 
@@ -96,7 +97,34 @@ describe('api/alumni', () => {
   it('fetchAlumni works with no params', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchAlumni();
-    expect(mockGet).toHaveBeenCalledWith('/alumni', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/alumni', {
+      params: { graduationYear: undefined, search: undefined, limit: 100 },
+    });
+  });
+
+  it('fetchAlumni follows the authoritative cursor and keeps page-two alumni', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: [{ id: 'al1' }],
+        meta: { hasMore: true, nextCursor: 'alumni-page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'al101' }],
+        meta: { hasMore: false, nextCursor: null },
+      });
+
+    const result = await fetchAlumni({ graduationYear: 2020 });
+
+    expect(result.map((row) => row.id)).toEqual(['al1', 'al101']);
+    // FR-002 (feature 45): the record list never sends a directory `search`.
+    expect(mockGet.mock.calls[1][1].params).not.toHaveProperty('search');
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/alumni', {
+      params: {
+        graduationYear: 2020,
+        limit: 100,
+        after: 'alumni-page-2',
+      },
+    });
   });
 
   it('fetchAlumniById calls GET /alumni/:id and maps the row', async () => {
@@ -170,103 +198,17 @@ describe('api/alumni', () => {
 
   // ---- Donations ----
 
-  it('recordAlumniDonation posts to POST /alumni/:alumniId/contributions (not /alumni/donations)', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1', amount: 5000 } });
-    const result = await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: '3f2a6c1e-9b4d-4e8a-9c2f-1a2b3c4d5e6f',
-      amount: 5000,
-      currency: 'KES',
-      donation_type: 'monetary',
-      purpose: 'Library fund',
-      payment_method: 'mpesa',
-      donation_date: '2026-01-01',
-      is_anonymous: false,
-    } as never);
-    // Repointed to the registered contributions create route.
-    expect(mockPost).toHaveBeenCalledWith(
-      '/alumni/3f2a6c1e-9b4d-4e8a-9c2f-1a2b3c4d5e6f/contributions',
-      expect.any(Object)
-    );
-    // Must NOT hit the non-existent dead-write route.
-    expect(mockPost).not.toHaveBeenCalledWith('/alumni/donations', expect.anything());
-    expect(result.amount).toBe(5000);
-  });
-
-  it('recordAlumniDonation maps the body to the CreateContributionDto whitelist only', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1' } });
-    await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: '7c9e6b0a-1d2f-4a3b-8c5d-6e7f8a9b0c1d',
-      amount: 2500,
-      currency: 'USD',
-      donation_type: 'scholarship',
-      purpose: 'STEM scholarship',
-      payment_method: 'card',
-      payment_reference: 'ref-123',
-      donation_date: '2026-02-15',
-      is_anonymous: true,
-      receipt_number: 'RCPT-9',
-    } as never);
-    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    expect(body).toEqual({
-      contribution_type: 'scholarship',
-      description: 'STEM scholarship',
-      amount: 2500,
-      contribution_date: '2026-02-15',
-      currency: 'USD',
-      purpose: 'STEM scholarship',
-      payment_method: 'card',
-    });
-    // Non-whitelisted keys (would 400 under forbidNonWhitelisted) are dropped.
-    expect(body).not.toHaveProperty('donation_type');
-    expect(body).not.toHaveProperty('donation_date');
-    expect(body).not.toHaveProperty('is_anonymous');
-    expect(body).not.toHaveProperty('payment_reference');
-    expect(body).not.toHaveProperty('receipt_number');
-    expect(body).not.toHaveProperty('tenant_id');
-    expect(body).not.toHaveProperty('alumni_id');
-  });
-
-  it('recordAlumniDonation derives a non-empty description when purpose is blank', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'don1' } });
-    await recordAlumniDonation({
-      tenant_id: 't1',
-      alumni_id: 'b1c2d3e4-f5a6-4b7c-8d9e-0a1b2c3d4e5f',
-      amount: 100,
-      currency: 'KES',
-      donation_type: 'monetary',
-      purpose: '   ',
-      donation_date: '2026-03-01',
-      is_anonymous: false,
-    } as never);
-    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    // description is @IsNotEmpty in the DTO — must fall back, never empty.
-    expect(body.description).toBe('monetary donation');
-  });
-
-  it('recordAlumniDonation throws when alumni_id is missing (no path target)', async () => {
-    await expect(
-      recordAlumniDonation({
-        tenant_id: 't1',
-        alumni_id: '',
-        amount: 100,
-        currency: 'KES',
-        donation_type: 'monetary',
-        donation_date: '2026-03-01',
-        is_anonymous: false,
-      } as never)
-    ).rejects.toThrow(/alumni_id/);
+  // Feature 44 FR-005: recordAlumniDonation (typed amount -> POST
+  // /alumni/:alumniId/contributions) is removed because the backend refuses
+  // it. Money enters only through a finance settlement link, so no typed
+  // donation amount can be written from this client.
+  it('recordAlumniDonation is no longer exported and no contribution write is possible', () => {
+    expect(alumniApi).not.toHaveProperty('recordAlumniDonation');
+    expect(alumniApi).not.toHaveProperty('markThankYouSent');
     expect(mockPost).not.toHaveBeenCalled();
   });
 
-  it('markThankYouSent calls POST /alumni/donations/:id/thank-you', async () => {
-    mockPost.mockResolvedValue({});
-    await markThankYouSent('don1');
-    expect(mockPost).toHaveBeenCalledWith('/alumni/donations/don1/thank-you');
-  });
-
-  it('fetchAlumniDonations GETs /alumni/donations and maps the contribution_* columns', async () => {
+  it('fetchAlumniDonations pages the canonical collection and maps contribution columns', async () => {
     // R54-01: backend columns are contribution_type/contribution_date/anonymous.
     mockGet.mockResolvedValue({
       data: [
@@ -279,7 +221,9 @@ describe('api/alumni', () => {
       ],
     });
     const result = await fetchAlumniDonations({ alumniId: 'al1' });
-    expect(mockGet).toHaveBeenCalledWith('/alumni/donations', { params: { alumniId: 'al1' } });
+    expect(mockGet).toHaveBeenCalledWith('/alumni/collection-pages/donations', {
+      params: { alumniId: 'al1', year: undefined, limit: 100 },
+    });
     expect(result[0].donation_type).toBe('monetary');
     expect(result[0].donation_date).toBe('2026-01-01');
     expect(result[0].is_anonymous).toBe(true);
@@ -287,66 +231,105 @@ describe('api/alumni', () => {
 
   it('getAlumniDonationStats calls GET /alumni/donations/stats', async () => {
     mockGet.mockResolvedValue({
-      data: { totalDonations: 10, totalAmount: 50000, byType: { monetary: 8, inKind: 2, scholarship: 0, infrastructure: 0 } },
+      data: {
+        source: 'finance_ledger',
+        totalDonations: 10,
+        totalAmount: '50000.00',
+        currency: 'KES',
+        mixedCurrency: false,
+        amountsByCurrency: [{ currency: 'KES', amount: '50000.00', count: 10 }],
+        unprovedCount: 2,
+        unreconciledCount: 1,
+        ledgerCorrectedCount: 0,
+        legacyUnverifiedCount: 1,
+        complete: true,
+      },
     });
     const result = await getAlumniDonationStats(2026);
     expect(mockGet).toHaveBeenCalledWith('/alumni/donations/stats', { params: { year: 2026 } });
-    expect(result.totalAmount).toBe(50000);
-    expect(result.byType.monetary).toBe(8);
+    // INV-MONEY-002: totals are exact decimal strings, per currency.
+    expect(result.totalAmount).toBe('50000.00');
+    expect(result.amountsByCurrency[0]).toEqual({ currency: 'KES', amount: '50000.00', count: 10 });
   });
 
   // ---- Events ----
 
-  it('createAlumniEvent maps input to CreateEventDto (event_name, no forbidden keys)', async () => {
-    // R54-02: backend column/DTO field is event_name (not title); the route
-    // uses whitelist + forbidNonWhitelisted, so title/event_type/tenant_id/
-    // is_published/created_by must be stripped or it 400s. tenant_id is
-    // server-derived from the JWT.
-    mockPost.mockResolvedValue({ data: { id: 'ev1', title: 'Reunion 2026' } });
+  it('createAlumniEvent posts the versioned draft contract (no forbidden keys)', async () => {
+    // Feature 46: POST /alumni/events takes the versioned draft contract
+    // (school-local start/end, location_ref_id); tenant_id and the author are
+    // server-derived, and the route uses forbidNonWhitelisted.
+    mockPost.mockResolvedValue({
+      data: {
+        event_id: 'ev1',
+        organization_id: 'org-1',
+        state: 'DRAFT',
+        current_version: 1,
+        published_version: null,
+        version: { title: 'Reunion 2026', local_start: '2026-12-01T18:00', description: 'Class of 2016' },
+      },
+    });
     const result = await createAlumniEvent({
-      tenant_id: 't1',
+      organization_id: 'org-1',
       title: 'Reunion 2026',
-      event_date: '2026-12-01',
-      location: 'Main Hall',
-      description: 'Class of 2016',
       event_type: 'reunion',
-      is_published: true,
-      created_by: 'user1',
-    });
-    expect(mockPost).toHaveBeenCalledWith('/alumni/events', {
-      event_name: 'Reunion 2026',
-      event_date: '2026-12-01',
+      local_start: '2026-12-01T18:00',
+      location_ref_id: 'loc-1',
       description: 'Class of 2016',
-      location: 'Main Hall',
+      intent_id: 'intent-1',
     });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/alumni/events',
+      {
+        organization_id: 'org-1',
+        title: 'Reunion 2026',
+        event_type: 'reunion',
+        description: 'Class of 2016',
+        local_start: '2026-12-01T18:00',
+        location_ref_id: 'loc-1',
+        intent_id: 'intent-1',
+      },
+      { headers: { 'Idempotency-Key': 'intent-1' } },
+    );
     // No forbidden keys leak into the request body.
     const sentBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
-    expect(sentBody).not.toHaveProperty('title');
-    expect(sentBody).not.toHaveProperty('event_type');
     expect(sentBody).not.toHaveProperty('tenant_id');
     expect(sentBody).not.toHaveProperty('is_published');
     expect(sentBody).not.toHaveProperty('created_by');
+    expect(sentBody).not.toHaveProperty('location');
+    expect(sentBody).not.toHaveProperty('event_date');
+    expect(result.id).toBe('ev1');
     expect(result.title).toBe('Reunion 2026');
+    expect(result.event_date).toBe('2026-12-01');
+    expect(result.is_published).toBe(false);
   });
 
-  it('fetchAlumniEvents GETs /alumni/events and maps event_name -> title', async () => {
-    // R54-02: backend column is event_name (no title/event_type column).
-    mockGet.mockResolvedValue({ data: [{ id: 'ev1', event_name: 'Networking' }] });
-    const result = await fetchAlumniEvents({ upcoming: true, isPublished: true, limit: 5 });
-    expect(mockGet).toHaveBeenCalledWith('/alumni/events', { params: { upcoming: true } });
+  it('fetchAlumniEvents pages the canonical collection and maps event_name -> title', async () => {
+    // Feature 46: GET /alumni/events is one keyset page. event_name is the stored column.
+    mockGet.mockResolvedValue({ data: { items: [{ id: 'ev1', event_name: 'Networking' }], next_cursor: null } });
+    const result = await fetchAlumniEvents({ upcoming: true, limit: 5 });
+    expect(mockGet).toHaveBeenCalledWith('/alumni/events', {
+      params: { limit: 5 },
+    });
     expect(result[0].title).toBe('Networking');
-    expect(result[0].event_type).toBe('other');
+    expect(result[0]).not.toHaveProperty('event_type');
   });
 
   // ---- Statistics ----
 
   it('getAlumniStatistics calls GET /alumni/statistics', async () => {
     mockGet.mockResolvedValue({
-      data: { total: 500, recentGraduates: 50, mentors: 30, publicProfiles: 200, byDecade: { '2010s': 100 } },
+      data: {
+        label: 'RECORDS',
+        total: 500,
+        recentGraduates: 50,
+        byDecade: { '2010s': 100 },
+        notMeasured: ['mentors', 'publicProfiles'],
+      },
     });
     const result = await getAlumniStatistics();
     expect(mockGet).toHaveBeenCalledWith('/alumni/statistics');
     expect(result.total).toBe(500);
-    expect(result.mentors).toBe(30);
+    expect(result.notMeasured).toEqual(['mentors', 'publicProfiles']);
+    expect(result).not.toHaveProperty('mentors');
   });
 });

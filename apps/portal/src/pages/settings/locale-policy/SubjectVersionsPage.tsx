@@ -1,0 +1,229 @@
+/**
+ * Subjects (feature 24, US-24.2; FR-007, FR-013). Lists the school's subjects
+ * with code, name, curriculum version and status. Archive keeps every
+ * reference readable; history shows superseded and archived versions. A new
+ * subject is created from an admitted variant (POST /academic/subject-versions).
+ * Online-only (FR-006).
+ */
+import { useState, type FormEvent } from 'react';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import { visuallyHidden } from '@mui/utils';
+import Button from '@mui/material/Button';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  archiveSubject,
+  createSubject,
+  fetchLocalePolicyView,
+  fetchSubjects,
+  localePolicyErrorKind,
+  newLocalePolicyIntentId,
+  type LocalePolicySubject,
+} from '@/lib/api/locale-policy';
+import { EmptyState, FailureState, LoadingState, OfflineBanner, useOnline } from './LocalePolicyScreenState';
+
+const STATUS_LABEL: Record<LocalePolicySubject['status'], string> = {
+  active: 'Active',
+  superseded: 'Superseded (history)',
+  archived: 'Archived (history kept)',
+};
+
+export default function SubjectVersionsPage() {
+  const { getCurrentOrganizationId } = useAuth();
+  const organizationId = getCurrentOrganizationId();
+  const online = useOnline();
+  const queryClient = useQueryClient();
+  const [includeHistory, setIncludeHistory] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  // Intent per subject being archived; a retry of the same action reuses it.
+  const [intents, setIntents] = useState<Record<string, string>>({});
+
+  const subjects = useQuery({
+    queryKey: ['locale-subjects', organizationId, includeHistory],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchSubjects(organizationId as string, includeHistory),
+    retry: false,
+  });
+
+  const archive = useMutation({
+    mutationFn: (subject: LocalePolicySubject) => {
+      const intentId = intents[subject.id] ?? newLocalePolicyIntentId();
+      setIntents((prev) => ({ ...prev, [subject.id]: intentId }));
+      return archiveSubject(organizationId as string, subject, intentId);
+    },
+    onSuccess: (row) => {
+      setIntents((prev) => {
+        const next = { ...prev };
+        delete next[row.id];
+        return next;
+      });
+      setMessage('Subject archived. Existing grades and assignments still show it.');
+      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+    },
+    onError: (error) =>
+      setMessage(
+        localePolicyErrorKind(error) === 'conflict'
+          ? 'This subject changed since you opened it. Reload and try again.'
+          : 'The subject was not archived. Try again.',
+      ),
+  });
+
+  const view = useQuery({
+    queryKey: ['locale-policy-view', organizationId],
+    enabled: Boolean(organizationId) && online,
+    queryFn: () => fetchLocalePolicyView(organizationId as string),
+    retry: false,
+  });
+  const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
+  const [form, setForm] = useState({ code: '', name: '', curriculum: '', variantId: '' });
+  const [formError, setFormError] = useState<string | null>(null);
+  // One intent per open form: a retry after a lost response reuses it.
+  const [createIntent, setCreateIntent] = useState(newLocalePolicyIntentId);
+  const create = useMutation({
+    mutationFn: createSubject,
+    onSuccess: (row) => {
+      setCreateIntent(newLocalePolicyIntentId());
+      setForm((prev) => ({ ...prev, code: '', name: '' }));
+      setMessage(`Subject ${row.code} created as version ${row.version_no}.`);
+      void queryClient.invalidateQueries({ queryKey: ['locale-subjects', organizationId] });
+    },
+    onError: (error) =>
+      setFormError(
+        localePolicyErrorKind(error) === 'conflict'
+          ? 'A subject with this code or name already exists at this school.'
+          : 'The subject was not created. Check the values and try again.',
+      ),
+  });
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFormError(null);
+    if (!organizationId || !online) return;
+    if (!form.code.trim() || !form.name.trim() || !form.curriculum.trim()) {
+      return setFormError('Enter the code, name and curriculum version.');
+    }
+    if (!form.variantId) return setFormError('Choose the variant your school has adopted.');
+    create.mutate({
+      intent_id: createIntent,
+      organization_id: organizationId,
+      code: form.code.trim(),
+      name: form.name.trim(),
+      curriculum_version: form.curriculum.trim(),
+      schema_variant_id: form.variantId,
+    });
+  };
+
+  const rows = subjects.data?.data ?? [];
+  return (
+    <Box component="main" aria-labelledby="subjects-title" sx={{ p: { xs: 2, md: 3 } }}>
+      <Typography id="subjects-title" variant="h4" component="h1" gutterBottom>
+        Subjects
+      </Typography>
+      <OfflineBanner online={online} />
+      <FormControlLabel
+        control={<Switch checked={includeHistory} onChange={(e) => setIncludeHistory(e.target.checked)} />}
+        label="Show history"
+      />
+      {message && (
+        <Alert severity="info" role="status" sx={{ my: 2 }} onClose={() => setMessage(null)}>
+          {message}
+        </Alert>
+      )}
+      {subjects.isLoading && <LoadingState label="Loading subjects" />}
+      {subjects.isError && <FailureState error={subjects.error} />}
+      {subjects.isSuccess && rows.length === 0 && <EmptyState>No subjects yet.</EmptyState>}
+      {rows.length > 0 && (
+        <Table aria-label="Subjects" size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell scope="col">Code</TableCell>
+              <TableCell scope="col">Name</TableCell>
+              <TableCell scope="col">Curriculum version</TableCell>
+              <TableCell scope="col">Status</TableCell>
+              <TableCell scope="col">
+                <Box component="span" sx={visuallyHidden}>
+                  Actions
+                </Box>
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell>{s.code}</TableCell>
+                <TableCell sx={{ overflowWrap: 'anywhere' }}>{s.name}</TableCell>
+                <TableCell>{s.curriculum_version}</TableCell>
+                <TableCell>{STATUS_LABEL[s.status]}</TableCell>
+                <TableCell>
+                  {s.status === 'active' && (
+                    <Button
+                      size="small"
+                      onClick={() => archive.mutate(s)}
+                      disabled={!online || archive.isPending}
+                      aria-label={`Archive ${s.name}`}
+                    >
+                      Archive
+                    </Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      {subjects.data && !subjects.data.meta.complete && (
+        <Typography variant="body2" role="status" sx={{ mt: 1 }}>
+          Showing the first 25 subjects.
+        </Typography>
+      )}
+      {subjects.isSuccess && (
+        <Box component="form" noValidate onSubmit={submit} aria-labelledby="create-subject-title" sx={{ mt: 3 }}>
+          <Typography id="create-subject-title" component="h2" variant="h6" gutterBottom>
+            Create a subject
+          </Typography>
+          <Stack spacing={2} sx={{ maxWidth: 560 }}>
+            <TextField label="Subject code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+            <TextField label="Subject name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <TextField
+              label="Curriculum version"
+              value={form.curriculum}
+              onChange={(e) => setForm({ ...form, curriculum: e.target.value })}
+            />
+            <TextField
+              select
+              label="Adopted variant"
+              value={form.variantId}
+              onChange={(e) => setForm({ ...form, variantId: e.target.value })}
+              helperText={available.length === 0 ? 'No variant is available for this institution type yet.' : ' '}
+            >
+              {available.map((v) => (
+                <MenuItem key={v.id} value={v.id}>
+                  {v.name} (version {v.version})
+                </MenuItem>
+              ))}
+            </TextField>
+            {formError && (
+              <Alert severity="error" role="alert">
+                {formError}
+              </Alert>
+            )}
+            <Button type="submit" variant="contained" disabled={!online || create.isPending}>
+              {create.isPending ? 'Saving…' : 'Create subject'}
+            </Button>
+          </Stack>
+        </Box>
+      )}
+    </Box>
+  );
+}

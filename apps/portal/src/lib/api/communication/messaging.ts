@@ -3,6 +3,18 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchMailboxRows } from './mailbox-pages';
+import {
+  toAnnouncementQuery,
+  type AnnouncementQueryParams,
+} from './announcement-query';
+
+export type { AnnouncementQueryParams } from './announcement-query';
+
+// Notifications live in their own module (portal files cap at 300 lines);
+// re-exported so '@/lib/api/communication' keeps one public surface.
+export * from './notifications';
+
 
 // ============================================================================
 // TYPES
@@ -53,26 +65,6 @@ export interface Announcement {
   updated_at: string;
 }
 
-export interface Notification {
-  id: string;
-  tenant_id?: string | null;
-  user_id: string;
-  title: string;
-  message: string;
-  type:
-    | 'info'
-    | 'success'
-    | 'warning'
-    | 'error'
-    | 'announcement'
-    | 'payment'
-    | 'grade'
-    | 'attendance';
-  link_url?: string | null;
-  read_at?: string | null;
-  created_at: string;
-}
-
 export interface SendMessageInput {
   recipient_ids: string[];
   subject: string;
@@ -104,15 +96,23 @@ export async function sendMessage(input: SendMessageInput, _senderId?: string) {
   return data;
 }
 
-// Backend `/communication/messages` row shape (Prisma include). Distinct from
-// the portal `Message` display type used by the inbox page.
+// Backend `/communication/messages` list-item shape — CommMessageListItemDto,
+// which `messages-list.helper.ts#toListItem` builds. It is NOT a raw Prisma row:
+// the sender arrives as `sender`, the body as `content`, and `is_read` is
+// resolved server-side for the requested folder. The legacy Prisma-include keys
+// (`users`, `message_recipients`) are kept as an optional fallback so an older
+// deployment still decodes, but they are no longer what the server sends.
 interface BackendMessageRow {
   id: string;
   sender_id?: string | null;
   subject?: string | null;
+  content?: string | null;
   body?: string | null;
+  is_read?: boolean;
   created_at: string;
   sent_at?: string | null;
+  sender?: { first_name?: string; last_name?: string } | null;
+  recipient?: { first_name?: string; last_name?: string } | null;
   users?: { first_name?: string; last_name?: string } | null;
   message_recipients?: Array<{
     recipient_id?: string | null;
@@ -121,7 +121,7 @@ interface BackendMessageRow {
   }> | null;
 }
 
-interface InboxMessage {
+export interface InboxMessage {
   id: string;
   subject: string;
   content: string;
@@ -141,43 +141,46 @@ function unwrapList<T>(payload: unknown): T[] {
 }
 
 function toInboxMessage(row: BackendMessageRow, currentUserId: string): InboxMessage {
+  // `is_read` is authoritative when the server sends it (it knows which folder
+  // was asked for). The legacy fallback still needs the caller's id to find the
+  // caller's own delivery row.
   const myRecipient = row.message_recipients?.find(
     (r) => r.recipient_id === currentUserId,
   );
   return {
     id: row.id,
     subject: row.subject ?? '',
-    content: row.body ?? '',
+    content: row.content ?? row.body ?? '',
     sender_id: row.sender_id,
-    is_read: !!myRecipient?.read_at,
+    is_read: typeof row.is_read === 'boolean' ? row.is_read : !!myRecipient?.read_at,
     created_at: row.created_at ?? row.sent_at ?? new Date().toISOString(),
-    sender: row.users ?? undefined,
-    recipient: row.message_recipients?.[0]?.users ?? undefined,
+    sender: row.sender ?? row.users ?? undefined,
+    recipient: row.recipient ?? row.message_recipients?.[0]?.users ?? undefined,
   };
 }
 
-// The backend `/communication/messages` endpoint returns every message where the
-// user is sender OR recipient (no server-side inbox/sent split), so we fetch once
-// and partition client-side.
-async function fetchAllMessages(limit: number): Promise<BackendMessageRow[]> {
-  const { data } = await backendApi.get('/communication/messages', {
-    params: { limit },
-  });
-  return unwrapList<BackendMessageRow>(data);
-}
-
+// The mailbox split is SERVER-side (`CommMessagesQueryDto.folder`), and the page
+// renders these lists' lengths as the Inbox/Sent/Unread totals — so both views
+// ask for their own folder and follow `meta.hasMore` to exhaustion instead of
+// counting one capped page (INV-TRUTH-004). `limit` is the page size, not a cap
+// on the answer.
 export async function fetchInbox(userId: string, limit = 50): Promise<InboxMessage[]> {
-  const rows = await fetchAllMessages(limit);
-  return rows
-    .filter((r) => r.sender_id !== userId)
-    .map((r) => toInboxMessage(r, userId));
+  const rows = await fetchMailboxRows<BackendMessageRow>('inbox', limit);
+  return rows.map((r) => toInboxMessage(r, userId));
 }
 
 export async function fetchSentMessages(userId: string, limit = 50): Promise<InboxMessage[]> {
-  const rows = await fetchAllMessages(limit);
-  return rows
-    .filter((r) => r.sender_id === userId)
-    .map((r) => toInboxMessage(r, userId));
+  const rows = await fetchMailboxRows<BackendMessageRow>('sent', limit);
+  // The sent folder is `sender_id = caller`; a row from anyone else means the
+  // response is not the caller's mailbox, which must fail loudly rather than be
+  // rendered as their sent mail.
+  const foreign = rows.find((r) => r.sender_id != null && r.sender_id !== userId);
+  if (foreign) {
+    throw new Error(
+      `GET /communication/messages?folder=sent returned message ${foreign.id} sent by another user`,
+    );
+  }
+  return rows.map((r) => toInboxMessage(r, userId));
 }
 
 export async function markMessageRead(recipientRecordId: string): Promise<void> {
@@ -201,21 +204,21 @@ export async function createAnnouncement(
   return data;
 }
 
+/**
+ * The route paginates (`{ data, meta }`) and the backendApi interceptor unwraps
+ * only the outer `{ success, data }` envelope, so the inner list must be
+ * unwrapped here — returning the page object made the first `.map`/`.length` in
+ * any consumer throw (INV-CONTRACT-004). Filters are validated against the DTO
+ * whitelist before the request, so an unsupported filter fails as a clear error
+ * instead of a 400 from `forbidNonWhitelisted` (INV-CONTRACT-009).
+ */
 export async function fetchAnnouncements(
-  params: {
-    targetAudience?: string[];
-    isPublished?: boolean;
-    limit?: number;
-  } = {}
+  params: AnnouncementQueryParams = {}
 ): Promise<Announcement[]> {
   const { data } = await backendApi.get<Announcement[]>('/communication/announcements', {
-    params: {
-      targetAudience: params.targetAudience?.join(','),
-      isPublished: params.isPublished,
-      limit: params.limit,
-    },
+    params: toAnnouncementQuery(params),
   });
-  return data;
+  return unwrapList<Announcement>(data);
 }
 
 export async function updateAnnouncement(
@@ -231,34 +234,6 @@ export async function updateAnnouncement(
 
 export async function deleteAnnouncement(id: string): Promise<void> {
   await backendApi.delete(`/communication/announcements/${id}`);
-}
-
-// ============================================================================
-// NOTIFICATIONS
-// ============================================================================
-
-export async function fetchNotifications(userId: string, limit = 50): Promise<Notification[]> {
-  const { data } = await backendApi.get<Notification[]>('/communication/notifications', {
-    params: { userId, limit },
-  });
-  return data;
-}
-
-export async function markNotificationRead(id: string): Promise<void> {
-  await backendApi.post(`/notifications/${id}/read`);
-}
-
-export async function markAllNotificationsRead(userId: string): Promise<void> {
-  await backendApi.post('/notifications/read-all', { userId });
-}
-
-export async function getUnreadNotificationCount(userId: string): Promise<number> {
-  // Backend exposes this at /notifications/unread-count (user derived from JWT).
-  const { data } = await backendApi.get<{ count: number }>(
-    '/notifications/unread-count',
-    { params: { userId } }
-  );
-  return Number(data?.count) || 0;
 }
 
 // ============================================================================

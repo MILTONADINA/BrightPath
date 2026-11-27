@@ -16,25 +16,25 @@
  */
 export interface CurrencyBucket {
   currency: string;
-  revenue: number;
+  revenue: string;
 }
 
 export interface MrrData {
-  current_mrr: number;
-  previous_mrr: number;
+  current_mrr: string;
+  previous_mrr: string;
   /** Currency `previous_mrr` (last month's collected payments) is denominated in. */
   previous_mrr_currency?: string;
   /** Currencies with no rate — excluded from `previous_mrr`, never at parity. */
   previous_mrr_unconverted_currencies?: string[];
   growth_rate: number;
-  projected_arr: number;
+  projected_arr: string;
 }
 
 export interface MonthlyRevenueData {
   month: string;
-  revenue: number;
-  new_revenue: number;
-  churned_revenue: number;
+  revenue: string;
+  new_revenue: string;
+  churned_revenue: string;
   /** Reporting currency `revenue` is denominated in. */
   currency?: string;
   byCurrency?: CurrencyBucket[];
@@ -46,7 +46,7 @@ export interface RevenueByPlanData {
   name: string;
   tier: string;
   count: number;
-  revenue: number;
+  revenue: string;
   plan_name: string;
   plan_id: string;
   subscriber_count: number;
@@ -56,7 +56,7 @@ export interface RevenueByPlanData {
 export interface RevenueByCountryData {
   country: string;
   count: number;
-  revenue: number;
+  revenue: string;
   country_code: string;
   tenant_count: number;
   percentage: number;
@@ -71,10 +71,10 @@ export interface TopTenantData {
   name: string;
   country: string;
   level: string;
-  monthlyRevenue: number;
+  monthlyRevenue: string;
   tenant_id: string;
   tenant_name: string;
-  revenue: number;
+  revenue: string;
   plan: string;
   joined_date: string;
   /**
@@ -90,7 +90,13 @@ export interface TopTenantData {
 export interface OutstandingData {
   tenant_id: string;
   tenant_name: string;
-  amount: number;
+  amount: string;
+  /** Currency `amount` is denominated in after any server-side conversion. */
+  currency: string;
+  byCurrency: CurrencyBucket[];
+  mixedCurrency: boolean;
+  /** Native currencies excluded because the server had no matching FX rate. */
+  unconvertedCurrencies: string[];
   due_date: string;
   days_overdue: number;
   invoice_count: number;

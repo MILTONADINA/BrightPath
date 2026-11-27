@@ -9,6 +9,11 @@ function isRealIsoDate(value: string): boolean {
   );
 }
 
+function optionalCalendarDay(value?: string): string | null {
+  const day = value?.trim();
+  return day && isRealIsoDate(day) ? day : null;
+}
+
 // CSV-friendly validation schemas (handle string dates, optional fields)
 export const studentCSVSchema = z
   .object({
@@ -33,11 +38,7 @@ export const studentCSVSchema = z
     date_of_birth: z
       .string()
       .optional()
-      .transform((val) => {
-        if (!val || val.trim() === "") return null;
-        const date = new Date(val);
-        return isNaN(date.getTime()) ? null : date.toISOString().split("T")[0];
-      }),
+      .transform(optionalCalendarDay),
     gender: z.enum(["male", "female", "other"]).optional().default("male"),
     admission_number: z
       .string()
@@ -47,14 +48,9 @@ export const studentCSVSchema = z
     admission_date: z
       .string()
       .optional()
-      .transform((val) => {
-        if (!val || val.trim() === "")
-          return new Date().toISOString().split("T")[0];
-        const date = new Date(val);
-        return isNaN(date.getTime())
-          ? new Date().toISOString().split("T")[0]
-          : date.toISOString().split("T")[0];
-      }),
+      // A schema has no tenant clock. Preserve a valid literal day and leave a
+      // missing/invalid value for the import boundary to fill (INV-TIME-001).
+      .transform(optionalCalendarDay),
     guardian_name: z
       .string()
       .trim()

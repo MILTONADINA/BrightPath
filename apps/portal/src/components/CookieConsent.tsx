@@ -41,10 +41,6 @@ export function CookieConsent() {
             });
         }
 
-        // Apply performance cookies (Sentry, monitoring)
-        if (!prefs.performance && window.Sentry) {
-            window.Sentry.close();
-        }
     };
 
     const savePreferences = (prefs: CookiePreferences) => {
@@ -234,8 +230,5 @@ export function CookieConsent() {
 declare global {
     interface Window {
         gtag?: (...args: unknown[]) => void;
-        Sentry?: {
-            close: () => Promise<boolean>;
-        };
     }
 }

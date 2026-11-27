@@ -5,6 +5,7 @@ import MuiDialogActions from "@mui/material/DialogActions";
 import MuiDialogContentText from "@mui/material/DialogContentText";
 import Button from "@mui/material/Button";
 import * as React from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 // ── Context ──────────────────────────────────────────────────────────────────
 
@@ -134,13 +135,14 @@ export const AlertDialogHeader: React.FC<AlertDialogHeaderProps> = ({
 export interface AlertDialogTitleProps {
   children: React.ReactNode;
   className?: string;
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogTitle = React.forwardRef<
   HTMLHeadingElement,
   AlertDialogTitleProps
->(({ children, className }, ref) => (
-  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className}>
+>(({ children, className, sx }, ref) => (
+  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className} sx={sx}>
     {children}
   </MuiDialogTitle>
 ));
@@ -185,16 +187,33 @@ export const AlertDialogFooter: React.FC<AlertDialogFooterProps> = ({
 
 // ── AlertDialogAction ────────────────────────────────────────────────────────
 
+/**
+ * The confirm button of an alert dialog is frequently DESTRUCTIVE ("Delete
+ * all users", "Reject request"). The palette was hard-coded to `primary`, so
+ * call sites reached for `sx={{ bgcolor: 'error.main', color:
+ * 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}` — a prop this
+ * wrapper never accepted (it typed only native button attributes), and a
+ * hand-rolled re-statement of what `color="error"` already means. Forwarding
+ * MUI's own `color` keeps contrast text, hover shade and focus ring coming
+ * from the theme.
+ *
+ * `color` is omitted from the native attribute set: HTML's deprecated `color`
+ * attribute is an arbitrary string and would widen the MUI union away.
+ */
+type AlertDialogActionColor = React.ComponentProps<typeof Button>["color"];
+
 export interface AlertDialogActionProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
   children: React.ReactNode;
   className?: string;
+  /** MUI palette role for the confirm button. Defaults to `primary`. */
+  color?: AlertDialogActionColor;
 }
 
 export const AlertDialogAction = React.forwardRef<
   HTMLButtonElement,
   AlertDialogActionProps
->(({ children, onClick, className, ...props }, ref) => {
+>(({ children, onClick, className, color = "primary", ...props }, ref) => {
   const { onOpenChange } = React.useContext(AlertDialogContext);
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -207,7 +226,7 @@ export const AlertDialogAction = React.forwardRef<
       ref={ref}
       onClick={handleClick}
       variant="contained"
-      color="primary"
+      color={color}
       className={className}
       {...props}
     >
@@ -220,10 +239,18 @@ AlertDialogAction.displayName = "AlertDialogAction";
 
 // ── AlertDialogCancel ────────────────────────────────────────────────────────
 
+/**
+ * Same `color` omission as AlertDialogAction: the native attribute's `string`
+ * type reached the MUI Button through the spread and matched none of its
+ * overloads. The cancel button stays deliberately neutral, so no replacement
+ * prop is offered here.
+ */
 export interface AlertDialogCancelProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "color"> {
   children: React.ReactNode;
   className?: string;
+  /** Layout-only overrides (e.g. touch-target minHeight). */
+  sx?: SxProps<Theme>;
 }
 
 export const AlertDialogCancel = React.forwardRef<

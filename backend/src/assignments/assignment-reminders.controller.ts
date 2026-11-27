@@ -15,6 +15,8 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -25,6 +27,7 @@ import {
   CreateAssignmentRemindersDto,
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
+import { requireActorId } from '../common/require-actor-id';
 
 /**
  * AssignmentRemindersController — list / create / update the reminder rules for
@@ -34,6 +37,8 @@ import {
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentRemindersController {
@@ -49,7 +54,11 @@ export class AssignmentRemindersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.remindersService.listReminders(id, req.user?.sub ?? '');
+    return this.remindersService.listReminders(
+      id,
+      requireActorId(req.user?.sub),
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 
   @Post(':id/reminders')
@@ -66,8 +75,8 @@ export class AssignmentRemindersController {
     return this.remindersService.createReminders(
       id,
       body.reminders,
-      req.user?.sub ?? '',
-      req.userRoles,
+      requireActorId(req.user?.sub),
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -85,8 +94,8 @@ export class AssignmentRemindersController {
     return this.remindersService.updateReminder(
       reminderId,
       body,
-      req.user?.sub ?? '',
-      req.userRoles,
+      requireActorId(req.user?.sub),
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 }

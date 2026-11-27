@@ -10,13 +10,23 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import {
+  AssetJourneyAdmissionGuard,
+  AssetJourneyOperation,
+} from './journeys/asj-admission.guard';
+import {
+  INVENTORY_PATCH_FORBIDDEN_FIELDS,
+  LegacyPatchForbids,
+} from './journeys/asj-legacy-patch.guard';
 import { AssetInventoryService } from './asset-inventory.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -25,6 +35,7 @@ import {
   CreateInventoryItemDto,
   UpdateInventoryItemDto,
 } from './dto/assets.dto';
+import { InventoryListQueryDto } from './dto/inventory-list-query.dto';
 
 /**
  * Inventory items controller backing the portal "/admin/inventory" board.
@@ -44,8 +55,11 @@ export class AssetInventoryController {
   @Get('inventory')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List inventory items' })
-  list(@Request() req: { user: { sub: string } }) {
-    return this.inventoryService.list(req.user.sub);
+  list(
+    @Query() query: InventoryListQueryDto,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.inventoryService.list(req.user.sub, query);
   }
 
   @Post('inventory')
@@ -58,9 +72,12 @@ export class AssetInventoryController {
     return this.inventoryService.create(data, req.user.sub);
   }
 
+  // FR-016: quantity, location, status and value change only via journeys.
+  @LegacyPatchForbids(INVENTORY_PATCH_FORBIDDEN_FIELDS)
   @Patch('inventory/:id')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Update an inventory item' })
+  @ApiOperation({ summary: 'Update descriptive inventory item fields' })
+  @ApiResponse({ status: 200, description: 'Inventory item updated' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -70,6 +87,9 @@ export class AssetInventoryController {
     return this.inventoryService.update(id, data, req.user.sub);
   }
 
+  // FR-016 / O-58-5 (O-48-6): legacy writer disabled until the journey is admitted.
+  @UseGuards(AssetJourneyAdmissionGuard)
+  @AssetJourneyOperation('legacy.inventory.delete')
   @Delete('inventory/:id')
   @Roles(UserRole.ADMIN)
   @HttpCode(204)

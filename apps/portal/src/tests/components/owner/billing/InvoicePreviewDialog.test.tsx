@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
@@ -36,7 +36,7 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const mockInvoice: BillingInvoice = {
+const mockInvoice: BillingInvoice & { currency: string } = {
   id: 'inv1',
   tenant_id: 't1',
   organization_id: 'o1',
@@ -44,14 +44,15 @@ const mockInvoice: BillingInvoice = {
   invoice_number: 'INV-2024-001',
   billing_period_start: '2024-01-01',
   billing_period_end: '2024-01-31',
-  total_amount: 15000,
-  paid_amount: 0,
+  total_amount: '15000.00',
+  paid_amount: '0.00',
   status: 'pending',
   due_date: '2024-02-15',
   paid_at: null,
   created_at: '2024-01-05T10:00:00Z',
   updated_at: '2024-01-05T10:00:00Z',
-  base_amount: 15000,
+  base_amount: '15000.00',
+  currency: 'UGX',
   tenant_name: 'Acme School',
   plan_name: 'Professional Plan',
 };
@@ -149,5 +150,37 @@ describe('InvoicePreviewDialog', () => {
       <InvoicePreviewDialog invoice={mockInvoice} organization={mockOrganization} open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText('Acme School')).toBeTruthy();
+  });
+
+  it('renders every amount in the invoice row currency', () => {
+    const { getAllByText, queryByText } = wrap(
+      <InvoicePreviewDialog invoice={mockInvoice} organization={mockOrganization} open={true} onOpenChange={vi.fn()} />
+    );
+    expect(getAllByText('USh 15,000').length).toBeGreaterThan(0);
+    expect(queryByText(/KSh/)).toBeNull();
+  });
+
+  it('uses a neutral tax caption when the invoice carries no payer tax snapshot', () => {
+    const invoice = { ...mockInvoice, tax_amount: '500.00' };
+    const { getByText, queryByText } = wrap(
+      <InvoicePreviewDialog invoice={invoice} organization={mockOrganization} open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(getByText('Tax')).toBeTruthy();
+    expect(queryByText(/VAT \(16%\)/)).toBeNull();
+  });
+
+  it('renders the payer tax type and rate stamped on the invoice', () => {
+    const invoice = {
+      ...mockInvoice,
+      tax_amount: '500.00',
+      tax_snapshot: { enabled: true, type: 'gst', rate: '18.00' },
+    };
+    const { getByText, queryByText } = wrap(
+      <InvoicePreviewDialog invoice={invoice} organization={mockOrganization} open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(getByText('Tax (GST 18%)')).toBeTruthy();
+    expect(queryByText(/VAT \(16%\)/)).toBeNull();
   });
 });

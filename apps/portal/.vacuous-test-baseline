@@ -1,0 +1,12 @@
+1459
+# 2026-08-21: 159 -> 1532. This jump is a DETECTOR FIX, not a regression.
+# scripts/portal-vacuous-test-ratchet.sh's ENV_CONSTANTS listed the jsdom
+# globals but not `container` / `baseElement` — the objects Testing Library's
+# render() manufactures and attaches BEFORE the component mounts. So
+# expect(container).toBeTruthy() scored as a real assertion when it reports
+# exactly what the zero-assertion shape reports: that render() returned.
+# 1,373 portal it() bodies were sitting in that hole, and worse, any of the
+# 159 the gate did see could be retired by appending one such line — the
+# ratchet walking DOWN with no change in what the suite proves.
+# 1532 is the honest count. Drive it down by giving those bodies an assertion
+# that can fail (a queried element, a rendered string), never by re-baselining.

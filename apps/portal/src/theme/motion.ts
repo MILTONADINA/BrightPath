@@ -4,7 +4,7 @@
  * Based on Material Design motion principles
  */
 
-import { keyframes } from '@mui/system';
+import { keyframes } from '@mui/material/styles';
 
 // ============================================================================
 // DURATION TOKENS

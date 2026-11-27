@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../auth/sync_session_fence.dart';
-import 'sync_queue.dart';
+import '../../offline/local_pending_notice.dart';
+import '../../features/offline_outbox/offline_outbox_entry.dart';
+import '../../features/sync_repair/sync_failed_actions.dart';
+import '../../features/sync_repair/widgets/sync_status_strip.dart';
+import '../auth/auth_service.dart';
+import 'intent_status/intent_attention_provider.dart';
+import 'intent_status/intent_attention_view.dart';
+import 'intent_status/intent_status_panel.dart';
+import '../router/app_router.dart' show routerProvider;
+import '../../features/offline_attention/offline_attention_routes_paths.dart';
+import 'sync_failure_banner_view.dart';
 import 'sync_service.dart';
 
 // ---------------------------------------------------------------------------
@@ -10,7 +19,12 @@ import 'sync_service.dart';
 
 class _BannerDismissedNotifier extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    ref.watch(
+      authProvider.select((auth) => (auth.user?.id, auth.tenantId)),
+    );
+    return false;
+  }
 
   void dismiss() => state = true;
   void show() => state = false;
@@ -23,7 +37,12 @@ final _bannerDismissedProvider =
 
 class _LastSeenFailedCountNotifier extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    ref.watch(
+      authProvider.select((auth) => (auth.user?.id, auth.tenantId)),
+    );
+    return 0;
+  }
 
   void update(int count) => state = count;
 }
@@ -35,10 +54,13 @@ final _lastSeenFailedCountProvider =
   _LastSeenFailedCountNotifier.new,
 );
 
-/// Production-ready banner that appears at the top of the screen when sync
-/// operations have permanently failed (exceeded max retries).
+/// Production-ready banner stack at the top of the screen.
 ///
-/// - Shows: "{N} changes couldn't sync. Tap to retry."
+/// - FR-025: always shows the derived sync status ([SyncStatusStrip]) unless
+///   every change is synced; Wi-Fi with NestJS unreachable reads "not
+///   synchronized" and one open conflict keeps "all changes synced" false.
+/// - When sync operations have permanently failed (exceeded max retries):
+/// - Shows: "{N} changes couldn't sync" with Retry and Copy recovery actions.
 /// - Retry button triggers an immediate [SyncService.processQueue].
 /// - Dismiss hides until the next *new* failure.
 /// - Uses the app's error color scheme for visibility.
@@ -69,109 +91,39 @@ class SyncStatusBanner extends ConsumerWidget {
 
     return Column(
       children: [
+        // Feature 39 FR-002: local intent is local/pending, with device-loss RPO.
+        LocalPendingNotice(pendingCount: syncState.pendingCount),
+        const OfflineOutboxEntry(), // feature 39: typed outbox list
+        SyncStatusStrip(
+          // The banner sits above the Navigator (MaterialApp.builder), so it
+          // navigates through the app router rather than its own context.
+          onReview: (hasConflicts) => ref
+              .read(routerProvider)
+              .push(hasConflicts ? '/sync/conflicts' : '/sync/repair'),
+        ),
         if (showBanner)
-          _SyncFailureBanner(
+          SyncFailureBannerView(
             failedCount: syncState.failedCount,
-            onRetry: () => _retrySyncOperations(ref),
+            profileUnavailableCount: syncState.profileUnavailableCount,
+            onRetry: () => retryFailedSyncOperations(ref),
+            onCopy: () => copyFailedSyncOperations(context, ref),
+            onDiscard: () => discardFailedSyncOperations(context, ref),
             onDismiss: () {
               ref.read(_bannerDismissedProvider.notifier).dismiss();
             },
+            // The banner sits above the Navigator (MaterialApp.builder), so it
+            // navigates through the stable router instance.
+            onReview: () => ref.read(routerProvider).push(offlineAttentionPath),
           ),
+        IntentStatusPanel(
+          padTop: !showBanner,
+          onRetryFailed: () => retryFailedSyncOperations(ref),
+        ),
+        // ADR-012 F15: a server-rejected typed intent is named here, above the
+        // content, for the signed-in owner. Nothing is hidden or auto-retried.
+        IntentAttentionView(attention: ref.watch(intentAttentionProvider)),
         Expanded(child: child),
       ],
-    );
-  }
-
-  Future<void> _retrySyncOperations(WidgetRef ref) async {
-    // F-007: actually resurrect the permanently-failed ops first
-    // (failed→pending, retries=0) — processQueue alone only iterates `pending`
-    // and would no-op for failed ops. Then drain.
-    try {
-      final userId = SyncSessionFence.userId;
-      final tenantId = SyncSessionFence.tenantId;
-      // An untouched fence is the legacy/test-unfenced mode. Once auth has
-      // initialized, signed-out or half-hydrated scope must fail closed.
-      if (SyncSessionFence.hasKnownSessionScope &&
-          (userId == null || tenantId == null)) {
-        return;
-      }
-      await ref
-          .read(syncQueueProvider)
-          .requeueFailed(userId: userId, tenantId: tenantId);
-      ref.read(syncServiceProvider).processQueue(force: true);
-    } catch (_) {
-      // syncServiceProvider may throw if API client isn't ready yet;
-      // the periodic sync will pick the requeued ops up next cycle regardless.
-    }
-  }
-}
-
-class _SyncFailureBanner extends StatelessWidget {
-  final int failedCount;
-  final VoidCallback onRetry;
-  final VoidCallback onDismiss;
-
-  const _SyncFailureBanner({
-    required this.failedCount,
-    required this.onRetry,
-    required this.onDismiss,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final errorColor = theme.colorScheme.error;
-    final onErrorColor = theme.colorScheme.onError;
-
-    return Material(
-      elevation: 2,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        color: errorColor,
-        child: SafeArea(
-          bottom: false,
-          child: Row(
-            children: [
-              Icon(Icons.sync_problem, color: onErrorColor, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '$failedCount ${failedCount == 1 ? 'change' : 'changes'}'
-                  ' couldn\'t sync. Tap to retry.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onErrorColor,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onRetry,
-                style: TextButton.styleFrom(
-                  foregroundColor: onErrorColor,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Retry',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                onPressed: onDismiss,
-                icon: Icon(Icons.close, color: onErrorColor, size: 18),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                tooltip: 'Dismiss',
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

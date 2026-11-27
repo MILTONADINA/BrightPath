@@ -1,14 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { listCounselingSessions } from './students-counseling-list.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { buildCounselingSessionData } from './students-profile.helpers';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import type { PageWindow } from '../common/dto/page-window.dto';
+import type { StudentRecordPageQueryDto } from './dto/student-record-page-query.dto';
+import { studentByProfileSelect } from './student-by-profile-select';
 import {
+  callerStudentScopeWhere,
   enforceParentChildAccess,
   CallerContext,
 } from './students-profile-access.helper';
+import {
+  getStudentAchievements,
+  getStudentCertificates,
+} from './students-profile-records.helper';
 
 export type { CallerContext } from './students-profile-access.helper';
 
@@ -16,67 +26,43 @@ export type { CallerContext } from './students-profile-access.helper';
 export class StudentsProfileService {
   constructor(private prisma: PrismaService) {}
 
-  async getCertificates(studentId: string, tenantId: string) {
-    return this.prisma.student_certificates.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { issued_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async getAchievements(studentId: string, tenantId: string) {
-    return this.prisma.student_achievements.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { achievement_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async getCounselingSessions(
+  async getCertificates(
+    studentId: string,
     tenantId: string,
+    page?: StudentRecordPageQueryDto,
+  ) {
+    return getStudentCertificates(this.prisma, studentId, tenantId, page);
+  }
+
+  async getAchievements(
+    studentId: string,
+    tenantId: string,
+    page?: StudentRecordPageQueryDto,
+  ) {
+    return getStudentAchievements(this.prisma, studentId, tenantId, page);
+  }
+
+  getCounselingSessions(
+    tenantId: string,
+    scope: ActorOrganizationScope,
     studentId?: string,
     counselorId?: string,
+    window?: PageWindow,
   ) {
-    const where: Prisma.counseling_sessionsWhereInput = { tenant_id: tenantId };
-    if (studentId) where.student_id = studentId;
-    if (counselorId) where.counselor_id = counselorId;
-
-    const sessions = await this.prisma.counseling_sessions.findMany({
-      where,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-        staff: {
-          select: {
-            deleted_at: true, // R70: to null-out a soft-deleted counselor below
-            users: { select: { first_name: true, last_name: true } },
-          },
-        },
-      },
-      orderBy: { session_date: 'desc' },
-      take: 100,
-    });
-    // R70: hide a soft-deleted counselor (no cascade nulls counselor_id).
-    return sessions.map((s) => ({
-      ...s,
-      staff: s.staff?.deleted_at ? null : s.staff,
-    }));
+    return listCounselingSessions(
+      this.prisma,
+      tenantId,
+      scope,
+      studentId,
+      counselorId,
+      window,
+    );
   }
 
   async createCounselingSession(
     data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
     userId: string,
+    scope: ActorOrganizationScope,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -93,6 +79,7 @@ export class StudentsProfileService {
       this.prisma,
       user.tenant_id,
       data,
+      scope,
     );
     return this.prisma.counseling_sessions.create({ data: createData });
   }
@@ -110,7 +97,12 @@ export class StudentsProfileService {
     });
     if (!enrollment?.class_sections?.id) return { count: 0 };
     const count = await this.prisma.class_subjects.count({
-      where: { class_section_id: enrollment.class_section_id },
+      where: {
+        class_section_id: enrollment.class_section_id,
+        tenant_id: tenantId,
+        class_sections: { is: { tenant_id: tenantId } },
+        subjects: { is: { tenant_id: tenantId } },
+      },
     });
     return { count };
   }
@@ -121,20 +113,18 @@ export class StudentsProfileService {
     caller?: CallerContext,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
-      include: {
-        student_enrollments: {
-          where: {
-            status: { in: ENROLLED_STATUSES },
-            deleted_at: null,
-          },
-          include: {
-            class_sections: { include: { classes: true, grade_levels: true } },
-          },
-        },
+      where: {
+        profile_id: profileId,
+        deleted_at: null,
+        tenant_id: tenantId,
+        ...callerStudentScopeWhere(caller),
       },
+      select: studentByProfileSelect(tenantId),
     });
-    await enforceParentChildAccess(this.prisma, student?.id, tenantId, caller);
+    if (
+      !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))
+    )
+      return null;
     return student;
   }
 
@@ -144,10 +134,26 @@ export class StudentsProfileService {
     caller?: CallerContext,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
+      where: {
+        profile_id: profileId,
+        deleted_at: null,
+        tenant_id: tenantId,
+        ...callerStudentScopeWhere(caller),
+      },
       include: {
         student_enrollments: {
-          where: { deleted_at: null },
+          where: {
+            deleted_at: null,
+            tenant_id: tenantId,
+            class_sections: {
+              is: {
+                tenant_id: tenantId,
+                classes: { is: { tenant_id: tenantId } },
+                grade_levels: { is: { tenant_id: tenantId } },
+              },
+            },
+            academic_years: { is: { tenant_id: tenantId } },
+          },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
             academic_years: true,
@@ -155,7 +161,10 @@ export class StudentsProfileService {
         },
       },
     });
-    await enforceParentChildAccess(this.prisma, student?.id, tenantId, caller);
+    if (
+      !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))
+    )
+      return null;
     return student;
   }
 
@@ -165,10 +174,18 @@ export class StudentsProfileService {
     caller?: CallerContext,
   ) {
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
-      select: { id: true },
+      where: {
+        profile_id: profileId,
+        deleted_at: null,
+        tenant_id: tenantId,
+        ...callerStudentScopeWhere(caller),
+      },
+      select: { id: true, organization_id: true },
     });
-    await enforceParentChildAccess(this.prisma, student?.id, tenantId, caller);
+    if (
+      !(await enforceParentChildAccess(this.prisma, student, tenantId, caller))
+    )
+      return null;
     return student ? { id: student.id } : null;
   }
 }

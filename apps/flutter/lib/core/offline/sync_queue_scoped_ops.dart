@@ -5,17 +5,17 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// Persist and claim a foreground transfer in one RMW. Returns false only
   /// when an inherited Retry-After keeps it durably pending for later replay,
   /// so a background drain can never race a foreground byte transfer.
-  Future<bool> enqueueClaimed(SyncOperation operation) {
+  Future<bool> enqueueClaimed(SyncOperation operation) async {
+    final stamped = await captureGenerationOf(operation);
     final now = DateTime.now().millisecondsSinceEpoch;
     return _mutate((q) {
       SyncQueueMutations.enqueue(
         q,
-        operation,
+        stamped,
         maxQueueSize: SyncQueueManager.maxQueueSize,
-        maxRetries: SyncQueueManager.maxRetries,
       );
       SyncRateLimitMutations.rebaseClockRollback(q, now);
-      return SyncQueueStateMutations.claim(q, operation.id, now);
+      return SyncQueueStateMutations.claim(q, stamped.id, now);
     });
   }
 
@@ -23,15 +23,23 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// leaves the entire batch unpersisted instead of committing a prefix.
   Future<void> enqueueBatch(List<SyncOperation> operations) async {
     if (operations.isEmpty) return;
+    final stamped = [
+      for (final operation in operations) await captureGenerationOf(operation),
+    ];
     await _mutate(
       (q) => SyncQueueMutations.enqueueBatch(
         q,
-        operations,
+        stamped,
         maxQueueSize: SyncQueueManager.maxQueueSize,
-        maxRetries: SyncQueueManager.maxRetries,
       ),
     );
   }
+
+  /// ADR-012 F7: hold one intent in quarantine under its owner. The row keeps
+  /// its payload, owner and identity; it is never dispatched again and never
+  /// re-bound to another generation (O10).
+  Future<bool> quarantine(String id) =>
+      _mutate((q) => quarantineOperation(q, id));
 
   /// Reconsider expired claims on every drain, not only at process startup.
   /// Otherwise a relaunch inside the five-minute safety lease leaves the op
@@ -41,7 +49,13 @@ extension SyncQueueScopedOps on SyncQueueManager {
     return _mutate((q) {
       SyncQueueStateMutations.recoverStaleClaims(q, now);
       SyncRateLimitMutations.rebaseClockRollback(q, now);
-      return q.where((op) => op.status == SyncStatus.pending).toList();
+      return q
+          .where(
+            (op) =>
+                op.status == SyncStatus.pending ||
+                op.status == SyncStatus.indeterminate,
+          )
+          .toList();
     });
   }
 
@@ -50,6 +64,23 @@ extension SyncQueueScopedOps on SyncQueueManager {
 
   Future<void> markCompleted(String id) =>
       _mutate((q) => SyncQueueStateMutations.markCompleted(q, id));
+
+  /// The canonical effect exists, but this durable payload remains the local
+  /// read-model handoff until an authoritative fetch observes the same identity.
+  Future<void> markCommitted(String id) =>
+      _mutate((q) => SyncQueueStateMutations.markCommitted(q, id));
+
+  Future<void> beginIndeterminateReconciliation(
+    String id,
+    String replacementId,
+  ) =>
+      _mutate(
+        (q) => SyncQueueStateMutations.beginIndeterminateReconciliation(
+          q,
+          id,
+          replacementId,
+        ),
+      );
 
   /// Preserve retry budget and pause only operations that can hit the backend
   /// throttler [bucket] that returned 429.
@@ -69,10 +100,36 @@ extension SyncQueueScopedOps on SyncQueueManager {
         ),
       );
 
+  /// Pause after an unreachable-server failure without charging the operation's
+  /// permanent-failure retry budget.
+  Future<void> deferConnectivity(
+    String id,
+    int retryNotBeforeAt,
+    int observedAt,
+    String note,
+  ) =>
+      _mutate(
+        (q) => SyncConnectivityMutations.defer(
+          q,
+          id,
+          retryNotBeforeAt,
+          observedAt,
+          note,
+        ),
+      );
+
   /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
   /// banner's "Tap to retry". Returns the count.
   Future<int> requeueFailed({String? userId, String? tenantId}) => _mutate(
-        (q) => SyncQueueStateMutations.requeueFailed(
+        (q) => SyncFailedQueueMutations.requeue(
+          q,
+          userId: userId,
+          tenantId: tenantId,
+        ),
+      );
+
+  Future<int> discardFailed({String? userId, String? tenantId}) => _mutate(
+        (q) => SyncFailedQueueMutations.discard(
           q,
           userId: userId,
           tenantId: tenantId,
@@ -106,4 +163,13 @@ extension SyncQueueScopedOps on SyncQueueManager {
           operationId: operationId,
         ),
       );
+
+  /// Feature 27 FR-005: purge every record of one owner and tenant (explicit
+  /// sign-out, revocation, profile withdrawal). Returns the removed count.
+  Future<int> purgeOwner({required String userId, required String tenantId}) =>
+      _mutate((q) {
+        final before = q.length;
+        q.removeWhere((op) => op.userId == userId && op.tenantId == tenantId);
+        return before - q.length;
+      });
 }

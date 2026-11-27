@@ -20,6 +20,7 @@ import {
   generatePdfReport,
 } from "@/lib/api/exams";
 import { downloadBlob } from "@/lib/utils/download";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const ExamReports = () => {
   const { profile } = useAuth();
@@ -28,7 +29,7 @@ const ExamReports = () => {
   const [selectedSubject, setSelectedSubject] = useState<string>("");
 
   // Get terms
-  const { data: terms } = useQuery({
+  const { data: terms, error: termsError, refetch: refetchTerms } = useQuery({
     queryKey: ["terms", profile?.tenant_id],
     queryFn: () => fetchTermsForExamReports(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
@@ -43,21 +44,21 @@ const ExamReports = () => {
   }, [terms, selectedTerm]);
 
   // Get classes
-  const { data: classes } = useQuery({
+  const { data: classes, error: classesError, refetch: refetchClasses } = useQuery({
     queryKey: ["class-sections", profile?.tenant_id],
     queryFn: () => fetchClassSections(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Get courses/subjects
-  const { data: courses } = useQuery({
+  const { data: courses, error: coursesError, refetch: refetchCourses } = useQuery({
     queryKey: ["courses", profile?.tenant_id],
     queryFn: () => fetchCoursesForReports(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Get report statistics
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useQuery({
     queryKey: ["exam-report-stats", selectedTerm, selectedClass, selectedSubject, profile?.tenant_id],
     queryFn: () => fetchExamReportStats(
       profile?.tenant_id || "",
@@ -90,6 +91,12 @@ const ExamReports = () => {
       toast.error(`Report generation failed: ${message}`);
     }
   };
+
+  // INV-TRUTH-001: failed report dependencies are not empty selectors or a
+  // legitimate no-data preview.
+  const readError = termsError || classesError || coursesError || statsError;
+  if (readError) return <ErrorState error={readError} title="Failed to load exam reports"
+    retry={() => void Promise.all([refetchTerms(), refetchClasses(), refetchCourses(), refetchStats()])} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -162,7 +169,7 @@ const ExamReports = () => {
             </Box>
           </Box>
 
-          <Button onClick={handleExportReport} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
+          <Button onClick={() => { void handleExportReport(); }} disabled={!selectedTerm} sx={{ width: { xs: '100%', md: 'auto' } }}>
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export PDF Report
           </Button>

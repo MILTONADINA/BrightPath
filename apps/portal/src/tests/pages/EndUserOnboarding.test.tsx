@@ -4,7 +4,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -23,8 +23,8 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: onboardingMocks.get }
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { auth: { getUser: onboardingMocks.getUser } }
+vi.mock('@/lib/api/authenticated-user', () => ({
+  getAuthenticatedUserId: onboardingMocks.getUser,
 }));
 
 vi.mock('@/components/onboarding/OnboardingFlow', () => ({
@@ -65,8 +65,8 @@ const wrap = (ui: React.ReactElement) => render(
 describe('EndUserOnboarding', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    onboardingMocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } } });
-    onboardingMocks.get.mockResolvedValue({ data: [] });
+    onboardingMocks.getUser.mockResolvedValue('user-1');
+    onboardingMocks.get.mockResolvedValue({ data: { data: [], meta: { total: 0, limit: 20, hasMore: false, nextCursor: null } } });
   });
 
   it('renders without crashing', () => {
@@ -75,11 +75,15 @@ describe('EndUserOnboarding', () => {
   });
 
   it('redirects a completed end-user row from the status array', async () => {
+    // GET /onboarding/state is a cursor page: { data: rows, meta }.
     onboardingMocks.get.mockResolvedValueOnce({
-      data: [
-        { persona: 'school_admin', completed_at: null },
-        { persona: 'end_user', completed_at: '2026-07-31T12:00:00.000Z' },
-      ],
+      data: {
+        data: [
+          { persona: 'school_admin', completed_at: null },
+          { persona: 'end_user', completed_at: '2026-07-31T12:00:00.000Z' },
+        ],
+        meta: { total: 2, limit: 20, hasMore: false, nextCursor: null },
+      },
     });
 
     wrap(<EndUserOnboarding />);
@@ -88,5 +92,13 @@ describe('EndUserOnboarding', () => {
       '/dashboard',
       { replace: true },
     ));
+  });
+
+  it('fails closed to auth when getUser resolves an error', async () => {
+    onboardingMocks.getUser.mockRejectedValueOnce(new Error('auth unavailable'));
+    const view = wrap(<EndUserOnboarding />);
+
+    await waitFor(() => expect(onboardingMocks.navigate).toHaveBeenCalledWith('/auth'));
+    expect(view.queryByTestId('onboardingflow')).not.toBeInTheDocument();
   });
 });

@@ -19,9 +19,9 @@ import { CurrencyBucket } from './platform-revenue-currency.helper';
  */
 export interface MonthlyRevenueData {
   month: string;
-  revenue: number;
-  new_revenue: number;
-  churned_revenue: number;
+  revenue: string;
+  new_revenue: string;
+  churned_revenue: string;
   /** Reporting currency `revenue` is denominated in. */
   currency: string;
   /** Native per-currency subtotals that make up the month. */
@@ -48,7 +48,7 @@ export interface RevenueByPlanData {
   count: number;
   plan_name: string;
   plan_id: string;
-  revenue: number;
+  revenue: string;
   subscriber_count: number;
   percentage: number;
 }
@@ -66,7 +66,7 @@ export interface RevenueByCountryData {
   country: string;
   count: number;
   country_code: string;
-  revenue: number;
+  revenue: string;
   tenant_count: number;
   percentage: number;
   /** Reporting currency `revenue` is denominated in. */

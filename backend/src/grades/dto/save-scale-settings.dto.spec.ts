@@ -73,4 +73,15 @@ describe('SaveScaleSettingsDto', () => {
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
   });
+
+  /** See GradeScaleBandDto: the label lands in a VarChar(5) column. */
+  it('REGRESSION: rejects a nested band label wider than the column', async () => {
+    const dto = plainToInstance(SaveScaleSettingsDto, {
+      settings: [
+        { grade: 'Distinction', min_score: 80, max_score: 100, points: 4 },
+      ],
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+  });
 });

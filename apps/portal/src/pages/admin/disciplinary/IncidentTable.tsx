@@ -32,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
-import { format } from 'date-fns';
+import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
 import { SEVERITY_LEVELS, INCIDENT_STATUSES, type Incident } from './disciplinaryConstants';
 
@@ -50,7 +50,7 @@ interface IncidentTableProps {
   onViewClick: (incidentId: string) => void;
 }
 
-function getSeverityBadge(severity: string) {
+function getSeverityBadge(severity: string | undefined) {
   const level = SEVERITY_LEVELS.find((s) => s.value === severity);
   if (!level) return <Badge variant="secondary">{severity}</Badge>;
   return (
@@ -172,7 +172,7 @@ export function IncidentTable({
               {incidents.map((incident) => (
                 <TableRow key={incident.id}>
                   <TableCell>
-                    {format(new Date(incident.incident_date), 'MMM dd, yyyy')}
+                    {formatDbDate(incident.incident_date, 'MMM dd, yyyy')}
                   </TableCell>
                   <TableCell sx={{ fontWeight: 500 }}>
                     {incident.students

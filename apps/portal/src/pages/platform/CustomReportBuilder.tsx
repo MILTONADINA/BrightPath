@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 
@@ -14,7 +15,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { IconButton, Tooltip } from "@mui/material";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
-import { useQueryClient } from "@tanstack/react-query";
 import { runCustomReport } from "@/lib/api/platform";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -23,7 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
-import { useCustomReports, useCustomReportMutations, type ReportDefinition } from "@/hooks/usePlatform";
+import { useCustomReports, useCustomReportMutations } from "@/hooks/usePlatform";
+import { fromReportDefinition, toReportDefinition, toRunParameters, type BuilderReport } from "./custom-report-model";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { ReportBuilderDialog } from "./ReportBuilderDialog";
 
@@ -40,9 +41,8 @@ const DATA_SOURCES = [
 export default function CustomReportBuilder() {
 
   const { toast, } = useToast();
-  const _queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<ReportDefinition | null>(null);
+  const [editing, setEditing] = useState<BuilderReport | null>(null);
   const [previewData, setPreviewData] = useState<Record<string, unknown>[] | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
@@ -64,21 +64,15 @@ export default function CustomReportBuilder() {
   const deleteMutation = deleteReport;
 
   // Run report
-  const runReport = async (report: ReportDefinition) => {
+  const runReport = async (report: BuilderReport) => {
     setPreviewLoading(true);
     try {
-      const data = await runCustomReport({
-        data_source: report.data_source as 'tenants' | 'students' | 'staff' | 'subscription_invoices' | 'plan_instances',
-        columns: report.columns,
-        filters: report.filters.map(f => ({ ...f, operator: f.operator as 'eq' })),
-        sort_by: report.sort_by,
-        sort_order: report.sort_order,
-      });
-      setPreviewData(data || []);
+      const result = await runCustomReport(report.id, toRunParameters(report));
+      setPreviewData(result?.rows ?? []);
 
       // Update last_run_at
       const updated = { ...report, last_run_at: new Date().toISOString() };
-      saveMutation.mutate(updated);
+      saveMutation.mutate(toReportDefinition(updated));
     } catch {
       toast({ title: "Error running report", variant: "destructive" });
     } finally {
@@ -112,7 +106,7 @@ export default function CustomReportBuilder() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `report-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.download = `report-${downloadDayLabel()}.csv`;
     a.click();
   };
 
@@ -175,7 +169,7 @@ export default function CustomReportBuilder() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {reports?.map((report) => (
+                {reports?.map(fromReportDefinition).map((report) => (
                   <TableRow key={report.id}>
                     <TableCell>
                       <div>
@@ -192,7 +186,7 @@ export default function CustomReportBuilder() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button size="sm" onClick={() => runReport(report)} disabled={reportsUnavailable}>
+                        <Button size="sm" onClick={() => { void runReport(report); /* runReport catches its own errors */ }} disabled={reportsUnavailable}>
                           <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Run
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => { setEditing(report); setDialogOpen(true); }} disabled={reportsUnavailable}>
@@ -268,7 +262,7 @@ export default function CustomReportBuilder() {
           onOpenChange={setDialogOpen}
           editing={editing}
           onEditingChange={setEditing}
-          onSave={(report) => saveMutation.mutate(report)}
+          onSave={(report) => saveMutation.mutate(toReportDefinition(report))}
           dataSources={DATA_SOURCES}
         />
       </Box>

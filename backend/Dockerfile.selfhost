@@ -1,0 +1,65 @@
+# Self-hosted, long-running backend. Build context: backend/ (see
+# backend/.dockerignore; .env files are never copied).
+# Self-hosted, long-running backend: `node dist/main.js` behind a reverse proxy.
+# No secrets are copied or baked in; configuration arrives via the environment
+# at `docker run` time (DATABASE_URL, CRON_SECRET, etc.).
+#
+# Base image pinned to an exact patch tag: node 24.22.1, upstream release 2026-10-20 (nodejs.org release index),
+# at least 2 weeks before the pin. The tag has linux/arm64 and linux/amd64 manifests (docker manifest inspect).
+# Bump deliberately.
+
+# Install the full dependency tree once. `prisma/` and `prisma.config.ts` are
+# copied before `npm ci` so the postinstall `prisma generate` finds the schema.
+FROM node:24.22.1-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+RUN npm ci
+
+# Compile NestJS to dist/ (includes dist/main.js and dist/cli/run-cron.js).
+FROM deps AS build
+COPY . .
+# Explicit Prisma client generation (the deps stage postinstall also runs it, on the schema copied before npm ci).
+RUN npx prisma generate
+# nest build type-checks ~2,900 modules; the default Node heap OOMs inside the
+# container. Same heap the CI deploy workflow uses (backend-deploy.yml).
+RUN NODE_OPTIONS=--max-old-space-size=8192 npm run build
+
+# Production-only tree; its postinstall regenerates the Prisma client for it.
+FROM node:24.22.1-alpine AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+RUN npm ci --omit=dev
+
+FROM node:24.22.1-alpine AS runtime
+WORKDIR /app
+# Runtime heap below the compose mem_limit (3g): the default ~1.5 GB heap OOMs at boot
+# on the full schema's Prisma client. docker-compose.yml relies on this value.
+ENV NODE_ENV=production \
+    PORT=3000 \
+    NODE_OPTIONS=--max-old-space-size=2560
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --chown=node:node prisma ./prisma
+COPY --chown=node:node package.json ./
+# ADR-007 AC-012: the production boot probe recomputes the operation catalogue digest from this file
+# (dist/release-authority -> /app/operation-catalogue.json). Root-owned and not writable by `node`, because the
+# probe refuses a catalogue the running process could rewrite.
+COPY operation-catalogue.json ./
+# Winston's file transports write logs/ under the working directory in production
+# (src/common/logger/winston.config.ts). Pre-create it so the unprivileged user can.
+RUN mkdir -p /app/logs && chown node:node /app/logs
+
+# Run as the image's unprivileged `node` user (uid 1000), never root.
+USER node
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/api/v1/health" >/dev/null || exit 1
+
+# Graceful SIGTERM: main.ts enables Nest shutdown hooks, which disconnect Prisma.
+# Use `docker stop --time 30` so in-flight requests can drain.
+CMD ["node", "dist/main.js"]

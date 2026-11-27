@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 
 // ============================================================================
 // EXTENDED WHATSAPP SETTINGS
@@ -23,6 +22,8 @@ export interface WhatsappDialogSettings {
   /** GET-only: whether an access token is stored (secret never returned). */
   is_configured?: boolean;
   // Write-only (sent on POST, never read back):
+  /** Provider secret; UpsertWhatsappSettingsDto.api_key. */
+  api_key?: string;
   access_token?: string;
   webhook_verify_token?: string;
   is_enabled?: boolean;
@@ -30,12 +31,10 @@ export interface WhatsappDialogSettings {
 }
 
 export async function fetchWhatsappDialogSettings(): Promise<WhatsappDialogSettings | null> {
-  try {
-    const { data } = await backendApi.get<WhatsappDialogSettings | null>('/settings/integrations/whatsapp');
-    return data;
-  } catch {
-    return null;
-  }
+  // Null means the tenant has not configured WhatsApp; a rejected read must
+  // not prefill the dialog as if that were persisted state (INV-TRUTH-001).
+  const { data } = await backendApi.get<WhatsappDialogSettings | null>('/settings/integrations/whatsapp');
+  return data;
 }
 
 export async function upsertWhatsappDialogSettings(
@@ -48,16 +47,14 @@ export async function upsertWhatsappDialogSettings(
   return data;
 }
 
-// The NestJS backend has no /settings/integrations/whatsapp/test handler (it
-// would 404). The live probe is the deployed `test-whatsapp-connection` Supabase
-// edge function, which exercises the provider credentials server-side.
 export async function testWhatsappConnection(
   config: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
-  return invokeEdgeFunction<{ success: boolean; error?: string }>(
-    'test-whatsapp-connection',
-    config
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/integrations/test/whatsapp',
+    { provider: String(config.provider ?? 'meta'), credentials: config },
   );
+  return data;
 }
 
 // ============================================================================
@@ -105,16 +102,14 @@ export async function upsertSmsDialogSettings(
   return data;
 }
 
-// The NestJS backend has no /settings/integrations/sms/test handler (it would
-// 404). The live probe is the deployed `test-sms-connection` Supabase edge
-// function, which exercises the provider credentials server-side.
 export async function testSmsConnection(
   config: Record<string, unknown>
 ): Promise<{ success: boolean; error?: string }> {
-  return invokeEdgeFunction<{ success: boolean; error?: string }>(
-    'test-sms-connection',
-    config
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/integrations/test/sms',
+    { provider: String(config.provider ?? 'africastalking'), credentials: config },
   );
+  return data;
 }
 
 // ============================================================================

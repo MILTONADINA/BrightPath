@@ -6,11 +6,21 @@ import {
   Request,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { AbuseBudget } from '../common/abuse-budget/abuse-budget.decorator';
+import { SEARCH_QUERY_BUDGET } from '../common/abuse-budget/abuse-budget-routes.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -21,6 +31,8 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Search')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('search')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SearchController {
@@ -36,7 +48,9 @@ export class SearchController {
   // it to the same roles (no client currently calls the global route).
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @AbuseBudget(SEARCH_QUERY_BUDGET)
   @ApiOperation({ summary: 'Global search across all entities' })
+  @ApiResponse({ status: 200, description: 'OK' })
   async globalSearch(
     @Request() req: AuthenticatedRequest,
     @Query('q') query: string,
@@ -46,8 +60,8 @@ export class SearchController {
     // Defense in depth (SEC-2): it is interpolated into Meilisearch filter
     // strings below, so assert it is a bare UUID — anything else cannot be a
     // legitimate tenant id and could act as a filter-injection primitive.
-    const tenantId = req.user?.tenant_id;
-    if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
+    const tenantId = requireTenantId(req.user?.tenant_id);
+    if (!/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
       throw new BadRequestException('Invalid tenant context');
     }
 
@@ -88,7 +102,9 @@ export class SearchController {
    */
   @Get('students')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @AbuseBudget(SEARCH_QUERY_BUDGET)
   @ApiOperation({ summary: 'Search students' })
+  @ApiResponse({ status: 200, description: 'OK' })
   async searchStudents(
     @Request() req: AuthenticatedRequest,
     @Query('q') query: string,
@@ -104,7 +120,7 @@ export class SearchController {
     if (!tenantId || !/^[0-9a-fA-F-]{36}$/.test(tenantId)) {
       throw new BadRequestException('Invalid tenant context');
     }
-    return this.searchService.searchStudents(tenantId ?? '', query, {
+    return this.searchService.searchStudents(tenantId, query, {
       status,
       limit: limit ? parseInt(limit.toString()) : undefined,
       offset: offset ? parseInt(offset.toString()) : undefined,
@@ -115,7 +131,7 @@ export class SearchController {
    * Get search statistics
    */
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
+  @Roles()
   @ApiOperation({ summary: 'Get search statistics' })
   async getStats() {
     return this.searchService.getStats();

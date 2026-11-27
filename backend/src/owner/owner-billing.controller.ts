@@ -16,6 +16,8 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { OwnerBillingService } from './owner-billing.service';
@@ -26,6 +28,7 @@ import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dt
 import { OverageInvoiceDto } from './dto/overage-invoice.dto';
 import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 import { OwnerPlanInstanceDto } from './dto/owner-plan-instance.dto';
+import { requireTenantId } from '../common/require-tenant-id';
 
 /**
  * Owner-only eligible-principals / principal-transfer / live-usage endpoints.
@@ -34,6 +37,8 @@ import { OwnerPlanInstanceDto } from './dto/owner-plan-instance.dto';
  */
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('owner')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerBillingController {
@@ -48,7 +53,7 @@ export class OwnerBillingController {
     @Query('status') status?: string,
     @Query('limit') limit?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     const n = limit ? parseInt(limit, 10) : undefined;
     return this.billing.listPlanInstances(
       tenantId,
@@ -64,7 +69,7 @@ export class OwnerBillingController {
     @Param('schoolId', ParseUUIDPipe) schoolId: string,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.billing.getEligiblePrincipals(schoolId, tenantId);
   }
 
@@ -74,7 +79,7 @@ export class OwnerBillingController {
   })
   @Roles(UserRole.OWNER)
   listPrincipalTransferRequests(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.billing.listPrincipalTransferRequests(tenantId);
   }
 
@@ -86,7 +91,7 @@ export class OwnerBillingController {
     @Body() dto: PrincipalTransferRequestDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.billing.createPrincipalTransferRequest(dto, tenantId);
   }
 
@@ -94,7 +99,7 @@ export class OwnerBillingController {
   @ApiOperation({ summary: 'Live usage metrics for the owner tenant' })
   @Roles(UserRole.OWNER)
   getUsageMetrics(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.billing.getUsageMetrics(tenantId);
   }
 
@@ -105,7 +110,7 @@ export class OwnerBillingController {
   })
   @Roles(UserRole.OWNER)
   generateOverageInvoice(@Body() dto: OverageInvoiceDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.billing.generateOverageInvoice(tenantId, dto);
   }
 
@@ -116,7 +121,7 @@ export class OwnerBillingController {
   })
   @Roles(UserRole.OWNER)
   generateInvoice(@Body() dto: GenerateInvoiceDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user?.tenant_id);
     return this.billing.generateInvoice(tenantId, dto);
   }
 }

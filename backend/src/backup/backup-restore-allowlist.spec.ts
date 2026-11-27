@@ -41,6 +41,10 @@ describe('buildRestoreRow', () => {
   });
 
   it('forced tenant_id wins even though tenant_id is never on an allowlist', () => {
+    expect(Object.keys(RESTORE_COLUMN_ALLOWLIST)).toEqual(
+      expect.arrayContaining(['departments', 'subjects']),
+    );
+    expect(Object.values(RESTORE_COLUMN_ALLOWLIST).length).toBeGreaterThan(0);
     for (const cols of Object.values(RESTORE_COLUMN_ALLOWLIST)) {
       expect(cols).not.toContain('tenant_id');
     }

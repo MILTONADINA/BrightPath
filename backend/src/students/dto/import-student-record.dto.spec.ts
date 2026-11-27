@@ -8,8 +8,10 @@ import { ImportStudentRecordDto } from './import-student-record.dto';
 // @IsIn(STUDENT_STATUSES) enum guard so both write paths agree.
 describe('ImportStudentRecordDto', () => {
   const base = {
-    profile_id: '11111111-1111-1111-1111-111111111111',
+    profile_id: '11111111-1111-4111-8111-111111111111',
     admission_number: 'ADM-001',
+    date_of_birth: '2012-03-04',
+    gender: 'female',
   };
 
   it.each([
@@ -33,5 +35,25 @@ describe('ImportStudentRecordDto', () => {
     });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'status')).toBeDefined();
+  });
+
+  it.each(['date_of_birth', 'gender'])(
+    'requires authoritative %s instead of fabricating identity data',
+    async (field) => {
+      const input = { ...base, status: 'active' } as Record<string, unknown>;
+      delete input[field];
+      const errors = await validate(
+        plainToInstance(ImportStudentRecordDto, input),
+      );
+      expect(errors.find((error) => error.property === field)).toBeDefined();
+    },
+  );
+
+  it('accepts a fully specified legitimate import identity', async () => {
+    const dto = plainToInstance(ImportStudentRecordDto, {
+      ...base,
+      status: 'active',
+    });
+    expect(await validate(dto)).toHaveLength(0);
   });
 });

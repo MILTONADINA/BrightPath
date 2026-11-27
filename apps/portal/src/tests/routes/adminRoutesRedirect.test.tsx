@@ -9,7 +9,6 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 import { createMemoryRouter, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
 
 // Stub lazyWithRetry so importing adminRoutes doesn't pull real lazy pages.

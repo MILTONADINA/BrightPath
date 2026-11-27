@@ -6,11 +6,14 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAssets, useAssetCategories, useDeleteAsset } from '@/hooks/useAssets';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { AssetList } from '@/components/admin/assets/AssetList';
 import { AssetForm } from '@/components/admin/assets/AssetForm';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { Tables } from '@/types/database.types';
+import type { Asset } from '@/hooks/useAssets';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import {
     Dialog,
     DialogContent,
@@ -28,7 +31,6 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-type Asset = Tables<'assets'>;
 const ASSETS_PER_PAGE = 20;
 
 export default function AssetManagementPage() {
@@ -42,8 +44,12 @@ export default function AssetManagementPage() {
     const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
 
     const deleteAsset = useDeleteAsset();
+    // INV-MONEY-001/INV-VERIFY-013: assets store tenant-denominated Decimal
+    // values without a currency column, so both routed renders must use the
+    // tenant's stored unit instead of silently asserting Kenyan shillings.
+    const { currency } = useTenantConfig();
 
-    const { data: assetsResponse, isLoading } = useAssets({
+    const { data: assetsResponse, isLoading, error: assetsError, refetch: refetchAssets } = useAssets({
         status: statusFilter || undefined,
         categoryId: categoryFilter || undefined,
         search: searchTerm.trim() || undefined,
@@ -51,7 +57,7 @@ export default function AssetManagementPage() {
         limit: ASSETS_PER_PAGE,
     });
 
-    const { data: categories } = useAssetCategories();
+    const { data: categories, error: categoriesError, refetch: refetchCategories } = useAssetCategories();
 
     // useAssets returns the paginated envelope ({ data, meta }); tolerate both
     // that shape and a bare array so the list never crashes on .filter.
@@ -63,12 +69,16 @@ export default function AssetManagementPage() {
         ? 0
         : (assetsResponse?.meta.totalPages ?? 0);
 
+    const readError = assetsError ?? categoriesError;
+    // INV-TRUTH-001: asset/category read failures must not become an empty list or picker.
+    if (readError) return <ErrorState error={readError} title="Asset data unavailable" retry={() => void Promise.all([refetchAssets(), refetchCategories()])} />;
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Asset Management"
                 description="Manage school assets and inventory"
-                action={
+                actions={
                     <Button onClick={() => setIsCreateDialogOpen(true)}>
                         <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Asset
@@ -140,6 +150,7 @@ export default function AssetManagementPage() {
                 <AssetList
                     assets={assets}
                     isLoading={isLoading}
+                    currency={currency.code}
                     onView={(asset) => setViewingAsset(asset)}
                     onEdit={(asset) => setEditingAsset(asset)}
                     onDelete={(asset) => setDeletingAsset(asset)}
@@ -210,10 +221,7 @@ export default function AssetManagementPage() {
                                 [
                                     'Current Value',
                                     viewingAsset.current_value
-                                        ? new Intl.NumberFormat('en-US', {
-                                            style: 'currency',
-                                            currency: 'KES',
-                                        }).format(viewingAsset.current_value)
+                                        ? formatStoredFeeMoney(viewingAsset.current_value, currency.code)
                                         : '-',
                                 ],
                             ].map(([label, value]) => (
@@ -248,6 +256,7 @@ export default function AssetManagementPage() {
                 }
                 confirmText="Delete"
                 variant="destructive"
+                errorReported
                 onConfirm={async () => {
                     if (deletingAsset) {
                         await deleteAsset.mutateAsync(deletingAsset.id);

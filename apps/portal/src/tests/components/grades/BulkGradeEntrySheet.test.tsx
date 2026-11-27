@@ -43,6 +43,38 @@ const stableHookData = vi.hoisted(() => ({
   assessments: [] as unknown[],
 }));
 
+const effectiveScale = vi.hoisted(() => [
+  {
+    grade: 'DISTINCTION',
+    min_score: 80,
+    max_score: 100,
+    points: 4,
+    description: '',
+    is_active: true,
+  },
+  {
+    grade: 'MERIT',
+    min_score: 60,
+    max_score: 79,
+    points: 3,
+    description: '',
+    is_active: true,
+  },
+  {
+    grade: 'PASS',
+    min_score: 0,
+    max_score: 59,
+    points: 2,
+    description: '',
+    is_active: true,
+  },
+]);
+
+vi.mock('@/lib/api/grades', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/grades')>()),
+  fetchEffectiveGradeScale: vi.fn().mockResolvedValue(effectiveScale),
+}));
+
 vi.mock('@/hooks/useEnrollments', () => ({
   useClassEnrollments: () => ({
     data: stableHookData.enrollments,
@@ -215,7 +247,7 @@ describe('BulkGradeEntrySheet', () => {
     // (e.g. a stale server value for the same student). This must NOT clobber
     // the user's unsaved 77.
     stableHookData.existingGrades = [
-      { id: 'g-1', student_id: 'stu-1', score: 12, grade: 'E', remarks: 'stale' },
+      { id: 'g-1', student_id: 'stu-1', marks_obtained: 12, letter_grade: 'E', remarks: 'stale' },
     ];
     rerender(
       <QueryClientProvider client={qc}>
@@ -240,7 +272,7 @@ describe('BulkGradeEntrySheet', () => {
 
     // Server data arrives for the untouched row -> it should be reflected.
     stableHookData.existingGrades = [
-      { id: 'g-1', student_id: 'stu-1', score: 88, grade: 'B', remarks: 'good' },
+      { id: 'g-1', student_id: 'stu-1', marks_obtained: 88, letter_grade: 'B', remarks: 'good' },
     ];
     rerender(
       <QueryClientProvider client={qc}>
@@ -292,5 +324,22 @@ describe('BulkGradeEntrySheet', () => {
     expect(payload.grades[0].max_marks).toBe(100);
     expect(payload.grades[0].subject_id).toBe('course-1');
     expect(payload.grades[0].marks_obtained).toBe(40);
+  });
+
+  it('stamps the letter from the tenant effective scale, not a private A-F ladder', async () => {
+    bulkMutateAsync.mockClear();
+    wrap(<BulkGradeEntrySheet assessment={mockAssessment as any} />);
+
+    await screen.findByText('Alice Mwangi');
+    fireEvent.change(screen.getByTestId('input-number'), {
+      target: { value: '77' },
+    });
+    expect(screen.getByText('MERIT')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Save All').closest('button')!);
+    await waitFor(() => expect(bulkMutateAsync).toHaveBeenCalled());
+    expect(bulkMutateAsync.mock.calls[0][0].grades[0].letter_grade).toBe(
+      'MERIT',
+    );
   });
 });

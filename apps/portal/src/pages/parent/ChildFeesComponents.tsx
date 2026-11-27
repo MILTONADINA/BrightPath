@@ -13,21 +13,30 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { formatCurrency } from "@/lib/utils";
+import { formatCalendarDate } from "@/lib/format-calendar-date";
+import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 import { useGenerateReceiptPDF } from "@/hooks/usePdf";
 import { getStatusIcon, getStatusBadgeVariant } from "./ChildFeesComponents.helpers";
 
+/**
+ * A widened view of the rows GET /finance/students/:id/invoices returns
+ * (StudentInvoice). Kept structural rather than importing the API type so the
+ * table stays usable from either fee page, but every field the wire actually
+ * sends must be OPTIONAL here — narrowing one to a required field is what
+ * stopped the real payload assigning to this prop.
+ */
 interface Invoice {
   id: string;
   invoice_number?: string;
-  description?: string;
-  due_date?: string;
-  total_amount?: number;
-  paid_amount?: number;
+  currency?: string | null;
+  description?: string | null;
+  due_date?: string | null;
+  total_amount?: string;
+  paid_amount?: string;
   status: string;
-  terms?: { name?: string };
-  academic_years?: { name?: string };
+  terms?: { name?: string } | null;
+  academic_years?: { name?: string } | null;
 }
 
 interface InvoicesTableProps {
@@ -75,9 +84,8 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
             </TableHeader>
             <TableBody>
               {invoices.map((invoice) => {
-                const total = Number(invoice.total_amount || 0);
-                const paid = Number(invoice.paid_amount || 0);
-                const balance = total - paid;
+                const total = invoice.total_amount ?? '0.00';
+                const paid = invoice.paid_amount ?? '0.00';
 
                 return (
                   <TableRow key={invoice.id}>
@@ -93,12 +101,19 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
                         )}
                       </Box>
                     </TableCell>
-                    <TableCell>
-                      {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "\u2014"}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(total)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(paid)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{formatCurrency(balance)}</TableCell>
+                    {/* due_date is invoices.due_date (@db.Date): a calendar date, so it
+                        must not be shifted by the viewer's timezone. */}
+                    <TableCell>{formatCalendarDate(invoice.due_date)}</TableCell>
+                    {/* Each row carries its OWN unit: invoices.currency is
+                        VARCHAR(3) DEFAULT 'KES', not a constant. These three
+                        cells used to omit the argument entirely and so labelled
+                        every school's fees "KSh" — while the tiles on the same
+                        page already read invoice.currency. A stored NULL is a
+                        legacy KES row; a MISSING field fails closed rather than
+                        inventing a denomination. */}
+                    <TableCell sx={{ textAlign: 'right' }}>{formatStoredFeeMoney(total, invoice.currency)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{formatStoredFeeMoney(paid, invoice.currency)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{formatStoredFeeBalance(total, paid, invoice.currency)}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>
                         {getStatusIcon(invoice.status)}
@@ -118,24 +133,28 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
 
 interface Payment {
   id: string;
-  payment_date?: string;
-  created_at: string;
-  payment_method?: string;
-  payment_reference?: string;
-  amount?: number;
+  payment_date?: string | null;
+  created_at?: string;
+  payment_method?: string | null;
+  payment_reference?: string | null;
+  amount?: string;
+  /** payments.currency is its own column — a payment need not match the
+   *  invoice's unit (a refund/settlement can be booked in another). */
+  currency?: string | null;
   status: string;
   invoices?: {
     invoice_number?: string;
-    notes?: string;
-  };
+    notes?: string | null;
+  } | null;
 }
 
 interface PaymentHistoryTableProps {
   payments?: Payment[];
   isLoading: boolean;
+  studentId: string;
 }
 
-export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTableProps) {
+export function PaymentHistoryTable({ payments, isLoading, studentId }: PaymentHistoryTableProps) {
   const generateReceiptPDF = useGenerateReceiptPDF();
   return (
     <Card>
@@ -175,10 +194,16 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
             <TableBody>
               {payments.map((payment) => (
                 <TableRow key={payment.id}>
+                  {/* payment_date is payments.payment_date (@db.Date): a calendar
+                      date, rendered verbatim. created_at is @db.Timestamptz, a
+                      real instant, so the fallback stays in the viewer's own
+                      local timezone. */}
                   <TableCell>
                     {payment.payment_date
-                      ? format(new Date(payment.payment_date), "MMM d, yyyy")
-                      : format(new Date(payment.created_at), "MMM d, yyyy")}
+                      ? formatCalendarDate(payment.payment_date)
+                      : payment.created_at
+                        ? format(new Date(payment.created_at), "MMM d, yyyy")
+                        : "\u2014"}
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -193,7 +218,7 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
                   <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method || "\u2014"}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{payment.payment_reference || "\u2014"}</TableCell>
                   <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                    {formatCurrency(Number(payment.amount || 0))}
+                    {formatStoredFeeMoney(payment.amount, payment.currency)}
                   </TableCell>
                   <TableCell>
                     <Badge variant={payment.status === "completed" ? "default" : "secondary"}>
@@ -204,7 +229,7 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => generateReceiptPDF.mutate({ paymentId: payment.id })}
+                      onClick={() => generateReceiptPDF.mutate({ paymentId: payment.id, studentId })}
                       disabled={generateReceiptPDF.isPending || payment.status !== "completed"}
                     >
                       <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />

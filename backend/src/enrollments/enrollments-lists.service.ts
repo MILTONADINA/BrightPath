@@ -1,14 +1,18 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
-
-interface EnrollmentFilters {
-  classSectionId?: string;
-  academicYearId?: string;
-  status?: string;
-  page?: number;
-  limit?: number;
-}
+import { enrollmentStatusWhere } from '../students/enrollment-status';
+import type { EnrollmentFilters } from './enrollment-filters';
+import {
+  studentListScopeWhere,
+  type StudentListReader,
+} from '../common/student-list-scope.helper';
+import { studentReadRelation } from '../common/student-relation-scope.helper';
+import { type PageWindow, pageWindow } from '../common/dto/page-window.dto';
+import {
+  CLASS_SECTION_REF_SELECT,
+  STUDENT_REF_SELECT,
+} from './enrollments-list-selects';
 
 // List-fetch methods extracted from EnrollmentsQueryService for Q-10.
 // These five methods return collections (with includes for the
@@ -26,54 +30,40 @@ export class EnrollmentsListsService {
   // roster (breaking report-card generation). Explicit non-enrolled statuses
   // ('withdrawn'|'transferred'|'completed') keep their exact filter.
   private statusWhere(status: string): { in: string[] } | string {
-    return ENROLLED_STATUSES.includes(status)
-      ? { in: ENROLLED_STATUSES }
-      : status;
+    return enrollmentStatusWhere(status);
   }
 
-  async findAll(tenantId: string, filters?: EnrollmentFilters) {
+  async findAll(
+    tenantId: string,
+    reader: StudentListReader,
+    filters?: EnrollmentFilters,
+  ) {
     const page = Math.max(filters?.page ?? 1, 1);
     // Clamp at the service boundary so list responses can never return
     // unbounded rows, even if a caller bypasses the controller DTO.
     const limit = Math.min(Math.max(filters?.limit ?? 25, 1), 100);
-    const where: {
-      tenant_id: string;
-      deleted_at: null;
-      class_section_id?: string;
-      academic_year_id?: string;
-      status?: string | { in: string[] };
-    } = { tenant_id: tenantId, deleted_at: null };
+    const where: Prisma.student_enrollmentsWhereInput = {
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...studentReadRelation(
+        tenantId,
+        await studentListScopeWhere(this.prisma, tenantId, reader),
+      ),
+    };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
     if (filters?.academicYearId)
       where.academic_year_id = filters.academicYearId;
     // A caller asking for "enrolled" means currently-enrolled — expand to the
     // transitional set so legacy un-backfilled 'active' rows aren't dropped.
-    if (filters?.status)
-      where.status =
-        filters.status === 'enrolled'
-          ? { in: [...ENROLLED_STATUSES] }
-          : filters.status;
+    if (filters?.status) where.status = enrollmentStatusWhere(filters.status);
 
     const [data, total] = await Promise.all([
       this.prisma.student_enrollments.findMany({
         where,
         include: {
-          students: {
-            select: {
-              id: true,
-              first_name: true,
-              last_name: true,
-              admission_number: true,
-            },
-          },
-          class_sections: {
-            select: {
-              id: true,
-              name: true,
-              grade_levels: { select: { id: true, name: true } },
-            },
-          },
+          students: { select: STUDENT_REF_SELECT },
+          class_sections: { select: CLASS_SECTION_REF_SELECT },
         },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
@@ -88,111 +78,112 @@ export class EnrollmentsListsService {
     };
   }
 
-  async findByStudent(tenantId: string, studentId: string) {
+  /**
+   * Plain-array lists: `window` (page/limit, default 100, max 100) is the
+   * contract for reading past the first page - see PageWindowQueryDto.
+   */
+  async findByStudent(
+    tenantId: string,
+    readScope: Prisma.studentsWhereInput,
+    studentId: string,
+    window?: PageWindow,
+  ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        student_id: studentId,
+        tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
+      },
       include: {
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
         academic_years: { select: { id: true, name: true } },
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 
-  async findByStudentDetailed(tenantId: string, studentId: string) {
+  async findByStudentDetailed(
+    tenantId: string,
+    readScope: Prisma.studentsWhereInput,
+    studentId: string,
+    window?: PageWindow,
+  ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
+      where: {
+        deleted_at: null,
+        student_id: studentId,
+        tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
+      },
       include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        students: { select: STUDENT_REF_SELECT },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
         academic_years: {
           select: { id: true, name: true, start_date: true, end_date: true },
         },
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 
   async findByClass(
     tenantId: string,
+    readScope: Prisma.studentsWhereInput,
     classSectionId: string,
     status = 'enrolled',
+    window?: PageWindow,
   ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
         status: this.statusWhere(status),
         tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
       },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-          },
-        },
-      },
-      orderBy: { students: { last_name: 'asc' } },
-      take: 100,
+      include: { students: { select: STUDENT_REF_SELECT } },
+      orderBy: [{ students: { last_name: 'asc' } }, { id: 'asc' }],
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 
   async findByClassDetailed(
     tenantId: string,
+    readScope: Prisma.studentsWhereInput,
     classSectionId: string,
     status = 'enrolled',
+    window?: PageWindow,
   ) {
+    const pageSlice = pageWindow(window?.page, window?.limit);
     return this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
         status: this.statusWhere(status),
         tenant_id: tenantId,
+        ...studentReadRelation(tenantId, readScope),
       },
       include: {
         students: {
           select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
+            ...STUDENT_REF_SELECT,
             profiles: { select: { full_name: true } },
           },
         },
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        class_sections: { select: CLASS_SECTION_REF_SELECT },
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      skip: pageSlice.skip,
+      take: pageSlice.take,
     });
   }
 }

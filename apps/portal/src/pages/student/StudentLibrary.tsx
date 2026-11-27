@@ -65,11 +65,11 @@ export default function StudentLibrary() {
         onValueChange={(v) => setActiveTab(v as LibraryTab)}
       >
         <TabsList>
-          <TabsTrigger value="browse" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="browse">
             <MenuBookIcon sx={{ height: 16, width: 16 }} />
             Physical Books
           </TabsTrigger>
-          <TabsTrigger value="digital" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="digital">
             <DescriptionIcon sx={{ height: 16, width: 16 }} />
             Digital Resources
             {digitalResources.length > 0 && (
@@ -78,7 +78,7 @@ export default function StudentLibrary() {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="borrowed" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TabsTrigger value="borrowed">
             <MenuBookIcon sx={{ height: 16, width: 16 }} />
             My Borrowed
             {borrowedBooks && borrowedBooks.length > 0 && (

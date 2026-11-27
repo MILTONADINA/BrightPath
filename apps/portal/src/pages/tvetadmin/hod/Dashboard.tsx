@@ -27,24 +27,50 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 
 import Box from "@mui/material/Box";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function HODTVETDashboard() {
-
-  const { tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { hasAnyRole, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   useToast();
   const [activeTab, setActiveTab] = useState("overview");
 
-  // Use hooks instead of inline queries
-  const { data: stats, isLoading, } = useTVETHODStats(tenantId);
-  const { data: units, isLoading: unitsLoading, } = useTVETCompetencyUnits(tenantId);
-  const { data: instructorWorkload, } = useTVETInstructorWorkload(tenantId);
-  const { data: passRates, } = useTVETCompetencyPassRates(tenantId);
+  const canReadAggregateStats = hasAnyRole?.([
+    "admin",
+    "principal",
+    "hod",
+    "tvet_principal",
+    "hod_tvet",
+    "tvet_deputy",
+  ]) ?? false;
+  const statsQuery = useTVETHODStats(canReadAggregateStats ? tenantId : undefined);
+  const unitsQuery = useTVETCompetencyUnits(tenantId);
+  const workloadQuery = useTVETInstructorWorkload(tenantId);
+  const passRatesQuery = useTVETCompetencyPassRates(canReadAggregateStats ? tenantId : undefined);
+  const queryError = statsQuery.error || unitsQuery.error || workloadQuery.error || passRatesQuery.error;
+  const queriesLoading = statsQuery.isLoading || unitsQuery.isLoading || workloadQuery.isLoading || passRatesQuery.isLoading;
+  const stats = statsQuery.data;
+  const units = unitsQuery.data;
+  const instructorWorkload = workloadQuery.data;
+  const passRates = passRatesQuery.data;
+
+  if (queryError) {
+    return <ErrorState error={queryError} title="TVET department dashboard unavailable" retry={() => void Promise.all([
+      unitsQuery.refetch(), workloadQuery.refetch(),
+      ...(canReadAggregateStats ? [statsQuery.refetch(), passRatesQuery.refetch()] : []),
+    ])} />;
+  }
+  if (queriesLoading) return <Box sx={{ py: 6, textAlign: 'center' }}>Loading TVET department dashboard...</Box>;
 
   const statCards = [
-    { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "info.main" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "success.main" },
-    { label: "Active Trainees", value: stats?.trainees || 0, icon: BuildIcon, color: "secondary.main" },
-    { label: "Assessments Done", value: stats?.completedAssessments || 0, icon: EmojiEventsIcon, color: "warning.main" },
+    { label: "Competency Units", value: stats?.units ?? units?.length ?? 0, icon: MenuBookIcon, color: "info.main" },
+    { label: "Instructors", value: stats?.instructors ?? (instructorWorkload ? Object.keys(instructorWorkload).length : 0), icon: PeopleIcon, color: "success.main" },
+    { label: "Active Trainees", value: stats?.trainees ?? null, icon: BuildIcon, color: "secondary.main" },
+    { label: "Assessments Done", value: stats?.completedAssessments ?? null, icon: EmojiEventsIcon, color: "warning.main" },
   ];
 
   return (
@@ -79,7 +105,7 @@ export default function HODTVETDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {isLoading ? "..." : stat.value.toLocaleString()}
+                {stat.value === null ? "Unavailable" : stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -105,9 +131,7 @@ export default function HODTVETDashboard() {
               <CardDescription>Units in your trade department</CardDescription>
             </CardHeader>
             <CardContent>
-              {unitsLoading ? (
-                <p>Loading units...</p>
-              ) : units && units.length > 0 ? (
+              {units && units.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {units.map((unit: CompetencyUnitWithAssignments) => {
                     const rates = passRates?.[unit.id];
@@ -208,6 +232,9 @@ export default function HODTVETDashboard() {
               <CardDescription>Pass rates and assessment outcomes</CardDescription>
             </CardHeader>
             <CardContent>
+              {!canReadAggregateStats ? (
+                <Box sx={{ py: 3, textAlign: 'center', color: 'text.secondary' }}>Performance aggregates unavailable for this role</Box>
+              ) : (
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', textAlign: 'center' }}>
                   <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600' }}>
@@ -234,6 +261,7 @@ export default function HODTVETDashboard() {
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Competent Outcomes</Box>
                 </Box>
               </Box>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

@@ -30,7 +30,7 @@ export const invoiceSchema = z.object({
   
   category: z
     .enum(["tuition", "exam", "uniform", "transport", "boarding", "other"], {
-      errorMap: () => ({ message: "Please select a valid category" }),
+      error: "Please select a valid category",
     }),
 });
 
@@ -47,7 +47,7 @@ export const paymentSchema = z.object({
   
   payment_method: z
     .enum(["cash", "bank_transfer", "mobile_money", "card", "cheque"], {
-      errorMap: () => ({ message: "Please select a valid payment method" }),
+      error: "Please select a valid payment method",
     }),
   
   reference_number: z

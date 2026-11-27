@@ -3,13 +3,14 @@
  * CSV templates, imports/exports, data health checks
  */
 
-import React, { useState, useRef } from "react";
+import { useState } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import StorageIcon from "@mui/icons-material/Storage";
 import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useImportHistory, useDataHealthChecks, useStaffImport, useStudentsImport } from "@/hooks/useDataTools";
@@ -18,15 +19,34 @@ import Box from "@mui/material/Box";
 import { CsvTemplatesCard, BulkImportCard } from "./DataToolsTemplates";
 import { StaffImportDialog, StudentsImportDialog, PlaceholderImportDialog } from "./DataToolsImportDialogs";
 
+/** One row of GET /admin/import-history (import_history columns read here). */
+interface ImportHistoryRow {
+  id: string;
+  file_name: string;
+  import_type: string;
+  records_total: number;
+  records_success: number;
+  records_failed: number;
+  status: string;
+  started_at: string;
+}
+
+const isImportRow = (row: unknown): row is Record<string, unknown> =>
+  typeof row === "object" && row !== null && !Array.isArray(row);
+
 export default function DataTools() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importType, setImportType] = useState<string>("");
   const [selectedImportId, setSelectedImportId] = useState<string | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const _fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: recentImports, isLoading: importsLoading } = useImportHistory();
-  const { data: healthChecks, isLoading: healthLoading, refetch: refetchHealth } = useDataHealthChecks();
+  const {
+    data: recentImports,
+    isLoading: importsLoading,
+    error: importsError,
+    refetch: refetchImports,
+  } = useImportHistory();
+  const { data: healthChecks, isLoading: healthLoading, error: healthError, refetch: refetchHealth } = useDataHealthChecks();
   const staffImportMutation = useStaffImport();
   const studentsImportMutation = useStudentsImport();
 
@@ -72,7 +92,14 @@ export default function DataTools() {
           <CardDescription>Track your data import operations</CardDescription>
         </CardHeader>
         <CardContent>
-          {importsLoading ? (
+          {/* INV-TRUTH-001: query failure precedes the genuine "No imports" state. */}
+          {importsError ? (
+            <ErrorState
+              error={importsError}
+              title="Failed to load import history"
+              retry={() => void refetchImports()}
+            />
+          ) : importsLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading import history...</Box>
           ) : !recentImports || recentImports.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
@@ -92,7 +119,7 @@ export default function DataTools() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {recentImports.map((import_) => (
+                  {recentImports.map((import_: ImportHistoryRow) => (
                     <TableRow key={import_.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{import_.file_name}</TableCell>
                       <TableCell sx={{ textTransform: 'capitalize' }}>{import_.import_type}</TableCell>
@@ -140,14 +167,17 @@ export default function DataTools() {
               </CardTitle>
               <CardDescription>Identify and fix data quality issues</CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => refetchHealth()} disabled={healthLoading}>
+            <Button variant="outline" size="sm" onClick={() => { void refetchHealth(); /* TanStack refetch/invalidate resolves instead of rejecting by default */ }} disabled={healthLoading}>
               <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: healthLoading ? 'spin 1s linear infinite' : 'none' }} />
               Refresh
             </Button>
           </Box>
         </CardHeader>
         <CardContent>
-          {healthLoading ? (
+          {/* INV-TRUTH-001: a rejected health-check read is not a clean, blank report. */}
+          {healthError ? (
+            <ErrorState error={healthError} title="Failed to load data health" retry={() => void refetchHealth()} />
+          ) : healthLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Running health checks...</Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -173,14 +203,14 @@ export default function DataTools() {
       <StaffImportDialog
         open={importDialogOpen && importType === "staff"}
         onOpenChange={setImportDialogOpen}
-        onImport={async (data) => staffImportMutation.mutateAsync(data)}
+        onImport={async (data) => staffImportMutation.mutateAsync(data.filter(isImportRow))}
         onComplete={handleImportComplete}
       />
 
       <StudentsImportDialog
         open={importDialogOpen && importType === "students"}
         onOpenChange={setImportDialogOpen}
-        onImport={async (data) => studentsImportMutation.mutateAsync(data)}
+        onImport={async (data) => studentsImportMutation.mutateAsync(data.filter(isImportRow))}
         onComplete={handleImportComplete}
       />
 

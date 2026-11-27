@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n_context.dart';
 import '../data/student_option.dart';
 
 /// Typeahead form field that resolves a typed name/admission number to a
@@ -37,15 +38,14 @@ class StudentPickerField extends StatelessWidget {
         return TextFormField(
           controller: controller,
           focusNode: focusNode,
-          decoration: const InputDecoration(
-            labelText: 'Student *',
-            hintText: 'Search by name or admission number',
-            border: OutlineInputBorder(),
-            prefixIcon: Icon(Icons.person_search),
+          decoration: InputDecoration(
+            labelText: context.l10n.studentRequired,
+            hintText: context.l10n.searchStudentHint,
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.person_search),
           ),
-          validator: (_) => selected == null
-              ? 'Search and select a student from the list'
-              : null,
+          validator: (_) =>
+              selected == null ? context.l10n.selectStudentFromList : null,
           onChanged: (text) {
             // Editing after a selection unbinds it — the UUID must always
             // correspond to what is shown in the field.

@@ -1,8 +1,8 @@
 import { useCallback, useRef } from "react";
 import { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
-import { fetchRolesWithRetry } from "./useProfileManager.roles";
+import { clearRolesCache, fetchRolesWithRetry } from "./useProfileManager.roles";
+import { signOutUser } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
 import {
   fetchProfileForUser,
@@ -13,10 +13,24 @@ interface ProfileManagerCallbacks {
   user: User | null;
   setProfile: (profile: Profile | null) => void;
   setRoles: (roles: UserRole[]) => void;
+  /** ADR-006: grant schools from the same /auth/roles read as the roles. */
+  setGrantSchools: (schoolIds: string[]) => void;
   setUser: (user: User | null) => void;
   setSession: (session: import("@supabase/supabase-js").Session | null) => void;
   setIsLoading: (loading: boolean) => void;
   navigate: (path: string, options?: { replace?: boolean }) => void;
+}
+
+export interface UserDataLoadOptions {
+  bypassRolesCache?: boolean;
+  /** Explicit refresh: share only reads started at or after this instant. */
+  freshSince?: number;
+  compareAuthority?: boolean;
+  beforeAuthorityCommit?: (authorityVersion: string | null) => void;
+}
+
+export interface UserDataLoadResult {
+  authorityVersion: string | null;
 }
 
 /**
@@ -26,13 +40,14 @@ interface ProfileManagerCallbacks {
 async function fetchProfileWithRetry(
   userId: string,
   accessToken?: string,
+  freshSince?: number,
 ): Promise<{ data: Profile | null; error: Error | null }> {
   let profileData: Profile | null = null;
   let profileError: Error | null = null;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      profileData = await fetchProfileForUser(userId, accessToken);
+      profileData = await fetchProfileForUser(userId, accessToken, { freshSince });
       profileError = null;
       break;
     } catch (err) {
@@ -65,6 +80,7 @@ export function useProfileManager({
   user,
   setProfile,
   setRoles,
+  setGrantSchools,
   setUser,
   setSession,
   setIsLoading,
@@ -86,24 +102,36 @@ export function useProfileManager({
   }, []);
 
   const fetchUserData = useCallback(
-    async (userId: string, userEmail?: string, accessToken?: string) => {
+    async (
+      userId: string,
+      userEmail?: string,
+      accessToken?: string,
+      options: UserDataLoadOptions = {},
+    ): Promise<UserDataLoadResult | undefined> => {
       const requestGeneration = ++requestGenerationRef.current;
       const isCurrentRequest = () =>
         requestGenerationRef.current === requestGeneration;
+      let authorityCommitted = false;
+      const commitAuthority = (authorityVersion: string | null) => {
+        authorityCommitted = true;
+        options.beforeAuthorityCommit?.(authorityVersion);
+      };
       try {
         // Validate userId before making any API calls
         if (!userId || typeof userId !== 'string' || userId.trim() === '') {
           prodConsole.warn('[AuthContext] Invalid userId provided to fetchUserData:', userId);
           setProfile(null);
           setRoles([]);
+          setGrantSchools([]);
           setIsLoading(false);
           return;
         }
 
         // --- Fetch profile ---
         const { data: profileData, error: profileError } =
-          await fetchProfileWithRetry(userId, accessToken);
+          await fetchProfileWithRetry(userId, accessToken, options.freshSince);
         if (!isCurrentRequest()) return;
+        let nextProfile: Profile | null = null;
 
         if (profileError) {
           const isNotFound = (profileError as unknown as { response?: { status?: number } })?.response?.status === 404;
@@ -116,7 +144,7 @@ export function useProfileManager({
             prodConsole.warn('[AuthContext] No profile found in DB for user:', userId);
             const metaTenantId = activeUser.user_metadata?.tenant_id || null;
             const metaSchoolId = activeUser.user_metadata?.school_id || null;
-            setProfile({
+            nextProfile = {
               id: userId,
               tenant_id: metaTenantId,
               school_id: metaSchoolId,
@@ -129,44 +157,53 @@ export function useProfileManager({
               archived_at: null,
               created_at: new Date().toISOString(),
               onboarding_complete: false,
-            } as Profile);
-          } else {
-            setProfile(null);
+            } as Profile;
           }
         } else if (profileData) {
           // Check user status - prevent suspended/archived users from accessing
-          if (profileData.status === "suspended") {
+          if (profileData.status === "suspended" || profileData.status === "archived") {
             if (!isCurrentRequest()) return;
-            prodConsole.warn("User account is suspended:", userId);
-            await supabase.auth.signOut();
-            if (!isCurrentRequest()) return;
-            setUser(null);
-            setSession(null);
-            setProfile(null);
-            setRoles([]);
-            navigate("/auth?error=suspended");
-            return;
-          }
-
-          if (profileData.status === "archived") {
-            if (!isCurrentRequest()) return;
-            prodConsole.warn("User account is archived:", userId);
-            await supabase.auth.signOut();
+            const blocked = profileData.status;
+            prodConsole.warn(`User account is ${blocked}:`, userId);
+            try {
+              await signOutUser(null);
+            } catch (signOutError) {
+              // Remote revocation can fail; the blocked principal must still
+              // leave local identity state (FR-018 local private-state clear).
+              prodConsole.error("Sign-out failed for blocked account:", signOutError);
+            }
             if (!isCurrentRequest()) return;
             setUser(null);
             setSession(null);
             setProfile(null);
             setRoles([]);
-            navigate("/auth?error=archived");
+            setGrantSchools([]);
+            navigate(`/auth?error=${blocked}`);
             return;
           }
 
-          setProfile(profileData);
+          nextProfile = profileData;
         }
 
         // --- Fetch roles ---
-        const { data: fetchedRoles, error: rolesError } = await fetchRolesWithRetry(userId, accessToken);
+        const {
+          data: fetchedRoles,
+          error: rolesError,
+          authorityVersion,
+          grantSchools,
+        } = await fetchRolesWithRetry(userId, accessToken, {
+          bypassCache: options.bypassRolesCache,
+          requireAuthorityVersion: options.compareAuthority,
+          freshSince: options.freshSince,
+        });
         if (!isCurrentRequest()) return;
+
+        // On a same-identity authority probe, profile scope and roles must not
+        // render until the caller has compared the atomic server version and
+        // evicted old-scope observers. Otherwise profile B can briefly render
+        // against cached organization-A data while /auth/roles is in flight.
+        commitAuthority(authorityVersion);
+        setProfile(nextProfile);
 
         // SECURITY (R10-20): the backend /auth/roles endpoint is the ONLY
         // canonical role source (CLAUDE.md Rule 10). We deliberately do NOT
@@ -184,21 +221,30 @@ export function useProfileManager({
             prodConsole.error("Failed to fetch user roles:", rolesError.message);
           }
           setRoles([]);
-          const cacheKey = `authContext_roles_${userId}`;
-          sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
+          // An outage is not authoritative evidence that the user has no
+          // roles. Fail closed for this render, but leave no successful-looking
+          // empty cache entry that would suppress recovery for the cache TTL.
+          clearRolesCache(userId);
+          setGrantSchools([]);
         } else {
           setRoles(fetchedRoles);
+          setGrantSchools(grantSchools);
         }
+        return { authorityVersion };
       } catch (error) {
         if (!isCurrentRequest()) return;
+        if (options.compareAuthority && !authorityCommitted) {
+          commitAuthority(null);
+        }
         prodConsole.error("Error fetching user data:", error);
         setProfile(null);
         setRoles([]);
+        setGrantSchools([]);
       } finally {
         if (isCurrentRequest()) setIsLoading(false);
       }
     },
-    [navigate, setProfile, setRoles, setUser, setSession, setIsLoading]
+    [navigate, setProfile, setRoles, setGrantSchools, setUser, setSession, setIsLoading]
   );
 
   return { fetchUserData, invalidateUserDataRequests };

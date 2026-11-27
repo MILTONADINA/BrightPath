@@ -9,6 +9,8 @@ import { ERASED_DATE_OF_BIRTH } from './gdpr-student-erasure.helper';
 // so after a 'data_erasure_completed' audit event the child's name/DOB/
 // national_id/photo/notes and the guardian's name/phone/email were still
 // readable from every student endpoint.
+const APPROVED_CASE_ID = '00000000-0000-4000-8000-0000000000ca';
+
 describe('GdprErasureService', () => {
   let service: GdprErasureService;
   let prisma: any;
@@ -20,9 +22,55 @@ describe('GdprErasureService', () => {
       profiles: {
         findFirst: jest.fn().mockResolvedValue({ id: 'u1', full_name: 'Kid' }),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn().mockResolvedValue(0),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      user_sessions: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
+      auth_users: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      notification_preferences: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_accessibility_preferences: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_locale_preferences: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      // DEC-ERASURE: erasure executes only from an approved case.
+      rights_cases: {
+        findFirst: jest.fn().mockResolvedValue({
+          organization_id: null,
+          dedupe_key: 'not-the-subject-key',
+          subject_ref: 'u1',
+        }),
       },
       students: {
         findMany: jest.fn().mockResolvedValue([{ id: 'student-99' }]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      // The tenant row is read for its timezone: both membership releases stamp
+      // a @db.Date calendar day, which is tenant-local, not UTC-now.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      bed_allocations: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      transport_assignments: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      // Erasure now DELEGATES to the one canonical membership release, so the
+      // clubs, house-competition and boarding-HOUSE writes run here too. They
+      // did not before, which is exactly how an erased subject kept a club
+      // place and a house place no writer could clear.
+      club_memberships: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      student_house_assignments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       student_enrollments: {
@@ -47,7 +95,20 @@ describe('GdprErasureService', () => {
         findMany: jest.fn().mockResolvedValue([]),
         update: jest.fn().mockResolvedValue({}),
       },
+      // Feature 36 FR-003: the authority-generation bump is audited in-tx.
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
       security_audit_events: { create: jest.fn().mockResolvedValue({}) },
+      // Feature 36 FR-003: erasing roles bumps the principal's authority
+      // generation in-tx (INSERT .. RETURNING generation); every other raw
+      // read is the auth.users identity lock.
+      $queryRaw: jest.fn((q: { sql: string }) =>
+        Promise.resolve(
+          q.sql.includes('authority_generations')
+            ? [{ generation: 1n }]
+            : [{ id: 'u1' }],
+        ),
+      ),
+      $executeRaw: jest.fn().mockResolvedValue(0),
     };
     // Interactive transaction: hand the callback the same table mocks as `tx`.
     mock.$transaction = jest.fn((arg: any) =>
@@ -69,8 +130,30 @@ describe('GdprErasureService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  it('REGRESSION: refuses to erase a user who is not in the caller tenant', async () => {
+    // The subject id comes from the request body and the route only authorizes
+    // the CALLER. For a user with no roles anywhere, eraseIdentityAccess takes
+    // the GLOBAL branch — profile anonymized, status disabled, auth sessions
+    // destroyed — so any tenant admin could permanently destroy an account
+    // belonging to nobody they administer.
+    prisma.user_roles.findFirst.mockResolvedValue(null);
+    prisma.profiles.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.requestDataErasure('outsider-user', null, tenantId, undefined, APPROVED_CASE_ID),
+    ).rejects.toThrow('User not found in this tenant');
+
+    // The membership check runs inside the same transaction as the writes so
+    // authority cannot change between validation and erasure. Entering the
+    // transaction is not itself a write; no mutation or completion audit may
+    // occur when the subject is outside the tenant.
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
+    expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
+  });
+
   it('anonymizes the students row itself (child + guardian PII) inside the erasure transaction', async () => {
-    const result = await service.requestDataErasure('u1', 'GDPR', tenantId);
+    const result = await service.requestDataErasure('u1', 'GDPR', tenantId, undefined, APPROVED_CASE_ID);
 
     expect(prisma.students.updateMany).toHaveBeenCalledTimes(1);
     const call = prisma.students.updateMany.mock.calls[0][0];
@@ -78,7 +161,7 @@ describe('GdprErasureService', () => {
     // Scoped to the resolved student ids AND the tenant (service_role bypasses
     // RLS — this WHERE is the only isolation).
     expect(call.where).toEqual({
-      id: { in: ['student-99'] },
+      id: 'student-99',
       tenant_id: tenantId,
     });
 
@@ -117,7 +200,7 @@ describe('GdprErasureService', () => {
   });
 
   it("writes current_status='withdrawn' — 'erased' violates the live chk_students_status CHECK", async () => {
-    await service.requestDataErasure('u1', null, tenantId);
+    await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
 
     const permitted = [
       'active',
@@ -136,9 +219,9 @@ describe('GdprErasureService', () => {
 
   it('reports the anonymized student count in the audit event so a partial erasure is visible', async () => {
     prisma.students.findMany.mockResolvedValue([{ id: 's1' }, { id: 's2' }]);
-    prisma.students.updateMany.mockResolvedValue({ count: 2 });
+    prisma.students.updateMany.mockResolvedValue({ count: 1 });
 
-    await service.requestDataErasure('u1', 'GDPR', tenantId);
+    await service.requestDataErasure('u1', 'GDPR', tenantId, undefined, APPROVED_CASE_ID);
 
     expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -154,7 +237,7 @@ describe('GdprErasureService', () => {
   it('skips the students write when the subject has no student rows (e.g. staff profile)', async () => {
     prisma.students.findMany.mockResolvedValue([]);
 
-    const result = await service.requestDataErasure('u1', null, tenantId);
+    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
 
     expect(prisma.students.updateMany).not.toHaveBeenCalled();
     expect(result.counts.studentsAnonymized).toBe(0);
@@ -164,9 +247,324 @@ describe('GdprErasureService', () => {
     prisma.students.updateMany.mockRejectedValue(new Error('db write failed'));
 
     await expect(
-      service.requestDataErasure('u1', 'GDPR', tenantId),
+      service.requestDataErasure('u1', 'GDPR', tenantId, undefined, APPROVED_CASE_ID),
     ).rejects.toThrow('db write failed');
 
     expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
+  });
+
+  it('preserves a shared profile and only revokes the selected tenant grant', async () => {
+    prisma.user_roles.count.mockResolvedValueOnce(1);
+    // First findFirst is the membership guard (subject belongs to this tenant);
+    // the second is the survivor lookup that decides the reassigned tenant.
+    prisma.user_roles.findFirst.mockResolvedValueOnce({ id: 'membership-tag' });
+    prisma.user_roles.findFirst.mockResolvedValueOnce({
+      tenant_id: 'surviving-tenant-tag',
+      organization_id: 'surviving-school-tag',
+    });
+
+    const result = await service.requestDataErasure(
+      'u1',
+      'leave tenant',
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
+
+    expect(prisma.user_roles.deleteMany).toHaveBeenCalledWith({
+      where: { user_id: 'u1', tenant_id: tenantId },
+    });
+    expect(prisma.profiles.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: expect.objectContaining({
+        tenant_id: 'surviving-tenant-tag',
+        organization_id: 'surviving-school-tag',
+      }),
+    });
+    const profileData = prisma.profiles.updateMany.mock.calls[0][0].data;
+    expect(profileData).not.toHaveProperty('full_name');
+    expect(profileData).not.toHaveProperty('email');
+    expect(prisma.auth_users.updateMany).not.toHaveBeenCalled();
+    expect(prisma.notification_preferences.deleteMany).toHaveBeenCalledWith({
+      where: { user_id: 'u1', tenant_id: tenantId },
+    });
+    expect(prisma.user_sessions.updateMany.mock.calls[0][0].where).toEqual({
+      user_id: 'u1',
+      tenant_id: tenantId,
+      is_active: true,
+    });
+    // INV-TENANCY-001 (class IDENTITY_LIFECYCLE): the receipt is tenant scope.
+    expect(result.counts).not.toHaveProperty('scope');
+    expect(result.counts).not.toHaveProperty('profileAnonymized');
+  });
+
+  it('globally disables the identity and every session after its last grant', async () => {
+    const result = await service.requestDataErasure(
+      'u1',
+      'erase all',
+      tenantId,
+      undefined,
+      APPROVED_CASE_ID,
+    );
+
+    // The tenant-scoped session write runs first and is what the receipt counts;
+    // the all-tenant sweep is a second, uncounted statement.
+    expect(prisma.user_sessions.updateMany.mock.calls[0][0].where).toEqual({
+      user_id: 'u1',
+      tenant_id: tenantId,
+      is_active: true,
+    });
+    expect(prisma.user_sessions.updateMany.mock.calls[1][0].where).toEqual({
+      user_id: 'u1',
+      is_active: true,
+    });
+    const profileData = prisma.profiles.updateMany.mock.calls[0][0].data;
+    expect(profileData.full_name).toMatch(/^ERASED_/);
+    expect(profileData.email).toMatch(/@redacted\.invalid$/);
+    expect(profileData.consents).toEqual({});
+    expect(profileData.status).toBe('disabled');
+    expect(prisma.auth_users.updateMany).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { banned_until: new Date('9999-12-31T23:59:59.000Z') },
+    });
+    expect(result.counts.rolesRevoked).toBe(1);
+    expect(result.counts.sessionsRevoked).toBe(2);
+    // Only the TENANT notification preferences are counted.
+    expect(result.counts.preferencesCleared).toBe(1);
+    expect(result.counts).not.toHaveProperty('scope');
+    expect(result.counts).not.toHaveProperty('profileAnonymized');
+  });
+
+  it('answers with the same receipt whether or not a grant survives elsewhere', async () => {
+    const erase = async (grantsElsewhere: number) => {
+      prisma.user_roles.count.mockReset();
+      prisma.user_roles.count.mockResolvedValue(grantsElsewhere);
+      if (grantsElsewhere > 0) {
+        prisma.user_roles.findFirst.mockResolvedValue({
+          tenant_id: 'surviving-tenant-tag',
+          organization_id: 'surviving-school-tag',
+        });
+      }
+      return service.requestDataErasure(
+        'u1',
+        'erase',
+        tenantId,
+        undefined,
+        APPROVED_CASE_ID,
+      );
+    };
+
+    const survivor = await erase(1);
+    const lastGrant = await erase(0);
+
+    // Byte-identical receipt: no scope word, no anonymization flag, no count
+    // that only the global branch produces.
+    expect(JSON.stringify(survivor.counts)).toBe(
+      JSON.stringify(lastGrant.counts),
+    );
+    expect(survivor.counts).toEqual(
+      expect.objectContaining({ rolesRevoked: 1, sessionsRevoked: 2 }),
+    );
+  });
+
+  it('revokes processing consent and appends legal-history withdrawals', async () => {
+    prisma.$executeRaw
+      .mockResolvedValueOnce(0) // auth.sessions deletion
+      .mockResolvedValueOnce(1) // boarding_house_allocations vacate (canonical release)
+      .mockResolvedValueOnce(2) // active data-processing rows (this tenant)
+      .mockResolvedValueOnce(1) // appended user_consents withdrawal (this tenant)
+      .mockResolvedValueOnce(0) // other tenants' processing rows (uncounted)
+      .mockResolvedValueOnce(0); // other tenants' consent history (uncounted)
+
+    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+
+    // Six raw statements: auth.sessions, the boarding-HOUSE vacate, and the
+    // consent revocation twice — the counted tenant pass and, because this
+    // identity has no grant left anywhere, the uncounted other-tenant pass
+    // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(6);
+    const sql = prisma.$executeRaw.mock.calls
+      .slice(2)
+      .map(([arg]: any[]) => arg.strings.join(' '))
+      .join('\n');
+    expect(sql).toContain('UPDATE data_processing_consents');
+    expect(sql).toContain('granted = false');
+    expect(sql).toContain('INSERT INTO user_consents');
+    expect(sql).toContain('false');
+    expect(result.counts.consentsRevoked).toBe(3);
+  });
+
+  it('INV-TRUTH-004 exhausts consent pages before logging erasure complete', async () => {
+    const consents = Array.from({ length: 1001 }, (_, index) => ({
+      id: `consent-${String(index).padStart(4, '0')}`,
+      settings: { granted: true },
+    }));
+    prisma.tenant_settings.findMany.mockImplementation(
+      ({
+        take,
+        cursor,
+        skip = 0,
+      }: {
+        take: number;
+        cursor?: { id: string };
+        skip?: number;
+      }) => {
+        const cursorIndex = cursor
+          ? consents.findIndex((row) => row.id === cursor.id)
+          : 0;
+        const start = cursor ? cursorIndex + skip : 0;
+        return Promise.resolve(consents.slice(start, start + take));
+      },
+    );
+
+    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+
+    expect(prisma.tenant_settings.findMany).toHaveBeenCalledTimes(2);
+    expect(prisma.tenant_settings.findMany.mock.calls[1][0]).toEqual(
+      expect.objectContaining({ cursor: { id: 'consent-0999' }, skip: 1 }),
+    );
+    expect(prisma.tenant_settings.update).toHaveBeenCalledTimes(1001);
+    expect(result.counts.consentsRevoked).toBe(1001);
+    expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          event_type: 'data_erasure_completed',
+          description: expect.stringContaining('Consents revoked: 1001'),
+        }),
+      }),
+    );
+  });
+
+  it('INV-TRUTH-004 does not cap subject rows before the erasure cascade', async () => {
+    const studentRows = Array.from({ length: 1001 }, (_, index) => ({
+      id: `student-${index}`,
+    }));
+    prisma.students.findMany.mockImplementation(({ take }: { take?: number }) =>
+      Promise.resolve(take ? studentRows.slice(0, take) : studentRows),
+    );
+
+    const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+
+    expect(prisma.students.findMany.mock.calls[0][0]).not.toHaveProperty(
+      'take',
+    );
+    expect(prisma.students.updateMany).toHaveBeenCalledTimes(1001);
+    expect(
+      prisma.student_enrollments.updateMany.mock.calls[0][0].where.student_id
+        .in,
+    ).toContain('student-1000');
+    expect(result.counts.studentsAnonymized).toBe(1001);
+  });
+
+  // Erasure tombstones the students row (current_status 'withdrawn',
+  // deleted_at set) but bed_allocations and transport_assignments have no
+  // deleted_at and no cascade on a soft delete, so the erased subject stayed in
+  // their bed and on their route roster forever — blocking reallocation,
+  // inflating boarding occupancy, and leaving the data subject present in the
+  // very systems the erasure claimed to remove them from.
+  describe('REGRESSION: releases active memberships', () => {
+    it('vacates the boarding bed on the tenant-local calendar day', async () => {
+      const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+
+      expect(prisma.bed_allocations.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 'student-99',
+          tenant_id: tenantId,
+          status: 'occupied',
+        },
+        data: expect.objectContaining({ status: 'vacated' }),
+      });
+      const { data } = prisma.bed_allocations.updateMany.mock.calls[0][0];
+      // deallocation_date is @db.Date — a calendar day, not the current instant.
+      expect(data.deallocation_date).toBeInstanceOf(Date);
+      expect(result.counts.bedsReleased).toBe(1);
+    });
+
+    it('deactivates the transport assignment', async () => {
+      const result = await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+
+      expect(prisma.transport_assignments.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 'student-99',
+          tenant_id: tenantId,
+          is_active: true,
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+      expect(result.counts.transportReleased).toBe(1);
+    });
+
+    it('scopes both releases by tenant — Prisma bypasses RLS', async () => {
+      await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      for (const call of [
+        prisma.bed_allocations.updateMany.mock.calls[0][0],
+        prisma.transport_assignments.updateMany.mock.calls[0][0],
+      ]) {
+        expect(call.where.tenant_id).toBe(tenantId);
+      }
+    });
+
+    it('touches neither table when the subject has no student rows', async () => {
+      prisma.students.findMany.mockResolvedValue([]);
+      await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+      // The release is per-student now, so with no students the writes are not
+      // issued at all — strictly better than the previous no-op `in: []`,
+      // which was still noise in the audit trail of a staff-only profile.
+      expect(prisma.bed_allocations.updateMany).not.toHaveBeenCalled();
+      expect(prisma.transport_assignments.updateMany).not.toHaveBeenCalled();
+      expect(prisma.club_memberships.updateMany).not.toHaveBeenCalled();
+      expect(
+        prisma.student_house_assignments.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    /**
+     * The erasure path kept its OWN copy of the membership list — beds and
+     * transport only — and drifted from the withdrawal path. An erased data
+     * subject stayed on the club roster, in the boarding house and on the
+     * house-competition sheet, in the very systems the erasure claimed to
+     * remove them from.
+     */
+    it('REGRESSION: also releases clubs, house assignments and the boarding house', async () => {
+      await service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID);
+
+      expect(prisma.club_memberships.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 'student-99',
+          tenant_id: tenantId,
+          is_active: true,
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+      expect(prisma.student_house_assignments.updateMany).toHaveBeenCalledWith({
+        where: {
+          student_id: 'student-99',
+          tenant_id: tenantId,
+          is_active: { not: false },
+        },
+        data: expect.objectContaining({ is_active: false }),
+      });
+      const rawSql = prisma.$executeRaw.mock.calls
+        .map(([arg]: any[]) => (arg?.strings ?? []).join(' '))
+        .join(' | ');
+      expect(rawSql).toContain('boarding_house_allocations');
+    });
+
+    it('rolls the whole erasure back when a membership release fails', async () => {
+      prisma.transport_assignments.updateMany.mockRejectedValue(
+        new Error('deadlock'),
+      );
+      await expect(
+        service.requestDataErasure('u1', null, tenantId, undefined, APPROVED_CASE_ID),
+      ).rejects.toThrow('deadlock');
+      // The completion audit event must not be written for a partial erasure.
+      expect(prisma.security_audit_events.create).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            event_type: 'data_erasure_completed',
+          }),
+        }),
+      );
+    });
   });
 });

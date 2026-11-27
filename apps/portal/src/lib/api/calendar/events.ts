@@ -3,6 +3,12 @@
  */
 
 import { backendApi } from '../backendApi';
+import { addDays, differenceInCalendarDays } from 'date-fns';
+import {
+    dbDateLabel,
+    dbDateToLocalDate,
+    localDateLabel,
+} from '@/lib/db-calendar-date';
 
 // ============================================
 // Types
@@ -71,10 +77,15 @@ export async function deleteCalendarEvent(id: string): Promise<void> { await bac
 
 export async function duplicateEvent(id: string, newStartDate: string): Promise<CalendarEvent> {
     const original = await fetchEventById(id);
-    const originalStart = new Date(original.start_date); const newStart = new Date(newStartDate);
-    const daysDiff = Math.round((newStart.getTime() - originalStart.getTime()) / (1000 * 60 * 60 * 24));
-    const originalEnd = new Date(original.end_date); originalEnd.setDate(originalEnd.getDate() + daysDiff);
-    return createCalendarEvent({ title: original.title, description: original.description || undefined, event_type: original.event_type, start_date: newStartDate, end_date: originalEnd.toISOString().split('T')[0], start_time: original.start_time || undefined, end_time: original.end_time || undefined, all_day: original.all_day, location: original.location || undefined, target_audience: original.target_audience, color: original.color || undefined }, original.created_by, original.tenant_id);
+    const originalStart = dbDateToLocalDate(original.start_date);
+    const newStart = dbDateToLocalDate(newStartDate);
+    const newStartLabel = dbDateLabel(newStartDate);
+    const originalEnd = dbDateToLocalDate(original.end_date);
+    if (!originalStart || !newStart || !newStartLabel || !originalEnd) throw new Error('Calendar event dates are invalid');
+    const daysDiff = differenceInCalendarDays(newStart, originalStart);
+    const shiftedEnd = localDateLabel(addDays(originalEnd, daysDiff));
+    if (!shiftedEnd) throw new Error('Calendar event end date is invalid');
+    return createCalendarEvent({ title: original.title, description: original.description || undefined, event_type: original.event_type, start_date: newStartLabel, end_date: shiftedEnd, start_time: original.start_time || undefined, end_time: original.end_time || undefined, all_day: original.all_day, location: original.location || undefined, target_audience: original.target_audience, color: original.color || undefined }, original.created_by, original.tenant_id);
 }
 
 export async function getEventStats(month?: number, year?: number) {

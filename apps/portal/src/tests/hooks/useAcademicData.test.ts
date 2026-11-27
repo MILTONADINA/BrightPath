@@ -24,6 +24,15 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
 vi.mock('@/lib/api/enrollments', () => ({
   fetchSchoolIdByTenant: vi.fn().mockResolvedValue('school1'),
 }));
@@ -181,7 +190,7 @@ describe('useAcademicData Hooks', () => {
 
   describe('useTerms', () => {
     it('should fetch terms', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 't1', name: 'Term 1' }] });
+      mockGet.mockResolvedValue({ data: { data: [{ id: 't1', name: 'Term 1' }] } });
       const { result } = renderHook(() => useTerms(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -216,6 +225,7 @@ describe('useAcademicData Hooks', () => {
         result.current.mutate({
           academic_year_id: 'ay1',
           name: 'Term 1',
+          number: 1,
           start_date: '2026-01-01',
           end_date: '2026-04-01',
           is_current: true,
@@ -265,15 +275,18 @@ describe('useAcademicData Hooks', () => {
   describe('usePrograms', () => {
     it('should fetch and map backend program rows to the simple form shape', async () => {
       mockGet.mockResolvedValue({
-        data: [
-          {
-            id: 'p1',
-            program_name: 'Primary',
-            program_code: 'PRIM-01',
-            program_type: 'Primary School',
-            duration_years: 6,
-          },
-        ],
+        data: {
+          data: [
+            {
+              id: 'p1',
+              program_name: 'Primary',
+              program_code: 'PRIM-01',
+              program_type: 'Primary School',
+              duration_years: 6,
+            },
+          ],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
       });
       const { result } = renderHook(() => usePrograms(), { wrapper });
 
@@ -286,15 +299,23 @@ describe('useAcademicData Hooks', () => {
         code: 'PRIM-01',
         duration_years: 6,
       });
-      expect(mockGet).toHaveBeenCalledWith('/academic/programs');
+      expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+        params: { organizationId: 'school1', page: 1, limit: 100 },
+      });
     });
 
-    it('should return empty array for non-array data', async () => {
+    it('should fail closed for a malformed program page', async () => {
       mockGet.mockResolvedValue({ data: null });
       const { result } = renderHook(() => usePrograms(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([]);
+      expect(result.current.isError).toBe(true);
+      expect(result.current.data).toBeUndefined();
+      expect(result.current.error).toEqual(
+        expect.objectContaining({
+          message: 'Academic programs pagination omitted its row array',
+        }),
+      );
     });
   });
 
@@ -374,12 +395,14 @@ describe('useAcademicData Hooks', () => {
       expect(result.current.data).toEqual([{ id: 'cs1', name: 'Grade 1A' }]);
     });
 
-    it('should still handle a plain-array body (defensive fallback)', async () => {
+    it('should reject a plain-array response that cannot prove completeness', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1', name: 'Grade 1A' }] });
       const { result } = renderHook(() => useClassSections(), { wrapper });
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'cs1', name: 'Grade 1A' }]);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.error).toEqual(expect.objectContaining({
+        message: 'Paginated response omitted authoritative page metadata',
+      }));
     });
 
     it('should pass program_id param when provided', async () => {
@@ -388,16 +411,16 @@ describe('useAcademicData Hooks', () => {
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(mockGet).toHaveBeenCalledWith('/classes', {
-        params: { program_id: 'p1' },
+        params: { program_id: 'p1', page: 1, limit: 100 },
       });
     });
 
-    it('should return empty array for non-array, non-envelope data', async () => {
+    it('should reject malformed non-array response data', async () => {
       mockGet.mockResolvedValue({ data: 'invalid' });
       const { result } = renderHook(() => useClassSections(), { wrapper });
 
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([]);
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.data).toBeUndefined();
     });
   });
 
@@ -457,29 +480,70 @@ describe('useAcademicData Hooks', () => {
 
   describe('useCourses', () => {
     it('should fetch courses', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'c1', name: 'Math' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'c1', course_name: 'Math' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+        },
+      });
       const { result } = renderHook(() => useCourses(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'c1', name: 'Math' }]);
+      expect(result.current.data).toEqual([
+        expect.objectContaining({ id: 'c1', name: 'Math' }),
+      ]);
     });
 
     it('should pass program_id param when provided', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+      });
       const { result } = renderHook(() => useCourses('p1'), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(mockGet).toHaveBeenCalledWith('/academic/courses', {
-        params: { program_id: 'p1' },
+        params: { program_id: 'p1', page: 1, limit: 100 },
       });
     });
 
-    it('should return empty array for non-array data', async () => {
+    it('should expose an invalid page contract as an error instead of an empty catalogue', async () => {
       mockGet.mockResolvedValue({ data: {} });
       const { result } = renderHook(() => useCourses(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([]);
+      expect(result.current.data).toBeUndefined();
+      expect(result.current.error).toEqual(
+        new Error('Course page omitted authoritative pagination metadata'),
+      );
+    });
+
+    it('REGRESSION INV-TRUTH-004: includes a selector option from row 101', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: Array.from({ length: 100 }, (_, index) => ({
+              id: `course-${index + 1}`,
+              course_name: `Course ${index + 1}`,
+            })),
+            meta: { total: 101, page: 1, limit: 100, hasMore: true },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'course-101', course_name: 'Course 101' }],
+            meta: { total: 101, page: 2, limit: 100, hasMore: false },
+          },
+        });
+      const { result } = renderHook(() => useCourses(), { wrapper });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(result.current.data?.slice(-1)[0]).toMatchObject({
+        id: 'course-101',
+        name: 'Course 101',
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/academic/courses', {
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 
@@ -490,19 +554,17 @@ describe('useAcademicData Hooks', () => {
 
       await act(async () => {
         result.current.mutate({
-          school_id: 'school1',
-          name: 'Physics',
-          code: 'PHY',
-          description: 'Physics course',
-          credits: 3,
-          department_id: null,
+          course_name: 'Physics',
+          course_code: 'PHY',
+          credit_hours: 3,
+          level: 1,
         });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockPost).toHaveBeenCalledWith('/academic/courses', expect.objectContaining({
-        name: 'Physics',
-        code: 'PHY',
+        course_name: 'Physics',
+        course_code: 'PHY',
       }));
     });
   });
@@ -513,11 +575,11 @@ describe('useAcademicData Hooks', () => {
       const { result } = renderHook(() => useUpdateCourse(), { wrapper });
 
       await act(async () => {
-        result.current.mutate({ id: 'c1', data: { credits: 4 } });
+        result.current.mutate({ id: 'c1', data: { credit_hours: 4 } });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockPatch).toHaveBeenCalledWith('/academic/courses/c1', { credits: 4 });
+      expect(mockPatch).toHaveBeenCalledWith('/academic/courses/c1', { credit_hours: 4 });
     });
   });
 

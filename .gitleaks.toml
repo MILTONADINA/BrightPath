@@ -28,3 +28,223 @@ regexes = [
   '''<[A-Z_]+>''',                            # <STRIPE_SECRET_KEY> style placeholders
   '''test-(jwt-secret|encryption-key)[a-z0-9\-]*''',  # test fixtures (non-secret constants)
 ]
+
+# Generated single-line ledgers. scripts/masterpiece/blueprint_reconciliation.py and
+# the graph declaration tooling rewrite each of these as ONE minified JSON line on
+# every declaration commit, so the generic-api-key entropy heuristic re-fires on
+# requirement identifiers (e.g. "access-revocation", "credential-leak") with a new
+# line-1 fingerprint each time, and fingerprint pinning cannot keep up. Only the
+# generic heuristic is suppressed, and only on these exact generated paths. Every
+# specific detector (AWS, GCP, Stripe, GitHub, Slack, JWT, private keys, ...) still
+# scans them.
+# Expressed as a rule-level allowlist on an extended generic-api-key rule (not a
+# top-level [[allowlists]] with targetRules) because gitleaks-action pins 8.24.3 by
+# default, which does not load top-level [[allowlists]] at all. The rule below only
+# appends an allowlist; the default generic-api-key regex/entropy/keywords are kept.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "generic-api-key on generated single-line reconciliation ledgers"
+paths = [
+  '''^docs/architecture/BLUEPRINT_RECONCILIATION\.json$''',
+  '''^docs/product/PRODUCT_TASK_BOUNDARIES\.json$''',
+  '''^docs/product/PRODUCT_DEVELOPMENT_TASKS\.json$''',
+]
+
+# ADR-005 BFF session key REFERENCES. backend/src/auth/bff-config.helper.ts names
+# its key material by environment-variable reference (handleKeyRef /
+# encryptionKeyRef = "BFF_HANDLE_KEY_V<n>" / "BFF_ENCRYPTION_KEY_V<n>"); the specs
+# and error messages carry those NAMES, never key values, and the generic
+# heuristic fires on `KeyRef: '<name>'`. Suppressed only when the captured secret
+# is exactly such a name; every specific detector still runs.
+[[rules.allowlists]]
+description = "generic-api-key on BFF key-reference environment variable NAMES"
+regexTarget = "secret"
+regexes = [
+  '''^BFF_(HANDLE|ENCRYPTION)_KEY_V[0-9]+$''',
+]
+
+# Branch fix/op-leaks: synthetic fixtures / non-secret identifiers flagged in branch
+# history. Each entry is scoped to ONE rule id and ONE exact file path; every other
+# detector still scans these files. Values were inspected (masked) and classified
+# SYNTHETIC: JWT-shaped strings carry 1-12 char signatures (a real HS256 signature
+# is 43) and only alg/sub claims; the rest are UUIDs, business keys, canaries,
+# log messages or storage-key names.
+
+# (appends to the generic-api-key [[rules]] block above)
+
+[[rules.allowlists]]
+description = "generic-api-key on fr003_authorization_lease_test.dart: expected lease-key UUID literal in a Flutter unit test"
+paths = [
+  '''^apps/flutter/test/core/offline/pull/fr003_authorization_lease_test\.dart$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on pre_r95_keychain_policy_test.dart: synthetic pre-R95 legacy session JSON (19-char non-JWT access_token, placeholder refresh token, fixed 1700000000 expiry) used to prove migrate-then-purge of legacy keychain items"
+paths = [
+  '''^apps/flutter/test/core/auth/pre_r95_keychain_policy_test\.dart$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-011-privacy-safe-session-list.test.tsx: fake session row: JWT-shaped access_token with a 3-char signature and placeholder refresh token"
+paths = [
+  '''^apps/portal/src/components/web\-session/sessions/fr\-011\-privacy\-safe\-session\-list\.test\.tsx$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on custody-quarantine.ts: CUSTODY_QUARANTINE_KEY is a browser storage key NAME, not a credential"
+paths = [
+  '''^apps/portal/src/lib/web\-session/custody\-quarantine\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on lms-quiz-acceptance-scenarios.spec-helper.ts: KEY_CANARY leak-detection canary constant"
+paths = [
+  '''^backend/src/assessments/lms\-quiz\-acceptance\-scenarios\.spec\-helper\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on auth-impersonation.controller.spec.ts: idempotency-key header values in guard tests"
+paths = [
+  '''^backend/src/auth/auth\-impersonation\.controller\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on FR-008.signal-redaction.spec.ts: fake JWT-shaped token with a 4-char signature that the redaction spec asserts is removed"
+paths = [
+  '''^backend/src/cohort\-profiles/FR\-008\.signal\-redaction\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-012.server-selected-transfer.spec.ts: signed-URL fixture on placeholder host xyz.supabase.co with a 3-char-signature fake token"
+paths = [
+  '''^backend/src/common/custody/fr\-012\.server\-selected\-transfer\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-013.transfer-checkpoint.spec.ts: fake eyJ-prefixed token whose segments are not JSON; checkpoint fixture"
+paths = [
+  '''^backend/src/common/custody/fr\-013\.transfer\-checkpoint\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on fr-026.restore-proof-and-alerts.spec.ts: fake eyJ-prefixed token with a 1-char signature in an alert-redaction fixture"
+paths = [
+  '''^backend/src/common/custody/fr\-026\.restore\-proof\-and\-alerts\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on graph-tertiary-admission-progression-acceptance.spec.ts: ceremony_key business identifier in a fixture row"
+paths = [
+  '''^backend/src/common/graph\-tertiary\-admission\-progression\-acceptance\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on finance-collection-operation.fr-003.spec.ts: idempotency-key header UUID in a contract test"
+paths = [
+  '''^backend/src/finance\-collection/contracts/finance\-collection\-operation\.fr\-003\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on identity-FR-026-timing.spec.ts: fixed fr-0... ENCRYPTION_KEY test constant set in beforeAll"
+paths = [
+  '''^backend/src/identity/identity\-FR\-026\-timing\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on FR-021.spec.ts: short sk_test-prefixed string asserted NOT to be a placeholder; 17 chars, not a Stripe key"
+paths = [
+  '''^backend/src/integrations/FR\-021\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on library-reservation-authz.guard.ts: logged denial reason-code sentence, no secret material"
+paths = [
+  '''^backend/src/library/library\-reservation\-authz\.guard\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on library-scope-denial.spec.ts: expected logged denial reason-code sentence"
+paths = [
+  '''^backend/src/library/library\-scope\-denial\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on sync-us57-acceptance.spec.ts: idempotency_key business identifier in a sync fixture"
+paths = [
+  '''^backend/src/sync/sync\-us57\-acceptance\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on tertiary-graduation.service.spec.ts: ceremony_key business identifier in a fixture row"
+paths = [
+  '''^backend/src/tertiary/tertiary\-graduation\.service\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on university-academic-period.helper.spec.ts: period_key business identifier in a fixture row"
+paths = [
+  '''^backend/src/university/university\-academic\-period\.helper\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "generic-api-key on analytics.controller.spec.ts: same redaction-test JWT-shaped string (10-char signature) as the jwt entry; generic fires once jwt is allowlisted"
+paths = [
+  '''^backend/src/analytics/analytics\.controller\.spec\.ts$''',
+]
+
+[[rules]]
+id = "jwt"
+
+[[rules.allowlists]]
+description = "jwt on web-session.FR-005.test.ts: FAKE_JWT constant with a 12-char signature used to prove the BFF never exposes tokens"
+paths = [
+  '''^apps/portal/src/tests/lib/bff/web\-session\.FR\-005\.test\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "jwt on analytics.controller.spec.ts: redaction test input: JWT-shaped string with a 10-char signature that the spec asserts is scrubbed"
+paths = [
+  '''^backend/src/analytics/analytics\.controller\.spec\.ts$''',
+]
+
+[[rules.allowlists]]
+description = "jwt on crash-diagnostics.fr-010-011.us-83-4.spec.ts: redaction canary list: JWT-shaped string with a 12-char signature asserted to be scrubbed"
+paths = [
+  '''^backend/src/privacy\-rights/crash\-diagnostics\.fr\-010\-011\.us\-83\-4\.spec\.ts$''',
+]
+
+# INV-SEC-086: database connection URI with an embedded password for a
+# non-local host. The default ruleset has no detector for this shape, so a
+# remote Postgres URI with its password (tracked in .claude/settings.local.json
+# in June 2026) passed every gitleaks run and was only found by trufflehog.
+# The host must contain a dot or be a bracketed IPv6 literal, so single-label
+# docker-compose service names (db, postgres, supabase-db) never match; the
+# allowlists below exempt loopback, docker-internal names, RFC 2606/6761
+# reserved example domains, and interpolation placeholders. The password must
+# not contain an unescaped / ? or #, which a valid URI percent-encodes.
+# Positive/negative samples: scripts/gitleaks-database-uri-rule.test.mjs.
+[[rules]]
+id = "database-uri-with-password"
+description = "PostgreSQL connection URI carrying a password for a non-local host"
+regex = '''(?i)\bpostgres(?:ql)?://[^:@/?#\s'"`]*:([^@/?#\s'"`]+)@((?:[a-z0-9-]+\.)+[a-z0-9-]+|\[[0-9a-f:.]+\])'''
+secretGroup = 1
+keywords = ["postgres"]
+
+[[rules.allowlists]]
+description = "loopback, docker-internal and reserved example/test hosts"
+regexTarget = "match"
+regexes = [
+  '''(?i)@(?:localhost|127(?:\.[0-9]{1,3}){3}|0\.0\.0\.0|\[::1\])$''',
+  '''(?i)@(?:[a-z0-9-]+\.)*docker\.internal$''',
+  '''(?i)@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$''',
+  '''(?i)@(?:[a-z0-9-]+\.)+(?:example|test|invalid|localhost)$''',
+]
+
+[[rules.allowlists]]
+description = "interpolation or redaction placeholders in the password position"
+regexTarget = "secret"
+regexes = [
+  '''^(?:\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\{\{[^}]*\}\}|<[^>]*>|\[[^\]]*\]|\*+|%[A-Za-z0-9_]*%)$''',
+]

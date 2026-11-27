@@ -14,8 +14,10 @@ part 'update_house_dto.g.dart';
 /// * [name] - House name
 /// * [color] - House color
 /// * [motto] - House motto
+/// * [houseMasterId] - House master (staff) ID
 @BuiltValue()
-abstract class UpdateHouseDto implements Built<UpdateHouseDto, UpdateHouseDtoBuilder> {
+abstract class UpdateHouseDto
+    implements Built<UpdateHouseDto, UpdateHouseDtoBuilder> {
   /// House name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -28,18 +30,25 @@ abstract class UpdateHouseDto implements Built<UpdateHouseDto, UpdateHouseDtoBui
   @BuiltValueField(wireName: r'motto')
   String? get motto;
 
+  /// House master (staff) ID
+  @BuiltValueField(wireName: r'house_master_id')
+  String? get houseMasterId;
+
   UpdateHouseDto._();
 
-  factory UpdateHouseDto([void updates(UpdateHouseDtoBuilder b)]) = _$UpdateHouseDto;
+  factory UpdateHouseDto([void updates(UpdateHouseDtoBuilder b)]) =
+      _$UpdateHouseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateHouseDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateHouseDto> get serializer => _$UpdateHouseDtoSerializer();
+  static Serializer<UpdateHouseDto> get serializer =>
+      _$UpdateHouseDtoSerializer();
 }
 
-class _$UpdateHouseDtoSerializer implements PrimitiveSerializer<UpdateHouseDto> {
+class _$UpdateHouseDtoSerializer
+    implements PrimitiveSerializer<UpdateHouseDto> {
   @override
   final Iterable<Type> types = const [UpdateHouseDto, _$UpdateHouseDto];
 
@@ -72,6 +81,13 @@ class _$UpdateHouseDtoSerializer implements PrimitiveSerializer<UpdateHouseDto> 
         specifiedType: const FullType(String),
       );
     }
+    if (object.houseMasterId != null) {
+      yield r'house_master_id';
+      yield serializers.serialize(
+        object.houseMasterId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -80,7 +96,11 @@ class _$UpdateHouseDtoSerializer implements PrimitiveSerializer<UpdateHouseDto> 
     UpdateHouseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -116,6 +136,13 @@ class _$UpdateHouseDtoSerializer implements PrimitiveSerializer<UpdateHouseDto> 
           ) as String;
           result.motto = valueDes;
           break;
+        case r'house_master_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.houseMasterId = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -144,4 +171,3 @@ class _$UpdateHouseDtoSerializer implements PrimitiveSerializer<UpdateHouseDto> 
     return result.build();
   }
 }
-

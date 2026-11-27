@@ -15,7 +15,8 @@ part 'asset_transfer_item_dto.g.dart';
 /// * [toUser] - Recipient user ID
 /// * [toLocation] - New location
 @BuiltValue()
-abstract class AssetTransferItemDto implements Built<AssetTransferItemDto, AssetTransferItemDtoBuilder> {
+abstract class AssetTransferItemDto
+    implements Built<AssetTransferItemDto, AssetTransferItemDtoBuilder> {
   /// Asset ID
   @BuiltValueField(wireName: r'asset_id')
   String get assetId;
@@ -30,18 +31,24 @@ abstract class AssetTransferItemDto implements Built<AssetTransferItemDto, Asset
 
   AssetTransferItemDto._();
 
-  factory AssetTransferItemDto([void updates(AssetTransferItemDtoBuilder b)]) = _$AssetTransferItemDto;
+  factory AssetTransferItemDto([void updates(AssetTransferItemDtoBuilder b)]) =
+      _$AssetTransferItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssetTransferItemDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssetTransferItemDto> get serializer => _$AssetTransferItemDtoSerializer();
+  static Serializer<AssetTransferItemDto> get serializer =>
+      _$AssetTransferItemDtoSerializer();
 }
 
-class _$AssetTransferItemDtoSerializer implements PrimitiveSerializer<AssetTransferItemDto> {
+class _$AssetTransferItemDtoSerializer
+    implements PrimitiveSerializer<AssetTransferItemDto> {
   @override
-  final Iterable<Type> types = const [AssetTransferItemDto, _$AssetTransferItemDto];
+  final Iterable<Type> types = const [
+    AssetTransferItemDto,
+    _$AssetTransferItemDto,
+  ];
 
   @override
   final String wireName = r'AssetTransferItemDto';
@@ -76,7 +83,11 @@ class _$AssetTransferItemDtoSerializer implements PrimitiveSerializer<AssetTrans
     AssetTransferItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -140,4 +151,3 @@ class _$AssetTransferItemDtoSerializer implements PrimitiveSerializer<AssetTrans
     return result.build();
   }
 }
-

@@ -1,10 +1,14 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   invoiceStatusForPaid,
   TERMINAL_CREDIT_STATUSES,
 } from './invoice-status';
 import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
+import {
+  LockedInvoiceRelations,
+  lockAndAssertInvoiceRelations,
+} from './finance-exact-relation-guard.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -24,7 +28,7 @@ export class InvoiceOverCreditException extends BadRequestException {}
  * status is always a function of the real paid amount. No-op (returns null)
  * when the invoice is missing under this tenant.
  */
-export async function setInvoiceStatusFromCurrentPaid(
+export async function setLockedInvoiceStatusFromCurrentPaid(
   tx: Tx,
   tenantId: string,
   invoiceId: string,
@@ -34,28 +38,45 @@ export async function setInvoiceStatusFromCurrentPaid(
   // and callers validate on a STALE pre-read, so two concurrent credits both
   // pass and push amount_paid past total_amount (phantom overpayment → inflated
   // refund headroom). paid==total is fine; any representable cent OVER rolls back.
-  opts: { enforceNoOverCredit?: boolean } = {},
+  opts: {
+    enforceNoOverCredit?: boolean;
+    scopeWhere?: Prisma.invoicesWhereInput;
+    requireMatch?: boolean;
+  } = {},
 ): Promise<string | null> {
   const current = await tx.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId },
+    where: {
+      id: invoiceId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...(opts.scopeWhere ?? {}),
+    },
     select: { amount_paid: true, total_amount: true },
   });
-  if (!current) return null;
+  if (!current) {
+    if (opts.requireMatch) {
+      throw new InvoiceOverCreditException(
+        `Invoice ${invoiceId} became inaccessible while its credit was finalized`,
+      );
+    }
+    return null;
+  }
 
   const paid = new Prisma.Decimal(current.amount_paid ?? 0);
   const total = new Prisma.Decimal(current.total_amount ?? 0);
-  if (
-    opts.enforceNoOverCredit &&
-    total.greaterThan(0) &&
-    paid.greaterThan(total)
-  ) {
+  if (opts.enforceNoOverCredit && paid.greaterThan(total)) {
     throw new InvoiceOverCreditException(
       `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );
   }
-  const status = invoiceStatusForPaid(paid.toNumber(), total.toNumber());
+  const status = invoiceStatusForPaid(paid, total);
   await tx.invoices.updateMany({
-    where: { id: invoiceId, tenant_id: tenantId },
+    where: {
+      id: invoiceId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...(opts.scopeWhere ?? {}),
+    },
     data: {
       status,
       // Every amount_paid writer funnels through this post-write recompute.
@@ -65,6 +86,24 @@ export async function setInvoiceStatusFromCurrentPaid(
     },
   });
   return status;
+}
+
+export async function setInvoiceStatusFromCurrentPaid(
+  tx: Tx,
+  tenantId: string,
+  invoiceId: string,
+  opts: {
+    enforceNoOverCredit?: boolean;
+    scopeWhere?: Prisma.invoicesWhereInput;
+    requireMatch?: boolean;
+  } = {},
+): Promise<string | null> {
+  await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Invoice status update',
+  });
+  return setLockedInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, opts);
 }
 
 /**
@@ -84,17 +123,38 @@ export async function creditInvoice(
   invoiceId: string,
   amount: Prisma.Decimal | number | string | null | undefined,
 ): Promise<string | null> {
-  const paymentAmount = Math.round((Number(amount) || 0) * 100) / 100;
+  const locked = await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Invoice credit',
+  });
+  return creditLockedInvoice(tx, locked, amount);
+}
+
+/** Stage one scalar credit after an exact same-transaction invoice proof. */
+export async function creditLockedInvoice(
+  tx: Tx,
+  locked: LockedInvoiceRelations,
+  amount: Prisma.Decimal | number | string | null | undefined,
+): Promise<string | null> {
+  if (locked.tx !== tx) {
+    throw new ConflictException(
+      'Invoice relation lock does not belong to this transaction',
+    );
+  }
+  const { tenantId, invoiceId } = locked;
+  const paymentAmount = new Prisma.Decimal(amount ?? 0).toDecimalPlaces(2);
   // A POSITIVE credit must never resurrect a written-off invoice: if a settlement
   // (webhook/reconciliation) lands AFTER an admin cancelled/voided/refunded the
   // invoice, crediting it would flip status back to paid/partial and silently
   // reverse the write-off (over-collection). Block that by filtering terminal
   // statuses in the atomic updateMany WHERE (race-safe — no read-modify-write).
   let where: Prisma.invoicesWhereInput;
-  if (paymentAmount > 0) {
+  if (paymentAmount.greaterThan(0)) {
     where = {
       id: invoiceId,
       tenant_id: tenantId,
+      deleted_at: null,
       status: { notIn: TERMINAL_CREDIT_STATUSES },
     };
   } else {
@@ -102,13 +162,14 @@ export async function creditInvoice(
     // decrement with amount_paid >= |amount| so it can NEVER drive amount_paid
     // below zero. Without this, a double-reversal — a manual refund already
     // zeroed amount_paid, then a payment PATCH re-reverses the SAME credit —
-    // stored a negative amount_paid, so the generated balance (total - paid)
+    // stored a negative amount_paid, so the maintained balance (total - paid)
     // showed 2x owed (parent over-billed) and Σ amount_paid understated collected
     // revenue. Mirrors reverseInvoiceCreditForRefund's { amount_paid: { gte } }.
     where = {
       id: invoiceId,
       tenant_id: tenantId,
-      amount_paid: { gte: Math.abs(paymentAmount) },
+      deleted_at: null,
+      amount_paid: { gte: paymentAmount.abs() },
     };
   }
   const claimed = await tx.invoices.updateMany({
@@ -121,7 +182,7 @@ export async function creditInvoice(
   // positive credit (negative reversals already have the gte guard above). This
   // makes over-credit structurally impossible for EVERY creditInvoice caller
   // (webhook/reconcile-single/reconcile-multi) with no extra query.
-  return setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
-    enforceNoOverCredit: paymentAmount > 0,
+  return setLockedInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
+    enforceNoOverCredit: paymentAmount.greaterThan(0),
   });
 }

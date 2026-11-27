@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
 import { fetchClassEnrollmentsWithDetails } from "@/lib/api/enrollments/core";
-import { supabase } from "@/integrations/supabase/client";
+import { generateReportCard as fetchReportCardPdf } from "@/lib/api/grades/core";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadFile } from "@/lib/utils/download";
@@ -55,8 +55,8 @@ export default function ReportCardGenerator() {
   const { data: terms } = useQuery({
     queryKey: ["academic-terms"],
     queryFn: async () => {
-      const response = await backendApi.get("/academic/terms");
-      return (response.data || []) as Array<{ id: string; name: string }>;
+      const response = await backendApi.get<{ data: Array<{ id: string; name: string }> }>("/academic/terms");
+      return (response.data?.data || []) as Array<{ id: string; name: string }>;
     },
   });
 
@@ -65,8 +65,10 @@ export default function ReportCardGenerator() {
     queryKey: ["class-enrollments", selectedClass],
     queryFn: async () => {
       if (!selectedClass) return [];
-      // GET /enrollments/class/:id/detailed returns a bare array (no { data, meta }
-      // envelope) and includes students.profiles.full_name for the filename.
+      // Walks the paginating /enrollments endpoint to exhaustion (the legacy
+      // /enrollments/class/:id/detailed route capped at 100 rows with no
+      // completeness metadata, so a large class lost report cards silently) and
+      // supplies students.profiles.full_name for the filename.
       return fetchClassEnrollmentsWithDetails(selectedClass, "", "active");
     },
     enabled: !!selectedClass,
@@ -105,17 +107,10 @@ export default function ReportCardGenerator() {
       // Generate report cards one by one (could be optimized with batch processing)
       for (const studentId of studentIds) {
         try {
-          const { data, error } = await supabase.functions.invoke(
-            "generate-report-card",
-            {
-              body: { studentId, termId: selectedTerm },
-            }
-          );
-
-          if (error) throw error;
-
-          // Create blob from HTML and trigger download
-          const blob = new Blob([data], { type: "text/html" });
+          // The validated NestJS resource performs authorization and renders
+          // the canonical PDF. The browser neither invokes an Edge Function
+          // nor treats server-supplied HTML as an executable document.
+          const blob = await fetchReportCardPdf(studentId, selectedTerm);
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
@@ -130,7 +125,7 @@ export default function ReportCardGenerator() {
           const fileName = `report-card-${studentName.replace(
             /\s+/g,
             "-"
-          )}-${selectedTerm}.html`;
+          )}-${selectedTerm}.pdf`;
 
           downloadFile(url, fileName);
           window.URL.revokeObjectURL(url);
@@ -237,7 +232,7 @@ export default function ReportCardGenerator() {
           </div>
 
           <Button
-            onClick={handleGenerateReports}
+            onClick={() => { void handleGenerateReports(); }}
             disabled={generating || !selectedClass || !selectedTerm}
             sx={{ width: '100%' }}
           >

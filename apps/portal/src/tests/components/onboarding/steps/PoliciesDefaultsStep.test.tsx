@@ -2,7 +2,7 @@
  * Tests for PoliciesDefaultsStep component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -63,6 +63,7 @@ vi.mock('@/components/onboarding/steps/PoliciesTabPanels', () => ({
 }));
 
 import { PoliciesDefaultsStep } from '@/components/onboarding/steps/PoliciesDefaultsStep';
+import { setupGradingSystems } from '@/lib/api/grades';
 
 describe('PoliciesDefaultsStep', () => {
   let queryClient: QueryClient;
@@ -94,6 +95,8 @@ describe('PoliciesDefaultsStep', () => {
               onNext: mockOnNext,
               onSkip: mockOnSkip,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),
@@ -119,19 +122,22 @@ describe('PoliciesDefaultsStep', () => {
     expect(screen.getByTestId('grading-tab-panel')).toBeTruthy();
   });
 
-  it('renders Attendance tab panel content', () => {
+  it('marks Attendance policy writing unavailable instead of rendering inert controls', () => {
     renderComponent();
-    expect(screen.getByTestId('attendance-tab-panel')).toBeTruthy();
+    expect(screen.getByText(/Attendance rules cannot be configured/)).toBeTruthy();
+    expect(screen.queryByTestId('attendance-tab-panel')).toBeNull();
   });
 
-  it('renders Fees tab panel content', () => {
+  it('marks fee policy writing unavailable instead of rendering inert controls', () => {
     renderComponent();
-    expect(screen.getByTestId('fees-tab-panel')).toBeTruthy();
+    expect(screen.getByText(/Fee reminder schedules cannot be configured/)).toBeTruthy();
+    expect(screen.queryByTestId('fees-tab-panel')).toBeNull();
   });
 
-  it('renders Notifications tab panel content', () => {
+  it('marks notification policy writing unavailable instead of rendering inert controls', () => {
     renderComponent();
-    expect(screen.getByTestId('notifications-tab-panel')).toBeTruthy();
+    expect(screen.getByText(/Parent notification rules cannot be configured/)).toBeTruthy();
+    expect(screen.queryByTestId('notifications-tab-panel')).toBeNull();
   });
 
   it('renders Save & Continue button', () => {
@@ -164,5 +170,19 @@ describe('PoliciesDefaultsStep', () => {
     renderComponent();
     const btn = screen.getByText('Save & Continue');
     expect(btn.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('persists only the supported grading-system contract', async () => {
+    renderComponent();
+    fireEvent.click(screen.getByText('Save & Continue'));
+
+    await waitFor(() => expect(setupGradingSystems).toHaveBeenCalledWith({
+      grading_systems: [{
+        system_type: 'percentage',
+        is_active: true,
+        is_default: true,
+      }],
+    }));
+    expect(mockOnNext).toHaveBeenCalledTimes(1);
   });
 });

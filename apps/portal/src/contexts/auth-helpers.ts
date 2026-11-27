@@ -1,184 +1,70 @@
 /**
- * Auth helpers — extracted signUp / signIn / signOut implementations
- * for AuthContext. Keeps the provider component lean.
+ * Auth helpers — signUp / signIn / signOut implementations for AuthContext.
+ *
+ * FR-011 (ADR-005): sign-in and sign-out are mediated by the NestJS BFF via
+ * the web-session client. The browser never receives a provider token, and no
+ * direct Supabase Auth call remains here. Self-service sign-up is not offered
+ * (OWNER-IDENTITY-001): signUpUser always refuses without contacting anyone.
  */
 
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
-import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
+import { logLoginFailure, logLogout } from "@/lib/auth/securityAuditLogger";
+import { purgeLegacyOfflineQueueData } from "@/lib/offline/offline-purge";
+import { purgeJourneyStores } from "@/lib/offline/pwa-journey-partitions";
+import { purgeCustodyDrafts } from "@/lib/offline/portal-offline-custody";
+import { GENERIC_LOGIN_FAILURE } from "@/lib/auth/primary-auth-errors";
 import {
-  logLoginSuccess,
-  logLoginFailure,
-  logLogout,
-} from "@/lib/auth/securityAuditLogger";
-import { backendApi } from "@/lib/api/backendApi";
+  WebSessionError,
+  webSessionLogin,
+  webSessionLogout,
+} from "@/lib/api/auth/web-session";
 import type { TenantSetupData } from "./auth-types";
+import { rememberSignInEmail } from "./web-session-user";
+
+/** Self-service sign-up is disabled in release 1 (OWNER-IDENTITY-001). */
+export const SIGNUP_DISABLED_MESSAGE =
+  "Self-service sign-up is not available. Ask your school administrator for an invitation.";
 
 export async function signUpUser(
-  email: string,
-  password: string,
-  fullName: string,
-  tenantData: TenantSetupData
+  _email: string,
+  _password: string,
+  _fullName: string,
+  _tenantData: TenantSetupData,
 ): Promise<{ error: Error | null }> {
-  try {
-    // Sign up user
-    const { data: _authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
-      },
-    });
-
-    // If already registered, try logging in to proceed with setup
-    if (authError) {
-      const msg = authError.message?.toLowerCase() || "";
-      const status =
-        "status" in authError && typeof authError.status === "number"
-          ? authError.status
-          : null;
-      if (msg.includes("already") || status === 422) {
-        const { error: loginErr } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (loginErr) return { error: new Error(authError.message) };
-      } else {
-        return { error: new Error(authError.message) };
-      }
-    }
-
-    // Ensure we have a session before initializing (RPC requires auth)
-    const getOrCreateSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) {
-        const { error: loginErr } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (loginErr)
-          return { session: null as Session | null, error: loginErr };
-        const { data: data2 } = await supabase.auth.getSession();
-        return { session: data2.session, error: null };
-      }
-      return { session: data.session, error: null };
-    };
-
-    const { session: activeSession, error: sessionError } =
-      await getOrCreateSession();
-    if (sessionError || !activeSession) {
-      return {
-        error: sessionError
-          ? new Error(sessionError.message)
-          : new Error("Failed to create session after signup"),
-      };
-    }
-
-    // Initialize tenant, school, profile, admin role (idempotent)
-    try {
-      await backendApi.post("/organization/initialize", {
-        schoolName: tenantData.schoolName,
-        countryCode: tenantData.countryCode,
-        currency: tenantData.currency,
-        schoolType: tenantData.schoolType,
-        email: email,
-        principalName: fullName,
-      });
-    } catch (err: unknown) {
-      prodConsole.error("[AuthContext] Organization initialization failed:", err);
-      const errorMsg = err instanceof Error ? err.message : (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Unknown error';
-      return { error: new Error(errorMsg) };
-    }
-
-    return { error: null };
-  } catch (error) {
-    return {
-      error: error instanceof Error ? error : new Error(String(error)),
-    };
-  }
+  return { error: new Error(SIGNUP_DISABLED_MESSAGE) };
 }
+
+/** Message for an unavailable provider/BFF: still reveals nothing about the account. */
+export const LOGIN_UNAVAILABLE =
+  "Sign-in is temporarily unavailable. Please try again shortly.";
 
 export async function signInUser(
   identifier: string,
   password: string,
-  loginRateLimiter: RateLimiter
 ): Promise<{ error: Error | null }> {
-  const identifierKey = identifier.toLowerCase();
-
-  // Check rate limit
-  const rateLimitResult = await loginRateLimiter.isAllowed(identifierKey);
-  if (!rateLimitResult.allowed) {
-    return {
-      error: new Error(
-        "Too many login attempts. Please try again in 15 minutes."
-      ),
-    };
+  // Public username-to-email lookup stays disabled (cross-tenant PII oracle).
+  if (!identifier.includes("@")) {
+    return { error: new Error("Please sign in with your email address") };
   }
-
-  // Check if identifier is email or username
-  const isEmail = identifier.includes("@");
-  let email = identifier;
-
-  // If username, look up email via backend API
-  if (!isEmail) {
-    try {
-      const { data: resolved } = await backendApi.get<{ email: string }>(
-        `/auth/resolve-username/${encodeURIComponent(identifier.toLowerCase())}`
-      );
-
-      if (resolved?.email) {
-        email = resolved.email;
-      }
-    } catch {
-      prodConsole.debug("Username lookup skipped");
+  try {
+    // Credentials pass to NestJS exactly as typed: no trim or normalisation.
+    await webSessionLogin(identifier, password);
+    rememberSignInEmail(identifier);
+    return { error: null };
+  } catch (error) {
+    // INV-SEC-020 / FR-002: denial and throttling share ONE generic message.
+    if (error instanceof WebSessionError && error.failure === "unavailable") {
+      return { error: new Error(LOGIN_UNAVAILABLE) };
     }
-  }
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (!error) {
+    // Denial stays one generic message. Audit the stable text only — never the
+    // provider diagnostic (it can carry an account id).
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        // Removed: POST /auth/update-reauth-timestamp had no backend route and
-        // no profiles column to persist a re-auth timestamp (it 404'd into a
-        // swallowed catch on every login). Supabase already tracks last_sign_in
-        // on the auth user; reintroduce only if a profiles.last_reauth column is
-        // added via migration and a consumer needs it.
-
-        // Record the login server-side: POST /auth/session/login writes the
-        // login_attempts row (anchors the failed-login lockout window) AND the
-        // SG-2 'auth' security_audit_events row, derived from the JWT. This
-        // self-service route is open to every role, unlike logLoginSuccess()
-        // which posts to the admin-gated /security/events and 403'd for
-        // non-admins (so the audit was dead for most users).
-        try {
-          await backendApi.post("/auth/session/login");
-        } catch (recordErr) {
-          // Best-effort: a logging failure must never block sign-in. Fall back
-          // to the legacy audit logger so admins still get an event row.
-          prodConsole.debug("Login audit record skipped", recordErr);
-          await logLoginSuccess(user.id);
-        }
-      }
+      await logLoginFailure(identifier, GENERIC_LOGIN_FAILURE);
     } catch {
-      prodConsole.debug("Post-login update skipped");
+      /* the audit transport must not change the sign-in result */
     }
-
-    // Reset rate limit on successful login
-    await loginRateLimiter.reset(identifierKey);
-  } else {
-    // Log failed login attempt
-    await logLoginFailure(identifier, error.message);
+    return { error: new Error(GENERIC_LOGIN_FAILURE) };
   }
-
-  return { error: error ? new Error(error.message) : null };
 }
 
 /**
@@ -246,23 +132,14 @@ export async function flushClientSessionData(): Promise<void> {
   } catch (error) {
     prodConsole.error("Error clearing per-session storage:", error);
   }
-  // Offline mutation queue (IndexedDB) — queued tenant payloads must not persist
-  try {
-    const { offlineQueue } = await import("@/lib/offline/offlineQueue");
-    await offlineQueue.clearAll();
-  } catch (error) {
-    prodConsole.error("Error clearing offline queue:", error);
-  }
-  // Offline READ stores (IndexedDB: students/grades/invoices/attendance/messages)
-  // — R45: logout cleared the query cache + mutation queue but left the cached
-  // read stores intact, leaving the prior tenant's PII at rest on a shared device
-  // (recoverable via devtools; a stale single-item read could also surface it).
-  try {
-    const { offlineStorage } = await import("@/lib/offline/offlineStorage");
-    await offlineStorage.clearAll();
-  } catch (error) {
-    prodConsole.error("Error clearing offline read stores:", error);
-  }
+  // LB-18 / R45: the legacy offline queue, sync lock and read-cache databases
+  // (IndexedDB + localStorage) must not persist on a shared device. The purge
+  // deletes the read-cache database too, so no separate read-store flush runs.
+  await purgeLegacyOfflineQueueData();
+  // Feature 27 FR-007: approved local drafts never outlive the session.
+  purgeCustodyDrafts();
+  // Feature 27 FR-009: admitted PWA journey stores are purged on sign-out.
+  await purgeJourneyStores("sign_out");
   // CSRF token
   try {
     const { clearCSRFToken } = await import("@/lib/csrf");
@@ -273,19 +150,18 @@ export async function flushClientSessionData(): Promise<void> {
 }
 
 export async function signOutUser(userId: string | null | undefined): Promise<void> {
-  // Log logout before signing out
   if (userId) {
     await logLogout(userId, "User initiated logout");
   }
-
-  // Flush every category of client-side session data (the SIGNED_OUT event
-  // also runs this, so forced/cross-tab/server sign-outs are covered too).
-  await flushClientSessionData();
-
-  // Sign out from Supabase
   try {
-    await supabase.auth.signOut();
+    // The BFF revokes the server session and clears the HttpOnly cookie.
+    await webSessionLogout();
   } catch (error) {
-    prodConsole.error("Error signing out:", error);
+    // The in-memory CSRF value is already forgotten; report, never claim
+    // success silently. Local data is still flushed below.
+    prodConsole.error("Web-session logout failed:", error);
+    await flushClientSessionData();
+    throw error instanceof Error ? error : new Error("Unable to sign out");
   }
+  await flushClientSessionData();
 }

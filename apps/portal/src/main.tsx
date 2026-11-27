@@ -1,3 +1,6 @@
+// INV-SEC-047: must stay the FIRST import. It retires the removed legacy
+// service-worker.js before any other module (App, CSS, ...) is evaluated.
+import "./retire-legacy-sw";
 import React from "react";
 import { createRoot } from "react-dom/client";
 
@@ -13,54 +16,14 @@ window.__REACT_LOADED__ = true;
 
 import "./index.css";
 import App from "./App.tsx";
-import { setupGlobalErrorHandlers } from "./lib/error-handler";
-import { validateEnv } from "./lib/env";
-import { activateWaitingServiceWorker } from "./lib/serviceWorker";
-import "./lib/auth/terminal-unauthorized-handler";
+import { setupGlobalErrorHandlers } from "./lib/error-handler/filters";
+import { purgeLegacyOfflineQueueData } from "./lib/offline/offline-purge";
+import { isBffWebSessionMode } from "./lib/bff/bff-mode";
+import { purgeLegacyBrowserSession } from "./lib/bff/legacy-session-purge";
 
-
-// Validate environment variables at startup (CRITICAL)
-// Must be called before any other code runs
-// In test/CI environments, use soft validation to avoid blocking
-try {
-  const validationResult = validateEnv(import.meta.env.MODE !== "test");
-  if (!validationResult.valid) {
-    if (import.meta.env.MODE === "test") {
-      // Production-optimized E2E bundles intentionally run without live
-      // credentials. They still exercise generated assets and service workers.
-    } else if (import.meta.env.PROD) {
-      // In production, validation failures are fatal
-      throw new Error("Environment validation failed");
-    } else {
-      // In development, log warning but continue
-      import("@/lib/production-logger")
-        .then(({ prodConsole }) => {
-          prodConsole.warn("Environment validation warning:", validationResult);
-        })
-        .catch((e) => {
-          void e;
-        });
-    }
-  }
-} catch (err) {
-  // In production, this will show user-friendly error page
-  // In development/test, log warning but continue
-  if (import.meta.env.MODE === "test") {
-    // Silently continue in test mode
-  } else if (import.meta.env.DEV) {
-    import("@/lib/production-logger")
-      .then(({ prodConsole }) => {
-        prodConsole.warn("Environment validation warning:", err);
-      })
-      .catch((e) => {
-        void e;
-      });
-  }
-  // Re-throw in production to prevent app from starting with invalid config
-  if (import.meta.env.PROD && import.meta.env.MODE !== "test") {
-    throw err;
-  }
-}
+// FR-004: in BFF mode a pre-cutover browser Supabase session is removed before
+// any request is made; staff sign in again through the BFF.
+if (isBffWebSessionMode()) purgeLegacyBrowserSession();
 
 // Setup global error handlers to suppress browser extension errors
 // Must be called before any other code runs
@@ -104,114 +67,39 @@ if (typeof crypto.randomUUID === "undefined") {
   };
 }
 
-// Optional monitoring SDKs are large. Do not download them when the matching
-// deployment key is absent; their own initializers retain the final guard.
-if (import.meta.env.VITE_SENTRY_DSN) {
-  import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
-    // Sentry init failure must never crash the app
-  });
-}
+// Telemetry: no product analytics, browser error-reporting or web-vitals
+// beacon is initialised (LB-26 / OWNER-TELEMETRY-001, Option A). Operational
+// signals stay server-side. See src/tests/security/telemetry-off.test.ts.
 
-if (import.meta.env.VITE_POSTHOG_KEY) {
-  import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
-    // PostHog init failure must never crash the app
-  });
-}
-
-// Initialize Core Web Vitals monitoring
-if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
-  import("./lib/web-vitals-reporting").then(({ initWebVitals }) => {
-    initWebVitals();
-  });
-}
-
-// Centralized Service Worker handling
+// LB-18 (FIRST_SCHOOL_PORTAL_V1 section 6): the portal is online-only and has no
+// service worker. Every load unregisters any worker an older build left behind
+// and deletes the offline-queue data that build stored. Neither step blocks start-up.
+void purgeLegacyOfflineQueueData();
 if ("serviceWorker" in navigator) {
-  const pwaEnabled = import.meta.env.VITE_ENABLE_PWA === "true";
-  const host = window.location.hostname;
-  // Allow service worker in test environment (detected via URL parameter or localStorage flag)
-  const urlParams = new URLSearchParams(window.location.search);
-  const isTestEnvironment =
-    urlParams.get("playwright") === "true" ||
-    urlParams.get("test") === "true" ||
-    localStorage.getItem("sw:test-mode") === "true";
-  // Only disable in dev if PWA is explicitly enabled and not in test mode
-  const isDevEnvironment =
-    (/localhost|127\.0\.0\.1/.test(host) || import.meta.env.DEV) &&
-    !isTestEnvironment &&
-    !pwaEnabled;
-
-  // Emergency kill switch via URL parameter or localStorage
-  const params = new URLSearchParams(window.location.search);
-  const swParam = params.get("sw");
-  if (swParam === "off") localStorage.setItem("sw:disable", "1");
-  if (swParam === "on") localStorage.removeItem("sw:disable");
-  const killSwitch = localStorage.getItem("sw:disable") === "1";
-
-  if (pwaEnabled && !isDevEnvironment && !killSwitch) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker
-        .register("/sw.js", { scope: "/" })
-        .then((registration) => {
-          activateWaitingServiceWorker(registration);
-          // Log registration success for debugging (especially in test environment)
-          // console.log removed
-          // Wait for service worker to be ready
-          return navigator.serviceWorker.ready;
-        })
-        .then(() => {
-            // console.log('Service Worker ready');
-          })
-        .catch((error: unknown) => {
-          // Enhanced error logging for debugging (especially in test environment)
-          if (isTestEnvironment || import.meta.env.DEV) {
-            import("@/lib/production-logger").then(({ prodConsole: pc }) => pc.error("[SW] Service Worker registration failed:", error)).catch(() => {});
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations: readonly ServiceWorkerRegistration[]) => {
+      for (const registration of registrations) {
+        registration.unregister().catch((error: unknown) => {
+          if (import.meta.env.DEV) {
+            import("@/lib/production-logger")
+              .then(({ prodConsole }) => {
+                prodConsole.warn("Service Worker unregistration failed:", error);
+              })
+              .catch(() => {});
           }
-          // Use production logger for service worker errors
-          import("@/lib/production-logger")
-            .then(({ prodConsole }) => {
-              prodConsole.error("Service Worker registration failed:", error);
-            })
-            .catch((e) => {
-              void e;
-            });
         });
+      }
+    })
+    .catch((error: unknown) => {
+      if (import.meta.env.DEV) {
+        import("@/lib/production-logger")
+          .then(({ prodConsole }) => {
+            prodConsole.warn("Failed to get service worker registrations:", error);
+          })
+          .catch(() => {});
+      }
     });
-  } else {
-    // Unregister any existing service workers if PWA is disabled or in a dev environment
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((registrations: readonly ServiceWorkerRegistration[]) => {
-        for (const registration of registrations) {
-          registration.unregister().catch((error: unknown) => {
-            // Silently handle unregistration errors
-            if (import.meta.env.DEV) {
-              import("@/lib/production-logger")
-                .then(({ prodConsole }) => {
-                  prodConsole.warn(
-                    "Service Worker unregistration failed:",
-                    error
-                  );
-                })
-                .catch(() => {});
-            }
-          });
-        }
-      })
-      .catch((error) => {
-        // Silently handle getRegistrations errors
-        if (import.meta.env.DEV) {
-          import("@/lib/production-logger")
-            .then(({ prodConsole }) => {
-              prodConsole.warn(
-                "Failed to get service worker registrations:",
-                error
-              );
-            })
-            .catch(() => {});
-        }
-      });
-  }
 }
 
 const root = document.getElementById("root");

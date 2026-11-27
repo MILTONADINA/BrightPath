@@ -50,7 +50,7 @@ export default function WebhooksManagement() {
     events: [] as string[],
   });
 
-  const { webhooks, isLoading, createWebhook, updateWebhook, deleteWebhook, error } = useWebhooks();
+  const { webhooks, isLoading, createWebhook, updateWebhook, deleteWebhook, error, refetch } = useWebhooks();
 
   const handleCreate = () => {
     if (!formData.name || !formData.url || formData.events.length === 0) {
@@ -96,6 +96,7 @@ export default function WebhooksManagement() {
     );
   }
 
+  // INV-TRUTH-001: the failed endpoint read remains distinct and retryable.
   // Honest unavailable state — the webhooks backend is not implemented yet,
   // so the read throws. Degrade honestly instead of presenting a fake,
   // working-but-empty manager with an enabled "Add webhook" control.
@@ -104,6 +105,7 @@ export default function WebhooksManagement() {
       <ErrorState
         title="Webhooks are not available yet"
         message="Webhook endpoint management has not been enabled for your account. Please check back later."
+        retry={() => { void refetch(); }}
       />
     );
   }
@@ -256,7 +258,7 @@ export default function WebhooksManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              color="error"
               onClick={handleDelete}
             >
               Delete

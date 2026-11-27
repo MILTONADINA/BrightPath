@@ -14,12 +14,12 @@ export function useCounselingSessions() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["counseling_sessions", profile?.school_id],
+    queryKey: ["counseling_sessions", profile?.tenant_id, profile?.id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-      return counselingApi.fetchSchoolCounselingSessions(profile.school_id);
+      if (!profile?.id || !profile?.tenant_id) return [];
+      return counselingApi.fetchSchoolCounselingSessions();
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.id && !!profile?.tenant_id,
   });
 }
 
@@ -27,12 +27,12 @@ export function useWelfareRecords() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["welfare_records", profile?.school_id],
+    queryKey: ["welfare_records", profile?.tenant_id, profile?.id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-      return counselingApi.fetchWelfareRecords(profile.school_id);
+      if (!profile?.id || !profile?.tenant_id) return [];
+      return counselingApi.fetchWelfareRecords();
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.id && !!profile?.tenant_id,
   });
 }
 
@@ -43,16 +43,18 @@ export function useCreateSession() {
   return useMutation({
     mutationFn: async (session: {
       student_id: string;
-      date: string;
+      date?: string;
+      session_date?: string;
+      session_time?: string;
       type: 'academic' | 'behavioral' | 'career' | 'personal' | 'other';
       notes?: string;
       counselor_id?: string | null;
     }) => {
-      if (!profile?.id || !profile?.school_id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "counseling_sessions");
 
-      const result = await counselingApi.createSchoolCounselingSession(session, profile.school_id, profile.id);
+      const result = await counselingApi.createSchoolCounselingSession(session);
 
       await logAuditEvent({
         userId: profile.id,
@@ -66,7 +68,7 @@ export function useCreateSession() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session scheduled successfully");
     },
     onError: (error: unknown) => {
@@ -81,7 +83,7 @@ export function useUpdateSessionStatus() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: 'scheduled' | 'completed' | 'cancelled' | 'no_show' }) => {
+    mutationFn: async ({ id, status }: { id: string; status: 'completed' | 'cancelled' }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "counseling_sessions", id);
@@ -100,7 +102,7 @@ export function useUpdateSessionStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session status updated");
     },
     onError: (error: unknown) => {
@@ -122,11 +124,11 @@ export function useCreateWelfareRecord() {
       description: string;
       reported_by?: string;
     }) => {
-      if (!profile?.id || !profile?.school_id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "welfare_records");
 
-      const result = await counselingApi.createWelfareRecord(record, profile.school_id);
+      const result = await counselingApi.createWelfareRecord(record);
 
       await logAuditEvent({
         userId: profile.id,
@@ -140,7 +142,7 @@ export function useCreateWelfareRecord() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
+      void queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Welfare concern reported");
     },
     onError: (error: unknown) => {
@@ -160,7 +162,7 @@ export function useUpdateWelfareStatus() {
 
       await requirePermission(profile.id, "update", "welfare_records", id);
 
-      const result = await counselingApi.updateWelfareStatus(id, status, profile?.id);
+      const result = await counselingApi.updateWelfareStatus(id, status);
 
       await logAuditEvent({
         userId: profile.id,
@@ -174,7 +176,7 @@ export function useUpdateWelfareStatus() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
+      void queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Status updated");
     },
     onError: (error: unknown) => {

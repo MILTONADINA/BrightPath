@@ -1,82 +1,15 @@
 /**
 // DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
- * Core Web Vitals Reporting
- * Monitors and reports performance metrics to analytics
+ * Core Web Vitals thresholds and rating.
+ *
+ * The beacon that sent metrics to an analytics endpoint and the
+ * `initWebVitals` initializer were removed (LB-26 / OWNER-TELEMETRY-001,
+ * Option A: no browser performance telemetry). Only the pure helpers remain.
  */
 
-import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+import type { Metric } from 'web-vitals';
 import { prodConsole } from "@/lib/production-logger";
 
-interface WebVitalsReport {
-  name: string;
-  value: number;
-  rating: 'good' | 'needs-improvement' | 'poor';
-  delta: number;
-  id: string;
-  navigationType: string;
-}
-
-/**
- * Send Web Vitals to analytics endpoint
- * Falls back to console logging if endpoint not available
- */
-function sendToAnalytics(metric: Metric) {
-  const body: WebVitalsReport = {
-    name: metric.name,
-    value: metric.value,
-    rating: metric.rating,
-    delta: metric.delta,
-    id: metric.id,
-    navigationType: metric.navigationType,
-  };
-
-  // Check if analytics endpoint is available
-  const hasAnalyticsEndpoint = import.meta.env.VITE_ANALYTICS_ENDPOINT;
-
-  if (!hasAnalyticsEndpoint) {
-    // No endpoint configured - log to console in dev only
-    if (import.meta.env.DEV) {
-      prodConsole.warn('[Web Vitals]', body);
-    }
-    return;
-  }
-
-  // Send to analytics endpoint
-  const endpoint = hasAnalyticsEndpoint || '/api/analytics/web-vitals';
-
-  if (navigator.sendBeacon) {
-    const blob = new Blob([JSON.stringify(body)], { type: 'application/json' });
-    navigator.sendBeacon(endpoint, blob);
-  } else {
-    fetch(endpoint, {
-      body: JSON.stringify(body),
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-    }).catch(() => {
-      // Silently fail - analytics shouldn't break the app
-    });
-  }
-}
-
-/**
- * Initialize Web Vitals monitoring
- */
-export function initWebVitals() {
-  try {
-    // Core Web Vitals
-    onCLS(sendToAnalytics);  // Cumulative Layout Shift
-    // onFID(sendToAnalytics);  // First Input Delay (deprecated but still useful)
-    onLCP(sendToAnalytics);  // Largest Contentful Paint
-
-    // Additional metrics
-    onFCP(sendToAnalytics);  // First Contentful Paint
-    onINP(sendToAnalytics);  // Interaction to Next Paint (replaces FID)
-    onTTFB(sendToAnalytics); // Time to First Byte
-  } catch (error) {
-    prodConsole.error('Failed to initialize Web Vitals:', error);
-  }
-}
 
 /**
  * Get Web Vitals thresholds

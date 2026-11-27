@@ -58,12 +58,13 @@ beforeEach(() => {
   vi.useFakeTimers();
 
   // Wrap MockWebSocket to track call count
-  const TrackedMock = vi.fn(function(this: unknown, url: string) {
-    wsMockCallCount++;
-    return MockWebSocket.call(this, url);
-  });
-  TrackedMock.OPEN = OPEN;
-  TrackedMock.CLOSED = CLOSED;
+  const TrackedMock = Object.assign(
+    vi.fn(function(this: ThisParameterType<typeof MockWebSocket>, url: string) {
+      wsMockCallCount++;
+      return MockWebSocket.call(this, url);
+    }),
+    { OPEN, CLOSED },
+  );
 
   vi.stubGlobal('WebSocket', TrackedMock);
 });
@@ -73,11 +74,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
 });
-
-// Helper to get the tracked mock
-function getWsMock() {
-  return (globalThis as { WebSocket: ReturnType<typeof vi.fn> }).WebSocket;
-}
 
 describe('WebSocketClient', () => {
   describe('constructor', () => {

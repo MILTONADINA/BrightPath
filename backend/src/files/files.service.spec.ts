@@ -4,6 +4,8 @@ import { FilesStorageService } from './files-storage.service';
 import { FilesUploadService } from './files-upload.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { createHash } from 'crypto';
+import { FileLifecycleService } from './file-lifecycle.service';
 
 interface FileRow {
   id: string;
@@ -21,6 +23,11 @@ interface FileRow {
   created_at: Date;
 }
 
+/**
+ * PENDING-MIGRATION-COVERAGE: file_upload_intents @ 20260817011000_file_upload_path_claims.sql
+ * INV-CONTRACT-008 / INV-VERIFY-023: this stateful fixture models the desired
+ * post-migration contract; it does not prove confirmation works in production.
+ */
 describe('FilesService', () => {
   let service: FilesService;
 
@@ -28,6 +35,8 @@ describe('FilesService', () => {
   // round-trips still verify the real contract against persisted metadata.
   let rows: Map<string, FileRow>;
   let seq = 0;
+  let reservedPathOverride: string | undefined;
+  let lastConfirmedPath: string | undefined;
   const mockPrismaService = {
     file_records: {
       create: jest.fn(({ data }: { data: Partial<FileRow> }) => {
@@ -51,7 +60,7 @@ describe('FilesService', () => {
       }),
       findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) => {
         for (const row of rows.values()) {
-          if (row.deleted_at !== null) continue;
+          if (where.deleted_at === null && row.deleted_at !== null) continue;
           if (row.tenant_id !== where.tenant_id) continue;
           // R71-04: confirmUpload now also looks up by `path` (idempotency);
           // getFile/deleteFile look up by `id`. Match whichever key is supplied.
@@ -76,6 +85,28 @@ describe('FilesService', () => {
         },
       ),
     },
+    file_upload_intents: {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: 'intent-created', ...data }),
+      ),
+      // FR-012: the confirm path is the one the server reservation holds. The
+      // harness models the legitimate flow (the reservation was issued for the
+      // object the test confirms) unless a test pins a different reservation.
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: 'intent-active',
+          file_name: 'issued-file.pdf',
+          category: where.category,
+          path: reservedPathOverride ?? lastConfirmedPath,
+          organization_id: null,
+        }),
+      ),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    $transaction: jest.fn(
+      (callback: (tx: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    ),
     // Used by validateParentChildAccess (file IDOR ownership check).
     // Default to null (not self / not linked) — individual tests override.
     students: {
@@ -83,6 +114,14 @@ describe('FilesService', () => {
     },
     guardians: {
       findFirst: jest.fn().mockResolvedValue(null),
+    },
+    // FR-012 intent confirm re-checks the reservation school against the
+    // caller's CURRENT role rows (resolveActorOrganizationScope). Default: a
+    // tenant-wide admin; school-scoped tests override.
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
     },
   };
 
@@ -118,6 +157,15 @@ describe('FilesService', () => {
     }).compile();
 
     service = module.get<FilesService>(FilesService);
+    reservedPathOverride = undefined;
+    lastConfirmedPath = undefined;
+    const confirm = service.confirmUpload.bind(service);
+    jest
+      .spyOn(service, 'confirmUpload')
+      .mockImplementation((dto, ...rest) => {
+        lastConfirmedPath = dto.path;
+        return confirm(dto, ...rest);
+      });
   });
 
   afterEach(() => {
@@ -133,7 +181,7 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('requestUploadUrl', () => {
-    it('should return a presigned upload URL for a valid request', async () => {
+    it('should return a presigned upload URL for a valid request [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'photo.jpg',
@@ -142,11 +190,13 @@ describe('FilesService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.uploadUrl).toBe('https://example.com/upload');
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+\.jpg$/);
-      expect(result.expiresIn).toBe(600);
+      // INV-STORAGE-010: the provider URL lifetime (2 h), not the intent window.
+      expect(result.expiresIn).toBe(7200);
     });
 
     it('should reject file exceeding category size limit', async () => {
@@ -159,6 +209,7 @@ describe('FilesService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/exceeds/i);
     });
@@ -173,11 +224,12 @@ describe('FilesService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/not allowed/i);
     });
 
-    it('should handle files with no extension', async () => {
+    it('should handle files with no extension [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const result = await service.requestUploadUrl(
         {
           filename: 'noext',
@@ -186,6 +238,7 @@ describe('FilesService', () => {
           category: 'avatar' as any,
         },
         'tenant-1',
+        'user-issued-1',
       );
 
       expect(result.path).toMatch(/^tenant-1\/avatar\/\d{4}\/.+$/);
@@ -214,6 +267,7 @@ describe('FilesService', () => {
             category: 'avatar' as any,
           },
           'tenant-1',
+          'user-issued-1',
         ),
       ).rejects.toThrow(/upload URL/i);
     });
@@ -224,13 +278,22 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('confirmUpload', () => {
-    it('should register file metadata after successful upload', async () => {
+    it('should register file metadata after successful upload [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // Mock list to confirm file exists
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
-              data: [{ name: 'file.jpg' }],
+              data: [
+                {
+                  name: 'uuid.jpg',
+                  metadata: { mimetype: 'image/jpeg', size: 1024 },
+                },
+              ],
               error: null,
             }),
             getPublicUrl: jest.fn().mockReturnValue({
@@ -251,19 +314,30 @@ describe('FilesService', () => {
 
       expect(result.id).toBeDefined();
       expect(result.tenantId).toBe('tenant-1');
-      expect(result.filename).toBe('photo.jpg');
+      // Metadata is authoritative from the server-issued intent, not a value
+      // the confirmation caller can replace.
+      expect(result.filename).toBe('issued-file.pdf');
       // SEC: confirm must NOT persist a permanent public link — the private
       // bucket is gated by a per-request signed URL on the guarded read instead.
       expect(result.url).toBe('');
       expect(result.signedUrl).toBeUndefined();
     });
 
-    it('R71-04: re-confirming the same path returns the existing row (idempotent)', async () => {
+    it('R71-04: re-confirming the same path returns the existing row (idempotent) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
-              data: [{ name: 'uuid.jpg' }],
+              data: [
+                {
+                  name: 'uuid.jpg',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
               error: null,
             }),
           }),
@@ -333,10 +407,14 @@ describe('FilesService', () => {
       ).rejects.toThrow(/invalid file path/i);
     });
 
-    it('should throw when file not found in storage', async () => {
+    it('should throw when file not found in storage [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [],
               error: null,
@@ -366,7 +444,7 @@ describe('FilesService', () => {
     // delete the offending object before registering it.
     // =======================================================================
 
-    it('SEC: removes object + throws when the STORED MIME is disallowed for the category (stored XSS)', async () => {
+    it('SEC: removes object + throws when the STORED MIME is disallowed for the category (stored XSS) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
@@ -374,6 +452,10 @@ describe('FilesService', () => {
             // Client confirms as image/jpeg, but the REAL stored object is
             // text/html — a classic stored-XSS payload smuggled past the
             // presigned upload.
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -408,7 +490,7 @@ describe('FilesService', () => {
       );
     });
 
-    it('SEC: removes object + throws when the STORED size exceeds the category cap (DoS)', async () => {
+    it('SEC: removes object + throws when the STORED size exceeds the category cap (DoS) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       // Avatar cap is 5 MB; the real stored object is 6 MB even though the
       // client declared a tiny size.
@@ -416,6 +498,10 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -448,11 +534,15 @@ describe('FilesService', () => {
       );
     });
 
-    it('SEC: a valid image within limits registers normally (no removal)', async () => {
+    it('SEC: a valid image within limits registers normally (no removal) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       const remove = jest.fn().mockResolvedValue({ data: null, error: null });
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -488,14 +578,24 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('getFile', () => {
-    it('should return file metadata for valid file', async () => {
+    it('should return file metadata for valid file [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // First, confirm an upload to populate the store
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -514,10 +614,10 @@ describe('FilesService', () => {
 
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.id).toBe(confirmed.id);
-      expect(result.filename).toBe('report.pdf');
+      expect(result.filename).toBe('issued-file.pdf');
     });
 
-    it('mints a short-lived signed URL on the guarded read (private-bucket gate)', async () => {
+    it('mints a short-lived signed URL on the guarded read (private-bucket gate) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       // confirm with list/getPublicUrl, then read with createSignedUrl. The
       // signed URL is produced ONLY after the tenant/ownership guard passes, so
       // the private bucket bytes are gated by the same guard as the metadata.
@@ -527,9 +627,19 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -547,24 +657,47 @@ describe('FilesService', () => {
         2048,
       );
 
+      // A freshly confirmed row is QUARANTINED: no read capability at all.
+      const quarantined = await service.getFile(confirmed.id, 'tenant-1');
+      expect(quarantined.signedUrl).toBeUndefined();
+      expect(signFn).not.toHaveBeenCalled();
+
+      // Once USABLE with a promoted immutable version, only the promoted
+      // address is signed — never the staging path (FR-007).
+      Object.assign(rows.get(confirmed.id)! as object, {
+        lifecycle_state: 'USABLE',
+        verified_digest: 'd1',
+        promoted_digest: 'd1',
+        promoted_object_ref: 'tenant-1/file/d1',
+      });
       const result = await service.getFile(confirmed.id, 'tenant-1');
       expect(result.signedUrl).toBe('https://signed/dl?t=abc');
-      // 1h TTL, signed against the stored path. Document is an attachment
-      // category → forced download disposition (SEC: defense-in-depth vs XSS).
-      expect(signFn).toHaveBeenCalledWith('tenant-1/doc/2026/uuid.pdf', 3600, {
-        download: 'report.pdf',
+      // 1h TTL. Document is an attachment category → forced download
+      // disposition (SEC: defense-in-depth vs XSS).
+      expect(signFn).toHaveBeenCalledWith('tenant-1/file/d1', 3600, {
+        download: 'issued-file.pdf',
       });
       // The permanent public link is never persisted.
       expect(result.url).toBe('');
     });
 
-    it('returns metadata without a signedUrl when signing fails', async () => {
+    it('returns metadata without a signedUrl when signing fails [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -595,13 +728,23 @@ describe('FilesService', () => {
       );
     });
 
-    it('should throw when tenant does not match', async () => {
+    it('should throw when tenant does not match [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -628,7 +771,7 @@ describe('FilesService', () => {
   // getFile — within-tenant horizontal IDOR ownership scoping
   // =========================================================================
 
-  describe('getFile — ownership scoping (IDOR)', () => {
+  describe('getFile — ownership scoping (IDOR) [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', () => {
     const seedFile = async (
       uploadedBy: string,
       opts: { entityType?: string; entityId?: string } = {},
@@ -636,9 +779,19 @@ describe('FilesService', () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -763,13 +916,23 @@ describe('FilesService', () => {
   // =========================================================================
 
   describe('deleteFile', () => {
-    it('should soft-delete a file', async () => {
+    it('should soft-delete a file [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -800,13 +963,23 @@ describe('FilesService', () => {
       ).rejects.toThrow(/not found/i);
     });
 
-    it('should throw when deleting already-deleted file', async () => {
+    it('should throw when deleting already-deleted file [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            list: jest
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
               .fn()
-              .mockResolvedValue({ data: [{ name: 'f' }], error: null }),
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
+              error: null,
+            }),
             getPublicUrl: jest
               .fn()
               .mockReturnValue({ data: { publicUrl: 'https://url' } }),
@@ -838,12 +1011,19 @@ describe('FilesService', () => {
     });
   });
 
-  describe('confirmUpload storage list error (line 171)', () => {
-    it('should proceed when storage list returns error (non-fatal warning)', async () => {
-      // Line 171: listError is truthy => logger.warn, but continues (non-fatal)
+  describe('confirmUpload storage list outage', () => {
+    // F0787 REGRESSION. This test previously asserted the DEFECT: supabase-js
+    // resolves with { data: null, error } on a listing outage, and confirmUpload
+    // registered a live file_record anyway using the CLIENT-declared MIME/size.
+    // A storage outage must never read as "the object was verified".
+    it('F0787-regression: refuses to register a file when the storage listing is unavailable [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: null,
               error: { message: 'Storage unavailable' },
@@ -855,18 +1035,21 @@ describe('FilesService', () => {
         },
       });
 
-      // data is null (not an empty array), so the fileList?.length === 0 check
-      // evaluates to false, and it proceeds to register the file
-      const result = await service.confirmUpload(
-        { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
-        'tenant-1',
-        'user-1',
-        'file.pdf',
-        'application/pdf',
-        1024,
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          'user-1',
+          'file.pdf',
+          'application/pdf',
+          1024,
+        ),
+      ).rejects.toThrow(/Could not verify the uploaded object in storage/i);
+      // No ghost attachment row was created.
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
       );
-      expect(result).toBeDefined();
-      expect(result.id).toBeDefined();
     });
   });
 
@@ -1006,10 +1189,14 @@ describe('FilesService', () => {
   // BRANCH COVERAGE: FilesStorageService real arms (files-storage.service.ts)
   // ====================================================================
   describe('FilesStorageService branch arms via facade', () => {
-    it('prefers storage object metadata (size + mimetype) over client-asserted values', async () => {
+    it('prefers storage object metadata (size + mimetype) over client-asserted values [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
               data: [
                 {
@@ -1039,15 +1226,21 @@ describe('FilesService', () => {
       expect(result.fileSize).toBe(9999);
     });
 
-    it('falls back to the first storage object when no name matches, and records null entity + empty user', async () => {
+    it('records null entity + empty user when the confirmed object matches by name [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
       mockSupabaseService.getClient.mockReturnValue({
         storage: {
           from: jest.fn().mockReturnValue({
-            // Empty metadata → resolvedMime/size fall back to the client values;
-            // the client values must still pass the stored-object guard, so use
-            // a category-valid MIME here.
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
             list: jest.fn().mockResolvedValue({
-              data: [{ name: 'other-file', metadata: {} }],
+              data: [
+                {
+                  name: 'uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 2048 },
+                },
+              ],
               error: null,
             }),
             getPublicUrl: jest
@@ -1058,11 +1251,25 @@ describe('FilesService', () => {
         },
       });
 
-      // No entityType/entityId provided (?? null arms), empty userId (|| null arm).
+      // Feature 73 FR-012: an actorless confirmation can no longer resolve the
+      // caller's organization scope, so it fails closed before any write.
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          '',
+          'noext-meta.pdf',
+          'application/pdf',
+          2048,
+        ),
+      ).rejects.toThrow('Cannot resolve the caller organization scope');
+      expect(mockPrismaService.file_records.create).not.toHaveBeenCalled();
+
+      // No entityType/entityId provided (?? null arms) with a real actor.
       const result = await service.confirmUpload(
         { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
         'tenant-1',
-        '', // empty userId → uploaded_by null → toResponse uploadedBy '' arm
+        'user-1',
         'noext-meta.pdf',
         'application/pdf',
         2048,
@@ -1070,7 +1277,92 @@ describe('FilesService', () => {
 
       expect(result.entityType).toBeUndefined();
       expect(result.entityId).toBeUndefined();
-      expect(result.uploadedBy).toBe('');
+      expect(result.uploadedBy).toBe('user-1');
+    });
+
+    // F0787 REGRESSION. `list()` is called with a `search` filter, which is a
+    // SUBSTRING match — the previous `?? fileList?.[0]` fallback therefore
+    // resolved a DIFFERENT object's metadata (or, with empty metadata, the
+    // client's own claims) whenever nothing matched the confirmed key exactly.
+    it('F0787-regression: refuses to register when no listed object matches the confirmed key [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+      const remove = jest.fn().mockResolvedValue({ data: null, error: null });
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [
+                {
+                  name: 'some-other-uuid.pdf',
+                  metadata: { mimetype: 'application/pdf', size: 11 },
+                },
+              ],
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+            remove,
+          }),
+        },
+      });
+
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          'user-1',
+          'noext-meta.pdf',
+          'application/pdf',
+          2048,
+        ),
+      ).rejects.toThrow(/not found in storage/i);
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
+      );
+    });
+
+    // F0787 REGRESSION. An object listed WITHOUT usable metadata cannot be
+    // re-validated at all: trusting the client's MIME/size here is exactly what
+    // assertStoredObjectAllowed exists to prevent.
+    it('F0787-regression: refuses to register when the listed object carries no metadata [PENDING MIGRATION — NOT DEPLOYED: file_upload_intents]', async () => {
+      mockSupabaseService.getClient.mockReturnValue({
+        storage: {
+          from: jest.fn().mockReturnValue({
+            // Feature 73 FR-008: confirmation hashes the stored bytes.
+            download: jest
+              .fn()
+              .mockResolvedValue({ data: new Blob(['bytes']), error: null }),
+            list: jest.fn().mockResolvedValue({
+              data: [{ name: 'uuid.pdf', metadata: {} }],
+              error: null,
+            }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue({ data: { publicUrl: 'https://u/file' } }),
+            remove: jest.fn().mockResolvedValue({ data: null, error: null }),
+          }),
+        },
+      });
+
+      const before = mockPrismaService.file_records.create.mock.calls.length;
+      await expect(
+        service.confirmUpload(
+          { path: 'tenant-1/doc/2026/uuid.pdf', category: 'document' as any },
+          'tenant-1',
+          'user-1',
+          'noext-meta.pdf',
+          'application/pdf',
+          2048,
+        ),
+      ).rejects.toThrow(/Could not verify the uploaded object in storage/i);
+      expect(mockPrismaService.file_records.create.mock.calls.length).toBe(
+        before,
+      );
     });
 
     it('toResponse applies all nullish fallbacks for a record with null optional columns', () => {
@@ -1088,7 +1380,7 @@ describe('FilesService', () => {
         url: null, // ?? ''
         entity_type: null, // ?? undefined
         entity_id: null, // ?? undefined
-        uploaded_by: null, // ?? ''
+        uploaded_by: null, // surfaced as null, never ''
         created_at: new Date('2026-01-01T00:00:00.000Z'),
         deleted_at: null, // ?. ... ?? null
       });
@@ -1096,7 +1388,7 @@ describe('FilesService', () => {
       expect(dto.url).toBe('');
       expect(dto.entityType).toBeUndefined();
       expect(dto.entityId).toBeUndefined();
-      expect(dto.uploadedBy).toBe('');
+      expect(dto.uploadedBy).toBeNull();
       expect(dto.deletedAt).toBeNull();
     });
 
@@ -1122,6 +1414,205 @@ describe('FilesService', () => {
       expect(dto.deletedAt).toBe('2026-02-01T00:00:00.000Z');
       expect(dto.entityType).toBe('student');
       expect(dto.entityId).toBe('stu-1');
+    });
+  });
+
+  // =========================================================================
+  // Feature 73 FR-008/FR-009/FR-010, BP-BLUEPRINT-0446-AC-001 (D3 anchor)
+  // =========================================================================
+
+  describe('quarantine-first lifecycle (Feature 73)', () => {
+    type Obj = { bytes: string; etag: string };
+    let objects: Map<string, Obj>;
+    let records: Map<string, Record<string, unknown>>;
+    let svc: FilesService;
+    let lifecycle: FileLifecycleService;
+    const scanner = {
+      policy_version: 'test-scan-1',
+      scan: jest.fn().mockResolvedValue('clean'),
+    };
+    const PATH = 'tenant-1/document/2026/report.pdf';
+
+    const bucket = {
+      list: jest.fn((dir: string, opts: { search: string }) => {
+        const o = objects.get(`${dir}/${opts.search}`);
+        return Promise.resolve({
+          data: o
+            ? [
+                {
+                  name: opts.search,
+                  metadata: {
+                    mimetype: 'application/pdf',
+                    size: o.bytes.length,
+                    eTag: o.etag,
+                  },
+                },
+              ]
+            : [],
+          error: null,
+        });
+      }),
+      download: jest.fn((path: string) => {
+        const o = objects.get(path);
+        return Promise.resolve(
+          o
+            ? { data: new Blob([o.bytes]), error: null }
+            : { data: null, error: { message: 'not found' } },
+        );
+      }),
+      copy: jest.fn((from: string, to: string) => {
+        if (objects.has(to)) {
+          return Promise.resolve({ data: null, error: { message: 'exists' } });
+        }
+        objects.set(to, { ...objects.get(from)! });
+        return Promise.resolve({ data: { path: to }, error: null });
+      }),
+      remove: jest.fn().mockResolvedValue({ data: null, error: null }),
+      createSignedUrl: jest.fn().mockResolvedValue({
+        data: { signedUrl: 'https://storage.example/sign/promoted' },
+        error: null,
+      }),
+    };
+    const supabase = {
+      getClient: () => ({ storage: { from: () => bucket } }),
+    };
+
+    const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
+      Object.entries(where).every(([k, v]) =>
+        v === null ? row[k] === null || row[k] === undefined : row[k] === v,
+      );
+    const prisma: any = {
+      file_records: {
+        findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+          Promise.resolve(
+            [...records.values()].find((r) => matches(r, where)) ?? null,
+          ),
+        ),
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+          const row = {
+            id: `lc-${records.size + 1}`,
+            deleted_at: null,
+            created_at: new Date('2026-11-12T00:00:00.000Z'),
+            ...data,
+          };
+          records.set(row.id, row);
+          return Promise.resolve(row);
+        }),
+        updateMany: jest.fn(
+          ({
+            where,
+            data,
+          }: {
+            where: Record<string, unknown>;
+            data: Record<string, unknown>;
+          }) => {
+            const hit = [...records.values()].filter((r) => matches(r, where));
+            hit.forEach((r) => Object.assign(r, data));
+            return Promise.resolve({ count: hit.length });
+          },
+        ),
+      },
+      file_upload_intents: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'intent-1',
+          file_name: 'report.pdf',
+          category: 'document',
+          path: PATH,
+          organization_id: null,
+        }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      students: { findFirst: jest.fn().mockResolvedValue(null) },
+      guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+
+    beforeEach(() => {
+      objects = new Map([[PATH, { bytes: 'approved-bytes', etag: 'etag-1' }]]);
+      records = new Map();
+      const storage = new FilesStorageService(supabase as any, prisma);
+      svc = new FilesService(supabase as any, prisma, storage, {} as any);
+      lifecycle = new FileLifecycleService(prisma, supabase as any, scanner);
+    });
+
+    const confirm = () =>
+      svc.confirmUpload(
+        { path: PATH, category: 'document' as any },
+        'tenant-1',
+        'user-1',
+        'report.pdf',
+        'application/pdf',
+        14,
+      );
+
+    it('FilesService confirmUpload quarantines the exact confirmed object version and refuses promotion after a staging overwrite', async () => {
+      const confirmed = await confirm();
+      expect(confirmed.lifecycleState).toBe('QUARANTINED');
+      expect(confirmed.signedUrl).toBeUndefined();
+      const row = records.get(confirmed.id)!;
+      expect(row.lifecycle_state).toBe('QUARANTINED');
+      expect(row.confirmed_hash).toBe(
+        createHash('sha256').update('approved-bytes').digest('hex'),
+      );
+      expect(row.confirmed_version).toBe('etag-1');
+
+      // The issued staging capability is replayed: the staging object is
+      // overwritten with different bytes and a new provider version.
+      objects.set(PATH, { bytes: 'substituted-bytes', etag: 'etag-2' });
+
+      // A capability replay of the confirmation never yields USABLE.
+      const replay = await confirm();
+      expect(replay.lifecycleState).toBe('QUARANTINED');
+
+      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      expect(verdict.lifecycle_state).toBe('REJECTED');
+      expect(verdict.reason).toBe('hash_mismatch');
+      expect(row.lifecycle_state).toBe('REJECTED');
+      expect(row.promoted_path ?? null).toBeNull();
+
+      await expect(
+        lifecycle.attach('tenant-1', confirmed.id, 'student', 'stu-1'),
+      ).rejects.toMatchObject({ code: 'FILE.LIFECYCLE.NOT_USABLE' });
+      await expect(svc.getFile(confirmed.id, 'tenant-1')).rejects.toMatchObject(
+        { code: 'FILE.LIFECYCLE.NOT_USABLE' },
+      );
+      expect(bucket.createSignedUrl).not.toHaveBeenCalled();
+    });
+
+    it('only the independently proved immutable promoted version becomes USABLE and its read capability states its residual lifetime', async () => {
+      const confirmed = await confirm();
+      const verdict = await lifecycle.promote('tenant-1', confirmed.id, 'scanner-1');
+      expect(verdict.lifecycle_state).toBe('USABLE');
+
+      // Overwriting staging AFTER promotion cannot change what is served.
+      objects.set(PATH, { bytes: 'substituted-bytes', etag: 'etag-2' });
+      const read = await svc.getFile(confirmed.id, 'tenant-1');
+      const signCalls = bucket.createSignedUrl.mock.calls;
+      const lastSign = signCalls[signCalls.length - 1];
+      const signedPath = lastSign[0] as string;
+      expect(signedPath).toContain('/promoted/');
+      expect(signedPath).not.toBe(PATH);
+      expect(read.lifecycleState).toBe('USABLE');
+      expect(read.signedUrl).toBe('https://storage.example/sign/promoted');
+      expect(read.residualLifetimeSeconds).toBe(3600);
+      expect(
+        Date.parse(read.expiresAt!) - Date.now(),
+      ).toBeLessThanOrEqual(3600 * 1000);
+      expect(lastSign[1]).toBe(3600);
+
+      // FR-010: authority is re-checked on each request: once the row is
+      // deleted the next read is refused and no new capability is minted.
+      const calls = bucket.createSignedUrl.mock.calls.length;
+      records.get(confirmed.id)!.deleted_at = new Date();
+      await expect(svc.getFile(confirmed.id, 'tenant-1')).rejects.toMatchObject(
+        { code: 'FILE.NOT_FOUND' },
+      );
+      expect(bucket.createSignedUrl.mock.calls.length).toBe(calls);
     });
   });
 });

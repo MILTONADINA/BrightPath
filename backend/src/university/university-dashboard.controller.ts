@@ -9,8 +9,8 @@ import { UniversityService } from './university.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Request } from 'express';
-
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 const DVC_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
@@ -21,7 +21,6 @@ const DEAN_ROLES = [
   UserRole.DEAN,
   UserRole.ASSOCIATE_DEAN,
 ] as const;
-
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
 @Controller('university')
@@ -37,8 +36,9 @@ export class UniversityDashboardController {
     description: 'VC announcements returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getVCAnnouncements(@Req() req: Request) {
-    return this.universityService.getVCAnnouncements(req.user?.tenant_id ?? '');
+  async getVCAnnouncements(@Req() req: RoleScopedRequest) {
+    const context = universityAuthorizationContext(req);
+    return this.universityService.getVCAnnouncements(context.tenantId);
   }
 
   @Get('dean/stats')
@@ -46,8 +46,13 @@ export class UniversityDashboardController {
   @ApiOperation({ summary: 'Get Dean dashboard statistics' })
   @ApiResponse({ status: 200, description: 'Dean stats returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeanStats(@Req() req: Request) {
-    return this.universityService.getDeanStats(req.user?.tenant_id ?? '');
+  async getDeanStats(@Req() req: RoleScopedRequest) {
+    const context = universityAuthorizationContext(req);
+    return this.universityService.getDeanStats(
+      context.tenantId,
+      context.userId,
+      context.roleRows,
+    );
   }
 
   @Get('dean/departments')
@@ -58,8 +63,13 @@ export class UniversityDashboardController {
     description: 'Dean departments returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeanDepartments(@Req() req: Request) {
-    return this.universityService.getDeanDepartments(req.user?.tenant_id ?? '');
+  async getDeanDepartments(@Req() req: RoleScopedRequest) {
+    const context = universityAuthorizationContext(req);
+    return this.universityService.getDeanDepartments(
+      context.tenantId,
+      context.userId,
+      context.roleRows,
+    );
   }
 
   @Get('dean/sections')
@@ -70,9 +80,12 @@ export class UniversityDashboardController {
     description: 'Dean course sections returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDeanCourseSections(@Req() req: Request) {
+  async getDeanCourseSections(@Req() req: RoleScopedRequest) {
+    const context = universityAuthorizationContext(req);
     return this.universityService.getDeanCourseSections(
-      req.user?.tenant_id ?? '',
+      context.tenantId,
+      context.userId,
+      context.roleRows,
     );
   }
 
@@ -81,8 +94,10 @@ export class UniversityDashboardController {
   @ApiOperation({ summary: 'Get DVC dashboard statistics' })
   @ApiResponse({ status: 200, description: 'DVC stats returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDVCStats(@Req() req: Request) {
-    return this.universityService.getDVCStats(req.user?.tenant_id ?? '');
+  async getDVCStats(@Req() req: RoleScopedRequest) {
+    return this.universityService.getDVCStats(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('dvc/faculties')
@@ -93,8 +108,10 @@ export class UniversityDashboardController {
     description: 'DVC faculties returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getDVCFaculties(@Req() req: Request) {
-    return this.universityService.getDVCFaculties(req.user?.tenant_id ?? '');
+  async getDVCFaculties(@Req() req: RoleScopedRequest) {
+    return this.universityService.getDVCFaculties(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('dvc/thesis')
@@ -105,9 +122,9 @@ export class UniversityDashboardController {
     description: 'Thesis submissions returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getThesisSubmissions(@Req() req: Request) {
+  async getThesisSubmissions(@Req() req: RoleScopedRequest) {
     return this.universityService.getThesisSubmissions(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
     );
   }
 
@@ -125,9 +142,9 @@ export class UniversityDashboardController {
     description: 'Research projects returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getResearchProjects(@Req() req: Request) {
+  async getResearchProjects(@Req() req: RoleScopedRequest) {
     return this.universityService.getResearchProjects(
-      req.user?.tenant_id ?? '',
+      universityAuthorizationContext(req),
     );
   }
 }

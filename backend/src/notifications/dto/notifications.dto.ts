@@ -25,9 +25,11 @@ export class NotificationsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({
     description: 'Filter to unread only',
     example: 'true',
+    maxLength: 5,
   })
   @IsOptional()
   @IsString()
+  @MaxLength(5)
   unreadOnly?: string;
 }
 

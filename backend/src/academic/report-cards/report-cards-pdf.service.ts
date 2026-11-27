@@ -11,7 +11,7 @@ export interface ReportCardData {
   academic_year: string;
   grades: Array<{
     subject: string;
-    score: number;
+    score: number | null;
     grade: string;
     remarks?: string;
   }>;
@@ -103,16 +103,22 @@ export class ReportCardsPdfService {
         } else {
           for (const grade of data.grades) {
             doc.text(grade.subject, col1, currentY, { width: 180 });
-            doc.text(grade.score.toString(), col2, currentY);
+            doc.text(
+              grade.score === null ? 'Not graded' : grade.score.toString(),
+              col2,
+              currentY,
+            );
             doc.text(grade.grade, col3, currentY);
             doc.text(grade.remarks || '-', col4, currentY, { width: 120 });
             currentY += rowHeight;
           }
         }
 
-        const totalScore = data.grades.reduce((sum, g) => sum + g.score, 0);
+        // Totals use graded subjects only: an ungraded subject is not a 0.
+        const knownScores = data.grades.flatMap((g) => g.score ?? []);
+        const totalScore = knownScores.reduce((sum, s) => sum + s, 0);
         const average =
-          data.grades.length > 0 ? totalScore / data.grades.length : 0;
+          knownScores.length > 0 ? totalScore / knownScores.length : 0;
 
         doc.moveDown(1);
         doc.y = currentY + 10;

@@ -17,9 +17,25 @@ import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { PaymentExportDialog } from "./PaymentExportDialog";
 import { Box } from "@mui/material";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { PaymentContinuationControls } from "@/components/finance/PaymentContinuationControls";
 
 export function PaymentsTab() {
-  const { data: payments, isLoading } = usePayments();
+  const {
+    data: payments,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    loadMoreError,
+    restartFromFirstPage,
+    snapshotConflict,
+  } = usePayments();
   const navigate = useNavigate();
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
@@ -74,7 +90,9 @@ export function PaymentsTab() {
       <CardContent>
         {isLoading ? (
           <div>Loading...</div>
-        ) : !payments || payments.length === 0 ? (
+        ) : isError ? (
+          <ErrorState error={error} retry={() => { void refetch(); }} retryLabel="Retry payments" />
+        ) : snapshotConflict ? null : !payments || payments.length === 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
             <CreditCardIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
             <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Payments</Box>
@@ -107,8 +125,8 @@ export function PaymentsTab() {
                   <TableCell>
                     {payment.students?.id ? (
                       <Button
-                        variant="text"
-                        onClick={() => navigate(`/students/${payment.students.id}/details`)}
+                        variant="ghost"
+                        onClick={() => { void navigate(`/students/${payment.students?.id}/details`); }}
                         sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
                         {[payment.students.first_name, payment.students.last_name].filter(Boolean).join(" ") || "N/A"}
@@ -118,7 +136,8 @@ export function PaymentsTab() {
                     )}
                   </TableCell>
                   <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
-                    KES {payment.amount.toLocaleString()}
+                    {/* INV-MONEY-001: payment.amount is denominated by this payment row, not a global KES constant. */}
+                    {formatStoredFeeMoney(payment.amount, payment.currency)}
                   </TableCell>
                   <TableCell>{getMethodLabel(payment.payment_method)}</TableCell>
                   <TableCell>
@@ -128,7 +147,7 @@ export function PaymentsTab() {
                   </TableCell>
                   <TableCell>
                     {payment.payment_date
-                      ? format(new Date(payment.payment_date), "MMM d, yyyy HH:mm")
+                      ? formatDbDate(payment.payment_date, "MMM d, yyyy")
                       : format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}
                   </TableCell>
                 </TableRow>
@@ -136,6 +155,7 @@ export function PaymentsTab() {
             </TableBody>
           </Table>
         )}
+        {!isError && <PaymentContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />}
       </CardContent>
     </Card>
 

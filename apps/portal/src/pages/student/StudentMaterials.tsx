@@ -26,6 +26,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
+import { openSafeUrl } from '@/lib/safe-url';
 
 
 
@@ -35,7 +38,12 @@ const StudentMaterials = () => {
   const [courseFilter, setCourseFilter] = useState<string>("all");
 
   // Get student ID and enrolled courses
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const {
+    data: studentData,
+    isLoading: studentLoading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ["student-for-materials", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
@@ -45,7 +53,12 @@ const StudentMaterials = () => {
   });
 
   // Get enrolled subjects via timetable_entries
-  const { data: enrolledCourses, isLoading: coursesLoading } = useQuery({
+  const {
+    data: enrolledCourses,
+    isLoading: coursesLoading,
+    error: coursesError,
+    refetch: refetchCourses,
+  } = useQuery({
     queryKey: ["student-enrolled-subjects", studentData?.student_enrollments],
     queryFn: async () => {
       if (!studentData?.student_enrollments) return [];
@@ -58,8 +71,10 @@ const StudentMaterials = () => {
       // Get unique subjects
       const uniqueSubjects = new Map();
       data?.forEach((entry) => {
-        if (entry.subjects) {
-          uniqueSubjects.set(entry.subjects.id, entry.subjects);
+        if (typeof entry !== "object" || entry === null) return;
+        const subjects: unknown = Reflect.get(entry, "subjects");
+        if (typeof subjects === "object" && subjects !== null) {
+          uniqueSubjects.set(Reflect.get(subjects, "id"), subjects);
         }
       });
 
@@ -80,8 +95,7 @@ const StudentMaterials = () => {
     queryFn: async () => {
       if (!enrolledCourses || enrolledCourses.length === 0 || !profile?.tenant_id) return [];
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const courseIds = enrolledCourses.map((c: any) => c.id);
+      const courseIds = enrolledCourses.map((c) => c.id);
       return studentPortalService.getCourseMaterials(courseIds, profile.tenant_id);
     },
     enabled: !!enrolledCourses && enrolledCourses.length > 0 && !!profile?.tenant_id,
@@ -111,14 +125,19 @@ const StudentMaterials = () => {
   }, [materials, searchQuery, courseFilter]);
 
   const handleDownload = async (material: CourseMaterial) => {
-    if (material.file_url) {
-      window.open(material.file_url, "_blank");
-    } else if (material.storage_path) {
-      // Get signed URL from Supabase storage
-      const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
-      if (signedUrl) {
-        window.open(signedUrl, "_blank");
+    try {
+      if (material.file_url) {
+        openSafeUrl(material.file_url);
+      } else if (material.storage_path) {
+        // Get signed URL from Supabase storage
+        const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
+        if (signedUrl) {
+          openSafeUrl(signedUrl);
+        }
       }
+    } catch (error: unknown) {
+      prodConsole.error("[StudentMaterials] Failed to open material:", error);
+      toast.error("Failed to open material. Please try again.");
     }
   };
 
@@ -138,14 +157,20 @@ const StudentMaterials = () => {
     );
   }
 
-  if (materialsError) {
+  const readError = profileError || coursesError || materialsError;
+  // INV-TRUTH-001: failed profile/course/material reads are not a missing
+  // student, no enrolments, or a genuinely empty material library.
+  if (readError) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Courses & Materials"
           description="View and download course resources"
         />
-        <ErrorState error={materialsError} retry={() => refetchMaterials()} />
+        <ErrorState
+          error={readError}
+          retry={() => void Promise.all([refetchProfile(), refetchCourses(), refetchMaterials()])}
+        />
       </Box>
     );
   }
@@ -233,7 +258,7 @@ const StudentMaterials = () => {
         materials={filteredMaterials}
         searchQuery={searchQuery}
         courseFilter={courseFilter}
-        onDownload={handleDownload}
+        onDownload={(material) => { void handleDownload(material); }}
       />
     </Box>
   );

@@ -1,7 +1,14 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHmac, randomUUID } from 'node:crypto';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
-import { assertSafeFetchUrl } from '../common/ssrf-guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+import { currentWebhookSigningSecret } from './platform-webhook-signing-key.helper';
+import {
+  pinnedHttpsPost,
+  resolveAndVet,
+  systemWebhookResolver,
+} from '../queues/provider-webhook-delivery.helper';
 
 /** One configured outgoing webhook (mirrors the portal WebhookConfig shape). */
 interface WebhookConfig {
@@ -9,6 +16,7 @@ interface WebhookConfig {
   name: string;
   url: string;
   events: string[];
+  /** Legacy plaintext field: never read. Migration step 2 relocates it. */
   secret?: string;
   is_active: boolean;
   last_triggered_at?: string;
@@ -25,6 +33,8 @@ export interface WebhookTestResult {
   status?: number;
   latencyMs: number;
   error?: string;
+  /** Feature 76 FR-007: a timeout is indeterminate, never a definite failure. */
+  indeterminate?: boolean;
 }
 
 const WEBHOOK_TEST_TIMEOUT_MS = 5000;
@@ -49,7 +59,11 @@ const SETTINGS_KEY = 'webhooks';
 export class PlatformWebhookTestService {
   private readonly logger = new Logger(PlatformWebhookTestService.name);
 
-  constructor(private readonly settingsJson: PlatformSettingsJsonService) {}
+  constructor(
+    private readonly settingsJson: PlatformSettingsJsonService,
+    private readonly prisma: PrismaService,
+    private readonly encryption: EncryptionService,
+  ) {}
 
   /**
    * Test the webhook with the given id for the caller's tenant. The webhook is
@@ -58,7 +72,7 @@ export class PlatformWebhookTestService {
    * last_triggered_at persisted.
    */
   async testWebhook(
-    tenantId: string,
+    tenantId: string | null,
     webhookId: string,
   ): Promise<WebhookTestResult> {
     const webhooks =
@@ -71,24 +85,51 @@ export class PlatformWebhookTestService {
       throw new NotFoundException('Webhook not found');
     }
 
-    const result = await this.probe(webhook);
+    const secret = await currentWebhookSigningSecret(
+      this.prisma,
+      this.encryption,
+      tenantId,
+      webhook.url,
+    );
+    const result = await this.probe(webhook, secret);
     await this.persistOutcome(tenantId, webhooks, webhook.id, result);
     return result;
   }
 
-  /** Perform the SSRF-guarded, timed, signed POST and report the real outcome. */
-  private async probe(webhook: WebhookConfig): Promise<WebhookTestResult> {
+  /**
+   * Perform the SSRF-guarded, timed, signed POST and report the real outcome.
+   * Feature 76 FR-004: the host is resolved and vetted for this probe, and the
+   * connection is pinned to the vetted address (no re-resolution, so no
+   * DNS-rebinding window); redirects are never followed. A timeout is
+   * reported as indeterminate, not as a definite failure (FR-007).
+   */
+  private async probe(
+    webhook: WebhookConfig,
+    secret: string | null,
+  ): Promise<WebhookTestResult> {
     const startedAt = Date.now();
-    try {
-      await assertSafeFetchUrl(webhook.url);
-    } catch (err: unknown) {
+    const decision = await resolveAndVet(
+      webhook.url,
+      systemWebhookResolver,
+      false,
+    );
+    if (!decision.allow) {
       this.logger.warn(
-        `Webhook ${webhook.id} URL rejected (SSRF guard): ${(err as Error).message}`,
+        `Webhook ${webhook.id} URL rejected (SSRF guard): ${decision.reason}`,
       );
       return {
         ok: false,
         latencyMs: Date.now() - startedAt,
         error: 'Blocked URL: not a public https endpoint',
+      };
+    }
+    if (!secret) {
+      // No CURRENT key row: the stored plaintext was not migrated (or was
+      // rotated away), and the probe never signs with the settings JSON.
+      return {
+        ok: false,
+        latencyMs: Date.now() - startedAt,
+        error: 'No signing key: migrate or rotate this webhook secret first',
       };
     }
 
@@ -103,44 +144,43 @@ export class PlatformWebhookTestService {
       'user-agent': 'BrightPath-Webhooks/1.0',
       'x-brightpath-event': 'webhook.test',
     };
-    if (webhook.secret) {
-      headers['x-brightpath-signature'] =
-        `sha256=${createHmac('sha256', webhook.secret).update(body).digest('hex')}`;
-    }
+    headers['x-brightpath-signature'] =
+      `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), WEBHOOK_TEST_TIMEOUT_MS);
-    try {
-      const response = await fetch(webhook.url, {
-        method: 'POST',
-        headers,
-        body,
-        redirect: 'manual', // do not follow redirects (SSRF re-target defence)
-        signal: controller.signal,
-      });
+    const result = await pinnedHttpsPost({
+      url: new URL(webhook.url),
+      vettedAddress: decision.vettedAddress,
+      family: decision.family,
+      headers,
+      body,
+      timeoutMs: WEBHOOK_TEST_TIMEOUT_MS,
+    });
+    const latencyMs = Date.now() - startedAt;
+    if (result.kind === 'response') {
+      const ok = result.status >= 200 && result.status < 300;
       return {
-        ok: response.ok,
-        status: response.status,
-        latencyMs: Date.now() - startedAt,
-        error: response.ok
-          ? undefined
-          : `Webhook responded with ${response.status}`,
+        ok,
+        status: result.status,
+        latencyMs,
+        error: ok ? undefined : `Webhook responded with ${result.status}`,
       };
-    } catch (err: unknown) {
-      const message =
-        (err as Error)?.name === 'AbortError'
-          ? `No response within ${WEBHOOK_TEST_TIMEOUT_MS}ms`
-          : 'Connection failed: unable to reach webhook URL';
-      this.logger.warn(`Webhook ${webhook.id} test failed: ${message}`);
-      return { ok: false, latencyMs: Date.now() - startedAt, error: message };
-    } finally {
-      clearTimeout(timer);
     }
+    const message =
+      result.kind === 'timeout'
+        ? `No response within ${WEBHOOK_TEST_TIMEOUT_MS}ms (outcome indeterminate)`
+        : 'Connection failed: unable to reach webhook URL';
+    this.logger.warn(`Webhook ${webhook.id} test failed: ${message}`);
+    return {
+      ok: false,
+      latencyMs,
+      error: message,
+      ...(result.kind === 'timeout' ? { indeterminate: true } : {}),
+    };
   }
 
   /** Persist last_status / last_triggered_at and bump failure_count on failure. */
   private async persistOutcome(
-    tenantId: string,
+    tenantId: string | null,
     webhooks: WebhookConfig[],
     webhookId: string,
     result: WebhookTestResult,

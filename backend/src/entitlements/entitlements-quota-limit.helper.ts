@@ -1,8 +1,14 @@
 import { Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { QuotaStatus } from './entitlements.service';
+import {
+  canonicalQuotaKey,
+  isSeatQuotaKey,
+  QuotaCounterKey,
+} from './quota-counter-key';
 
 /**
  * Quota-limit resolution for EntitlementsQuotaService (extracted to honour the
@@ -33,6 +39,7 @@ import { QuotaStatus } from './entitlements.service';
  *    code always has).
  */
 const LEGACY_DEFAULT_STUDENT_LIMIT = 100;
+const LEGACY_DEFAULT_STAFF_LIMIT = 20;
 
 export async function resolveQuotaFallback(
   prisma: PrismaService,
@@ -41,24 +48,34 @@ export async function resolveQuotaFallback(
   increment: number,
   logger: Logger,
 ): Promise<QuotaStatus> {
-  if (counterKey !== 'students_count') {
+  counterKey = canonicalQuotaKey(counterKey);
+  if (!isSeatQuotaKey(counterKey)) {
     // No per-tenant limit exists for this counter — nothing real to enforce.
     return { allowed: true, unlimited: true, current: 0 };
   }
 
+  // String comparison against the enum's VALUE: counterKey is a plain string
+  // (canonicalQuotaKey returns string), so `=== QuotaCounterKey.X` is an unsafe
+  // enum comparison with no shared enum type.
+  const students = counterKey === String(QuotaCounterKey.MAX_STUDENTS);
   let limit: number | null;
   try {
     const tenant = await prisma.tenants.findUnique({
       where: { id: tenantId },
-      select: { max_students: true },
+      select: { max_students: true, max_staff: true },
     });
-    limit = tenant?.max_students ?? null;
+    limit = students
+      ? (tenant?.max_students ?? null)
+      : (tenant?.max_staff ?? null);
   } catch (error) {
+    const fallback = students
+      ? LEGACY_DEFAULT_STUDENT_LIMIT
+      : LEGACY_DEFAULT_STAFF_LIMIT;
     logger.warn(
-      `Quota fallback could not read tenants.max_students for ${tenantId} ` +
-        `(${(error as Error)?.message ?? String(error)}); using legacy default ${LEGACY_DEFAULT_STUDENT_LIMIT}`,
+      `Quota fallback could not read tenant seat cap for ${tenantId} ` +
+        `(${(error as Error)?.message ?? String(error)}); using legacy default ${fallback}`,
     );
-    limit = LEGACY_DEFAULT_STUDENT_LIMIT;
+    limit = fallback;
   }
 
   if (limit === null) {
@@ -66,9 +83,13 @@ export async function resolveQuotaFallback(
     return { allowed: true, unlimited: true };
   }
 
-  const current = await prisma.students.count({
-    where: { tenant_id: tenantId, deleted_at: null },
-  });
+  const current = students
+    ? await prisma.students.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      })
+    : await prisma.staff.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      });
   const available = Math.max(0, limit - current);
   const exceeded = current + increment > limit;
   return {
@@ -79,34 +100,48 @@ export async function resolveQuotaFallback(
     available,
     percentUsed:
       limit > 0 ? Math.round((current / limit) * 100) : current > 0 ? 100 : 0,
-    reason: exceeded ? 'Student limit reached' : undefined,
+    reason: exceeded
+      ? students
+        ? 'Student limit reached'
+        : 'Staff limit reached'
+      : undefined,
   };
 }
 
-/**
- * Checked write to entitlement_denials. supabase-js resolves with { error }
- * and NEVER throws, so the previous unchecked `.insert()` swallowed every
- * failure. (`entitlement_denials` exists in neither schema.prisma nor
- * supabase/migrations, so today the insert ALWAYS fails — at minimum that must
- * be observable, not silent.) Denial audit is best-effort by design: this
- * warns and resolves rather than failing the caller's request.
- */
+/** Persist a denial in the applied audit_logs table, best-effort by design. */
+interface EntitlementDenialRow {
+  tenant_id: string;
+  user_id: string | null;
+  feature_key: string;
+  denial_reason: string;
+  requested_action?: string;
+  metadata?: Record<string, unknown>;
+}
+
 export async function insertEntitlementDenial(
-  client: {
-    from: (table: string) => {
-      insert: (
-        row: Record<string, unknown>,
-      ) => PromiseLike<{ error: { message: string } | null }>;
-    };
-  },
+  prisma: Pick<PrismaService, 'audit_logs'>,
   logger: Logger,
-  row: Record<string, unknown>,
+  row: EntitlementDenialRow,
 ): Promise<void> {
-  const { error } = await client.from('entitlement_denials').insert(row);
-  if (error) {
-    logger.warn(
-      `entitlement_denials insert failed for tenant ${String(row.tenant_id)}/${String(row.feature_key)}: ${error.message}`,
-    );
+  try {
+    await prisma.audit_logs.create({
+      data: {
+        tenant_id: row.tenant_id,
+        user_id: row.user_id,
+        action: 'entitlement_denied',
+        resource_type: 'entitlement',
+        resource_id: null,
+        status: 'denied',
+        changes: {
+          feature_key: row.feature_key,
+          denial_reason: row.denial_reason,
+          requested_action: row.requested_action ?? null,
+          metadata: row.metadata ?? {},
+        } as Prisma.InputJsonObject,
+      },
+    });
+  } catch {
+    logger.warn(`Entitlement denial audit failed for tenant ${row.tenant_id}`);
   }
 }
 
@@ -120,10 +155,13 @@ export function assertQuotaAllowed(
   status: QuotaStatus,
 ): void {
   if (status.allowed) return;
+  const canonical = canonicalQuotaKey(counterKey);
   const code =
-    counterKey === 'students_count'
+    canonical === String(QuotaCounterKey.MAX_STUDENTS)
       ? ErrorCode.QUOTA_STUDENTS_LIMIT
-      : ErrorCode.QUOTA_EXCEEDED;
+      : canonical === String(QuotaCounterKey.MAX_STAFF)
+        ? ErrorCode.QUOTA_STAFF_LIMIT
+        : ErrorCode.QUOTA_EXCEEDED;
   throw new DomainException(code, status.reason ?? 'Plan quota exceeded', {
     counterKey,
     limit: status.limit ?? null,

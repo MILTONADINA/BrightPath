@@ -1,10 +1,10 @@
-import { useState } from "react";
-import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import PersonIcon from "@mui/icons-material/Person";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useState } from 'react';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import PersonIcon from '@mui/icons-material/Person';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -12,31 +12,41 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from '@/components/ui/table';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useStaffAssignments, useRemoveSubjectAssignment, useStaff } from "@/hooks/queries/useStaff";
-import { CreateAssignmentDialog } from "./AssignmentDialog";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { useAuth } from "@/contexts/AuthContext";
-import { Box } from "@mui/material";
+} from '@/components/ui/select';
+import {
+  useStaffAssignments,
+  useAllStaffAssignments,
+  useRemoveSubjectAssignment,
+  useAllStaff,
+} from '@/hooks/queries/useStaff';
+import { CreateAssignmentDialog } from './AssignmentDialog';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { Box } from '@mui/material';
+import { ErrorState } from '@/components/shared/ErrorState';
+import type { StaffAssignment } from '@/lib/api/staff';
 
 export function TeacherAssignmentsTab() {
-  const [teacherFilter, setTeacherFilter] = useState<string>("");
+  const [teacherFilter, setTeacherFilter] = useState<string>('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    open: boolean;
+    id: string | null;
+  }>({ open: false, id: null });
 
-  const { profile } = useAuth();
-  // Default to current user if no filter selected, or the selected filter
-  const targetStaffId = teacherFilter && teacherFilter !== 'all' ? teacherFilter : profile?.id || "";
-  
-  const { data: assignments, isLoading } = useStaffAssignments(targetStaffId);
-  const { data: teachers } = useStaff();
+  const selectedStaffId = teacherFilter && teacherFilter !== 'all' ? teacherFilter : '';
+  const selectedQuery = useStaffAssignments(selectedStaffId);
+  const teachersQuery = useAllStaff();
+  const allQuery = useAllStaffAssignments(teachersQuery.data);
+  const activeQuery = selectedStaffId ? selectedQuery : allQuery;
+  const assignments = activeQuery.data;
+  const teachers = teachersQuery.data;
   const deleteMutation = useRemoveSubjectAssignment();
 
   // The /staff/:id/assignments backend route returns subject_assignments rows
@@ -46,10 +56,10 @@ export function TeacherAssignmentsTab() {
   // resolve the name from the already-loaded teachers list keyed by user_id;
   // the name lives at staff.profiles.full_name.
   const teacherNameByUserId = new Map<string, string>(
-    (teachers ?? []).map((t: { user_id: string; profiles?: { full_name?: string }; staff_number?: string }) => [
+    (teachers ?? []).map((t): [string, string] => [
       t.user_id,
-      t.profiles?.full_name || t.staff_number || "—",
-    ]),
+      t.profiles?.full_name || t.staff_number || '—',
+    ])
   );
 
   const handleDelete = async (id: string) => {
@@ -83,9 +93,9 @@ export function TeacherAssignmentsTab() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Teachers</SelectItem>
-                {teachers?.map((teacher: unknown) => (
+                {teachers?.map((teacher) => (
                   <SelectItem key={teacher.id} value={teacher.id}>
-                    {teacher.profiles?.full_name || "Unknown"}
+                    {teacher.profiles?.full_name || 'Unknown'}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -93,11 +103,38 @@ export function TeacherAssignmentsTab() {
           </Box>
 
           {/* Assignments Table */}
-          {isLoading ? (
-            <div>Loading assignments...</div>
+          {teachersQuery.error ? (
+            <ErrorState
+              error={teachersQuery.error}
+              title="Failed to load teachers"
+              retry={() => {
+                void teachersQuery.refetch();
+              }}
+            />
+          ) : activeQuery.error ? (
+            <ErrorState
+              error={activeQuery.error}
+              title="Failed to load teacher assignments"
+              retry={() => {
+                void activeQuery.refetch();
+              }}
+            />
+          ) : teachersQuery.isLoading || activeQuery.isLoading ? (
+            <Box>Loading assignments...</Box>
           ) : !assignments || assignments.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
-              <MenuBookIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+            <Box
+              sx={{
+                textAlign: 'center',
+                py: 6,
+                borderRadius: 2,
+                border: 2,
+                borderStyle: 'dashed',
+                borderColor: 'divider',
+              }}
+            >
+              <MenuBookIcon
+                sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }}
+              />
               <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No teacher assignments found. Assign teachers to courses to get started.
               </Box>
@@ -118,31 +155,31 @@ export function TeacherAssignmentsTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {assignments.map((assignment: unknown) => (
+                {assignments.map((assignment: StaffAssignment) => (
                   <TableRow key={assignment.id}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                        {teacherNameByUserId.get(assignment.teacher_user_id) || "—"}
+                        {teacherNameByUserId.get(assignment.teacher_user_id) || '—'}
                       </Box>
                     </TableCell>
                     <TableCell>
                       <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{assignment.subjects?.name || "N/A"}</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>
+                          {assignment.subjects?.name || 'N/A'}
+                        </Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {assignment.subjects?.code || "N/A"}
+                          {assignment.subjects?.code || 'N/A'}
                         </Box>
                       </div>
                     </TableCell>
-                    <TableCell>{assignment.classes?.name || "N/A"}</TableCell>
-                    <TableCell>
-                      {new Date(assignment.created_at).toLocaleDateString()}
-                    </TableCell>
+                    <TableCell>{assignment.classes?.name || 'N/A'}</TableCell>
+                    <TableCell>{new Date(assignment.created_at).toLocaleDateString()}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleDelete(assignment.id)}
+                        onClick={() => { void handleDelete(assignment.id); /* handleDelete only opens the confirm dialog; the delete runs in confirmDelete, whose errors ConfirmationDialog catches and reports */ }}
                         aria-label="Delete assignment"
                       >
                         <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
@@ -156,10 +193,7 @@ export function TeacherAssignmentsTab() {
         </CardContent>
       </Card>
 
-      <CreateAssignmentDialog
-        open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
-      />
+      <CreateAssignmentDialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen} />
 
       <ConfirmationDialog
         open={deleteConfirmation.open}
@@ -170,6 +204,7 @@ export function TeacherAssignmentsTab() {
         cancelText="Cancel"
         variant="destructive"
         onConfirm={confirmDelete}
+        errorReported
       />
     </>
   );

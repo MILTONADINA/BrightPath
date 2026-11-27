@@ -5,7 +5,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from 'sonner';
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { prodConsole } from "@/lib/production-logger";
 
 // Re-export types from API
 export type { BehaviorIncident, IncidentFilters, HearingFilters, SanctionFilters } from "@/lib/api/disciplinary";
@@ -16,6 +15,7 @@ export type DisciplinarySanction = Awaited<ReturnType<typeof disciplinaryApi.fet
 export interface DisciplinaryStats {
   totalIncidents: number;
   activeSanctions: number;
+  totalSanctions: number;
   pendingHearings: number;
 }
 
@@ -36,7 +36,7 @@ export function useIncidents(filters?: disciplinaryApi.IncidentFilters) {
 
 export function useCreateIncident() {
   const queryClient = useQueryClient();
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (incident: Record<string, unknown>) => {
@@ -44,7 +44,7 @@ export function useCreateIncident() {
 
       await requirePermission(profile.id, "create", "behavior_incidents");
 
-      const result = await disciplinaryApi.createIncidentWithTenant(incident, profile.tenant_id, user?.id);
+      const result = await disciplinaryApi.createIncidentWithTenant(incident as disciplinaryApi.CreateIncidentInput);
 
       await logAuditEvent({
         userId: profile.id,
@@ -58,7 +58,7 @@ export function useCreateIncident() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
+      void queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
       toast.success("Incident reported successfully");
     },
     onError: (error: Error) => {
@@ -91,7 +91,7 @@ export function useUpdateIncident() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
+      void queryClient.invalidateQueries({ queryKey: ["behavior-incidents"] });
       toast.success("Incident updated successfully");
     },
     onError: (error: Error) => {
@@ -136,15 +136,13 @@ export function useDisciplinaryStats() {
   return useQuery({
     queryKey: ['disciplinary-stats', profile?.tenant_id],
     queryFn: async (): Promise<DisciplinaryStats> => {
-      if (!profile?.tenant_id) return { totalIncidents: 0, activeSanctions: 0, pendingHearings: 0 };
+      if (!profile?.tenant_id) return { totalIncidents: 0, activeSanctions: 0, totalSanctions: 0, pendingHearings: 0 };
 
-      try {
-        const response = await backendApi.get('/disciplinary/stats');
-        return response.data;
-      } catch (error) {
-        prodConsole.error('Failed to fetch disciplinary stats:', error);
-        return { totalIncidents: 0, activeSanctions: 0, pendingHearings: 0 };
-      }
+      // INV-TRUTH-001: a rejected stats read must remain a rejected query. The
+      // previous catch manufactured three zero measurements and made every
+      // consumer's ErrorState branch unreachable.
+      const response = await backendApi.get('/disciplinary/stats');
+      return response.data;
     },
     enabled: !!profile?.tenant_id
   });

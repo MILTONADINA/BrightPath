@@ -2,13 +2,13 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsOptional,
-  IsNumber,
   IsDateString,
   IsIn,
-  Min,
-  Max,
   MaxLength,
+  Matches,
 } from 'class-validator';
+import { StaffV1DataClass } from './staff-v1-data-class.validator';
+import { IsFamilyLabel } from '../../common/ux/family-label.decorator';
 
 /**
  * UpdateStaffDto — realigned to the REAL `staff` table columns the portal edits
@@ -22,7 +22,13 @@ import {
  * (Unknown-argument on the phantom fields). Name/email/phone for the directory
  * live on `profiles`, NOT staff, and are not sent through this endpoint, so they
  * are intentionally absent here.
+ *
+ * Feature 17 FR-017: while FIRST_SCHOOL_PORTAL_V1 is active none of these
+ * columns is in the section 5 staff-account class, so every present property is
+ * rejected with 400 STAFF.DATA_CLASS.NOT_ADMITTED unless the signed profile's
+ * data-class table admits it. Properties stay declared for existing callers.
  */
+@StaffV1DataClass('update')
 export class UpdateStaffDto {
   @ApiPropertyOptional({
     description: 'Job designation / title',
@@ -74,9 +80,10 @@ export class UpdateStaffDto {
   @MaxLength(20)
   phone_secondary?: string;
 
-  @ApiPropertyOptional({ description: 'Physical address' })
+  @ApiPropertyOptional({ description: 'Physical address', maxLength: 500 })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   address?: string;
 
   @ApiPropertyOptional({
@@ -104,6 +111,7 @@ export class UpdateStaffDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @IsFamilyLabel()
   emergency_contact_relationship?: string;
 
   @ApiPropertyOptional({ description: 'Date of birth (ISO 8601)' })
@@ -147,9 +155,10 @@ export class UpdateStaffDto {
   @IsDateString()
   termination_date?: string;
 
-  @ApiPropertyOptional({ description: 'Termination reason' })
+  @ApiPropertyOptional({ description: 'Termination reason', maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   termination_reason?: string;
 
   @ApiPropertyOptional({ description: 'TSC number', maxLength: 100 })
@@ -194,11 +203,14 @@ export class UpdateStaffDto {
   @MaxLength(100)
   nhif_number?: string;
 
-  @ApiPropertyOptional({ description: 'Monthly salary', minimum: 0 })
+  @ApiPropertyOptional({
+    description: 'Monthly salary as an exact Decimal(15,2) string',
+    type: String,
+    pattern: '^(?:0|[1-9]\\d{0,12})\\.\\d{2}$',
+    example: '85000.00',
+  })
   @IsOptional()
-  // staff.salary is Decimal(15,2): clamp to 2dp + the column's max magnitude.
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(9999999999999.99)
-  salary?: number;
+  @IsString()
+  @Matches(/^(?:0|[1-9]\d{0,12})\.\d{2}$/)
+  salary?: string;
 }

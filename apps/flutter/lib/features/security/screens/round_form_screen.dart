@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/validation/sync_text_constraints.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/security_round.dart';
 import '../providers/security_providers.dart';
 import 'round_save_service.dart';
+import '../widgets/security_outage_panel.dart';
 
 /// New patrol-round form. Route: /security/round/new.
 ///
@@ -73,6 +75,7 @@ class _RoundFormScreenState extends ConsumerState<RoundFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const SecurityOutagePanel(),
               _CheckpointField(controller: _checkpointController),
               const SizedBox(height: 16),
               Text(
@@ -103,6 +106,10 @@ class _RoundFormScreenState extends ConsumerState<RoundFormScreen> {
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 3,
+                validator: (v) => validateBoundedSyncText(
+                  v,
+                  maxLength: syncLongTextMaxLength,
+                ),
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
@@ -134,6 +141,7 @@ class _CheckpointField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Autocomplete<String>(
+      onSelected: (value) => controller.text = value,
       optionsBuilder: (value) {
         if (value.text.isEmpty) return securityCheckpoints;
         return securityCheckpoints.where(
@@ -154,8 +162,11 @@ class _CheckpointField extends StatelessWidget {
             hintText: 'e.g. Main Gate',
             border: OutlineInputBorder(),
           ),
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Checkpoint is required' : null,
+          validator: (v) => validateBoundedSyncText(
+            v,
+            maxLength: securityCheckpointMaxLength,
+            requiredMessage: 'Checkpoint is required',
+          ),
         );
       },
     );

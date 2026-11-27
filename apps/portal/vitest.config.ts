@@ -3,11 +3,17 @@ import react from '@vitejs/plugin-react-swc';
 import path from 'path';
 
 export default defineConfig({
+  // Tests use fixtures only; never load developer environment files/secrets.
+  envDir: false,
   plugins: [react()],
   test: {
     globals: false,
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup/setup-tests.ts'],
+    // FR-005: missing session-mode config resolves to the BFF. The existing
+    // suites exercise the documented dev/test-only supabase-js path, so the
+    // test build opts into it explicitly; FR-005 tests pass their own inputs.
+    env: { VITE_PORTAL_SESSION_MODE: 'supabase-direct-transitional' },
     include: ['src/**/*.test.{ts,tsx}'],
     // Playwright specs live in e2e/ and are excluded here. `src/tests/e2e/**`
     // is kept as a guard: that directory previously held BOTH a vitest file
@@ -27,17 +33,14 @@ export default defineConfig({
     // next. Threads pool accumulated pressure caused CI shard hangs even
     // with --no-file-parallelism.
     pool: 'forks',
-    // Vitest 4 moved `poolOptions` to top-level — `forks` is now a
-    // sibling of `pool` with the same shape as the old
-    // `poolOptions.forks` (https://vitest.dev/guide/migration#pool-rework).
-    forks: {
-      // Cap concurrent forks to keep CI memory stable (GitHub runners
-      // have ~7 GB). Without a cap, vitest spawns one fork per CPU and
-      // the orchestrator's accumulated result state triggers heap-limit
-      // OOMs even at 8 GB.
-      maxForks: 2,
-      minForks: 1,
-    },
+    // Cap concurrent forks to keep CI memory stable (GitHub runners have
+    // ~7 GB). Vitest 4 exposes this as the pool-independent maxWorkers
+    // option; a `forks`/`poolOptions.forks` block is not a supported config
+    // key and is silently ignored. The full jsdom corpus remains stable only
+    // with one worker in CI: two workers can lose a late fork to the host's
+    // process-start timeout after thousands of isolated files. Developers
+    // retain two workers outside CI for a faster feedback loop.
+    maxWorkers: process.env.CI ? 1 : 2,
     isolate: true,
     // Ensure process exits after tests
     bail: 0, // Don't bail on first failure
@@ -53,6 +56,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
+      // Instrument the complete production surface, including files no test
+      // imports. Without include, Vitest/V8 silently omits untouched files and
+      // coverage can improve merely because the denominator shrank.
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'node_modules/',
         'src/tests/',
@@ -60,6 +67,7 @@ export default defineConfig({
         '**/*.config.*',
         '**/mockData',
         '**/*.test.{ts,tsx}',
+        'src/tests/ux/harness/**',
       ],
       // RATCHET-ONLY floor (audit 2026-06-10, finding CQ-4). The previous
       // 90/90/90/80 was dead-letter: measured coverage is 62.24/54.14/59.86/

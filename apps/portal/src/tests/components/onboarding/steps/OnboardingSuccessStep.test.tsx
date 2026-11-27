@@ -90,6 +90,8 @@ describe('OnboardingSuccessStep', () => {
             React.createElement(OnboardingSuccessStep, {
               onNext: mockOnNext,
               correlationId: 'test-corr-id',
+              stepNumber: 1,
+              totalSteps: 1,
               ...props,
             }),
           ),
@@ -122,14 +124,14 @@ describe('OnboardingSuccessStep', () => {
     expect(screen.getByText('Policies')).toBeTruthy();
   });
 
-  it('renders Demo Data section', () => {
+  it('does not render an inert Demo Data section', () => {
     renderComponent();
-    expect(screen.getByText('Demo Data (Optional)')).toBeTruthy();
+    expect(screen.queryByText('Demo Data (Optional)')).toBeNull();
   });
 
-  it('renders Enable Demo Data label', () => {
+  it('does not offer a fake Enable Demo Data toggle', () => {
     renderComponent();
-    expect(screen.getByText('Enable Demo Data')).toBeTruthy();
+    expect(screen.queryByText('Enable Demo Data')).toBeNull();
   });
 
   it('renders Take Guided Tour button', () => {
@@ -164,9 +166,9 @@ describe('OnboardingSuccessStep', () => {
     expect(screen.getByText('Next Steps:')).toBeTruthy();
   });
 
-  it('renders demo data description', () => {
+  it('states that the organisation starts empty', () => {
     renderComponent();
-    expect(screen.getByText('Creates 20 students, 5 teachers, 3 classes, and 10 courses')).toBeTruthy();
+    expect(screen.getByText(/no sample records will be created/i)).toBeTruthy();
   });
 
   it('navigates to dashboard when onNext is not provided', async () => {

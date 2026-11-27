@@ -1,0 +1,228 @@
+{
+ "feature": "BPB-ALUMNI-OUTCOMES-INTERNATIONAL",
+ "tasks": {
+  "PRODUCT-D1-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   {
+    "requirement": "BP-BLUEPRINT-0726-001",
+    "acceptance": "BP-BLUEPRINT-0726-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0727-001",
+    "acceptance": "BP-BLUEPRINT-0727-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0728-001",
+    "acceptance": "BP-BLUEPRINT-0728-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0729-001",
+    "acceptance": "BP-BLUEPRINT-0729-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0730-001",
+    "acceptance": "BP-BLUEPRINT-0730-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0731-001",
+    "acceptance": "BP-BLUEPRINT-0731-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0732-001",
+    "acceptance": "BP-BLUEPRINT-0732-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0733-001",
+    "acceptance": "BP-BLUEPRINT-0733-AC-001",
+    "anchor": "SPEC-CASE requirement-trace"
+   }
+  ],
+  "PRODUCT-D2-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   {
+    "requirement": "BP-BLUEPRINT-0726-001",
+    "acceptance": "BP-BLUEPRINT-0726-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0726-AC-001 requires a metric definition to carry inventory, purpose, population, denominator, nonresponse, window, retention, minimum cohort, correction and kill switch"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0727-001",
+    "acceptance": "BP-BLUEPRINT-0727-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0727-AC-001 binds an outcome cohort period provenance and nonresponse limits and forbids a fabricated denominator"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0728-001",
+    "acceptance": "BP-BLUEPRINT-0728-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0728-AC-001 limits geography to a consented coarse level with a minimum cohort and no chapter inference"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0729-001",
+    "acceptance": "BP-BLUEPRINT-0729-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0729-AC-001 requires the exact admitted journey and provider evidence record before a mobile native pwa or provider claim"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0730-001",
+    "acceptance": "BP-BLUEPRINT-0730-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0730-AC-001 lists the wire prerequisites and denies a new effect when any is missing or stale while preserving reconciliation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0731-001",
+    "acceptance": "BP-BLUEPRINT-0731-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0731-AC-001 versions each regulator schema and minimum dataset and rejects nonresponse as unemployment"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0732-001",
+    "acceptance": "BP-BLUEPRINT-0732-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0732-AC-001 ties availability and completion claims to consent privacy money and release evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0733-001",
+    "acceptance": "BP-BLUEPRINT-0733-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL policy input BP-BLUEPRINT-0733-AC-001 requires each enabled journey to select connected-only or a signed cached projection with its own recovery proof"
+   }
+  ],
+  "PRODUCT-D3-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   {
+    "requirement": "BP-BLUEPRINT-0726-001",
+    "acceptance": "BP-BLUEPRINT-0726-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-stats.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0726-AC-001 collects nothing and labels no metric complete when the definition lacks inventory, denominator or nonresponse rule and withdraws an unsupported claim on correction"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0727-001",
+    "acceptance": "BP-BLUEPRINT-0727-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-employment.controller.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0727-AC-001 reports nonresponse distinctly uses the approved denominator and suppresses identifying salary aggregates"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0728-001",
+    "acceptance": "BP-BLUEPRINT-0728-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-list.helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0728-AC-001 refuses a precise person map from consented country data and applies minimum cohort controls including intersecting filters"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0729-001",
+    "acceptance": "BP-BLUEPRINT-0729-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations-messaging-test.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0729-AC-001 refuses a mobile ready or provider claim without the exact admitted journey and provider evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0730-001",
+    "acceptance": "BP-BLUEPRINT-0730-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0730-AC-001 keeps international wire settlement disabled without country currency account ownership compliance fees callback refund and recovery inputs"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0731-001",
+    "acceptance": "BP-BLUEPRINT-0731-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/report-datasets.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0731-AC-001 rejects a regulator submission built for another regulator schema and any classification of nonresponse as unemployment"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0732-001",
+    "acceptance": "BP-BLUEPRINT-0732-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.module.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0732-AC-001 keeps completion unsupported for populated screens and donation prototypes without consent privacy money and release evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0733-001",
+    "acceptance": "BP-BLUEPRINT-0733-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-events.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL primitive BP-BLUEPRINT-0733-AC-001 races event capacity and retains one authorized reservation with an explicit conflict and no fabricated attendance"
+   }
+  ],
+  "PRODUCT-D4-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   {
+    "requirement": "BP-BLUEPRINT-0726-001",
+    "acceptance": "BP-BLUEPRINT-0726-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniDashboard.test.tsx::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0726-AC-001 an alumni dashboard without an approved definition shows not measured and never a zero placeholder or a complete label"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0727-001",
+    "acceptance": "BP-BLUEPRINT-0727-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/analytics-scope-and-money.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0727-AC-001 an employment report binds cohort period provenance and selection bias limits and never claims complete population coverage"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0728-001",
+    "acceptance": "BP-BLUEPRINT-0728-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni.controller.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0728-AC-001 a suppressed geography projection cannot create chapter membership or claim chapter implementation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0729-001",
+    "acceptance": "BP-BLUEPRINT-0729-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations-test.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0729-AC-001 a responsive portal alone never marks the alumni experience mobile ready"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0730-001",
+    "acceptance": "BP-BLUEPRINT-0730-AC-001",
+    "anchor": "JEST-CASE backend/src/integrations/integrations-credentials.service.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0730-AC-001 chapter or abroad location consent supplies no wire authority and a possible prior effect stays reconcilable"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0731-001",
+    "acceptance": "BP-BLUEPRINT-0731-AC-001",
+    "anchor": "JEST-CASE backend/src/analytics/report-dataset-access.helper.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0731-AC-001 correction receipts are retained and a marketing claim needs methodology period and valid aggregation"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0732-001",
+    "acceptance": "BP-BLUEPRINT-0732-AC-001",
+    "anchor": "VITEST-CASE apps/portal/src/tests/pages/alumni/AlumniDonations.test.tsx::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0732-AC-001 a populated donations screen and a donation prototype show no completion or availability claim without consent privacy money and release evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0733-001",
+    "acceptance": "BP-BLUEPRINT-0733-AC-001",
+    "anchor": "JEST-CASE backend/src/alumni/alumni-contributions.controller.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL journey BP-BLUEPRINT-0733-AC-001 a lost provider response during contribution or refund retains one exact money operation with an indeterminate state and reconciles the original identity"
+   }
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   {
+    "requirement": "BP-BLUEPRINT-0726-001",
+    "acceptance": "BP-BLUEPRINT-0726-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0726-AC-001 an enabled dashboard without inventory or denominator collects no event and labels no metric complete"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0727-001",
+    "acceptance": "BP-BLUEPRINT-0727-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0727-AC-001 nonrespondents are included in the denominator and identifying salary cells are suppressed"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0728-001",
+    "acceptance": "BP-BLUEPRINT-0728-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0728-AC-001 a precise person map is refused and a suppressed projection never creates chapter membership"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0729-001",
+    "acceptance": "BP-BLUEPRINT-0729-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0729-AC-001 no mobile native pwa mpesa sms or whatsapp claim exists without journey and provider evidence"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0730-001",
+    "acceptance": "BP-BLUEPRINT-0730-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0730-AC-001 wire initiation is denied for every missing input variant while reconciliation of a prior effect stays available"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0731-001",
+    "acceptance": "BP-BLUEPRINT-0731-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0731-AC-001 another regulator schema and nonresponse as unemployment are rejected and correction receipts are retained"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0732-001",
+    "acceptance": "BP-BLUEPRINT-0732-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0732-AC-001 populated screens and donation prototypes never count as completion"
+   },
+   {
+    "requirement": "BP-BLUEPRINT-0733-001",
+    "acceptance": "BP-BLUEPRINT-0733-AC-001",
+    "anchor": "JEST-CASE backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts::BPB-ALUMNI-OUTCOMES-INTERNATIONAL acceptance BP-BLUEPRINT-0733-AC-001 every enabled journey passes the withdrawal inference identity capacity refund moderation and device loss matrix"
+   }
+  ]
+ },
+ "new_paths": {
+  "PRODUCT-D2-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   "backend/src/common/graph-alumni-outcomes-international-policy-helper.spec.ts"
+  ],
+  "PRODUCT-D4-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   "apps/portal/src/tests/pages/alumni/AlumniDashboard.test.tsx",
+   "apps/portal/src/tests/pages/alumni/AlumniDonations.test.tsx"
+  ],
+  "PRODUCT-D5-BPB-ALUMNI-OUTCOMES-INTERNATIONAL": [
+   "backend/src/common/graph-alumni-outcomes-international-acceptance.spec.ts"
+  ]
+ },
+ "implementation_paths": {}
+}

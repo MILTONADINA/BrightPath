@@ -27,7 +27,9 @@ export interface MessageDelivery {
   message_id: string;
   recipient_id: string;
   channel_type: string;
-  status: 'pending' | 'sent' | 'delivered' | 'failed' | 'bounced';
+  // 'read' mirrors the backend DeliveryStatusDto union (FR-014): a recipient read
+  // acknowledgement, which is not delivery evidence.
+  status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'bounced';
   sent_at: string | null;
   delivered_at: string | null;
   error_message: string | null;
@@ -42,27 +44,19 @@ function asArray<T>(payload: unknown): T[] {
 export async function fetchMessageChannels(
   _tenantId?: string,
 ): Promise<MessageChannel[]> {
-  // GET /messages/channels (MessagePrefsController) returns [] until the channel
-  // registry is backed; the try/catch degrades only on genuine errors.
-  try {
-    const { data } = await backendApi.get<MessageChannel[]>('/messages/channels');
-    return asArray<MessageChannel>(data);
-  } catch {
-    return [];
-  }
+  // A rejected channel read is not an empty registry; propagate it so React
+  // Query can expose a distinct error state (INV-TRUTH-001).
+  const { data } = await backendApi.get<MessageChannel[]>('/messages/channels');
+  return asArray<MessageChannel>(data);
 }
 
 export async function fetchMessageOptIns(userId: string): Promise<MessageOptIn[]> {
-  // GET /messages/opt-ins/:userId (MessagePrefsController) returns the caller's
-  // real opt-ins; the try/catch degrades only on genuine errors.
-  try {
-    const { data } = await backendApi.get<MessageOptIn[]>(
-      `/messages/opt-ins/${userId}`,
-    );
-    return asArray<MessageOptIn>(data);
-  } catch {
-    return [];
-  }
+  // A failed consent read must not masquerade as an empty opt-in set, because
+  // that is displayed as the user's persisted preference (INV-TRUTH-001).
+  const { data } = await backendApi.get<MessageOptIn[]>(
+    `/messages/opt-ins/${userId}`,
+  );
+  return asArray<MessageOptIn>(data);
 }
 
 export async function updateMessageOptIn(

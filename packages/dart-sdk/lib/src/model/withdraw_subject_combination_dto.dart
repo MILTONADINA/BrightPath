@@ -14,7 +14,12 @@ part 'withdraw_subject_combination_dto.g.dart';
 /// * [registrationId] - Registration identifier
 /// * [reason] - Reason for withdrawal
 @BuiltValue()
-abstract class WithdrawSubjectCombinationDto implements Built<WithdrawSubjectCombinationDto, WithdrawSubjectCombinationDtoBuilder> {
+abstract class WithdrawSubjectCombinationDto
+    implements
+        Built<
+          WithdrawSubjectCombinationDto,
+          WithdrawSubjectCombinationDtoBuilder
+        > {
   /// Registration identifier
   @BuiltValueField(wireName: r'registration_id')
   String get registrationId;
@@ -25,18 +30,25 @@ abstract class WithdrawSubjectCombinationDto implements Built<WithdrawSubjectCom
 
   WithdrawSubjectCombinationDto._();
 
-  factory WithdrawSubjectCombinationDto([void updates(WithdrawSubjectCombinationDtoBuilder b)]) = _$WithdrawSubjectCombinationDto;
+  factory WithdrawSubjectCombinationDto([
+    void updates(WithdrawSubjectCombinationDtoBuilder b),
+  ]) = _$WithdrawSubjectCombinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(WithdrawSubjectCombinationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<WithdrawSubjectCombinationDto> get serializer => _$WithdrawSubjectCombinationDtoSerializer();
+  static Serializer<WithdrawSubjectCombinationDto> get serializer =>
+      _$WithdrawSubjectCombinationDtoSerializer();
 }
 
-class _$WithdrawSubjectCombinationDtoSerializer implements PrimitiveSerializer<WithdrawSubjectCombinationDto> {
+class _$WithdrawSubjectCombinationDtoSerializer
+    implements PrimitiveSerializer<WithdrawSubjectCombinationDto> {
   @override
-  final Iterable<Type> types = const [WithdrawSubjectCombinationDto, _$WithdrawSubjectCombinationDto];
+  final Iterable<Type> types = const [
+    WithdrawSubjectCombinationDto,
+    _$WithdrawSubjectCombinationDto,
+  ];
 
   @override
   final String wireName = r'WithdrawSubjectCombinationDto';
@@ -66,7 +78,11 @@ class _$WithdrawSubjectCombinationDtoSerializer implements PrimitiveSerializer<W
     WithdrawSubjectCombinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -123,4 +139,3 @@ class _$WithdrawSubjectCombinationDtoSerializer implements PrimitiveSerializer<W
     return result.build();
   }
 }
-

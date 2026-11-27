@@ -6,7 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -42,28 +42,18 @@ const FormStreaming: React.FC = () => {
   });
 
   // Fetch subject combinations using service layer
-  const { data: combinations } = useQuery({
+  const { data: combinations, error: combinationsError, refetch: refetchCombinations } = useQuery({
     queryKey: ['subject-combinations', tenantId],
     queryFn: () => fetchSubjectCombinations(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch rankings using service layer
-  const { data: rankings } = useQuery({
+  const { data: rankings, error: rankingsError, refetch: refetchRankings } = useQuery({
     queryKey: ['form-rankings', tenantId, selectedForm],
     queryFn: () => fetchFormRankingHistory(tenantId!, { formLevel: Number(selectedForm) }),
     enabled: !!tenantId
   });
-
-  const getStreamColor = (streamType?: string) => {
-    const colors: Record<string, string> = {
-      science: '#3b82f6',
-      arts: '#a855f7',
-      commerce: '#22c55e',
-      technical: '#f97316'
-    };
-    return colors[streamType || ''] || '#6b7280';
-  };
 
   const getGradeBadge = (grade?: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     const colors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
@@ -82,6 +72,10 @@ const FormStreaming: React.FC = () => {
     };
     return colors[grade || ''] || 'outline';
   };
+
+  const readError = streamsError || combinationsError || rankingsError;
+  // INV-TRUTH-001: failed stream/combination/ranking reads cannot become zero KPIs.
+  if (readError) return <ErrorState error={readError} retry={() => { void Promise.all([refetchStreams(), refetchCombinations(), refetchRankings()]); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -166,8 +160,6 @@ const FormStreaming: React.FC = () => {
         <TabsContent value="streams" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {streamsLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading streams...</Box>
-          ) : streamsError ? (
-            <ErrorState error={streamsError} retry={() => refetchStreams()} />
           ) : streams?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
@@ -176,26 +168,20 @@ const FormStreaming: React.FC = () => {
             </Card>
           ) : (
             <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+              {/* INV-CONTRACT-004 + INV-TRUTH-002: class_sections has no
+                  combination binding, so never manufacture "General"/"mixed"
+                  classifications from fields the endpoint cannot send. */}
               {streams?.map((stream: FormStream) => (
                 <Card key={stream.id} sx={{ overflow: 'hidden' }}>
-                  <Box sx={{ height: 8, bgcolor: getStreamColor(stream.combination?.stream_type) }} />
                   <CardHeader>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                      <div>
-                        <CardTitle sx={{ fontSize: '1.125rem' }}>{stream.stream_name}</CardTitle>
-                        <CardDescription>
-                          {stream.combination?.name || 'General'}
-                        </CardDescription>
-                      </div>
-                      <Badge variant="outline">{stream.combination?.stream_type || 'mixed'}</Badge>
-                    </Box>
+                    <CardTitle sx={{ fontSize: '1.125rem' }}>{stream.stream_name}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      {stream.class_teacher && (
+                      {stream.class_teacher_name && (
                         <Box sx={{ fontSize: '0.875rem' }}>
                           <Box component="span" sx={{ color: 'text.secondary' }}>Class Teacher: </Box>
-                          {stream.class_teacher.first_name} {stream.class_teacher.last_name}
+                          {stream.class_teacher_name}
                         </Box>
                       )}
                       <Box sx={{ fontSize: '0.875rem' }}>

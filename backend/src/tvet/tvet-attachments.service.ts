@@ -1,36 +1,67 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
+import { AuditService } from '../audit/audit.service';
 import {
   assertAttachmentDateOrder,
-  assertMergedAttachmentDateOrder,
   resolveAttachmentCreateData,
-  transitionAttachmentStatus,
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
-
-// R55-sib: the only mutable industry_attachments columns the portal PATCH sends.
-// Matches UpdateAttachmentDto exactly so the controller body flows in untyped
-// drift would fail tsc, and there is no path for a phantom column (e.g. `notes`).
-export interface AttachmentUpdateInput {
-  company_name?: string;
-  start_date?: string;
-  end_date?: string;
-  // R63: NO `status` — status changes go via the CAS transition endpoints only.
-}
+import { createIndustryAttachmentOnce } from './tvet-attachment-create.helper';
+import { approveAttachmentOnce } from './tvet-attachment-approval.helper';
+import { ApproveAttachmentDto } from './dto/approve-attachment.dto';
+import { TvetOrganizationCaller } from './tvet-organization-scope.helper';
+import { TvetAttachmentsCrudHelper } from './tvet-attachments-crud.helper';
+import { latestRequirementVersion } from './tvet-placement-evidence.helper';
+import { assertSiteInTenant } from './tvet-placement-evidence-write.helper';
+import { startPlacementOnce } from './tvet-placement-start.helper';
+import { StartAttachmentDto } from './dto/placement-plan.dto';
+export type { AttachmentUpdateInput } from './tvet-attachments-crud.helper';
 
 @Injectable()
-export class TvetAttachmentsService {
-  constructor(private prisma: PrismaService) {}
+export class TvetAttachmentsService extends TvetAttachmentsCrudHelper {
+  constructor(
+    prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {
+    super(prisma);
+  }
 
   // R51-01: resolveAttachmentCreateData validates the student + the required
   // enrollment FK in the caller's tenant (R8-21) and maps the wire fields to the
   // real columns — the old raw spread 500'd on every call (missing enrollment_id
   // + unknown supervisor_id/notes args).
-  async createAttachment(data: AttachmentCreateInput) {
-    const createData = await resolveAttachmentCreateData(this.prisma, data);
+  async createAttachment(
+    data: AttachmentCreateInput,
+    caller?: TvetOrganizationCaller,
+  ) {
+    const resolved = await resolveAttachmentCreateData(
+      this.prisma,
+      data,
+      caller?.organizationScope,
+    );
+    // FR-004: the proposer is the authenticated requester, carried to the row.
+    // FR-001/FR-002: the site is a tenant-scoped partner; the requirement version
+    // is bound now, so a later publication cannot change this placement's duty.
+    if (data.site_partner_id) {
+      await assertSiteInTenant(
+        this.prisma,
+        data.tenant_id,
+        data.site_partner_id,
+      );
+    }
+    const createData = {
+      ...resolved,
+      proposed_by: data.proposed_by ?? null,
+      site_partner_id: data.site_partner_id ?? null,
+      requirement_version: await latestRequirementVersion(
+        this.prisma,
+        data.tenant_id,
+        resolved.enrollment_id,
+      ),
+    };
     // R91: reject an inverted span (end before start) before any persistence.
     assertAttachmentDateOrder(
       new Date(createData.start_date),
@@ -40,161 +71,73 @@ export class TvetAttachmentsService {
     // @@unique, so a retry/double-click/offline-replay would insert a duplicate.
     // Dedup on the tenant-scoped natural key (tenant_id, enrollment_id,
     // company_name, start_date), limited to active statuses (NOT terminal) so a fresh placement is allowed. Prior row wins.
-    const existing = await this.prisma.industry_attachments.findFirst({
-      where: {
-        tenant_id: createData.tenant_id,
-        enrollment_id: createData.enrollment_id,
-        company_name: createData.company_name,
-        start_date: createData.start_date,
-        status: { notIn: ['completed', 'rejected', 'cancelled'] },
-      },
-    });
-    if (existing) return existing;
-    return this.prisma.industry_attachments.create({ data: createData });
+    return createIndustryAttachmentOnce(this.prisma, createData);
   }
 
-  async findAttachments(
-    tenantId: string,
-    filters?: {
-      studentId?: string;
-      status?: string;
-      supervisorId?: string;
-      upcoming?: boolean;
-      ongoing?: boolean;
-    },
-  ) {
-    const where: Prisma.industry_attachmentsWhereInput = {
-      tenant_id: tenantId,
-    };
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.status) where.status = filters.status;
-    // start_date/end_date are @db.Date: use the tenant-local start-of-day, not the `new Date()` instant which mis-buckets a same-day row in a UTC+ tenant.
-    const dayStart = await startOfTenantLocalDay(this.prisma, tenantId);
-    if (filters?.upcoming) {
-      where.start_date = { gt: dayStart };
-      where.status = { in: ['pending', 'approved'] };
-    }
-    if (filters?.ongoing) {
-      where.start_date = { lte: dayStart };
-      where.end_date = { gte: dayStart };
-      where.status = 'ongoing';
-    }
-    return this.prisma.industry_attachments.findMany({
-      where,
-      include: { students: { select: STUDENT_IDENTITY_SELECT } },
-      orderBy: { start_date: 'desc' },
-      take: 100,
-    });
-  }
-
-  async findAttachmentById(id: string, tenantId: string) {
-    const attachment = await this.prisma.industry_attachments.findFirst({
-      where: { id, tenant_id: tenantId },
-      include: {
-        students: { select: STUDENT_IDENTITY_SELECT },
-        attachment_logbooks: { orderBy: { entry_date: 'desc' } },
-      },
-    });
-    if (!attachment) throw new NotFoundException('Attachment not found');
-    return attachment;
-  }
-
-  async updateAttachment(
+  // FR-003/FR-004: approval is a recorded, idempotent decision bound to the
+  // placement version (see tvet-attachment-approval.helper.ts). It never writes
+  // `status` through the generic transition path.
+  async approveAttachment(
     id: string,
     tenantId: string,
-    data: AttachmentUpdateInput,
+    approverId: string,
+    input: ApproveAttachmentDto,
+    caller?: TvetOrganizationCaller,
   ) {
-    const existing = await this.findAttachmentById(id, tenantId);
-    // R91: a PATCH moving only one bound must not invert the stored span.
-    assertMergedAttachmentDateOrder(existing, data);
-    // R55-sib: explicit allowlist of the real industry_attachments columns — a
-    // raw `...data` spread previously passed unknown fields (e.g. the phantom
-    // `notes`) straight to Prisma and 500'd. Only set fields actually supplied.
-    const updateData: Prisma.industry_attachmentsUncheckedUpdateInput = {
-      updated_at: new Date(),
-    };
-    if (data.company_name !== undefined)
-      updateData.company_name = data.company_name;
-    if (data.start_date !== undefined)
-      updateData.start_date = new Date(data.start_date);
-    if (data.end_date !== undefined)
-      updateData.end_date = new Date(data.end_date);
-    // R63: status is NOT written here — it is not in AttachmentUpdateInput.
-    return this.prisma.industry_attachments.update({
-      where: { id },
-      data: updateData,
-    });
-  }
-
-  // Each transition is an atomic compare-and-set (transitionAttachmentStatus):
-  // guarded updateMany scoped by tenant_id + the expected source status, then a
-  // re-read. A concurrent double-flip -> 409; absent/foreign row -> 404.
-  async approveAttachment(id: string, tenantId: string, approverId: string) {
     const approvalDate = await startOfTenantLocalDay(this.prisma, tenantId);
-    return transitionAttachmentStatus(
-      this.prisma,
+    return approveAttachmentOnce(this.prisma, this.audit, {
       id,
       tenantId,
-      'pending',
-      {
-        status: 'approved',
-        approved_by: approverId,
-        approval_date: approvalDate,
-      },
-      'Attachment is not pending approval',
-    );
+      approverId,
+      input,
+      approvalDate,
+      organizationScope: caller?.organizationScope,
+    });
   }
 
-  async startAttachment(id: string, tenantId: string) {
-    return transitionAttachmentStatus(
-      this.prisma,
-      id,
-      tenantId,
-      'approved',
-      { status: 'ongoing' },
-      'Attachment must be approved first',
-    );
-  }
-
-  async completeAttachment(
+  // FR-005: start revalidates authority and records an immutable start
+  // (see tvet-placement-start.helper.ts); it never flips status unconditionally.
+  async startAttachment(
     id: string,
     tenantId: string,
-    evaluationScore: number,
+    actorId: string,
+    input: StartAttachmentDto,
+    caller?: TvetOrganizationCaller,
   ) {
-    return transitionAttachmentStatus(
-      this.prisma,
+    return startPlacementOnce(this.prisma, this.audit, {
       id,
       tenantId,
-      'ongoing',
-      { status: 'completed', final_score: evaluationScore },
-      'Attachment is not ongoing',
+      actorId,
+      intentId: input.intent_id,
+      organizationScope: caller?.organizationScope,
+    });
+  }
+
+  /**
+   * FR-012: completing a placement by writing a score is retired. `completed`
+   * is only ever recorded by the outcome transition
+   * (POST /tvet/attachments/:id/outcomes) after the approved schema's rule is
+   * met; nothing here writes a status or a final score.
+   */
+  completeAttachment(): never {
+    throw new DomainException(
+      ErrorCode.PLACEMENT_OUTCOME_REQUIRED,
+      'Completing a placement by score is retired; record an outcome with a reason and evidence',
+      { replacement: 'POST /tvet/attachments/:id/outcomes' },
     );
   }
 
-  async gradeAttachment(
-    id: string,
-    tenantId: string,
-    scores: {
-      industry_supervisor_score: number;
-      institution_assessor_score: number;
-    },
-  ) {
-    const finalScore =
-      (scores.industry_supervisor_score + scores.institution_assessor_score) /
-      2;
-    return transitionAttachmentStatus(
-      this.prisma,
-      id,
-      tenantId,
-      'ongoing',
-      {
-        industry_supervisor_score: scores.industry_supervisor_score,
-        institution_assessor_score: scores.institution_assessor_score,
-        final_score: finalScore,
-        status: 'completed',
-        updated_at: new Date(),
-      },
-      'Attachment must be ongoing to grade',
+  /**
+   * FR-011/BR-03: the plain average of two 0-100 scores that also completed the
+   * placement is retired. Component outcomes are recorded against the approved
+   * schema (POST /tvet/attachments/:id/assessments) and a completion only ever
+   * comes from the outcome transition.
+   */
+  gradeAttachment(): never {
+    throw new DomainException(
+      ErrorCode.PLACEMENT_SCHEMA_MISMATCH,
+      'The two-score average grade is retired; record component outcomes against the approved schema',
+      { replacement: 'POST /tvet/attachments/:id/assessments' },
     );
   }
 }

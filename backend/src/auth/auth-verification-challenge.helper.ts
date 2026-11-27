@@ -1,27 +1,85 @@
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
+import { signupVerificationCodeIdentifier } from '../communication/email/system-email/resolvers/signup-verification-code.template';
+import { isExplicitDevelopmentOrTest } from '../common/runtime-environment';
+import { RateLimitService } from '../cache/rate-limit.service';
+import { hashOnboardingOtpCode } from '../onboarding/onboarding-otp-code.helper';
+import type { AuthFactorAdmissionService } from './auth-factor-admission.service';
+import { transactionalEmailIdentity } from './auth-factor-admission.helper';
+
+/** challengeId is absent only when no challenge was minted (factor denied). */
+export interface GenerateCodeResult {
+  success: boolean;
+  challengeId?: string;
+  code?: string;
+  error?: string;
+  message?: string;
+}
+
+export interface ResendCodeResult {
+  success: boolean;
+  challengeId?: string;
+  code?: string;
+  error?: string;
+  message?: string;
+  retry_after_seconds?: number;
+}
+
+export interface VerifyCodeResult {
+  success: boolean;
+  error?: string;
+  message?: string;
+  attempts_remaining?: number;
+}
 
 export interface MintedVerificationChallenge {
   challengeId: string;
   code: string;
 }
 
+export const VERIFY_MAX_ATTEMPTS = 5;
+export const VERIFY_WINDOW_SEC = 10 * 60;
+
 export function emailVerificationIdentifier(email: string): string {
-  return `email-verify:${email.toLowerCase()}`;
+  return signupVerificationCodeIdentifier(email);
 }
 
-export async function sendVerificationCode(
-  emailService: EmailService,
-  email: string,
-  code: string,
-): Promise<void> {
-  await emailService.sendEmail({
-    to: email,
-    subject: 'Your BrightPath verification code',
-    html: `<p>Your BrightPath email verification code is:</p>
-      <p style="font-size:24px;font-weight:700;letter-spacing:3px">${code}</p>
-      <p>It expires in 10 minutes. If you didn't request it, ignore this email.</p>`,
+/**
+ * Spend one guess against the email's budget and the opaque challenge's own
+ * budget. The identifier budget is the bound across challenges (INV-SEC-014):
+ * minting a fresh challenge must not reopen guesses for the same address.
+ */
+export async function spendVerificationAttempt(
+  rateLimit: RateLimitService,
+  identifier: string,
+  challengeId: string,
+): Promise<{ allowed: boolean; remaining: number }> {
+  const perIdentifier = await rateLimit.check(
+    `email-verify-attempt-identifier:${identifier}`,
+    VERIFY_MAX_ATTEMPTS,
+    VERIFY_WINDOW_SEC,
+  );
+  const perChallenge = await rateLimit.check(
+    `email-verify-attempt:${challengeId}`,
+    VERIFY_MAX_ATTEMPTS,
+    VERIFY_WINDOW_SEC,
+  );
+  return {
+    allowed: perIdentifier.allowed && perChallenge.allowed,
+    remaining: Math.min(perIdentifier.remaining, perChallenge.remaining),
+  };
+}
+
+/** Most recently minted challenge for an address, whatever its handle. */
+export async function latestVerificationChallenge(
+  prisma: PrismaService,
+  identifier: string,
+): Promise<{ created_at: Date | null } | null> {
+  return prisma.verification_codes.findFirst({
+    where: { identifier },
+    orderBy: { created_at: 'desc' },
+    select: { created_at: true },
   });
 }
 
@@ -34,8 +92,40 @@ export async function mintVerificationChallenge(
   const code = randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + expiryMs);
   const created = await prisma.verification_codes.create({
-    data: { identifier, code, expires_at: expiresAt },
+    data: {
+      identifier,
+      code: hashOnboardingOtpCode(code),
+      expires_at: expiresAt,
+    },
     select: { id: true },
   });
   return { challengeId: created.id, code };
+}
+
+/**
+ * FR-015 / US-75.5: the email code is a provider-backed factor ("email_otp",
+ * BLUEPRINT 4.8: SMS/email codes need an explicit decision before
+ * activation). Ask for admission at the provider effect point, BEFORE a
+ * challenge is minted, and only when a real provider send would happen
+ * (any runtime other than an explicit development/test one, where
+ * EmailSenderService simulates delivery); simulated delivery has no provider
+ * effect. This signup flow is pre-tenant, so no tenant-scoped decision can
+ * match and a real send is denied until the pre-tenant scoping question is
+ * answered (deny by default). Password sign-in never passes through here.
+ */
+export async function verificationDeliveryDenied(
+  admission: AuthFactorAdmissionService,
+  _emailService: EmailService,
+): Promise<boolean> {
+  if (isExplicitDevelopmentOrTest()) return false;
+  const outcome = await admission.admitFactorEffect({
+    factor: 'email_otp',
+    tenantId: null,
+    organizationId: null,
+    actorId: null,
+    ...transactionalEmailIdentity(
+      process.env.MAIL_FROM || process.env.EMAIL_FROM,
+    ),
+  });
+  return !outcome.admitted;
 }

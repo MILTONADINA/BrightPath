@@ -7,10 +7,13 @@
 // SnackBar, and navigates. Also covers the status dropdown, the return-to-
 // class switch, the in-flight "Saving..." state and the pop-vs-go branches.
 
+import 'package:brightpath/core/offline/native_offline_admission.dart';
+import '../../helpers/offline_admission_fixtures.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,6 +66,7 @@ Future<
   WidgetTester tester, {
   required bool isOnline,
   bool startOnList = false,
+  Locale locale = const Locale('en'),
 }) async {
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -98,11 +102,21 @@ Future<
         clinicStudentDirectoryPrimeProvider.overrideWith((ref) async {}),
         studentLookupProvider.overrideWithValue(_fakeLookup()),
         syncQueueProvider.overrideWithValue(queue),
+        offlineQueueGateProvider.overrideWithValue(admitAllOfflineGate()),
         authProvider.overrideWith(
           () => FakeAuthNotifier(fakeUserId: 'clinic-visit-test-user'),
         ),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        routerConfig: router,
+        locale: locale,
+        supportedLocales: const [Locale('en'), Locale('fr')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -159,6 +173,28 @@ void main() {
       expect(find.text('Clinic visit saved'), findsOneWidget);
       // canPop() is false at the root — falls back to go('/clinic/visits').
       expect(find.text('visits-route'), findsOneWidget);
+    });
+
+    testWidgets('French comma temperature round-trips as numeric 37.5',
+        (tester) async {
+      final ctx = await _pumpForm(
+        tester,
+        isOnline: true,
+        locale: const Locale('fr'),
+      );
+
+      await _fillRequired(tester, temperature: '37,5');
+      final field = tester.widget<TextFormField>(
+        find.widgetWithText(TextFormField, 'Temperature (°C)'),
+      );
+      expect(field.controller!.text, '37,5');
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
+      await tester.pumpAndSettle();
+
+      final body = ctx.api.posts.single.data as Map<String, dynamic>;
+      expect(body['temperature'], 37.5);
+      expect(find.text('Clinic visit saved'), findsOneWidget);
     });
 
     testWidgets('shows the Saving... spinner while the POST is in flight',

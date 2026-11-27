@@ -83,7 +83,7 @@ export function MedicalRecordFormDialog({
                 <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
                     <Box sx={{ display: 'grid', gap: 1 }}>
                         <Label>Student</Label>
-                        <select
+                        <Box component="select"
                             sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                             value={selectedStudentId}
                             onChange={(e) => onStudentChange(e.target.value)}
@@ -95,7 +95,7 @@ export function MedicalRecordFormDialog({
                                     {`${student.first_name ?? ''} ${student.last_name ?? ''}`.trim() || 'Unknown'} ({student.admission_number ?? ''})
                                 </option>
                             ))}
-                        </select>
+                        </Box>
                     </Box>
                     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                         <Box sx={{ display: 'grid', gap: 1 }}>

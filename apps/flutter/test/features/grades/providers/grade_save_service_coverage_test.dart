@@ -1,3 +1,4 @@
+import 'package:brightpath/offline/offline_copy.dart';
 // test/features/grades/providers/grade_save_service_coverage_test.dart
 //
 // Coverage-focused tests for GradeSaveService that exercise the *default*
@@ -55,7 +56,11 @@ class _RecordingApiClient extends ApiClient {
   _RecordingApiClient() : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add((path: path, data: data));
     if (shouldThrow) {
       // R9-22: the offline fallback only triggers on a genuine connectivity
@@ -102,10 +107,12 @@ class _FakeAuthNotifier extends AuthNotifier {
         status: AuthStatus.authenticated,
         roles: const ['teacher'],
         tenantId: _tenantId,
-        user: User(
+        // tenantClockProvider fails closed for a signed-in tenant with no zone
+        tenantTimezone: 'Africa/Nairobi',
+        user: const User(
           id: 'test-user',
-          appMetadata: const {},
-          userMetadata: const {},
+          appMetadata: {},
+          userMetadata: {},
           aud: 'authenticated',
           createdAt: '2026-01-01T00:00:00Z',
         ),
@@ -203,7 +210,9 @@ void main() {
       });
     });
 
-    testWidgets('offline path enqueues per-grade onto the SyncQueueManager',
+    testWidgets(
+        'offline save is refused: explicit message, nothing queued or sent '
+        '(feature 39 FR-003: a generic grade table write is never queued)',
         (tester) async {
       final ctx = await _container(isOnline: false, apiThrows: false);
       addTearDown(ctx.container.dispose);
@@ -211,38 +220,30 @@ void main() {
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(_gradePayload());
 
-        expect(result.success, isTrue);
-        expect(result.savedOffline, isTrue);
-        // Never hit the network.
+        expect(result.success, isFalse);
+        expect(result.savedOffline, isFalse);
+        expect(result.errorMessage, kExplicitOfflineMessage);
+        // Never hit the network and never persisted anything on the device.
         expect(ctx.api.posts, isEmpty);
-        // One op per grade (2 entries) pushed onto the queue provider.
-        expect(ctx.queue.pendingCount, 2);
-        final op = ctx.queue.pending.first;
-        expect(op.table, 'grades');
-        expect(op.type, SyncOperationType.create);
-        // tenantIdProvider closure read ref.read(authProvider).tenantId.
-        expect(op.tenantId, 'tenant-1');
-        // data matches SyncPushGradeDto (no bulk keys).
-        expect(op.data['student_id'], kStu1);
-        expect(op.data['assessment_id'], kAssess);
-        expect(op.data.containsKey('grades'), isFalse);
+        expect(ctx.queue.pendingCount, 0);
       });
     });
 
-    testWidgets('online failure falls back to the offline queue',
-        (tester) async {
+    testWidgets(
+        'a connectivity drop mid-save is refused, never queued as a generic '
+        'write', (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: true);
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(_gradePayload());
 
-        expect(result.success, isTrue);
-        expect(result.savedOffline, isTrue);
-        // POST was attempted exactly once before falling back.
+        expect(result.success, isFalse);
+        expect(result.savedOffline, isFalse);
+        expect(result.errorMessage, kExplicitOfflineMessage);
+        // POST was attempted exactly once before the refusal.
         expect(ctx.api.posts, hasLength(1));
-        // One op per grade (2 entries) on fallback.
-        expect(ctx.queue.pendingCount, 2);
+        expect(ctx.queue.pendingCount, 0);
       });
     });
 

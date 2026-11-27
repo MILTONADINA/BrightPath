@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAssignmentReminders, useUpdateReminder, REMINDER_TYPE_LABELS } from "@/hooks/useAssignmentReminders";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -24,7 +25,7 @@ interface ReminderRule { id: string; reminder_type: string; days_offset: number;
 export default function AssignmentReminderConfig() {
   const [assignmentId, setAssignmentId] = useState("");
   
-  const { data: reminders, isLoading, } = useAssignmentReminders(assignmentId);
+  const { data: reminders, isLoading, error, refetch } = useAssignmentReminders(assignmentId);
   const updateReminder = useUpdateReminder();
 
   const typedReminders = (reminders || []) as ReminderRule[];
@@ -36,6 +37,9 @@ export default function AssignmentReminderConfig() {
       is_enabled: !rule.is_enabled,
     });
   };
+
+  // INV-TRUTH-001: a failed reminder read is unavailable, not no configured reminders.
+  if (error) return <ErrorState error={error} retry={() => { if (assignmentId) void refetch(); }} />;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

@@ -42,7 +42,11 @@ class _ScriptedApiClient extends ApiClient {
       : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls.add(MapEntry(path, data));
 
     final err = errors[path];
@@ -99,9 +103,13 @@ void main() {
     });
     final api = _ScriptedApiClient(bodies: bodies, errors: errors);
     final service = FileUploadService(
+      // Feature 27 FR-003: test admits the offline upload (V1 admits none).
+      requireOfflineAdmission: (_) {},
       apiClient: api,
       isOnline: () => true,
       syncQueue: queue,
+      currentTenantId: () => 'tenant-test',
+      currentUserId: () => 'user-test',
       outbox: FileUploadOutbox(directory: () async => outboxDirectory),
     );
     return (service: service, api: api, queue: queue);
@@ -201,9 +209,12 @@ void main() {
       );
       expect(ctx.queue.pending, hasLength(1));
       final data = ctx.queue.pending.single.data;
-      expect(data['uploadedPath'], 'uploads/file-step2-fail.bin');
+      // Feature 26 FR-012: the capability and server-chosen key stay in memory.
+      expect(data.containsKey('uploadedPath'), isFalse);
+      expect(data.containsKey('uploadUrl'), isFalse);
+      expect(data.containsKey('uploadUrlExpiresAt'), isFalse);
       expect(data['uploadPutAcknowledged'], isFalse);
-      expect(data['uploadUrl'], 'http://127.0.0.1:1/refused');
+      expect(data['uploadSizeBytes'], greaterThan(0));
     });
   });
 }

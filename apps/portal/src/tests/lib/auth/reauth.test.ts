@@ -6,7 +6,21 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/integrations/supabase/client', () => ({
+const web = vi.hoisted(() => ({
+  currentWebSessionPrincipal: vi.fn(() => null as null | Record<string, unknown>),
+  webSessionStatus: vi.fn(),
+  webSessionLogin: vi.fn(),
+  webSessionLogout: vi.fn(),
+}));
+
+vi.mock('@/lib/api/auth/web-session', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/api/auth/web-session')>(
+    '@/lib/api/auth/web-session',
+  );
+  return { ...actual, ...web };
+});
+
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn(),
@@ -34,7 +48,8 @@ vi.mock('@/lib/production-logger', () => ({
   },
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
+import { rememberSignInEmail } from '@/contexts/web-session-user';
 import { backendApi } from '@/lib/api/backendApi';
 import { isReauthRequired, updateLastReauth } from '@/lib/auth/usernameAuth';
 import {
@@ -47,6 +62,15 @@ import {
 
 const mockAuthGetUser = vi.mocked(supabase.auth.getUser);
 const mockSignIn = vi.mocked(supabase.auth.signInWithPassword);
+
+const principal = {
+  userId: 'user-1',
+  tenantId: 't1',
+  role: 'teacher',
+  mustChangePassword: false,
+  assurance: 'aal1' as const,
+  mfaRequired: false,
+};
 const mockPost = vi.mocked(backendApi.post);
 const mockIsReauthRequired = vi.mocked(isReauthRequired);
 const mockUpdateLastReauth = vi.mocked(updateLastReauth);
@@ -54,6 +78,9 @@ const mockUpdateLastReauth = vi.mocked(updateLastReauth);
 describe('Reauth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    rememberSignInEmail(undefined);
+    web.currentWebSessionPrincipal.mockReturnValue(null);
+    web.webSessionStatus.mockResolvedValue(null);
   });
 
   // ============================================================================
@@ -90,56 +117,62 @@ describe('Reauth', () => {
   // ============================================================================
 
   describe('performReauth', () => {
-    it('returns success when password is correct', async () => {
-      const user = { id: 'user-1', email: 'alice@example.com' };
-      mockAuthGetUser.mockResolvedValue({ data: { user } as any, error: null });
-      mockSignIn.mockResolvedValue({ data: { user } as any, error: null });
+    it('returns success when the BFF login keeps the same principal', async () => {
+      web.currentWebSessionPrincipal.mockReturnValue(principal);
+      rememberSignInEmail('alice@example.com');
+      web.webSessionLogin.mockResolvedValue({ ...principal });
       mockUpdateLastReauth.mockResolvedValue(undefined);
 
       const result = await performReauth('correct-password');
-      expect(mockSignIn).toHaveBeenCalledWith({
-        email: 'alice@example.com',
-        password: 'correct-password',
-      });
+      expect(web.webSessionLogin).toHaveBeenCalledWith('alice@example.com', 'correct-password');
+      expect(mockSignIn).not.toHaveBeenCalled();
+      expect(mockAuthGetUser).not.toHaveBeenCalled();
       expect(result.success).toBe(true);
       expect(result.required).toBe(false);
       expect(mockUpdateLastReauth).toHaveBeenCalledWith('user-1');
+      const sent = JSON.stringify(web.webSessionLogin.mock.calls);
+      expect(sent).not.toContain('Authorization');
+      expect(sent).not.toContain('access_token');
     });
 
     it('returns failure when not authenticated', async () => {
-      mockAuthGetUser.mockResolvedValue({ data: { user: null } as any, error: null });
-
       const result = await performReauth('password');
       expect(result.required).toBe(true);
       expect(result.success).toBe(false);
       expect(result.error).toBe('Not authenticated');
+      expect(web.webSessionLogin).not.toHaveBeenCalled();
+      expect(mockAuthGetUser).not.toHaveBeenCalled();
     });
 
     it('returns failure when user has no email', async () => {
-      const user = { id: 'user-1', email: null };
-      mockAuthGetUser.mockResolvedValue({ data: { user } as any, error: null });
-
+      web.currentWebSessionPrincipal.mockReturnValue(principal);
       const result = await performReauth('password');
       expect(result.success).toBe(false);
       expect(result.error).toBe('User email not found');
+      expect(web.webSessionLogin).not.toHaveBeenCalled();
+      expect(mockSignIn).not.toHaveBeenCalled();
     });
 
     it('returns failure when password is wrong', async () => {
-      const user = { id: 'user-1', email: 'alice@example.com' };
-      mockAuthGetUser.mockResolvedValue({ data: { user } as any, error: null });
-      mockSignIn.mockResolvedValue({ data: { user: null } as any, error: new Error('Invalid credentials') as any });
+      web.currentWebSessionPrincipal.mockReturnValue(principal);
+      rememberSignInEmail('alice@example.com');
+      web.webSessionLogin.mockRejectedValue(new Error('Invalid credentials'));
 
       const result = await performReauth('wrong-password');
       expect(result.success).toBe(false);
       expect(result.error).toBe('Invalid password');
+      expect(mockSignIn).not.toHaveBeenCalled();
     });
 
-    it('returns failure when supabase.auth.getUser throws', async () => {
-      mockAuthGetUser.mockRejectedValue(new Error('Auth service unavailable'));
+    it('returns failure when the session read throws', async () => {
+      web.currentWebSessionPrincipal.mockReturnValue(null);
+      web.webSessionStatus.mockRejectedValue(new Error('Auth service unavailable'));
 
       const result = await performReauth('password');
       expect(result.success).toBe(false);
       expect(result.required).toBe(true);
+      expect(result.error).toBe('Re-authentication failed');
+      expect(mockAuthGetUser).not.toHaveBeenCalled();
     });
   });
 
@@ -151,29 +184,30 @@ describe('Reauth', () => {
     it('posts to security log endpoint', async () => {
       mockPost.mockResolvedValue({ data: {} });
 
-      await logSensitiveAction('user-1', 'view', 'student_biodata', 'stu-1', false);
+      await logSensitiveAction('view', 'student_biodata', 'stu-1');
       expect(mockPost).toHaveBeenCalledWith('/security/sensitive-action-log', expect.objectContaining({
-        user_id: 'user-1',
         action_type: 'view',
         entity_type: 'student_biodata',
         entity_id: 'stu-1',
-        reauth_completed: false,
       }));
+      const body = mockPost.mock.calls[0][1];
+      expect(body).not.toHaveProperty('reauth_completed');
+      expect(body).not.toHaveProperty('reauth_method');
+      expect(body).not.toHaveProperty('user_id');
     });
 
     it('handles null entityId', async () => {
       mockPost.mockResolvedValue({ data: {} });
 
-      await logSensitiveAction('user-1', 'modify', 'grades_unpublished', null, true);
+      await logSensitiveAction('modify', 'grades_unpublished', null);
       expect(mockPost).toHaveBeenCalledWith('/security/sensitive-action-log', expect.objectContaining({
         entity_id: null,
-        reauth_completed: true,
       }));
     });
 
     it('handles API errors gracefully (no throw)', async () => {
       mockPost.mockRejectedValue(new Error('Network error'));
-      await expect(logSensitiveAction('user-1', 'view', 'staff_salary', null, false)).resolves.toBeUndefined();
+      await expect(logSensitiveAction('view', 'staff_salary', null)).resolves.toBeUndefined();
     });
   });
 

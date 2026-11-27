@@ -7,9 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
+import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
+import 'package:drift/native.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -33,7 +36,11 @@ class _RecordingApi extends ApiClient {
   final List<String> posts = [];
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     posts.add(path);
     // POST /messages replies with the created message row (the repository
     // parses it); other endpoints don't read the body in these tests.
@@ -47,7 +54,9 @@ class _RecordingApi extends ApiClient {
               'createdAt': '2026-07-10T12:00:00.000Z',
             },
           }
-        : null;
+        : path == '/conversations'
+            ? <String, dynamic>{'id': 'conversation-server'}
+            : null;
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
@@ -131,7 +140,41 @@ SyncOperation _messageOp() => SyncOperation(
       },
     );
 
+SyncOperation _conversationOp() => SyncOperation(
+      id: 'conversation_local_1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'direct:recipient-1',
+      tenantId: '',
+      data: {
+        'offlineAction': 'createConversation',
+        'participantIds': ['recipient-1'],
+        'type': 'direct',
+      },
+    );
+
+SyncOperation _incidentOp() => SyncOperation(
+      id: 'incident_local_1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'security_incident:incident-1',
+      tenantId: '',
+      data: const {
+        offlineActionKey: createSecurityIncidentOfflineAction,
+        'id': '018f7777-7777-4777-8777-777777777777',
+        'incident_type': 'Theft',
+        'severity': 'high',
+        'title': 'Stolen bike',
+        'description': 'Bike missing',
+        'location': 'Parking Lot',
+        'occurred_at': '2026-08-10T09:15:00.000Z',
+      },
+    );
+
 void main() {
+  Future<AppDatabase> openMemoryDatabase() async =>
+      AppDatabase(NativeDatabase.memory());
+
   test('shared iOS keychain policy supports locked-device background reads',
       () {
     expect(
@@ -143,7 +186,10 @@ void main() {
   test('credential-unavailable background task is reported as failed',
       () async {
     expect(
-      await runBackgroundSyncTask(storage: _CredentialUnavailableStorage()),
+      await runBackgroundSyncTask(
+        storage: _CredentialUnavailableStorage(),
+        databaseFactory: openMemoryDatabase,
+      ),
       isFalse,
     );
   });
@@ -151,7 +197,10 @@ void main() {
   test('an unmigrated legacy session is not reported as an empty success',
       () async {
     expect(
-      await runBackgroundSyncTask(storage: _LegacyOnlyStorage()),
+      await runBackgroundSyncTask(
+        storage: _LegacyOnlyStorage(),
+        databaseFactory: openMemoryDatabase,
+      ),
       isFalse,
     );
   });
@@ -166,7 +215,13 @@ void main() {
       ..seed(syncTenantIdKey, 'tenant-1');
 
     expect(IsolateNameServer.lookupPortByName(lockName), isNull);
-    expect(await runBackgroundSyncTask(storage: storage), isTrue);
+    expect(
+      await runBackgroundSyncTask(
+        storage: storage,
+        databaseFactory: openMemoryDatabase,
+      ),
+      isTrue,
+    );
     expect(
       IsolateNameServer.lookupPortByName(lockName),
       isNull,
@@ -183,7 +238,13 @@ void main() {
       ..seed(syncUserIdKey, 'user-1')
       ..seed(syncTenantIdKey, 'tenant-1');
 
-    expect(await runBackgroundSyncTask(storage: storage), isFalse);
+    expect(
+      await runBackgroundSyncTask(
+        storage: storage,
+        databaseFactory: openMemoryDatabase,
+      ),
+      isFalse,
+    );
     expect(IsolateNameServer.lookupPortByName(lockName), isNull);
   });
 
@@ -198,7 +259,7 @@ void main() {
     expect(api.posts, isEmpty);
   });
 
-  test('runQueueFlush drains a persisted op via /sync/record/:table', () async {
+  test('runQueueFlush drains a persisted clinic create canonically', () async {
     final storage = FakeSecureStorage();
     // Seed a pending clinic-visit op, then persist it.
     final seed = SyncQueueManager(storage: storage);
@@ -220,7 +281,7 @@ void main() {
     final processed = await runQueueFlush(api: api, queue: queue);
 
     expect(processed, 1);
-    expect(api.posts, contains('/sync/record/clinic_visits'));
+    expect(api.posts, ['/clinic-visits']);
   });
 
   // R6-02 + R4-44: the background isolate replays a queued `file_uploads` op via
@@ -285,6 +346,36 @@ void main() {
     );
     expect(queue.failedCount, 0);
     expect(queue.pendingCount, 0);
+  });
+
+  test('background flush replays an offline conversation create', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_conversationOp());
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final processed = await runQueueFlush(api: api, queue: queue);
+
+    expect(processed, 1);
+    expect(api.posts, contains('/conversations'));
+    expect(queue.all.single.status, SyncStatus.committed);
+  });
+
+  test('background flush replays an offline security incident', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_incidentOp());
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final processed = await runQueueFlush(api: api, queue: queue);
+
+    expect(processed, 1);
+    expect(api.posts, contains('/security-ops/incidents'));
+    expect(queue.all.single.status, SyncStatus.committed);
   });
 
   test('runQueueFlush honours an explicitly supplied uploadReplay', () async {

@@ -6,30 +6,41 @@ import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import { prodConsole } from '@/lib/production-logger';
-import type { Activity, ApiError, Participant } from './types';
+import { fetchAllNumberedRows } from '@/lib/api/pagination';
+import type {
+    Activity,
+    ActivityListFilters,
+    ActivityPage,
+    ApiError,
+    ParticipantPage,
+    ParticipationListFilters,
+} from './types';
 
-export const useActivities = (type?: string) => {
+const emptyActivityPage = (page: number, limit: number): ActivityPage => ({
+    data: [],
+    meta: { total: 0, page, limit, hasMore: false },
+});
+
+export const useActivities = (filters: ActivityListFilters = {}) => {
     const { profile } = useAuth();
+    const page = filters.page ?? 1;
+    const limit = filters.limit ?? 25;
 
     return useQuery({
-        queryKey: ['extra-curricular-activities', profile?.tenant_id, type],
-        queryFn: async (): Promise<Activity[]> => {
+        queryKey: ['extra-curricular-activities', profile?.tenant_id, filters],
+        queryFn: async (): Promise<ActivityPage> => {
             if (!profile?.tenant_id) {
-                return [];
+                return emptyActivityPage(page, limit);
             }
 
             try {
-                const params = new URLSearchParams();
-                if (type) params.append('category', type);
-
-                // /activities is paginated ({ data, meta }); backendApi only
-                // unwraps the outer {success,data} envelope, so tolerate both a
-                // flat array and the inner pagination object.
-                const response = await backendApi.get<
-                  Activity[] | { data: Activity[] }
-                >(`/activities?${params.toString()}`);
-                const body = response.data as Activity[] | { data?: Activity[] };
-                return Array.isArray(body) ? body : (body?.data ?? []);
+                const response = await backendApi.get<ActivityPage>('/activities', {
+                    params: { ...filters, page, limit },
+                });
+                if (!Array.isArray(response.data?.data) || !response.data?.meta) {
+                    throw new Error('Activities endpoint omitted its pagination contract');
+                }
+                return response.data;
             } catch (error) {
                 prodConsole.error('Failed to fetch activities:', error);
                 throw error;
@@ -65,30 +76,65 @@ export const useActivity = (id: string) => {
     });
 };
 
-export const useActivityParticipation = (activityId?: string) => {
+async function fetchParticipationPage(
+    activityId: string,
+    filters: ParticipationListFilters,
+): Promise<{ data: ParticipantPage }> {
+    return backendApi.get<ParticipantPage>('/activities/participation/list', {
+        params: {
+            activityId,
+            page: filters.page ?? 1,
+            limit: filters.limit ?? 25,
+            ...(filters.status ? { status: filters.status } : {}),
+            ...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
+        },
+    });
+}
+
+export const useActivityParticipation = (
+    activityId?: string,
+    filters: ParticipationListFilters = {},
+) => {
     const { profile } = useAuth();
 
-    return useQuery<Participant[]>({
-        queryKey: ['activity-participation', activityId, profile?.tenant_id],
+    return useQuery<ParticipantPage>({
+        queryKey: ['activity-participation', activityId, profile?.tenant_id, filters],
         queryFn: async () => {
-            if (!profile?.tenant_id || !activityId) return [];
+            const page = filters.page ?? 1;
+            const limit = filters.limit ?? 25;
+            if (!profile?.tenant_id || !activityId) {
+                return { data: [], meta: { total: 0, page, limit, hasMore: false } };
+            }
 
             try {
-                // Participation reads live at GET /activities/participation/list
-                // (ParticipationQueryDto: optional activityId query param). There
-                // is no /activities/:id/participants route. findParticipation
-                // returns a flat array; backendApi unwraps the {success,data}
-                // envelope, but tolerate the inner {data} shape too like
-                // useActivities does.
-                const response = await backendApi.get<
-                  Participant[] | { data: Participant[] }
-                >('/activities/participation/list', { params: { activityId } });
-                const body = response.data as Participant[] | { data?: Participant[] };
-                return Array.isArray(body) ? body : (body?.data ?? []);
+                const response = await fetchParticipationPage(activityId, filters);
+                if (!Array.isArray(response.data?.data) || !response.data?.meta) {
+                    throw new Error('Participation endpoint omitted its pagination contract');
+                }
+                return response.data;
             } catch (error) {
                 prodConsole.error('Failed to fetch activity participation:', error);
                 throw error;
             }
+        },
+        enabled: !!activityId && !!profile?.tenant_id,
+    });
+};
+
+export const useCompleteActivityParticipation = (activityId?: string) => {
+    const { profile } = useAuth();
+    return useQuery({
+        queryKey: ['activity-participation-complete', activityId, profile?.tenant_id],
+        queryFn: async () => {
+            if (!profile?.tenant_id || !activityId) return [];
+            return fetchAllNumberedRows(
+                (page) => fetchParticipationPage(activityId, {
+                    page,
+                    limit: 100,
+                    status: 'active',
+                }),
+                { resource: 'Activity participation roster' },
+            );
         },
         enabled: !!activityId && !!profile?.tenant_id,
     });

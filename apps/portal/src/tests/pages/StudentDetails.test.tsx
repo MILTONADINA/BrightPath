@@ -27,6 +27,11 @@ vi.mock('@/components/DashboardLayout', () => ({
   DashboardLayout: ({ children }: any) => <div data-testid="dashboard-layout">{children}</div>,
 }));
 
+// Feature 63 US-63.3 recognition section has its own test (us-63-3-recognition-tile).
+vi.mock('@/components/recognition/StudentRecognitionSection', () => ({
+  StudentRecognitionSection: () => <div data-testid="student-recognition-section" />,
+}));
+
 // Mock the real students API module the page now depends on.
 const mockFetchStudentById = vi.fn();
 const mockFetchGrades = vi.fn();
@@ -69,7 +74,7 @@ describe('StudentDetails page', () => {
     mockFetchStudentById.mockResolvedValue(sampleStudent);
     mockFetchGrades.mockResolvedValue([]);
     mockFetchInvoices.mockResolvedValue([]);
-    mockFetchCertificates.mockResolvedValue([]);
+    mockFetchCertificates.mockResolvedValue({ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } });
   });
 
   it('renders without crash and fetches the student by id from params', async () => {

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, waitFor } from '@testing-library/react';
+import { render, fireEvent, waitFor, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -19,6 +19,7 @@ vi.mock('react-router-dom', async () => {
 const deleteMessageMock = vi.fn().mockResolvedValue(undefined);
 const nextPageMock = vi.fn();
 const previousPageMock = vi.fn();
+let messagesError: Error | null = null;
 const messagesFixture = [
   {
     id: 'm1',
@@ -45,6 +46,8 @@ vi.mock('@/hooks/useMessages', () => ({
     hasMore: true,
     nextPage: nextPageMock,
     previousPage: previousPageMock,
+    error: messagesError,
+    refetch: vi.fn(),
   }),
 }));
 
@@ -55,6 +58,7 @@ vi.mock('@/components/ui/badge', () => ({
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
+vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ error }: any) => <div data-testid="errorstate">{error.message}</div> }));
 
 import MessagesTable from '@/components/communication/MessagesTable';
 
@@ -68,6 +72,7 @@ describe('MessagesTable', () => {
     deleteMessageMock.mockClear();
     nextPageMock.mockClear();
     previousPageMock.mockClear();
+    messagesError = null;
   });
 
   it('renders the mapped sender and caller read state', () => {
@@ -90,6 +95,13 @@ describe('MessagesTable', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<MessagesTable searchQuery={undefined as any} messageType={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('surfaces a message outage instead of rendering the table as data', () => {
+    messagesError = new Error('messages offline');
+    wrap(<MessagesTable searchQuery="" messageType="inbox" />);
+    expect(screen.getByTestId('errorstate')).toHaveTextContent('messages offline');
+    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
   });
 
   // R19-09 regression: confirming a delete must call the real deleteMessage

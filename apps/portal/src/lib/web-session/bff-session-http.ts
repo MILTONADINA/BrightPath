@@ -1,0 +1,95 @@
+/**
+ * Feature 42 FR-007 transport for the ADR-005 session endpoints
+ * (`/api/v1/auth/web-session/*`, BffWebSessionController).
+ *
+ * Every request is same-origin, carries only the HttpOnly cookie
+ * (`credentials: 'include'`) and, for unsafe methods, the in-memory
+ * session-bound `x-bp-csrf` proof. It never sets `Authorization`, never reads
+ * `document.cookie`, disables HTTP caching and refuses redirects. Response
+ * bodies are reduced to an allowlisted projection, so a provider token that a
+ * faulty server might echo is dropped before it can reach state or storage.
+ */
+import { parseSessionStatus as parseCoreStatus } from "@/lib/bff/web-session/contract";
+import { webSessionResponse, unwrap, WebSessionError } from "@/lib/api/auth/web-session-helpers";
+import { getCsrfProof } from "./csrf-proof";
+import type { BffPrincipal } from "./bff-session-types";
+
+export const BFF_SESSION_BASE = "/api/v1/auth/web-session";
+
+export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+
+export interface BffHttpResult {
+  /** HTTP status, or 0 when no response was received (network loss). */
+  status: number;
+  body: unknown;
+}
+
+export interface BffRequest {
+  method: "GET" | "POST";
+  path: string;
+  body?: Record<string, unknown>;
+  /** Attach the session-bound CSRF proof (unsafe cookie requests). */
+  csrf?: boolean;
+  idempotencyKey?: string;
+}
+
+export async function bffRequest(fetcher: FetchLike, request: BffRequest): Promise<BffHttpResult> {
+  try {
+    const response = await webSessionResponse({
+      method: request.method,
+      path: `/auth/web-session${request.path}`,
+      body: request.body,
+      csrf: request.csrf ? getCsrfProof() : null,
+      idempotencyKey: request.idempotencyKey,
+      idempotencyHeader: "Idempotency-Key",
+      fetchImpl: fetcher as typeof fetch,
+    });
+    return { status: response.status, body: unwrap<unknown>(response.body) };
+  } catch (error) {
+    return { status: error instanceof WebSessionError ? error.status : 0, body: null };
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface ParsedSessionStatus {
+  principal: BffPrincipal;
+  csrfToken: string;
+}
+
+/**
+ * Allowlist projection of BffSessionStatusDto. Anything outside
+ * `{ principal: { userId, tenantId, role, mustChangePassword }, csrfToken }`
+ * is discarded; a malformed body is treated as no session.
+ */
+export function parseSessionStatus(body: unknown): ParsedSessionStatus | null {
+  try {
+    const parsed = parseCoreStatus(body, 200);
+    if (!UUID.test(parsed.principal.userId)) return null;
+    if (parsed.principal.tenantId !== null && !UUID.test(parsed.principal.tenantId)) return null;
+    if (!parsed.principal.role || parsed.principal.role.length > 64) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/** Disabled (route absent / unadmitted) or degraded (authority/storage down). */
+export function unavailableReasonFor(status: number): "disabled" | "degraded" | "offline" | null {
+  if (status === 0) return "offline";
+  if (status === 404 || status === 501) return "disabled";
+  if (status === 503 || status === 502 || status === 504) return "degraded";
+  return null;
+}
+
+/** Random v4 UUID for intent ids / Idempotency-Key values. */
+export function newIntentId(): string {
+  const c = globalThis.crypto as Crypto & { randomUUID?: () => string };
+  if (typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  c.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}

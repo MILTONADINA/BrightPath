@@ -119,7 +119,7 @@ export function useOnboardingPrompts() {
 
   const handleSetup = () => {
     if (currentPrompt) {
-      navigate(currentPrompt.setupRoute);
+      void navigate(currentPrompt.setupRoute); // void: navigate does not reject
       setPromptOpen(false);
       setCurrentPrompt(null);
     }

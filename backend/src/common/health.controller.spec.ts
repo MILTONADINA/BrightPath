@@ -3,6 +3,12 @@ import { HealthController } from './health.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RELEASE_AUTHORITY_PROBE_KEY } from './decorators/release-authority-probe.decorator';
+
+function restoreEnv(name: string, value: string | undefined): void {
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
 
 describe('HealthController', () => {
   let controller: HealthController;
@@ -14,7 +20,7 @@ describe('HealthController', () => {
     mpesa_settings: { findFirst: jest.fn() },
   };
 
-  const mockRedis = {
+  const mockCache = {
     isAvailable: jest.fn(),
   };
 
@@ -23,7 +29,7 @@ describe('HealthController', () => {
       controllers: [HealthController],
       providers: [
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: CacheService, useValue: mockRedis },
+        { provide: CacheService, useValue: mockCache },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -39,6 +45,35 @@ describe('HealthController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('exempts exactly the tenant-data-free liveness/readiness methods', () => {
+    const prototype = HealthController.prototype;
+
+    expect(
+      Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, prototype.getHealth),
+    ).toBe(true);
+    expect(
+      Reflect.getMetadata(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        prototype.getDetailedHealth,
+      ),
+    ).toBe(true);
+    expect(
+      Reflect.getMetadata(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        prototype.getDatabaseConnectivity,
+      ),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(
+        RELEASE_AUTHORITY_PROBE_KEY,
+        prototype.getDatabaseHealth,
+      ),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(RELEASE_AUTHORITY_PROBE_KEY, HealthController),
+    ).toBeUndefined();
   });
 
   describe('getHealth', () => {
@@ -58,24 +93,26 @@ describe('HealthController', () => {
       };
     };
 
-    it('should return healthy and leave status 200 when db and redis are up', async () => {
+    it('should return healthy and leave status 200 when db and cache are up', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
-      mockRedis.isAvailable.mockReturnValue(true);
+      mockCache.isAvailable.mockReturnValue(true);
 
       const res = makeRes();
       const result = await controller.getDetailedHealth(res);
       expect(result.status).toBe('healthy');
       expect(result.checks.database.status).toBe('up');
-      expect(result.checks.redis.status).toBe('up');
+      expect(result.checks.cache.status).toBe('up');
+      expect(result.checks.artifact.status).toBe('up');
+      expect(result.checks.releaseAuthority.status).toBe('up');
       expect(result).toHaveProperty('uptime');
       expect(result).toHaveProperty('version');
       // Healthy must not override the default 200 status.
       expect(res.status).not.toHaveBeenCalled();
     });
 
-    it('should return degraded and set HTTP 503 when redis is down but db is up', async () => {
+    it('should return degraded and set HTTP 503 when cache is down but db is up', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
-      mockRedis.isAvailable.mockReturnValue(false);
+      mockCache.isAvailable.mockReturnValue(false);
 
       const res = makeRes();
       const result = await controller.getDetailedHealth(res);
@@ -85,7 +122,7 @@ describe('HealthController', () => {
 
     it('should return unhealthy and set HTTP 503 when all services are down', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('DB down'));
-      mockRedis.isAvailable.mockReturnValue(false);
+      mockCache.isAvailable.mockReturnValue(false);
 
       const res = makeRes();
       const result = await controller.getDetailedHealth(res);
@@ -93,29 +130,119 @@ describe('HealthController', () => {
       expect(res.status).toHaveBeenCalledWith(503);
     });
 
-    it('should set redis to down and HTTP 503 when isAvailable throws', async () => {
+    it('should set cache to down and HTTP 503 when isAvailable throws', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
-      mockRedis.isAvailable.mockImplementation(() => {
-        throw new Error('Redis connection failed');
+      mockCache.isAvailable.mockImplementation(() => {
+        throw new Error('Cache check failed');
       });
 
       const res = makeRes();
       const result = await controller.getDetailedHealth(res);
-      expect(result.checks.redis.status).toBe('down');
+      expect(result.checks.cache.status).toBe('down');
       expect(result.status).toBe('degraded');
       expect(res.status).toHaveBeenCalledWith(503);
     });
 
     it('should fallback version to unknown when not set', async () => {
-      const origVersion = process.env.npm_package_version;
+      const original = {
+        vercel: process.env.VERCEL,
+        environment: process.env.VERCEL_ENV,
+        sha: process.env.VERCEL_GIT_COMMIT_SHA,
+        packageVersion: process.env.npm_package_version,
+      };
+      delete process.env.VERCEL;
+      delete process.env.VERCEL_ENV;
+      delete process.env.VERCEL_GIT_COMMIT_SHA;
       delete process.env.npm_package_version;
       mockPrisma.$queryRaw.mockResolvedValue([{ '1': 1 }]);
       try {
         const result = await controller.getDetailedHealth(makeRes());
         expect(result.version).toBe('unknown');
-      } catch (_) {}
-      if (origVersion !== undefined)
-        process.env.npm_package_version = origVersion;
+        expect(result.provider).toBe('local');
+        expect(result.checks.artifact.status).toBe('up');
+      } finally {
+        restoreEnv('VERCEL', original.vercel);
+        restoreEnv('VERCEL_ENV', original.environment);
+        restoreEnv('VERCEL_GIT_COMMIT_SHA', original.sha);
+        restoreEnv('npm_package_version', original.packageVersion);
+      }
+    });
+
+    it('binds Vercel readiness to an exact Git commit SHA', async () => {
+      const original = {
+        vercel: process.env.VERCEL,
+        environment: process.env.VERCEL_ENV,
+        sha: process.env.VERCEL_GIT_COMMIT_SHA,
+      };
+      process.env.VERCEL = '1';
+      process.env.VERCEL_ENV = 'production';
+      process.env.VERCEL_GIT_COMMIT_SHA =
+        'ABCDEF0123456789ABCDEF0123456789ABCDEF01';
+      mockPrisma.$queryRaw.mockResolvedValue([{ '1': 1 }]);
+      mockCache.isAvailable.mockReturnValue(true);
+      try {
+        const res = makeRes();
+        const result = await controller.getDetailedHealth(res);
+        expect(result.version).toBe('abcdef0123456789abcdef0123456789abcdef01');
+        expect(result.provider).toBe('vercel');
+        expect(result.checks.artifact.status).toBe('up');
+        expect(result.checks.releaseAuthority.status).toBe('down');
+        expect(result.status).toBe('degraded');
+        expect(res.status).toHaveBeenCalledWith(503);
+      } finally {
+        restoreEnv('VERCEL', original.vercel);
+        restoreEnv('VERCEL_ENV', original.environment);
+        restoreEnv('VERCEL_GIT_COMMIT_SHA', original.sha);
+      }
+    });
+
+    it('fails Vercel readiness closed when commit identity is absent', async () => {
+      const original = {
+        vercel: process.env.VERCEL,
+        environment: process.env.VERCEL_ENV,
+        sha: process.env.VERCEL_GIT_COMMIT_SHA,
+      };
+      process.env.VERCEL = '1';
+      process.env.VERCEL_ENV = 'production';
+      delete process.env.VERCEL_GIT_COMMIT_SHA;
+      mockPrisma.$queryRaw.mockResolvedValue([{ '1': 1 }]);
+      mockCache.isAvailable.mockReturnValue(true);
+      try {
+        const res = makeRes();
+        const result = await controller.getDetailedHealth(res);
+        expect(result.checks.artifact.status).toBe('down');
+        expect(result.status).toBe('degraded');
+        expect(res.status).toHaveBeenCalledWith(503);
+      } finally {
+        restoreEnv('VERCEL', original.vercel);
+        restoreEnv('VERCEL_ENV', original.environment);
+        restoreEnv('VERCEL_GIT_COMMIT_SHA', original.sha);
+      }
+    });
+
+    it('fails Vercel readiness closed when commit identity is malformed', async () => {
+      const original = {
+        vercel: process.env.VERCEL,
+        environment: process.env.VERCEL_ENV,
+        sha: process.env.VERCEL_GIT_COMMIT_SHA,
+      };
+      process.env.VERCEL = '1';
+      process.env.VERCEL_ENV = 'production';
+      process.env.VERCEL_GIT_COMMIT_SHA = 'not-a-full-git-sha';
+      mockPrisma.$queryRaw.mockResolvedValue([{ '1': 1 }]);
+      mockCache.isAvailable.mockReturnValue(true);
+      try {
+        const res = makeRes();
+        const result = await controller.getDetailedHealth(res);
+        expect(result.version).not.toBe('not-a-full-git-sha');
+        expect(result.checks.artifact.status).toBe('down');
+        expect(result.status).toBe('degraded');
+        expect(res.status).toHaveBeenCalledWith(503);
+      } finally {
+        restoreEnv('VERCEL', original.vercel);
+        restoreEnv('VERCEL_ENV', original.environment);
+        restoreEnv('VERCEL_GIT_COMMIT_SHA', original.sha);
+      }
     });
   });
 

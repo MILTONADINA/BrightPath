@@ -23,7 +23,8 @@ part 'create_room_dto.g.dart';
 /// * [isActive] - Whether the room is active
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateRoomDto implements Built<CreateRoomDto, CreateRoomDtoBuilder> {
+abstract class CreateRoomDto
+    implements Built<CreateRoomDto, CreateRoomDtoBuilder> {
   /// Dormitory ID
   @BuiltValueField(wireName: r'dormitory_id')
   String get dormitoryId;
@@ -70,17 +71,19 @@ abstract class CreateRoomDto implements Built<CreateRoomDto, CreateRoomDtoBuilde
 
   CreateRoomDto._();
 
-  factory CreateRoomDto([void updates(CreateRoomDtoBuilder b)]) = _$CreateRoomDto;
+  factory CreateRoomDto([void updates(CreateRoomDtoBuilder b)]) =
+      _$CreateRoomDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateRoomDtoBuilder b) => b
-      ..currentOccupancy = 0
-      ..hasBathroom = false
-      ..isAccessible = false
-      ..isActive = true;
+    ..currentOccupancy = 0
+    ..hasBathroom = false
+    ..isAccessible = false
+    ..isActive = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateRoomDto> get serializer => _$CreateRoomDtoSerializer();
+  static Serializer<CreateRoomDto> get serializer =>
+      _$CreateRoomDtoSerializer();
 }
 
 class _$CreateRoomDtoSerializer implements PrimitiveSerializer<CreateRoomDto> {
@@ -174,7 +177,11 @@ class _$CreateRoomDtoSerializer implements PrimitiveSerializer<CreateRoomDto> {
     CreateRoomDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -294,4 +301,3 @@ class _$CreateRoomDtoSerializer implements PrimitiveSerializer<CreateRoomDto> {
     return result.build();
   }
 }
-

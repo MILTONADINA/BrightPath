@@ -31,6 +31,15 @@ export function useClinicVisits() {
     });
 }
 
+export function useClinicVisitStatistics(startDate?: string, endDate?: string) {
+    const { profile } = useAuth();
+    return useQuery({
+        queryKey: ['clinic-visit-statistics', profile?.tenant_id, startDate, endDate],
+        queryFn: () => healthApi.getClinicStatistics(startDate, endDate),
+        enabled: !!profile?.tenant_id,
+    });
+}
+
 export function useCreateClinicVisit() {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
@@ -52,7 +61,7 @@ export function useCreateClinicVisit() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
+            void queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
             toast.success('Visit logged successfully');
         },
         onError: (error: unknown) => {

@@ -17,6 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useInitiateStripePayment, useStripePaymentStatus } from "@/hooks/useStripe";
+import { normalizeExactMoney } from "@/lib/exact-money";
+import { StripeProvider } from "@/components/payments/StripeProvider";
+import { StripeCardForm } from "@/components/payments/StripeCardForm";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -25,21 +29,68 @@ export default function StripePaymentsManager() {
   const [invoiceId, setInvoiceId] = useState("");
   const [amount, setAmount] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
+  const [intent, setIntent] = useState<{
+    clientSecret: string;
+    publishableKey: string;
+    // The charge is raised in the INVOICE's currency, which this page cannot
+    // know before the intent comes back — the operator only types an id and a
+    // number. The card form must label the amount with the server's answer.
+    currency: string;
+  } | null>(null);
 
   const initiatePayment = useInitiateStripePayment();
-  const { data: paymentStatus, isLoading: statusLoading } = useStripePaymentStatus(paymentId);
+  const {
+    data: paymentStatus,
+    isLoading: statusLoading,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useStripePaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (!invoiceId || !amount) return;
-    initiatePayment.mutate({ invoiceId, amount: parseFloat(amount) }, {
+    // INV-MONEY-002: send the operator's typed text as an exact decimal string;
+    // an amount that cannot be carried exactly is refused, not rounded.
+    const exactAmount = normalizeExactMoney(amount);
+    if (exactAmount === null) return;
+    initiatePayment.mutate({ invoiceId, amount: exactAmount }, {
       onSuccess: (data) => {
+        // This used to read `data.paymentId` and `data.checkoutUrl`. Neither
+        // has ever been on this response — a Stripe PaymentIntent has no
+        // hosted checkout URL — so both guards were permanently false: the
+        // page created a LIVE PaymentIntent and a pending payments row, then
+        // dead-ended with the Status tile still reading "Not started" and a
+        // toast telling the operator to "complete the payment" with no way to.
+        // The intent is confirmed client-side with clientSecret +
+        // publishableKey, exactly as StripePaymentDialog already does.
         if (data?.paymentId) setPaymentId(data.paymentId);
-        if (data?.checkoutUrl) window.open(data.checkoutUrl, "_blank");
+        if (data?.clientSecret && data?.publishableKey) {
+          setIntent({
+            clientSecret: data.clientSecret,
+            publishableKey: data.publishableKey,
+            currency: data.currency ?? "KES",
+          });
+        }
       }
     });
   };
 
+  const handleConfirmed = () => {
+    setIntent(null);
+  };
+
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", completed: "success", failed: "destructive" };
+
+  if (paymentId && statusError) {
+    return (
+      <ErrorState
+        error={statusError}
+        title="Payment status unavailable"
+        message="The payment may still be processing. Do not start another charge; retry this status check."
+        retry={() => void refetchStatus()}
+        retryLabel="Retry status"
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -76,7 +127,7 @@ export default function StripePaymentsManager() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currency</CardTitle>
             <PaymentsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }} data-testid="payment-currency">{paymentStatus?.currency ?? "\u2014"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -89,16 +140,41 @@ export default function StripePaymentsManager() {
               <Input placeholder="Enter invoice ID" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Amount (KES)</Label>
+              {/* No currency in the label: the charge is raised in the
+                  INVOICE's currency (finance-gateway-stripe.service resolves
+                  ctx.currency), which is unknown until an invoice is chosen. */}
+              <Label>Amount</Label>
               <Input placeholder="e.g. 5000" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !amount}>
+          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !!paymentId || !invoiceId || !amount}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Pay with Stripe
           </Button>
         </CardContent>
       </Card>
+
+      {intent && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Complete Payment</CardTitle>
+            <CardDescription>Enter card details to confirm this charge</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StripeProvider
+              clientSecret={intent.clientSecret}
+              publishableKey={intent.publishableKey}
+            >
+              <StripeCardForm
+                amount={amount}
+                currency={intent.currency}
+                onSuccess={handleConfirmed}
+                onError={() => undefined}
+              />
+            </StripeProvider>
+          </CardContent>
+        </Card>
+      )}
 
       {paymentId && (
         <Card>

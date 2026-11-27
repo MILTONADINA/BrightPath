@@ -2,7 +2,7 @@
  * Tests for Fees page
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 vi.mock('@/components/ui/tabs', () => ({
@@ -18,9 +18,17 @@ vi.mock('@/components/ui/card', () => ({
   CardHeader: ({ children }: any) => <div>{children}</div>,
 }));
 
-let mockStats: Record<string, number> | undefined = undefined;
+let mockStats: Record<string, number | string | null> | undefined = undefined;
+let mockStatsError: Error | null = null;
+const mockStatsRefetch = vi.fn();
 vi.mock('@/hooks/useFees', () => ({
-  useFeeStats: () => ({ data: mockStats }),
+  useFeeStats: () => ({ data: mockStats, error: mockStatsError, refetch: mockStatsRefetch }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div><span>{title}</span><button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/components/fees/FeeProfilesTab', () => ({
@@ -53,6 +61,7 @@ describe('Fees page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockStats = undefined;
+    mockStatsError = null;
   });
 
   it('renders the page heading', () => {
@@ -65,27 +74,38 @@ describe('Fees page', () => {
     expect(screen.getByText(/Manage fee profiles, invoices, and payments/i)).toBeInTheDocument();
   });
 
-  it('shows zero stats when no data', () => {
+  it('does not invent a denomination before stats name one', () => {
     render(<Fees />);
-    const kesZeros = screen.getAllByText('KES 0');
-    expect(kesZeros.length).toBe(3);
+    expect(screen.getAllByText('Currency unavailable')).toHaveLength(3);
   });
 
   it('shows formatted stats when data is available', () => {
     mockStats = {
+      currency: 'NGN',
       totalInvoiced: 150000,
       totalCollected: 120000,
-      totalPending: 30000,
-      totalInvoices: 45,
-      paidCount: 30,
-      pendingCount: 15,
+      totalOutstanding: 30000,
+      invoiceCount: 45,
+      paidInvoices: 30,
+      pendingInvoices: 15,
     };
     render(<Fees />);
-    expect(screen.getByText('KES 150,000')).toBeInTheDocument();
-    expect(screen.getByText('KES 120,000')).toBeInTheDocument();
-    expect(screen.getByText('KES 30,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 150,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 120,000')).toBeInTheDocument();
+    expect(screen.getByText('₦ 30,000')).toBeInTheDocument();
     expect(screen.getByText('45')).toBeInTheDocument();
     expect(screen.getByText(/30 paid, 15 pending/)).toBeInTheDocument();
+  });
+
+  it('renders a retryable error instead of zero financial facts when stats fail', () => {
+    mockStatsError = new Error('ledger unavailable');
+
+    render(<Fees />);
+
+    expect(screen.getByText('Failed to load fee statistics')).toBeInTheDocument();
+    expect(screen.queryByText('Total Invoiced')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mockStatsRefetch).toHaveBeenCalledTimes(1);
   });
 
   it('renders stat card labels', () => {

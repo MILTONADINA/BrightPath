@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/native_transport_session.dart';
 
 class _RecordingAdapter implements HttpClientAdapter {
   RequestOptions? request;
@@ -35,7 +36,8 @@ void main() {
   test(
       'generated bulk-upsert contract serializes through the authenticated '
       'ApiClient Dio', () async {
-    final storage = FakeSecureStorage()..seed('access_token', 'real-test-jwt');
+    final storage = FakeSecureStorage();
+    installTransportSession(storage, 'real-test-jwt');
     final client = ApiClient(storage: storage);
     final adapter = _RecordingAdapter();
     client.dio.httpClientAdapter = adapter;

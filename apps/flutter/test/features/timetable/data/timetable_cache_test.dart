@@ -63,6 +63,64 @@ void main() {
       expect(cached.rows.single['subject'], 'New');
     });
 
+    test('refreshing one user feed preserves a sibling feed in the tenant',
+        () async {
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'b-slot', 'subject': 'Biology'},
+        ],
+        feedScope: 'user-b:student',
+      );
+
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'a-slot', 'subject': 'Algebra'},
+        ],
+        feedScope: 'user-a:teacher',
+      );
+
+      final bFeed = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'user-b:student',
+      );
+      expect(bFeed.rows, isNotEmpty);
+      expect(bFeed.rows.single['subject'], 'Biology');
+    });
+
+    test('scoped replacement still evicts stale rows in its own feed',
+        () async {
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'keep', 'subject': 'Math'},
+          {'id': 'ghost', 'subject': 'Cancelled'},
+        ],
+        feedScope: 'user-a:teacher',
+      );
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'keep', 'subject': 'Physics'},
+        ],
+        feedScope: 'user-a:teacher',
+      );
+
+      final aFeed = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'user-a:teacher',
+      );
+      expect(aFeed.rows, hasLength(1));
+      expect(aFeed.rows.single['subject'], 'Physics');
+    });
+
     test('reports the newest syncedAt for the tenant', () async {
       final older = DateTime.utc(2026, 7, 1, 8);
       final newer = DateTime.utc(2026, 7, 2, 9);

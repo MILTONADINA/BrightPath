@@ -2,9 +2,8 @@
  * Analytics and tracking utilities with database persistence
  */
 
-import { supabase } from "@/integrations/supabase/client";
 import { backendApi } from "@/lib/api/backendApi";
-import { prodConsole } from "@/lib/production-logger";
+import { trackEvent as captureProductEvent } from "@/lib/posthog";
 import type { AnalyticsEventProperties, TrackEventOptions } from "./types";
 
 export class AnalyticsService {
@@ -29,20 +28,10 @@ export class AnalyticsService {
     options: TrackEventOptions = {}
   ): Promise<void> {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      // Skip profile lookup and edge function if no user is authenticated
-      if (!user?.id) {
-        // For non-authenticated events, just log in development
-        if (import.meta.env.DEV) {
-          prodConsole.info(`[Analytics] ${eventName} (unauthenticated)`, properties);
-        }
-        return;
-      }
-
-      // Use backend API rather than raw RPC
+      // Onboarding progression is authoritative product state and therefore
+      // traverses the validated NestJS endpoint. Authentication and identity
+      // are derived there; the browser never supplies a user or tenant as
+      // authority.
       if (eventName.startsWith("onboarding")) {
         try {
           await backendApi.post('/organization/onboarding-event', {
@@ -58,40 +47,17 @@ export class AnalyticsService {
         }
       }
 
-      const eventData = {
-        event_name: eventName,
-        properties: properties,
+      // Other product analytics are switched off (OWNER-TELEMETRY-001 Option A):
+      // lib/posthog.ts is a no-op, so nothing leaves the portal here. The former
+      // path called an undeployed Supabase Edge Function, bypassed the NestJS
+      // boundary when enabled, and failed for every event in environments where
+      // the function did not exist.
+      captureProductEvent(eventName, {
+        ...properties,
         session_id: this.sessionId,
-        user_id: user?.id,
         tenant_id: options.tenantId,
         correlation_id: options.correlationId,
-      };
-
-      // Generic (non-onboarding) events persist via the `track-analytics-event`
-      // edge function. That function is not deployed in every environment, and
-      // invoking a missing function floods the browser console with CORS/network
-      // errors and burns mobile data on low-end devices (every event = one failed
-      // fetch). So edge persistence is opt-in: set VITE_ANALYTICS_EDGE_ENABLED=true
-      // once the function is deployed. Onboarding events (handled above) always
-      // persist via the backend API regardless of this flag.
-      if (import.meta.env.VITE_ANALYTICS_EDGE_ENABLED !== 'true') {
-        if (import.meta.env.DEV) {
-          prodConsole.info(`[Analytics] ${eventName}`, properties);
-        }
-        return;
-      }
-
-      try {
-        supabase.functions.invoke('track-analytics-event', {
-          body: eventData,
-        }).catch((_e) => {
-          if (import.meta.env.DEV) {
-             prodConsole.warn('[Analytics] Edge function tracking skipped (not deployed/reachable)');
-          }
-        });
-      } catch {
-        // Ignore sync errors
-      }
+      });
     } catch {
       // Silently fail - analytics should never break the app
     }

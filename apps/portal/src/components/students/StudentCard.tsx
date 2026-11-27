@@ -86,26 +86,26 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
             {student.email && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { md: '0.875rem' } }}>
                 <MailIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'text.secondary', flexShrink: 0 }} />
-                <a
+                <Box component="a"
                   href={`mailto:${student.email}`}
                   sx={{ color: 'primary.main', touchAction: 'manipulation', '&:hover': { textDecoration: 'underline' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center' }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.email}
-                </a>
+                </Box>
               </Box>
             )}
 
             {student.phone && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { md: '0.875rem' } }}>
                 <PhoneIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'text.secondary', flexShrink: 0 }} />
-                <a
+                <Box component="a"
                   href={`tel:${student.phone}`}
                   sx={{ color: 'primary.main', touchAction: 'manipulation', '&:hover': { textDecoration: 'underline' }, display: 'flex', alignItems: 'center' }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.phone}
-                </a>
+                </Box>
               </Box>
             )}
           </Box>
@@ -116,7 +116,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
               size="sm"
               variant="outline"
               sx={{ flex: 1, minHeight: { lg: '40px' }, fontSize: { md: '0.875rem' }, touchAction: 'manipulation' }}
-              onClick={() => navigate(`/students/${student.id}/details`)}
+              onClick={() => { void navigate(`/students/${student.id}/details`); /* void: router navigation does not reject unhandled */ }}
             >
               <VisibilityIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               <Box component="span" sx={{ display: { sm: 'inline' } }}>View</Box>
@@ -125,7 +125,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
               size="sm"
               variant="outline"
               sx={{ flex: 1, minHeight: { lg: '40px' }, fontSize: { md: '0.875rem' }, touchAction: 'manipulation' }}
-              onClick={() => navigate(`/students/${student.id}/details`)}
+              onClick={() => { void navigate(`/students/${student.id}/details`); /* void: router navigation does not reject unhandled */ }}
             >
               <EditIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               <Box component="span" sx={{ display: { sm: 'inline' } }}>Edit</Box>

@@ -27,9 +27,6 @@ import {
   submitAssignment,
   gradeAssignmentSubmission,
   fetchAssignmentSubmissions,
-  createDiscussionForum,
-  fetchDiscussionForums,
-  fetchForumPosts,
   fetchLearningProgress,
 } from '@/lib/api/lms';
 
@@ -97,7 +94,7 @@ describe('api/lms', () => {
     it('calls GET /assignments with params', async () => {
       await fetchLMSAssignments({ classId: 'cls1', isPublished: true });
       expect(mockGet).toHaveBeenCalledWith('/assignments', {
-        params: { classId: 'cls1', isPublished: true },
+        params: { classId: 'cls1', status: 'published', limit: 100 },
       });
     });
   });
@@ -127,11 +124,28 @@ describe('api/lms', () => {
 
   describe('submitAssignment', () => {
     it('calls POST /lms/assignments/:id/submit', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'sub1' } });
+      const view = {
+        attempt: { id: 'sub1', attempt_no: 1, state: 'submitted' },
+        version: { state: 'submitted' },
+        receipt: { received_at: '2026-01-01T00:00:00.000Z' },
+        lateness: null,
+      };
+      mockPost.mockResolvedValue({ data: view, status: 201 });
       await submitAssignment('asgn1', 'stu1', { submission_text: 'My answer' });
-      expect(mockPost).toHaveBeenCalledWith('/lms/assignments/asgn1/submit', {
-        submission_text: 'My answer',
-      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/lms/assignments/asgn1/attempts',
+        expect.objectContaining({ text: 'My answer', intent_id: expect.any(String) }),
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
+      );
+      expect(mockPost).toHaveBeenCalledWith(
+        '/lms/assignments/asgn1/submit',
+        expect.objectContaining({
+          text: 'My answer',
+          attempt_id: 'sub1',
+          intent_id: expect.any(String),
+        }),
+        expect.objectContaining({ headers: { 'Idempotency-Key': expect.any(String) } }),
+      );
     });
   });
 
@@ -143,34 +157,19 @@ describe('api/lms', () => {
   });
 
   describe('gradeAssignmentSubmission', () => {
-    it('calls POST /assignments/submissions/:id/grade (matches @Controller(assignments))', async () => {
+    it('calls POST /assignments/submissions/:id/results (feature 64 SAVE + idempotency)', async () => {
+      mockPost.mockResolvedValue({ data: { resultId: 'r1', resultVersion: 1, state: 'saved' }, status: 201 });
       await gradeAssignmentSubmission('sub1', 'u1', { score: 90, feedback: 'Good' });
-      expect(mockPost).toHaveBeenCalledWith('/assignments/submissions/sub1/grade', {
-        score: 90,
+      const [url, body, config] = mockPost.mock.calls[0];
+      expect(url).toBe('/assignments/submissions/sub1/results');
+      expect(body).toEqual(expect.objectContaining({
+        action: 'SAVE',
+        baseResultVersion: 0,
         feedback: 'Good',
-      });
-    });
-  });
-
-  describe('createDiscussionForum', () => {
-    it('calls POST /lms/forums', async () => {
-      const input = { title: 'Q&A', created_by: 'u1', is_locked: false };
-      await createDiscussionForum(input);
-      expect(mockPost).toHaveBeenCalledWith('/lms/forums', input);
-    });
-  });
-
-  describe('fetchDiscussionForums', () => {
-    it('calls GET /lms/forums with params', async () => {
-      await fetchDiscussionForums({ classId: 'cls1' });
-      expect(mockGet).toHaveBeenCalledWith('/lms/forums', { params: { classId: 'cls1' } });
-    });
-  });
-
-  describe('fetchForumPosts', () => {
-    it('calls GET /lms/forums/:id/posts', async () => {
-      await fetchForumPosts('forum1');
-      expect(mockGet).toHaveBeenCalledWith('/lms/forums/forum1/posts');
+        score: '90',
+        intent_id: expect.any(String),
+      }));
+      expect(config).toEqual({ headers: { 'Idempotency-Key': body.intent_id } });
     });
   });
 

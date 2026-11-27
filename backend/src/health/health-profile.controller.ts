@@ -11,13 +11,17 @@ import {
   ApiOperation,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { HealthProfileService } from './health-profile.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 const HEALTH_ROLES = [
   UserRole.ADMIN,
@@ -28,6 +32,8 @@ const HEALTH_ROLES = [
 /** Aggregated per-student health profile (clinic + immunizations + medical). */
 @ApiTags('Health')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('health')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HealthProfileController {
@@ -46,19 +52,24 @@ export class HealthProfileController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   async getProfile(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     // R72: AWAITED PHI read-audit — getProfile returns the DECRYPTED medical
     // record; this endpoint was the lone health-PHI read with no audit trail
     // (siblings medical-records/clinic-visits both logAwait). Awaited so the
     // row isn't dropped when the serverless instance freezes post-response.
     await this.auditService.logAwait({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub ?? '',
+      tenantId: requireTenantId(req.user?.tenant_id),
+      userId: requireActorId(req.user?.sub),
       action: 'READ',
       resourceType: 'HealthProfile',
       resourceId: studentId,
     });
-    return this.service.getProfile(req.user.sub, studentId);
+    return this.service.getProfile(
+      requireTenantId(req.user?.tenant_id),
+      studentId,
+      req.organizationScope,
+      requireActorId(req.user?.sub),
+    );
   }
 }

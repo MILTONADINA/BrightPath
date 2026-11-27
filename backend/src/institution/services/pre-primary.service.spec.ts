@@ -9,6 +9,12 @@ describe('PrePrimaryService', () => {
   let service: PrePrimaryService;
 
   const mockPrismaService = {
+    // SEC-F8-SIB: default caller is tenant-wide staff (role row, no school).
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     // getStats' 30-day window resolves the tenant timezone via
     // startOfTenantLocalDay → prisma.tenants.findUnique.
     tenants: {
@@ -298,13 +304,18 @@ describe('PrePrimaryService', () => {
       (mockPrismaService.activity_assessments as any).count = jest
         .fn()
         .mockResolvedValueOnce(50) // total
-        .mockResolvedValueOnce(20); // recent
+        .mockResolvedValueOnce(20) // recent
+        .mockResolvedValueOnce(4) // today
+        .mockResolvedValueOnce(31); // high engagement
 
       const result = await service.getStats('user-1');
 
       expect(result.totalAssessments).toBe(50);
       expect(result.recentActivity).toBe(20);
-      expect(result.averageEngagement).toBe('High');
+      expect(result.todayActivities).toBe(4);
+      expect(result.highEngagement).toBe(31);
+      expect(result).not.toHaveProperty('averageEngagement');
+      expect(result).not.toHaveProperty('mostassessedActivity');
     });
   });
 
@@ -688,6 +699,9 @@ describe('PrePrimaryService', () => {
       } as any);
 
       expect(result.id).toBe('dr1');
+      expect((mockPrismaService as any).staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+      });
       expect(
         (mockPrismaService as any).daily_activity_reports.create,
       ).toHaveBeenCalledWith({

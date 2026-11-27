@@ -8,6 +8,7 @@ import DashboardIcon from "@mui/icons-material/Dashboard";
 import DescriptionIcon from "@mui/icons-material/Description";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 import SchoolIcon from "@mui/icons-material/School";
 import SettingsIcon from "@mui/icons-material/Settings";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
@@ -51,19 +52,32 @@ export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: Can
       icon: ToggleOnIcon,
     });
     addItem({
-      label: "Deployments",
-      href: "/platform-admin/deployments",
-      icon: TimelineIcon,
-    });
-    addItem({
       label: "Audit Logs",
       href: "/platform-admin/audit-logs",
       icon: DescriptionIcon,
     });
+  }
+  // Feature 95 US-95.2: operator job schedules (control plane only).
+  if (canAccessRoute("/platform/job-schedules")) {
     addItem({
-      label: "Payment Settings",
-      href: "/platform-admin/payment-settings",
-      icon: AttachMoneyIcon,
+      label: "Job Schedules",
+      href: "/platform/job-schedules",
+      icon: ScheduleIcon,
+    });
+  }
+
+  // INV-AUTHZ-011: the assignable vendor role owns registered vendor routes;
+  // it must not inherit a platform-only home or receive an empty sidebar.
+  if (canAccessRoute("/vendor")) {
+    addItem({
+      label: "Vendor",
+      href: "/vendor/dashboard",
+      icon: DashboardIcon,
+    });
+    addItem({
+      label: "Transfer Requests",
+      href: "/vendor/transfer-requests",
+      icon: SwapHorizIcon,
     });
   }
 

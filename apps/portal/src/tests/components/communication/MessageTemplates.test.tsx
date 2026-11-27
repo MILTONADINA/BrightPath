@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -70,13 +70,25 @@ describe('MessageTemplates', () => {
   });
 
   it('renders MessageTemplates without crashing', () => {
-    fetchMessageTemplates.mockResolvedValue([]);
+    fetchMessageTemplates.mockResolvedValue({ data: [], meta: { total: 0, limit: 100, hasMore: false, nextCursor: null } });
     const { container } = wrap(<MessageTemplates />);
     expect(container).toBeTruthy();
   });
 
+  it('says when the loaded page is not the whole template list', async () => {
+    fetchMessageTemplates.mockResolvedValue({
+      data: [
+        { id: 'srv-1', tenant_id: 't1', name: 'Only Shown', type: 'email', body: 'B', variables: [], is_default: false, created_at: '2026-01-01' },
+      ],
+      meta: { total: 120, limit: 100, hasMore: true, nextCursor: 'cursor-1' },
+    });
+    wrap(<MessageTemplates />);
+    expect(await screen.findByText('Only Shown')).toBeTruthy();
+    expect(screen.getByText('Showing the newest 1 of 120 templates.')).toBeTruthy();
+  });
+
   it('loads templates from the backend (not a hardcoded seed)', async () => {
-    fetchMessageTemplates.mockResolvedValue([
+    fetchMessageTemplates.mockResolvedValue({ meta: { total: 1, limit: 100, hasMore: false, nextCursor: null }, data: [
       {
         id: 'srv-1',
         tenant_id: 't1',
@@ -89,7 +101,7 @@ describe('MessageTemplates', () => {
         is_default: false,
         created_at: '2026-01-01',
       },
-    ]);
+    ] });
 
     wrap(<MessageTemplates />);
 
@@ -107,5 +119,11 @@ describe('MessageTemplates', () => {
     wrap(<MessageTemplates />);
     await waitFor(() => expect(fetchMessageTemplates).toHaveBeenCalled());
     expect(screen.queryByText('Grade Release')).toBeNull();
+  });
+
+  it('renders a retryable failure instead of an empty template collection', async () => {
+    fetchMessageTemplates.mockRejectedValue(new Error('template read failed'));
+    wrap(<MessageTemplates />);
+    expect(await screen.findByText('Message templates unavailable')).toBeInTheDocument();
   });
 });

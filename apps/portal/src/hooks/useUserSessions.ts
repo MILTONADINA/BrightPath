@@ -7,14 +7,14 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { UserSessionDetailed as UserSession } from "@/lib/api/sessions";
+export type { SessionWithDetails as UserSession } from "@/lib/api/sessions";
 
 export function useUserSessions() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
 
-  const { data: sessions, isLoading } = useQuery({
+  const { data: sessions, isLoading, error } = useQuery({
     queryKey: ["user-sessions"],
     queryFn: async () => {
       return sessionsApi.fetchActiveUserSessions();
@@ -38,7 +38,7 @@ export function useUserSessions() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
       toast({ title: "Session Revoked", description: "The session has been successfully revoked" });
     },
     onError: (error: Error) => {
@@ -66,7 +66,7 @@ export function useUserSessions() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
       toast({ title: "All Sessions Revoked", description: "All active sessions have been terminated" });
     },
     onError: (error: Error) => {
@@ -74,5 +74,5 @@ export function useUserSessions() {
     },
   });
 
-  return { sessions, isLoading, revokeSession: revokeSession.mutate, revokeAllSessions: revokeAllSessions.mutate };
+  return { sessions, isLoading, error, revokeSession: revokeSession.mutate, revokeAllSessions: revokeAllSessions.mutate };
 }

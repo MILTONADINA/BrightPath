@@ -11,7 +11,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -78,6 +78,23 @@ const warningStateHidden = {
   _warningLevel: null,
   remaining: 50,
   resetDate: undefined,
+};
+
+const retryQuota = vi.fn();
+const warningStateUnavailable = {
+  currentUsage: null,
+  limit: undefined,
+  percentUsed: null,
+  isAtLimit: false,
+  isAtWarning95: false,
+  _isAtWarning80: false,
+  shouldShowWarning: true,
+  _warningLevel: 'error',
+  remaining: null,
+  resetDate: undefined,
+  availability: 'error',
+  error: new Error('Quota service offline'),
+  retry: retryQuota,
 };
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -168,5 +185,20 @@ describe('QuotaWarningBanner - hidden when no warning', () => {
   it('returns null when shouldShowWarning is false', () => {
     const { container } = wrap(<QuotaWarningBanner featureKey="students" />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe('QuotaWarningBanner - unavailable', () => {
+  beforeEach(() => {
+    retryQuota.mockClear();
+    mockUseQuotaWarning.mockReturnValue(warningStateUnavailable);
+  });
+
+  it('renders the failure and a working retry control instead of hiding it', () => {
+    wrap(<QuotaWarningBanner featureKey="students" />);
+    expect(screen.getByText('Quota usage unavailable')).toBeTruthy();
+    expect(screen.getByText('Quota service offline')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry quota check' }));
+    expect(retryQuota).toHaveBeenCalledTimes(1);
   });
 });

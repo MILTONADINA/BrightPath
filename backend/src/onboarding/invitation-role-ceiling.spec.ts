@@ -90,47 +90,64 @@ describe('invitation-role-ceiling (R18-11)', () => {
   });
 
   describe('assertInviterCanGrant', () => {
-    const makePrisma = (roles: { role: string }[]) =>
+    const AUTHORIZING = ['admin', 'platform_admin', 'owner'];
+    const makePrisma = (
+      roles: { role: string; organization_id: string | null }[],
+    ) =>
       ({
         user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
       }) as unknown as PrismaService;
 
     it('resolves roles scoped to the user and tenant', async () => {
-      const prisma = makePrisma([{ role: 'admin' }]);
-      await assertInviterCanGrant(prisma, 't1', 'u1', 'teacher');
+      const prisma = makePrisma([{ role: 'admin', organization_id: null }]);
+      await assertInviterCanGrant(
+        prisma,
+        't1',
+        'u1',
+        'teacher',
+        null,
+        AUTHORIZING,
+      );
       expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { user_id: 'u1', tenant_id: 't1' },
+          distinct: ['role', 'organization_id'],
         }),
       );
+      const query = (prisma.user_roles.findMany as jest.Mock).mock.calls[0][0];
+      expect(query.take).toBeUndefined();
     });
 
     it('rejects when the resolved roles cannot grant the target', async () => {
-      const prisma = makePrisma([{ role: 'admin' }]);
+      const prisma = makePrisma([{ role: 'admin', organization_id: null }]);
       await expect(
-        assertInviterCanGrant(prisma, 't1', 'u1', 'owner'),
+        assertInviterCanGrant(prisma, 't1', 'u1', 'owner', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('resolves to no role and rejects (fail closed)', async () => {
       const prisma = makePrisma([]);
       await expect(
-        assertInviterCanGrant(prisma, 't1', 'u1', 'teacher'),
+        assertInviterCanGrant(prisma, 't1', 'u1', 'teacher', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('fails closed (no DB query) when the inviter id is missing', async () => {
-      const prisma = makePrisma([{ role: 'platform_admin' }]);
+      const prisma = makePrisma([
+        { role: 'platform_admin', organization_id: null },
+      ]);
       await expect(
-        assertInviterCanGrant(prisma, 't1', '', 'teacher'),
+        assertInviterCanGrant(prisma, 't1', '', 'teacher', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });
 
     it('fails closed when the tenant id is missing', async () => {
-      const prisma = makePrisma([{ role: 'platform_admin' }]);
+      const prisma = makePrisma([
+        { role: 'platform_admin', organization_id: null },
+      ]);
       await expect(
-        assertInviterCanGrant(prisma, '', 'u1', 'teacher'),
+        assertInviterCanGrant(prisma, '', 'u1', 'teacher', null, AUTHORIZING),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
     });

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -78,9 +78,11 @@ describe('ErasureDialog', () => {
     expect(screen.getByText('Request Data Deletion')).toBeTruthy();
   });
 
-  it('renders dialog description', () => {
+  it('DEC-ERASURE renders a reviewed-request description and promises no grace-period deletion', () => {
     wrap(<ErasureDialog {...defaultProps} />);
-    expect(screen.getAllByText(/30-day grace period/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Nothing is deleted until they\s+approve it/)).toBeTruthy();
+    expect(screen.getByText(/Attendance, grades and payment\s+records are kept/)).toBeTruthy();
+    expect(screen.queryByText(/30-day grace period/)).toBeNull();
   });
 
   it('renders reason label', () => {

@@ -1,12 +1,27 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+let staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+let attendanceQuery: { data: unknown; isLoading: boolean; error: unknown } = {
+  data: { attendanceRate: 92, present: 110, absent: 10 },
+  isLoading: false,
+  error: null,
+};
+const principalService = vi.hoisted(() => ({
+  getPendingApprovals: vi.fn(),
+  getRecentCommunications: vi.fn(),
+  getUpcomingEvents: vi.fn(),
+  getSystemAlerts: vi.fn(),
+  getOverdueFees: vi.fn(),
+}));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
+    hasRole: () => true,
   }),
 }));
 
@@ -20,18 +35,14 @@ vi.mock('@/hooks/useSchoolStats', () => ({
 
 vi.mock('@/hooks/useStaff', () => ({
   useStaffStats: () => ({
-    data: [{ id: '1' }, { id: '2' }],
+    data: staffStats,
     isLoading: false,
     error: null,
   }),
 }));
 
 vi.mock('@/hooks/useAttendanceStats', () => ({
-  useSchoolAttendanceStats: () => ({
-    data: { attendanceRate: 92 },
-    isLoading: false,
-    error: null,
-  }),
+  useSchoolAttendanceStats: () => attendanceQuery,
 }));
 
 vi.mock('@/hooks/useFees', () => ({
@@ -51,13 +62,7 @@ vi.mock('@/hooks/useGrades', () => ({
 }));
 
 vi.mock('@/lib/api/principal-portal', () => ({
-  principalPortalService: {
-    getPendingApprovals: vi.fn().mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 }),
-    getRecentCommunications: vi.fn().mockResolvedValue([]),
-    getUpcomingEvents: vi.fn().mockResolvedValue([]),
-    getSystemAlerts: vi.fn().mockResolvedValue([]),
-    getOverdueFees: vi.fn().mockResolvedValue({ count: 5, total: 2500 }),
-  },
+  principalPortalService: principalService,
 }));
 
 import { usePrincipalDashboard } from '@/hooks/usePrincipalDashboard';
@@ -68,6 +73,24 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('usePrincipalDashboard', () => {
+  beforeEach(() => {
+    staffStats = { totalStaff: 37, teachers: 21, admin: 9, support: 7 };
+    attendanceQuery = {
+      data: { attendanceRate: 92, present: 110, absent: 10 },
+      isLoading: false,
+      error: null,
+    };
+    principalService.getPendingApprovals
+      .mockReset()
+      .mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 });
+    principalService.getRecentCommunications.mockReset().mockResolvedValue([]);
+    principalService.getUpcomingEvents.mockReset().mockResolvedValue([]);
+    principalService.getSystemAlerts.mockReset().mockResolvedValue([]);
+    principalService.getOverdueFees
+      .mockReset()
+      .mockResolvedValue({ count: 5, total: '2500.00', currency: 'KES' });
+  });
+
   it('returns all expected fields', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
     expect(result.current).toHaveProperty('isLoading');
@@ -89,14 +112,50 @@ describe('usePrincipalDashboard', () => {
     expect(result.current.totalStudents).toBe(120);
   });
 
-  it('computes totalStaff from staff data array length', () => {
+  it('uses the authoritative total staff count instead of treating StaffStats as an array', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
-    expect(result.current.totalStaff).toBe(2);
+    expect(result.current.totalStaff).toBe(37);
+    expect(result.current.totalStaff).not.toBe(staffStats.teachers);
+  });
+
+  it('preserves an authoritative zero total without fabricating staff', () => {
+    staffStats = { totalStaff: 0, teachers: 0, admin: 0, support: 0 };
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    expect(result.current.totalStaff).toBe(0);
   });
 
   it('computes attendanceRate from attendance stats', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
     expect(result.current.attendanceRate).toBe(92);
+  });
+
+  it('marks attendance unavailable instead of reporting a measured 0% during an outage', () => {
+    const outage = new Error('attendance stats unavailable');
+    attendanceQuery = { data: undefined, isLoading: false, error: outage };
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    expect(result.current.attendanceError).toBe(outage);
+    expect(result.current.attendanceRate).toBeNull();
+    expect(result.current.attendanceRate).not.toBe(0);
+    expect(result.current.attendancePresent).toBeNull();
+    expect(result.current.attendanceAbsent).toBeNull();
+  });
+
+  it('preserves an authoritative zero attendance rate when the read succeeded', () => {
+    attendanceQuery = {
+      data: { attendanceRate: 0, present: 0, absent: 120 },
+      isLoading: false,
+      error: null,
+    };
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    expect(result.current.attendanceRate).toBe(0);
+    expect(result.current.attendancePresent).toBe(0);
+    expect(result.current.attendanceAbsent).toBe(120);
   });
 
   it('computes feeCollectionRate as percentage', () => {
@@ -113,5 +172,31 @@ describe('usePrincipalDashboard', () => {
   it('criticalError is null when no errors present', () => {
     const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
     expect(result.current.criticalError).toBeFalsy();
+  });
+
+  it('marks approval counts unavailable instead of reporting zero during an outage', async () => {
+    const outage = new Error('approval counts unavailable');
+    principalService.getPendingApprovals.mockRejectedValue(outage);
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.approvalsError).toBe(outage));
+    expect(result.current.pendingCount).toBeNull();
+  });
+
+  it('exposes alert and overdue-fee failures while preserving successful empty communications and events', async () => {
+    const alertOutage = new Error('alerts unavailable');
+    const feeOutage = new Error('overdue fees unavailable');
+    principalService.getSystemAlerts.mockRejectedValue(alertOutage);
+    principalService.getOverdueFees.mockRejectedValue(feeOutage);
+
+    const { result } = renderHook(() => usePrincipalDashboard(), { wrapper });
+
+    await waitFor(() => expect(result.current.alertsError).toBe(alertOutage));
+    await waitFor(() => expect(result.current.overdueFeesError).toBe(feeOutage));
+    expect(result.current.systemAlerts).toBeUndefined();
+    expect(result.current.overdueFees).toBeUndefined();
+    expect(result.current.recentCommunications).toEqual([]);
+    expect(result.current.upcomingEvents).toEqual([]);
   });
 });

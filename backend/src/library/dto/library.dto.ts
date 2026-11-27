@@ -6,14 +6,13 @@ import {
   IsBoolean,
   IsInt,
   IsUUID,
-  IsNumber,
-  IsEnum,
   IsUrl,
   MaxLength,
   IsNotEmpty,
   Min,
   Max,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
 // ============ BOOKS ============
 
@@ -99,22 +98,9 @@ export class CreateBookDto {
   @MaxLength(10)
   language?: string;
 
-  @ApiPropertyOptional({ description: 'Total number of copies', default: 1 })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000) // R71: cap under int4 (2.1B) — else Postgres 22003 → 500
-  total_copies?: number;
-
-  @ApiPropertyOptional({
-    description: 'Number of available copies',
-    default: 1,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000) // R71: cap under int4 — else Postgres 22003 → 500
-  available_copies?: number;
+  // FR-008: total_copies / available_copies are retired counters. A title
+  // carries no stock; copies are registered through POST /library/copies and
+  // availability is derived. forbidNonWhitelisted refuses either field.
 
   @ApiPropertyOptional({
     description: 'Shelf/location identifier',
@@ -140,12 +126,13 @@ export class CreateBookDto {
   @IsDateString()
   purchase_date?: string;
 
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
   @ApiPropertyOptional({
     description: 'Whether the book is active',
@@ -224,19 +211,8 @@ export class UpdateBookDto {
   @MaxLength(10)
   language?: string;
 
-  @ApiPropertyOptional({ description: 'Total number of copies' })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000) // R71: cap under int4 (2.1B) — else Postgres 22003 → 500
-  total_copies?: number;
-
-  @ApiPropertyOptional({ description: 'Number of available copies' })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(1_000_000) // R71: cap under int4 — else Postgres 22003 → 500
-  available_copies?: number;
+  // FR-011: copy counters are custody state and are not accepted on a title
+  // edit (forbidNonWhitelisted rejects them with 400).
 
   @ApiPropertyOptional({
     description: 'Shelf/location identifier',
@@ -261,12 +237,13 @@ export class UpdateBookDto {
   @IsDateString()
   purchase_date?: string;
 
-  @ApiPropertyOptional({ description: 'Purchase price' })
+  @ApiPropertyOptional({
+    description: 'Exact decimal purchase price',
+    type: String,
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  purchase_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  purchase_price?: string;
 
   @ApiPropertyOptional({ description: 'Whether the book is active' })
   @IsOptional()
@@ -286,25 +263,7 @@ export class UpdateBookDto {
   notes?: string;
 }
 
-// ============ BORROWINGS ============
-
-export class BorrowBookDto {
-  @ApiProperty({ description: 'Book ID', format: 'uuid' })
-  @IsUUID()
-  bookId!: string;
-
-  @ApiProperty({ description: 'Borrower user ID', format: 'uuid' })
-  @IsUUID()
-  borrowerId!: string;
-
-  @ApiProperty({ description: 'Borrower type', enum: ['student', 'staff'] })
-  @IsEnum(['student', 'staff'])
-  borrowerType!: 'student' | 'staff';
-
-  @ApiProperty({ description: 'Due date for return', example: '2026-04-15' })
-  @IsDateString()
-  dueDate!: string;
-}
+// FR-021: the legacy borrow body is retired with POST /library/borrow.
 
 // ============ RESERVATIONS ============
 
@@ -320,13 +279,5 @@ export class CreateReservationDto {
   @IsUUID()
   studentId!: string;
 }
-
-// ============ FINES ============
-
-export class WaiveFineDto {
-  @ApiProperty({ description: 'Reason for waiving the fine', maxLength: 1000 })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(1000)
-  reason!: string;
-}
+// FR-021: fines are paid through the finance ledger and waived only by an
+// appeal decision; the legacy waive body is removed.

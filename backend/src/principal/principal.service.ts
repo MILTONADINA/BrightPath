@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 
 /** Broadcast recipient counts surfaced on the principal broadcast page. */
 export interface RecipientCounts {
@@ -27,6 +29,12 @@ export interface SystemAlert {
   action?: string;
 }
 
+type SystemAlertRow = {
+  body: string;
+  link_url: string | null;
+  metadata: unknown;
+};
+
 /** A HOD-role user with no active department assignment ("orphaned"). */
 export interface OrphanedHod {
   user_id: string;
@@ -38,7 +46,7 @@ export interface OrphanedHod {
 /**
  * Read-side service for the principal dashboard/broadcast/audit widgets. Tenant
  * id is always resolved from the JWT (passed in by the controller) — never from
- * request params/body. Queries hit real tables; missing tables yield empties.
+ * request params/body. Queries hit real tenant-scoped tables.
  */
 @Injectable()
 export class PrincipalService {
@@ -47,12 +55,12 @@ export class PrincipalService {
   /** Resolves the caller's tenant: prefer the JWT claim, else profiles lookup. */
   async resolveTenantId(tenantId?: string, userId?: string): Promise<string> {
     if (tenantId) return tenantId;
-    if (!userId) return '';
+    requireActorId(userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    return profile?.tenant_id ?? '';
+    return requireTenantId(profile?.tenant_id);
   }
 
   /** Recipient counts for broadcasts: staff, students, parents (by role). */
@@ -93,12 +101,37 @@ export class PrincipalService {
     };
   }
 
-  /**
-   * System alerts for the principal dashboard. There is no system_alerts table
-   * in the schema, so this returns an empty list by contract.
-   */
-  systemAlerts(tenantId: string): SystemAlert[] {
-    if (!tenantId) return [];
-    return [];
+  /** System alerts are persisted as recipient-scoped `notifications`. */
+  async systemAlerts(
+    tenantId: string,
+    recipientId: string,
+  ): Promise<SystemAlert[]> {
+    if (!tenantId || !recipientId) return [];
+    const rows = await this.prisma.notifications.findMany({
+      where: {
+        tenant_id: tenantId,
+        recipient_id: recipientId,
+        type: 'system',
+        read_at: null,
+        deleted_at: null,
+      },
+      select: { body: true, link_url: true, metadata: true },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+    return rows.map((row: SystemAlertRow) => {
+      const metadata =
+        row.metadata &&
+        typeof row.metadata === 'object' &&
+        !Array.isArray(row.metadata)
+          ? (row.metadata as Record<string, unknown>)
+          : {};
+      const alertType = metadata.notification_type;
+      return {
+        type: typeof alertType === 'string' ? alertType : 'info',
+        message: row.body,
+        ...(row.link_url ? { action: row.link_url } : {}),
+      };
+    });
   }
 }

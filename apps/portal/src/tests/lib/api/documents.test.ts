@@ -28,7 +28,6 @@ import {
   logDocumentAccess,
   downloadDocument,
   getDocumentAccessLogs,
-  getDocumentFolders,
   DOCUMENTS_WRITE_AVAILABLE,
 } from '@/lib/api/documents';
 
@@ -67,7 +66,9 @@ function makeFile(name = 'test.pdf', type = 'application/pdf'): File {
 describe('api/documents', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: { items: [], pageInfo: { page: 1, limit: 25, total: 0, hasMore: false } },
+    });
     mockPost.mockResolvedValue({ data: {} });
     mockPatch.mockResolvedValue({ data: {} });
     mockDelete.mockResolvedValue({});
@@ -78,11 +79,9 @@ describe('api/documents', () => {
   it('uploadFileToStorage calls POST /documents/upload-file and returns url', async () => {
     mockPost.mockResolvedValue({ data: { url: 'https://example.com/uploaded.pdf' } });
     const result = await uploadFileToStorage(makeFile());
-    expect(mockPost).toHaveBeenCalledWith(
-      '/documents/upload-file',
-      expect.any(FormData),
-      { headers: { 'Content-Type': 'multipart/form-data' } }
-    );
+    expect(mockPost).toHaveBeenCalledWith('/documents/upload-file', expect.any(FormData), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     expect(result.url).toBe('https://example.com/uploaded.pdf');
     expect(result.error).toBeNull();
   });
@@ -104,11 +103,10 @@ describe('api/documents', () => {
       is_public: false,
       access_level: 'staff',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/documents',
-      expect.any(FormData),
-      { headers: { 'Content-Type': 'multipart/form-data' } }
-    );
+    expect(mockPost).toHaveBeenCalledWith('/documents', expect.any(FormData), expect.objectContaining({
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: expect.any(Function),
+    }));
     expect(result.id).toBe('doc1');
     expect(result.title).toBe('School Report');
   });
@@ -130,22 +128,28 @@ describe('api/documents', () => {
   // ---- Fetch ----
 
   it('fetchDocuments calls GET /documents with empty params', async () => {
-    mockGet.mockResolvedValue({ data: [sampleDocument] });
+    mockGet.mockResolvedValue({
+      data: {
+        items: [sampleDocument],
+        pageInfo: { page: 1, limit: 25, total: 1, hasMore: false },
+      },
+    });
     const result = await fetchDocuments();
     expect(mockGet).toHaveBeenCalledWith('/documents', { params: {} });
-    expect(result).toHaveLength(1);
-    expect(result[0].title).toBe('School Report');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].title).toBe('School Report');
+    expect(result.pageInfo.total).toBe(1);
   });
 
   it('fetchDocuments passes filters to GET /documents', async () => {
-    mockGet.mockResolvedValue({ data: [] });
     await fetchDocuments({
       documentType: 'academic',
-      folder: 'reports',
       search: 'annual',
+      page: 2,
+      limit: 25,
     });
     expect(mockGet).toHaveBeenCalledWith('/documents', {
-      params: { documentType: 'academic', folder: 'reports', search: 'annual' },
+      params: { documentType: 'academic', search: 'annual', page: 2, limit: 25 },
     });
   });
 
@@ -159,10 +163,9 @@ describe('api/documents', () => {
 
   // ---- Access / Download ----
 
-  it('logDocumentAccess is a gated no-op (no documents audit table yet)', async () => {
-    // Access logging is best-effort telemetry and the backend has no documents
-    // audit controller/table yet (audit wave C), so this resolves without
-    // firing a guaranteed-404 POST. Restore the assertion when the table lands.
+  it('logDocumentAccess does not double-log events recorded by live backend routes', async () => {
+    // Detail/download/delete record their own ledger rows; there is no separate
+    // client POST contract, while GET /documents/:id/access-logs is live.
     await expect(logDocumentAccess('doc1', 'user1', 'downloaded')).resolves.toBeUndefined();
     expect(mockPost).not.toHaveBeenCalled();
   });
@@ -184,59 +187,23 @@ describe('api/documents', () => {
     expect(result[0].action).toBe('viewed');
   });
 
-  // ---- Folders ----
-
-  it('getDocumentFolders calls GET /documents/folders', async () => {
-    mockGet.mockResolvedValue({ data: ['reports', 'invoices', 'policies'] });
-    const result = await getDocumentFolders('org1');
-    expect(mockGet).toHaveBeenCalledWith('/documents/folders', {
-      params: { organizationId: 'org1' },
-    });
-    expect(result).toHaveLength(3);
-    expect(result[0]).toBe('reports');
-  });
-
-  it('getDocumentFolders works without organizationId', async () => {
-    mockGet.mockResolvedValue({ data: ['general'] });
-    const result = await getDocumentFolders();
-    expect(mockGet).toHaveBeenCalledWith('/documents/folders', {
-      params: { organizationId: undefined },
-    });
-    expect(result).toHaveLength(1);
-  });
-
-  // ---- Graceful 404 degradation (R22-03) ----
-  // The Document-Manager backend CRUD is unbuilt (only DELETE :id exists), so the
-  // read endpoints 404. The reads must NOT throw on 404 — they degrade to empty so
-  // DocumentManager renders its honest empty state instead of a hard "Failed to
-  // load" error screen. A real failure (5xx/network) must still propagate.
-  describe('graceful 404 degradation (unbuilt backend)', () => {
-    it('fetchDocuments returns [] when GET /documents 404s', async () => {
+  describe('truthful collection failures', () => {
+    it('fetchDocuments re-throws a 404 instead of presenting an empty library', async () => {
       mockGet.mockRejectedValueOnce(httpError(404));
-      const result = await fetchDocuments();
-      expect(result).toEqual([]);
+      await expect(fetchDocuments()).rejects.toThrow();
     });
 
-    it('getDocumentFolders returns [] when GET /documents/folders 404s', async () => {
-      mockGet.mockRejectedValueOnce(httpError(404));
-      const result = await getDocumentFolders('org1');
-      expect(result).toEqual([]);
-    });
-
-    it('falls back to [] when GET /documents returns null data', async () => {
-      mockGet.mockResolvedValueOnce({ data: null });
-      const result = await fetchDocuments();
-      expect(result).toEqual([]);
-    });
+    it.each([null, [], { items: [] }])(
+      'rejects a response that does not match the published page shape: %j',
+      async (data) => {
+        mockGet.mockResolvedValueOnce({ data });
+        await expect(fetchDocuments()).rejects.toThrow('Invalid document list response');
+      }
+    );
 
     it('fetchDocuments RE-THROWS a real 500 so genuine errors still surface', async () => {
       mockGet.mockRejectedValueOnce(httpError(500));
       await expect(fetchDocuments()).rejects.toThrow();
-    });
-
-    it('getDocumentFolders RE-THROWS a real 500 so genuine errors still surface', async () => {
-      mockGet.mockRejectedValueOnce(httpError(500));
-      await expect(getDocumentFolders()).rejects.toThrow();
     });
 
     it('fetchDocuments RE-THROWS a bare network error (no response) so it still surfaces', async () => {
@@ -245,11 +212,7 @@ describe('api/documents', () => {
     });
   });
 
-  // ---- Dead write-path guard (R22-03) ----
-  // No POST /documents or /documents/upload-file handler exists; the dashboard
-  // disables the Upload control via this flag rather than firing a request that
-  // always 404s. Keep false until the backend write routes land.
-  it('DOCUMENTS_WRITE_AVAILABLE is false while the backend write CRUD is absent', () => {
-    expect(DOCUMENTS_WRITE_AVAILABLE).toBe(false);
+  it('DOCUMENTS_WRITE_AVAILABLE reflects the live upload/create/update/delete routes', () => {
+    expect(DOCUMENTS_WRITE_AVAILABLE).toBe(true);
   });
 });

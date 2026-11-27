@@ -1,0 +1,34 @@
+# INV-TRUTH-006 — exhaustive pagers that materialise without a throwing ceiling.
+# Enforced by scripts/scan-unbounded-materialization.mjs.
+#
+#   unbounded: an accumulating pager with no ceiling at ALL. This is the
+#              clause's literal falsification condition.
+#   trim:      a ceiling that TRUNCATES instead of raising. Counted separately
+#              and frozen too, because the cheap way to make `unbounded` fall is
+#              to bolt on a silent cap — which trades the outage back for the
+#              wrong answer INV-TRUTH-004 already forbids.
+#
+# Neither number may ever rise. When either falls, tighten it:
+#   node scripts/scan-unbounded-materialization.mjs --update
+#
+# R123 provenance (first measurement, 5,614 source files across four surfaces,
+# 96 condition-less loops, 79 accumulating pagers):
+#   unbounded 19 — every site was read by hand and is a true positive by the
+#     letter of the clause. Severity is NOT uniform and the gate does not rank
+#     it: the sharpest are supabase/functions/generate-student-report/
+#     attendance-entries.ts:124 and gdpr-export-data/export-data.ts:38 (totals
+#     are a function of a caller-supplied range), apps/portal/src/lib/api/
+#     pagination.ts:80 + scheduling/numbered-pages.ts:24 + university/
+#     page-loader.ts:11 (generic loaders whose ceiling would cover many
+#     callers), and apps/portal/src/hooks/useClasses.ts:60 (tenant-sized). The
+#     mildest are domain-bounded in practice — one assessment's roster
+#     (flutter grade_roster_loader / grade_base_versions / grade_assessment_loader)
+#     — and want either a cap or an `inv-truth-006-allow:` note recording WHY
+#     the set is bounded.
+#   trim 1 — backend/src/backup/backup-export.service.ts:70. Borderline by
+#     design: it trims to `maxRowsPerTable` but sets `truncated`, logs an error
+#     and refuses to advance the last-backup stamp, so the truncation is NOT
+#     silent. It is counted because a truncating cap is one edit away from
+#     becoming silent, and freezing it costs nothing.
+unbounded 0
+trim 0

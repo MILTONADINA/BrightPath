@@ -1,14 +1,23 @@
-import { PrismaService } from '../prisma/prisma.service';
+import { BadRequestException } from '@nestjs/common';
+import { JoinableDbClient } from '../common/joined-transaction.helper';
 import { AuditService } from '../audit/audit.service';
-import { assertNoConflict, assertOwnedInTenant } from './sync-upsert.helpers';
+import { assertNoConflict, throwSyncConflict } from './sync-upsert.helpers';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { SyncPushClinicVisitDto } from './dto/sync-push-clinic.dto';
 import { SyncUpsertResult } from './sync-upsert.runners';
+import { atTimestampVersion } from '../common/timestamp-version';
 
 /** HH:mm or HH:mm:ss → a Date carrying only the time (matches the
  *  clinic-visits service's mapping for the @db.Time(6) column). */
 function parseVisitTime(t: string): Date {
   const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
   return new Date(`1970-01-01T${full}Z`);
+}
+
+function parseVisitDate(value: string | undefined): Date {
+  if (!value) throw new BadRequestException('visit_date is required');
+  return new Date(`${value}T00:00:00Z`);
 }
 
 /**
@@ -61,12 +70,10 @@ function buildClinicUpdate(
     student_id: dto.student_id,
     complaint: dto.complaint,
     attended_by: userId,
-    // NOT NULL columns (`visit_date`/`visit_time` carry DB defaults) — absent
-    // OR explicitly null both mean "leave the stored capture time alone";
-    // there is no "cleared" state to write.
-    ...(dto.visit_date
-      ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
-      : {}),
+    // The tenant-local business date is mandatory at ingress. Re-applying it
+    // on an update preserves the original capture date and can never fall
+    // through to the database session's CURRENT_DATE.
+    visit_date: parseVisitDate(dto.visit_date),
     ...(dto.visit_time ? { visit_time: parseVisitTime(dto.visit_time) } : {}),
   };
   const supplied = dto as unknown as Record<string, unknown>;
@@ -88,34 +95,39 @@ function buildClinicUpdate(
  * replay idempotent.
  */
 export async function upsertClinicVisit(
-  prisma: PrismaService,
+  prisma: JoinableDbClient,
   audit: AuditService,
   dto: SyncPushClinicVisitDto,
   userId: string,
   tenantId: string,
 ): Promise<SyncUpsertResult> {
-  await assertOwnedInTenant(
-    prisma,
-    'students',
-    dto.student_id,
-    tenantId,
-    'Student',
-  );
+  // FR-010: the visit takes the learner's own school, read in the same query
+  // that proves the learner belongs to the caller's tenant.
+  const student = await prisma.students.findFirst({
+    where: { id: dto.student_id, tenant_id: tenantId, deleted_at: null },
+    select: { organization_id: true },
+  });
+  if (!student) {
+    throw new DomainException(
+      ErrorCode.SYNC_DEPENDENCY_MISSING,
+      'Student not found in your tenant',
+      { id: dto.student_id },
+    );
+  }
 
   // CREATE-ONLY payload. The `?? null` / `?? true` / `?? 'observation'`
   // fallbacks are correct HERE and only here: the row does not exist yet, so
   // coalescing an absent field destroys nothing. Deliberately NOT reused on the
   // UPDATE branch — see buildClinicUpdate.
   const createData = {
+    organization_id: student.organization_id,
     student_id: dto.student_id,
     complaint: dto.complaint,
     // The on-device capture time, NOT the sync time — a visit logged offline
     // and replayed hours/days later must keep its true date/time or the clinic
-    // history, today view, and daily stats report the wrong day. Absent (old
-    // clients), the DB defaults (CURRENT_DATE/CURRENT_TIME) apply.
-    ...(dto.visit_date
-      ? { visit_date: new Date(`${dto.visit_date}T00:00:00Z`) }
-      : {}),
+    // history, today view, and daily stats report the wrong day. The DTO and
+    // this runner both reject omission rather than guessing from a DB timezone.
+    visit_date: parseVisitDate(dto.visit_date),
     ...(dto.visit_time ? { visit_time: parseVisitTime(dto.visit_time) } : {}),
     diagnosis: dto.diagnosis ?? null,
     treatment: dto.treatment ?? null,
@@ -139,11 +151,45 @@ export async function upsertClinicVisit(
     where: { id: dto.id, tenant_id: tenantId },
   });
   if (existing) {
+    // A payload without a base version is create-shaped. If its response was
+    // lost, replaying the original clinical values after a nurse correction
+    // must be a strict no-op: first CREATE wins; later edits carry a base and
+    // use the CAS below. This is the same contract as upsertClinicVisitById.
+    if (!dto._base_updated_at) {
+      return {
+        success: true,
+        id: existing.id,
+        server_updated_at: existing.updated_at.toISOString(),
+        created: false,
+      };
+    }
     assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-    const u = await prisma.clinic_visits.update({
-      where: { id: existing.id },
-      data: { ...buildClinicUpdate(dto, userId), updated_at: new Date() },
+    const updatedAt = new Date(
+      Math.max(Date.now(), existing.updated_at.getTime() + 1),
+    );
+    const data = {
+      ...buildClinicUpdate(dto, userId),
+      organization_id: student.organization_id,
+      updated_at: updatedAt,
+    };
+    // Compare-and-swap the exact version checked above. PostgreSQL rechecks
+    // this predicate after a concurrent row updater commits, so only one
+    // writer based on version T can win. updateManyAndReturn also gives us
+    // the exact committed version without a racy post-success read.
+    const [u] = await prisma.clinic_visits.updateManyAndReturn({
+      where: {
+        id: existing.id,
+        tenant_id: tenantId,
+        updated_at: atTimestampVersion(existing.updated_at),
+      },
+      data,
     });
+    if (!u) {
+      const current = await prisma.clinic_visits.findFirst({
+        where: { id: existing.id, tenant_id: tenantId },
+      });
+      throwSyncConflict(current ?? existing);
+    }
     audit.log({
       tenantId,
       userId,

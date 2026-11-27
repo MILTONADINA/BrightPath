@@ -1,10 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { HasSinglePartName } from '../../common/ux/single-part-name.decorator';
 import {
   IsDateString,
   IsEmail,
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   ValidateIf,
@@ -22,7 +24,12 @@ import {
  */
 export class CreateStudentWithProfileDto {
   // Split into first_name/last_name (each @db.VarChar(100)) downstream.
-  @ApiProperty() @IsString() @MaxLength(200) p_full_name!: string;
+  // FR-016: a single-part name is valid (family part persisted as '').
+  @ApiProperty({ description: 'Full name; a single name is valid', maxLength: 200 })
+  @IsString()
+  @MaxLength(200)
+  @HasSinglePartName({ mode: 'full', given: 'p_full_name' })
+  p_full_name!: string;
   @ApiProperty()
   @ValidateIf(
     (o: CreateStudentWithProfileDto) => o.p_email !== '' && o.p_email != null,
@@ -30,7 +37,7 @@ export class CreateStudentWithProfileDto {
   @IsEmail()
   p_email!: string;
   @ApiProperty() @IsString() @MaxLength(20) p_phone!: string;
-  @ApiProperty({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @ValidateIf(
     (o: CreateStudentWithProfileDto) =>
       o.p_date_of_birth !== '' && o.p_date_of_birth != null,
@@ -64,8 +71,18 @@ export class CreateStudentWithProfileDto {
   p_guardian_email!: string;
   // student_guardians.relationship is @db.VarChar(50) — clamp to match.
   @ApiProperty() @IsString() @MaxLength(50) p_guardian_relationship!: string;
-  @ApiProperty({ nullable: true })
+  // INV-TENANCY-025: an explicit existing guardian (e.g. a sibling's) to link.
+  @ApiPropertyOptional({
+    description:
+      'Existing guardian to link (same school). Needed to reuse a guardian whose phone or email matches; otherwise 409.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  p_guardian_id?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 })
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   p_medical_info!: string | null;
 }

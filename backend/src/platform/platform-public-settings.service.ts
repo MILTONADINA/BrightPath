@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { resolvePlatformStripeConfiguration } from '../finance/platform-stripe-configuration.helper';
 
 export interface PublicStripeSettings {
   enabled: boolean;
@@ -16,9 +17,10 @@ export interface PublicStripeSettings {
 @Injectable()
 export class PlatformPublicSettingsService {
   getStripeSettings(): PublicStripeSettings {
+    const configuration = resolvePlatformStripeConfiguration(process.env);
     return {
-      enabled: !!process.env.STRIPE_SECRET_KEY,
-      publishable_key: process.env.STRIPE_PUBLISHABLE_KEY || 'pk_test_mock',
+      enabled: configuration !== null,
+      publishable_key: configuration?.publishableKey ?? '',
     };
   }
 }

@@ -55,6 +55,9 @@ describe('useInviteManagement — staff record mapping', () => {
     const staffCall = mockPost.mock.calls.find((c) => c[0] === '/staff');
     expect(staffCall).toBeDefined();
     const body = staffCall![1] as Record<string, unknown>;
+    // POST /staff refuses a write without an Idempotency-Key intent header.
+    const config = staffCall![2] as { headers?: Record<string, string> };
+    expect(config?.headers?.['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
 
     expect(body).toEqual({
       fullName: 'Jane Doe',
@@ -121,8 +124,11 @@ describe('useInviteManagement — staff record mapping', () => {
   it('fails closed instead of inventing a hire date when validation is bypassed', async () => {
     const { result } = renderHook(() => useInviteManagement('corr-1'));
 
+    // Simulate a caller that bypassed schema validation and sent no hire date.
+    const bypassed: InviteFormData = { ...baseInvite };
+    Reflect.deleteProperty(bypassed, 'hire_date');
     act(() => {
-      result.current.addInviteFromWizard({ ...baseInvite, hire_date: undefined } as InviteFormData);
+      result.current.addInviteFromWizard(bypassed);
     });
 
     await act(async () => {

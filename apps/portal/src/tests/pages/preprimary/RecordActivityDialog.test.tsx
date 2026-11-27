@@ -40,6 +40,10 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 import { RecordActivityDialog } from '@/pages/preprimary/RecordActivityDialog';
+import type {
+  ActivityAssessmentDraft,
+  ActivityType,
+} from '@/pages/preprimary/RecordActivityDialog';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -50,13 +54,13 @@ const mockChildren = [
   { id: 'c1', first_name: 'Amara', last_name: 'Kwesi' },
 ];
 
-const mockActivityTypes = [
+const mockActivityTypes: ActivityType[] = [
   { value: 'all', label: 'All' },
   { value: 'play', label: 'Play' },
   { value: 'art', label: 'Art' },
 ];
 
-const mockAssessment = {
+const mockAssessment: ActivityAssessmentDraft = {
   student_id: '',
   activity_type: '',
   activity_name: '',

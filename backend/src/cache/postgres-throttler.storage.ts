@@ -1,7 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  incrementRateLimit,
+  reapExpiredThrottleRows,
+} from './postgres-throttler.queries';
 
 // @nestjs/throttler exports ThrottlerStorageRecord only from a dist subpath;
 // declare the structural shape locally (implements ThrottlerStorage checks it).
@@ -30,13 +37,9 @@ type ThrottlerStorageRecord = {
  * front coarse IP rate-limiting at the edge (no DB write), leaving this for the
  * app-layer per-route/per-identifier limits.
  *
- * Error policy is per-bucket. Most buckets fail OPEN so a limiter hiccup can't
- * take down bulk read traffic. Security-sensitive buckets (SENSITIVE_THROTTLERS
- * — the strict `short` burst limiter that fronts auth/OTP/login, plus an `auth`
- * bucket reserved for it) fail CLOSED, so a DB error cannot silently disable
- * brute-force protection. The downside (a transient rate_limit-table error
- * returns 429) is bounded: that table lives in the same Postgres the app reads
- * users/roles from, so a storage error already means auth is degraded anyway.
+ * A counter-table fault is structurally distinct from both an allowed request
+ * and a genuine exhausted quota: the storage throws a stable 503 rather than
+ * inventing zero hits or an over-limit counter.
  */
 @Injectable()
 export class PostgresThrottlerStorage implements ThrottlerStorage {
@@ -44,17 +47,7 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
 
   // Reap expired rows at most once per instance per interval (best-effort).
   private static readonly REAP_INTERVAL_MS = 10 * 60 * 1000;
-  // Cap rows removed per sweep so a DELETE can never hold a long lock.
-  private static readonly REAP_BATCH = 5000;
   private lastReapAt = 0;
-
-  // Buckets that fail CLOSED on a storage error (override via env, comma-sep).
-  private readonly sensitiveThrottlers = new Set(
-    (process.env.THROTTLE_FAIL_CLOSED ?? 'short,auth')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
-  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -79,45 +72,36 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
     this.maybeReap(now);
 
     try {
-      const rows = await this.prisma.$queryRaw<Array<{ count: number }>>(
-        Prisma.sql`
-          INSERT INTO public.rate_limit (identifier, window_start, count, expires_at)
-          VALUES (${identifier}, ${windowStart}, 1, ${expiresAt})
-          ON CONFLICT (identifier, window_start)
-          DO UPDATE SET count = public.rate_limit.count + 1
-          RETURNING count
-        `,
-      );
+      const rows = await incrementRateLimit(this.prisma, {
+        identifier,
+        windowStart,
+        expiresAt,
+        limit,
+        blockMs,
+      });
       const totalHits = Number(rows[0]?.count ?? 1);
       const timeToExpire = Math.max(
         0,
         Math.ceil((windowEndsAtMs - now) / 1000),
       );
-      const isBlocked = totalHits > limit;
+      const blockedUntil = rows[0]?.blocked_until
+        ? new Date(rows[0].blocked_until).getTime()
+        : null;
+      const isBlocked = blockedUntil !== null && blockedUntil > now;
       const timeToBlockExpire = isBlocked
-        ? Math.max(timeToExpire, Math.ceil(blockMs / 1000))
+        ? Math.max(1, Math.ceil((blockedUntil - now) / 1000))
         : 0;
       return { totalHits, timeToExpire, isBlocked, timeToBlockExpire };
-    } catch (error) {
-      const failClosed = this.sensitiveThrottlers.has(throttlerName);
-      this.logger.warn(
-        `Postgres throttler increment failed (fail-${failClosed ? 'closed' : 'open'} for '${throttlerName}'): ${String(error)}`,
-      );
-      if (failClosed) {
-        // Block: report the request as over-limit so the guard returns 429.
-        return {
-          totalHits: limit + 1,
-          timeToExpire: ttlSec,
-          isBlocked: true,
-          timeToBlockExpire: Math.ceil(blockMs / 1000),
-        };
-      }
-      return {
-        totalHits: 0,
-        timeToExpire: ttlSec,
-        isBlocked: false,
-        timeToBlockExpire: 0,
-      };
+    } catch {
+      // INV-TRUTH-001: neither a zero-hit allow nor a synthetic over-limit 429
+      // is the observed state. Both hide the storage outage as genuine quota
+      // data. Emit one fixed diagnostic (never raw DB text/key material) and
+      // let the guard surface a distinct, retryable 503.
+      this.logger.warn('Postgres throttler storage unavailable');
+      throw new ServiceUnavailableException({
+        code: 'THROTTLE_STORAGE_UNAVAILABLE',
+        message: 'Request limits could not be verified. Please try again.',
+      });
     }
   }
 
@@ -134,6 +118,12 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
    * Runs off the response path — the caller does not await it — and never
    * surfaces an error: a failed sweep must not affect the request that
    * happened to trigger it.
+   *
+   * BPB-API-REPLAY FR-008: idempotency_keys cleanup (shared-interceptor rows
+   * and api-replay intent identities) is measured against the named admitted
+   * replay configuration read from the process environment; it is refused
+   * when that configuration is not admitted and never deletes a row at or
+   * before its window/retain_until boundary.
    */
   private maybeReap(now: number): void {
     if (now - this.lastReapAt < PostgresThrottlerStorage.REAP_INTERVAL_MS) {
@@ -146,28 +136,6 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
   }
 
   private async reapExpired(): Promise<void> {
-    const batch = PostgresThrottlerStorage.REAP_BATCH;
-    try {
-      await this.prisma.$executeRaw(
-        Prisma.sql`
-          DELETE FROM public.rate_limit
-          WHERE ctid IN (
-            SELECT ctid FROM public.rate_limit
-            WHERE expires_at < now() LIMIT ${batch}
-          )
-        `,
-      );
-      await this.prisma.$executeRaw(
-        Prisma.sql`
-          DELETE FROM public.idempotency_keys
-          WHERE ctid IN (
-            SELECT ctid FROM public.idempotency_keys
-            WHERE expires_at < now() LIMIT ${batch}
-          )
-        `,
-      );
-    } catch (error) {
-      this.logger.warn(`Expired-row reap failed: ${String(error)}`);
-    }
+    await reapExpiredThrottleRows(this.prisma, this.logger);
   }
 }

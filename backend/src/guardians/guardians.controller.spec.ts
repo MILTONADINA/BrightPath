@@ -61,7 +61,13 @@ describe('GuardiansController', () => {
     expect(controller).toBeDefined();
   });
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const ORGANIZATION_SCOPE = { tenantWide: true, organizationIds: [] };
+  const AUTHORIZED_ROWS = [{ role: 'admin', organization_id: null }];
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: ORGANIZATION_SCOPE,
+    authorizedRoleRows: AUTHORIZED_ROWS,
+  } as any;
 
   describe('create', () => {
     it('should call guardiansService.create with dto and tenant_id', () => {
@@ -70,6 +76,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.create).toHaveBeenCalledWith(
         expect.objectContaining({ first_name: 'Mary' }),
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ id: 'g-1' });
     });
@@ -78,10 +85,13 @@ describe('GuardiansController', () => {
   describe('findAll', () => {
     it('should call guardiansService.findAll with tenant_id and organizationId', () => {
       mockGuardiansService.findAll.mockResolvedValue([]);
-      const result = controller.findAll('org-1', mockReq);
+      const query = { organizationId: 'org-1' } as any;
+      const result = controller.findAll(query, mockReq);
       expect(mockGuardiansService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         'org-1',
+        query,
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -94,20 +104,20 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findByStudentId).toHaveBeenCalledWith(
         'student-1',
         'tenant-1',
+        'user-1',
+        AUTHORIZED_ROWS,
       );
       return expect(result).resolves.toEqual([]);
     });
   });
 
-  describe('findByPhone', () => {
-    it('should call guardiansService.findByPhone', () => {
-      mockGuardiansService.findByPhone.mockResolvedValue({ id: 'g-1' });
-      const result = controller.findByPhone('+254712345678', mockReq);
-      expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith(
-        '+254712345678',
-        'tenant-1',
+  describe('findByPhone (O-21-2: server-denied lookup by contact)', () => {
+    it('answers RELEASE.OPERATION.DISABLED and never reads', () => {
+      mockGuardiansService.findByPhone.mockClear();
+      expect(() => controller.findByPhone('+254712345678', mockReq)).toThrow(
+        expect.objectContaining({ code: 'RELEASE.OPERATION.DISABLED' }),
       );
-      return expect(result).resolves.toEqual({ id: 'g-1' });
+      expect(mockGuardiansService.findByPhone).not.toHaveBeenCalled();
     });
   });
 
@@ -118,6 +128,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findOne).toHaveBeenCalledWith(
         'g-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ id: 'g-1' });
     });
@@ -138,6 +149,7 @@ describe('GuardiansController', () => {
         'g-1',
         'tenant-1',
         expect.any(Object),
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({
         id: 'g-1',
@@ -153,6 +165,7 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.remove).toHaveBeenCalledWith(
         'g-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -164,7 +177,10 @@ describe('GuardiansController', () => {
       const dto = { guardian_id: 'g-1', student_id: 's-1' } as any;
       const result = controller.linkToStudent(dto, mockReq);
       expect(dto.tenant_id).toBe('tenant-1');
-      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(
+        dto,
+        ORGANIZATION_SCOPE,
+      );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
 
@@ -177,7 +193,10 @@ describe('GuardiansController', () => {
       } as any;
       const result = controller.linkToStudent(dto, mockReq);
       expect(dto.tenant_id).toBe('tenant-1');
-      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(dto);
+      expect(mockGuardiansService.linkToStudent).toHaveBeenCalledWith(
+        dto,
+        ORGANIZATION_SCOPE,
+      );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
   });
@@ -192,6 +211,7 @@ describe('GuardiansController', () => {
         's-1',
         'g-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -209,7 +229,12 @@ describe('GuardiansController', () => {
       );
       expect(
         mockGuardiansService.updateStudentGuardianLink,
-      ).toHaveBeenCalledWith('link-1', 'tenant-1', expect.any(Object));
+      ).toHaveBeenCalledWith(
+        'link-1',
+        'tenant-1',
+        expect.any(Object),
+        ORGANIZATION_SCOPE,
+      );
       return expect(result).resolves.toEqual({ id: 'link-1' });
     });
   });
@@ -223,19 +248,21 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.findStudentsByGuardian).toHaveBeenCalledWith(
         'guardian-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual([{ id: 'sg-1' }]);
     });
 
-    it('falls back to empty tenant when JWT carries none', () => {
-      mockGuardiansService.findStudentsByGuardian.mockResolvedValue([]);
-      controller.findStudentsByGuardian('guardian-1', {
-        user: { sub: 'u1' },
-      } as any);
-      expect(mockGuardiansService.findStudentsByGuardian).toHaveBeenCalledWith(
-        'guardian-1',
-        '',
-      );
+    it('refuses with 403 and does not call the service when JWT carries no tenant', () => {
+      mockGuardiansService.findStudentsByGuardian.mockClear();
+      expect(() =>
+        controller.findStudentsByGuardian('guardian-1', {
+          user: { sub: 'u1' },
+        }),
+      ).toThrow(ForbiddenException);
+      expect(
+        mockGuardiansService.findStudentsByGuardian,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -246,72 +273,85 @@ describe('GuardiansController', () => {
       expect(mockGuardiansService.deleteLinkById).toHaveBeenCalledWith(
         'link-1',
         'tenant-1',
+        ORGANIZATION_SCOPE,
       );
       return expect(result).resolves.toEqual({ count: 1 });
     });
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // Missing tenant_id is refused (403)
   // =========================================================================
   const noTenantReq2 = { user: { sub: 'u1' } } as any;
 
   describe('branch: create with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.create.mockResolvedValue({});
-      await controller.create({} as any, noTenantReq2);
-      expect(mockGuardiansService.create).toHaveBeenCalledWith({}, '');
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.create.mockClear();
+      await expect(
+        (async () => controller.create({}, noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.create).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findAll with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.findAll.mockResolvedValue([]);
-      await controller.findAll('org1', noTenantReq2);
-      expect(mockGuardiansService.findAll).toHaveBeenCalledWith('', 'org1');
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.findAll.mockClear();
+      const query = { organizationId: 'org1' } as any;
+      await expect(
+        (async () => controller.findAll(query, noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.findAll).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findByStudent with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.findByStudentId.mockResolvedValue([]);
-      await controller.findByStudent('s1', noTenantReq2);
-      expect(mockGuardiansService.findByStudentId).toHaveBeenCalledWith(
-        's1',
-        '',
-      );
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.findByStudentId.mockClear();
+      await expect(
+        (async () => controller.findByStudent('s1', noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.findByStudentId).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findByPhone with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.findByPhone.mockResolvedValue(null);
-      await controller.findByPhone('+254', noTenantReq2);
-      expect(mockGuardiansService.findByPhone).toHaveBeenCalledWith('+254', '');
+    it('is refused before any tenant or service read', async () => {
+      mockGuardiansService.findByPhone.mockClear();
+      await expect(
+        (async () => controller.findByPhone('+254', noTenantReq2))(),
+      ).rejects.toMatchObject({ code: 'RELEASE.OPERATION.DISABLED' });
+      expect(mockGuardiansService.findByPhone).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findOne with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.findOne.mockResolvedValue(null);
-      await controller.findOne('g1', noTenantReq2);
-      expect(mockGuardiansService.findOne).toHaveBeenCalledWith('g1', '');
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.findOne.mockClear();
+      await expect(
+        (async () => controller.findOne('g1', noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.findOne).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: update with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.update.mockResolvedValue({});
-      await controller.update('g1', {} as any, noTenantReq2);
-      expect(mockGuardiansService.update).toHaveBeenCalledWith('g1', '', {});
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.update.mockClear();
+      await expect(
+        (async () => controller.update('g1', {}, noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.update).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: remove with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.remove.mockResolvedValue({});
-      await controller.remove('g1', noTenantReq2);
-      expect(mockGuardiansService.remove).toHaveBeenCalledWith('g1', '');
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.remove.mockClear();
+      await expect(
+        (async () => controller.remove('g1', noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.remove).not.toHaveBeenCalled();
     });
   });
 
@@ -350,24 +390,24 @@ describe('GuardiansController', () => {
   });
 
   describe('branch: unlinkFromStudent with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.unlinkFromStudent.mockResolvedValue({});
-      await controller.unlinkFromStudent('s1', 'g1', noTenantReq2);
-      expect(mockGuardiansService.unlinkFromStudent).toHaveBeenCalledWith(
-        's1',
-        'g1',
-        '',
-      );
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.unlinkFromStudent.mockClear();
+      await expect(
+        (async () => controller.unlinkFromStudent('s1', 'g1', noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGuardiansService.unlinkFromStudent).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: updateLink with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
-      mockGuardiansService.updateStudentGuardianLink.mockResolvedValue({});
-      await controller.updateLink('l1', {} as any, noTenantReq2);
+    it('should refuse with 403 and not call the service', async () => {
+      mockGuardiansService.updateStudentGuardianLink.mockClear();
+      await expect(
+        (async () => controller.updateLink('l1', {}, noTenantReq2))(),
+      ).rejects.toThrow(ForbiddenException);
       expect(
         mockGuardiansService.updateStudentGuardianLink,
-      ).toHaveBeenCalledWith('l1', '', {});
+      ).not.toHaveBeenCalled();
     });
   });
 

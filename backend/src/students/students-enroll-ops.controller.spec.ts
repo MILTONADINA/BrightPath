@@ -40,12 +40,32 @@ describe('StudentsEnrollOpsController', () => {
     expect(service.importRecord).toHaveBeenCalledWith(dto, 'u-1');
   });
 
-  it('assignClass forwards profileId, class_id and sub', () => {
+  it('assignClass forwards profileId, class_id, sub and the route school scope', () => {
     service.assignToClass.mockReturnValue({ assigned: true });
-    const req = { user: { sub: 'u-2' } } as never;
+    const organizationScope = { tenantWide: false, organizationIds: ['org-a'] };
+    const req = { user: { sub: 'u-2' }, organizationScope } as never;
     const dto = { class_id: 'c-2' } as never;
     controller.assignClass('p-2', dto, req);
-    expect(service.assignToClass).toHaveBeenCalledWith('p-2', 'c-2', 'u-2');
+    expect(service.assignToClass).toHaveBeenCalledWith(
+      'p-2',
+      'c-2',
+      'u-2',
+      organizationScope,
+    );
+  });
+
+  it('assignClass fails closed to an empty school scope when none was published', () => {
+    const req = { user: { sub: 'u-2' } } as never;
+    controller.assignClass('p-2', { class_id: 'c-2' } as never, req);
+    expect(service.assignToClass).toHaveBeenLastCalledWith(
+      'p-2',
+      'c-2',
+      'u-2',
+      {
+        tenantWide: false,
+        organizationIds: [],
+      },
+    );
   });
 
   it('restricts class reassignment to admins because it closes the current enrollment', () => {

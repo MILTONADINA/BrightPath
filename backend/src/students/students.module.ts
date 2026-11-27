@@ -10,7 +10,10 @@ import { StudentsProfileService } from './students-profile.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { ChildConsentPolicyController } from './child-consent-policy.controller';
 import { StudentsController } from './students.controller';
+import { StudentsLifecycleController } from './students-lifecycle.controller';
 import { StudentsProfileController } from './students-profile.controller';
+import { StudentsRecordsController } from './students-records.controller';
+import { StudentsBulkImportController } from './students-bulk-import.controller';
 import { StudentsByProfileController } from './students-by-profile.controller';
 import { StudentsTranscriptController } from './students-transcript.controller';
 import { StudentsTranscriptService } from './students-transcript.service';
@@ -19,9 +22,19 @@ import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { StudentsPagesController } from './students-pages.controller';
 import { StudentsPagesService } from './students-pages.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { StudentsProvisionedAccountService } from './students-provisioned-account.service';
+import { StudentsProvisionedAccountController } from './students-provisioned-account.controller';
+import { StudentsImportRowService } from './students-import-row.service';
+import { StudentsImportRowController } from './students-import-row.controller';
+import { StudentSeatReservation } from './student-seat-reservation.helper';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
 
 @Module({
-  imports: [GuardiansModule],
+  // FR-002: the canonical student sink holds seats through
+  // QuotaReservationService, exported by TenancyLifecycleModule (which imports
+  // neither students nor staff, so no forwardRef is needed).
+  imports: [GuardiansModule, EntitlementsModule, TenancyLifecycleModule],
   providers: [
     StudentsService,
     StudentsCreateWithProfileService,
@@ -33,18 +46,36 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
     StudentsEnrollOpsService,
     StudentsPagesService,
     ChildConsentPolicyService,
+    StudentsProvisionedAccountService,
+    StudentsImportRowService,
+    StudentSeatReservation,
     MedicalRecordsEncryptionService,
   ],
   controllers: [
+    // Register this literal GET before StudentsController's catch-all
+    // @Get(':id'), or Express captures "child-consent-policy" as an id and the
+    // UUID pipe returns 400 before the policy handler can run.
+    ChildConsentPolicyController,
+    StudentsProvisionedAccountController,
+    StudentsImportRowController,
     StudentsCreateWithProfileController,
     StudentsController,
+    StudentsLifecycleController,
     StudentsProfileController,
+    StudentsRecordsController,
+    StudentsBulkImportController,
     StudentsByProfileController,
     StudentsTranscriptController,
     StudentsEnrollOpsController,
     StudentsPagesController,
-    ChildConsentPolicyController,
   ],
-  exports: [StudentsService],
+  // ChildConsentPolicyService and StudentSeatReservation are the canonical
+  // student-sink gates; BP-LEARNER-ONBOARD-001 creates learners through them.
+  exports: [
+    StudentsService,
+    StudentsImportRowService,
+    ChildConsentPolicyService,
+    StudentSeatReservation,
+  ],
 })
 export class StudentsModule {}

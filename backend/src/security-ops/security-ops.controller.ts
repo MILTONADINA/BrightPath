@@ -19,6 +19,13 @@ import {
   CreateIncidentDto,
   IncidentQueryDto,
 } from './dto/security-ops.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  RequireSecurityCapability,
+  SecurityOperationsCapabilityGuard,
+} from './security-operations-capability.guard';
+import { SecurityActorService } from './security-actor.service';
+import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
 
 /**
  * Security operations — the security officer's patrol rounds + incident log
@@ -29,68 +36,109 @@ import {
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, SecurityOperationsCapabilityGuard)
 export class SecurityOpsController {
   constructor(
     private readonly roundsService: SecurityRoundsService,
     private readonly incidentsService: SecurityIncidentsService,
+    private readonly actors: SecurityActorService,
+    private readonly incidentRecords: SecurityIncidentEvidenceService,
   ) {}
 
   @Get('rounds/today')
+  @RequireSecurityCapability('security.round.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Today's patrol rounds" })
-  roundsToday(@Request() req: { user: { sub: string } }) {
-    return this.roundsService.today(req.user.sub);
+  async roundsToday(@Request() req: RoleScopedRequest) {
+    const result = await this.roundsService.today(
+      req.user.sub,
+      req.organizationScope,
+    );
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('rounds')
+  @RequireSecurityCapability('security.round.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List patrol rounds (paginated)' })
   async listRounds(
     @Query() query: RoundQueryDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
     // F-043 envelope hoist: bare array + envelope-level meta so the global
     // ResponseInterceptor doesn't double-nest {data,meta}; the native security
     // app's single-level _parseList unwrap else yields an empty patrol history.
-    const result = await this.roundsService.list(req.user.sub, query);
+    const result = await this.roundsService.list(
+      req.user.sub,
+      query,
+      req.organizationScope,
+    );
     return { success: true, data: result.data, meta: result.meta };
   }
 
   @Post('rounds')
+  @RequireSecurityCapability('security.round.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Log a patrol round (offline-capable)' })
   createRound(
     @Body() data: CreateSecurityRoundDto,
-    @Request() req: { user: { sub: string }; userRoles?: string[] },
+    @Request() req: RoleScopedRequest,
   ) {
     // Object-level authz: forward the caller's tenant-scoped roles (attached by
     // RolesGuard) so an idempotent replay of an EXISTING round id can only be
     // applied by that round's own officer — admin/principal excepted. Without
     // this, the coarse @Roles gate let any officer re-own another's patrol.
-    return this.roundsService.create(data, req.user.sub, req.userRoles);
+    return this.roundsService.create(
+      data,
+      req.user.sub,
+      req.userRoles,
+      req.organizationScope,
+    );
   }
 
   @Get('incidents')
+  @RequireSecurityCapability('security.incident.review')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List incidents (paginated)' })
   async listIncidents(
     @Query() query: IncidentQueryDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
     // F-043 envelope hoist (see listRounds): avoids {data:{data,meta}} double
     // nesting so the native security incident log isn't always empty.
-    const result = await this.incidentsService.list(req.user.sub, query);
-    return { success: true, data: result.data, meta: result.meta };
+    const result = await this.incidentsService.list(
+      req.user.sub,
+      query,
+      req.organizationScope,
+    );
+    // FR-005/FR-007: the list carries the allegation summary only; evidence
+    // (descriptions, persons, witnesses) is read per incident by its actors.
+    const data = (result.data as Array<Record<string, unknown>>).map(
+      (row) => ({
+        id: row.id,
+        incident_type: row.incident_type,
+        severity: row.severity,
+        title: row.title,
+        location: row.location,
+        occurred_at: row.occurred_at,
+        status: row.status,
+      }),
+    );
+    return { success: true, data, meta: result.meta };
   }
 
   @Post('incidents')
+  @RequireSecurityCapability('security.incident.record')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Report a security incident (offline-capable)' })
-  createIncident(
+  @ApiOperation({
+    summary: 'Record a security incident as a restricted allegation',
+  })
+  async createIncident(
     @Body() data: CreateIncidentDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.incidentsService.create(data, req.user.sub);
+    // FR-004..FR-006: summary row + evidence version 1 + reporter actor; no
+    // inference and no external effect.
+    return this.incidentRecords.record(await this.actors.resolve(req.user), data);
   }
 }

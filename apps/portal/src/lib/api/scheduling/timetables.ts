@@ -74,7 +74,10 @@ export interface TimetableStats {
 export interface ScheduleClass {
   id: string;
   name: string;
+  class_id?: string | null;
   grade_level_id?: string;
+  academic_year_id?: string | null;
+  classes?: { name: string } | null;
   grade_levels?: { name: string };
 }
 
@@ -87,6 +90,8 @@ export interface ScheduleSubject {
 export interface ScheduleTeacher {
   id: string;
   user_id: string;
+  /** staff.staff_number (GET /staff rows). */
+  staff_number?: string;
   profiles?: { full_name: string };
 }
 

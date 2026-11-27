@@ -8,8 +8,13 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
@@ -23,17 +28,23 @@ import {
   ImpersonationLogsQueryDto,
   ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
-
-class EndImpersonationDto {
-  @IsOptional() @IsString() notes?: string;
-}
-
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-}
+import { EndImpersonationDto } from './dto/impersonation-end.dto';
+import { SupportElevationIdempotentMutation } from './security-principal-threat.helper';
+import type { RoleScopedRequest } from './roles.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import {
+  impersonationActorId as actorId,
+  impersonationTenant,
+  isGlobalPlatformAdmin,
+} from './auth-impersonation-request.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
+import * as R from './dto/auth-impersonation-response.dto';
+import { ApiDtoErrorsSuccessResponseDto as SuccessDto } from './dto/auth-common-response.dto';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('auth')
 @SkipSubscription()
 @UseGuards(SupabaseGuard)
@@ -45,74 +56,91 @@ export class AuthImpersonationController {
 
   @Get('impersonation/logs')
   @ApiOperation({ summary: 'List impersonation audit logs for the tenant' })
+  @ProjectedResponse(R.ApiDtoErrorsImpersonationLogPageResponseDto)
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async getImpersonationLogs(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: ImpersonationLogsQueryDto,
   ) {
-    return this.impersonationAudit.fetchLogs(req.user.tenant_id || '', query);
+    return this.impersonationAudit.fetchLogs(
+      requireTenantId(req.user.tenant_id),
+      query,
+      req.organizationScope,
+    );
   }
 
   @Get('impersonation/stats')
   @ApiOperation({ summary: 'Aggregate impersonation stats for the tenant' })
+  @ProjectedResponse(R.ApiDtoErrorsImpersonationStatsResponseDto)
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async getImpersonationStats(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: ImpersonationStatsQueryDto,
   ) {
     return this.impersonationAudit.fetchStats(
-      req.user.tenant_id || '',
+      requireTenantId(req.user.tenant_id),
       query.periodDays,
+      req.organizationScope,
     );
   }
 
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Post('impersonation/start')
   @ApiOperation({ summary: 'Start impersonation session' })
+  @ProjectedResponse(R.ApiDtoErrorsImpersonationStartResponseDto, {
+    created: true,
+  })
+  @SupportElevationIdempotentMutation('Time-bound support elevation started')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async startImpersonation(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: StartImpersonationDto,
   ) {
     return this.impersonation.startImpersonation(
-      req.user.sub,
-      req.user.tenant_id || '',
+      actorId(req),
+      impersonationTenant(req),
       data,
+      isGlobalPlatformAdmin(req),
     );
   }
 
   @Post('impersonation/:sessionId/end')
   @ApiOperation({ summary: 'End impersonation session' })
+  @ProjectedResponse(SuccessDto, { created: true })
+  @SupportElevationIdempotentMutation('Support elevation ended')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async endImpersonation(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('sessionId') sessionId: string,
     @Body() _data: EndImpersonationDto,
   ) {
     return this.impersonation.endImpersonation(
       sessionId,
-      req.user.sub,
-      req.user.tenant_id || '',
+      actorId(req),
+      impersonationTenant(req),
+      req.organizationScope,
+      isGlobalPlatformAdmin(req),
     );
   }
 
   @Post('impersonation/:sessionId/log-action')
   @ApiOperation({ summary: 'Log an action during impersonation' })
+  @ProjectedResponse(SuccessDto, { created: true })
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('sessionId') sessionId: string,
     @Body() data: LogImpersonationActionDto,
   ) {
     return this.impersonation.logImpersonationAction(
       sessionId,
-      req.user.sub,
-      req.user.tenant_id || '',
+      actorId(req),
+      requireTenantId(req.user.tenant_id),
       data,
     );
   }

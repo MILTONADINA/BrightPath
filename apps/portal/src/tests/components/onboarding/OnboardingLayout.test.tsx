@@ -28,7 +28,7 @@ vi.mock('@/components/ui/progress', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, variant, size, 'aria-label': ariaLabel }: any) => (
+  Button: ({ children, onClick, disabled, variant, 'aria-label': ariaLabel }: any) => (
     <button data-testid="button" onClick={onClick} disabled={disabled} aria-label={ariaLabel} data-variant={variant}>
       {children}
     </button>

@@ -42,9 +42,9 @@ export function GenerateInvoiceDialog({
   const generateInvoice = useMutation({
     mutationFn: generatePlanInvoice,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
       toast.success("Invoice generated");
       onOpenChange(false);
+      void queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoice: ${error.message}`);

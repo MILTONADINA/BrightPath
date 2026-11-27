@@ -6,6 +6,12 @@ import { PrismaService } from '../prisma/prisma.service';
 const U = 'user-1';
 const T = 'tenant-1';
 
+// Test fixture only (never a runtime default): a tenant scale for the fixture letters.
+const TEST_SCALE_FIXTURE = [
+  { letter: 'A', points: 4 },
+  { letter: 'B+', points: 3.3 },
+];
+
 describe('GradesEnrollmentsService', () => {
   let service: GradesEnrollmentsService;
   let prisma: {
@@ -13,12 +19,15 @@ describe('GradesEnrollmentsService', () => {
     student_course_enrollments: {
       findMany: jest.Mock;
       findFirst: jest.Mock;
+      count: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
     };
     students: { findFirst: jest.Mock };
     courses: { findFirst: jest.Mock };
     semesters: { findFirst: jest.Mock };
+    grading_systems: { findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   const courseRel = {
@@ -33,12 +42,23 @@ describe('GradesEnrollmentsService', () => {
       student_course_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
         create: jest.fn(),
         update: jest.fn(),
       },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'stu-1', organization_id: 'school-a' }),
+      },
       courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
       semesters: { findFirst: jest.fn().mockResolvedValue(null) },
+      grading_systems: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ grade_ranges: TEST_SCALE_FIXTURE }),
+      },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -52,9 +72,12 @@ describe('GradesEnrollmentsService', () => {
   afterEach(() => jest.clearAllMocks());
 
   // ---- listEnrollments -------------------------------------------------
-  it('listEnrollments returns [] without a tenant', async () => {
+  it('listEnrollments refuses a caller without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.listEnrollments(U, 'stu-1')).toEqual([]);
+    await expect(service.listEnrollments(U, 'stu-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
   });
 
   it('listEnrollments tenant-scopes and filters by term', async () => {
@@ -62,9 +85,26 @@ describe('GradesEnrollmentsService', () => {
     expect(prisma.student_course_enrollments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: T, student_id: 'stu-1', semester_id: 'sem-1' },
-        take: 1000,
+        take: 101,
       }),
     );
+  });
+
+  it('FR-002 leaves grade_points unset when the tenant has no grading scale', async () => {
+    prisma.grading_systems.findFirst.mockResolvedValue(null);
+    prisma.student_course_enrollments.findMany.mockResolvedValueOnce([
+      {
+        id: 'e1',
+        student_id: 'stu-1',
+        course_id: 'c1',
+        status: 'completed',
+        grade: 'A',
+        enrollment_date: null,
+        courses: courseRel,
+      },
+    ]);
+    const page = await service.listEnrollments(U, 'stu-1');
+    expect(page.data[0].grade_points).toBeUndefined();
   });
 
   it('listEnrollments maps course fields and derives grade_points', async () => {
@@ -88,7 +128,8 @@ describe('GradesEnrollmentsService', () => {
         courses: null,
       },
     ]);
-    const res = await service.listEnrollments(U, 'stu-1');
+    const page = await service.listEnrollments(U, 'stu-1');
+    const res = page.data;
     expect(res[0]).toEqual({
       id: 'e1',
       student_id: 'stu-1',
@@ -109,6 +150,34 @@ describe('GradesEnrollmentsService', () => {
       course_name: undefined,
     });
     expect(typeof res[1].enrolled_at).toBe('string');
+  });
+
+  it('denies a school-A leader reading a school-B student enrollment list', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'student-b',
+      organization_id: 'school-b',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'director_of_studies', organization_id: 'school-a' },
+    ]);
+
+    await expect(
+      service.listEnrollments(U, 'student-b', undefined, [
+        'director_of_studies',
+      ]),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.student_course_enrollments.findMany).not.toHaveBeenCalled();
+  });
+
+  it('preserves tenant-wide Director of Studies enrollment reads', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'director_of_studies', organization_id: null },
+    ]);
+
+    await expect(
+      service.listEnrollments(U, 'stu-1', undefined, ['director_of_studies']),
+    ).resolves.toMatchObject({ data: [] });
+    expect(prisma.student_course_enrollments.findMany).toHaveBeenCalled();
   });
 
   // ---- createEnrollment ------------------------------------------------
@@ -286,7 +355,7 @@ describe('GradesEnrollmentsService', () => {
     });
     expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'e1' },
+        where: { id: 'e1', tenant_id: T },
         data: expect.objectContaining({ grade: 'B+' }),
       }),
     );

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -122,19 +122,27 @@ describe('WebhookEditDialog', () => {
     expect(getByText('Save')).toBeTruthy();
   });
 
-  it('renders form fields for webhook editing', () => {
-    const { getByText } = wrap(
+  it('edits only fields consumed by the real manual probe', () => {
+    const onSave = vi.fn();
+    const { getByText, queryByText, queryByTestId } = wrap(
       <WebhookEditDialog
         open={true}
         onOpenChange={vi.fn()}
         editing={mockWebhook}
         onEditingChange={vi.fn()}
-        onSave={vi.fn()}
+        onSave={onSave}
         isSaving={false}
       />
     );
     expect(getByText('Name')).toBeTruthy();
     expect(getByText('URL')).toBeTruthy();
-    expect(getByText('Events')).toBeTruthy();
+    expect(getByText('Secret (optional)')).toBeTruthy();
+    expect(queryByText('Events')).toBeNull();
+    expect(queryByText('Active')).toBeNull();
+    expect(queryByTestId('switch')).toBeNull();
+    expect(getByText(/Manual probe only/)).toBeTruthy();
+
+    fireEvent.click(getByText('Save'));
+    expect(onSave).toHaveBeenCalledWith(mockWebhook);
   });
 });

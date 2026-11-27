@@ -31,7 +31,8 @@ type Scenario = {
   /** null => getUser() returns no user (invalid/expired token). */
   user: { id: string } | null;
   /** the profile row returned for the user, or [] when there is no tenant. */
-  profile: { tenant_id: string | null } | null;
+  profile: { tenant_id: string | null; status?: string | null } | null;
+  profileHttpStatus?: number;
 };
 
 const realFetch = globalThis.fetch;
@@ -48,7 +49,9 @@ function installFetchStub(s: Scenario) {
     if (url.includes("/auth/v1/user")) {
       if (!s.user) {
         return Promise.resolve(
-          new Response(JSON.stringify({ msg: "invalid token" }), { status: 401 }),
+          new Response(JSON.stringify({ msg: "invalid token" }), {
+            status: 401,
+          }),
         );
       }
       return Promise.resolve(
@@ -64,7 +67,7 @@ function installFetchStub(s: Scenario) {
       const rows = s.profile ? [s.profile] : [];
       return Promise.resolve(
         new Response(JSON.stringify(rows), {
-          status: 200,
+          status: s.profileHttpStatus ?? 200,
           headers: { "Content-Type": "application/json" },
         }),
       );
@@ -131,7 +134,10 @@ Deno.test("R6: a valid user resolves the tenant FROM THE IDENTITY (never the bod
   setEnv();
   // The request body names 'victim-section' (a cross-tenant id). The gate must
   // ignore the body entirely and return the caller's OWN tenant from the profile.
-  installFetchStub({ user: { id: "u3" }, profile: { tenant_id: "caller-tenant" } });
+  installFetchStub({
+    user: { id: "u3" },
+    profile: { tenant_id: "caller-tenant" },
+  });
   try {
     const res = await resolveCallerTenant(reqWith("Bearer valid"));
     assert(!("error" in res), "expected success");
@@ -140,6 +146,39 @@ Deno.test("R6: a valid user resolves the tenant FROM THE IDENTITY (never the bod
       (res as { userId: string; tenantId: string }).tenantId,
       "caller-tenant",
     );
+  } finally {
+    restoreFetch();
+  }
+});
+
+Deno.test("a still-valid JWT cannot authorize a disabled profile", async () => {
+  setEnv();
+  for (const status of ["suspended", "archived", "disabled"]) {
+    installFetchStub({
+      user: { id: "revoked-user" },
+      profile: { tenant_id: "tenant-1", status },
+    });
+    try {
+      const res = await resolveCallerTenant(reqWith("Bearer still-valid"));
+      assert("error" in res);
+      assertEquals((res as { status: number }).status, 401);
+    } finally {
+      restoreFetch();
+    }
+  }
+});
+
+Deno.test("profile lookup outage is a retryable 503, not a revoked-session 401", async () => {
+  setEnv();
+  installFetchStub({
+    user: { id: "active-user" },
+    profile: null,
+    profileHttpStatus: 503,
+  });
+  try {
+    const res = await resolveCallerTenant(reqWith("Bearer valid"));
+    assert("error" in res);
+    assertEquals((res as { status: number }).status, 503);
   } finally {
     restoreFetch();
   }

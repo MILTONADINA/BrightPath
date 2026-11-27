@@ -14,19 +14,26 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
 import { GradesService } from './grades.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradesQueryDto } from './dto/grades-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { isLearnerOnly } from './grades-learner-visibility.helper';
 import { GRADE_LIST_ROLES } from './grades-read.roles';
+import {
+  gradeRouteCaller,
+  learnerOnlyGradeRoute,
+} from './grades-route-caller.helper';
+import { requireTenantId } from '../common/require-tenant-id';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesReadController {
@@ -43,75 +50,58 @@ export class GradesReadController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'List grades with optional filters' })
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
-  findAll(
-    @Query() query: GradesQueryDto,
-    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
-  ) {
-    const tenantId = req.user.tenant_id || '';
+  findAll(@Query() query: GradesQueryDto, @Req() req: RoleScopedRequest) {
+    const tenantId = requireTenantId(req.user.tenant_id);
     // A parent/student-only caller must scope to a specific (linked) student;
     // otherwise the guard's "no studentId -> allow" branch would return a
     // tenant-wide list. Staff roles (hierarchy < 80) are unaffected.
-    const isParentOrStudentOnly = isLearnerOnly(
-      req.authorizedRoles ?? req.userRoles,
-    );
+    const isParentOrStudentOnly = learnerOnlyGradeRoute(req);
     if (isParentOrStudentOnly && !query.studentId) {
       throw new ForbiddenException(
         'studentId is required for parent/student accounts',
       );
     }
 
-    return this.gradesService.findAll(tenantId, {
-      studentId: query.studentId,
-      subjectId: query.subjectId,
-      classId: query.classId,
-      termId: query.termId,
-      assessmentId: query.assessmentId,
-      page: query.page ?? 1,
-      limit: query.limit ?? 25,
-      ...(isParentOrStudentOnly ? { learnerOnly: true } : {}),
-    });
+    return this.gradesService.findAll(
+      tenantId,
+      {
+        studentId: query.studentId,
+        subjectId: query.subjectId,
+        classId: query.classId,
+        termId: query.termId,
+        assessmentId: query.assessmentId,
+        page: query.page ?? 1,
+        limit: query.limit ?? 25,
+        ...(isParentOrStudentOnly ? { learnerOnly: true } : {}),
+      },
+      gradeRouteCaller(req),
+    );
   }
 
   @Get('student/:studentId')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  @Roles(...GRADE_LIST_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get all grades for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query('termId') termId: string,
-    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
+    @Query() query: GradesQueryDto,
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
-      return this.gradesService.findByStudent(
-        studentId,
-        tenantId,
-        termId,
-        true,
-      );
-    }
-    return this.gradesService.findByStudent(studentId, tenantId, termId);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    const learnerOnly = learnerOnlyGradeRoute(req);
+    return this.gradesService.findByStudent(
+      studentId,
+      tenantId,
+      query.termId,
+      learnerOnly,
+      query,
+      gradeRouteCaller(req),
+    );
   }
 
   @Get('average/:studentId/:subjectId/:termId')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  @Roles(...GRADE_LIST_ROLES)
   @UseGuards(ParentChildGuard)
   @ApiOperation({
     summary: 'Calculate weighted average for a student in a subject for a term',
@@ -123,16 +113,17 @@ export class GradesReadController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Param('subjectId', ParseUUIDPipe) subjectId: string,
     @Param('termId', ParseUUIDPipe) termId: string,
-    @Req() req: AuthenticatedRequest & { userRoles?: string[] },
+    @Req() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id || '';
-    if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
+    const tenantId = requireTenantId(req.user.tenant_id);
+    if (learnerOnlyGradeRoute(req)) {
       return this.gradesService.calculateStudentAverage(
         studentId,
         subjectId,
         termId,
         tenantId,
         true,
+        gradeRouteCaller(req),
       );
     }
     return this.gradesService.calculateStudentAverage(
@@ -140,6 +131,8 @@ export class GradesReadController {
       subjectId,
       termId,
       tenantId,
+      false,
+      gradeRouteCaller(req),
     );
   }
 }

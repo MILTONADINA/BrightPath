@@ -11,6 +11,19 @@ const h = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
 
+const subjectRead = vi.hoisted(() => ({
+  current: {
+    data: [
+      { id: '11111111-1111-1111-1111-111111111111', name: 'Physics' },
+      { id: '22222222-2222-2222-2222-222222222222', name: 'Chemistry' },
+      { id: '33333333-3333-3333-3333-333333333333', name: 'Biology' },
+    ],
+    isLoading: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
+}));
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { post: h.post },
 }));
@@ -56,15 +69,7 @@ vi.mock('@/components/ui/checkbox', () => ({
 
 // Real subject rows carry UUID ids — the multi-select must POST these ids.
 vi.mock('@/hooks/useSubjectCatalog', () => ({
-  useSubjects: () => ({
-    data: [
-      { id: '11111111-1111-1111-1111-111111111111', name: 'Physics' },
-      { id: '22222222-2222-2222-2222-222222222222', name: 'Chemistry' },
-      { id: '33333333-3333-3333-3333-333333333333', name: 'Biology' },
-    ],
-    isLoading: false,
-    error: null,
-  }),
+  useSubjects: () => subjectRead.current,
 }));
 
 vi.mock('@/components/ui/select', () => ({
@@ -95,6 +100,16 @@ describe('SubjectCombinationDialog', () => {
     h.toastSuccess.mockReset();
     h.toastError.mockReset();
     h.post.mockResolvedValue({ data: { id: 'sc-1' } });
+    subjectRead.current = {
+      data: [
+        { id: '11111111-1111-1111-1111-111111111111', name: 'Physics' },
+        { id: '22222222-2222-2222-2222-222222222222', name: 'Chemistry' },
+        { id: '33333333-3333-3333-3333-333333333333', name: 'Biology' },
+      ],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
   });
 
   it('renders without crashing when closed', () => {
@@ -183,5 +198,22 @@ describe('SubjectCombinationDialog', () => {
     fireEvent.click(getByLabelText('Physics'));
     fireEvent.click(getByText('Create Combination'));
     await waitFor(() => expect(h.toastError).toHaveBeenCalled());
+  });
+
+  it('renders a retryable catalog error and disables creation instead of claiming the list is empty', () => {
+    subjectRead.current = {
+      data: [],
+      isLoading: false,
+      error: new Error('offline'),
+      refetch: vi.fn(),
+    };
+
+    const { getByText, queryByText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
+    );
+
+    expect(getByText('Subject catalog unavailable')).toBeInTheDocument();
+    expect(queryByText(/No subjects available/)).toBeNull();
+    expect(getByText('Create Combination').closest('button')).toBeDisabled();
   });
 });

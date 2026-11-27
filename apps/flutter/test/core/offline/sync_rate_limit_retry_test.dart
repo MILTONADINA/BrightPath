@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_rate_limit_bucket.dart';
+import 'package:brightpath/core/offline/sync_replay_actions.dart';
 import 'package:brightpath/core/offline/sync_retry_policy.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
@@ -13,13 +14,18 @@ import '../../helpers/fake_secure_storage.dart';
 import 'sync_service_test_helpers.dart';
 
 class _RateLimitedApiClient extends ApiClient {
-  _RateLimitedApiClient(this.headers) : super(storage: FakeSecureStorage());
+  _RateLimitedApiClient(this.responseHeaders)
+      : super(storage: FakeSecureStorage());
 
-  final Headers headers;
+  final Headers responseHeaders;
   int calls = 0;
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async {
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
     calls++;
     final request = RequestOptions(method: 'POST', path: path);
     throw DioException(
@@ -27,7 +33,7 @@ class _RateLimitedApiClient extends ApiClient {
       response: Response<T>(
         requestOptions: request,
         statusCode: 429,
-        headers: headers,
+        headers: responseHeaders,
       ),
       type: DioExceptionType.badResponse,
     );
@@ -58,13 +64,43 @@ class _AttendancePreflightLimitedApiClient extends RecordingApiClient {
   }
 }
 
+class _OneShotRateLimitedApiClient extends ApiClient {
+  _OneShotRateLimitedApiClient(this.responseHeaders)
+      : super(storage: FakeSecureStorage());
+
+  final Headers responseHeaders;
+  final List<String> calls = [];
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
+    calls.add(path);
+    final request = RequestOptions(method: 'POST', path: path);
+    if (calls.length == 1) {
+      throw DioException(
+        requestOptions: request,
+        response: Response<T>(
+          requestOptions: request,
+          statusCode: 429,
+          headers: responseHeaders,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
+    return Response<T>(requestOptions: request, statusCode: 200);
+  }
+}
+
 void main() {
   group('throttler bucket classification', () {
     DioException failure(String method, String path) => DioException(
           requestOptions: RequestOptions(method: method, path: path),
         );
 
-    test('generic tables share method handlers but not other methods', () {
+    test('canonical clinic creates have their own handler bucket', () {
       final grade = makeOp(id: 'grade', table: 'grades');
       final clinic = makeOp(id: 'clinic', table: 'clinic_visits');
 
@@ -77,10 +113,10 @@ void main() {
       );
       expect(
         SyncRateLimitBuckets.failedFor(
-          failure('POST', '/sync/record/clinic_visits'),
+          failure('POST', '/clinic-visits'),
           clinic,
         ),
-        SyncRateLimitBuckets.syncCreate,
+        SyncRateLimitBuckets.clinicCreate,
       );
       expect(
         SyncRateLimitBuckets.failedFor(
@@ -142,6 +178,48 @@ void main() {
         contains(SyncRateLimitBuckets.fileReserve),
       );
     });
+
+    test('custom message-channel actions use their actual endpoint buckets',
+        () {
+      final incident = makeOp(id: 'incident', table: 'messages').copyWith(
+        data: const {
+          offlineActionKey: createSecurityIncidentOfflineAction,
+        },
+      );
+      final conversation =
+          makeOp(id: 'conversation', table: 'messages').copyWith(
+        data: const {
+          offlineActionKey: createConversationOfflineAction,
+        },
+      );
+
+      expect(
+        SyncRateLimitBuckets.possibleFor(incident),
+        contains(SyncRateLimitBuckets.securityIncidentCreate),
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(incident),
+        isNot(contains(SyncRateLimitBuckets.messageSend)),
+      );
+      expect(
+        SyncRateLimitBuckets.possibleFor(conversation),
+        contains(SyncRateLimitBuckets.conversationCreate),
+      );
+      expect(
+        SyncRateLimitBuckets.failedFor(
+          failure('POST', '/api/v1/security-ops/incidents'),
+          incident,
+        ),
+        SyncRateLimitBuckets.securityIncidentCreate,
+      );
+      expect(
+        SyncRateLimitBuckets.failedFor(
+          failure('POST', '/conversations'),
+          conversation,
+        ),
+        SyncRateLimitBuckets.conversationCreate,
+      );
+    });
   });
 
   group('Retry-After parsing', () {
@@ -186,6 +264,44 @@ void main() {
   });
 
   group('HTTP 429 offline replay handling', () {
+    for (final missingDeadline in <({String label, Headers headers})>[
+      (label: 'headerless', headers: Headers()),
+      (
+        label: 'nonfuture',
+        headers: Headers.fromMap({
+          'retry-after': ['Wed, 21 Oct 2015 07:28:00 GMT'],
+        }),
+      ),
+    ]) {
+      test('${missingDeadline.label} 429 does not starve a later mutation',
+          () async {
+        final api = _OneShotRateLimitedApiClient(missingDeadline.headers);
+        final queue = await makeQueue([
+          makeOp(id: 'rate-limited'),
+          makeOp(id: 'later', table: 'clinic_visits'),
+        ]);
+
+        final processed = await SyncService(
+                enabledLegacyOperations: kTestEnabledLegacyReplays,
+                api: api,
+                queue: queue,)
+            .processQueue();
+
+        expect(api.calls, hasLength(2));
+        expect(processed, 1);
+        expect(queue.all, hasLength(2));
+        final retained = queue.all
+            .singleWhere((operation) => operation.id == 'rate-limited');
+        expect(retained.id, 'rate-limited');
+        expect(retained.retries, 1);
+        expect(retained.status, SyncStatus.pending);
+        expect(
+          queue.all.singleWhere((operation) => operation.id == 'later').status,
+          SyncStatus.committed,
+        );
+      });
+    }
+
     test('preserves the operation retry budget', () async {
       final api = _RateLimitedApiClient(
         Headers.fromMap({
@@ -193,7 +309,10 @@ void main() {
         }),
       );
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
@@ -210,9 +329,12 @@ void main() {
       );
       final queue = await makeQueue([
         makeOp(id: 'op-1'),
-        makeOp(id: 'op-2', table: 'clinic_visits'),
+        makeOp(id: 'op-2'),
       ]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
 
@@ -250,6 +372,7 @@ void main() {
       }
 
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -295,11 +418,185 @@ void main() {
       expect(messageCalls, 1);
       expect(
         api.calls,
-        ['POST /sync/record/grades', 'POST /sync/record/clinic_visits'],
+        ['POST /sync/record/grades', 'POST /clinic-visits'],
       );
       expect(
         queue.all.map((op) => op.id).toSet(),
-        {'message-1', 'message-2'},
+        {'message-1', 'clinic-1', 'message-2'},
+      );
+      expect(
+        queue.all.singleWhere((op) => op.id == 'clinic-1').status,
+        SyncStatus.committed,
+      );
+    });
+
+    test('a chat quota does not delay a queued security incident', () async {
+      final api = RecordingApiClient();
+      final chat = makeOp(id: 'chat', table: 'messages').copyWith(
+        userId: 'user-a',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'Hello',
+          'clientMessageId': 'chat',
+        },
+      );
+      final incident = makeOp(id: 'incident', table: 'messages').copyWith(
+        userId: 'user-a',
+        data: const {
+          offlineActionKey: createSecurityIncidentOfflineAction,
+          'id': 'incident-1',
+          'description': 'Gate breach',
+        },
+      );
+      final queue = await makeQueue([chat, incident]);
+      var chatRequests = 0;
+      var incidentRequests = 0;
+      Future<void> replay(SyncOperation operation) async {
+        if (operation.data[offlineActionKey] ==
+            createSecurityIncidentOfflineAction) {
+          incidentRequests++;
+          return;
+        }
+        chatRequests++;
+        final request = RequestOptions(method: 'POST', path: '/messages');
+        throw DioException(
+          requestOptions: request,
+          response: Response<void>(
+            requestOptions: request,
+            statusCode: 429,
+            headers: Headers.fromMap({
+              'retry-after-long': ['86400'],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      }
+
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-a',
+        currentTenantId: () => 'tenant-1',
+        messageReplay: replay,
+      );
+      await service.processQueue();
+      await queue.enqueue(
+        incident.copyWith(
+          id: 'incident-after',
+          entityId: 'entity-incident-after',
+          data: const {
+            offlineActionKey: createSecurityIncidentOfflineAction,
+            'id': 'incident-2',
+            'description': 'Fence cut',
+          },
+        ),
+      );
+      expect(
+        queue.all
+            .singleWhere((operation) => operation.id == 'incident-after')
+            .retryNotBeforeAt,
+        isNull,
+      );
+      await service.processQueue();
+
+      expect(chatRequests, 1, reason: 'the chat must honor Retry-After');
+      expect(
+        incidentRequests,
+        2,
+        reason: 'both safety reports are independent',
+      );
+      expect(
+        queue.all.map((operation) => operation.id),
+        ['chat', 'incident', 'incident-after'],
+      );
+      expect(
+        queue.all
+            .where((operation) => operation.id.startsWith('incident'))
+            .every((operation) => operation.status == SyncStatus.committed),
+        isTrue,
+      );
+    });
+
+    test('a security quota still backs off the same incident handler',
+        () async {
+      final api = RecordingApiClient();
+      SyncOperation incident(String id) =>
+          makeOp(id: id, table: 'messages').copyWith(
+            userId: 'user-a',
+            data: {
+              offlineActionKey: createSecurityIncidentOfflineAction,
+              'id': id,
+            },
+          );
+      final chat = makeOp(id: 'chat', table: 'messages').copyWith(
+        userId: 'user-a',
+        data: const {
+          'conversationId': 'conversation-1',
+          'content': 'Hello',
+          'clientMessageId': 'chat',
+        },
+      );
+      final queue = await makeQueue([
+        incident('incident-1'),
+        incident('incident-2'),
+        chat,
+      ]);
+      var incidentRequests = 0;
+      var chatRequests = 0;
+      Future<void> replay(SyncOperation operation) async {
+        if (operation.data[offlineActionKey] !=
+            createSecurityIncidentOfflineAction) {
+          chatRequests++;
+          return;
+        }
+        incidentRequests++;
+        final request = RequestOptions(
+          method: 'POST',
+          path: '/security-ops/incidents',
+        );
+        throw DioException(
+          requestOptions: request,
+          response: Response<void>(
+            requestOptions: request,
+            statusCode: 429,
+            headers: Headers.fromMap({
+              'retry-after': ['60'],
+            }),
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      }
+
+      final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
+        api: api,
+        queue: queue,
+        currentUserId: () => 'user-a',
+        currentTenantId: () => 'tenant-1',
+        messageReplay: replay,
+      );
+      await service.processQueue();
+      await service.processQueue();
+
+      final incidents = queue.all.where(
+        (operation) =>
+            operation.data[offlineActionKey] ==
+            createSecurityIncidentOfflineAction,
+      );
+      expect(incidentRequests, 1);
+      expect(chatRequests, 1, reason: 'chat uses a different handler');
+      expect(
+        incidents.map((operation) => operation.retryNotBeforeAt).toSet(),
+        hasLength(1),
+      );
+      expect(
+        incidents.every(
+          (operation) =>
+              operation.rateLimitBucket ==
+              SyncRateLimitBuckets.securityIncidentCreate,
+        ),
+        isTrue,
       );
     });
 
@@ -313,6 +610,7 @@ void main() {
         makeOp(id: 'grade-1', table: 'grades').copyWith(userId: 'user-a'),
       ]);
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -326,8 +624,9 @@ void main() {
       );
       expect(api.preflightCalls, 1);
       expect(
-          attendance.every((operation) => operation.retryNotBeforeAt != null),
-          isTrue);
+        attendance.every((operation) => operation.retryNotBeforeAt != null),
+        isTrue,
+      );
       expect(
         attendance.map((operation) => operation.retryNotBeforeAt).toSet(),
         hasLength(1),
@@ -355,6 +654,7 @@ void main() {
         }),
       );
       final service = SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: queue,
         currentUserId: () => 'user-a',
@@ -397,6 +697,7 @@ void main() {
         isTrue,
       );
       await SyncService(
+        enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
         queue: reloaded,
         currentUserId: () => 'user-a',
@@ -406,18 +707,23 @@ void main() {
       expect(api.calls, 1, reason: 'restart must honor the durable deadline');
     });
 
-    test('preserves budget without inventing a missing deadline', () async {
+    test('missing deadlines consume bounded retries without inventing a date',
+        () async {
       final api = _RateLimitedApiClient(Headers());
       final queue = await makeQueue([
         makeOp(id: 'op-1'),
         makeOp(id: 'op-2'),
       ]);
 
-      await SyncService(api: api, queue: queue).processQueue();
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue();
 
-      expect(api.calls, 1);
+      expect(api.calls, 2);
       expect(queue.all.every((op) => op.status == SyncStatus.pending), isTrue);
-      expect(queue.all.every((op) => op.retries == 0), isTrue);
+      expect(queue.all.every((op) => op.retries == 1), isTrue);
       expect(queue.all.every((op) => op.retryNotBeforeAt == null), isTrue);
     });
   });
@@ -444,7 +750,11 @@ void main() {
       await queue.init();
       final api = RecordingApiClient();
 
-      await SyncService(api: api, queue: queue).processQueue(force: true);
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue(force: true);
 
       final after = DateTime.now().millisecondsSinceEpoch;
       final rebased = queue.all.single.retryNotBeforeAt!;
@@ -468,7 +778,11 @@ void main() {
       ]);
       final api = RecordingApiClient();
 
-      await SyncService(api: api, queue: queue).processQueue(force: true);
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue(force: true);
 
       expect(api.calls, isEmpty);
       expect(queue.all.single.retryNotBeforeAt, absoluteDeadline);

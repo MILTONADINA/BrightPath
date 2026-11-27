@@ -1,40 +1,57 @@
 /**
  * Course Overview Tab
- * Displays courses and sections for the department chair dashboard
+ * Displays courses and sections for the department chair dashboard.
+ * Feature 62 FR-008: also shows the programme's own versioned curriculum rule
+ * (duration, credit, grading, practical, attachment) with no example fallback.
+ * The programme comes from the `programmeId` prop or the
+ * `?universityProgramme=<id>` link parameter (same convention as the
+ * authority-rules screen).
  */
 
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import type { Course } from "@/hooks/useUniversity";
+import type { Course, CourseSection } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import Box from "@mui/material/Box";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { ProgrammeCurriculumRulePanel } from "./ProgrammeCurriculumRulePanel";
 
-interface Section {
-  id: string;
-  section_number: string;
-  status: string;
-  current_enrollment: number;
-  max_enrollment: number;
-  instructor_id?: string;
-}
+/** A course section as listed for the chair; the instructor link is optional. */
+type Section = CourseSection & { instructor_id?: string };
 
 interface CourseOverviewTabProps {
   courses: Course[] | undefined;
   coursesLoading?: boolean;
   onCreateSection: (courseId: string, sectionNumber: string) => void;
+  /** University programme whose curriculum rule governs; never defaulted. */
+  programmeId?: string | null;
 }
 
-export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: CourseOverviewTabProps) {
+export function CourseOverviewTab({ courses, coursesLoading, onCreateSection, programmeId }: CourseOverviewTabProps) {
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const [searchParams] = useSearchParams();
+  const programme = programmeId ?? searchParams.get("universityProgramme");
   return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Card>
+      <CardHeader>
+        <CardTitle>Programme curriculum rule</CardTitle>
+        <CardDescription>Duration, credit and grading come only from the programme&apos;s own rule version</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ProgrammeCurriculumRulePanel organizationId={organizationId} programmeId={programme} />
+      </CardContent>
+    </Card>
     <Card>
       <CardHeader>
         <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <MenuBookIcon sx={{ height: 20, width: 20 }} />
-          Courses & Sections
+          Courses &amp; Sections
         </CardTitle>
         <CardDescription>Manage department courses and their sections</CardDescription>
       </CardHeader>
@@ -83,7 +100,7 @@ export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: 
                           Enrollment: {section.current_enrollment}/{section.max_enrollment}
                         </Box>
                         <Progress
-                          value={(section.current_enrollment / section.max_enrollment) * 100}
+                          value={section.max_enrollment ? ((section.current_enrollment ?? 0) / section.max_enrollment) * 100 : 0}
                           sx={{ height: 6 }}
                         />
                         {!section.instructor_id && (
@@ -119,5 +136,6 @@ export function CourseOverviewTab({ courses, coursesLoading, onCreateSection }: 
         )}
       </CardContent>
     </Card>
+    </Box>
   );
 }

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const getMock = vi.fn();
@@ -42,6 +41,7 @@ describe('OwnerQuickStats', () => {
       collection_rate: 0,
       total_revenue: 450000,
       total_invoiced: 500000,
+      currency: 'USD',
     });
     fetchUpgradeRequests.mockResolvedValue([
       { id: 'r1', status: 'pending' },
@@ -66,6 +66,7 @@ describe('OwnerQuickStats', () => {
     expect(screen.getByText('Require attention')).toBeTruthy();
     // Revenue derived from network metrics (real number, currency formatted)
     expect(screen.getByText(/450,000/)).toBeTruthy();
+    expect(screen.getByText(/\$/)).toBeTruthy();
     // The fabricated literals must be gone.
     expect(screen.queryByText('24')).toBeNull();
     expect(screen.queryByText('KES 1.2M')).toBeNull();
@@ -83,10 +84,27 @@ describe('OwnerQuickStats', () => {
       collection_rate: 0,
       total_revenue: 0,
       total_invoiced: 0,
+      currency: 'USD',
     });
     wrap();
     await waitFor(() => expect(screen.getByText('None pending')).toBeTruthy());
     expect(screen.getByText('0 organizations in network')).toBeTruthy();
     expect(screen.getByText('0 templates available')).toBeTruthy();
+  });
+
+  it('does not borrow an arbitrary organization currency when the metric omits its unit', async () => {
+    getMock.mockResolvedValue({ data: [{ id: 'o1', currency: 'KES' }] });
+    fetchNetworkMetrics.mockResolvedValue({
+      attendance_rate: 0,
+      collection_rate: 0,
+      total_revenue: 12345,
+      total_invoiced: 15000,
+      currency: null,
+    });
+    wrap();
+    await waitFor(() =>
+      expect(screen.getByText('Currency unavailable')).toBeTruthy(),
+    );
+    expect(screen.queryByText(/12,345/)).toBeNull();
   });
 });

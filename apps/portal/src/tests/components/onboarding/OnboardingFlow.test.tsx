@@ -70,7 +70,7 @@ import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import type { OnboardingStepConfig } from '@/types/onboarding';
 
 // Create mock step components
-const MockStep1 = vi.fn(({ onNext, onSkip, onBack }: { onNext: () => void; onSkip?: () => void; onBack?: () => void }) =>
+const MockStep1 = vi.fn(({ onNext, onSkip, onBack }: { onNext: () => void; onSkip?: (reason: string) => void; onBack?: () => void }) =>
   React.createElement('div', { 'data-testid': 'step-1' },
     React.createElement('span', null, 'Step 1 Content'),
     React.createElement('button', { 'data-testid': 'next-btn', onClick: onNext }, 'Next'),
@@ -255,7 +255,7 @@ describe('OnboardingFlow', () => {
 
   it('returns null when currentStepConfig is null after loading', () => {
     mockOnboardingState.state = { current_step: 99, completed_at: null, correlation_id: 'corr-123' };
-    const { container } = renderFlow();
+    renderFlow();
     // Should render nothing (returns null) after redirect effect
     // The effect should trigger refreshSession + navigate
     expect(mockRefreshSession).toHaveBeenCalled();

@@ -13,6 +13,14 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateFacultyDto {
+  @ApiProperty({
+    description: 'Owning organization identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsNotEmpty()
+  organization_id!: string;
+
   @ApiProperty({ description: 'Faculty name', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
@@ -36,9 +44,10 @@ export class CreateFacultyDto {
   @IsOptional()
   dean_id?: string;
 
-  @ApiPropertyOptional({ description: 'Faculty description' })
+  @ApiPropertyOptional({ description: 'Faculty description', maxLength: 2000 })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -73,6 +82,7 @@ export class UpdateFacultyDto {
   faculty_code?: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Dean identifier',
     format: 'uuid',
     nullable: true,
@@ -81,9 +91,10 @@ export class UpdateFacultyDto {
   @IsOptional()
   dean_id?: string | null;
 
-  @ApiPropertyOptional({ description: 'Faculty description' })
+  @ApiPropertyOptional({ description: 'Faculty description', maxLength: 2000 })
   @IsString()
   @IsOptional()
+  @MaxLength(2000)
   description?: string;
 
   @ApiPropertyOptional({
@@ -113,7 +124,11 @@ export class FacultyResponseDto {
   @ApiProperty({ description: 'Faculty code' })
   code!: string;
 
-  @ApiPropertyOptional({ description: 'Dean identifier', nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Dean identifier',
+    nullable: true,
+  })
   dean_id?: string | null;
 
   @ApiPropertyOptional({ description: 'Dean details', nullable: true })
@@ -122,7 +137,11 @@ export class FacultyResponseDto {
     last_name: string;
   } | null;
 
-  @ApiPropertyOptional({ description: 'Faculty description', nullable: true })
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Faculty description',
+    nullable: true,
+  })
   description?: string | null;
 
   @ApiPropertyOptional({

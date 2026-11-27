@@ -2,10 +2,9 @@ import {
   Controller,
   Get,
   Post,
-  Body,
   Param,
   UseGuards,
-  Request,
+  Header,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -14,90 +13,80 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiExtraModels,
-  ApiOkResponse,
-  getSchemaPath,
+  ApiNotFoundResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+  ApiResponse,
 } from '@nestjs/swagger';
-import { OnboardingService } from './onboarding.service';
-import {
-  OnboardingInvitationAcceptanceService,
-  AuthenticatedUser,
-} from './onboarding-invitation-acceptance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import type { AuthenticatedRequest } from '../types/express';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
-import { AcceptInvitationDto } from './dto/accept-invitation.dto';
-import { CreateInvitationDto } from './dto/create-invitation.dto';
-import { CreateInvitationResponseDto } from './dto/create-invitation-response.dto';
-import { AcceptInvitationResponseDto } from './dto/accept-invitation-response.dto';
-import {
-  InvitationLookupErrorResponseDto,
-  InvitationPreviewResponseDto,
-} from './dto/invitation-preview-response.dto';
+import { operationDisabled } from '../identity/identity-requirement-gate';
 
+/**
+ * Legacy plaintext-token invitation routes (user_invitations_v2).
+ *
+ * O-21-2 (DECIDED 2026-10-09) and DC-3: these routes are absent from the
+ * release build and server-denied until the contract step removes them. Each
+ * handler answers the one registered disabled-operation refusal (O-53-4 /
+ * DC-5: 404 RELEASE.OPERATION.DISABLED) before any read, validation pipe or
+ * write, so nothing reaches user_invitations_v2 through this controller.
+ * Issue and acceptance live on /identity/invitations (feature 21, FR-019,
+ * FR-020). Routes and role metadata are kept so the D5 inventory test
+ * (identity-FR-005-O-21-2-legacy-inventory.spec.ts) can prove they refuse.
+ *
+ * No request body or path pipe is bound: a validation 400 would make the
+ * refusal distinguishable from the byte-identical 404.
+ */
 @ApiTags('Onboarding')
-@ApiExtraModels(InvitationPreviewResponseDto, InvitationLookupErrorResponseDto)
+@ApiNotFoundResponse({
+  description: 'Disabled operation (O-21-2): RELEASE.OPERATION.DISABLED',
+})
 @Controller('onboarding')
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OnboardingInvitationsController {
-  constructor(
-    private readonly onboardingService: OnboardingService,
-    private readonly acceptanceService: OnboardingInvitationAcceptanceService,
-  ) {}
-
+  /** O-21-2 / DC-3: legacy plaintext-token issue is denied; use POST /identity/invitations. */
   @Post('invitations')
   @ApiBearerAuth('supabase-jwt')
-  @ApiOperation({ summary: 'Create an invitation for a new user' })
-  @ApiCreatedResponse({ type: CreateInvitationResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
+  @ApiOperation({ summary: 'Disabled: legacy invitation issue (O-21-2)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
-  async createInvitation(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: CreateInvitationDto,
-  ) {
-    const tenantId = req.user?.tenant_id || '';
-    const userId = req.user?.userId || req.user?.sub;
-
-    return this.onboardingService.createInvitation(tenantId, userId, dto);
+  createInvitation(): never {
+    throw operationDisabled();
   }
 
-  /**
-   * Look up an invitation by its token.
-   * Public — used before user is authenticated.
-   */
+  /** O-21-2 / DC-3: plaintext-token lookup is denied; no token is read. */
   @Get('invitation/:token')
-  @ApiOperation({ summary: 'Look up an invitation by token' })
-  @ApiOkResponse({
-    schema: {
-      oneOf: [
-        { $ref: getSchemaPath(InvitationPreviewResponseDto) },
-        { $ref: getSchemaPath(InvitationLookupErrorResponseDto) },
-      ],
-    },
+  @ApiOperation({
+    summary: 'Disabled: legacy invitation lookup (O-21-2)',
+    deprecated: true,
   })
-  @Throttle({ long: { ttl: 60000, limit: 10 } }) // 10/min — prevent brute-force token guessing
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
+  @Header('Cache-Control', 'no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
   @Public()
-  async getInvitationByToken(@Param('token') token: string) {
-    return this.acceptanceService.getInvitationByToken(token);
+  getInvitationByToken(@Param('token') _token: string): never {
+    throw operationDisabled();
   }
 
-  /** Accept an invitation for the authenticated user by token. */
+  /** O-21-2 / DC-3: legacy acceptance is denied; use POST /identity/invitations/accept. */
   @Post('invitation/accept')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiBearerAuth('supabase-jwt')
-  @ApiOkResponse({ type: AcceptInvitationResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  @ApiForbiddenResponse({ description: 'Forbidden' })
   @SkipRoles()
-  @ApiOperation({ summary: 'Accept an invitation' })
-  async acceptInvitation(
-    @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: AcceptInvitationDto,
-  ) {
-    return this.acceptanceService.acceptInvitation(user, dto);
+  @ApiOperation({ summary: 'Disabled: legacy invitation acceptance (O-21-2)' })
+  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: always refused; no success body' })
+  acceptInvitation(): never {
+    throw operationDisabled();
   }
 }

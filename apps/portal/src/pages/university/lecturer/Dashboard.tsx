@@ -11,7 +11,7 @@ import UploadIcon from "@mui/icons-material/Upload";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { useLecturerCourses, type CourseSection } from "@/hooks/useUniversity";
+import { useLecturerCourses, useLecturerStats, type CourseSection } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -19,32 +19,38 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function LecturerDashboard() {
-  const { user, tenantId, } = useAuth();
+  // `tenantId` is not a member of AuthContext — the destructure yielded
+  // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
+  // tiles rendered 0 with no spinner and no error. The context exposes
+  // getCurrentTenantId().
+  const { user, getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("courses");
 
   // Use hooks instead of inline queries
-  const { data: myCourses, isLoading: coursesLoading } = useLecturerCourses(tenantId, user?.id);
-  
-  // Placeholder for upcoming classes (would need dedicated hook)
-  const upcomingClasses: unknown[] = [];
-  
-  // Placeholder for pending grades (would need dedicated hook)
-  const pendingGrades = 0;
+  const { data: myCourses, isLoading: coursesLoading, error: coursesError, refetch } = useLecturerCourses(tenantId, user?.id);
+  const { data: lecturerStats, isLoading: statsLoading, error: statsError, refetch: refetchStats } =
+    useLecturerStats(tenantId, user?.id);
 
-  // Calculate stats from course data
-  const totalStudents = myCourses?.reduce(
-    (acc: number, course: { current_enrollment?: number }) => acc + (course.current_enrollment || 0),
-    0
-  ) || 0;
-
+  // INV-TRUTH-002 / INV-TRUTH-004: only aggregates whose backend query is
+  // lecturer-scoped are displayed. `upcomingClasses` traverses the K-12 class-
+  // teacher relation with no date predicate, so it cannot measure this viewer.
   const statCards = [
-    { label: "My Courses", value: myCourses?.length || 0, icon: MenuBookIcon, color: "#2563eb" },
-    { label: "Total Students", value: totalStudents, icon: PeopleIcon, color: "#16a34a" },
-    { label: "Pending Grades", value: pendingGrades || 0, icon: AssignmentTurnedInIcon, color: "#ea580c" },
-    { label: "Today's Classes", value: upcomingClasses?.length || 0, icon: CalendarTodayIcon, color: "#9333ea" },
+    { label: "My Courses", value: lecturerStats?.myCourses ?? "—", icon: MenuBookIcon, color: "#2563eb" },
+    { label: "Total Students", value: lecturerStats?.totalStudents ?? "—", icon: PeopleIcon, color: "#16a34a" },
+    { label: "Pending Grades", value: lecturerStats?.pendingGrades ?? "—", icon: AssignmentTurnedInIcon, color: "#ea580c" },
   ];
+
+  if (coursesLoading || statsLoading) {
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+  }
+  if (coursesError || statsError) {
+    return <ErrorState error={coursesError ?? statsError} title="Failed to load lecturer dashboard" retry={() => { void refetch(); void refetchStats(); }} />;
+  }
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -72,7 +78,7 @@ export default function LecturerDashboard() {
       </Box>
 
       {/* Stats Grid */}
-      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -114,7 +120,8 @@ export default function LecturerDashboard() {
                           {section.university_courses?.code} - Section {section.section_number}
                         </CardDescription>
                       </div>
-                      <Badge>{section.university_courses?.credits || 3} CR</Badge>
+                      {/* INV-TRUTH-002: missing credits are unknown, not a plausible three-credit course. */}
+                      <Badge>{section.university_courses?.credits ?? "—"} CR</Badge>
                     </Box>
                   </CardHeader>
                   <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -127,7 +134,7 @@ export default function LecturerDashboard() {
                         </span>
                       </Box>
                       <Progress
-                        value={(section.current_enrollment / section.max_enrollment) * 100}
+                        value={section.max_enrollment ? ((section.current_enrollment ?? 0) / section.max_enrollment) * 100 : 0}
                         sx={{ height: 8 }}
                       />
                     </div>

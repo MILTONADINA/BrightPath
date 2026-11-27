@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchPricingTiers: vi.fn().mockResolvedValue([
-    { id: 'tier-1', name: 'Starter', monthly_price: 0 },
-    { id: 'tier-2', name: 'Growth', monthly_price: 49 },
+    { id: 'tier-1', name: 'Starter', price_monthly: '0.00' },
+    { id: 'tier-2', name: 'Growth', price_monthly: '49.00' },
   ]),
 }));
 

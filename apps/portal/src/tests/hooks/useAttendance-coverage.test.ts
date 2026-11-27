@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
+import { AxiosHeaders } from 'axios';
 
 // Mock dependencies
 vi.mock('@/lib/backend-api', () => ({
@@ -85,6 +86,25 @@ describe('useAttendance hook', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
       expect(result.current.attendanceRecords).toEqual(records);
+    });
+
+    it('forwards the startDate/endDate window and page limit to the backend DTO names', async () => {
+      mockGet.mockResolvedValue({
+        data: [],
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      });
+      renderHook(
+        () => useAttendance({ startDate: '2026-06-01', endDate: '2026-08-22', limit: 100 }),
+        { wrapper: createWrapper() },
+      );
+      await waitFor(() => expect(mockGet).toHaveBeenCalled());
+      const url = String(mockGet.mock.calls[0][0]);
+      expect(url).toContain('startDate=2026-06-01');
+      expect(url).toContain('endDate=2026-08-22');
+      expect(url).toContain('limit=100');
     });
 
     it('should pass filter params to the API', async () => {

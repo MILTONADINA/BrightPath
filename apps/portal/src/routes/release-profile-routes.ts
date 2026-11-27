@@ -1,0 +1,101 @@
+/**
+ * Feature 13 FR-003 (LB-06-F15, decision O-13-1): the version-controlled
+ * release state of portal routes whose backend operations are absent from the
+ * active release profile.
+ *
+ * The `/departments` admin CRUD maps to no list A row of
+ * FIRST_SCHOOL_PORTAL_V1, so its route and every navigation entry to it are
+ * absent from the release build. A development or test build keeps the
+ * screen so it stays verifiable against the backend, which mirrors the
+ * backend rule (`department-release-profile.helper.ts`): any other build mode,
+ * including an unknown one, is treated as a release build.
+ *
+ * This is data under version control, not an environment switch: admitting a
+ * route is an edit of this list together with the backend profile row.
+ */
+export const PORTAL_RELEASE_PROFILE_ID = "FIRST_SCHOOL_PORTAL_V1";
+
+export type PortalRouteReleaseState = "ABSENT" | "ENABLED";
+
+/**
+ * Feature 21 FR-005 / X-01 (matrix row X-01): no guardian or learner journey
+ * is in the first release profile. Every `/parent/*` screen is ABSENT in a
+ * release build, so a route, a role label or a client flag can never open one;
+ * development and test builds keep them to stay verifiable against the
+ * backend. `/parent/child-grades` is listed here AND unmounted in
+ * `parent.routes.tsx`: feature-01 FR-014 says no guardian sees publication
+ * through BrightPath in the first profile, whatever the build.
+ *
+ * Same rule for the learner (matrix rows S-01/S-02, "Ordered build plan" step 8):
+ * Q-07 (2026-11-24) left the learner self-access requirement open, so no learner
+ * route is in FIRST_SCHOOL_PORTAL_V1 either. The seed's learner principal is
+ * local-staging TEST DATA, and every `/student/*` screen is ABSENT in a release
+ * build; `/student/grades` additionally stays out until Q-06 settles the
+ * publication audience, like the guardian's child-grades screen.
+ */
+export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
+  Record<string, PortalRouteReleaseState>
+> = Object.freeze({
+  "/departments": "ABSENT",
+  "/parent/home": "ABSENT",
+  "/parent/dashboard": "ABSENT",
+  "/parent/child-grades": "ABSENT",
+  "/parent/child-attendance": "ABSENT",
+  "/parent/child-fees": "ABSENT",
+  "/parent/messages": "ABSENT",
+  "/parent/profile": "ABSENT",
+  "/parent/consent": "ABSENT",
+  "/parent/links": "ABSENT",
+  "/student/home": "ABSENT",
+  "/student/grades": "ABSENT",
+  "/student/attendance": "ABSENT",
+  "/student/timetable": "ABSENT",
+  "/student/materials": "ABSENT",
+  "/student/fees": "ABSENT",
+  "/student/announcements": "ABSENT",
+  "/student/counseling": "ABSENT",
+  "/student/stats": "ABSENT",
+  "/student/guardians": "ABSENT",
+  "/student/disciplinary": "ABSENT",
+  "/student/services": "ABSENT",
+  "/student/assignments": "ABSENT",
+  "/student/assignments/:assignmentId": "ABSENT",
+  "/student/lms/quizzes/:quizId": "ABSENT",
+  "/student/lms/materials/:materialId/transcript": "ABSENT",
+});
+
+const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([
+  "development",
+  "test",
+]);
+
+/** The Vite build mode of this bundle (`production` for a release build). */
+export function currentBuildMode(): string {
+  return import.meta.env.MODE;
+}
+
+/**
+ * Whether a route path is part of this build. A path the profile does not
+ * list is unaffected; a listed path is present only when the profile enables
+ * it or the bundle is an explicit development or test build.
+ */
+export function portalRouteInBuild(
+  path: string,
+  mode: string = currentBuildMode(),
+  profile: Readonly<Record<string, PortalRouteReleaseState>> = PORTAL_RELEASE_PROFILE_ROUTES,
+): boolean {
+  if (!Object.prototype.hasOwnProperty.call(profile, path)) return true;
+  if (profile[path] === "ENABLED") return true;
+  return NON_RELEASE_BUILD_MODES.has(mode);
+}
+
+/** The route objects of `routes` whose path is part of this build. */
+export function routesInBuild<T extends { path?: string }>(
+  routes: readonly T[],
+  mode: string = currentBuildMode(),
+  profile: Readonly<Record<string, PortalRouteReleaseState>> = PORTAL_RELEASE_PROFILE_ROUTES,
+): T[] {
+  return routes.filter(
+    (route) => route.path === undefined || portalRouteInBuild(route.path, mode, profile),
+  );
+}

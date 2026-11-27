@@ -6,10 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/api/vendor', () => ({
   vendorService: {
     fetchVendorMetrics: vi.fn().mockResolvedValue({
-      total_tenants: 10,
-      active_tenants: 8,
-      mrr: 5000,
-      arr: 60000,
+      totalTenants: 10,
+      activeTenants: 8,
+      totalRevenue: '60000.00',
+      monthlyRecurringRevenue: '5000.00',
+      churnRate: null,
+      growthRate: null,
     }),
   },
 }));

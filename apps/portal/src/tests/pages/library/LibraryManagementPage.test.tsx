@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,13 +9,21 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const library = vi.hoisted(() => ({ books: null as any, borrowings: null as any, isLoading: true }));
 vi.mock('@/hooks/useLibrary', () => ({
-  useLibraryBooks: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryBorrowings: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLibraryBooks: () => ({ data: library.books, isLoading: library.isLoading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useLibraryBorrowings: () => ({ data: library.borrowings, isLoading: library.isLoading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    formatCurrency: (amount: number) => `ETB ${amount}`,
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -62,8 +70,30 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LibraryManagementPage', () => {
+  beforeEach(() => {
+    library.books = null;
+    library.borrowings = null;
+    library.isLoading = true;
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<LibraryManagementPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('R121-35 / INV-TIME-001: does not count a borrowing due on the tenant day as overdue', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T00:30:00.000Z'));
+    library.books = [];
+    library.borrowings = [{
+      id: 'br-today', book_id: 'bk1', borrowed_date: '2026-08-01',
+      due_date: '2026-08-21T00:00:00.000Z', returned_date: null,
+    }];
+    library.isLoading = false;
+
+    const { getByText } = wrap(<LibraryManagementPage />);
+    const card = getByText('Overdue').closest('[data-testid="card"]');
+    expect(card?.querySelector('[data-testid="cardcontent"]')?.textContent?.trim()).toBe('0');
   });
 });

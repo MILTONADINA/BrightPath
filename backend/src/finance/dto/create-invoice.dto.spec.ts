@@ -44,7 +44,7 @@ describe('CreateInvoiceWithItemsDto', () => {
     const dto = plainToInstance(CreateInvoiceDto, {
       student_id: '550e8400-e29b-41d4-a716-446655440000',
       due_date: '2026-12-31',
-      line_items: [{ description: 'Tuition', amount: 5000 }],
+      line_items: [{ description: 'Tuition', amount: '5000.00' }],
     });
     const errors = await validate(dto);
     expect(Array.isArray(errors)).toBe(true);
@@ -62,6 +62,30 @@ describe('CreateInvoiceWithItemsDto', () => {
     expect(errors.find((e) => e.property === 'issue_date')).toBeDefined();
   });
 
+  it('rejects offset instants and a due day before the issue day', async () => {
+    const base = {
+      invoice_number: 'INV-CALENDAR',
+      student_id: '11111111-1111-1111-1111-111111111111',
+      academic_year_id: '22222222-2222-2222-2222-222222222222',
+    };
+    const offset = plainToInstance(CreateInvoiceWithItemsDto, {
+      ...base,
+      issue_date: '2026-08-23',
+      due_date: '2026-08-23T00:00:00+03:00',
+    });
+    const reversed = plainToInstance(CreateInvoiceWithItemsDto, {
+      ...base,
+      issue_date: '2026-08-24',
+      due_date: '2026-08-23',
+    });
+    expect(
+      (await validate(offset)).find((error) => error.property === 'due_date'),
+    ).toBeDefined();
+    expect(
+      (await validate(reversed)).find((error) => error.property === 'due_date'),
+    ).toBeDefined();
+  });
+
   it('plain instantiation does not throw', () => {
     expect(() => new CreateInvoiceWithItemsDto()).not.toThrow();
   });
@@ -75,7 +99,9 @@ describe('CreateInvoiceWithItemsDto', () => {
     issue_date: '2026-03-01',
     due_date: '2026-03-31',
   };
-  const validItem = () => ({ description: 'Tuition', amount: 5000 });
+  // INV-MONEY-002: invoice_items.amount is @db.Decimal, so the transport
+  // value is an exact decimal STRING (a JSON number is the falsified shape).
+  const validItem = () => ({ description: 'Tuition', amount: '5000.00' });
 
   it('accepts exactly 200 items (boundary)', async () => {
     const dto = plainToInstance(CreateInvoiceWithItemsDto, {
@@ -99,18 +125,37 @@ describe('InvoiceItemDto', () => {
   it('accepts a minimum item', async () => {
     const dto = plainToInstance(InvoiceItemDto, {
       description: 'Tuition',
-      amount: 5000,
+      amount: '5000.00',
     });
     expect(await validate(dto)).toHaveLength(0);
   });
 
   it('rejects missing description', async () => {
-    const dto = plainToInstance(InvoiceItemDto, { amount: 100 });
+    const dto = plainToInstance(InvoiceItemDto, { amount: '100.00' });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'description')).toBeDefined();
   });
 
-  it('rejects non-number amount', async () => {
+  // INV-CONTRACT-007: invoice_items.description is VARCHAR(255). This invokes
+  // the real class-validator metadata instead of restating the bound.
+  it('accepts 255 description characters and rejects 256', async () => {
+    const errorsFor = async (length: number) =>
+      validate(
+        plainToInstance(InvoiceItemDto, {
+          description: 'x'.repeat(length),
+          amount: '100.00',
+        }),
+      );
+    expect(
+      (await errorsFor(255)).filter((e) => e.property === 'description'),
+    ).toHaveLength(0);
+    expect(
+      (await errorsFor(256)).find((e) => e.property === 'description')
+        ?.constraints,
+    ).toHaveProperty('maxLength');
+  });
+
+  it('rejects a non-decimal amount', async () => {
     const dto = plainToInstance(InvoiceItemDto, {
       description: 'X',
       amount: 'lots',
@@ -119,10 +164,22 @@ describe('InvoiceItemDto', () => {
     expect(errors.find((e) => e.property === 'amount')).toBeDefined();
   });
 
+  // INV-MONEY-002: a JSON number for a Decimal-backed field is the shape the
+  // clause falsifies — @IsExactMoney rejects it at the 400 boundary rather than
+  // letting IEEE-754 rounding reach the ledger.
+  it('rejects a JSON number amount', async () => {
+    const dto = plainToInstance(InvoiceItemDto, {
+      description: 'X',
+      amount: 5000,
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'amount')).toBeDefined();
+  });
+
   it('rejects invalid fee_profile_id UUID', async () => {
     const dto = plainToInstance(InvoiceItemDto, {
       description: 'X',
-      amount: 100,
+      amount: '100.00',
       fee_profile_id: 'not-uuid',
     });
     const errors = await validate(dto);
@@ -140,7 +197,7 @@ describe('InvoiceItemDto', () => {
       academic_year_id: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
       issue_date: '2026-03-01',
       due_date: '2026-03-31',
-      items: [{ description: 'Tuition', amount: 5000 }],
+      items: [{ description: 'Tuition', amount: '5000.00' }],
     });
     // The factory's job is to convert plain objects into class instances
     // — verify it actually fired.

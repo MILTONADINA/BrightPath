@@ -161,7 +161,7 @@ describe('useReauth', () => {
       expect(outcome?.error).toContain('Not authenticated');
     });
 
-    it('calls performReauth with the password', async () => {
+    it('calls performReauth with the password and no elevation by default', async () => {
       const { result } = renderHook(() =>
         useReauth({ entityType: 'grades' })
       );
@@ -171,7 +171,10 @@ describe('useReauth', () => {
         await result.current.reauth('my-secret-password');
       });
 
-      expect(mockPerformReauth).toHaveBeenCalledWith('my-secret-password');
+      // feature-42 FR-009 (BP-SESSION-ELEVATE-001): reauth takes the password
+      // plus an optional purpose-bound elevation, so the password-only call
+      // forwards `undefined` rather than inventing one.
+      expect(mockPerformReauth).toHaveBeenCalledWith('my-secret-password', undefined);
     });
 
     it('clears isReauthRequired on successful reauth', async () => {
@@ -205,11 +208,9 @@ describe('useReauth', () => {
       });
 
       expect(mockLogSensitiveAction).toHaveBeenCalledWith(
-        'user-123',
         'modify',
         'payroll',
-        'e1',
-        true
+        'e1'
       );
     });
 

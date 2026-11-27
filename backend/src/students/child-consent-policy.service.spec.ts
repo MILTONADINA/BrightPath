@@ -78,6 +78,29 @@ describe('ChildConsentPolicyService', () => {
       });
       expect((await service.getPolicy('t1')).minorAgeThreshold).toBe(13);
     });
+
+    it('reads through the supplied transaction client during student creation', async () => {
+      const tx = {
+        tenant_settings: {
+          findFirst: jest.fn().mockResolvedValue({
+            settings: { enabled: true, minor_age_threshold: 16 },
+          }),
+        },
+      };
+
+      await expect(service.getPolicy('t1', tx as any)).resolves.toMatchObject({
+        enabled: true,
+        minorAgeThreshold: 16,
+      });
+      expect(tx.tenant_settings.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          setting_category: 'child_consent_policy',
+        },
+        select: { settings: true },
+      });
+      expect(prisma.tenant_settings.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   // ---- assessMinor ----
@@ -96,6 +119,14 @@ describe('ChildConsentPolicyService', () => {
       const r = service.assessMinor('not-a-date', policy);
       expect(r.isMinor).toBe(false);
       expect(Number.isNaN(r.age)).toBe(true);
+    });
+    it('drops a year when the birthday is still ahead this UTC month', () => {
+      const now = new Date();
+      const day = now.getUTCDate() === 28 ? 27 : now.getUTCDate() + 1;
+      const dob = new Date(Date.UTC(now.getUTCFullYear() - 10, now.getUTCMonth(), day));
+      const r = service.assessMinor(dob.toISOString().slice(0, 10), { ...policy, minorAgeThreshold: 10 });
+      expect(r.age).toBe(9);
+      expect(r.isMinor).toBe(true);
     });
   });
 
@@ -253,7 +284,36 @@ describe('ChildConsentPolicyService', () => {
         age_at_enrollment: 8,
         recorded_by: 'user-1',
         source: 'student_creation',
+        status: 'granted',
       });
+    });
+
+    it('creates a pending request rather than granting verifiable consent from contact data', async () => {
+      const tx = { parental_consents: { create: jest.fn() } } as any;
+      await service.recordConsent(tx, {
+        tenantId: 'tenant-consent',
+        studentId: 'student-pending',
+        policy: {
+          enabled: true,
+          minorAgeThreshold: 13,
+          consentBasis: 'verifiable_parental_consent',
+          requireGuardianForMinor: true,
+        },
+        age: 9,
+        recordedBy: 'staff-1',
+      });
+
+      const data = tx.parental_consents.create.mock.calls[0][0].data;
+      expect(data).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tenant-consent',
+          student_id: 'student-pending',
+          consent_type: 'verifiable_parental_consent',
+          granted: false,
+          granted_at: null,
+        }),
+      );
+      expect(JSON.parse(data.notes).status).toBe('pending_verification');
     });
   });
 });

@@ -1,21 +1,51 @@
 // Edge Function: Generate Student Report
-import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "../_shared/release-contained-serve.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { reportGradeVisibility } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
-import { fetchAllAttendanceEntries } from "./attendance-entries.ts";
+import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
+import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
+import {
+  type AttendanceQuery,
+  fetchAllAttendanceEntries,
+  studentAttendancePage,
+  termAttendanceBounds,
+} from "./attendance-entries.ts";
+import {
+  fetchAllStudentGrades,
+  studentGradePage,
+  type StudentGradeQuery,
+} from "./grade-entries.ts";
 import {
   buildRemarks,
   buildStudentName,
   calculateAcademicAverages,
-  selectCallerRole,
 } from "./report-helpers.ts";
+import { loadCurrentStudentEnrollment } from "./current-enrollment.ts";
 
 interface ReportRequest {
   studentId: string;
   termId?: string;
+}
+
+interface StudentReportGrade {
+  id: string;
+  subject_id?: string | null;
+  marks_obtained?: string | number | null;
+  max_marks?: string | number | null;
+  percentage?: string | number | null;
+  remarks?: string | null;
+  entered_at?: string | null;
+  verified_at?: unknown;
+  subject?: { name?: string | null; code?: string | null } | null;
+  assessment?: {
+    name?: string | null;
+    status?: string | null;
+    type?: string | null;
+    weight?: string | number | null;
+  } | null;
 }
 
 serve(async (req: Request) => {
@@ -56,14 +86,18 @@ serve(async (req: Request) => {
     // reading another student's profile/grades/attendance.
     //
     // Roles live in the canonical `user_roles` table (the `profiles` table has
-    // NO `role` column), scoped to the caller's tenant. Take the most
-    // privileged role so isReportPrivileged() reflects their highest authority.
-    const { data: callerRoles } = await supabase
+    // NO `role` column), scoped to the caller's tenant. organization_id comes
+    // along because user_roles rows are SCHOOL-scoped and a tenant holds many
+    // schools — the staff gate below has to prove the caller's scope covers
+    // this student's school.
+    const { data: callerRoles, error: callerRolesError } = await supabase
       .from("user_roles")
-      .select("role")
+      .select("role, organization_id")
       .eq("user_id", callerUserId)
       .eq("tenant_id", tenantId);
-    const callerRole = selectCallerRole(callerRoles);
+    if (callerRolesError) {
+      return reportReadUnavailable(req);
+    }
 
     const body: ReportRequest = await req.json().catch(
       () => ({} as ReportRequest),
@@ -87,10 +121,7 @@ serve(async (req: Request) => {
       .select(
         `
         *,
-        profile:profiles(full_name, email),
-        class_sections:student_enrollments(
-          class_section:class_sections(name, grade_levels(name))
-        )
+        profile:profiles(full_name, email)
       `,
       )
       .eq("id", studentId)
@@ -98,7 +129,10 @@ serve(async (req: Request) => {
       .is("deleted_at", null)
       .maybeSingle();
 
-    if (studentError || !student) {
+    if (studentError) {
+      return reportReadUnavailable(req);
+    }
+    if (!student) {
       return new Response(JSON.stringify({ error: "Student not found" }), {
         status: 404,
         headers: {
@@ -108,24 +142,44 @@ serve(async (req: Request) => {
       });
     }
 
-    // Fail-closed authZ gate. Privileged staff (admin/school_admin/principal/
-    // finance tier) may pull any tenant-scoped student's report. Otherwise the
-    // caller may only pull their OWN report (student.profile_id ===
-    // callerUserId) or that of a child they are verifiably linked to via
-    // parent_student_links. Everyone else (other students, unrelated parents,
-    // weak support staff, unknown roles) is denied.
-    if (!isReportPrivileged(callerRole)) {
+    // Fail-closed authZ gate. STAFF pass only on the academic-records
+    // capability, scoped to the student's school; otherwise the caller may pull
+    // their OWN report (student.profile_id === callerUserId) or that of a child
+    // they are verifiably linked to as a guardian.
+    //
+    // The staff half used to be `isReportPrivileged(callerRole)` ->
+    // `getRoleLevel(role) <= MAX_INVITER_LEVEL` (35). A hierarchy level is a
+    // RANKING, not a capability: bursar/finance (35, plus the
+    // university_bursar / finance_officer / accountant aliases), professor
+    // (35), games_master and discipline_master (32), industrial_liaison (33),
+    // attachment_coordinator (34) and even vendor (1) skipped the ownership
+    // branch entirely and pulled any student's grades, attendance and remarks
+    // by id — across schools, because the check was organization-blind.
+    if (
+      !hasReportCardStaffAccess(
+        callerRoles,
+        (student as { organization_id?: string }).organization_id,
+      )
+    ) {
       let allowed =
         (student as { profile_id?: string }).profile_id === callerUserId;
       if (!allowed) {
-        const { data: link } = await supabase
-          .from("parent_student_links")
-          .select("id")
-          .eq("parent_id", callerUserId)
-          .eq("student_id", studentId)
-          .eq("tenant_id", tenantId)
-          .maybeSingle();
-        allowed = !!link;
+        // INV-CONTRACT-006 (F1152): the legacy `parent_student_links` table is
+        // no longer written by anything — POST /guardians/link writes
+        // `student_guardians`, and ParentChildGuard reads guardians ->
+        // student_guardians. Reading only the legacy table denied every parent
+        // linked since that migration. The shared helper checks the canonical
+        // chain first, the legacy table second, and reports a failed read
+        // distinctly from "not linked" (INV-CONC-003).
+        const link = await isGuardianLinkedToStudent(supabase, {
+          userId: callerUserId,
+          studentId,
+          tenantId,
+        });
+        if (!link.ok) {
+          return reportReadUnavailable(req);
+        }
+        allowed = link.linked;
       }
       if (!allowed) {
         return new Response(
@@ -143,31 +197,50 @@ serve(async (req: Request) => {
       }
     }
 
+    const currentEnrollment = await loadCurrentStudentEnrollment(
+      supabase,
+      tenantId,
+      studentId,
+    );
+    if (currentEnrollment.error) {
+      return reportReadUnavailable(req);
+    }
+
     // Get grades for the student (tenant-scoped + honor soft-delete). The
     // `grades` table HAS a nullable `deleted_at` column (mirror the sibling
     // report-card / class-performance filter). It has no `exams` relation and
     // no `score` column — it links to `assessments` via assessment_id, carries
     // a direct `term_id` FK, and stores the mark in `marks_obtained`
     // (DECIMAL) / `percentage`. Query against the real schema.
-    let gradesQuery = supabase
-      .from("grades")
-      .select(
-        `
-        *,
+    const gradeSelect = `
+        id,
+        subject_id,
+        marks_obtained,
+        max_marks,
+        percentage,
+        remarks,
+        entered_at,
+        verified_at,
         subject:subjects(name, code),
-        assessment:assessments(name, type)
-      `,
-      )
-      .eq("student_id", studentId)
-      .eq("tenant_id", tenantId)
-      .is("deleted_at", null);
-
-    if (termId) {
-      gradesQuery = gradesQuery.eq("term_id", termId);
-    }
-
-    const { data: grades, error: gradesError } = await gradesQuery;
-    if (gradesError) {
+        assessment:assessments!inner(name, type, status, weight)
+      `;
+    let allGrades: StudentReportGrade[];
+    try {
+      allGrades = await fetchAllStudentGrades(
+        studentGradePage(
+          () =>
+            supabase.from("grades").select(
+              gradeSelect,
+            ) as unknown as StudentGradeQuery<StudentReportGrade>,
+          {
+            studentId,
+            tenantId,
+            ...(termId ? { termId } : {}),
+            liveAssessmentEmbed: "assessment",
+          },
+        ),
+      );
+    } catch (gradesError) {
       console.error("Generate student report grades query error:", gradesError);
       return new Response(
         JSON.stringify({ error: "Failed to generate report" }),
@@ -180,6 +253,40 @@ serve(async (req: Request) => {
         },
       );
     }
+    const gradeVisibility = reportGradeVisibility(allGrades);
+    const grades = gradeVisibility.visibleRows;
+    const visibleGrades = grades;
+    // INV-CONTRACT-006: when the response is stamped with a term
+    // (`period: { term_id: termId }` below), the attendance underneath it MUST
+    // be that term's. The canonical loader
+    // (backend/src/academic/report-cards/report-cards.helpers.ts
+    // `attendanceWhere`) bounds `attendance_records.date` by the term's
+    // start/end, so resolve the term here and fail closed on an unknown one: an
+    // unresolvable period rendered an authoritative report over the student's
+    // LIFETIME history under a term heading (8 present / 2 absent inside a
+    // 20/20 lifetime was published as 40 days at 50%, not 10 days at 80%).
+    let termBounds = termAttendanceBounds(null);
+    if (termId) {
+      const { data: term, error: termError } = await supabase
+        .from("terms")
+        .select("start_date, end_date")
+        .eq("id", termId)
+        .eq("tenant_id", tenantId)
+        .maybeSingle();
+      if (termError) {
+        return reportReadUnavailable(req);
+      }
+      if (!term) {
+        return new Response(JSON.stringify({ error: "Term not found" }), {
+          status: 404,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
+      termBounds = termAttendanceBounds(term);
+    }
 
     // Current attendance marking writes one class/day parent row to
     // attendance_records and one per-student status to attendance_entries. The
@@ -189,21 +296,20 @@ serve(async (req: Request) => {
     // query. A resolved PostgREST error is not an empty attendance history.
     let attendance;
     try {
-      attendance = await fetchAllAttendanceEntries((from, to) =>
-        supabase
-          .from("attendance_entries")
-          .select(
-            `
+      attendance = await fetchAllAttendanceEntries(
+        studentAttendancePage(
+          () =>
+            supabase
+              .from("attendance_entries")
+              .select(
+                `
             id,
             status,
             attendance_record:attendance_records!inner(date)
           `,
-          )
-          .eq("student_id", studentId)
-          .eq("tenant_id", tenantId)
-          .eq("attendance_record.tenant_id", tenantId)
-          .order("id", { ascending: true })
-          .range(from, to)
+              ) as unknown as AttendanceQuery,
+          { studentId, tenantId, bounds: termBounds },
+        ),
       );
     } catch (attendanceError) {
       console.error(
@@ -241,21 +347,28 @@ serve(async (req: Request) => {
         id: student.id,
         name: buildStudentName(student),
         admission_number: student.admission_number,
-        current_class: student.class_sections?.[0]?.class_section?.name ||
+        current_class: currentEnrollment.data?.class_section?.name ||
           "Not Enrolled",
-        grade_level: student.class_sections?.[0]?.class_section?.grade_levels
-          ?.name,
+        grade_level: currentEnrollment.data?.class_section?.grade_levels?.name,
       },
       period: termId ? { term_id: termId } : { type: "cumulative" },
       academics: {
-        overall_average: Math.round(academicAverages.overallAverage * 100) /
-          100,
-        subjects: academicAverages.subjects.map((s) => ({
-          subject: s.subject,
-          average: Math.round(s.average * 100) / 100,
-          grade_count: s.gradeCount,
-        })),
-        total_exams: grades?.length || 0,
+        publication_state: gradeVisibility.publicationState,
+        totals_final: gradeVisibility.totalsFinal,
+        raw_grade_count: gradeVisibility.rawCount,
+        visible_grade_count: gradeVisibility.visibleCount,
+        hidden_grade_count: gradeVisibility.hiddenCount,
+        overall_average: gradeVisibility.totalsFinal
+          ? Math.round(academicAverages.overallAverage * 100) / 100
+          : null,
+        subjects: gradeVisibility.totalsFinal
+          ? academicAverages.subjects.map((s) => ({
+            subject: s.subject,
+            average: Math.round(s.average * 100) / 100,
+            grade_count: s.gradeCount,
+          }))
+          : [],
+        total_exams: visibleGrades.length,
       },
       attendance: {
         ...attendanceSummary,
@@ -292,3 +405,16 @@ serve(async (req: Request) => {
     );
   }
 });
+
+function reportReadUnavailable(req: Request): Response {
+  // A resolved PostgREST SELECT error is not proof that an authorization row
+  // or report record is absent. Preserve the outage distinction so callers do
+  // not receive a fabricated 403/404 or an incomplete academic report.
+  return new Response(JSON.stringify({ error: "Unable to load report data" }), {
+    status: 503,
+    headers: {
+      ...corsHeaders(req.headers.get("origin")),
+      "Content-Type": "application/json",
+    },
+  });
+}

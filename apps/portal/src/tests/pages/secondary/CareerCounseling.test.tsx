@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,11 +9,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/api/institution', () => ({
 
@@ -88,7 +88,7 @@ describe('CareerCounseling', () => {
     hb.get.mockReset();
     hb.get.mockImplementation((url: string) => {
       if (url.endsWith('/stats')) {
-        return Promise.resolve({ data: { totalSessions: 1, studentsCounseled: 1, assessmentsDone: 1, pendingReviews: 0, totalForm4Students: 10 } });
+        return Promise.resolve({ data: { totalSessions: 41, studentsCounseled: 17, assessmentsDone: 13, pendingReviews: 7, totalForm4Students: 53 } });
       }
       return Promise.resolve({ data: [sessionRow] });
     });
@@ -97,6 +97,47 @@ describe('CareerCounseling', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<CareerCounseling />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows an error and no partial or zero metrics when the stats request fails', async () => {
+    hb.get.mockImplementation((url: string) => {
+      if (url.endsWith('/stats')) return Promise.reject(new Error('career stats unavailable'));
+      return Promise.resolve({ data: [sessionRow] });
+    });
+
+    wrap(<CareerCounseling />);
+
+    expect(await screen.findByTestId('errorstate')).toBeTruthy();
+    expect(screen.queryByText('Pending Reviews')).toBeNull();
+    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.queryByText('N/A')).toBeNull();
+  });
+
+  it('preserves all successful stats values without session-derived substitutions', async () => {
+    wrap(<CareerCounseling />);
+
+    expect(await screen.findByText('41')).toBeTruthy();
+    expect(screen.getByText('17')).toBeTruthy();
+    expect(screen.getByText('13')).toBeTruthy();
+    expect(screen.getByText('7')).toBeTruthy();
+    expect(screen.getByText(/of 53 Form 4s/)).toBeTruthy();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
+  });
+
+  it('preserves a successful all-zero stats response as genuine zeroes', async () => {
+    hb.get.mockImplementation((url: string) => {
+      if (url.endsWith('/stats')) {
+        return Promise.resolve({ data: { totalSessions: 0, studentsCounseled: 0, assessmentsDone: 0, pendingReviews: 0, totalForm4Students: 0 } });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    wrap(<CareerCounseling />);
+
+    expect(await screen.findByText('Pending Reviews')).toBeTruthy();
+    expect(screen.getAllByText('0')).toHaveLength(4);
+    expect(screen.getByText(/of 0 Form 4s/)).toBeTruthy();
+    expect(screen.queryByTestId('errorstate')).toBeNull();
   });
 
   it('renders the session row action buttons as honestly-disabled (no dead clickable affordance)', async () => {

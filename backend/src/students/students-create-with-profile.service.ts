@@ -6,8 +6,9 @@ import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.d
 /** Splits "First Middle Last" into first + last (last token is the surname). */
 function splitName(full: string): { first: string; last: string } {
   const parts = full.trim().split(/\s+/).filter(Boolean);
-  if (parts.length <= 1)
-    return { first: parts[0] ?? full, last: parts[0] ?? '' };
+  // FR-016: a single-part name keeps an empty family part; it is never
+  // duplicated into the family column.
+  if (parts.length <= 1) return { first: parts[0] ?? full, last: '' };
   return { first: parts[0], last: parts[parts.length - 1] };
 }
 
@@ -47,26 +48,30 @@ export class StudentsCreateWithProfileService {
     assertNameFits(name.first, 'First name');
     assertNameFits(name.last, 'Last name');
     assertNameFits(g.first, 'Guardian first name');
-    assertNameFits(g.last || g.first, 'Guardian last name');
+    assertNameFits(g.last, 'Guardian last name');
     const studentDto: CreateStudentDto = {
       first_name: name.first,
       last_name: name.last,
       admission_number: dto.p_admission_number,
       // A blank/null CSV cell stays blank ('') and is rejected with a clean 400
       // by StudentsMutationsService.parseRequiredDate (the shared sink) — never
-      // written as new Date('') = Invalid Date into the NOT NULL students.date_of_birth.
+      // written as new Date('') = Invalid Date into students.date_of_birth. A
+      // blank cell is refused here rather than stored as an unrecorded date.
       date_of_birth: dto.p_date_of_birth ?? '',
       gender: dto.p_gender,
       email: dto.p_email || undefined,
       phone: dto.p_phone || undefined,
       enrollment_date: dto.p_admission_date,
-      special_needs: dto.p_medical_info ?? undefined,
+      // INV-SEC-063: CSV medical text goes to the encrypted medical record
+      // (as legacy-student-import does), never the plaintext students row.
+      medical_conditions: dto.p_medical_info ?? undefined,
       // Guardian → resolved + linked atomically inside students.create().
       guardian_first_name: g.first,
-      guardian_last_name: g.last || g.first,
+      guardian_last_name: g.last,
       guardian_phone: dto.p_guardian_phone || undefined,
       guardian_email: dto.p_guardian_email || undefined,
       guardian_relationship: dto.p_guardian_relationship || 'guardian',
+      guardian_id: dto.p_guardian_id || undefined,
     };
 
     return this.students.create(studentDto, userId);

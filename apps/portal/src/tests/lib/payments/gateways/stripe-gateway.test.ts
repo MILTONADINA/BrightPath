@@ -71,7 +71,8 @@ describe('StripeGateway', () => {
 
       expect(mockPost).toHaveBeenCalledWith(
         '/finance/stripe/create-intent',
-        expect.objectContaining({ amount: 1000, currency: 'kes' })
+        // INV-MONEY-002: StripeIntentDto.amount is @IsExactMoney.
+        expect.objectContaining({ amount: '1000.00', currency: 'kes' })
       );
     });
 
@@ -222,108 +223,32 @@ describe('StripeGateway', () => {
     });
   });
 
-  describe('refund', () => {
-    it('returns success via refund endpoint', async () => {
-      // First get: get payment record
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p1',
-          amount: 5000,
-          payment_reference: 'pi_test_001',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-
-      mockPost.mockResolvedValue({
-        data: { success: true, refund_id: 'ref_001' },
-      });
-
+  describe('refund (disabled provider operation)', () => {
+    it('answers RELEASE.OPERATION.DISABLED without calling the disabled endpoint', async () => {
       const result = await gateway.refund('p1');
 
-      expect(result.success).toBe(true);
-      expect(result.refundId).toBe('ref_001');
-      expect(result.amount).toBe(5000);
-      expect(result.status).toBe('completed');
+      expect(result).toEqual({
+        success: false,
+        refundId: '',
+        amount: '0.00',
+        status: 'failed',
+        code: 'RELEASE.OPERATION.DISABLED',
+        message:
+          'Stripe refunds are not available. Record the refund through a ledger refund request (cash or bank).',
+      });
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(mockPatch).not.toHaveBeenCalled();
+      expect(mockPost).not.toHaveBeenCalledWith('/payments/stripe/refund', expect.anything(), expect.anything());
     });
 
-    it('refunds partial amount when specified', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p2',
-          amount: 5000,
-          payment_reference: 'pi_test_002',
-          metadata: null,
-          status: 'completed',
-        },
+    it('never throws and never claims a refund for any caller input', async () => {
+      await expect(gateway.refund('unknown-payment', '731.25')).resolves.toMatchObject({
+        success: false,
+        status: 'failed',
+        amount: '0.00',
       });
-
-      mockPost.mockResolvedValue({
-        data: { success: true, refund_id: 'ref_002' },
-      });
-
-      const result = await gateway.refund('p2', 2500);
-
-      expect(result.amount).toBe(2500);
-      expect(mockPost).toHaveBeenCalledWith(
-        '/payments/stripe/refund',
-        expect.objectContaining({ amount: 2500 })
-      );
-    });
-
-    it('falls back to refund_requested status when endpoint not available', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p3',
-          amount: 3000,
-          payment_reference: 'pi_test_003',
-          metadata: {},
-          status: 'completed',
-        },
-      });
-
-      mockPost.mockRejectedValue(new Error('endpoint not found'));
-      mockPatch.mockResolvedValue({ data: {} });
-
-      const result = await gateway.refund('p3');
-
-      expect(mockPatch).toHaveBeenCalledWith(
-        '/finance/payments/p3',
-        expect.objectContaining({ status: 'refund_requested' })
-      );
-      expect(result.success).toBe(true);
-      expect(result.status).toBe('pending');
-      expect(result.refundId).toContain('refund_request_');
-    });
-
-    it('returns failure when payment not found', async () => {
-      mockGet.mockResolvedValue({ data: null });
-
-      const result = await gateway.refund('nonexistent');
-
-      expect(result.success).toBe(false);
-      expect(result.status).toBe('failed');
-      expect(result.refundId).toBe('');
-    });
-
-    it('returns failure when both refund and patch fail', async () => {
-      mockGet.mockResolvedValue({
-        data: {
-          id: 'p5',
-          amount: 1000,
-          payment_reference: 'pi_test_005',
-          metadata: null,
-          status: 'completed',
-        },
-      });
-
-      mockPost.mockRejectedValue(new Error('refund endpoint unavailable'));
-      mockPatch.mockRejectedValue(new Error('patch failed'));
-
-      const result = await gateway.refund('p5');
-
-      expect(result.success).toBe(false);
-      expect(result.status).toBe('failed');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 });

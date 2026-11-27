@@ -30,10 +30,16 @@ export class TeacherGradeEntryDto {
   @Max(1000)
   marks!: number;
 
+  // `grades.letter_grade` is `@db.VarChar(5)` (model grades; baseline
+  // migration.sql "letter_grade" VARCHAR(5), never widened by applied-ddl).
+  // This cap was 8, so a 6-8 character grade passed validation and then hit
+  // P2000 inside a SERIALIZABLE transaction — aborting the whole chunk of
+  // upserts, not just the offending row, and surfacing as a bare 400.
+  // CreateGradeDto and SyncPushGradeDto already cite the real width.
   @ApiPropertyOptional({ description: 'Letter grade (e.g. A, B+)' })
   @IsOptional()
   @IsString()
-  @MaxLength(8)
+  @MaxLength(5)
   grade?: string;
 }
 

@@ -4,38 +4,26 @@ import {
   IsOptional,
   IsBoolean,
   MaxLength,
-  IsIn,
-  IsNumber,
   IsUUID,
-  Min,
-  Max,
+  IsObject,
 } from 'class-validator';
+import { IsExactMoney } from '../../common/exact-money.decorator';
 
-const TENANT_STATUSES = ['trial', 'active', 'suspended', 'cancelled'];
-const TENANT_TIERS = ['trial', 'basic', 'standard', 'premium', 'enterprise'];
-
+/**
+ * PATCH /platform/tenants/:id. `domain`, `status` and `subscription_tier` were
+ * removed (feature 36): a custom domain binds only through a verified domain
+ * claim (FR-021), a status change only through the separately catalogued
+ * restrict/lift transitions (FR-022), and a plan label only through approved
+ * subscription terms (FR-006: plan text alone grants no entitlement; the tier
+ * column feeds import rate limits). The global forbidNonWhitelisted pipe
+ * answers 400 for any of them, and the service refuses them behind the DTO.
+ */
 export class UpdateTenantDto {
   @ApiPropertyOptional({ description: 'Tenant name', maxLength: 255 })
   @IsOptional()
   @IsString()
   @MaxLength(255)
   name?: string;
-
-  @ApiPropertyOptional({ description: 'Custom domain', maxLength: 255 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  domain?: string;
-
-  @ApiPropertyOptional({ description: 'Status', enum: TENANT_STATUSES })
-  @IsOptional()
-  @IsIn(TENANT_STATUSES)
-  status?: string;
-
-  @ApiPropertyOptional({ description: 'Subscription tier', enum: TENANT_TIERS })
-  @IsOptional()
-  @IsIn(TENANT_TIERS)
-  subscription_tier?: string;
 
   @ApiPropertyOptional({ description: 'ISO country code', maxLength: 2 })
   @IsOptional()
@@ -64,23 +52,35 @@ export class UpsertSubscriptionPlanDto {
 
   @ApiPropertyOptional({
     description: 'Monthly price in USD',
+    type: String,
+    example: '100.00',
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  monthly_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  monthly_price?: string;
 
   @ApiPropertyOptional({
     description: 'Yearly price in USD',
+    type: String,
+    example: '1000.00',
     maximum: 10_000_000,
   })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  yearly_price?: number;
+  @IsExactMoney({ min: '0', max: '10000000' })
+  yearly_price?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Authoritative feature grants (true = unlimited, positive integer = capped)',
+    type: 'object',
+    additionalProperties: {
+      oneOf: [{ type: 'boolean' }, { type: 'integer', minimum: 0 }],
+    },
+  })
+  @IsOptional()
+  @IsObject()
+  features?: Record<string, boolean | number>;
 }
 
 export class UpdateSupportTicketDto {
@@ -96,9 +96,10 @@ export class UpdateSupportTicketDto {
   @MaxLength(20)
   priority?: string;
 
-  @ApiPropertyOptional({ description: 'Assigned to user ID' })
+  @ApiPropertyOptional({ description: 'Assigned to user ID', maxLength: 64 })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   assigned_to?: string;
 }
 

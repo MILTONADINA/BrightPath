@@ -31,7 +31,7 @@ export function otpIdentifierPrefix(userId: string, tenantId: string): string {
  * Checked BEFORE any code is minted or SMS dispatched (429 at the controller).
  */
 export async function isOtpSendTooSoon(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'verification_codes'>,
   rateLimit: RateLimitService,
   userId: string,
   tenantId: string,

@@ -1,8 +1,10 @@
 /**
- * Platform API — Dashboard, API Keys, Changelog, Maintenance, HOD Audit, Metrics
+ * Platform API — Dashboard, API-key diagnostics, changelog, HOD audit, metrics
  */
 
 import { backendApi } from '../backend-api-client';
+import { fetchAllPlatformTenantRows } from './tenant-pages';
+import { normalizePaymentIssues, normalizePlatformMetrics } from './dashboard-money-response';
 
 // API KEYS
 // ============================================================================
@@ -17,15 +19,13 @@ export interface ApiKey {
   expires_at: string | null;
   is_active: boolean;
   usage_count: number;
+  /** Server-computed: false until a request guard consumes these records. */
+  authenticates_requests: boolean;
 }
 
 export async function fetchApiKeys(): Promise<ApiKey[]> {
   const { data } = await backendApi.get<ApiKey[]>('/platform/api-keys');
   return data;
-}
-
-export async function saveApiKeys(keys: ApiKey[]): Promise<void> {
-  await backendApi.put('/platform/api-keys', { keys });
 }
 
 // ============================================================================
@@ -49,31 +49,7 @@ export async function fetchChangelogEntries(): Promise<ChangelogEntry[]> {
 }
 
 export async function saveChangelogEntries(_entries: ChangelogEntry[]): Promise<void> {
-  // No changelog persistence exists: the backend has no changelog table and
-  // GET /platform/changelog intentionally returns []. Saving would 404, so this
-  // is a no-op until a changelog table + write endpoint are introduced
-  // (tracked as a BLOCKED migration in the org_billing API-drift sweep).
-}
-
-// ============================================================================
-// MAINTENANCE MODE
-// ============================================================================
-
-export interface MaintenanceConfig {
-  enabled: boolean;
-  message?: string;
-  scheduled_at?: string;
-  expected_duration_minutes?: number;
-  allowed_ips?: string[];
-}
-
-export async function fetchMaintenanceConfig(): Promise<MaintenanceConfig> {
-  const { data } = await backendApi.get<MaintenanceConfig>('/platform/maintenance');
-  return data;
-}
-
-export async function saveMaintenanceConfig(config: MaintenanceConfig): Promise<void> {
-  await backendApi.put('/platform/maintenance', config);
+  throw new Error('Changelog publishing is unavailable until durable CRUD endpoints are implemented');
 }
 
 // ============================================================================
@@ -120,15 +96,15 @@ export async function assignHodToDepartment(
 // ============================================================================
 
 export interface PlatformMetrics {
-  total_tenants: number;
-  active_tenants: number;
-  total_students: number;
-  total_staff: number;
-  total_revenue: number;
-  mrr: number;
-  arr: number;
-  churn_rate: number;
-  growth_rate: number;
+  total_tenants: number; active_tenants: number;
+  total_students: number; total_staff: number;
+  total_revenue: string;
+  total_revenue_currency: string;
+  total_revenue_by_currency: Array<{ currency: string; revenue: string }>;
+  total_revenue_unconverted_currencies: string[];
+  mrr: string; arr: string;
+  churn_rate: number | null;
+  growth_rate: number | null;
 }
 
 export interface TenantRow {
@@ -147,7 +123,8 @@ export interface PaymentIssuesData {
   tenant_id: string;
   tenant_name: string;
   issue_type: 'overdue' | 'failed' | 'cancelled';
-  amount: number;
+  amount: string;
+  currency: string;
   due_date: string;
   days_overdue?: number;
 }
@@ -160,6 +137,9 @@ export interface QuotaBreach {
   current_value: number;
   limit_value: number;
 }
+
+/** Server-side window on GET /platform/quota-breaches. */
+export const QUOTA_BREACH_RESULT_CAP = 50;
 
 /**
  * Per-plan quota limits. Persisted as a platform-settings JSON value under the
@@ -195,25 +175,24 @@ export interface UsageQuotasData {
   quotas: PlanQuota[];
   /** Tenants currently over a quota, derived from real breach telemetry. */
   usage: TenantUsageRow[];
+  /** True when the source window filled; additional breach rows/tenants may exist. */
+  breachFeedCapped: boolean;
 }
 
 export async function fetchPlatformMetrics(): Promise<PlatformMetrics> {
-  const { data } = await backendApi.get<PlatformMetrics>('/platform/metrics');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/metrics');
+  return normalizePlatformMetrics(data);
 }
 
 export async function fetchPlatformTenantsList(
   searchQuery?: string
 ): Promise<TenantRow[]> {
-  const { data } = await backendApi.get<TenantRow[]>('/platform/tenants', {
-    params: searchQuery ? { search: searchQuery } : undefined,
-  });
-  return data;
+  return fetchAllPlatformTenantRows<TenantRow>(searchQuery);
 }
 
 export async function fetchPaymentIssues(): Promise<PaymentIssuesData[]> {
-  const { data } = await backendApi.get<PaymentIssuesData[]>('/platform/payment-issues');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/payment-issues');
+  return normalizePaymentIssues(data);
 }
 
 export async function fetchQuotaBreaches(): Promise<QuotaBreach[]> {
@@ -261,10 +240,10 @@ function emptyUsageRow(b: QuotaBreach, planTier: string): TenantUsageRow {
  *  - `quotas` from the `plan_quotas` settings store (editable per-plan limits)
  *  - `usage`  derived from `/platform/quota-breaches` — one row per tenant that
  *             is currently over a quota, with only the breached counter's
- *             used/limit populated (other fields stay 0; never fabricated).
+ *             used/limit populated (other fields use 0/0 as "not reported").
  *
- * Returns an honest empty `quotas` array when the key was never written; the
- * UI falls back to its default plan template so the editor is still usable.
+ * Returns an honest empty `quotas` array when the key was never written. The UI
+ * offers an explicit template action but never hydrates the editor implicitly.
  */
 export async function fetchUsageQuotasData(): Promise<UsageQuotasData> {
   const [storedQuotas, breaches] = await Promise.all([
@@ -288,5 +267,8 @@ export async function fetchUsageQuotasData(): Promise<UsageQuotasData> {
   return {
     quotas: Array.isArray(storedQuotas) ? storedQuotas : [],
     usage: Array.from(byTenant.values()),
+    // INV-TRUTH-004: preserve source-window completeness before grouping
+    // multiple counter breaches into one tenant row; byTenant.size cannot tell.
+    breachFeedCapped: breaches.length === QUOTA_BREACH_RESULT_CAP,
   };
 }

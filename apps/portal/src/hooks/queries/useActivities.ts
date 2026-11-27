@@ -29,7 +29,7 @@ export function useCreateActivity() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.created", entityType: "activity", entityId: result?.id, details: { name: input.activity_name } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Activity created successfully'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Activity created successfully'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create activity'); },
   });
 }
@@ -45,7 +45,7 @@ export function useUpdateActivity() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.updated", entityType: "activity", entityId: id, details: { updates: Object.keys(data) } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Activity updated'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Activity updated'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to update activity'); },
   });
 }
@@ -61,7 +61,7 @@ export function useDeleteActivity() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.deleted", entityType: "activity", entityId: id, details: { deleted: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Activity deleted'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Activity deleted'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to delete activity'); },
   });
 }
@@ -77,7 +77,7 @@ export function useEnrollStudent() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.student_enrolled", entityType: "activity_participant", details: { activityId, studentId, role } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['activities'] }); queryClient.invalidateQueries({ queryKey: ['activity-participants'] }); toast.success('Student enrolled'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['activities'] }), queryClient.invalidateQueries({ queryKey: ['activity-participants'] })]); toast.success('Student enrolled'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to enroll student'); },
   });
 }
@@ -89,11 +89,14 @@ export function useUnenrollStudent() {
     mutationFn: async ({ activityId, studentId }: { activityId: string; studentId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "activity_participants");
-      const result = await activitiesApi.unenrollStudent(activityId, studentId);
+      // The backend unenrolls by participation id; resolve it for this activity/student pair.
+      const participations = await activitiesApi.fetchActivityParticipants(activityId, studentId);
+      if (participations.length === 0) throw new Error("Student is not enrolled in this activity");
+      const result = await Promise.all(participations.map((p) => activitiesApi.unenrollStudent(p.id)));
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity.student_unenrolled", entityType: "activity_participant", details: { activityId, studentId } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['activities'] }); queryClient.invalidateQueries({ queryKey: ['activity-participants'] }); toast.success('Student unenrolled'); },
+    onSuccess: () => { void Promise.all([queryClient.invalidateQueries({ queryKey: ['activities'] }), queryClient.invalidateQueries({ queryKey: ['activity-participants'] })]); toast.success('Student unenrolled'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to unenroll student'); },
   });
 }
@@ -109,7 +112,7 @@ export function useCreateActivitySession() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "activity_session.created", entityType: "activity_session", entityId: result?.id, details: { activityId: session.activity_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Session created'); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['activities'] }); toast.success('Session created'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to create session'); },
   });
 }

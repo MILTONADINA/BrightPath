@@ -9,11 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { useAutomationWorkflows, type AutomationWorkflow } from "@/hooks/useAutomationWorkflows";
 import { WorkflowFormDialog, type WorkflowFormValues } from "./WorkflowFormDialog";
 
 export function AutomationWorkflowsTab() {
-  const { workflows, isLoading, createWorkflow, updateWorkflow, toggleWorkflow, deleteWorkflow } =
+  const { workflows, isLoading, error, refetch, createWorkflow, updateWorkflow, toggleWorkflow, deleteWorkflow } =
     useAutomationWorkflows();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -70,6 +71,14 @@ export function AutomationWorkflowsTab() {
         <CardContent>
           {isLoading ? (
             <Box>Loading workflows...</Box>
+          // INV-TRUTH-001: a rejected list request is not an empty workflow collection.
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Failed to load automation workflows"
+              message="Please try again or contact support."
+              retry={() => { void refetch(); }}
+            />
           ) : workflows && workflows.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {workflows.map((workflow) => (
@@ -98,8 +107,8 @@ export function AutomationWorkflowsTab() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Switch
                       checked={workflow.is_enabled}
-                      onCheckedChange={(checked) =>
-                        toggleWorkflow({ id: workflow.id, is_active: checked })
+                      onCheckedChange={(enabled) =>
+                        toggleWorkflow({ id: workflow.id, enabled })
                       }
                     />
                     <Button size="sm" variant="outline" aria-label="Edit workflow" onClick={() => openEdit(workflow)}>

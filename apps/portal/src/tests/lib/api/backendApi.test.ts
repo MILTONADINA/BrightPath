@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // Mock supabase client
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({
@@ -44,8 +44,7 @@ vi.mock('sonner', () => ({
 }));
 
 import { backendApi, checkBackendHealth } from '@/lib/api/backend-api-client';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import { supabase } from '@/lib/auth/supabase-client';
 
 describe('backendApi client', () => {
   beforeEach(() => {
@@ -121,7 +120,7 @@ describe('backendApi client', () => {
 
       // The interceptor logic:
       const serverData = serverResponse.data;
-      let unwrapped = serverData;
+      let unwrapped: unknown = serverData;
       if (serverData && typeof serverData === 'object' && 'success' in serverData && 'data' in serverData) {
         unwrapped = serverData.data;
       }
@@ -200,12 +199,6 @@ describe('backendApi client', () => {
       });
     });
 
-    it('should identify retryable errors', () => {
-      // Timeout — placeholder assertion until retryable error classifier is wired
-      expect('ECONNABORTED').toBe('ECONNABORTED');
-      // Network error — placeholder assertion (undefined is falsy, !undefined is true)
-      expect(!undefined).toBe(true);
-    });
   });
 
   // ==========================================================================
@@ -214,7 +207,6 @@ describe('backendApi client', () => {
 
   describe('checkBackendHealth', () => {
     const originalFetch = globalThis.fetch;
-    const originalEnv = { ...import.meta.env };
 
     beforeEach(() => {
       globalThis.fetch = vi.fn();

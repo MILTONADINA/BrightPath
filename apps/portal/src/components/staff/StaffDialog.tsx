@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -7,18 +7,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { useCreateStaff, useUpdateStaff, useDepartments } from "@/hooks/queries/useStaff";
-import { prodConsole } from "@/lib/production-logger";
-import type { StaffMember } from "@/types/common";
-import type { Staff } from "@/lib/api/staff";
-import { Box } from "@mui/material";
+} from '@/components/ui/dialog';
+import { useCreateStaff, useUpdateStaff, useDepartments } from '@/hooks/queries/useStaff';
+import { prodConsole } from '@/lib/production-logger';
+import type { StaffMember } from '@/types/common';
+import type { Staff } from '@/lib/api/staff';
+import { Box } from '@mui/material';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 
-import { StaffPersonalInfoSection } from "./StaffPersonalInfoSection";
-import {
-  StaffEmploymentSection,
-  type StaffEmploymentType,
-} from "./StaffEmploymentSection";
+import { StaffPersonalInfoSection } from './StaffPersonalInfoSection';
+import { StaffEmploymentSection, type StaffEmploymentType } from './StaffEmploymentSection';
+import { isSalaryInputValid, salaryForEdit, salaryForPatch } from './staffSalary';
 
 interface CreateStaffDialogProps {
   open: boolean;
@@ -30,64 +29,65 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
   const createMutation = useCreateStaff();
   const updateMutation = useUpdateStaff();
   const { data: departments } = useDepartments();
+  const { currency, isLoading: isTenantConfigLoading } = useTenantConfig();
 
   const [formData, setFormData] = useState({
-    employee_id: "",
-    role: "teacher",
-    department_id: "",
-    hire_date: "",
-    salary: "",
-    designation: "",
-    employee_type: "full_time" as StaffEmploymentType,
-    full_name: "",
-    email: "",
-    phone: "",
-    date_of_birth: "",
-    address: "",
-    emergency_contact_name: "",
-    emergency_contact_phone: "",
+    employee_id: '',
+    role: 'teacher',
+    department_id: '',
+    hire_date: '',
+    salary: '',
+    designation: '',
+    employee_type: 'full_time' as StaffEmploymentType,
+    full_name: '',
+    email: '',
+    phone: '',
+    date_of_birth: '',
+    address: '',
+    emergency_contact_name: '',
+    emergency_contact_phone: '',
   });
 
   useEffect(() => {
     if (staff) {
-      const canonical = "staff_number" in staff;
+      const canonical = 'staff_number' in staff;
       setFormData({
-        employee_id: canonical ? staff.staff_number : (staff.employee_number || ""),
-        role: "teacher",
+        employee_id: canonical ? staff.staff_number : staff.employee_number || '',
+        role: 'teacher',
         department_id: canonical
-          ? (departments?.find((department) => department.name === staff.department)?.id || "")
-          : (staff.department_id || ""),
-        hire_date: staff.hire_date || "",
-        salary: "",
-        designation: staff.designation || "",
-        employee_type: staff.employee_type || "full_time",
-        full_name: staff.profiles?.full_name || "",
-        email: staff.profiles?.email || "",
-        phone: canonical ? staff.phone : (staff.profiles?.phone || ""),
-        date_of_birth: "",
-        address: "",
-        emergency_contact_name: "",
-        emergency_contact_phone: "",
+          ? departments?.find((department) => department.name === staff.department)?.id || ''
+          : staff.department_id || '',
+        hire_date: staff.hire_date?.slice(0, 10) || '',
+        salary: canonical ? salaryForEdit(staff.salary) : '',
+        designation: staff.designation || '',
+        employee_type: staff.employee_type || 'full_time',
+        full_name: staff.profiles?.full_name || '',
+        email: staff.profiles?.email || '',
+        phone: canonical ? staff.phone : staff.profiles?.phone || '',
+        date_of_birth: canonical ? staff.date_of_birth?.slice(0, 10) || '' : '',
+        address: canonical ? staff.address || '' : '',
+        emergency_contact_name: canonical ? staff.emergency_contact_name || '' : '',
+        emergency_contact_phone: canonical ? staff.emergency_contact_phone || '' : '',
       });
     } else {
       setFormData({
-        employee_id: "",
-        role: "teacher",
-        department_id: "",
-        hire_date: "",
-        salary: "",
-        designation: "",
-        employee_type: "full_time",
-        full_name: "",
-        email: "",
-        phone: "",
-        date_of_birth: "",
-        address: "",
-        emergency_contact_name: "",
-        emergency_contact_phone: "",
+        employee_id: '',
+        role: 'teacher',
+        department_id: '',
+        hire_date: '',
+        salary: '',
+        designation: '',
+        employee_type: 'full_time',
+        full_name: '',
+        email: '',
+        phone: '',
+        date_of_birth: '',
+        address: '',
+        emergency_contact_name: '',
+        emergency_contact_phone: '',
       });
     }
-  }, [staff, open]);
+  }, [staff, open, departments]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,7 +116,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
             emergency_contact_name: formData.emergency_contact_name || undefined,
             emergency_contact_phone: formData.emergency_contact_phone || undefined,
             date_of_birth: formData.date_of_birth || undefined,
-            salary: formData.salary ? Number(formData.salary) : undefined,
+            salary: salaryForPatch(formData.salary),
           },
         });
       } else {
@@ -138,7 +138,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
       }
       onOpenChange(false);
     } catch (error) {
-      prodConsole.error("Failed to save staff:", error);
+      prodConsole.error('Failed to save staff:', error);
     }
   };
 
@@ -150,31 +150,34 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle>{staff ? "Edit Staff Member" : "Add Staff Member"}</DialogTitle>
+          <DialogTitle>{staff ? 'Edit Staff Member' : 'Add Staff Member'}</DialogTitle>
           <DialogDescription>
-            {staff ? "Update staff member information" : "Add a new staff member to your school"}
+            {staff ? 'Update staff member information' : 'Add a new staff member to your school'}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => { void handleSubmit(e); /* handleSubmit catches its own errors */ }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <StaffPersonalInfoSection
               formData={formData}
               onChange={updateFormData}
-              mode={staff ? "edit" : "create"}
+              mode={staff ? 'edit' : 'create'}
             />
             <StaffEmploymentSection
               formData={formData}
               onChange={updateFormData}
               departments={departments}
-              mode={staff ? "edit" : "create"}
+              mode={staff ? 'edit' : 'create'}
+              currencyCode={isTenantConfigLoading ? undefined : currency.code}
             />
 
-            {formData.role === "teacher" && (
+            {formData.role === 'teacher' && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Teaching Assignment</Box>
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
+                  Teaching Assignment
+                </Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  Subjects and classes are assigned from the Timetable, where each assignment
-                  is tied to a schedule slot. Teaching assignments are not saved from this form.
+                  Subjects and classes are assigned from the Timetable, where each assignment is
+                  tied to a schedule slot. Teaching assignments are not saved from this form.
                 </Box>
               </Box>
             )}
@@ -183,9 +186,18 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-              {(createMutation.isPending || updateMutation.isPending) && "Saving..."}
-              {!createMutation.isPending && !updateMutation.isPending && (staff ? "Update Staff" : "Add Staff")}
+            <Button
+              type="submit"
+              disabled={
+                createMutation.isPending ||
+                updateMutation.isPending ||
+                (Boolean(staff) && (isTenantConfigLoading || !isSalaryInputValid(formData.salary)))
+              }
+            >
+              {(createMutation.isPending || updateMutation.isPending) && 'Saving...'}
+              {!createMutation.isPending &&
+                !updateMutation.isPending &&
+                (staff ? 'Update Staff' : 'Add Staff')}
             </Button>
           </DialogFooter>
         </form>

@@ -19,12 +19,12 @@ import Box from "@mui/material/Box";
 
 export default function PaymentGatewaySettingsPage() {
 
-  const { 
-    mpesaSettings, 
-    stripeSettings, 
-    isLoading, 
+  const {
+    mpesaSettings,
+    stripeSettings,
+    isLoading,
     isTesting,
-    mpesaConfigured, 
+    mpesaConfigured,
     stripeConfigured,
     testMpesaConnection,
     testStripeConnection, loadError } = usePaymentGatewaySettings();
@@ -114,7 +114,7 @@ export default function PaymentGatewaySettingsPage() {
                 {mpesaSettings.is_sandbox ? "Sandbox" : "Production"}
               </Badge>
             </Box>
-            <Button onClick={() => testMpesaConnection()} disabled={!mpesaConfigured || isTesting === "mpesa"} sx={{ width: '100%', mt: 2 }}>
+            <Button onClick={() => { void testMpesaConnection(); /* testMpesaConnection catches its own errors */ }} disabled={!mpesaConfigured || isTesting === "mpesa"} sx={{ width: '100%', mt: 2 }}>
               {isTesting === "mpesa" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
               Test Connection
             </Button>
@@ -148,7 +148,7 @@ export default function PaymentGatewaySettingsPage() {
                 {stripeSettings.is_test_mode ? "Test" : "Live"}
               </Badge>
             </Box>
-            <Button onClick={() => testStripeConnection()} disabled={!stripeConfigured || isTesting === "stripe"} sx={{ width: '100%', mt: 2 }}>
+            <Button onClick={() => { void testStripeConnection(); /* testStripeConnection catches its own errors */ }} disabled={!stripeConfigured || isTesting === "stripe"} sx={{ width: '100%', mt: 2 }}>
               {isTesting === "stripe" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
               Test Connection
             </Button>

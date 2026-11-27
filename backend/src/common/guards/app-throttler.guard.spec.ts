@@ -1,3 +1,4 @@
+// INV-CONTRACT-033 — throttler contract: exact-GET health probes are exempt.
 import * as jwt from 'jsonwebtoken';
 import { Reflector } from '@nestjs/core';
 import { AppThrottlerGuard } from './app-throttler.guard';
@@ -67,72 +68,80 @@ describe('AppThrottlerGuard.getTracker (finding [4])', () => {
     await expect(getTracker(req)).resolves.toBe('10.0.0.7');
   });
 
-  it('isolates authenticated SSE query-token users behind one NAT', async () => {
-    const first = signToken({ sub: 'staff-1', role: 'authenticated' });
-    const second = signToken({ sub: 'staff-2', role: 'authenticated' });
-    const requestFor = (token: string) => ({
-      ip: '203.0.113.10',
-      path: '/api/v1/events/stream',
-      headers: {},
-      query: { token },
-    });
-
+  it('never treats a query-string token as authentication', async () => {
+    const token = signToken({ sub: SUB, role: 'authenticated' });
     await expect(
-      Promise.all([
-        getTracker(requestFor(first)),
-        getTracker(requestFor(second)),
-      ]),
-    ).resolves.toEqual(['staff-1', 'staff-2']);
+      getTracker({
+        ip: '203.0.113.10',
+        path: '/api/v1/events',
+        headers: {},
+        query: { token },
+      }),
+    ).resolves.toBe('203.0.113.10');
+  });
+});
+
+describe('AppThrottlerGuard health throttling', () => {
+  let guard: AppThrottlerGuard;
+  let parentCanActivate: jest.SpyInstance;
+
+  const contextFor = (method: string, path: string) => ({
+    switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
   });
 
-  it('does not trust a forged SSE query token sub claim', async () => {
-    const forged = jwt.sign(
-      { sub: 'forged-user', role: 'authenticated' },
-      'wrong-secret',
-      { algorithm: 'HS256', audience: 'authenticated', issuer: ISSUER },
+  beforeEach(() => {
+    guard = new AppThrottlerGuard(
+      { throttlers: [] } as never,
+      {} as never,
+      new Reflector(),
     );
-    await expect(
-      getTracker({
-        ip: '203.0.113.10',
-        path: '/api/v1/events/stream',
-        headers: {},
-        query: { token: forged },
-      }),
-    ).resolves.toBe('203.0.113.10');
+    parentCanActivate = jest
+      .spyOn(Object.getPrototypeOf(AppThrottlerGuard.prototype), 'canActivate')
+      .mockResolvedValue(false);
   });
 
-  it('keeps a valid query token in the IP bucket outside the SSE route', async () => {
-    const token = signToken({ sub: SUB, role: 'authenticated' });
-    await expect(
-      getTracker({
-        ip: '203.0.113.10',
-        path: '/contact',
-        headers: {},
-        query: { token },
-      }),
-    ).resolves.toBe('203.0.113.10');
+  afterEach(() => {
+    parentCanActivate.mockRestore();
   });
 
-  it('keeps malformed query values in the anonymous IP bucket', async () => {
-    await expect(
-      getTracker({
-        ip: '203.0.113.10',
-        path: '/api/v1/events/stream',
-        headers: {},
-        query: { token: ['one', 'two'] },
+  it.each(['/health', '/api/health', '/api/v1/health'])(
+    'exempts GET %s from throttling',
+    async (path) => {
+      await expect(
+        guard.canActivate(contextFor('GET', path) as never),
+      ).resolves.toBe(true);
+      expect(parentCanActivate).not.toHaveBeenCalled();
+    },
+  );
+
+  it('exempts GET /health?x=1 when only url (with query) is present', async () => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', url: '/health?x=1' }),
       }),
-    ).resolves.toBe('203.0.113.10');
+    };
+    await expect(guard.canActivate(context as never)).resolves.toBe(true);
+    expect(parentCanActivate).not.toHaveBeenCalled();
   });
 
-  it('recognizes the SSE route from originalUrl when path is unavailable', async () => {
-    const token = signToken({ sub: SUB, role: 'authenticated' });
-    await expect(
-      getTracker({
-        ip: '203.0.113.10',
-        originalUrl: '/api/v1/events/stream?token=redacted',
-        headers: {},
-        query: { token },
+  it('keeps GET /healthz?x throttled when only url is present', async () => {
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({ method: 'GET', url: '/healthz?x' }),
       }),
-    ).resolves.toBe(SUB);
+    };
+    await expect(guard.canActivate(context as never)).resolves.toBe(false);
+    expect(parentCanActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['POST', '/health'],
+    ['GET', '/healthz'],
+    ['GET', '/health/x'],
+  ])('keeps %s %s throttled', async (method, path) => {
+    await expect(
+      guard.canActivate(contextFor(method, path) as never),
+    ).resolves.toBe(false);
+    expect(parentCanActivate).toHaveBeenCalledTimes(1);
   });
 });

@@ -22,14 +22,15 @@ part 'create_route_dto.g.dart';
 /// * [capacity] - Capacity
 /// * [monthlyFee] - Monthly fee
 @BuiltValue()
-abstract class CreateRouteDto implements Built<CreateRouteDto, CreateRouteDtoBuilder> {
+abstract class CreateRouteDto
+    implements Built<CreateRouteDto, CreateRouteDtoBuilder> {
   /// Route name
   @BuiltValueField(wireName: r'route_name')
   String get routeName;
 
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
-  String get organizationId;
+  String? get organizationId;
 
   /// Vehicle registration for this route
   @BuiltValueField(wireName: r'vehicle_registration')
@@ -57,24 +58,27 @@ abstract class CreateRouteDto implements Built<CreateRouteDto, CreateRouteDtoBui
 
   /// Capacity
   @BuiltValueField(wireName: r'capacity')
-  num? get capacity;
+  int? get capacity;
 
   /// Monthly fee
   @BuiltValueField(wireName: r'monthly_fee')
-  num? get monthlyFee;
+  String? get monthlyFee;
 
   CreateRouteDto._();
 
-  factory CreateRouteDto([void updates(CreateRouteDtoBuilder b)]) = _$CreateRouteDto;
+  factory CreateRouteDto([void updates(CreateRouteDtoBuilder b)]) =
+      _$CreateRouteDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateRouteDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateRouteDto> get serializer => _$CreateRouteDtoSerializer();
+  static Serializer<CreateRouteDto> get serializer =>
+      _$CreateRouteDtoSerializer();
 }
 
-class _$CreateRouteDtoSerializer implements PrimitiveSerializer<CreateRouteDto> {
+class _$CreateRouteDtoSerializer
+    implements PrimitiveSerializer<CreateRouteDto> {
   @override
   final Iterable<Type> types = const [CreateRouteDto, _$CreateRouteDto];
 
@@ -91,11 +95,13 @@ class _$CreateRouteDtoSerializer implements PrimitiveSerializer<CreateRouteDto> 
       object.routeName,
       specifiedType: const FullType(String),
     );
-    yield r'organization_id';
-    yield serializers.serialize(
-      object.organizationId,
-      specifiedType: const FullType(String),
-    );
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.vehicleRegistration != null) {
       yield r'vehicle_registration';
       yield serializers.serialize(
@@ -142,14 +148,14 @@ class _$CreateRouteDtoSerializer implements PrimitiveSerializer<CreateRouteDto> 
       yield r'capacity';
       yield serializers.serialize(
         object.capacity,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.monthlyFee != null) {
       yield r'monthly_fee';
       yield serializers.serialize(
         object.monthlyFee,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -160,7 +166,11 @@ class _$CreateRouteDtoSerializer implements PrimitiveSerializer<CreateRouteDto> 
     CreateRouteDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -234,15 +244,15 @@ class _$CreateRouteDtoSerializer implements PrimitiveSerializer<CreateRouteDto> 
         case r'capacity':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(int),
+          ) as int;
           result.capacity = valueDes;
           break;
         case r'monthly_fee':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(num),
-          ) as num;
+            specifiedType: const FullType(String),
+          ) as String;
           result.monthlyFee = valueDes;
           break;
         default:
@@ -273,4 +283,3 @@ class _$CreateRouteDtoSerializer implements PrimitiveSerializer<CreateRouteDto> 
     return result.build();
   }
 }
-

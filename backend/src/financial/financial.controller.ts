@@ -7,128 +7,126 @@ import {
   ParseUUIDPipe,
   UseGuards,
   Request,
+  Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { resolveParentScope } from './financial-child-scope.helper';
-import {
-  IsNotEmpty,
-  IsString,
-  IsNumber,
-  IsOptional,
-  IsUUID,
-  IsDateString,
-  Min,
-  Max,
-  MaxLength,
-} from 'class-validator';
-import { IsPositiveMoney } from './financial-money.decorator';
+import { RequireMobileMoney } from '../finance/mobile-money-entitlement.guard';
+import { RecordPaymentDto } from './record-payment.dto';
+import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
+import { FinanceStatsResponseDto } from '../finance/dto/finance-stats-response.dto';
+import { FinancialPaymentListQueryDto } from './financial-list-query.dto';
+import { FinancialPaymentPageResponseDto } from './financial-ledger-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import { LegacySettlementDelegationService } from '../finance/legacy-settlement-delegation.service';
+import { settlementCallerArg } from '../finance/finance-route-args.helper';
+import { FinanceAdjustmentsSettlementResponseDto } from '../finance-adjustments/dto/finance-adjustments-settlement.dto';
 
-// ---- DTOs ----
-export class RecordPaymentDto {
-  // Optional: a payment may be posted against an invoice (student_id is then
-  // DERIVED from the tenant-scoped invoice, never trusted from the client) OR
-  // standalone, in which case student_id below is required and tenant-validated.
-  @IsOptional() @IsUUID() invoice_id?: string;
-  @IsNotEmpty() @IsPositiveMoney() amount!: number;
-  @IsNotEmpty() @IsString() @MaxLength(50) payment_method!: string;
-  // student_id is honored ONLY for an invoice-less payment; when invoice_id is
-  // present it is ignored in favour of the invoice's own (anti-IDOR) student.
-  @IsOptional() @IsUUID() student_id?: string;
-  // Defaults to now() when omitted; declared so the whitelist pipe keeps it.
-  @IsOptional() @IsDateString() payment_date?: string;
-  // External reference for the @@unique([tenant_id, payment_reference])
-  // idempotency guard (service reads THIS field). VarChar(255) -> @MaxLength.
-  @IsOptional() @IsString() @MaxLength(255) transaction_reference?: string;
-  @IsOptional() @IsString() notes?: string;
-}
-
-export class InitiateMpesaPaymentDto {
-  @IsNotEmpty() @IsUUID() invoice_id!: string;
-  @IsNotEmpty() @IsString() phone_number!: string;
-  @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
-}
+export { RecordPaymentDto } from './record-payment.dto';
+export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 
 @ApiTags('Financial')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('financial')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancialController {
-  constructor(private readonly financialService: FinancialService) {}
+  constructor(
+    private readonly financialService: FinancialService,
+    private readonly settlements: LegacySettlementDelegationService,
+  ) {}
 
   // ---- Stats ----
   @Get('stats')
   @ApiOperation({ summary: 'Get fee statistics' })
+  @ApiOkResponse({ type: FinanceStatsResponseDto })
   @Roles('admin', 'bursar', 'principal')
-  getFeeStats(@Request() req: AuthenticatedRequest) {
+  getFeeStats(@Request() req: RoleScopedRequest) {
     // tenant from the JWT (never the user id); null -> '' fails closed so a
     // missing tenant can't drop the filter and return every tenant's rows.
-    return this.financialService.getFeeStats(req.user.tenant_id ?? '');
+    return this.financialService.getFeeStats(
+      requireTenantId(req.user.tenant_id),
+      req.organizationScope,
+    );
   }
-
-  // ============================================================================
-  // PAYMENTS
-  // ============================================================================
 
   @Post('payments')
   @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles('admin', 'bursar')
+  @ApiCreatedResponse({ type: FinanceAdjustmentsSettlementResponseDto })
+  @LegacyFinanceWriterRoute()
   recordPayment(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() body: RecordPaymentDto,
-  ) {
-    return this.financialService.recordPayment(
-      req.user.tenant_id ?? '',
-      req.user.sub,
-      body as unknown as Record<string, unknown>,
+  ): Promise<FinanceAdjustmentsSettlementResponseDto> {
+    return this.settlements.recordFinancialPayment(
+      settlementCallerArg(req),
+      body,
     );
   }
 
   @Get('payments')
-  @ApiOperation({ summary: 'List all payments' })
+  @ApiOperation({ summary: 'List payments' })
+  @ApiOkResponse({ type: FinancialPaymentPageResponseDto })
   @Roles('admin', 'bursar', 'principal')
-  findAllPayments(@Request() req: AuthenticatedRequest) {
-    return this.financialService.findAllPayments(req.user.tenant_id ?? '', {});
+  findAllPayments(
+    @Request() req: RoleScopedRequest,
+    @Query() query: FinancialPaymentListQueryDto,
+  ) {
+    return this.financialService.findAllPayments(
+      requireTenantId(req.user.tenant_id),
+      { ...query },
+      req.organizationScope,
+    );
   }
 
   @Get('payments/:id/receipt')
   @ApiOperation({ summary: 'Get payment receipt' })
   @Roles('admin', 'bursar', 'principal', 'parent')
   getReceipt(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     // R55-01: :id is a PAYMENT id — resolveParentScope clamps to OWN children.
     return this.financialService.getReceipt(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       id,
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 
-  // ============================================================================
-  // M-PESA
-  // ============================================================================
-
   @Post('mpesa/stk-push')
+  @RequireMobileMoney()
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Initiate M-Pesa STK push payment' })
   @Roles('admin', 'bursar', 'parent')
   initiateMpesaPayment(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() body: InitiateMpesaPaymentDto,
   ) {
     return this.financialService.initiateMpesaPayment(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       req.user.sub,
-      body as unknown as Record<string, unknown>,
-      req.userRoles ?? [],
+      body,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
@@ -136,14 +134,15 @@ export class FinancialController {
   @ApiOperation({ summary: 'Check M-Pesa payment status by CheckoutRequestID' })
   @Roles('admin', 'bursar', 'parent')
   checkMpesaStatus(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('checkoutRequestId') checkoutRequestId: string,
   ) {
     // R55-02: clamp parent/student to OWN children (same as receipt sibling).
     return this.financialService.checkMpesaStatus(
-      req.user.tenant_id ?? '',
+      requireTenantId(req.user.tenant_id),
       checkoutRequestId,
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 }

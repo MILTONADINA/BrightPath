@@ -53,6 +53,7 @@ const mockConversations = [
     last_message_at: '2026-04-10T10:00:00Z',
     unread_count: 2,
     last_message: { message: 'Please check the assignment' },
+    counterpart: { id: 'parent-1', display_name: 'Jane Smith' },
     teacher: { first_name: 'John', last_name: 'Doe' },
     parent: { first_name: 'Jane', last_name: 'Smith' },
   },
@@ -62,6 +63,7 @@ const mockConversations = [
     last_message_at: '2026-04-09T08:00:00Z',
     unread_count: 0,
     last_message: { message: 'Student was absent' },
+    counterpart: { id: 'parent-2', display_name: 'Bob Brown' },
     teacher: { first_name: 'Alice', last_name: 'Walker' },
     parent: { first_name: 'Bob', last_name: 'Brown' },
   },
@@ -113,7 +115,7 @@ describe('ConversationList', () => {
     expect(screen.getByText('No conversations yet')).toBeTruthy();
   });
 
-  it('renders conversation list for teacher (shows parent name)', () => {
+  it('renders the authorized conversation counterpart identity', () => {
     wrap(
       <ConversationList
         conversations={mockConversations}
@@ -126,7 +128,7 @@ describe('ConversationList', () => {
       />
     );
     // First/last name are in separate spans; check via aria-label on the button
-    expect(screen.getByLabelText('Conversation with Jane')).toBeTruthy();
+    expect(screen.getByLabelText('Conversation with Jane Smith')).toBeTruthy();
   });
 
   it('renders unread badge when unread_count > 0', () => {
@@ -172,7 +174,7 @@ describe('ConversationList', () => {
         onSelectConversation={onSelect}
       />
     );
-    fireEvent.click(screen.getByLabelText('Conversation with Jane'));
+    fireEvent.click(screen.getByLabelText('Conversation with Jane Smith'));
     expect(onSelect).toHaveBeenCalledWith('conv1');
   });
 

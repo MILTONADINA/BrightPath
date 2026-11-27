@@ -7,7 +7,7 @@ import { useState, useMemo } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import PersonIcon from "@mui/icons-material/Person";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
     handleSubmit,
     formState: { errors },
   } = useForm<UsernameLoginFormData>({
-    resolver: zodResolver(usernameLoginSchema),
+    resolver: zodFormResolver(usernameLoginSchema),
   });
 
   const onSubmit = async (data: UsernameLoginFormData) => {
@@ -56,10 +56,10 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
       // Navigate to dashboard or password change
       try {
         if (result.requiresPasswordChange) {
-          navigate("/reset-password");
+          void navigate("/reset-password"); // void: router navigation does not reject unhandled
         } else {
           onSuccess?.();
-          navigate("/dashboard");
+          void navigate("/dashboard"); // void: router navigation does not reject unhandled
         }
       } catch (error) {
         // Silently handle navigation errors to prevent console errors
@@ -88,7 +88,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
   }, [errors]);
 
   return (
-    <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box component="form" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <ErrorSummary errors={formErrors} />
       {error && (
         <Alert variant="destructive" role="alert">

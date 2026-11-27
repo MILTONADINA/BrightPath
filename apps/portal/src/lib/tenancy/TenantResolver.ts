@@ -4,7 +4,7 @@
  * Enables per-schema isolation without rewriting 100+ queries
  */
 
-// import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/lib/auth/supabase-client";
 
 /**
  * NOTE (V1 IMPLEMENTATION):
@@ -24,7 +24,6 @@ export interface TenantInfo {
 
 class TenantResolverService {
   private cache: Map<string, TenantInfo> = new Map();
-  private cacheTTL = 300000; // 5 minutes
 
   /**
    * Resolve tenant to schema
@@ -38,9 +37,9 @@ class TenantResolverService {
 
       // NOTE: Schema support for per-schema isolation is currently not in the database.
       // Defaulting to shared isolation.
-      
+
       // We can verify tenant existence if needed, but for now purely resolving to shared.
-      
+
       const info: TenantInfo = {
         tenantId,
         schemaName: null,
@@ -57,9 +56,9 @@ class TenantResolverService {
    */
   async registerTenant(tenantId: string, schemaName: string): Promise<void> {
     try {
-      // NOTE: tenants_registry table does not support schema_name. 
+      // NOTE: tenants_registry table does not support schema_name.
       // This function is effectively a no-op for the database side regarding schema registry.
-      
+
       // Update cache
       this.cache.set(tenantId, {
         tenantId,
@@ -67,7 +66,7 @@ class TenantResolverService {
         isolationType: "per_schema",
       });
     } catch (error) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
+      await import("@/lib/production-logger").then(({ prodConsole }) => {
         prodConsole.error("Error registering tenant:", error);
       });
       throw error;

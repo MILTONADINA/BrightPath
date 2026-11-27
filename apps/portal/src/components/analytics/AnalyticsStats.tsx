@@ -1,40 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-interface DashboardStats {
-  totalStudents: number;
-  activeStudents?: number;
-  totalStaff?: number;
-  totalClasses?: number;
-  attendanceRate: number;
-  collectionRate?: number;
-  passRate: number;
-  revenue: number;
-  pendingInvites?: number;
-}
+import { formatCurrency } from '@/lib/utils';
+import { getDashboardStats } from '@/lib/api/analytics';
 
 export default function AnalyticsStats() {
-  const { data: stats } = useQuery({
+  const { data: stats, error } = useQuery({
     queryKey: ["analytics-stats"],
     queryFn: async () => {
-      // Use backend API for analytics stats
-      const response = await backendApi.get<DashboardStats>(
-        "/analytics/dashboard/stats",
-      );
-      return response.data ?? {
-        totalStudents: 0,
-        passRate: 0,
-        revenue: 0,
-        attendanceRate: 0,
-      };
+      return getDashboardStats();
     },
   });
+
+  if (error) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 2, borderRadius: 1, border: 1, borderColor: 'error.light', color: 'error.main' }}>
+        <ErrorIcon sx={{ height: 20, width: 20 }} />
+        <Box component="p" sx={{ fontSize: '0.875rem' }}>
+          Statistics unavailable — we couldn&apos;t load analytics for this school. Please retry.
+        </Box>
+      </Box>
+    );
+  }
 
   const statCards = [
     {
@@ -51,13 +43,17 @@ export default function AnalyticsStats() {
     },
     {
       title: "Revenue",
-      value: `$${(stats?.revenue ?? 0).toLocaleString()}`,
+      value:
+        stats?.currency && stats.revenue !== undefined
+          ? formatCurrency(stats.revenue, stats.currency)
+          : 'Revenue unavailable',
       icon: AttachMoneyIcon,
       color: "warning.main",
     },
     {
       title: "Attendance Rate",
-      value: `${stats?.attendanceRate ?? 0}%`,
+      // null = not a school-leadership caller (INV-TENANCY-020): never show 0%.
+      value: stats?.attendanceRate == null ? 'Not available' : `${stats.attendanceRate}%`,
       icon: TrendingUpIcon,
       color: "secondary.main",
     },

@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -27,7 +27,7 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const defaultStats = { present: 20, absent: 2, late: 1, excused: 1, rate: 95 };
+const defaultStats = { present: 20, absent: 2, late: 1, excused: 1, halfDay: 4, rate: 95 };
 
 describe('ChildAttendanceStatsCards', () => {
   it('renders without crashing', () => {
@@ -50,9 +50,15 @@ describe('ChildAttendanceStatsCards', () => {
     expect(getByText('2')).toBeTruthy();
   });
 
-  it('renders five stat cards', () => {
+  it('renders six stat cards', () => {
     const { getAllByTestId } = wrap(<ChildAttendanceStatsCards stats={defaultStats} />);
-    expect(getAllByTestId('card').length).toBe(5);
+    expect(getAllByTestId('card').length).toBe(6);
+  });
+
+  it('displays the half day count', () => {
+    const { getByText } = wrap(<ChildAttendanceStatsCards stats={defaultStats} />);
+    expect(getByText('Half day')).toBeTruthy();
+    expect(getByText('4')).toBeTruthy();
   });
 
   it('displays all stat labels', () => {

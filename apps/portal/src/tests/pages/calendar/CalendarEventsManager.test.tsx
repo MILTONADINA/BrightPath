@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,18 +9,20 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const calendarEvents = Array.from({ length: 21 }, (_, index) => ({
-  id: `event-${index + 1}`,
-  title: `Monthly event ${index + 1}`,
-  start_date: '2026-07-15T09:00:00.000Z',
+const state = vi.hoisted(() => ({
+  events: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => ({ data: calendarEvents, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCalendarEvents: () => ({ data: state.events, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -60,6 +62,16 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CalendarEventsManager', () => {
+  beforeEach(() => {
+    state.events = Array.from({ length: 21 }, (_, index) => ({
+      id: `event-${index + 1}`,
+      title: `Monthly event ${index + 1}`,
+      start_date: '2026-07-15T00:00:00.000Z',
+    }));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
   it('renders without crashing', () => {
     const { container } = wrap(<CalendarEventsManager />);
     expect(container).toBeTruthy();
@@ -69,5 +81,21 @@ describe('CalendarEventsManager', () => {
     const { getByText } = wrap(<CalendarEventsManager />);
 
     expect(getByText('Monthly event 21')).toBeTruthy();
+  });
+
+  it('counts an event dated today as upcoming for the whole tenant day', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-21T06:00:00.000Z'));
+    state.events = [{
+      id: 'today-event',
+      title: 'Tenant day event',
+      start_date: '2026-08-21T00:00:00.000Z',
+    }];
+
+    const { getByText } = wrap(<CalendarEventsManager />);
+
+    // R121-15 — INV-TIME-001: 09:00 EAT is not after the @db.Date day.
+    expect(getByText('Upcoming').closest('[data-testid="card"]')).toHaveTextContent('1');
+    expect(getByText('Past').closest('[data-testid="card"]')).toHaveTextContent('0');
   });
 });

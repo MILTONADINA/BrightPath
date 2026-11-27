@@ -29,7 +29,7 @@ vi.mock('@/lib/services/authService', () => ({
 }));
 
 vi.mock('@/components/integrations/OAuthTabContent', () => ({
-  OAuthTabContent: ({ formData, onChange, callbackUrl }: any) => (
+  OAuthTabContent: ({ formData, callbackUrl }: any) => (
     <div data-testid="oauth-tab-content">
       <span data-testid="oauth-provider">{formData.provider}</span>
       <span data-testid="callback-url">{callbackUrl}</span>
@@ -38,7 +38,7 @@ vi.mock('@/components/integrations/OAuthTabContent', () => ({
 }));
 
 vi.mock('@/components/integrations/SAMLTabContent', () => ({
-  SAMLTabContent: ({ formData, onChange }: any) => (
+  SAMLTabContent: ({ formData }: any) => (
     <div data-testid="saml-tab-content">
       <span>{formData.entity_id}</span>
     </div>
@@ -61,7 +61,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => (
+  Tabs: ({ children, value }: any) => (
     <div data-testid="tabs" data-value={value}>
       <div data-testid="tabs-inner" onClick={() => {}}>{children}</div>
     </div>

@@ -3,7 +3,11 @@ import type { RoleCapabilities } from "./types";
 export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   principal: {
     routes: [
+      // Feature 21 (FR-007): exact paths only; the backend authorizes each call.
+      '/identity/invitations',
+      '/learners/:learnerId/relationships',
       '/dashboard',
+      '/grading/verification',
       '/principal/dashboard',
       '/principal/approvals',
       '/principal/grade-release',
@@ -13,6 +17,11 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/principal/courses',
       '/reports',
       '/analytics',
+      '/preprimary',
+      '/primary',
+      '/jss',
+      '/secondary',
+      '/resources/shared',
     ],
     features: ['view_all_school_data', 'approve_assessments', 'release_grades', 'send_school_broadcasts', 'view_school_analytics'],
     actions: ['approve_assessment', 'release_grades', 'send_school_announcement', 'view_attendance_trends', 'view_grade_distributions'],
@@ -20,11 +29,13 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   exam_officer: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/exam/dashboard',
       '/exam/assessments-manager',
       '/exam/completeness',
       '/exam/timetable',
       '/exam/reports',
+      '/tertiary/graduation',
     ],
     features: ['manage_assessments', 'verify_exams', 'view_completeness', 'manage_exam_schedule'],
     actions: ['create_assessment', 'verify_exam', 'check_completeness', 'build_exam_schedule'],
@@ -32,12 +43,16 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
   hod: {
     routes: [
       '/dashboard',
+      '/grading/verification',
       '/hod/dashboard',
+      '/academic/assessment-definitions',
       '/hod/department-courses',
       '/hod/department-grades',
       '/hod/department-communications',
       '/hod/delegations',
       '/hod/department-staff',
+      '/resources/shared',
+      '/tertiary/admissions',
     ],
     features: ['manage_department', 'verify_department_grades', 'view_department_analytics', 'message_department'],
     actions: ['verify_department_grades', 'manage_department_staff', 'message_department_staff', 'message_department_parents'],
@@ -72,7 +87,21 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/payment-history',
       '/finance/refunds',
       '/finance/reconciliation',
+      '/finance/bank-transfers',
       '/finance/reports',
+      // Feature 18 screens; presentation only, the backend decides access.
+      '/finance/adjustments',
+      '/finance/payment-operations',
+      // FIRST_SCHOOL_PORTAL_V1 list A, finance_preparer (first-school-role.catalogue.ts):
+      // the feature-19 screens of BP-FEE-POLICY-DRAFT-001, BP-INVOICE-ISSUE-001,
+      // BP-PAYMENT-ALLOCATE-001 and BP-PAYMENT-REVERSAL-001 (request). Exact
+      // screens, never the /finance/collection tree; the backend authorizes.
+      '/finance/collection/fee-drafts',
+      '/finance/collection/issue',
+      '/finance/collection/settlements/:settlementId',
+      '/finance/collection/reversals',
+      // List A BP-FEE-ITEM-001 (finance_preparer): the fee item screen only.
+      '/finance/collection/fee-items',
     ],
     features: ['manage_finance', 'create_invoices', 'record_payments', 'reconcile_payments', 'view_finance_reports'],
     actions: ['create_invoice', 'bulk_create_invoices', 'record_payment', 'generate_receipt', 'reconcile_mpesa', 'export_statements'],
@@ -84,7 +113,11 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/teacher/my-classes',
       '/teacher/attendance',
       '/teacher/assessments',
+      '/academic/assessment-definitions',
       '/teacher/grade-entry',
+      // List A BP-GRADE-DRAFT-001 / BP-GRADE-SUBMIT-001: the versioned draft and
+      // submit screen (GradeLifecycleEntry), not the legacy in-place save.
+      '/grades/class-entry',
       '/teacher/materials',
       '/teacher/assignments',
       '/teacher/lms',
@@ -92,6 +125,7 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/teacher/timetable',
       '/teacher/messages',
       '/teacher/analytics',
+      '/resources/shared',
     ],
     features: ['mark_attendance', 'enter_grades', 'upload_materials', 'create_assessments', 'message_own_students'],
     actions: ['take_attendance', 'submit_grades', 'upload_material', 'create_assessment', 'message_students', 'message_parents'],

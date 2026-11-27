@@ -1,43 +1,48 @@
-import {
-  Controller,
-  Get,
-  Query,
-  Req,
-  UseGuards,
-  ParseUUIDPipe,
-} from '@nestjs/common';
+import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
-  ApiQuery,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaymentTransactionQueryDto } from './dto/payment-transaction-query.dto';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { requireActorId } from '../common/require-actor-id';
+import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
+import { ApiCursorPage } from './dto/finance-cursor-pages.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinancePaymentGatewaysController {
   constructor(private readonly service: FinancePaymentGatewaysService) {}
 
-  private sub(req: Request): string {
-    return req.user?.sub ?? '';
+  private sub(req: RoleScopedRequest): string {
+    return requireActorId(req.user?.sub);
   }
 
   @Get('payment-gateways')
   @Roles(...FIN_ROLES)
-  @ApiOperation({
-    summary: 'List payment gateways with enablement/config state',
-  })
-  listGateways(@Req() req: Request) {
-    return this.service.listGateways(this.sub(req));
+  @ApiCursorPage('List payment gateways (cursor page)', 'gateway')
+  listGateways(
+    @Req() req: RoleScopedRequest,
+    @Query() query: CursorListQueryDto,
+  ) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'A tenant-wide finance role is required to view payment gateway configuration',
+    );
+    return this.service.gatewayPage(this.sub(req), query);
   }
 
   @Get('payment-transactions')
@@ -45,21 +50,19 @@ export class FinancePaymentGatewaysController {
   @ApiOperation({
     summary: 'Gateway transaction feed (from recorded payments)',
   })
-  @ApiQuery({ name: 'status', required: false })
-  @ApiQuery({ name: 'invoice_id', required: false })
-  @ApiQuery({ name: 'limit', required: false })
   listTransactions(
-    @Req() req: Request,
-    @Query('status') status?: string,
-    @Query('invoice_id', new ParseUUIDPipe({ optional: true }))
-    invoiceId?: string,
-    @Query('limit') limit?: string,
+    @Req() req: RoleScopedRequest,
+    @Query() query: PaymentTransactionQueryDto = {},
   ) {
-    const n = limit ? parseInt(limit, 10) : 100;
-    return this.service.listTransactions(this.sub(req), {
-      status,
-      invoiceId,
-      limit: Number.isNaN(n) ? 100 : n,
-    });
+    return this.service.listTransactions(
+      this.sub(req),
+      {
+        status: query.status,
+        invoiceId: query.invoice_id,
+        limit: query.limit,
+        after: query.after,
+      },
+      req.organizationScope,
+    );
   }
 }

@@ -107,7 +107,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email-settings", profile?.tenant_id] });
+      void queryClient.invalidateQueries({ queryKey: ["email-settings", profile?.tenant_id] });
       toast.success("Email settings saved successfully");
       onOpenChange(false);
     },
@@ -180,7 +180,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           </Button>
           <Button
             variant="outline"
-            onClick={handleTestConnection}
+            onClick={() => { void handleTestConnection(); }}
             disabled={isTesting || !formData.smtp_host || !formData.smtp_username || !formData.smtp_password || !formData.from_email}
           >
             {isTesting ? (

@@ -7,7 +7,8 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { TransferStatus, PrincipalTransferRequest } from "@/lib/api/tenant";
+export type { TransferRequest as PrincipalTransferRequest } from "@/lib/api/tenant";
+export type TransferStatus = tenantApi.TransferRequest["status"];
 
 export function useCurrentTransferRequest() {
   const { profile } = useAuth();
@@ -83,7 +84,7 @@ export function useCancelTransferRequest() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-current"] });
       toast({ title: "Request Cancelled", description: "Principal transfer request has been cancelled." });
     },
     onError: (error: unknown) => {
@@ -98,17 +99,19 @@ export function useDecideTransferRequest() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: { requestId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
-      // No tenant_id guard: the reviewers here are platform_admin/vendor, who
-      // legitimately have no single tenant_id.
+    mutationFn: async (data: { requestId: string; tenantId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
+      // The reviewer's own profile carries no single tenant_id (a platform
+      // admin is tenantless), so the tenant is the one that owns the request
+      // row being reviewed; the backend resolves the request on { id, tenant_id }.
       if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "principal_transfer_requests", data.requestId);
 
       // Route through the platform review endpoint (POST /platform/transfer-
       // requests/:id/review); the tenant `decide` endpoint is ADMIN/PRINCIPAL/
-      // OWNER-gated, so a platform_admin/vendor caller got 403.
+      // OWNER-gated, so a platform_admin caller got 403.
       const result = await platformApi.reviewTransferRequest(data.requestId, {
+        tenant_id: data.tenantId,
         action: data.decision === "APPROVED" ? "approve" : "reject",
         reason: data.notes,
       });
@@ -122,7 +125,7 @@ export function useDecideTransferRequest() {
       return result;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
+      void queryClient.invalidateQueries({ queryKey: ["principal-transfer-pending"] });
       toast({ title: variables.decision === "APPROVED" ? "Request Approved" : "Request Rejected",
         description: `Principal transfer request has been ${variables.decision.toLowerCase()}.` });
     },

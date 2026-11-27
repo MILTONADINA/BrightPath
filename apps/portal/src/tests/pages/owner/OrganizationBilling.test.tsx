@@ -1,48 +1,131 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
+const billingApi = vi.hoisted(() => ({
+  fetchBillingInvoices: vi.fn(),
+  fetchPaymentMethods: vi.fn(),
+  downloadInvoice: vi.fn(),
+  addPaymentMethod: vi.fn(),
+  removePaymentMethod: vi.fn(),
+  setDefaultPaymentMethod: vi.fn(),
+}));
+const downloadFile = vi.hoisted(() => vi.fn());
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+vi.mock("@/lib/api/tenant", () => billingApi);
+vi.mock("@/lib/utils/download", () => ({ downloadFile }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ profile: { id: "u1", tenant_id: "tenant-1" } }),
+}));
+vi.mock("@/hooks/usePlanGating", () => ({
+  useTenantPlan: () => ({
+    data: {
+      id: "sub-1", plan_tier: "growth", status: "active",
+      started_at: "2026-08-01", expires_at: "2026-09-01", billing_cycle: "monthly",
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  usePlanDefinitions: () => ({
+    data: [{ id: "plan-1", name: "Growth", monthly_price: 49, is_active: true }],
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+vi.mock("@/components/shared/ErrorState", () => ({
+  ErrorState: ({ title, retry }: { title: string; retry?: () => void }) => (
+    <div><span>{title}</span><button onClick={retry}>Retry billing</button></div>
+  ),
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
-}));
+import OrganizationBilling from "@/pages/owner/OrganizationBilling";
 
-import OrganizationBilling from '@/pages/owner/OrganizationBilling';
+const invoice = {
+  id: "invoice-1", tenant_id: "tenant-1", invoice_number: "SUB-1001",
+  amount: 4900, currency: "USD", status: "pending", due_date: "2026-08-31",
+  billing_period_start: "2026-08-01", billing_period_end: "2026-08-31",
+  created_at: "2026-08-01",
+};
+const paymentMethod = {
+  id: "method-1", tenant_id: "tenant-1", type: "mpesa" as const,
+  is_default: false, last_four: "1234", brand: "Safaricom", created_at: "2026-08-01",
+};
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const renderPage = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}><OrganizationBilling /></QueryClientProvider>,
+  );
+};
 
-describe('OrganizationBilling', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<OrganizationBilling />);
-    expect(container).toBeTruthy();
+describe("OrganizationBilling", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    billingApi.fetchBillingInvoices.mockResolvedValue([invoice]);
+    billingApi.fetchPaymentMethods.mockResolvedValue([paymentMethod]);
+    billingApi.downloadInvoice.mockResolvedValue("data:application/pdf;base64,invoice");
+    billingApi.addPaymentMethod.mockResolvedValue({ ...paymentMethod, id: "method-2" });
+    billingApi.removePaymentMethod.mockResolvedValue(undefined);
+    billingApi.setDefaultPaymentMethod.mockResolvedValue(undefined);
   });
 
-  it('disables the Download Invoice button (no live org-invoice flow yet) instead of leaving a silent no-op', () => {
-    const { getByTestId } = wrap(<OrganizationBilling />);
-    const button = getByTestId('button') as HTMLButtonElement;
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', 'Coming soon');
-    expect(button).toHaveAttribute('aria-label', 'Download invoice (coming soon)');
+  it("renders live plan, invoice, and payment-method data", async () => {
+    renderPage();
+    expect(await screen.findByText("SUB-1001")).toBeTruthy();
+    expect(screen.getByText("Growth")).toBeTruthy();
+    expect(screen.getByText(/M-Pesa/)).toBeTruthy();
+    expect(billingApi.fetchBillingInvoices).toHaveBeenCalledOnce();
+    expect(billingApi.fetchPaymentMethods).toHaveBeenCalledOnce();
+  });
+
+  it("downloads the selected live invoice", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Download SUB-1001" }));
+
+    await waitFor(() => expect(billingApi.downloadInvoice).toHaveBeenCalledWith("invoice-1"));
+    expect(downloadFile).toHaveBeenCalledWith(
+      "data:application/pdf;base64,invoice",
+      "invoice-SUB-1001.pdf",
+    );
+  });
+
+  it("adds, defaults, and removes saved payment methods through the live APIs", async () => {
+    renderPage();
+    await screen.findByText(/M-Pesa/);
+    fireEvent.change(screen.getByLabelText("Last four digits"), { target: { value: "4242" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add payment method" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set M-Pesa default" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove M-Pesa" }));
+
+    await waitFor(() => expect(billingApi.addPaymentMethod).toHaveBeenCalledWith({
+      type: "card", is_default: false, last_four: "4242", brand: "card",
+    }));
+    expect(billingApi.setDefaultPaymentMethod).toHaveBeenCalledWith("method-1");
+    expect(billingApi.removePaymentMethod).toHaveBeenCalledWith("method-1");
+  });
+
+  it("fails closed with a retry control when billing reads fail", async () => {
+    billingApi.fetchBillingInvoices.mockRejectedValueOnce(new Error("billing offline"));
+    renderPage();
+
+    expect(await screen.findByText("Billing data unavailable")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry billing" }));
+    await waitFor(() => expect(billingApi.fetchBillingInvoices).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("No invoices yet")).toBeNull();
+  });
+
+  it("distinguishes genuine empty billing data from a read failure", async () => {
+    billingApi.fetchBillingInvoices.mockResolvedValueOnce([]);
+    billingApi.fetchPaymentMethods.mockResolvedValueOnce([]);
+    renderPage();
+
+    expect(await screen.findByText("No invoices yet")).toBeTruthy();
+    expect(screen.getByText("No saved payment methods")).toBeTruthy();
+    expect(screen.queryByText("Billing data unavailable")).toBeNull();
   });
 });

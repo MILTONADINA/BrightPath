@@ -1,0 +1,206 @@
+import { Prisma } from '@prisma/client';
+import { type GrantScopeKind } from '../common/capabilities/principal-capabilities.capabilities';
+
+/** One grant row (FEATURE-30). Authority comes only from these, never a label. */
+export interface GrantRecord {
+  id: string;
+  tenant_id: string;
+  scope_kind: GrantScopeKind;
+  organization_id: string | null;
+  principal_id: string;
+  operations: string[];
+  purposes: string[];
+  forbidden_purposes: string[];
+  delegable: boolean;
+  mfa_condition: 'NONE' | 'REQUIRED';
+  effective_from: Date;
+  effective_to: Date | null;
+  status: 'ACTIVE' | 'REVOKED' | 'SUPERSEDED';
+  version: number;
+  parent_grant_id: string | null;
+  granted_by: string;
+  intent_id: string;
+  request_digest: string;
+  grant_key: string;
+  created_at: Date;
+}
+
+export type NewGrant = Omit<GrantRecord, 'id' | 'created_at'>;
+
+export interface GrantEventRecord {
+  tenant_id: string;
+  organization_id: string | null;
+  grant_id: string;
+  kind: 'ISSUED' | 'NARROWED' | 'REVOKED' | 'REINSTATED';
+  from_version: number | null;
+  to_version: number;
+  effective_at: Date;
+  actor_id: string;
+  intent_id: string;
+  request_digest: string;
+  reason: string | null;
+}
+
+/** Fields a compare-and-set transition may change. */
+export type GrantTransitionPatch = Partial<
+  Pick<GrantRecord, 'status' | 'effective_to' | 'version'>
+>;
+
+export interface DutyConflictRecord {
+  operation_a: string;
+  operation_b: string;
+}
+
+/**
+ * Every read and write carries the tenant and, where school-scoped, the leaf
+ * school explicitly: backend Prisma bypasses RLS (CLAUDE.md rule 8).
+ */
+export interface GrantStore {
+  transaction<T>(fn: (store: GrantStore) => Promise<T>): Promise<T>;
+  /** Grants live at `at` for the principal at this school or tenant-wide. */
+  findLiveGrants(input: {
+    tenantId: string;
+    principalId: string;
+    organizationId: string | null;
+    at: Date;
+  }): Promise<GrantRecord[]>;
+  findGrant(tenantId: string, grantId: string): Promise<GrantRecord | null>;
+  findGrantByIntent(tenantId: string, intentId: string): Promise<GrantRecord | null>;
+  findEventByIntent(tenantId: string, intentId: string): Promise<GrantEventRecord | null>;
+  listGrants(input: {
+    tenantId: string;
+    organizationId: string;
+    principalId?: string;
+    cursor?: string;
+    take: number;
+  }): Promise<GrantRecord[]>;
+  organizationInTenant(tenantId: string, organizationId: string): Promise<boolean>;
+  dutyConflicts(tenantId: string, organizationId: string | null): Promise<DutyConflictRecord[]>;
+  createGrant(grant: NewGrant): Promise<GrantRecord>;
+  /** Applies `patch` only when the row still has `expectedVersion`; returns rows changed. */
+  transitionGrant(input: {
+    tenantId: string;
+    grantId: string;
+    expectedVersion: number;
+    expectedStatus: GrantRecord['status'];
+    patch: GrantTransitionPatch;
+  }): Promise<number>;
+  appendEvent(event: GrantEventRecord): Promise<void>;
+}
+
+const GRANT_LIST_MAX = 100;
+const LIVE_GRANT_MAX = 200;
+
+/** PrismaService or a transaction client; only the root client can open a transaction. */
+export type GrantClient = Prisma.TransactionClient & { $transaction?: unknown };
+
+type InteractiveTransaction = (
+  fn: (tx: Prisma.TransactionClient) => Promise<unknown>,
+) => Promise<unknown>;
+
+/** Prisma adapter. `client` is the root PrismaService or a transaction client. */
+export function createPrismaGrantStore(client: GrantClient): GrantStore {
+  const store: GrantStore = {
+    async transaction<T>(fn: (s: GrantStore) => Promise<T>): Promise<T> {
+      const open = client.$transaction as InteractiveTransaction | undefined;
+      if (typeof open !== 'function') return fn(store);
+      return (await open.call(client, (tx) =>
+        fn(createPrismaGrantStore(tx)),
+      )) as T;
+    },
+    async findLiveGrants({ tenantId, principalId, organizationId, at }) {
+      const scope: Prisma.access_grantsWhereInput[] = [
+        { scope_kind: 'TENANT', organization_id: null },
+      ];
+      if (organizationId) {
+        scope.push({ scope_kind: 'SCHOOL', organization_id: organizationId });
+      }
+      const rows = await client.access_grants.findMany({
+        where: {
+          tenant_id: tenantId,
+          principal_id: principalId,
+          status: 'ACTIVE',
+          effective_from: { lte: at },
+          AND: [
+            { OR: [{ effective_to: null }, { effective_to: { gt: at } }] },
+            { OR: scope },
+          ],
+        },
+        orderBy: { id: 'asc' },
+        take: LIVE_GRANT_MAX,
+      });
+      return rows as unknown as GrantRecord[];
+    },
+    async findGrant(tenantId, grantId) {
+      const row = await client.access_grants.findFirst({
+        where: { id: grantId, tenant_id: tenantId },
+      });
+      return row as unknown as GrantRecord | null;
+    },
+    async findGrantByIntent(tenantId, intentId) {
+      const row = await client.access_grants.findFirst({
+        where: { tenant_id: tenantId, intent_id: intentId },
+      });
+      return row as unknown as GrantRecord | null;
+    },
+    async findEventByIntent(tenantId, intentId) {
+      const row = await client.access_grant_events.findFirst({
+        where: { tenant_id: tenantId, intent_id: intentId },
+      });
+      return row as unknown as GrantEventRecord | null;
+    },
+    async listGrants({ tenantId, organizationId, principalId, cursor, take }) {
+      const rows = await client.access_grants.findMany({
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          scope_kind: 'SCHOOL',
+          ...(principalId ? { principal_id: principalId } : {}),
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        orderBy: { id: 'asc' },
+        take: Math.min(Math.max(take, 1), GRANT_LIST_MAX),
+      });
+      return rows as unknown as GrantRecord[];
+    },
+    async organizationInTenant(tenantId, organizationId) {
+      const row = await client.organizations.findFirst({
+        where: { id: organizationId, tenant_id: tenantId },
+        select: { id: true },
+      });
+      return row !== null;
+    },
+    async dutyConflicts(tenantId, organizationId) {
+      return client.access_duty_conflicts.findMany({
+        where: {
+          tenant_id: tenantId,
+          OR: [{ organization_id: null }, { organization_id: organizationId }],
+        },
+        select: { operation_a: true, operation_b: true },
+        take: LIVE_GRANT_MAX,
+      });
+    },
+    async createGrant(grant) {
+      const row = await client.access_grants.create({
+        data: grant as unknown as Prisma.access_grantsUncheckedCreateInput,
+      });
+      return row as unknown as GrantRecord;
+    },
+    async transitionGrant({ tenantId, grantId, expectedVersion, expectedStatus, patch }) {
+      const result = await client.access_grants.updateMany({
+        where: {
+          id: grantId,
+          tenant_id: tenantId,
+          version: expectedVersion,
+          status: expectedStatus,
+        },
+        data: { ...patch, updated_at: new Date() },
+      });
+      return result.count;
+    },
+    async appendEvent(event) {
+      await client.access_grant_events.create({ data: event });
+    },
+  };
+  return store;
+}

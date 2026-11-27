@@ -21,11 +21,39 @@ import 'sync_service_test_helpers.dart';
 /// simulate "device is offline" (connectionError) vs a real server rejection.
 class _ThrowingApiClient extends ApiClient {
   final DioException Function(String path) makeError;
+  int calls = 0;
   _ThrowingApiClient(this.makeError) : super(storage: FakeSecureStorage());
 
   @override
-  Future<Response<T>> post<T>(String path, {dynamic data}) async =>
-      throw makeError(path);
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
+    calls++;
+    throw makeError(path);
+  }
+}
+
+class _FlappingApiClient extends ApiClient {
+  _FlappingApiClient() : super(storage: FakeSecureStorage());
+
+  bool offline = true;
+  int calls = 0;
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, String>? headers,
+  }) async {
+    calls++;
+    if (offline) throw _connectionError(path);
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
 }
 
 DioException _connectionError(String path) => DioException(
@@ -45,10 +73,62 @@ DioException _serverError(String path) => DioException(
 
 void main() {
   group('F-007 — connectivity failures do not burn the retry budget', () {
+    test('one failed request stops the drain before every sibling is retried',
+        () async {
+      final api = _ThrowingApiClient(_connectionError);
+      final queue = await makeQueue([
+        makeOp(id: 'op-1'),
+        makeOp(id: 'op-2'),
+        makeOp(id: 'op-3'),
+      ]);
+
+      await SyncService(
+              enabledLegacyOperations: kTestEnabledLegacyReplays,
+              api: api,
+              queue: queue,)
+          .processQueue();
+
+      expect(api.calls, 1, reason: 'a shared network outage ends this drain');
+      expect(queue.pendingCount, 3);
+      expect(queue.all.every((operation) => operation.retries == 0), isTrue);
+    });
+
+    test(
+        'an immediate drain backs off, then reconnect replays without a charge',
+        () async {
+      final api = _FlappingApiClient();
+      final queue = await makeQueue([makeOp(id: 'op-1')]);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
+
+      await service.processQueue();
+      await service.processQueue();
+
+      expect(
+        api.calls,
+        1,
+        reason: 'the second drain is inside network backoff',
+      );
+      expect(queue.all.single.retries, 0);
+      expect(queue.all.single.status, SyncStatus.pending);
+
+      api.offline = false;
+      final processed = await service.processQueue(connectivityRestored: true);
+
+      expect(processed, 1);
+      expect(api.calls, 2);
+      expect(queue.all, isEmpty);
+    });
+
     test('5 offline drains leave the op pending (retries stay 0)', () async {
       final api = _ThrowingApiClient(_connectionError);
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -58,12 +138,20 @@ void main() {
       expect(queue.pendingCount, 1, reason: 'op must remain replayable');
       expect(queue.failedCount, 0, reason: 'connectivity is not an op failure');
       expect(queue.all.single.retries, 0);
+      expect(
+        api.calls,
+        1,
+        reason: 'network backoff suppresses busy-loop probes',
+      );
     });
 
     test('a REAL server error (500) DOES consume the retry budget', () async {
       final api = _ThrowingApiClient(_serverError);
       final queue = await makeQueue([makeOp(id: 'op-1')]);
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       await service.processQueue();
       // retries incremented → now 1, still pending (< maxRetries)
@@ -77,7 +165,10 @@ void main() {
       final queue = SyncQueueManager(storage: storage);
       await queue.init();
       await queue.enqueue(makeOp(id: 'op-1'));
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
 
       for (var i = 0; i < 5; i++) {
         await service.processQueue();
@@ -90,6 +181,7 @@ void main() {
         (persisted.single as Map<String, dynamic>)['lastAttemptAt'] = 0;
         storage.seed(SyncQueuePersistence.storageKey, jsonEncode(persisted));
       }
+      expect(api.calls, 5);
       expect(queue.failedCount, 1);
       expect(queue.pendingCount, 0);
     });
@@ -126,7 +218,10 @@ void main() {
       expect(queue.failedCount, 1);
 
       // processQueue alone is a no-op for failed ops...
-      final service = SyncService(api: api, queue: queue);
+      final service = SyncService(
+          enabledLegacyOperations: kTestEnabledLegacyReplays,
+          api: api,
+          queue: queue,);
       expect(await service.processQueue(), 0);
       expect(queue.failedCount, 1);
 

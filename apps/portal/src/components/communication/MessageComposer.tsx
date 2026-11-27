@@ -20,7 +20,7 @@ import { suggestMessage } from "@/lib/api/ai";
 import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { AiSuggestionButton, AiSuggestionCard } from "./AiSuggestionPanel";
-import { useMessageSend } from "./useMessageSend";
+import { useMessageSend, type MessageChannel } from "./useMessageSend";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -30,7 +30,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   const { sendMessage, smsAccess, whatsappAccess } = useMessageSend();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [channel, setChannel] = useState<"email" | "sms" | "whatsapp">("email");
+  const [channel, setChannel] = useState<MessageChannel>("sms");
   const [recipientType, setRecipientType] = useState<
     "all" | "class" | "individual"
   >("all");
@@ -134,18 +134,17 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             <Label htmlFor="channel">Channel</Label>
             <Select
               value={channel}
-              onValueChange={(v) => setChannel(v as "email" | "sms" | "whatsapp")}
+              onValueChange={(v) => setChannel(v as MessageChannel)}
             >
               <SelectTrigger id="channel">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="email">Email</SelectItem>
                 <SelectItem value="sms" disabled={!smsAccess.allowed}>
                   SMS {!smsAccess.allowed && "(Upgrade Required)"}
                 </SelectItem>
                 <SelectItem value="whatsapp" disabled={!whatsappAccess.allowed}>
-                  WhatsApp {!whatsappAccess.allowed && "(Upgrade Required)"}
+                  WhatsApp {!whatsappAccess.allowed && `(${whatsappAccess.reason || "Unavailable"})`}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -174,12 +173,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             {recipients.map((recipient, index) => (
               <Badge key={`recipient-${recipient}-${index}`} variant="secondary">
                 Recipient {index + 1}
-                <button
+                <Box component="button"
                   sx={{ ml: 0.5 }}
                   onClick={() => setRecipients(recipients.filter((_, i) => i !== index))}
                 >
                   <CloseIcon sx={{ height: 12, width: 12 }} />
-                </button>
+                </Box>
               </Badge>
             ))}
           </Box>
@@ -201,7 +200,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             <AiSuggestionButton
               isGeneratingAI={isGeneratingAI}
               subject={subject}
-              onSuggest={handleAiSuggest}
+              onSuggest={() => { void handleAiSuggest(); }}
             />
           </Box>
 
@@ -222,7 +221,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         </Box>
 
         <Button
-          onClick={handleSend}
+          onClick={() => { void handleSend(); }}
           disabled={isSending || !subject || !body}
           sx={{ width: '100%' }}
         >

@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
+import { Button } from "@/components/ui/button";
 
 interface Conversation {
   id: string;
@@ -16,6 +17,7 @@ interface Conversation {
   last_message?: { message?: string };
   teacher?: { first_name?: string; last_name?: string };
   parent?: { first_name?: string; last_name?: string };
+  counterpart?: { id: string; display_name: string };
 }
 
 interface ConversationListProps {
@@ -26,25 +28,29 @@ interface ConversationListProps {
   onSearchChange: (value: string) => void;
   selectedConversation: string | null;
   onSelectConversation: (id: string) => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export function ConversationList({
   conversations,
   isLoading,
-  isParent,
   searchTerm,
   onSearchChange,
   selectedConversation,
   onSelectConversation,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
 }: ConversationListProps) {
   const filteredConversations = conversations?.filter((conv) => {
     if (!searchTerm) return true;
     const search = searchTerm.toLowerCase();
-    const otherPerson = isParent ? conv.teacher : conv.parent;
+    const otherPerson = conv.counterpart;
     return (
       conv.subject_line?.toLowerCase().includes(search) ||
-      otherPerson?.first_name?.toLowerCase().includes(search) ||
-      otherPerson?.last_name?.toLowerCase().includes(search)
+      otherPerson?.display_name?.toLowerCase().includes(search)
     );
   });
 
@@ -70,13 +76,13 @@ export function ConversationList({
           ) : (
             <Box sx={{ '& > *': { borderBottom: 1, borderColor: 'divider' } }}>
               {filteredConversations?.map((conv) => {
-                const otherPerson = isParent ? conv.teacher : conv.parent;
+                const otherPerson = conv.counterpart;
                 return (
                   <Box
                     component="button"
                     key={conv.id}
                     aria-label={`Conversation with ${
-                      otherPerson?.first_name ?? "participant"
+                      otherPerson?.display_name ?? "participant"
                     }`}
                     sx={{ width: '100%', p: 2, textAlign: 'left', transition: 'background-color 150ms', bgcolor: selectedConversation === conv.id ? 'action.selected' : 'transparent', '&:hover': { bgcolor: 'action.hover' }, border: 'none', cursor: 'pointer' }}
                     onClick={() => onSelectConversation(conv.id)}
@@ -84,15 +90,13 @@ export function ConversationList({
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                       <Avatar sx={{ height: 40, width: 40 }}>
                         <AvatarFallback>
-                          {otherPerson?.first_name?.[0]}
-                          {otherPerson?.last_name?.[0]}
+                          {otherPerson?.display_name?.[0]}
                         </AvatarFallback>
                       </Avatar>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <Box component="span" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {otherPerson?.first_name}{" "}
-                            {otherPerson?.last_name}
+                            {otherPerson?.display_name || 'Participant unavailable'}
                           </Box>
                           {(conv.unread_count ?? 0) > 0 && (
                             <Badge variant="default" sx={{ ml: 1 }}>
@@ -127,6 +131,17 @@ export function ConversationList({
                   <Box component="p" sx={{ fontSize: '0.875rem' }}>
                     Start a new conversation to get started
                   </Box>
+                </Box>
+              )}
+              {hasMore && !searchTerm && (
+                <Box sx={{ p: 2, display: 'flex', justifyContent: 'center' }}>
+                  <Button
+                    variant="outline"
+                    onClick={onLoadMore}
+                    disabled={isLoadingMore}
+                  >
+                    {isLoadingMore ? "Loading…" : "Load older conversations"}
+                  </Button>
                 </Box>
               )}
             </Box>

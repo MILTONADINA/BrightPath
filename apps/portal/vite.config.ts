@@ -1,49 +1,43 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Connect } from "vite";
 import react from "@vitejs/plugin-react-swc";
-import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import type {
-  OutputOptions,
-  OutputBundle,
-  OutputChunk,
-  OutputAsset,
-} from "rollup";
 
-// Static dependency closure for first-use offline grade-entry and attendance
-// routes. Keep this a named allowlist: precaching every lazy portal chunk makes
-// low-bandwidth installs download hundreds of unrelated admin workflows.
-const criticalOfflineChunkNames = [
-  "AccessTime",
-  "Apartment",
-  "AttendanceTracker",
-  "AuthenticatedApplication",
-  "Cancel",
-  "CreditCard",
-  "DarkMode",
-  "DashboardLayout",
-  "Download",
-  "Edit",
-  "ErrorState",
-  "Grade",
-  "GradeEntry",
-  "HowToReg",
-  "LightMode",
-  "MarkAttendance",
-  "PageHeader",
-  "PersonOff",
-  "Save",
-  "Upload",
-  "core",
-  "entries",
-  "format",
-  "keys",
-  "queries",
-  "table",
-  "teacher-portal",
-  "teachers",
-  "useAttendance",
-] as const;
+// LB-18 / OWNER-UX-001: the portal is online-only and ships no service worker.
+// The PWA plugin and its precache manifest were removed, so this file is
+// built without one; the build emits no service worker or workbox output.
+
+const DEFAULT_DEV_API_PROXY_TARGET = 'http://127.0.0.1:3000';
+// Allowlist only: http, 127.0.0.1 or localhost, optional port, optional trailing slash.
+// A pattern (not `new URL`) keeps vite.config.ts inside the INV-SEC-047 grammar.
+const DEV_API_PROXY_TARGET_PATTERN = /^http:\/\/(127\.0\.0\.1|localhost)(:[0-9]{1,5})?\/?$/;
+
+// The e2e web server points /api at the backend it seeded (E2E_BACKEND_URL, via
+// e2e/seed/web-env.ts). Same rule as the e2e seed: loopback http only.
+function resolveDevApiProxyTarget(raw: string | undefined): string {
+  if (!raw) return DEFAULT_DEV_API_PROXY_TARGET;
+  const match = DEV_API_PROXY_TARGET_PATTERN.exec(raw);
+  if (!match) {
+    throw new Error('BRIGHTPATH_DEV_API_PROXY_TARGET must be an http loopback URL; refusing to start.');
+  }
+  return `http://${match[1]}${match[2] ?? ''}`;
+}
+
+const addSecurityHeaders: Connect.NextHandleFunction = (_req, res, next) => {
+  try {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader(
+      'Permissions-Policy',
+      'geolocation=(), microphone=(), camera=()'
+    );
+  } catch (error) {
+    console.error('[Security Headers Middleware] Error:', error);
+  }
+  next();
+};
 
 /**
  * Vite Configuration
@@ -63,6 +57,7 @@ const criticalOfflineChunkNames = [
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const supabaseUrl = env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
+  const devApiProxyTarget = resolveDevApiProxyTarget(env.BRIGHTPATH_DEV_API_PROXY_TARGET);
 
   return {
     server: {
@@ -81,7 +76,7 @@ export default defineConfig(({ mode }) => {
       // Proxy API requests to backend
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:3000',
+          target: devApiProxyTarget,
           changeOrigin: true,
           secure: false,
           // Backend serves under the /api/v1 global prefix — forward the path
@@ -115,95 +110,18 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     mode === 'development' && componentTagger(),
-    // PWA Plugin — kept for offline caching only; install/update prompts DISABLED.
-    // BrightPath ships native Flutter apps; the portal is a web admin tool.
-    VitePWA({
-      injectRegister: false,         // Don't auto-inject SW registration script (main.tsx handles it)
-      registerType: "prompt",        // Don't auto-reload on update; UpdateNotification is disabled anyway
-      devOptions: { enabled: false },
-      workbox: {
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        // Keep the install transaction to the shell plus the bounded critical
-        // offline workflow closure. Other hashed routes remain cached on use.
-        globPatterns: [
-          '**/*.{html,png,svg,ico,woff,woff2}',
-          'assets/css/index-*.css',
-          'assets/js/index-*.js',
-          ...criticalOfflineChunkNames.map(
-            (name) => `assets/js/${name}-*.js`,
-          ),
-        ],
-        runtimeCaching: [
-          {
-            urlPattern: /\/assets\/.*\.(?:css|js|png|svg|ico|woff2?)$/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'brightpath-static-assets',
-              cacheableResponse: { statuses: [0, 200] },
-              expiration: {
-                maxEntries: 800,
-                maxAgeSeconds: 30 * 24 * 60 * 60,
-              },
-            },
-          },
-        ],
-        // Skip precaching the generated service worker itself
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/, /^\/rest/, /^\/functions/],
-      },
-      manifest: {
-        name: "BrightPath - SchoolHub",
-        short_name: "BrightPath",
-        description: "Multi-tenant school management platform for African schools",
-        theme_color: "#1e40af",
-        background_color: "#ffffff",
-        display: "standalone",
-        start_url: "/",
-        icons: [
-          {
-            src: "/favicon.png",
-            sizes: "32x32",
-            type: "image/png"
-          },
-          {
-            src: "/icon-192.png",
-            sizes: "192x192",
-            type: "image/png"
-          },
-          {
-            src: "/icon-512.png",
-            sizes: "512x512",
-            type: "image/png"
-          }
-        ]
-      }
-    }),
 
-
-
-
-    // Security headers for production
+    // Security headers for local dev and production-build preview. Deployed
+    // headers remain canonical in vercel.json and are checked separately.
     {
       name: 'security-headers',
       configureServer(server) {
-        server.middlewares.use((_req, res, next) => {
-          try {
-            res.setHeader('X-Content-Type-Options', 'nosniff');
-            res.setHeader('X-Frame-Options', 'DENY');
-            res.setHeader('X-XSS-Protection', '1; mode=block');
-            res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-            res.setHeader(
-              'Permissions-Policy',
-              'geolocation=(), microphone=(), camera=()'
-            );
-            next();
-          } catch (error) {
-            // Log error but don't crash the server
-            console.error('[Security Headers Middleware] Error:', error);
-            // Continue to next middleware even if headers fail
-            next();
-          }
-        });
+        server.middlewares.use(addSecurityHeaders);
+      },
+      configurePreviewServer(server) {
+        // Local browser verification serves the freshly generated dist tree.
+        // Keep preview headers aligned with dev and the deployment contract.
+        server.middlewares.use(addSecurityHeaders);
       },
       // CSP is owned exclusively by apps/portal/vercel.json in production.
       // Injecting a second CSP via <meta> caused the browser to apply the
@@ -217,7 +135,6 @@ export default defineConfig(({ mode }) => {
       "react",
       "react-dom",
       "sonner",
-      "@sentry/react",
       "web-vitals",
       // Pre-bundle zod to ensure it's available before react-hook-form
       "zod",

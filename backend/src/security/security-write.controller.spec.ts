@@ -10,6 +10,7 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('SecurityWriteController', () => {
   let controller: SecurityWriteController;
   let twofa: Security2faController;
+  const twofaDisable = jest.fn();
 
   const writes = {
     processGatePass: jest.fn(),
@@ -17,7 +18,6 @@ describe('SecurityWriteController', () => {
     deleteSessions: jest.fn(),
     signOutAll: jest.fn(),
     touchSession: jest.fn(),
-    logLoginAttempt: jest.fn(),
     clearLoginAttempts: jest.fn(),
     resolveAuditEvent: jest.fn(),
     logSensitiveAction: jest.fn(),
@@ -27,9 +27,14 @@ describe('SecurityWriteController', () => {
     disableMFA: jest.fn(),
   };
 
-  const req = { user: { sub: 'u-1', tenant_id: 't-1' } } as never;
+  const organizationScope = { tenantWide: true, organizationIds: [] } as const;
+  const req = {
+    user: { sub: 'u-1', tenant_id: 't-1', sessionId: 'session-controller' },
+    organizationScope,
+  } as never;
 
   beforeEach(async () => {
+    twofaDisable.mockReset();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityWriteController, Security2faController],
       providers: [
@@ -41,6 +46,7 @@ describe('SecurityWriteController', () => {
             enable: jest.fn(),
             verify: jest.fn(),
             regenerateBackupCodes: jest.fn(),
+            disable: twofaDisable,
           },
         },
       ],
@@ -68,6 +74,7 @@ describe('SecurityWriteController', () => {
       'p-1',
       'approved',
       'ok',
+      organizationScope,
     );
   });
 
@@ -81,16 +88,22 @@ describe('SecurityWriteController', () => {
 
   it('deleteSessions forwards session ids', async () => {
     await controller.deleteSessions(req, 'target', { sessionIds: ['s-1'] });
-    expect(writes.deleteSessions).toHaveBeenCalledWith('u-1', 'target', [
-      's-1',
-    ]);
+    expect(writes.deleteSessions).toHaveBeenCalledWith(
+      'u-1',
+      'target',
+      ['s-1'],
+      organizationScope,
+    );
   });
 
-  it('signOutAll and revokeAll both delegate to signOutAll', async () => {
+  it('signOutAll delegates to signOutAll (revoke-all moved to PrincipalSessionRevokeController)', async () => {
     await controller.signOutAll(req, 'target');
-    await controller.revokeAll(req, 'target');
-    expect(writes.signOutAll).toHaveBeenCalledTimes(2);
-    expect(writes.signOutAll).toHaveBeenCalledWith('u-1', 'target');
+    expect(writes.signOutAll).toHaveBeenCalledTimes(1);
+    expect(writes.signOutAll).toHaveBeenCalledWith(
+      'u-1',
+      'target',
+      organizationScope,
+    );
   });
 
   it('touchSession uses caller sub as owner', async () => {
@@ -103,17 +116,17 @@ describe('SecurityWriteController', () => {
     expect(security.removeTrustedDevice).toHaveBeenCalledWith('d-1', 'u-1');
   });
 
-  it('logLoginAttempt forwards the body', async () => {
-    await controller.logLoginAttempt(req, { email: 'a@b.c', success: true });
-    expect(writes.logLoginAttempt).toHaveBeenCalledWith('u-1', {
-      email: 'a@b.c',
-      success: true,
-    });
+  it('does not expose a client-authoritative login-attempt writer', () => {
+    expect(controller).not.toHaveProperty('logLoginAttempt');
   });
 
   it('clearLoginAttempts forwards the target user', async () => {
     await controller.clearLoginAttempts(req, 'target');
-    expect(writes.clearLoginAttempts).toHaveBeenCalledWith('u-1', 'target');
+    expect(writes.clearLoginAttempts).toHaveBeenCalledWith(
+      'u-1',
+      'target',
+      organizationScope,
+    );
   });
 
   it('resolveAuditEvent forwards the event id', async () => {
@@ -126,16 +139,19 @@ describe('SecurityWriteController', () => {
       action_type: 'view',
       entity_type: 'student',
     });
-    expect(writes.logSensitiveAction).toHaveBeenCalledWith('u-1', {
-      action_type: 'view',
-      entity_type: 'student',
-    });
+    expect(writes.logSensitiveAction).toHaveBeenCalledWith(
+      'u-1',
+      'session-controller',
+      { action_type: 'view', entity_type: 'student' },
+    );
   });
 
   it('2fa disable operates on the caller and returns success', async () => {
-    security.disableMFA.mockResolvedValue(undefined);
+    twofaDisable.mockResolvedValue({ success: true });
     const res = await twofa.disable(req);
-    expect(security.disableMFA).toHaveBeenCalledWith('u-1');
+    // Feature 42 FR-010: the factor change and assurance end go through
+    // Security2faService.disable in one transaction.
+    expect(twofaDisable).toHaveBeenCalledWith('u-1');
     expect(res).toEqual({ success: true });
   });
 });

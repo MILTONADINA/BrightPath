@@ -3,7 +3,8 @@
 import { spawnSync } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, relative, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -54,12 +55,12 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
   await access(trackedSpec, constants.R_OK);
   await access(nestExecutable, constants.X_OK);
 
-  // Build below backend/ so Node resolves backend/node_modules naturally, but
-  // never touch backend/dist. Local verification is intentionally concurrent;
-  // sharing Nest's deleteOutDir target lets another build remove modules
-  // between this check's build and execution, producing false failures.
+  // Build outside the repository. The canonical verifier fingerprints every
+  // non-ignored backend input while this gate can run concurrently; even a
+  // short-lived scratch tsconfig under backend/ is therefore a source writer.
+  // Nest still runs from backendRoot and resolves backend/node_modules there.
   const exportRoot = await mkdtemp(
-    resolve(backendRoot, '.openapi-freshness-'),
+    resolve(tmpdir(), 'brightpath-openapi-freshness-'),
   );
   try {
     const compiledRoot = resolve(exportRoot, 'dist');
@@ -76,18 +77,35 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
             incremental: false,
           },
           include: [resolve(backendRoot, 'src/**/*.ts')],
-          exclude: [resolve(backendRoot, 'src/**/*.spec.ts')],
+          // No `exclude` here: an own `exclude` REPLACES the inherited one, which
+          // pulled test fixtures (jest globals) into the production export build.
+          // tsconfig.build.json's list is inherited and resolved from its own dir.
         },
         null,
         2,
       )}\n`,
     );
 
+    // The full-program build exhausts Node's default old-space heap (~2 GB)
+    // on the self-hosted runner. Raise it for this child process only; the
+    // parent gate and the emitted-graph export keep their own limits.
     run(
       nestExecutable,
       ['build', '--path', relative(backendRoot, temporaryTsconfig)],
       {
         cwd: backendRoot,
+        env: {
+          ...process.env,
+          // Node applies the LAST --max-old-space-size it sees, so the 12 GB
+          // floor goes after any inherited NODE_OPTIONS and cannot be lowered.
+          // The all-features backend (97 feature specs) exhausts 6 GB.
+          NODE_OPTIONS: [
+            process.env.NODE_OPTIONS,
+            '--max-old-space-size=12288',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        },
       },
     );
     await access(compiledEntry, constants.R_OK);
@@ -96,6 +114,17 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
       cwd: exportRoot,
       env: {
         ...process.env,
+        // The emitted graph deliberately lives outside backend/ so it cannot
+        // perturb the canonical verifier's source fingerprint. Node resolves
+        // bare runtime dependencies relative to the emitted entry, however,
+        // so bind the isolated build back to the exact installed dependency
+        // tree instead of letting a temp-directory ancestor decide resolution.
+        NODE_PATH: [
+          resolve(backendRoot, 'node_modules'),
+          process.env.NODE_PATH,
+        ]
+          .filter(Boolean)
+          .join(delimiter),
         SWAGGER_EXPORT: 'true',
         NODE_ENV: 'test',
         DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test?connect_timeout=1',
@@ -103,6 +132,7 @@ export async function checkOpenapiFreshness(repoRoot = scriptRoot) {
         SUPABASE_SERVICE_ROLE_KEY: 'openapi-export-placeholder',
         SUPABASE_JWT_SECRET: 'openapi-export-placeholder-secret-32-characters',
         ENCRYPTION_KEY: 'openapi-export-placeholder-key-32-characters',
+        EVENT_FEED_CURSOR_SECRET: 'openapi-export-placeholder-cursor-secret-32ch',
         FRONTEND_URL: 'http://localhost:8080',
         API_PUBLIC_URL: 'https://brightpath-backend-delta.vercel.app',
       },

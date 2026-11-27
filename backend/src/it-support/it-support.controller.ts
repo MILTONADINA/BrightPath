@@ -1,99 +1,146 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Request, UseGuards } from '@nestjs/common'; // prettier-ignore
+import { Throttle } from '@nestjs/throttler';
 import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-  Request,
-  ParseUUIDPipe,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { ItSupportService } from './it-support.service';
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiHeader,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { CreateTicketDto } from './dto/create-ticket.dto';
-import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ICT_OPERATION, ICT_REQUIREMENT_ROW } from '../common/capabilities/ict-support.capabilities';
+import { IctSupportAssignTicketDto } from './dto/assign-ticket.dto';
+import { IctSupportCreateTicketDto } from './dto/create-ticket.dto';
+import { IctSupportCapabilitiesDto, IctSupportStatsDto, IctSupportTicketDto, IctSupportTicketMutationDto, IctSupportTicketPageDto } from './dto/ict-ticket-response.dto'; // prettier-ignore
+import { IctSupportTicketListQueryDto } from './dto/it-ticket-query.dto';
+import { IctSupportUpdateTicketStatusDto } from './dto/update-ticket-status.dto';
+import { ItSupportService } from './it-support.service';
+import { IctReleaseGuard, IctReleaseRow } from './tickets/ict-release.guard';
+import { requireIctActor } from './tickets/ict-ticket-access.helper';
 
-interface AuthenticatedRequest {
-  user?: { sub?: string; tenant_id?: string };
-}
+const IDEMPOTENCY_HEADER = { name: 'Idempotency-Key', required: true } as const;
 
-@ApiTags('IT Support')
+/**
+ * Feature 20 ticket desk, relative to /api/v1 (US-20.1, US-20.3). Thin: DTO
+ * binding, release-row marker, Swagger. Authority is the ICT capability grant
+ * resolved server-side (deny-by-default, OWNER-GRANT-001); role labels are not
+ * authority, so routes skip role checks and the service enforces capability.
+ * Every route is denied under FIRST_SCHOOL_PORTAL_V1 by IctReleaseGuard.
+ */
+@ApiTags('ICT Support')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'No session' })
+@ApiForbiddenResponse({ description: 'ICT.CAPABILITY.DENIED (no resource detail)' })
+@ApiServiceUnavailableResponse({ description: 'RELEASE_AUTHORITY_UNAVAILABLE: row not admitted by the release profile' })
 @Controller('it-support')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, IctReleaseGuard)
 export class ItSupportController {
   constructor(private readonly itSupportService: ItSupportService) {}
 
-  // ============================================
-  // Stats
-  // ============================================
-
-  @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get IT support statistics' })
-  async getStats(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.getStats(tenantId);
+  @Get('capabilities')
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.AUTHORITY)
+  @ApiOperation({ summary: 'ICT capabilities of the caller (presentation only)' })
+  @ApiOkResponse({ type: IctSupportCapabilitiesDto })
+  getCapabilities(@Request() req: AuthenticatedRequest): Promise<IctSupportCapabilitiesDto> {
+    return this.itSupportService.getCapabilities(requireIctActor(req.user, ICT_OPERATION.CAPABILITIES_READ.operationId));
   }
 
-  // ============================================
-  // Tickets
-  // ============================================
+  @Get('stats')
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.AUTHORITY)
+  @ApiOperation({ summary: 'ICT dashboard counts over the full scoped set (counts only)' })
+  @ApiOkResponse({ type: IctSupportStatsDto })
+  getStats(@Request() req: AuthenticatedRequest): Promise<IctSupportStatsDto> {
+    return this.itSupportService.getStats(requireIctActor(req.user, ICT_OPERATION.STATS.operationId));
+  }
 
   @Get('tickets')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  @ApiOperation({ summary: 'List IT support tickets' })
-  async findTickets(
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.TICKET)
+  @ApiOperation({ summary: 'List requester-own or ICT-scoped tickets (keyset, max 100)' })
+  @ApiOkResponse({ type: IctSupportTicketPageDto })
+  @ApiBadRequestResponse({ description: 'Invalid query or cursor' })
+  @ApiNotFoundResponse({ description: 'ICT.RESOURCE.NOT_FOUND: cursor outside scope' })
+  listTickets(
     @Request() req: AuthenticatedRequest,
-    @Query('limit') limit?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.findTickets(tenantId, Number(limit) || 30);
+    @Query() query: IctSupportTicketListQueryDto,
+  ): Promise<IctSupportTicketPageDto> {
+    return this.itSupportService.listTickets(requireIctActor(req.user, ICT_OPERATION.TICKET_LIST.operationId), query);
+  }
+
+  @Get('tickets/:ticketId')
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.TICKET)
+  @ApiOperation({ summary: 'One minimized ticket' })
+  @ApiOkResponse({ type: IctSupportTicketDto })
+  @ApiNotFoundResponse({ description: 'ICT.RESOURCE.NOT_FOUND (uniform for unknown or out-of-scope)' })
+  getTicket(
+    @Request() req: AuthenticatedRequest,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+  ): Promise<IctSupportTicketDto> {
+    return this.itSupportService.getTicket(requireIctActor(req.user, ICT_OPERATION.TICKET_GET.operationId), ticketId);
   }
 
   @Post('tickets')
-  @SkipRoles() // Any authenticated user can create a support ticket
-  @ApiOperation({ summary: 'Create an IT support ticket' })
-  async createTicket(
-    @Body() dto: CreateTicketDto,
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.TICKET)
+  @Throttle({ long: { limit: 10, ttl: 60000 } })
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Raise a ticket (requester and school are server-derived)' })
+  @ApiCreatedResponse({ type: IctSupportTicketMutationDto, description: 'notices may carry ICT.CONTENT.REDACTED' })
+  @ApiBadRequestResponse({ description: 'Validation failed (closed vocabularies, bounds)' })
+  @ApiConflictResponse({ description: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' })
+  createTicket(
     @Request() req: AuthenticatedRequest,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
-    return this.itSupportService.createTicket(tenantId, userId, dto);
+    @Body() dto: IctSupportCreateTicketDto,
+  ): Promise<IctSupportTicketMutationDto> {
+    return this.itSupportService.createTicket(requireIctActor(req.user, ICT_OPERATION.TICKET_CREATE.operationId), dto);
+  }
+
+  @Post('tickets/:ticketId/assignment')
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.TICKET)
+  @Throttle({ long: { limit: 30, ttl: 60000 } })
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Assign a ticket to a technician holding an ICT grant for its school' })
+  @ApiCreatedResponse({ type: IctSupportTicketMutationDto })
+  @ApiNotFoundResponse({ description: 'ICT.RESOURCE.NOT_FOUND (uniform)' })
+  @ApiConflictResponse({ description: 'ICT.VERSION.CONFLICT, ICT.ASSIGNMENT.CONFLICT or intent reuse' })
+  assignTicket(
+    @Request() req: AuthenticatedRequest,
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() dto: IctSupportAssignTicketDto,
+  ): Promise<IctSupportTicketMutationDto> {
+    const actor = requireIctActor(req.user, ICT_OPERATION.TICKET_ASSIGN.operationId);
+    return this.itSupportService.assignTicket(actor, ticketId, dto);
   }
 
   @Patch('tickets/:ticketId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Update ticket status' })
-  async updateTicketStatus(
-    @Param('ticketId', ParseUUIDPipe) ticketId: string,
-    @Body() dto: UpdateTicketStatusDto,
+  @SkipRoles()
+  @IctReleaseRow(ICT_REQUIREMENT_ROW.TICKET)
+  @Throttle({ long: { limit: 30, ttl: 60000 } })
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Change ticket status (compare-and-set); closure records an evidence class' })
+  @ApiOkResponse({ type: IctSupportTicketMutationDto })
+  @ApiNotFoundResponse({ description: 'ICT.RESOURCE.NOT_FOUND (uniform)' })
+  @ApiConflictResponse({ description: 'ICT.VERSION.CONFLICT or intent reuse' })
+  changeTicketStatus(
     @Request() req: AuthenticatedRequest,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.updateTicketStatus(
-      ticketId,
-      dto.status,
-      tenantId,
-    );
-  }
-
-  // ============================================
-  // Devices
-  // ============================================
-
-  @Get('devices')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'List managed devices' })
-  async findDevices(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.itSupportService.findDevices(tenantId);
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() dto: IctSupportUpdateTicketStatusDto,
+  ): Promise<IctSupportTicketMutationDto> {
+    const actor = requireIctActor(req.user, ICT_OPERATION.TICKET_STATUS.operationId);
+    return this.itSupportService.changeTicketStatus(actor, ticketId, dto);
   }
 }

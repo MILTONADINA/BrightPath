@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
   ForbiddenException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
@@ -12,14 +13,78 @@ import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { authzDenialLogLine } from './authz-denial-log.helper';
 import { AuthenticatedRequest } from './authenticated-request.interface';
+import {
+  type ActorOrganizationScope,
+  type ActorRoleRow,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+import {
+  CROSS_TENANT_RESOURCE_TARGET_KEY,
+  type CrossTenantResourceTargetMetadata,
+} from './cross-tenant-resource-target.decorator';
+import { RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY } from './relationship-authorized-organization.decorator';
+import type { RelationshipReadAudience } from '../common/guards/relationship-read-purposes.decorator';
+import {
+  type RequestAuthorizationSnapshot,
+  assertSnapshotCoversNamedOrganizations,
+  attachAuthorizationSnapshot,
+  authorizeRoleRows,
+  buildRequestAuthorizationSnapshot,
+  crossTenantTargetProven,
+  getNamedOrganizationIds,
+  getSuppliedTenantClaim,
+  isDeclaredResourceTarget,
+  opaqueRef,
+  snapshotAdmitsRoute,
+} from './authorization-snapshot.helper';
+import {
+  principalLivenessFailure,
+  type RequestAuthorizationSnapshot as PrincipalSnapshot,
+  requestAuthorizationSnapshot,
+  SnapshotUnavailableError,
+} from './request-authorization-snapshot.helper';
+
+/**
+ * Request fields the guard attaches. Declared here (not on
+ * AuthenticatedRequest) so handlers that need the ORGANIZATION a capability
+ * came from can opt into the richer type.
+ */
+export interface RoleScopedRequest extends AuthenticatedRequest {
+  tenantId?: string;
+  userRoles?: AppRole[];
+  authorizedRoles?: AppRole[];
+  /** Every (role, organization) pair the caller holds in this tenant. */
+  roleRows?: ActorRoleRow[];
+  /** Assigned rows whose own role authorizes this route. */
+  authorizedRoleRows?: ActorRoleRow[];
+  /** The schools the route-authorizing rows grant authority in. */
+  organizationScope?: ActorOrganizationScope;
+  /**
+   * Feature 21 FR-021 (P3 matrix P-02): what admitted a purpose-bound finance
+   * read (`guardian`, `payer` or the learner's own `self` record). Absent on
+   * every route that did not opt in, which keeps the legacy behaviour.
+   */
+  relationshipReadAudience?: RelationshipReadAudience;
+  /**
+   * For a `payer` audience only: the exact invoice ids of that payer's
+   * delegated obligations for this learner. Consumers must drop every other
+   * row; an empty list means nothing is delegated.
+   */
+  relationshipReadInvoiceIds?: string[];
+  /** FR-008: the one frozen per-request authorization snapshot (read-only). */
+  readonly authorizationSnapshot?: RequestAuthorizationSnapshot;
+}
 
 /**
  * Guard that checks if the authenticated user has the required roles
  * WITH TENANT ISOLATION and ROLE NORMALIZATION.
  *
  * This guard should be used after SupabaseGuard to ensure user is authenticated.
- * It queries the user_roles table to verify the user has permission WITHIN their tenant.
+ * FR-014: it reads the caller's live user_roles rows (WITHIN their tenant)
+ * from the request's immutable authorization snapshot; it issues no role read
+ * of its own and never trusts a token role label.
  *
  * ROLE NORMALIZATION:
  * - Converts legacy role names to canonical forms (e.g., school_admin -> admin)
@@ -82,13 +147,7 @@ export class RolesGuard implements CanActivate {
       );
     }
 
-    const request = context.switchToHttp().getRequest<
-      AuthenticatedRequest & {
-        tenantId?: string;
-        userRoles?: AppRole[];
-        authorizedRoles?: AppRole[];
-      }
-    >();
+    const request = context.switchToHttp().getRequest<RoleScopedRequest>();
     const user = request.user;
 
     // User ID can be in 'sub' (JWT standard) or 'userId' (our alias)
@@ -98,20 +157,33 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException('User not authenticated');
     }
 
-    // Get tenant_id from JWT profile (set by SupabaseStrategy). This is the
-    // ONLY trusted source of tenant context — it is server-derived and signed.
-    const jwtTenantId = user?.tenant_id;
+    // FR-014: every authority input below comes from the request's ONE
+    // immutable snapshot of live state, taken from the authenticated subject.
+    // Token role labels and cached request fields are never read.
+    const principalSnapshot = await this.snapshotFor(request, userId);
+    // The trusted tenant context is the live profile tenant in the snapshot
+    // (the same value SupabaseStrategy publishes as user.tenant_id).
+    const jwtTenantId = principalSnapshot.principalTenantId ?? undefined;
     // Read any client-supplied tenant_id (header/query/body) for spoof
     // detection ONLY. It is never used to derive the effective tenant.
-    const requestTenantId = this.getSuppliedTenantId(request);
+    const tenantClaim = getSuppliedTenantClaim(request);
+    const requestTenantId = tenantClaim?.value;
+    const targetMetadata =
+      this.reflector.getAllAndOverride<CrossTenantResourceTargetMetadata>(
+        CROSS_TENANT_RESOURCE_TARGET_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+    const declaredResourceTarget =
+      tenantClaim !== undefined &&
+      isDeclaredResourceTarget(tenantClaim, targetMetadata);
+    const tenantMismatch = !!requestTenantId && requestTenantId !== jwtTenantId;
 
-    // SECURITY: Prevent tenant spoofing. The check is UNCONDITIONAL — any
-    // client-supplied tenant_id must equal a non-null JWT tenant. This closes
-    // the hole where a null JWT tenant let an attacker-controlled X-Tenant-ID
-    // header become the effective tenant via the old fallback.
-    if (requestTenantId && requestTenantId !== jwtTenantId) {
+    // SECURITY: Prevent tenant spoofing. Only a field explicitly documented
+    // as a cross-tenant RESOURCE target may defer this check; the exception is
+    // proven against a global platform role below. Headers never qualify.
+    if (tenantMismatch && !declaredResourceTarget) {
       this.logger.warn(
-        `Tenant context mismatch: JWT=${jwtTenantId ?? 'null'}, request=${requestTenantId}, userId=${userId}`,
+        `Tenant context mismatch: principal=${opaqueRef(userId)}, source=${tenantClaim?.source}`,
       );
       throw new ForbiddenException('Tenant context mismatch');
     }
@@ -120,114 +192,158 @@ export class RolesGuard implements CanActivate {
     // client-supplied value.
     const tenantId = jwtTenantId;
 
-    // Query user roles from database WITH TENANT SCOPE
-    const whereClause: {
-      user_id: string;
-      tenant_id: string | null;
-    } = {
-      user_id: userId,
-      // A profile without a tenant may use only an explicitly GLOBAL role.
-      // Never infer tenant membership from a role row: an orphan account with
-      // one planted tenant role would otherwise acquire that tenant context.
-      tenant_id: tenantId ?? null,
-    };
+    // INV-TENANCY-002: the snapshot keeps the SCHOOL each capability comes
+    // from, not just the role (rows read with distinct role+organization_id in
+    // the principal tenant only; a tenant-less profile may use only an
+    // explicitly GLOBAL role, never a planted tenant row).
+    const userRoles = principalSnapshot.roleRows;
 
-    const userRoles = await this.prisma.user_roles.findMany({
-      where: whereClause,
-      select: {
-        role: true,
-        tenant_id: true,
-      },
-      take: 100,
-    });
-
-    // If no roles found for this tenant, check if user has ANY roles
+    // The diagnostic "any roles in this tenant" lookup used the same tenant
+    // predicate as the role read, so an empty snapshot row set is exactly the
+    // "no roles assigned" outcome; no second, cross-tenant read is issued.
     if (userRoles.length === 0) {
-      // Check if user exists but has no roles in this tenant
-      const anyRoles = await this.prisma.user_roles.findFirst({
-        where: { user_id: userId },
-        select: { tenant_id: true },
-      });
-
-      if (anyRoles) {
-        throw new ForbiddenException(
-          'You do not have permission to access this tenant',
-        );
-      } else {
-        throw new ForbiddenException('No roles assigned to this user');
-      }
+      throw new ForbiddenException('No roles assigned to this user');
     }
 
-    // NORMALIZE roles from database to canonical form
-    // This handles legacy aliases like school_admin -> admin
+    // NORMALIZE roles from database to canonical form (school_admin -> admin).
     const normalizedUserRoles: AppRole[] = userRoles
       .map((ur) => normalizeRole(ur.role))
       .filter((r): r is AppRole => r !== null);
+    if (tenantId) request.tenantId = tenantId;
 
-    // Attach tenant context to request for use in controllers
-    if (tenantId) {
-      request.tenantId = tenantId;
-    }
-
-    // Attach normalized roles to request for use in controllers
+    // INV-TENANCY-002: publish every assigned (role, school) pair. userRoles
+    // stays the ASSIGNED set (no implied roles) for per-role policy tables.
+    const roleRows: ActorRoleRow[] = userRoles.map((ur) => ({
+      role: normalizeRole(ur.role) ?? ur.role,
+      organization_id: ur.organization_id ?? null,
+    }));
+    request.roleRows = roleRows;
     request.userRoles = normalizedUserRoles;
 
-    // Preserve only the roles that authorized THIS route. Downstream
-    // relationship guards must not treat an unrelated secondary staff role as
-    // permission to bypass a parent/student ownership check.
-    const authorizedRoles = normalizedUserRoles.filter((role) =>
-      requiredRoles.includes(role),
+    // Authorize EACH database row independently: implications widen a row's
+    // capabilities but authority stays paired with that row's organization.
+    const { authorizedRoleRows, authorizedRoles } = authorizeRoleRows(
+      roleRows,
+      requiredRoles,
     );
+    request.authorizedRoleRows = authorizedRoleRows;
     request.authorizedRoles = authorizedRoles;
 
-    // Check if user has any of the required roles
-    const hasRole = authorizedRoles.length > 0;
+    // FR-008 / FR-009: ONE frozen per-request snapshot from the live rows just
+    // read. Rank, JWT role claims, request.userRoles from an earlier pass and
+    // navigation are not inputs; it is rebuilt (never reused) every request.
+    const now = new Date();
+    const relationshipAuthorizedParams =
+      this.reflector.getAllAndOverride<string[]>(
+        RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY,
+        [context.getHandler(), context.getClass()],
+      ) ?? [];
+    const snapshot = buildRequestAuthorizationSnapshot({
+      principalId: userId,
+      sessionId: user.sessionId,
+      tenantId,
+      authorizedRoleRows,
+      requiredRoles,
+      tenantClaim,
+      declaredCrossTenantTarget: declaredResourceTarget,
+      namedOrganizationIds: getNamedOrganizationIds(
+        request,
+        relationshipAuthorizedParams,
+      ),
+      now,
+    });
+    attachAuthorizationSnapshot(request, snapshot);
 
-    if (!hasRole) {
-      this.logger.log(
-        `RolesGuard Debug: ${JSON.stringify({
-          userId,
-          tenantId,
-          dbRoles: userRoles.map((r) => r.role),
-          normalized: normalizedUserRoles,
-          required: requiredRoles,
-        })}`,
-      );
+    // Fail BEFORE resolving a named organization. A tenant request is admitted
+    // only by a live snapshot grant; a tenantless request only by a GLOBAL row.
+    const admitted = tenantId
+      ? snapshotAdmitsRoute(snapshot, now)
+      : authorizedRoleRows.length > 0;
+    if (!admitted) {
+      // INV-SEC-005 (feature 34): one denial line, route template + reason + request id only.
+      this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
       throw new ForbiddenException(
         `Insufficient permissions. Required: ${requiredRoles.join(' or ')}`,
       );
     }
 
+    // A documented resource target is exempted only after proving a
+    // canonical, NULL-tenant global PLATFORM_ADMIN row on a PLATFORM_ADMIN route.
+    if (
+      tenantMismatch &&
+      declaredResourceTarget &&
+      !crossTenantTargetProven(jwtTenantId, requiredRoles, authorizedRoleRows)
+    ) {
+      this.logger.warn(
+        `Cross-tenant resource target denied: principal=${opaqueRef(userId)}`,
+      );
+      throw new ForbiddenException('Tenant context mismatch');
+    }
+
+    // Enforce any school named by the request against the snapshot grants of
+    // only the rows that authorized THIS route.
+    request.organizationScope = scopeFromRoleRows(authorizedRoleRows);
+    await assertSnapshotCoversNamedOrganizations(
+      this.prisma,
+      snapshot,
+      now,
+      this.logger,
+    );
+
     return true;
   }
 
   /**
-   * Read a client-SUPPLIED tenant_id from the request (header > query > body).
-   *
-   * SECURITY: This value is UNTRUSTED. It is used solely to detect tenant
-   * spoofing attempts (mismatch vs the JWT tenant) and is NEVER used to derive
-   * the effective tenant context. The JWT tenant is the only trusted source.
+   * FR-014: THE request snapshot for the authenticated subject. Missing,
+   * failed or foreign-subject snapshots deny (fail closed); a disabled
+   * profile, revoked session or inactive tenant is refused with the same 401
+   * the authentication boundary answers, so every guard sees one state.
    */
-  private getSuppliedTenantId(
-    request: AuthenticatedRequest,
-  ): string | undefined {
-    // Check header first (X-Tenant-ID)
-    const headerTenant = request.headers?.['x-tenant-id'];
-    if (typeof headerTenant === 'string') return headerTenant;
-
-    // Check query parameter
-    const queryTenant =
-      (request.query?.tenant_id as string | undefined) ??
-      (request.query?.tenantId as string | undefined);
-    if (queryTenant) return queryTenant;
-
-    // Check body
-    const body = request.body as Record<string, unknown> | undefined;
-    const bodyTenant =
-      (body?.tenant_id as string | undefined) ??
-      (body?.tenantId as string | undefined);
-    if (bodyTenant) return bodyTenant;
-
-    return undefined;
+  private async snapshotFor(
+    request: RoleScopedRequest,
+    userId: string,
+  ): Promise<PrincipalSnapshot> {
+    let snapshot: PrincipalSnapshot | null;
+    try {
+      snapshot = await requestAuthorizationSnapshot(this.prisma, request);
+    } catch (error) {
+      if (!(error instanceof SnapshotUnavailableError)) throw error;
+      if (error.reason === 'subject_mismatch') {
+        this.logger.warn(
+          'Access denied: authorization snapshot subject mismatch',
+        );
+        throw new ForbiddenException('Unable to verify permissions');
+      }
+      this.logger.error(
+        `Role authorization snapshot unavailable: ${error.reason}`,
+      );
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        error: 'Service Unavailable',
+        code: 'AUTHORIZATION_UNAVAILABLE',
+        message: 'Unable to verify permissions. Please try again.',
+      });
+    }
+    // Impersonation (absent in release 1, FR-016) would make the effective
+    // user differ from the authenticated subject; that is denied, never
+    // resolved by reading a second subject's authority.
+    if (!snapshot || snapshot.subjectId !== userId) {
+      this.logger.warn(
+        'Access denied: authorization snapshot subject mismatch',
+      );
+      throw new ForbiddenException('Unable to verify permissions');
+    }
+    const failure = principalLivenessFailure(snapshot);
+    if (failure) {
+      this.logger.warn(`Access denied: principal not live (${failure})`);
+      throw new UnauthorizedException(
+        failure === 'session_revoked'
+          ? 'This session has been signed out. Please sign in again.'
+          : failure === 'tenant_inactive'
+            ? 'This organisation is no longer active. Please contact support.'
+            : 'Account is not active. Please contact your administrator.',
+      );
+    }
+    return snapshot;
   }
 }

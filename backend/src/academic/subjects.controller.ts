@@ -2,11 +2,13 @@ import {
   Body,
   Controller,
   Get,
+  NotFoundException,
   Param,
   Post,
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,11 +18,15 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubjectOptionGroupsService } from './subject-option-groups.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
+import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { ListSubjectsQueryDto } from './dto/list-subjects-query.dto';
+import { listSubjectsPage } from './subjects-read.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -57,18 +63,11 @@ export class SubjectsController {
   @ApiOperation({ summary: 'List all subjects' })
   @ApiResponse({ status: 200, description: 'List of subjects' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async findAll(@Request() req: AuthenticatedRequest) {
-    const tenantId = req.user.tenant_id;
-    // Fail closed: a tenant-less profile (unassigned/platform) must not see
-    // every tenant's catalog. Mirror invoices-query.service (`if (!tenant_id)
-    // return []`) — the service-role connection bypasses RLS, so a concrete
-    // tenant_id in the where clause is the only isolation barrier.
-    if (!tenantId) return [];
-    return this.prisma.subjects.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { name: 'asc' },
-      take: 200,
-    });
+  async findAll(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: ListSubjectsQueryDto = {},
+  ) {
+    return listSubjectsPage(this.prisma, req.user.tenant_id, query);
   }
 
   /**
@@ -96,8 +95,9 @@ export class SubjectsController {
   @ApiResponse({ status: 201, description: 'Option group created' })
   createOptionGroup(
     @Body() dto: CreateOptionGroupDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     return this.optionGroups.create(req.user.sub, dto);
   }
 
@@ -125,11 +125,15 @@ export class SubjectsController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id;
-    // Fail closed: a tenant-less caller must not fetch any subject row by id
-    // cross-tenant. Always require a concrete tenant_id in the where clause.
-    if (!tenantId) return null;
-    return this.prisma.subjects.findFirst({
+    // Fail closed: a tenant-less caller matches nothing (INV-TENANCY-013), and
+    // a subject outside the caller's tenant is indistinguishable from a
+    // missing one: 404, never 200 with a null body.
+    if (!tenantId) throw new NotFoundException('Subject not found');
+    const subject = await this.prisma.subjects.findFirst({
       where: { id, tenant_id: tenantId },
+      omit: SUBJECTS_UNAPPLIED_OMIT,
     });
+    if (!subject) throw new NotFoundException('Subject not found');
+    return subject;
   }
 }

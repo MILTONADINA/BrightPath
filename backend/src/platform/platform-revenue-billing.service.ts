@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { round2, toIso } from './revenue-math.util';
+import { exactDecimal, monthStart, toIso } from './revenue-math.util';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { CurrencyBucket } from './platform-revenue-currency.helper';
+import {
+  getOutstandingSubscriptions,
+  type OutstandingData,
+} from './platform-outstanding-subscriptions.helper';
+
+export type { OutstandingData } from './platform-outstanding-subscriptions.helper';
 
 /**
  * A top-paying tenant by completed-payment total.
@@ -17,10 +22,10 @@ export interface TopTenantData {
   name: string;
   country: string;
   level: string;
-  monthlyRevenue: number;
+  monthlyRevenue: string;
   tenant_id: string;
   tenant_name: string;
-  revenue: number;
+  revenue: string;
   plan: string;
   joined_date: string;
   /** Currency `monthlyRevenue`/`revenue` are denominated in (the reporting one). */
@@ -31,18 +36,6 @@ export interface TopTenantData {
   unconvertedCurrencies: string[];
 }
 
-/** An outstanding (unpaid) invoice rolled up per tenant. */
-export interface OutstandingData {
-  tenant_id: string;
-  tenant_name: string;
-  amount: number;
-  due_date: string;
-  days_overdue: number;
-  invoice_count: number;
-}
-
-const UNPAID_INVOICE_STATUSES = ['unpaid', 'overdue', 'partial', 'pending'];
-const DAY_MS = 1000 * 60 * 60 * 24;
 const TOP_TENANT_LIMIT = 10;
 
 /**
@@ -69,10 +62,15 @@ export class PlatformRevenueBillingService {
     const byTenant = await this.fx.paymentRevenueByTenant({
       status: 'completed',
       deleted_at: null,
+      payment_date: { gte: monthStart(new Date(), 0) },
     });
     const grouped = [...byTenant.entries()]
       .map(([tenant_id, converted]) => ({ tenant_id, converted }))
-      .sort((a, b) => b.converted.revenue - a.converted.revenue)
+      .sort((a, b) =>
+        exactDecimal(b.converted.revenue).comparedTo(
+          exactDecimal(a.converted.revenue),
+        ),
+      )
       .slice(0, TOP_TENANT_LIMIT);
     if (grouped.length === 0) return [];
 
@@ -101,7 +99,7 @@ export class PlatformRevenueBillingService {
 
     return grouped.map((g) => {
       const t = byId.get(g.tenant_id);
-      const revenue = round2(g.converted.revenue);
+      const revenue = g.converted.revenue;
       const code = t?.country_code ?? '';
       const country = code ? (countryByCode.get(code) ?? code) : '';
       return {
@@ -124,63 +122,6 @@ export class PlatformRevenueBillingService {
 
   /** GET /platform/revenue/outstanding — unpaid invoices rolled up per tenant. */
   async getOutstanding(): Promise<OutstandingData[]> {
-    const invoices = await this.prisma.invoices.findMany({
-      // prisma-scan-allow-unbounded: platform-wide outstanding-balance report
-      where: { status: { in: UNPAID_INVOICE_STATUSES }, deleted_at: null },
-      select: {
-        tenant_id: true,
-        total_amount: true,
-        amount_paid: true,
-        due_date: true,
-        tenants: { select: { name: true } },
-      },
-    });
-
-    const byTenant = new Map<
-      string,
-      {
-        tenant_name: string;
-        amount: number;
-        earliest_due: Date;
-        invoice_count: number;
-      }
-    >();
-    for (const inv of invoices) {
-      // Outstanding is ALWAYS total_amount - amount_paid (Decimal math).
-      // The `balance` column is a create-time DEFAULT (total - paid) that the
-      // Prisma payment paths never decrement, so reading it overstates
-      // outstanding by ignoring payments already received. amount_paid is the
-      // maintained ledger; clamp negatives (overpayment) to 0.
-      const outstandingDec = new Prisma.Decimal(inv.total_amount).minus(
-        inv.amount_paid ?? 0,
-      );
-      const outstanding = outstandingDec.isNegative()
-        ? 0
-        : outstandingDec.toNumber();
-      if (outstanding <= 0) continue;
-      const entry = byTenant.get(inv.tenant_id) ?? {
-        tenant_name: inv.tenants?.name ?? '',
-        amount: 0,
-        earliest_due: inv.due_date,
-        invoice_count: 0,
-      };
-      entry.amount += outstanding;
-      entry.invoice_count += 1;
-      if (inv.due_date < entry.earliest_due) entry.earliest_due = inv.due_date;
-      byTenant.set(inv.tenant_id, entry);
-    }
-
-    const now = Date.now();
-    return Array.from(byTenant.entries()).map(([tenant_id, e]) => ({
-      tenant_id,
-      tenant_name: e.tenant_name,
-      amount: round2(e.amount),
-      due_date: toIso(e.earliest_due),
-      days_overdue: Math.max(
-        0,
-        Math.floor((now - e.earliest_due.getTime()) / DAY_MS),
-      ),
-      invoice_count: e.invoice_count,
-    }));
+    return getOutstandingSubscriptions(this.prisma, this.fx);
   }
 }

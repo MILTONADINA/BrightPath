@@ -101,15 +101,16 @@ describe('useFeeReminders api-client arg contract (R25-SWEEP)', () => {
     await act(async () => {
       await result.current.mutateAsync({
         name: 'After due',
-        trigger_type: 'days_after_due',
-        trigger_days: 7,
-        channel: ['sms'],
+        trigger_type: 'after_due',
+        days_offset: 7,
+        channels: ['sms'],
+        is_enabled: true,
       });
     });
     expect(financialApi.createFeeReminderRule).toHaveBeenCalledTimes(1);
     const arg = vi.mocked(financialApi.createFeeReminderRule).mock.calls[0][0];
     expect(typeof arg).toBe('object');
-    expect(arg).toMatchObject({ name: 'After due', trigger_type: 'days_after_due' });
+    expect(arg).toMatchObject({ name: 'After due', trigger_type: 'after_due' });
     expect(arg).not.toBe('tenant-uuid');
   });
 });

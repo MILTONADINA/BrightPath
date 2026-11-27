@@ -8,6 +8,8 @@ interface PrismaMock {
   profiles: { findUnique: Mock; findMany: Mock };
   students: { findFirst: Mock };
   class_subjects: { findFirst: Mock };
+  classes: { findFirst: Mock };
+  user_roles: { findMany: Mock };
   submission_files: { findMany: Mock };
   assignment_submissions: { findFirst: Mock; findMany: Mock };
 }
@@ -17,6 +19,18 @@ function buildPrisma(): PrismaMock {
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+            (role) => ({ role, organization_id: null }),
+          ),
+        ),
+    },
     submission_files: { findMany: jest.fn() },
     assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
   };
@@ -179,6 +193,52 @@ describe('AssignmentSubmissionsReadService', () => {
       expect(result.graded_by_profile).toBeNull();
     });
 
+    it('INV-TRUTH-004 follows every file cursor before grouping attachments', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
+      const firstPage = Array.from({ length: 1000 }, (_, index) => ({
+        id: `file-${index}`,
+        submission_id: 'sub1',
+        file_name: `file-${index}.pdf`,
+        file_path: `/t1/file-${index}.pdf`,
+        mime_type: 'application/pdf',
+        file_size: index,
+      }));
+      const lateFile = {
+        id: 'file-late',
+        submission_id: 'sub1',
+        file_name: 'late.pdf',
+        file_path: '/t1/late.pdf',
+        mime_type: 'application/pdf',
+        file_size: 42,
+      };
+      prisma.submission_files.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(cursor ? [lateFile] : firstPage),
+      );
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'grader1', full_name: 'Grader' },
+      ]);
+
+      const result = await service.getOne('admin-user', 'sub1', ['admin']);
+
+      expect(result.files).toHaveLength(1001);
+      expect(result.files.at(-1)).toEqual({
+        name: 'late.pdf',
+        url: '/t1/late.pdf',
+        type: 'application/pdf',
+        size: 42,
+      });
+      expect(prisma.submission_files.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: 'file-999' },
+          skip: 1,
+          take: 1000,
+        }),
+      );
+    });
+
     it('404s a staff read whose parent assignment is unavailable', async () => {
       withTenant('t1');
       prisma.students.findFirst.mockResolvedValue(null);
@@ -216,22 +276,31 @@ describe('AssignmentSubmissionsReadService', () => {
   });
 
   describe('getForStudent', () => {
+    // A staff caller has no learner record of its own; the target learner then
+    // resolves inside the caller's school scope (INV-TENANCY-013).
+    const staffCallerOfStudentInScope = () =>
+      prisma.students.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ id: 'stu1', organization_id: 'school-1' });
+
     it('returns [] when the caller has no tenant', async () => {
       withTenant(null);
       expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });
 
-    it('returns [] when a student caller requests a peer id', async () => {
+    it('INV-TENANCY-013 refuses a student caller a peer id like a missing one', async () => {
       withTenant('t1');
       prisma.students.findFirst.mockResolvedValue({ id: 'other' });
-      expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
+      await expect(service.getForStudent('u1', 'stu1')).rejects.toThrow(
+        'Student not found',
+      );
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });
 
     it('returns [] when a staff caller finds no rows', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       prisma.assignment_submissions.findMany.mockResolvedValue([]);
       expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
       expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
@@ -239,7 +308,10 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('maps rows for the owning student incl. null profile/max_score/file meta', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.students.findFirst.mockResolvedValue({
+        id: 'stu1',
+        organization_id: 'school-1',
+      });
       prisma.assignment_submissions.findMany.mockResolvedValue([
         {
           ...fullRow(),
@@ -266,7 +338,11 @@ describe('AssignmentSubmissionsReadService', () => {
       const [row] = await service.getForStudent('u1', 'stu1');
 
       const where = prisma.assignment_submissions.findMany.mock.calls[0][0];
-      expect(where.where).toEqual({ tenant_id: 't1', student_id: 'stu1' });
+      expect(where.where).toEqual({
+        tenant_id: 't1',
+        student_id: 'stu1',
+        students: { is: { tenant_id: 't1', organization_id: 'school-1' } },
+      });
       expect(where.take).toBe(1000);
       expect(row.score).toBe(80);
       expect(row.student?.profile).toBeNull();
@@ -279,7 +355,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it("filters submissions outside the plain teacher's classes and subjects", async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       prisma.assignment_submissions.findMany.mockResolvedValue([
         {
           ...fullRow(),
@@ -302,7 +378,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('propagates authorization lookup failures instead of hiding them as denials', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       prisma.assignment_submissions.findMany.mockResolvedValue([
         {
           ...fullRow(),
@@ -324,7 +400,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('returns owned rows and reuses authorization for the same assignment scope', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       const owned = {
         ...fullRow(),
         lms_assignments: {
@@ -353,8 +429,94 @@ describe('AssignmentSubmissionsReadService', () => {
           tenant_id: 't1',
           submission_id: { in: ['sub1', 'sub2'] },
         },
+        orderBy: { id: 'asc' },
         take: 1000,
       });
+    });
+
+    it('INV-TRUTH-004 exhausts submissions before applying staff authorization', async () => {
+      withTenant('t1');
+      staffCallerOfStudentInScope();
+      const hidden = Array.from({ length: 1000 }, (_, index) => ({
+        ...fullRow(),
+        id: `hidden-${index}`,
+        lms_assignments: {
+          ...fullRow().lms_assignments,
+          created_by: 'another-teacher',
+        },
+      }));
+      const lateOwned = {
+        ...fullRow(),
+        id: 'late-owned',
+        lms_assignments: {
+          ...fullRow().lms_assignments,
+          created_by: 'plain-teacher',
+        },
+      };
+      prisma.assignment_submissions.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(cursor ? [lateOwned] : hidden),
+      );
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'grader1', full_name: 'Grader' },
+      ]);
+
+      const result = await service.getForStudent('plain-teacher', 'stu1', [
+        'teacher',
+      ]);
+
+      expect(result.map((row) => row.id)).toEqual(['late-owned']);
+      expect(prisma.assignment_submissions.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          cursor: { id: 'hidden-999' },
+          skip: 1,
+          take: 1000,
+        }),
+      );
+    });
+
+    it('INV-TRUTH-004 and INV-TENANCY-001 resolve every in-tenant grader', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      const submissions = Array.from({ length: 1001 }, (_, index) => ({
+        ...fullRow(),
+        id: `submission-${index}`,
+        graded_by: `grader-${index}`,
+      }));
+      prisma.assignment_submissions.findMany.mockImplementation(({ cursor }) =>
+        Promise.resolve(
+          cursor ? submissions.slice(1000) : submissions.slice(0, 1000),
+        ),
+      );
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      const profiles = submissions.map((_, index) => ({
+        id: `grader-${index}`,
+        full_name: `Grader ${index}`,
+      }));
+      prisma.profiles.findMany.mockImplementation(({ take }) =>
+        Promise.resolve(take ? profiles.slice(0, take) : profiles),
+      );
+
+      const result = await service.getForStudent('student-user', 'stu1');
+
+      expect(result).toHaveLength(1001);
+      expect(result.at(-1)?.graded_by_profile).toEqual({
+        id: 'grader-1000',
+        full_name: 'Grader 1000',
+      });
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: { in: expect.arrayContaining(['grader-1000']) },
+            tenant_id: 't1',
+          },
+        }),
+      );
+      expect(prisma.profiles.findMany.mock.calls[0][0]).not.toHaveProperty(
+        'take',
+      );
     });
   });
 });

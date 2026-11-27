@@ -15,12 +15,8 @@ describe('GradeWorkflowStatusConfig', () => {
     expect(STATUS_CONFIG.submitted).toBeDefined();
   });
 
-  it('has hod_verified status', () => {
-    expect(STATUS_CONFIG.hod_verified).toBeDefined();
-  });
-
-  it('has exam_verified status', () => {
-    expect(STATUS_CONFIG.exam_verified).toBeDefined();
+  it('has the canonical verified status', () => {
+    expect(STATUS_CONFIG.verified).toBeDefined();
   });
 
   it('has released status', () => {
@@ -35,12 +31,8 @@ describe('GradeWorkflowStatusConfig', () => {
     expect(STATUS_CONFIG.submitted.label).toBe('Submitted');
   });
 
-  it('hod_verified has label HOD Verified', () => {
-    expect(STATUS_CONFIG.hod_verified.label).toBe('HOD Verified');
-  });
-
-  it('exam_verified has label Exam Verified', () => {
-    expect(STATUS_CONFIG.exam_verified.label).toBe('Exam Verified');
+  it('verified has a truthful label', () => {
+    expect(STATUS_CONFIG.verified.label).toBe('HOD Verified');
   });
 
   it('released has label Released', () => {
@@ -48,21 +40,21 @@ describe('GradeWorkflowStatusConfig', () => {
   });
 
   it('each status has color property', () => {
-    const statuses: GradeStatus[] = ['draft', 'submitted', 'hod_verified', 'exam_verified', 'released'];
+    const statuses: GradeStatus[] = ['draft', 'submitted', 'verified', 'released'];
     statuses.forEach((s) => {
       expect(STATUS_CONFIG[s].color).toBeTruthy();
     });
   });
 
   it('each status has icon property', () => {
-    const statuses: GradeStatus[] = ['draft', 'submitted', 'hod_verified', 'exam_verified', 'released'];
+    const statuses: GradeStatus[] = ['draft', 'submitted', 'verified', 'released'];
     statuses.forEach((s) => {
       expect(STATUS_CONFIG[s].icon).toBeDefined();
     });
   });
 
   it('each status has description', () => {
-    const statuses: GradeStatus[] = ['draft', 'submitted', 'hod_verified', 'exam_verified', 'released'];
+    const statuses: GradeStatus[] = ['draft', 'submitted', 'verified', 'released'];
     statuses.forEach((s) => {
       expect(typeof STATUS_CONFIG[s].description).toBe('string');
       expect(STATUS_CONFIG[s].description.length).toBeGreaterThan(0);
@@ -77,8 +69,8 @@ describe('GradeWorkflowStatusConfig', () => {
     expect(STATUS_CONFIG.submitted.description).toMatch(/HOD/i);
   });
 
-  it('GradeStatus type covers all 5 statuses', () => {
-    const statuses: GradeStatus[] = ['draft', 'submitted', 'hod_verified', 'exam_verified', 'released'];
-    expect(statuses).toHaveLength(5);
+  it('GradeStatus type covers the four canonical workflow states', () => {
+    const statuses: GradeStatus[] = ['draft', 'submitted', 'verified', 'released'];
+    expect(statuses).toHaveLength(4);
   });
 });

@@ -1,9 +1,12 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate as classValidate } from 'class-validator';
 import {
   AttendanceTrendsQueryDto,
   AttendanceStudentRecordsQueryDto,
+  AttendanceRecordsQueryDto,
 } from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
@@ -90,7 +93,15 @@ describe('AttendanceController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    tenantId: 't1',
+    authorizedRoleRows: [{ role: 'teacher', organization_id: 'school-1' }],
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    },
+  };
 
   describe('createRecord', () => {
     it('should delegate to service', async () => {
@@ -121,12 +132,18 @@ describe('AttendanceController', () => {
       };
       await controller.markBulkAttendance(req, dto);
       expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith(
-        'u1',
+        expect.objectContaining({
+          userId: 'u1',
+          tenantId: 't1',
+          authorizedRoleRows: [
+            { role: 'teacher', organization_id: 'school-1' },
+          ],
+          organizationScope: req.organizationScope,
+        }),
         'c1',
         expect.any(Date),
         ['s1', 's2'],
         'present',
-        req.userRoles, // object-level authz: caller roles are forwarded
       );
     });
   });
@@ -135,13 +152,23 @@ describe('AttendanceController', () => {
     it('listSessions delegates with the user sub and limit', async () => {
       mockAttendanceService.listSessions = jest.fn().mockResolvedValue([]);
       await controller.listSessions(req, { limit: 50 } as any);
-      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith('u1', 50);
+      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith(
+        'u1',
+        50,
+        [],
+        undefined,
+      );
     });
 
     it('listSessions defaults limit to 20', async () => {
       mockAttendanceService.listSessions = jest.fn().mockResolvedValue([]);
       await controller.listSessions(req, {} as any);
-      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith('u1', 20);
+      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith(
+        'u1',
+        20,
+        [],
+        undefined,
+      );
     });
 
     it('createSession delegates section id + date from the DTO', async () => {
@@ -158,6 +185,7 @@ describe('AttendanceController', () => {
         'u1',
         'sec-1',
         '2026-03-20',
+        req.userRoles,
       );
       expect(result).toEqual({ id: 's1' });
     });
@@ -167,7 +195,10 @@ describe('AttendanceController', () => {
         .fn()
         .mockResolvedValue({ totalRecords: 0 });
       await controller.getWeeklySummary(req);
-      expect(mockAttendanceService.getWeeklySummary).toHaveBeenCalledWith('u1');
+      expect(mockAttendanceService.getWeeklySummary).toHaveBeenCalledWith(
+        'u1',
+        [],
+      );
     });
   });
 
@@ -185,6 +216,30 @@ describe('AttendanceController', () => {
     });
   });
 
+  describe('actor refusal (401, not a TypeError/500)', () => {
+    it('findAllRecords refuses a request with no user', () => {
+      mockAttendanceService.findAllRecords = jest.fn();
+      const noUser = authenticatedRequestFixture({});
+      expect(() =>
+        controller.findAllRecords(noUser, new AttendanceRecordsQueryDto()),
+      ).toThrow(UnauthorizedException);
+      expect(mockAttendanceService.findAllRecords).not.toHaveBeenCalled();
+    });
+
+    it('findStudentRecords refuses a request with no user', () => {
+      mockAttendanceService.findStudentRecords = jest.fn();
+      const noUser = authenticatedRequestFixture({});
+      expect(() =>
+        controller.findStudentRecords(
+          noUser,
+          's1',
+          new AttendanceStudentRecordsQueryDto(),
+        ),
+      ).toThrow(UnauthorizedException);
+      expect(mockAttendanceService.findStudentRecords).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findStudentRecords', () => {
     it('should delegate with parsed dates from the query DTO', async () => {
       mockAttendanceService.findStudentRecords = jest
@@ -199,6 +254,9 @@ describe('AttendanceController', () => {
         's1',
         expect.any(Date),
         expect.any(Date),
+        1,
+        25,
+        [],
       );
     });
 
@@ -212,6 +270,9 @@ describe('AttendanceController', () => {
         's1',
         undefined,
         undefined,
+        1,
+        25,
+        [],
       );
     });
   });
@@ -256,6 +317,8 @@ describe('AttendanceController', () => {
       expect(mockAttendanceService.findOneRecord).toHaveBeenCalledWith(
         'r1',
         't1',
+        'u1',
+        [],
       );
       expect(result).toEqual({ id: 'r1' });
     });
@@ -292,7 +355,11 @@ describe('AttendanceController', () => {
         .fn()
         .mockResolvedValue({ total: 200 });
       await controller.getSchoolStats(req, {} as any);
-      expect(mockAttendanceService.getSchoolStats).toHaveBeenCalled();
+      expect(mockAttendanceService.getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        req.organizationScope,
+      );
     });
   });
 
@@ -301,20 +368,67 @@ describe('AttendanceController', () => {
       mockAttendanceService.getTrends = jest.fn().mockResolvedValue([]);
       // days arrives already coerced to a number by the ValidationPipe transform
       await controller.getTrends(req, { days: 14 } as any);
-      expect(mockAttendanceService.getTrends).toHaveBeenCalledWith('u1', 14);
+      expect(mockAttendanceService.getTrends).toHaveBeenCalledWith(
+        'u1',
+        14,
+        req.organizationScope,
+      );
     });
   });
 
   describe('getTeacherStats', () => {
-    it('should delegate teacher stats', async () => {
+    it('delegates when a privileged role asks for another teacher', async () => {
       mockAttendanceService.getTeacherStats = jest
         .fn()
         .mockResolvedValue({ classes: 3 });
-      await controller.getTeacherStats(req, 'teacher-1');
+      const organizationScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
+      await controller.getTeacherStats(
+        { ...req, userRoles: ['principal'], organizationScope } as never,
+        'teacher-1',
+      );
       expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
         'u1',
         'teacher-1',
+        organizationScope,
       );
+    });
+
+    it('delegates when a teacher asks for their OWN dashboard', async () => {
+      mockAttendanceService.getTeacherStats = jest
+        .fn()
+        .mockResolvedValue({ classes: 3 });
+      // attendance_records.marked_by holds the USER id, so self-scope compares
+      // against req.user.sub rather than a staff id.
+      const organizationScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
+      await controller.getTeacherStats(
+        { ...req, userRoles: ['teacher'], organizationScope } as never,
+        'u1',
+      );
+      expect(mockAttendanceService.getTeacherStats).toHaveBeenCalledWith(
+        'u1',
+        'u1',
+        organizationScope,
+      );
+    });
+
+    it('REGRESSION: a plain teacher cannot read a colleague dashboard', async () => {
+      // @Roles admits TEACHER, and the raw path param went straight into the
+      // query — so any teacher could read any colleague's marked/unmarked
+      // session counts and attendance rate, and enumerate staff by probing ids.
+      mockAttendanceService.getTeacherStats = jest.fn();
+      expect(() =>
+        controller.getTeacherStats(
+          { ...req, userRoles: ['teacher'] } as never,
+          'someone-else',
+        ),
+      ).toThrow(/only view your own teacher attendance dashboard/);
+      expect(mockAttendanceService.getTeacherStats).not.toHaveBeenCalled();
     });
   });
 
@@ -323,16 +437,16 @@ describe('AttendanceController', () => {
       mockAttendanceService.updateRecord = jest
         .fn()
         .mockResolvedValue({ updated: true });
-      await controller.updateRecord('r1', req, {
-        status: 'present',
-      });
+      await controller.updateRecord('r1', { status: 'present' }, req);
       expect(mockAttendanceService.updateRecord).toHaveBeenCalled();
     });
   });
 
   describe('upsertEntry (lines 68-69)', () => {
     it('should call service.upsertEntry', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = authenticatedRequestFixture({
+        user: { tenant_id: 'tenant-1', sub: 'u1' },
+      });
       mockAttendanceService.upsertEntry = jest
         .fn()
         .mockResolvedValue({ id: 'e1' });
@@ -343,7 +457,9 @@ describe('AttendanceController', () => {
 
   describe('bulkUpsertEntries (lines 78-79)', () => {
     it('should call service.bulkUpsertEntries', async () => {
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = authenticatedRequestFixture({
+        user: { tenant_id: 'tenant-1', sub: 'u1' },
+      });
       mockAttendanceService.bulkUpsertEntries = jest.fn().mockResolvedValue([]);
       const result = await controller.bulkUpsertEntries([], req);
       expect(result).toBeDefined();
@@ -360,70 +476,66 @@ describe('AttendanceController', () => {
   });
 
   // =========================================================================
-  // BRANCH COVERAGE — null/undefined tenant_id (?? '' falsy paths)
+  // BRANCH COVERAGE — null/undefined tenant_id (refusal paths)
   // =========================================================================
   const noTenantReq = () => ({ user: { sub: 'u1' } }) as any;
   const getSvc = () => controller['attendanceService'] as any;
 
   describe('branch: upsertEntry with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
-      await controller.upsertEntry({} as any, noTenantReq());
-      // Object-level authz: caller id + roles are forwarded (sub only here).
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.upsertEntry({}, noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: bulkUpsertEntries with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
-      await controller.bulkUpsertEntries([] as any, noTenantReq());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: findOneRecord with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue(null);
-      await controller.findOneRecord('r1', noTenantReq());
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findOneRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findOneRecord).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: updateRecord with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
-      await controller.updateRecord('r1', {} as any, noTenantReq());
-      expect(getSvc().updateRecord).toHaveBeenCalledWith(
-        'r1',
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateRecord('r1', {}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().updateRecord).not.toHaveBeenCalled();
     });
   });
 
   describe('branch: removeRecord with no tenant_id', () => {
-    it('should fall back to empty string', async () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().removeRecord = jest.fn().mockResolvedValue({});
-      await controller.removeRecord('r1', noTenantReq());
-      expect(getSvc().removeRecord).toHaveBeenCalledWith(
-        'r1',
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.removeRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().removeRecord).not.toHaveBeenCalled();
     });
   });
 
@@ -449,6 +561,7 @@ describe('AttendanceController', () => {
         expect.any(Date),
         2,
         10,
+        [],
       );
     });
 
@@ -467,6 +580,7 @@ describe('AttendanceController', () => {
         undefined,
         1,
         25,
+        [],
       );
     });
   });
@@ -483,6 +597,7 @@ describe('AttendanceController', () => {
         's1',
         expect.any(Date),
         expect.any(Date),
+        [],
       );
     });
 
@@ -498,6 +613,7 @@ describe('AttendanceController', () => {
         's1',
         undefined,
         undefined,
+        [],
       );
     });
   });
@@ -514,6 +630,7 @@ describe('AttendanceController', () => {
         'u1',
         'c1',
         new Date('2024-01-15T00:00:00Z'),
+        [],
       );
     });
   });
@@ -528,6 +645,7 @@ describe('AttendanceController', () => {
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
         'u1',
         new Date('2024-01-15T00:00:00Z'),
+        undefined,
       );
     });
 
@@ -537,7 +655,11 @@ describe('AttendanceController', () => {
         { user: { sub: 'u1' } } as any,
         {} as any,
       );
-      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', undefined);
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+      );
     });
   });
 
@@ -548,66 +670,58 @@ describe('AttendanceController', () => {
         { user: { sub: 'u1' } } as any,
         { days: 30 } as any,
       );
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 30);
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 30, undefined);
     });
 
     it('should default to 7 when days not provided', async () => {
       getSvc().getTrends = jest.fn().mockResolvedValue([]);
       await controller.getTrends({ user: { sub: 'u1' } } as any, {} as any);
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7, undefined);
     });
   });
 
   // =========================================================================
-  // Branch coverage — req.user?.tenant_id ?? '' with undefined user
+  // Branch coverage — a missing tenant_id is refused with undefined user
   // =========================================================================
   const reqNoUser = () => ({}) as any;
 
   describe('branch coverage — upsertEntry tenant fallback', () => {
-    it('should fall back to empty string when tenant_id missing', () => {
+    it('should refuse the request and not call the service when tenant_id missing', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
-      controller.upsertEntry({} as any, noTenantReq());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.upsertEntry({}, noTenantReq())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
 
-    it('should fall back to empty string when req.user is undefined', () => {
+    it('should refuse the request and not call the service when req.user is undefined', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
-      controller.upsertEntry({} as any, reqNoUser());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
-        {},
-        '',
-        undefined,
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() => controller.upsertEntry({}, reqNoUser())),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().upsertEntry).not.toHaveBeenCalled();
     });
   });
 
   describe('branch coverage — bulkUpsertEntries tenant fallback', () => {
-    it('should fall back to empty string when tenant_id missing', () => {
+    it('should refuse the request and not call the service when tenant_id missing', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
-      controller.bulkUpsertEntries([] as any, noTenantReq());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
     });
 
-    it('should fall back to empty string when req.user undefined', () => {
+    it('should refuse the request and not call the service when req.user undefined', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
-      controller.bulkUpsertEntries([] as any, reqNoUser());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
-        [],
-        '',
-        undefined,
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.bulkUpsertEntries([], reqNoUser()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().bulkUpsertEntries).not.toHaveBeenCalled();
     });
   });
 
@@ -633,6 +747,7 @@ describe('AttendanceController', () => {
         expect.any(Date),
         2,
         10,
+        [],
       );
     });
 
@@ -651,6 +766,7 @@ describe('AttendanceController', () => {
         undefined,
         1,
         25,
+        [],
       );
     });
 
@@ -668,48 +784,50 @@ describe('AttendanceController', () => {
         undefined,
         1,
         25,
+        [],
       );
     });
   });
 
   describe('branch coverage — findOneRecord tenant fallback', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue({});
-      controller.findOneRecord('r1', noTenantReq());
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '');
+      await expect(
+        Promise.resolve().then(() =>
+          controller.findOneRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().findOneRecord).not.toHaveBeenCalled();
     });
 
     it('should pass tenant_id when present', () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue({});
       controller.findOneRecord('r1', req);
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', 't1');
+      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', 't1', 'u1', []);
     });
   });
 
   describe('branch coverage — updateRecord tenant fallback', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
-      controller.updateRecord('r1', {} as any, noTenantReq());
-      expect(getSvc().updateRecord).toHaveBeenCalledWith(
-        'r1',
-        {},
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.updateRecord('r1', {}, noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().updateRecord).not.toHaveBeenCalled();
     });
   });
 
   describe('branch coverage — removeRecord tenant fallback', () => {
-    it('should fall back to empty string', () => {
+    it('should refuse the request and not call the service', async () => {
       getSvc().removeRecord = jest.fn().mockResolvedValue({});
-      controller.removeRecord('r1', noTenantReq());
-      expect(getSvc().removeRecord).toHaveBeenCalledWith(
-        'r1',
-        '',
-        'u1',
-        undefined,
-      );
+      await expect(
+        Promise.resolve().then(() =>
+          controller.removeRecord('r1', noTenantReq()),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(getSvc().removeRecord).not.toHaveBeenCalled();
     });
   });
 
@@ -725,6 +843,7 @@ describe('AttendanceController', () => {
         'stu1',
         expect.any(Date),
         expect.any(Date),
+        [],
       );
     });
 
@@ -740,6 +859,7 @@ describe('AttendanceController', () => {
         'stu1',
         undefined,
         undefined,
+        [],
       );
     });
   });
@@ -754,6 +874,7 @@ describe('AttendanceController', () => {
         'u1',
         'c1',
         new Date('2024-01-01T00:00:00Z'),
+        [],
       );
     });
 
@@ -764,6 +885,7 @@ describe('AttendanceController', () => {
         'u1',
         'c1',
         undefined,
+        [],
       );
     });
   });
@@ -778,13 +900,18 @@ describe('AttendanceController', () => {
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
         'u1',
         new Date('2024-01-01T00:00:00Z'),
+        undefined,
       );
     });
 
     it('should pass undefined when date not provided', () => {
       getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
       controller.getSchoolStats({ user: { sub: 'u1' } } as any, {} as any);
-      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', undefined);
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+      );
     });
   });
 
@@ -797,7 +924,7 @@ describe('AttendanceController', () => {
       );
       // days is bounded (1..365) by the DTO; nullish-coalescing yields the
       // default 7. parseInt/NaN path is gone, so no Invalid Date can reach Prisma.
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7, undefined);
     });
   });
 

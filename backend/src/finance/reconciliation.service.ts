@@ -6,11 +6,22 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { ModuleRef } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { mapPrismaError } from '../common/filters/prisma-error.mapper';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
+import { appendReconciliationError } from './reconciliation-error-collector.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationSql } from './finance-organization-scope.helper';
+import { loadUserScopedReconciliationPayment } from './reconciliation-user-payment.helper';
+import { loadAutoMatchPaymentIds } from './reconciliation-auto-match-cohort.helper';
+import { assertAutomaticAllocationPolicy } from '../finance-collection/ledger/ledger.constants';
+import {
+  delegateLegacyAllocation,
+  type LegacyAllocationRequest,
+} from './legacy-reconciliation-allocation.helper';
 
 @Injectable()
 export class ReconciliationService {
@@ -21,76 +32,85 @@ export class ReconciliationService {
     private matching: ReconciliationMatchingService,
     private credit: ReconciliationCreditService,
     private engine: ReconciliationEngineService,
+    private moduleRef: ModuleRef,
   ) {}
 
-  async reconcilePayment(paymentId: string, tenantId: string) {
-    return this.engine.reconcilePayment(paymentId, tenantId);
+  async reconcilePayment(
+    paymentId: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.engine.reconcilePayment(paymentId, tenantId, actorScope);
   }
 
   async applyPaymentToInvoice(
     paymentId: string,
     invoiceId: string,
-    amount: number, // justified: API amount checked against the locked Decimal payment
+    amount: Prisma.Decimal.Value,
     tenantId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<void> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     await this.prisma.$transaction(async (tx) => {
-      // The scalar invoice_id claim consumes the entire payment row. Lock it so
-      // a concurrent correction cannot change the amount after this equality
-      // check and strand a residual with no allocation record.
-      const rows = await tx.$queryRaw<Array<{ amount: Prisma.Decimal }>>(
-        Prisma.sql`SELECT amount FROM payments WHERE id = ${paymentId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+      const rows = await tx.$queryRaw<
+        Array<{ amount: Prisma.Decimal; currency: string | null }>
+      >(
+        Prisma.sql`SELECT p.amount, p.currency FROM payments p
+          WHERE p.id = ${paymentId}::uuid
+            AND p.tenant_id = ${tenantId}::uuid
+            AND p.deleted_at IS NULL
+            ${paymentOrganizationSql(actorScope, tenantId)}
+          FOR UPDATE`,
       );
       if (!rows[0]) {
         throw new NotFoundException(`Payment ${paymentId} not found`);
       }
-      const requestedCents = Math.round(Number(amount) * 100);
-      const paymentCents = Math.round(Number(rows[0].amount) * 100);
-      if (
-        !Number.isSafeInteger(requestedCents) ||
-        requestedCents !== paymentCents
-      ) {
+      const requested = new Prisma.Decimal(amount);
+      if (!requested.equals(rows[0].amount)) {
         throw new BadRequestException(
           'Direct reconciliation must apply the full payment amount',
         );
       }
-      // Discard the internal "applied" boolean — the public contract stays void.
       await this.matching.applyPaymentToInvoice(
         paymentId,
         invoiceId,
         amount,
         tenantId,
         tx,
+        { amount: rows[0].amount, currency: rows[0].currency },
+        actorScope,
       );
     });
   }
 
-  /**
-   * Match a payment to an invoice using the payment's full amount. Tenant is
-   * resolved from the caller (userId → profiles.tenant_id), not the request.
-   */
   async matchPaymentToInvoice(
     userId: string,
     paymentId: string,
     invoiceId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<void> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const tenantId = u?.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const payment = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: tenantId },
-      select: { amount: true },
-    });
-    if (!payment) throw new NotFoundException('Payment not found');
+    const { tenantId, amount } = await loadUserScopedReconciliationPayment(
+      this.prisma,
+      userId,
+      paymentId,
+      actorScope,
+    );
     return this.applyPaymentToInvoice(
       paymentId,
       invoiceId,
-      Number(payment.amount),
+      amount,
       tenantId,
+      actorScope,
     );
+  }
+
+  /**
+   * FR-028: the explicit reconcile/match routes delegate to the ledger
+   * allocation contract instead of writing invoice money. Without a linked
+   * settlement the helper answers the registered disabled response.
+   */
+  delegateLegacyAllocation(request: LegacyAllocationRequest) {
+    return delegateLegacyAllocation(this.prisma, this.moduleRef, request);
   }
 
   async createCreditNote(
@@ -103,87 +123,72 @@ export class ReconciliationService {
     return this.credit.getCreditNotes(studentId, tenantId);
   }
 
+  /** FR-018: the actor and scope reach the redemption; it refuses without an actor. */
   async applyCreditNote(
     creditNoteId: string,
     invoiceId: string,
-    amount: number, // justified: validated major-unit amount delegated to Decimal accounting
+    amount: Prisma.Decimal.Value,
     tenantId: string,
+    options?: Parameters<ReconciliationCreditService['applyCreditNote']>[4],
   ) {
     return this.credit.applyCreditNote(
       creditNoteId,
       invoiceId,
       amount,
       tenantId,
+      options,
     );
   }
 
-  async getHistory(tenantId: string, limit: number) {
-    return this.matching.getHistory(tenantId, limit);
+  async getHistory(
+    tenantId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.matching.getHistory(tenantId, limit, actorScope);
   }
 
-  async autoMatchAll(tenantId: string) {
+  async autoMatchAll(tenantId: string, actorScope?: ActorOrganizationScope) {
+    assertAutomaticAllocationPolicy(); // FR-022: no approved allocation policy, deny by default
     if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
-    const where: Prisma.paymentsWhereInput = {
-      tenant_id: tenantId,
-      status: 'completed',
-      invoice_id: null,
-      deleted_at: null,
-    };
-
-    // True denominator over the FULL completed, unlinked set — never a capped
-    // page. reconcilePayment claims the invoice, so the count is the stable
-    // pre-run population denominator (R33).
-    const trueTotal = await this.prisma.payments.count({ where });
+    const payments = await loadAutoMatchPaymentIds(
+      this.prisma,
+      tenantId,
+      actorScope,
+    );
 
     let matchedCount = 0;
     const errors: string[] = [];
 
-    // Cursor-page the ENTIRE set so matching actually runs on every payment,
-    // not just the first 500. Ordering by id and advancing past the last id
-    // means already-processed rows (whose status is unchanged) are never
-    // revisited or double-reconciled.
-    let cursor: string | undefined;
-    for (;;) {
-      const page = await this.prisma.payments.findMany({
-        where,
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: 500,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      });
-      if (page.length === 0) break;
-
-      for (const p of page) {
-        try {
-          const result = await this.engine.reconcilePayment(p.id, tenantId);
-          if (['matched', 'partial', 'overpayment'].includes(result.status)) {
-            matchedCount++;
-          }
-        } catch (e: unknown) {
-          // Log the raw fault server-side, but NEVER echo a raw Prisma message
-          // (constraint/column/SQL detail) to the client — return a friendly
-          // mapped message for known client faults, else a generic line.
-          this.logger.error(
-            `Auto-match failed for payment ${p.id}: ${
-              e instanceof Error ? e.message : String(e)
-            }`,
-            e instanceof Error ? e.stack : undefined,
-          );
-          const mapped = mapPrismaError(e);
-          errors.push(
-            `Payment ${p.id}: ${mapped ? mapped.message : 'could not be reconciled'}`,
-          );
+    for (const payment of payments) {
+      try {
+        const result = await this.engine.reconcilePayment(
+          payment.id,
+          tenantId,
+          actorScope,
+        );
+        if (['matched', 'partial', 'overpayment'].includes(result.status)) {
+          matchedCount++;
         }
+      } catch (e: unknown) {
+        this.logger.error(
+          `Auto-match failed for payment ${payment.id}: ${
+            e instanceof Error ? e.message : String(e)
+          }`,
+          e instanceof Error ? e.stack : undefined,
+        );
+        const mapped = mapPrismaError(e);
+        appendReconciliationError(
+          errors,
+          `Payment ${payment.id}: ${mapped ? mapped.message : 'could not be reconciled'}`,
+        );
       }
-
-      cursor = page[page.length - 1].id;
-      if (page.length < 500) break;
     }
 
     return {
       matched: matchedCount,
-      unmatched: trueTotal - matchedCount,
+      unmatched: payments.length - matchedCount,
       errors,
     };
   }

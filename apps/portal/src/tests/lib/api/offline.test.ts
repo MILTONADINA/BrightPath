@@ -76,18 +76,28 @@ describe('api/offline', () => {
     };
     mockPost.mockResolvedValue({ data: { id: 'new-pack', ...pack } });
     const result = await createOfflinePack(pack);
-    expect(mockPost).toHaveBeenCalledWith('/lms/offline/packs', pack);
+    expect(mockPost).toHaveBeenCalledWith('/lms/offline/packs', pack, {
+      headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) },
+    });
     expect(result.id).toBe('new-pack');
+  });
+
+  it('createOfflinePack refuses a pack without its school before any request', async () => {
+    mockPost.mockClear();
+    await expect(
+      createOfflinePack({ tenant_id: 't1', school_id: '', name: 'x' } as never),
+    ).rejects.toThrow(/school/);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- recordPackDownload ----
 
-  it('recordPackDownload posts to /lms/offline/packs/:id/download', async () => {
+  it('recordPackDownload fails closed because the route serves no content', async () => {
     const deviceInfo = { platform: 'Android', model: 'Samsung Galaxy A03' };
-    await recordPackDownload('pack1', 'user1', deviceInfo);
-    expect(mockPost).toHaveBeenCalledWith('/lms/offline/packs/pack1/download', {
-      device_info: deviceInfo,
-    });
+    await expect(recordPackDownload('pack1', 'user1', deviceInfo)).rejects.toThrow(
+      'content download is not available',
+    );
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   // ---- logPWAInstallation ----
@@ -109,33 +119,27 @@ describe('api/offline', () => {
     });
   });
 
-  // ---- fetchRecordById (R4-13) ----
-  // The backend sync module exposes NO GET /sync/record/:table/:id route, so
-  // conflict detection must read the real POST /sync/offline-pack endpoint and
-  // resolve the record client-side.
+  // ---- fetchRecordById ----
+  // Conflict reads use the tenant-scoped, role-gated backend projection and
+  // fail closed for tables that have no admitted current-row contract.
 
-  it('fetchRecordById reads POST /sync/offline-pack and resolves the record by id', async () => {
-    mockPost.mockResolvedValue({
-      data: { data: { students: [{ id: 'rec1', name: 'Record 1' }, { id: 'rec2' }] } },
-    });
-    const result = await fetchRecordById('students', 'rec1');
-    expect(mockPost).toHaveBeenCalledWith('/sync/offline-pack', { tables: ['students'] });
-    // It must NOT hit the non-existent GET sync record route.
-    expect(mockGet).not.toHaveBeenCalledWith('/sync/record/students/rec1');
+  it('fetchRecordById reads the admitted conflict projection by id', async () => {
+    mockGet.mockResolvedValue({ data: { id: 'rec1', name: 'Record 1' } });
+    const result = await fetchRecordById('grades', 'rec1');
+    expect(mockGet).toHaveBeenCalledWith('/sync/conflicts/grades/rec1');
+    expect(mockPost).not.toHaveBeenCalled();
     expect(result).toEqual({ id: 'rec1', name: 'Record 1' });
   });
 
-  it('fetchRecordById returns null when the record is not in the pack', async () => {
-    mockPost.mockResolvedValue({ data: { data: { students: [{ id: 'other' }] } } });
-    const result = await fetchRecordById('students', 'nonexistent');
-    expect(result).toBeNull();
+  it('fetchRecordById treats a scoped 404 as a missing current row', async () => {
+    mockGet.mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
+    await expect(fetchRecordById('attendance_records', 'missing')).resolves.toBeNull();
   });
 
-  it('fetchRecordById returns null without any request for tables the pack route cannot serve', async () => {
-    // grades / attendance_records are not in ALLOWED_READ_TABLES — firing a
-    // request there would 404 on every queued op (the original R4-13 bug).
-    const result = await fetchRecordById('grades', 'g1');
-    expect(result).toBeNull();
+  it('fetchRecordById fails closed without a request for unsupported tables', async () => {
+    await expect(fetchRecordById('students', 's1')).rejects.toThrow(
+      "Conflict evidence is unavailable for offline table 'students'",
+    );
     expect(mockPost).not.toHaveBeenCalled();
     expect(mockGet).not.toHaveBeenCalled();
   });

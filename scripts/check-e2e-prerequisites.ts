@@ -193,13 +193,13 @@ async function checkRedis(): Promise<CheckResult> {
 // Check backend server
 async function checkBackendServer(): Promise<CheckResult> {
   return new Promise((resolve) => {
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:3000';
     const url = new URL(backendUrl);
     
     const req = http.request({
       hostname: url.hostname,
       port: url.port || 3001,
-      path: '/health',
+      path: '/api/v1/health',
       method: 'GET',
       timeout: 3000,
     }, (_res) => {
@@ -215,7 +215,7 @@ async function checkBackendServer(): Promise<CheckResult> {
       resolve({
         name: 'Backend Server',
         passed: false,
-        message: `Backend server not running at ${backendUrl}. Run: npx tsx server/unified-server.ts (optional for most tests)`,
+        message: `Backend server not running at ${backendUrl}. Run: pnpm --filter backend dev (optional for most tests)`,
         required: false,
       });
     });
@@ -282,4 +282,3 @@ runChecks().catch((error) => {
   console.error('Error running checks:', error);
   process.exit(1);
 });
-

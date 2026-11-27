@@ -1,8 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const readState = vi.hoisted(() => ({
+  statsError: null as unknown,
+  equipmentError: null as unknown,
+  refetchStats: vi.fn(),
+  refetchEquipment: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -10,7 +17,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'workshop' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'workshop' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -18,9 +25,15 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/hooks/useTvet', () => ({
-  useTVETWorkshopStats: () => ({ data: { total: 10, available: 6, inUse: 3, maintenance: 1, needsRepair: 0 }, isLoading: false }),
-  useTVETEquipment: () => ({ data: [], isLoading: false }),
+  useTVETWorkshopStats: () => ({ data: { total: 10, available: 6, inUse: 3, maintenance: 1, needsRepair: 0 }, isLoading: false, error: readState.statsError, refetch: readState.refetchStats }),
+  useTVETEquipment: () => ({ data: [], isLoading: false, error: readState.equipmentError, refetch: readState.refetchEquipment }),
   useLogEquipmentMaintenance: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="error-state" data-retryable={typeof retry === 'function'}>error-state</button>
+  ),
 }));
 
 vi.mock('@/pages/tvetadmin/workshop/EquipmentTab', () => ({
@@ -28,7 +41,7 @@ vi.mock('@/pages/tvetadmin/workshop/EquipmentTab', () => ({
 }));
 
 vi.mock('@/pages/tvetadmin/workshop/WorkshopTabs', () => ({
-  MaintenanceTab: (props: any) => <div data-testid="maintenancetab" />,
+  MaintenanceTab: () => <div data-testid="maintenancetab" />,
   UsageTab: () => <div data-testid="usagetab" />,
   SafetyTab: () => <div data-testid="safetytab" />,
   MaintenanceDialog: (props: any) => props.open ? <div data-testid="maintenancedialog" /> : null,
@@ -64,6 +77,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('WorkshopSupervisorDashboard', () => {
+  beforeEach(() => {
+    readState.statsError = null;
+    readState.equipmentError = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<WorkshopSupervisorDashboard />);
     expect(container).toBeTruthy();
@@ -88,5 +106,15 @@ describe('WorkshopSupervisorDashboard', () => {
   it('renders EquipmentTab', () => {
     const { getByTestId } = wrap(<WorkshopSupervisorDashboard />);
     expect(getByTestId('equipmenttab')).toBeTruthy();
+  });
+
+  it.each([
+    ['statsError', 'workshop statistics'],
+    ['equipmentError', 'equipment inventory'],
+  ] as const)('renders a retryable error when %s fails', (field, _label) => {
+    readState[field] = new Error(`${field} unavailable`);
+    const { getByTestId, queryByText } = wrap(<WorkshopSupervisorDashboard />);
+    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
+    expect(queryByText('Total Equipment')).toBeNull();
   });
 });

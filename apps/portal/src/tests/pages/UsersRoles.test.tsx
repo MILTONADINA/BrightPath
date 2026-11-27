@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import React from 'react';
 
 let mockRoles = ['admin'];
 
@@ -23,11 +22,26 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 let mockUsers: any[] | undefined = undefined;
 let mockIsLoading = false;
+let mockIsError = false;
+let mockError: Error | null = null;
+const mockRefetch = vi.fn();
+let receivedSearch = '';
 vi.mock('@/hooks/useAdmin', () => ({
-  useTenantUsers: () => ({
+  useTenantUsers: (_tenantId: string, search: string) => {
+    receivedSearch = search;
+    return {
     data: mockUsers,
     isLoading: mockIsLoading,
-  }),
+    isError: mockIsError,
+    error: mockError,
+    refetch: mockRefetch,
+  }},
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => (
+    <div><span>{title}</span><button onClick={retry}>Retry users</button></div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -86,6 +100,9 @@ describe('UsersRoles', () => {
     vi.clearAllMocks();
     mockUsers = undefined;
     mockIsLoading = false;
+    mockIsError = false;
+    mockError = null;
+    receivedSearch = '';
     mockRoles = ['admin'];
   });
 
@@ -100,7 +117,7 @@ describe('UsersRoles', () => {
     expect(screen.getAllByText('Add Staff').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Bulk Import Users/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByText('Add Staff').at(-1)!);
+    fireEvent.click(screen.getAllByText('Add Staff').slice(-1)[0]!);
     expect(screen.getByTestId('add-staff-dialog')).toBeInTheDocument();
   });
 
@@ -131,6 +148,17 @@ describe('UsersRoles', () => {
     expect(screen.getByText('No users found')).toBeInTheDocument();
   });
 
+  it('shows a retryable outage instead of a false empty tenant', () => {
+    mockIsError = true;
+    mockError = new Error('tenant-users-tagged-outage');
+    render(<UsersRoles />);
+
+    expect(screen.getByText('Unable to load users')).toBeInTheDocument();
+    expect(screen.queryByText('No users found')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry users' }));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+  });
+
   it('renders user rows', () => {
     mockUsers = [
       { id: 'u1', full_name: 'John Doe', email: 'john@test.com', phone: '+254700000000', roles: [{ role: 'admin' }], created_at: '2026-01-01T00:00:00Z' },
@@ -157,6 +185,17 @@ describe('UsersRoles', () => {
   it('renders search input', () => {
     render(<UsersRoles />);
     expect(screen.getByPlaceholderText('Search users...')).toBeInTheDocument();
+  });
+
+  it('sends search text to the server-backed query', () => {
+    mockUsers = [];
+    render(<UsersRoles />);
+    fireEvent.change(screen.getByPlaceholderText('Search users...'), {
+      target: { value: 'tagged after row 100' },
+    });
+
+    expect(receivedSearch).toBe('tagged after row 100');
+    expect(screen.getByText('No users match your search')).toBeInTheDocument();
   });
 
   it('renders edit buttons for users', () => {

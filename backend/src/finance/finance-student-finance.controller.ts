@@ -4,29 +4,47 @@ import {
   Post,
   Body,
   Param,
+  Query,
   UseGuards,
   Request,
   ParseUUIDPipe,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiUnauthorizedResponse,
+  ApiForbiddenResponse,
+} from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { InvoicesService } from './invoices.service';
 import { FinanceStudentsService } from './finance-students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import {
+  FINANCE_STUDENT_RECORD_ROLES,
+  FinanceStudentRecordGuard,
+} from './finance-student-record.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { VerifyReceiptDto } from './dto/verify-receipt.dto';
 import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
-
+import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
+import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
+import { requireTenantId } from '../common/require-tenant-id';
+import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
+import {
+  payerAwareFinancialSummary,
+  payerAwareInvoicePage,
+} from './finance-payer-read-filter.helper';
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
+@ApiUnauthorizedResponse({ description: 'Unauthorized' })
+@ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceStudentFinanceController {
@@ -37,61 +55,47 @@ export class FinanceStudentFinanceController {
   ) {}
 
   @Get('students/:studentId/summary')
-  @UseGuards(ParentChildGuard)
+  @UseGuards(FinanceStudentRecordGuard)
   @ApiOperation({ summary: 'Get financial summary for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOkResponse({ type: StudentFinancialSummaryResponseDto })
+  @Roles(...FINANCE_STUDENT_RECORD_ROLES)
   async getStudentFinancialSummary(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    // R66: delegate to the canonical getStatement so this summary can NEVER
-    // diverge from it. Both totals come from the INVOICE LEDGER over the owing
-    // set (Σtotal_amount − Σamount_paid, status notIn cancelled/refunded/draft).
-    // The prior split (Σinvoice.total_amount all-status vs Σpayments completed)
-    // showed 0 owed after a manual refund (which decrements amount_paid but
-    // leaves the payment 'completed') and inflated debt with cancelled/draft
-    // invoices — contradicting getStatement for the same student.
-    const stmt = await this.studentsService.getStatement(
+    // Delegate to the canonical statement ledger so summary totals cannot drift.
+    const { data: stmt } = await this.studentsService.getStatement(
       req.user.sub,
       studentId,
+      req.organizationScope,
     );
-    return {
-      invoices: stmt.invoices,
-      payments: stmt.payments,
-      summary: {
-        totalInvoiced: stmt.summary.totalInvoiced,
-        totalPaid: stmt.summary.totalPaid,
-        balance: stmt.summary.totalOutstanding,
-      },
-    };
+    // FR-021: a payer audience answers only its delegated obligations.
+    return payerAwareFinancialSummary(stmt, req);
   }
-
   @Get('students/:studentId/invoices')
-  @UseGuards(ParentChildGuard)
+  @UseGuards(FinanceStudentRecordGuard)
   @ApiOperation({ summary: 'Invoices for a student' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.FINANCE,
-    UserRole.BURSAR,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-  )
-  getStudentInvoices(
-    @Request() req: AuthenticatedRequest,
+  @Roles(...FINANCE_STUDENT_RECORD_ROLES)
+  async getStudentInvoices(
+    @Request() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: FinancePaginationQueryDto,
   ) {
-    return this.invoiceService.findAll(req.user.sub, studentId);
+    const page = await this.invoiceService.findAll(
+      req.user.sub,
+      studentId,
+      undefined,
+      undefined,
+      {
+        limit: query.limit ?? 100,
+        after: query.after,
+      },
+      req.organizationScope,
+    );
+    return payerAwareInvoicePage(page, req);
   }
-
-  @Get('students/:studentId/invoices/unpaid')
-  @ApiOperation({ summary: 'Outstanding invoices for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
-  getStudentUnpaidInvoices(
-    @Request() req: AuthenticatedRequest,
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-  ) {
-    return this.invoiceService.findUnpaidByStudent(req.user.sub, studentId);
-  }
+  // GET students/:studentId/invoices/unpaid (the allocation picker) is
+  // role-grant gated in FinanceStudentUnpaidInvoicesController.
 
   @Post('payments/verify-receipt')
   // SG-29/BDB-13: read-style POST (uniqueness lookup) — 200, not 201.
@@ -100,9 +104,9 @@ export class FinanceStudentFinanceController {
   @Roles(UserRole.ADMIN, UserRole.BURSAR)
   async verifyReceiptUniqueness(
     @Body() dto: VerifyReceiptDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
+    const tenantId = requireTenantId(req.user.tenant_id);
     const isUnique = await this.paymentService.verifyReceiptUniqueness(
       dto.receipt_number,
       tenantId,
@@ -111,21 +115,20 @@ export class FinanceStudentFinanceController {
   }
 
   @Post('payment-plans')
-  // R55-sib: this write grants PARENT but has no `:studentId` path param, so the
-  // round-30 per-student READ sweep never bound a guard to it. dto.studentId is
-  // client-supplied — without ParentChildGuard a parent could create an active
-  // plan + installment schedule against ANOTHER in-tenant family's child (the
-  // service tenant-check blocks cross-tenant but not cross-family). The guard
-  // reads body.studentId (its extractStudentId body fallback) and verifies the
-  // parent is linked; staff roles (ADMIN/BURSAR, level < 80) pass through.
+  // The guard reads dto.studentId as this route has no student path parameter.
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
+  @LegacyFinanceWriterRoute()
   async createPaymentPlan(
     @Body() dto: CreatePaymentPlanDto,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
-    const tenantId = req.user.tenant_id ?? '';
-    return this.paymentService.createPaymentPlan(tenantId, dto);
+    const tenantId = requireTenantId(req.user.tenant_id);
+    return this.paymentService.createPaymentPlan(
+      tenantId,
+      dto,
+      req.organizationScope,
+    );
   }
 }

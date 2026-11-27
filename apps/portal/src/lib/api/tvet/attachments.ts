@@ -6,14 +6,8 @@ import { backendApi } from '../backendApi';
 import type {
   AttachmentLogbook,
   AttachmentStatus,
-  CompetencyPassRates,
   IndustryAttachment,
   StudentProgress,
-  TVETHODStats,
-  TVETLiaisonStats,
-  TVETPrincipalStats,
-  TVETWorkshopStats,
-  TvetStats,
 } from './types-and-units';
 
 // ============================================================================
@@ -80,26 +74,51 @@ export async function updateAttachment(
   return data;
 }
 
+/** Decision input for a placement approval (backend ApproveAttachmentDto). */
+export interface ApproveAttachmentInput {
+  /** The placement version the approver read (`placement_version` on the record). */
+  baseVersion: number;
+  reason: string;
+  /** Site/plan evidence versions the approver reviewed; omitted when not reviewed. */
+  evidenceVersions?: Record<string, number>;
+  /** Stable per decision so a retry replays it; generated when not supplied. */
+  intentId?: string;
+}
+
 /**
- * Approve an industry attachment.
+ * Approve an industry attachment: one reasoned decision bound to the base
+ * version and an operation identity (a retry with the same intent returns the
+ * same decision).
  */
 export async function approveIndustryAttachment(
-  attachmentId: string
+  attachmentId: string,
+  input: ApproveAttachmentInput
 ): Promise<IndustryAttachment> {
   const { data } = await backendApi.post<IndustryAttachment>(
-    `/tvet/attachments/${attachmentId}/approve`
+    `/tvet/attachments/${attachmentId}/approve`,
+    {
+      intent_id: input.intentId ?? crypto.randomUUID(),
+      base_version: input.baseVersion,
+      reason: input.reason,
+      ...(input.evidenceVersions
+        ? { evidence_versions: input.evidenceVersions }
+        : {}),
+    }
   );
   return data;
 }
 
 /**
- * Start an attachment (mark as ongoing).
+ * Start an approved attachment. The backend revalidates authority and records
+ * an immutable start; `intentId` makes a retry replay it.
  */
 export async function startAttachment(
-  attachmentId: string
+  attachmentId: string,
+  intentId: string = crypto.randomUUID()
 ): Promise<IndustryAttachment> {
   const { data } = await backendApi.post<IndustryAttachment>(
-    `/tvet/attachments/${attachmentId}/start`
+    `/tvet/attachments/${attachmentId}/start`,
+    { intent_id: intentId }
   );
   return data;
 }
@@ -227,60 +246,4 @@ export async function getCompetencyCompletionSummary(
   return data;
 }
 
-// ============================================================================
-// DASHBOARD STATS
-// ============================================================================
-
-/**
- * Fetch general TVET statistics.
- */
-export async function fetchTvetStats(): Promise<TvetStats> {
-  const { data } = await backendApi.get<TvetStats>('/tvet/stats');
-  return data;
-}
-
-/**
- * Fetch TVET Principal dashboard stats.
- */
-export async function fetchTVETPrincipalStats(): Promise<TVETPrincipalStats> {
-  const { data } = await backendApi.get<TVETPrincipalStats>(
-    '/tvet/stats/principal'
-  );
-  return data;
-}
-
-/**
- * Fetch TVET Liaison dashboard stats.
- */
-export async function fetchTVETLiaisonStats(): Promise<TVETLiaisonStats> {
-  const { data } = await backendApi.get<TVETLiaisonStats>('/tvet/stats/liaison');
-  return data;
-}
-
-/**
- * Fetch TVET HOD dashboard stats.
- */
-export async function fetchTVETHODStats(): Promise<TVETHODStats> {
-  const { data } = await backendApi.get<TVETHODStats>('/tvet/stats/hod');
-  return data;
-}
-
-/**
- * Fetch TVET Workshop dashboard stats.
- */
-export async function fetchTVETWorkshopStats(): Promise<TVETWorkshopStats> {
-  const { data } = await backendApi.get<TVETWorkshopStats>(
-    '/tvet/stats/workshop'
-  );
-  return data;
-}
-
-/**
- * Fetch competency pass rates by unit.
- */
-export async function fetchCompetencyPassRates(): Promise<CompetencyPassRates> {
-  const { data } = await backendApi.get<CompetencyPassRates>(
-    '/tvet/stats/pass-rates'
-  );
-  return data;
-}
+export * from './attachments-stats';

@@ -21,7 +21,7 @@ export type { SchoolWithPrincipal, AvailablePrincipal };
 export function useSchoolsWithPrincipals(organizationId: string | undefined) {
     return useQuery({
         queryKey: ['owner-schools-for-principals', organizationId],
-        queryFn: () => fetchSchoolsWithPrincipals(organizationId!),
+        queryFn: () => fetchSchoolsWithPrincipals(),
         enabled: !!organizationId,
         staleTime: 1000 * 60 * 5,
     });
@@ -55,8 +55,8 @@ export function useAssignPrincipal() {
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['owner-schools-for-principals'] });
-            queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools-for-principals'] });
+            void queryClient.invalidateQueries({ queryKey: ['owner-schools'] });
             toast.success("Principal assigned successfully");
         },
         onError: (error) => toast.error(`Failed to assign principal: ${error.message}`),
@@ -76,7 +76,7 @@ export function useInvitePrincipal() {
         }) => {
              if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
              await requirePermission(profile.id, "create", "invitation");
-             const result = await invitePrincipal(schoolId, email, name, invitedBy);
+             const result = await invitePrincipal(schoolId, email, name);
 
              await logAuditEvent({
                 userId: profile.id,
@@ -84,12 +84,12 @@ export function useInvitePrincipal() {
                 action: "principal.invited",
                 entityType: "invitation",
                 entityId: schoolId,
-                details: { email, name }
+                details: { email, name, invitedBy }
             });
             return result;
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['user-invitations'] });
+            void queryClient.invalidateQueries({ queryKey: ['user-invitations'] });
             toast.success("Principal invited successfully");
         },
         onError: (error) => toast.error(`Failed to invite: ${error.message}`),

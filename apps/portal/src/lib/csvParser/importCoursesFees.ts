@@ -1,8 +1,12 @@
 import * as dataOps from "@/lib/api/data-ops";
+import {
+  exactMoneyMinorUnits,
+  formatExactMoneyMinorUnits,
+} from "@/lib/exact-money";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { courseCSVSchema } from "./schemas";
 import { normalizeCourseRow, normalizeFeeStructureRow } from "./normalizers";
-import type { CourseCSVRow, ImportResult, ImportContext } from "./types";
+import type { ImportResult, ImportContext } from "./types";
 
 /**
  * Validate and import courses in bulk
@@ -52,7 +56,7 @@ export async function bulkImportCourses(
       // Validate with Zod schema
       const validationResult = courseCSVSchema.safeParse(row);
       if (!validationResult.success) {
-        const errors = validationResult.error.errors
+        const errors = validationResult.error.issues
           .map((e) => `${e.path.join(".")}: ${e.message}`)
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
@@ -115,12 +119,12 @@ export async function bulkImportCourses(
         data: {
           code: validatedRow?.code || "[REDACTED]",
           name: validatedRow?.name || "[REDACTED]",
-        } as unknown as Partial<CourseCSVRow>,
+        },
       });
     }
 
     if (onProgress) {
-      const progress = Math.round(((i + 1) / data.length) * 100);
+      const progress = Math.round(((i + 1) / data.length) * 100); // justified: row-count progress percentage; unrelated to course or fee money
       onProgress(progress, i + 1, data.length);
     }
   }
@@ -165,10 +169,15 @@ export async function bulkImportFeeStructures(
         throw new Error("Missing required fields: name, amount");
       }
 
-      const amount = Number(row.amount);
-      if (isNaN(amount) || amount <= 0) {
+      // The CSV cell is already text and CreateFeeProfileDto.amount is
+      // @IsExactMoney, so it is never routed through a float: a cell the
+      // ledger cannot hold exactly (a third decimal, an exponent, a negative)
+      // fails the row instead of being silently rounded on the server.
+      const amountMinorUnits = exactMoneyMinorUnits(row.amount);
+      if (amountMinorUnits === null || amountMinorUnits <= 0n) {
         throw new Error(`Invalid amount: ${row.amount}`);
       }
+      const amount = formatExactMoneyMinorUnits(amountMinorUnits);
 
       // Create fee profile (fee structure)
       await dataOps.createFeeProfile({
@@ -188,12 +197,12 @@ export async function bulkImportFeeStructures(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: row.name, amount: row.amount } as unknown as Partial<CourseCSVRow>,
+        data: { name: row.name, amount: row.amount },
       });
     }
 
     if (onProgress) {
-      const progress = Math.round(((i + 1) / data.length) * 100);
+      const progress = Math.round(((i + 1) / data.length) * 100); // justified: row-count progress percentage; no monetary arithmetic follows
       onProgress(progress, i + 1, data.length);
     }
   }

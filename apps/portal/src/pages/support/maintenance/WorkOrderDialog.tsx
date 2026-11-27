@@ -45,7 +45,7 @@ export function WorkOrderDialog({
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Title</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Title</Box>
             <Input
               value={newWorkOrder.title}
               onChange={(e) => setNewWorkOrder({ ...newWorkOrder, title: e.target.value })}
@@ -54,7 +54,7 @@ export function WorkOrderDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</Box>
             <Select
               value={newWorkOrder.category}
               onValueChange={(value) => setNewWorkOrder({ ...newWorkOrder, category: value })}
@@ -74,7 +74,7 @@ export function WorkOrderDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</Box>
             <Select
               value={newWorkOrder.priority}
               onValueChange={(value) => setNewWorkOrder({ ...newWorkOrder, priority: value as CreateMaintenanceRequestInput['priority'] })}
@@ -91,7 +91,7 @@ export function WorkOrderDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Location</label>
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Location</Box>
             <Input
               value={newWorkOrder.location}
               onChange={(e) => setNewWorkOrder({ ...newWorkOrder, location: e.target.value })}
@@ -100,13 +100,14 @@ export function WorkOrderDialog({
             />
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label>
-            <Textarea
-              value={newWorkOrder.description}
-              onChange={(e) => setNewWorkOrder({ ...newWorkOrder, description: e.target.value })}
-              placeholder="Detailed description of the issue..."
-              sx={{ mt: 0.5 }}
-            />
+            <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</Box>
+            <Box sx={{ mt: 0.5 }}>
+              <Textarea
+                value={newWorkOrder.description}
+                onChange={(e) => setNewWorkOrder({ ...newWorkOrder, description: e.target.value })}
+                placeholder="Detailed description of the issue..."
+              />
+            </Box>
           </div>
         </Box>
         <DialogFooter>

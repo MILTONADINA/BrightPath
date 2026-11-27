@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/l10n_context.dart';
+import '../domain/message_time.dart';
 import '../models/message_models.dart';
 import 'message_bubble.dart';
 
@@ -33,15 +35,16 @@ class MessageList extends StatelessWidget {
     }
 
     if (error != null && messages.isEmpty) {
+      debugPrint('[Messages] message load failed: $error');
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Error: $error'),
+            Text(context.l10n.couldNotLoadMessages),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: onRetry,
-              child: const Text('Retry'),
+              child: Text(context.l10n.retry),
             ),
           ],
         ),
@@ -51,7 +54,7 @@ class MessageList extends StatelessWidget {
     if (messages.isEmpty) {
       return Center(
         child: Text(
-          'No messages yet.\nSend the first message!',
+          context.l10n.noMessages,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
@@ -70,7 +73,7 @@ class MessageList extends StatelessWidget {
         final isPending = message.id.startsWith('pending_');
 
         final showDateSeparator = index == 0 ||
-            !_isSameDay(
+            !sameLocalMessageDay(
               messages[index - 1].createdAt,
               message.createdAt,
             );
@@ -87,9 +90,5 @@ class MessageList extends StatelessWidget {
         );
       },
     );
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

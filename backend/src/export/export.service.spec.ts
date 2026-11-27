@@ -1,13 +1,67 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { jsPDF } from 'jspdf';
-
-import { applyPlugin } from 'jspdf-autotable';
+import * as AutoTable from 'jspdf-autotable';
 import { DataExportService } from './export.service';
 import { ExportFormatsService } from './export-formats.service';
+import { randomUUID } from 'crypto';
+import {
+  CORRECTED_ADDRESS,
+  FIELDS,
+  FIRST_ADDRESS,
+  HOLDER,
+  ISSUER,
+  PREPARER,
+  REQUEST,
+  STUDENT,
+  TENANT as TRANSCRIPT_TENANT,
+  issuanceFixture,
+  pem,
+  second,
+} from '../grades/transcript-issuance-fixture.spec-helper';
 
-// jspdf-autotable needs explicit plugin application in test (side-effect import doesn't work)
-applyPlugin(jsPDF);
+jest.mock('jspdf-autotable', () => {
+  const actual =
+    jest.requireActual<typeof import('jspdf-autotable')>('jspdf-autotable');
+  return { ...actual, autoTable: jest.fn(actual.autoTable) };
+});
+
+// The transcript issuance fixture's staff school predicate (ADR-006) is stubbed.
+jest.mock('../grades/grades-read-authorization.helper', () => ({
+  ...jest.requireActual('../grades/grades-read-authorization.helper'),
+  gradeStaffSchoolWhere: jest.fn(),
+}));
+// The FR-026 activation gate (deny until every evidence case passed) is proved in
+// fr-026-activation-gate.spec.ts; these anchors prove the bytes of an issuance that the
+// gate has admitted, so the gate is opened here and only here.
+jest.mock('../grades/transcript-activation-gate.helper', () => ({
+  ...jest.requireActual('../grades/transcript-activation-gate.helper'),
+  assertTranscriptActivationEvidenced: jest.fn().mockResolvedValue(undefined),
+}));
+
+function parseSingleColumnCsv(csv: string): string[] {
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < csv.length; i += 1) {
+    const char = csv[i];
+    if (char === '"') {
+      if (quoted && csv[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && (char === '\n' || char === '\r')) {
+      cells.push(cell);
+      cell = '';
+      if (char === '\r' && csv[i + 1] === '\n') i += 1;
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell);
+  return cells;
+}
 
 describe('DataExportService', () => {
   let service: DataExportService;
@@ -106,6 +160,20 @@ describe('DataExportService', () => {
 
       expect(dataLine).toBe("'+1,'-2,'@cmd");
     });
+
+    it('quotes CR/LF cells so a formula cannot escape into a new CSV record', () => {
+      const csv = service.exportToCSV(
+        [{ remarks: "\r=cmd|'/C calc'!A0" }, { remarks: '\n=1+1' }],
+        ['remarks'],
+      );
+
+      expect(csv).toContain(`"'\r=cmd|'/C calc'!A0"`);
+      expect(csv).toContain(`"'\n=1+1"`);
+      const cells = parseSingleColumnCsv(csv);
+      expect(cells).toHaveLength(3);
+      expect(cells.slice(1)).toEqual(["'\r=cmd|'/C calc'!A0", "'\n=1+1"]);
+      expect(cells.slice(1).every((cell) => !/^[=+@-]/.test(cell))).toBe(true);
+    });
   });
 
   // =========================================================================
@@ -187,6 +255,39 @@ describe('DataExportService', () => {
 
       expect(buffer).toBeInstanceOf(Buffer);
       expect(buffer.length).toBeGreaterThan(0);
+    });
+
+    it('uses the production autoTable API without test-only plugin setup', () => {
+      const fresh = new ExportFormatsService();
+      const buffer = fresh.exportToPDF(
+        [{ label: 'tagged-production-import', value: 0 }],
+        [
+          { header: 'Label', dataKey: 'label' },
+          { header: 'Value', dataKey: 'value' },
+        ],
+        'Production Import',
+      );
+
+      expect(buffer.length).toBeGreaterThan(100);
+    });
+
+    it('preserves legitimate numeric zero values in PDF table cells', () => {
+      const table = AutoTable.autoTable as jest.MockedFunction<
+        typeof AutoTable.autoTable
+      >;
+      service.exportToPDF(
+        [{ label: 'tagged-zero-row', value: 0 }],
+        [
+          { header: 'Label', dataKey: 'label' },
+          { header: 'Value', dataKey: 'value' },
+        ],
+        'Zero Preservation',
+      );
+
+      expect(table).toHaveBeenCalled();
+      expect(table.mock.calls.at(-1)?.[1].body).toEqual([
+        ['tagged-zero-row', 0],
+      ]);
     });
 
     it('should support landscape orientation', () => {
@@ -415,5 +516,228 @@ describe('DataExportService', () => {
         /* guard */
       }
     });
+  });
+});
+
+/**
+ * PRODUCT-D3 trace anchors for official transcript bytes. A data export is never an
+ * official transcript; the issued artifact comes from TranscriptIssuanceService and is
+ * verified by TranscriptVerifyService, driven here over the shared issuance fixture
+ * (real issuance, key, record and verify services on migration-equivalent tables).
+ */
+const TRANSCRIPT_TTL_ENV = ['TRANSCRIPT_RETENTION_MS', 'TRANSCRIPT_RETRIEVAL_TTL_MS'];
+function withTranscriptTtlEnv() {
+  const prior = new Map<string, string | undefined>();
+  beforeAll(() => {
+    for (const name of TRANSCRIPT_TTL_ENV) prior.set(name, process.env[name]);
+    process.env.TRANSCRIPT_RETENTION_MS = String(14 * 24 * 60 * 60 * 1000);
+    process.env.TRANSCRIPT_RETRIEVAL_TTL_MS = String(5 * 60 * 1000);
+  });
+  afterAll(() => {
+    for (const [name, value] of prior) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+}
+const transcriptIssueDto = () => ({
+  intent_id: randomUUID(),
+  issuer_id: ISSUER,
+  requested_fields: FIELDS,
+});
+
+/** US-90.7 (BP-BLUEPRINT-0585-001). */
+describe('ExportService issuance authenticity', () => {
+  withTranscriptTtlEnv();
+
+  it('BP-BLUEPRINT-0585-AC-001 rejects a scanned seal on client bytes and substituted issuer or key evidence', async () => {
+    const env = await issuanceFixture();
+    const issued = await env.issueController.issue(
+      REQUEST,
+      transcriptIssueDto(),
+      env.as(HOLDER),
+    );
+    const bytes = Buffer.from(issued.artifact_bytes);
+    const claim = (over: Record<string, unknown> = {}) =>
+      ({
+        issuer_id: ISSUER,
+        key_version: 1,
+        algorithm: 'ed25519',
+        document_base64: bytes.toString('base64'),
+        signature_base64: issued.signature,
+        ...over,
+      }) as never;
+
+    // The issued bytes verify against the registered issuer key.
+    await expect(env.verifier.verify(TRANSCRIPT_TENANT, claim())).resolves.toMatchObject({
+      verified: true,
+      issuer_id: ISSUER,
+      key_version: 1,
+      key_state: 'active',
+    });
+
+    const firstKeyBefore = JSON.stringify(env.db.keys[0]);
+    const issuancesBefore = env.issuances.length;
+    const refused = { response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } };
+
+    // A client-generated PDF carrying a scanned seal image is not an official document.
+    const scannedSeal = Buffer.from('PNG scanned registrar seal').toString('base64');
+    await expect(
+      env.verifier.verify(
+        TRANSCRIPT_TENANT,
+        claim({
+          document_base64: Buffer.from('%PDF-1.7 client transcript').toString('base64'),
+          signature_base64: scannedSeal,
+        }),
+      ),
+    ).rejects.toMatchObject(refused);
+    // The genuine signature does not cover altered bytes.
+    const altered = Buffer.from(bytes);
+    altered[altered.length - 1] ^= 0x01;
+    await expect(
+      env.verifier.verify(
+        TRANSCRIPT_TENANT,
+        claim({ document_base64: altered.toString('base64') }),
+      ),
+    ).rejects.toMatchObject(refused);
+    // Substituted issuer, key version or tenant evidence is refused the same way.
+    for (const over of [{ issuer_id: 'other-issuer' }, { key_version: 2 }]) {
+      await expect(
+        env.verifier.verify(TRANSCRIPT_TENANT, claim(over)),
+      ).rejects.toMatchObject(refused);
+    }
+    await expect(env.verifier.verify('tenant-B', claim())).rejects.toMatchObject(refused);
+    // A key registered later cannot claim the earlier bytes.
+    await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
+      intent_id: randomUUID(),
+      issuer_id: ISSUER,
+      public_key_pem: pem(second.publicKey),
+      custody_ref: 'transcript.issuer.v2',
+    });
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, claim({ key_version: 2 })),
+    ).rejects.toMatchObject(refused);
+
+    // Verification is read-only: no issuance is written and key evidence is unchanged.
+    expect(env.issuances).toHaveLength(issuancesBefore);
+    expect(JSON.stringify(env.db.keys[0])).toBe(firstKeyBefore);
+  });
+});
+
+/** US-90.10 (BP-BLUEPRINT-0588-001). */
+describe('ExportService exact bytes', () => {
+  withTranscriptTtlEnv();
+
+  it('BP-BLUEPRINT-0588-AC-001 keeps old issued bytes verifiable after key rotation and source correction', async () => {
+    const env = await issuanceFixture();
+    const original = await env.issueController.issue(
+      REQUEST,
+      transcriptIssueDto(),
+      env.as(HOLDER),
+    );
+    const originalBytes = Buffer.from(original.artifact_bytes);
+    const originalSignature = original.signature;
+
+    // Rotate the issuer key, then correct a source result (a new frozen projection).
+    await env.keys.register(TRANSCRIPT_TENANT, PREPARER, {
+      intent_id: randomUUID(),
+      issuer_id: ISSUER,
+      public_key_pem: pem(second.publicKey),
+      custody_ref: 'transcript.issuer.v2',
+    });
+    env.projections.push({
+      id: '50000000-0000-4000-8000-000000000011',
+      tenant_id: TRANSCRIPT_TENANT,
+      student_id: STUDENT,
+      version_no: 2,
+      content_address: CORRECTED_ADDRESS,
+    });
+    const corrected = await env.issueController.issue(
+      REQUEST,
+      transcriptIssueDto(),
+      env.as(HOLDER),
+    );
+    expect(corrected).toMatchObject({
+      supersedes: original.id,
+      key_version: 2,
+      source_content_address: CORRECTED_ADDRESS,
+    });
+
+    // The original row keeps its exact bytes, key version and source address.
+    const stored = env.issuances.find((row) => row.id === original.id) as {
+      artifact_bytes: Buffer;
+      signature: string;
+      key_version: number;
+      source_content_address: string;
+    };
+    expect(Buffer.from(stored.artifact_bytes).equals(originalBytes)).toBe(true);
+    expect(stored.signature).toBe(originalSignature);
+    expect(stored.key_version).toBe(1);
+    expect(stored.source_content_address).toBe(FIRST_ADDRESS);
+
+    // The old bytes still verify, named against the historical (superseded) key.
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, {
+        issuer_id: ISSUER,
+        key_version: 1,
+        algorithm: 'ed25519',
+        document_base64: originalBytes.toString('base64'),
+        signature_base64: originalSignature,
+      }),
+    ).resolves.toMatchObject({ verified: true, key_version: 1, key_state: 'superseded' });
+    // The new key cannot claim the old bytes.
+    await expect(
+      env.verifier.verify(TRANSCRIPT_TENANT, {
+        issuer_id: ISSUER,
+        key_version: 2,
+        algorithm: 'ed25519',
+        document_base64: originalBytes.toString('base64'),
+        signature_base64: originalSignature,
+      }),
+    ).rejects.toMatchObject({ response: { code: 'TRANSCRIPT.SIGNATURE.INVALID' } });
+
+    // The old record points to the correction; the correction names what it supersedes.
+    const oldRecord = await env.records.record(original.id, env.as(HOLDER));
+    expect(oldRecord.superseded_by).toBe(corrected.id);
+    expect(oldRecord.verification).toMatchObject({
+      key_version: 1,
+      key_state: 'superseded',
+      digest_matches: true,
+      signature_valid: true,
+    });
+    const newRecord = await env.records.record(corrected.id, env.as(HOLDER));
+    expect(newRecord).toMatchObject({ supersedes: original.id, superseded_by: null });
+  });
+});
+
+describe('DataExportService allowlists', () => {
+  let service: DataExportService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [DataExportService, ExportFormatsService],
+    }).compile();
+    service = module.get(DataExportService);
+  });
+
+  it('keeps only allowlisted student and grade columns', async () => {
+    const students = await service.exportStudents(
+      [{ first_name: 'Ada', current_status: 'enrolled' }],
+      'csv',
+      ['first_name'],
+    );
+    expect(students.extension).toBe('csv');
+    expect(students.data).toContain('first_name');
+    expect(String(students.data)).not.toContain('current_status');
+
+    const grades = await service.exportGrades(
+      [{ subject_name: 'Math', score: 9 }],
+      'csv',
+      { studentName: 'Ada', term: 'T1' },
+      ['score'],
+    );
+    expect(grades.extension).toBe('csv');
+    expect(String(grades.data)).toContain('score');
+    expect(String(grades.data)).not.toContain('subject_name');
   });
 });

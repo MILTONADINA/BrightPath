@@ -1,0 +1,16 @@
+0
+# INV-CONTRACT-009 — advertised query keys the global ValidationPipe rejects.
+#
+# Ratchet for `node scripts/scan-query-contract-drift.mjs`. The number counts
+# REJECTED + UNVALIDATED findings: a key that backend/openapi.json or an
+# @ApiQuery decorator advertises but the bound @Query() DTO does not whitelist
+# (runtime answers `property <key> should not exist`), plus any keyless
+# @Query() bound to a metatype the pipe refuses to validate at all.
+#
+# Measured 2026-08-23 on 441 controller files / 1694 routes: 152 whole-object
+# @Query() handlers over 130 DTO types, 478 advertised keys compared against a
+# class-validator whitelist, 0 defects. R121 closed the last four by hand; this
+# baseline is what keeps them closed.
+#
+# It may never rise. When it falls, tighten it:
+#   node scripts/scan-query-contract-drift.mjs --update

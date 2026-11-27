@@ -1,9 +1,19 @@
 import { useEffect, useCallback } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import type { User, Session } from "@supabase/supabase-js";
 import { prodConsole } from "@/lib/production-logger";
+import {
+  onWebSessionChange,
+  webSessionStatus,
+  type WebSessionPrincipal,
+} from "@/lib/api/auth/web-session";
+import { principalToUser } from "./web-session-user";
 import { flushClientSessionData } from "./auth-helpers";
+import { resetUserDataReads } from "@/lib/auth/user-data-reads";
 import type { Profile, UserRole } from "./auth-types";
+import type {
+  UserDataLoadOptions,
+  UserDataLoadResult,
+} from "./useProfileManager";
 
 interface SessionManagerCallbacks {
   setUser: (user: User | null) => void;
@@ -12,11 +22,22 @@ interface SessionManagerCallbacks {
   setRoles: (roles: UserRole[]) => void;
   setIsLoading: (loading: boolean) => void;
   invalidateUserData: () => void;
-  fetchUserData: (userId: string, userEmail?: string, accessToken?: string) => Promise<void>;
+  resetAuthorityVersion: () => void;
+  transitionAuthority: () => void;
+  fetchUserData: (
+    userId: string,
+    userEmail?: string,
+    accessToken?: string,
+    options?: UserDataLoadOptions,
+  ) => Promise<UserDataLoadResult | undefined>;
+  /** FR-005: false in BFF mode, where this provider-session listener must not run. */
+  enabled?: boolean;
 }
 
 /**
- * Manages the Supabase auth session lifecycle:
+ * Manages the BFF web-session lifecycle (FR-011, ADR-005). The browser holds
+ * no provider session; `session` is always null and `user` is derived from
+ * the BFF principal:
  * - Listens for auth state changes
  * - Loads existing session on mount
  * - Triggers user data fetch on session availability
@@ -29,10 +50,14 @@ export function useSessionManager({
   setRoles,
   setIsLoading,
   invalidateUserData,
+  resetAuthorityVersion,
+  transitionAuthority,
   fetchUserData,
+  enabled = true,
 }: SessionManagerCallbacks) {
   // Auth state listener + initial session check
   useEffect(() => {
+    if (!enabled) return;
     let isMounted = true;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let activeUserId: string | null = null;
@@ -40,16 +65,34 @@ export function useSessionManager({
     let flushChain = Promise.resolve();
 
     const acceptSession = (
-      session: Session | null,
+      principal: WebSessionPrincipal | null,
       event?: string,
     ): Promise<void> => {
-      const nextUserId = session?.user.id ?? null;
+      const nextUserId = principal?.userId ?? null;
       const identityChanged = nextUserId !== activeUserId;
       const hadIdentity = activeUserId !== null;
       const shouldClearIdentity = identityChanged || event === "SIGNED_OUT";
+      // REFRESHED (handle rotation) or a repeated SIGNED_IN for the same
+      // identity is an authority probe, not a transition by itself.
+      const isSameIdentityAuthorityProbe =
+        nextUserId !== null &&
+        nextUserId === activeUserId &&
+        (event === "REFRESHED" || event === "SIGNED_IN");
+      // Every signed-out status probe (e.g. a business read's CSRF lookup
+      // answering 401) re-notifies SIGNED_OUT. Signed-out to signed-out holds
+      // no authority to fence; bumping the epoch would remount the tree and
+      // wipe what the user is typing on /auth before their sign-in is sent.
+      const isRepeatedSignOut = nextUserId === null && activeUserId === null;
+      const authorityChanged =
+        !isRepeatedSignOut &&
+        (identityChanged || (event !== undefined && !isSameIdentityAuthorityProbe));
+
+      if (authorityChanged) transitionAuthority();
 
       if (shouldClearIdentity) {
+        resetAuthorityVersion();
         invalidateUserData();
+        resetUserDataReads();
         setProfile(null);
         setRoles([]);
         if (nextUserId) setIsLoading(true);
@@ -70,16 +113,17 @@ export function useSessionManager({
       }
 
       activeUserId = nextUserId;
-      setSession(session);
-      setUser(session?.user ?? null);
+      setSession(null);
+      setUser(principal ? principalToUser(principal) : null);
       if (!nextUserId) setIsLoading(false);
       return flushChain;
     };
 
     const scheduleUserData = (
-      session: Session,
+      principal: WebSessionPrincipal,
       flushPromise: Promise<void>,
       revision: number,
+      options: UserDataLoadOptions = {},
     ) => {
       if (timeoutId) clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
@@ -91,13 +135,10 @@ export function useSessionManager({
             if (
               !isMounted ||
               authRevision !== revision ||
-              activeUserId !== session.user.id
+              activeUserId !== principal.userId
             ) return;
-            return fetchUserData(
-              session.user.id,
-              session.user.email,
-              session.access_token,
-            );
+            // No access token: profile/roles load through the cookie.
+            return fetchUserData(principal.userId, undefined, undefined, options);
           })
           .catch((error) => {
             if (isMounted && authRevision === revision) {
@@ -108,23 +149,23 @@ export function useSessionManager({
       }, 0);
     };
 
-    // Set up auth state listener FIRST
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    // Buffer listener events until the initial status call settles. That call
+    // emits its own SIGNED_IN/SIGNED_OUT; a live event that arrived first must
+    // win, and a late status snapshot must not overwrite it.
+    let initialPending = true;
+    const buffered: Array<[string, WebSessionPrincipal | null]> = [];
+
+    const applyEvent = (event: string, principal: WebSessionPrincipal | null) => {
       if (!isMounted) return;
       const revision = ++authRevision;
       if (timeoutId) {
         clearTimeout(timeoutId);
         timeoutId = null;
       }
-
-      // A fresh sign-in (incl. a different user on a shared device) must NOT
-      // reuse any prior user's cached roles — sweep the authContext_roles_*
-      // caches so roles are re-fetched with the new session token. This
-      // prevents cross-user role-cache poisoning (e.g. a teacher inheriting an
-      // admin's cached roles and landing on the admin dashboard).
-      if (event === "SIGNED_IN") {
+      const isSameIdentityAuthorityProbe =
+        principal?.userId === activeUserId &&
+        (event === "REFRESHED" || event === "SIGNED_IN");
+      if (event === "SIGNED_IN" && !isSameIdentityAuthorityProbe) {
         try {
           for (let i = sessionStorage.length - 1; i >= 0; i--) {
             const k = sessionStorage.key(i);
@@ -136,51 +177,85 @@ export function useSessionManager({
           /* sessionStorage unavailable — non-fatal */
         }
       }
-
-      // Clear identity state synchronously. Async storage/cache cleanup runs
-      // before the next identity's profile request, outside this callback.
-      const flushPromise = acceptSession(session, event);
-
-      // Defer Supabase calls with setTimeout to prevent blocking auth refresh
-      if (session?.user) {
-        scheduleUserData(session, flushPromise, revision);
+      const flushPromise = acceptSession(principal, event);
+      if (principal) {
+        scheduleUserData(principal, flushPromise, revision, {
+          bypassRolesCache: true,
+          compareAuthority: isSameIdentityAuthorityProbe,
+        });
       }
+    };
+
+    const dropStatusEcho = (principal: WebSessionPrincipal | null) => {
+      const last = buffered[buffered.length - 1];
+      if (!last) return;
+      if (principal && last[1]?.userId === principal.userId &&
+          (last[0] === "SIGNED_IN" || last[0] === "REFRESHED")) {
+        buffered.pop();
+      } else if (!principal && last[0] === "SIGNED_OUT" && last[1] === null) {
+        buffered.pop();
+      }
+    };
+
+    const flushBuffered = (principal: WebSessionPrincipal | null) => {
+      initialPending = false;
+      dropStatusEcho(principal);
+      if (buffered.length === 0) {
+        if (!principal) {
+          acceptSession(null);
+          return;
+        }
+        applyEvent("SIGNED_IN", principal);
+        return;
+      }
+      const queued = buffered.splice(0);
+      for (const [event, next] of queued) applyEvent(event, next);
+    };
+
+    const unsubscribe = onWebSessionChange((event, principal) => {
+      if (!isMounted) return;
+      if (initialPending) {
+        buffered.push([event, principal]);
+        return;
+      }
+      applyEvent(event, principal);
     });
 
-    // THEN check for existing session
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        // Any auth event observed after getSession started is newer than this
-        // initial snapshot and must win.
-        if (!isMounted || authRevision !== 0) return;
-
-        const flushPromise = acceptSession(session);
-        if (session?.user) {
-          scheduleUserData(session, flushPromise, 0);
-        }
+    webSessionStatus()
+      .then((principal) => {
+        if (!isMounted) return;
+        flushBuffered(principal);
       })
       .catch((error) => {
         if (!isMounted) return;
-        prodConsole.error("Error getting session:", error);
+        initialPending = false;
+        const queued = buffered.splice(0);
+        if (queued.length > 0) {
+          for (const [event, next] of queued) applyEvent(event, next);
+          return;
+        }
+        prodConsole.error("Error restoring web session:", error);
         setIsLoading(false);
       });
 
     return () => {
       isMounted = false;
-      subscription.unsubscribe();
+      unsubscribe();
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
     };
   }, [
+    enabled,
     fetchUserData,
     invalidateUserData,
+    resetAuthorityVersion,
     setUser,
     setSession,
     setProfile,
     setRoles,
     setIsLoading,
+    transitionAuthority,
   ]);
 
   // CRITICAL FIX: Safety timeout to prevent infinite loading state

@@ -40,15 +40,15 @@ describe('transactions (idempotency utilities)', () => {
       expect(result.result).toEqual({ invoiceId: 'inv-123' });
     });
 
-    it('returns { executed: false } when backend call fails (fail-open)', async () => {
+    it('propagates a failed check so the caller cannot run the effect unreserved', async () => {
       mockPost.mockRejectedValue(new Error('network error'));
-      const result = await checkIdempotency('key-001', 'tenant-1');
-      expect(result).toEqual({ executed: false });
+      await expect(checkIdempotency('key-001', 'tenant-1')).rejects.toThrow('network error');
     });
 
-    it('does not throw on backend error', async () => {
-      mockPost.mockRejectedValue(new Error('timeout'));
-      await expect(checkIdempotency('any-key', 'tenant-1')).resolves.toBeDefined();
+    it('preserves the backend check failure for the calling workflow', async () => {
+      const failure = new Error('timeout');
+      mockPost.mockRejectedValue(failure);
+      await expect(checkIdempotency('any-key', 'tenant-1')).rejects.toBe(failure);
     });
 
     it('passes the idempotency key verbatim', async () => {
@@ -78,9 +78,11 @@ describe('transactions (idempotency utilities)', () => {
       expect(result).toBeUndefined();
     });
 
-    it('does not throw when backend call fails', async () => {
+    it('propagates a failed record so the caller cannot acknowledge an untracked effect', async () => {
       mockPost.mockRejectedValue(new Error('server error'));
-      await expect(recordIdempotency('key-002', 'tenant-2', {})).resolves.toBeUndefined();
+      await expect(recordIdempotency('key-002', 'tenant-2', {})).rejects.toThrow(
+        'server error',
+      );
     });
 
     it('records a null result without throwing', async () => {

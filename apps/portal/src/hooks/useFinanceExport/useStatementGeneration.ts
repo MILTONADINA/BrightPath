@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { downloadDayLabel } from "@/lib/utils/download";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   fetchStudentsForStatements,
@@ -14,13 +15,23 @@ export function useStatementGeneration() {
   const [selectedStudent, setSelectedStudent] = useState<string>("");
   const [isGeneratingStatement, setIsGeneratingStatement] = useState(false);
 
-  const { data: students } = useQuery({
+  const {
+    data: students,
+    isLoading: isLoadingStudents,
+    error: studentsError,
+    refetch: refetchStudents,
+  } = useQuery({
     queryKey: ["students-for-statements", profile?.school_id],
     queryFn: () => fetchStudentsForStatements(profile!.school_id!),
     enabled: !!profile?.school_id,
   });
 
-  const { data: statementData, isLoading: isLoadingStatement } = useQuery({
+  const {
+    data: statementData,
+    isLoading: isLoadingStatement,
+    error: statementError,
+    refetch: refetchStatement,
+  } = useQuery({
     queryKey: ["student-statement", selectedStudent],
     queryFn: async () => {
       if (!selectedStudent) return null;
@@ -32,6 +43,7 @@ export function useStatementGeneration() {
           totalInvoiced: result.summary.totalInvoiced,
           totalPaid: result.summary.totalPaid,
           totalOutstanding: result.summary.totalOutstanding,
+          byCurrency: result.summary.byCurrency,
         },
       };
     },
@@ -59,18 +71,20 @@ export function useStatementGeneration() {
       const link = document.createElement("a");
       link.href = url;
       link.download = `statement_${student.admission_number || student.id}_${
-        new Date().toISOString().split("T")[0]
+        downloadDayLabel()
       }.html`;
       document.body.appendChild(link);
       link.click();
-      window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
 
       const printWindow = window.open(url, "_blank");
       if (printWindow) {
         printWindow.onload = () => {
           printWindow.print();
+          window.URL.revokeObjectURL(url);
         };
+      } else {
+        window.URL.revokeObjectURL(url);
       }
 
       toast.success(
@@ -94,9 +108,14 @@ export function useStatementGeneration() {
     selectedStudent,
     setSelectedStudent,
     isGeneratingStatement,
+    isLoadingStudents,
     isLoadingStatement,
     students,
+    studentsError,
+    refetchStudents,
     statementData,
+    statementError,
+    refetchStatement,
     handleGenerateStatementPDF,
   };
 }

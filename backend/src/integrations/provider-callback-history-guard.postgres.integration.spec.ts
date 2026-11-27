@@ -5,7 +5,10 @@
  * against the runner-owned PostgreSQL database carrying the whole migration
  * chain. Each allowed case is the statement the backend issues
  * (provider-callback-receipt-store.helper.ts duplicate handling,
- * provider-callback-reconciliation.service.ts reconcile).
+ * provider-callback-reconciliation.service.ts reconcile). The last block drives
+ * the production persistVerifiedCallback() and
+ * ProviderCallbackReconciliationService.reconcile() through the real
+ * PrismaService against the same guarded tables (gate [73] verifier part 4).
  */
 import type { Pool, PoolClient } from 'pg';
 import {
@@ -16,10 +19,41 @@ import {
   expectAllowed,
   expectGuard,
   fixtureId,
+  guardedHistoryDatabaseUrl,
   inRollback,
   openPool,
   registerAdmissionCase,
 } from '../common/guarded-history-postgres.spec-helper';
+import { DomainException, ErrorCode } from '../common/errors';
+import { PrismaService } from '../prisma/prisma.service';
+import { PROVIDER_CALLBACK_CATALOGUE } from './provider-callback-contract.helper';
+import { persistVerifiedCallback } from './provider-callback-receipt-store.helper';
+import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
+import type { ProviderCallbackVerdict } from './provider-callback-verifier.helper';
+
+// OWNER-GRANT-001 has granted provider.callback.reconcile to no role yet, so the
+// production route answers 403 for everyone. To drive the production
+// reconciliation path against the guarded tables, this file alone grants the
+// capability to `admin`; every query, guard and error mapping stays production.
+jest.mock(
+  '../common/capabilities/api-provider-observability.capabilities',
+  () => {
+    const actual = jest.requireActual<
+      typeof import('../common/capabilities/api-provider-observability.capabilities')
+    >('../common/capabilities/api-provider-observability.capabilities');
+    return {
+      ...actual,
+      apiProviderObservabilityGrantRoles: (
+        capability: Parameters<
+          typeof actual.apiProviderObservabilityGrantRoles
+        >[0],
+      ) =>
+        capability === 'provider.callback.reconcile'
+          ? ['admin']
+          : actual.apiProviderObservabilityGrantRoles(capability),
+    };
+  },
+);
 
 const T = fixtureId(7303, 1);
 const O = fixtureId(7303, 2);
@@ -346,6 +380,231 @@ describeGuardedHistory(
             'truncate_refused',
           );
         }));
+    });
+  },
+);
+
+/* ------------------------------------------------------------------------- */
+/* Production code against the guarded tables (verifier part 4).              */
+/* ------------------------------------------------------------------------- */
+
+const PT = fixtureId(7316, 1);
+const PO = fixtureId(7316, 2);
+const OPERATOR = fixtureId(7316, 3);
+const OTHER_OPERATOR = fixtureId(7316, 4);
+const PR_OPEN = fixtureId(7316, 11);
+const PR_SEALED = fixtureId(7316, 12);
+const PREC_OPEN = fixtureId(7316, 21);
+const PREC_SEALED = fixtureId(7316, 22);
+const CONTRACT = PROVIDER_CALLBACK_CATALOGUE[0];
+const ACCOUNT_REF = 'gate73-account';
+
+function productionReceipt(id: string): string {
+  return `INSERT INTO public.provider_callback_receipts
+    (id, tenant_id, organization_id, provider_operation, contract_version, provider_account_ref,
+     environment, provider_event_id, raw_body_sha256, key_id, delivery_nonces, duplicate_count,
+     received_at, verified_at, state, retained_result, version)
+    VALUES ('${id}', '${PT}', '${PO}', '${CONTRACT.providerOperation}', ${CONTRACT.contractVersion}, '${ACCOUNT_REF}',
+     'sandbox', 'event-${id}', '${DIGEST_A}', 'key-1', ARRAY['${'1'.repeat(64)}']::char(64)[], 0,
+     now(), now(), 'RECEIVED', '{"status":"ok"}', 1);`;
+}
+
+/** An open CONFLICT reconciliation; `actor` set means an actor was already recorded (sealed). */
+function openReconciliation(
+  id: string,
+  receipt: string,
+  actor: string | null,
+): string {
+  return `INSERT INTO public.provider_callback_reconciliations
+    (id, tenant_id, organization_id, receipt_id, kind, raw_body_sha256, actor_id)
+    VALUES ('${id}', '${PT}', '${PO}', '${receipt}', 'CONFLICT', '${DIGEST_B}', ${actor ? `'${actor}'` : 'NULL'});`;
+}
+
+const productionCallbackFixtures =
+  `INSERT INTO public.tenants (id, name, type, slug, country_code)
+     VALUES ('${PT}', 'Callback service proof', 'standalone', 'gate73-callback-service-proof', 'KE');
+   INSERT INTO public.organizations (id, tenant_id, name, type)
+     VALUES ('${PO}', '${PT}', 'Callback service school', 'school');
+   INSERT INTO public.users (id, email, first_name, last_name) VALUES
+     ('${OPERATOR}', 'gate73.operator@example.org', 'Gate73', 'Operator'),
+     ('${OTHER_OPERATOR}', 'gate73.other.operator@example.org', 'Gate73', 'Other');
+   INSERT INTO public.user_roles (user_id, tenant_id, organization_id, role)
+     VALUES ('${OPERATOR}', '${PT}', '${PO}', 'admin');
+   INSERT INTO public.provider_operation_contracts
+     (provider_operation, contract_version, callback_class, algorithm, replay_window_seconds, payload_max_bytes)
+     VALUES ('${CONTRACT.providerOperation}', ${CONTRACT.contractVersion}, '${CONTRACT.callbackClass}',
+      '${CONTRACT.algorithm}', ${CONTRACT.replayWindowSeconds}, ${CONTRACT.payloadMaxBytes});` +
+  productionReceipt(PR_OPEN) +
+  openReconciliation(PREC_OPEN, PR_OPEN, null) +
+  productionReceipt(PR_SEALED) +
+  // Another operator was already recorded on the open reconciliation: sealed.
+  openReconciliation(PREC_SEALED, PR_SEALED, OTHER_OPERATOR);
+
+const removeProductionCallbackRows = `
+  DELETE FROM public.audit_logs WHERE tenant_id = '${PT}';
+  DELETE FROM public.provider_callback_reconciliations WHERE tenant_id = '${PT}';
+  DELETE FROM public.provider_callback_receipts WHERE tenant_id = '${PT}';
+  DELETE FROM public.provider_operation_contracts
+    WHERE provider_operation = '${CONTRACT.providerOperation}' AND contract_version = ${CONTRACT.contractVersion};
+  DELETE FROM public.user_roles WHERE tenant_id = '${PT}';
+  DELETE FROM public.organizations WHERE tenant_id = '${PT}';
+  DELETE FROM public.tenants WHERE id = '${PT}';
+  DELETE FROM public.users WHERE id IN ('${OPERATOR}', '${OTHER_OPERATOR}');`;
+
+/** One verified delivery of event `eventId`, as verifyProviderCallback() returns it. */
+function verifiedDelivery(
+  eventId: string,
+  bodyDigest: string,
+  nonceDigit: string,
+): Extract<ProviderCallbackVerdict, { ok: true }> {
+  return {
+    ok: true,
+    providerEventId: eventId,
+    signedAtSeconds: 1_800_000_000,
+    keyId: 'key-1',
+    rawBodySha256: bodyDigest,
+    deliveryNonceSha256: nonceDigit.repeat(64),
+    route: {
+      tenantId: PT,
+      organizationId: PO,
+      providerAccountRef: ACCOUNT_REF,
+      environment: 'sandbox',
+      keys: [],
+    },
+  };
+}
+
+describeGuardedHistory(
+  'gate 73 verifier part 4: persistVerifiedCallback() and ProviderCallbackReconciliationService against the guarded tables (feature 55 FR-004, FR-005)',
+  () => {
+    let pool: Pool;
+    let prisma: PrismaService;
+    let reconciliation: ProviderCallbackReconciliationService;
+    beforeAll(async () => {
+      pool = openPool();
+      await commitAsReplica(
+        pool,
+        removeProductionCallbackRows + productionCallbackFixtures,
+      );
+      process.env.DATABASE_URL = guardedHistoryDatabaseUrl();
+      prisma = new PrismaService();
+      await prisma.$connect();
+      reconciliation = new ProviderCallbackReconciliationService(prisma);
+    });
+    afterAll(async () => {
+      await prisma.$disconnect();
+      await commitAsReplica(pool, removeProductionCallbackRows);
+      await pool.end();
+    });
+    /** ProviderCallbackService.persist(): one transaction per delivery. */
+    const deliver = (eventId: string, body: string, nonceDigit: string) =>
+      prisma.$transaction((tx) =>
+        persistVerifiedCallback(
+          tx,
+          CONTRACT,
+          verifiedDelivery(eventId, body, nonceDigit),
+          Buffer.from('{"type":"email.delivered"}'),
+          new Date(),
+        ),
+      );
+
+    it('persistVerifiedCallback() records a new event, then a duplicate and a conflicting delivery, with the guards installed', async () => {
+      const first = await deliver('gate73-event-1', DIGEST_A, '2');
+      expect(first).toMatchObject({
+        kind: 'acknowledged',
+        outcome: 'received',
+      });
+      const duplicate = await deliver('gate73-event-1', DIGEST_A, '3');
+      expect(duplicate).toMatchObject({
+        kind: 'acknowledged',
+        outcome: 'duplicate',
+      });
+      const conflict = await deliver('gate73-event-1', DIGEST_B, '4');
+      expect(conflict).toMatchObject({
+        kind: 'acknowledged',
+        outcome: 'conflict',
+      });
+      const receipt = await prisma.provider_callback_receipts.findFirstOrThrow({
+        where: { tenant_id: PT, provider_event_id: 'gate73-event-1' },
+        select: {
+          id: true,
+          state: true,
+          version: true,
+          duplicate_count: true,
+          delivery_nonces: true,
+          raw_body_sha256: true,
+        },
+      });
+      expect(receipt).toMatchObject({
+        state: 'RECEIVED',
+        version: 1,
+        duplicate_count: 2,
+        raw_body_sha256: DIGEST_A,
+      });
+      expect(receipt.delivery_nonces).toEqual(
+        ['2', '3', '4'].map((d) => d.repeat(64)),
+      );
+      expect(
+        await prisma.provider_callback_reconciliations.count({
+          where: {
+            tenant_id: PT,
+            receipt_id: receipt.id,
+            kind: 'CONFLICT',
+            outcome: null,
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it('reconcile() succeeds with the guards installed: receipt RECEIVED -> RECONCILED (version + 1), the open reconciliation names its operator once', async () => {
+      const view = await reconciliation.reconcile(PT, OPERATOR, PR_OPEN, {
+        intent_id: fixtureId(7316, 31),
+        outcome: 'RECONCILED',
+        reason: 'Provider statement checked',
+        base_version: 1,
+      });
+      expect(view).toMatchObject({
+        id: PR_OPEN,
+        state: 'RECONCILED',
+        version: 2,
+      });
+      const open =
+        await prisma.provider_callback_reconciliations.findFirstOrThrow({
+          where: { id: PREC_OPEN, tenant_id: PT },
+          select: { outcome: true, actor_id: true },
+        });
+      expect(open).toEqual({ outcome: 'RECONCILED', actor_id: OPERATOR });
+    });
+
+    it('reconcile() over a sealed reconciliation actor is refused by the database and surfaces PROVIDER.CALLBACK.RECEIPT_STALE (409), changing nothing', async () => {
+      const error: unknown = await reconciliation
+        .reconcile(PT, OPERATOR, PR_SEALED, {
+          intent_id: fixtureId(7316, 32),
+          outcome: 'RECONCILED',
+          reason: 'Provider statement checked',
+          base_version: 1,
+        })
+        .then(
+          () => new Error('the service accepted the change'),
+          (e: unknown) => e,
+        );
+      if (!(error instanceof DomainException)) throw error;
+      expect({ code: error.code, status: error.getStatus() }).toEqual({
+        code: ErrorCode.PROVIDER_CALLBACK_RECEIPT_STALE,
+        status: 409,
+      });
+      // The refusal rolled back the receipt's own transition in the same transaction.
+      const receipt = await prisma.provider_callback_receipts.findFirstOrThrow({
+        where: { id: PR_SEALED, tenant_id: PT },
+        select: { state: true, version: true },
+      });
+      expect(receipt).toEqual({ state: 'RECEIVED', version: 1 });
+      const sealed =
+        await prisma.provider_callback_reconciliations.findFirstOrThrow({
+          where: { id: PREC_SEALED, tenant_id: PT },
+          select: { outcome: true, actor_id: true },
+        });
+      expect(sealed).toEqual({ outcome: null, actor_id: OTHER_OPERATOR });
     });
   },
 );

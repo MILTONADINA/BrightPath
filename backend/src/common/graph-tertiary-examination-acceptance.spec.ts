@@ -19,7 +19,6 @@ import { UniversityExamInvigilatorLifecycleService } from '../university/univers
 import { UniversityExamInvigilatorReplaceService } from '../university/university-exam-invigilator-replace.service';
 import { UniversityExamSlipsService } from '../university/university-exam-slips.service';
 import { UniversityExamArrangementsService } from '../university/university-exam-arrangements.service';
-import { UniversityExamEligibilityPolicyService } from '../university/university-exam-eligibility-policy.service';
 import { UniversityExamEligibilityService } from '../university/university-exam-eligibility.service';
 import { UniversityExamSeatPlansService } from '../university/university-exam-seat-plans.service';
 import { UniversityExamModeCustodyService } from '../university/university-exam-mode-custody.service';

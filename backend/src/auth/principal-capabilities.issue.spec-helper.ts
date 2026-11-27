@@ -7,7 +7,6 @@ import {
   deliveryPrisma,
   issueDto,
 } from './principal-capabilities.spec-helper';
-import { type PrincipalCapabilitiesIssueGrantDto } from './dto/principal-capabilities.dto';
 
 /** Service under test over the in-memory store; the notifier is a test adapter. */
 export function issueHarness(
@@ -38,7 +37,7 @@ export function issueHarness(
         dto.grantor_authority_stamp = '0'.repeat(64);
       }
     }
-    return service.issue(who, dto as PrincipalCapabilitiesIssueGrantDto);
+    return service.issue(who, dto);
   };
   return { service, prisma, notify, issue };
 }

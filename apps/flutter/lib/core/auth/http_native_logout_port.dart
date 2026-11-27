@@ -15,6 +15,8 @@ class HttpNativeLogoutPort implements NativeLogoutPort {
     required this.baseUrl,
     required this.accessToken,
     this.adapterFactory,
+    this.generation,
+    this.onBound,
     FlutterSecureStorage? storage,
   }) : storage = resolveCustodyAdapter(storage);
 
@@ -26,6 +28,14 @@ class HttpNativeLogoutPort implements NativeLogoutPort {
   final Future<String?> Function() accessToken;
   final HttpClientAdapter Function()? adapterFactory;
 
+  /// ADR-012 F12: the device session generation the server scopes the
+  /// offline capture lease to. Not a credential.
+  final Future<String?> Function()? generation;
+
+  /// Receives the bind response once the capability is persisted: the
+  /// capture-lease observer. Its refusal or failure never fails the bind.
+  final Future<Object?> Function(Map<String, dynamic> bindData)? onBound;
+
   /// Bind's backend id is not the provider JWT's session_id. Keep the pair in
   /// the existing per-provider-session secure entry so purge/deferred retry use
   /// exactly the same entry, even after all provider credentials are gone.
@@ -35,7 +45,12 @@ class HttpNativeLogoutPort implements NativeLogoutPort {
       final token = await accessToken();
       final providerId = providerSessionIdOf(token);
       if (token == null || providerId == null) return false;
-      final data = await _post('bind', {'protocolVersion': 1}, token);
+      final gen = await generation?.call();
+      final data = await _post(
+        'bind',
+        {'protocolVersion': 1, if (gen != null) 'generation': gen},
+        token,
+      );
       final id = data?['sessionId'];
       final capability = data?['revocationCapability'];
       if (id is! String ||
@@ -47,7 +62,16 @@ class HttpNativeLogoutPort implements NativeLogoutPort {
       final value = jsonEncode({'sessionId': id, 'capability': capability});
       final key = revocationCapabilityKey(providerId);
       await storage.write(key: key, value: value);
-      return await storage.read(key: key) == value;
+      if (await storage.read(key: key) != value) return false;
+      final observe = onBound;
+      if (observe != null && data != null) {
+        try {
+          await observe(data);
+        } on Object {
+          // A refused lease leaves capture refused; the binding stays valid.
+        }
+      }
+      return true;
     } catch (_) {
       return false;
     }

@@ -27,6 +27,7 @@ part 'initialize_org_dto.g.dart';
 /// * [website] - Organization website URL
 /// * [curriculum] - Curriculum type (e.g. CBC, O-Level)
 /// * [schoolType] - Institution level / school type (pre_primary/primary/secondary/tertiary/k12)
+/// * [institutionLevel] - Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
 /// * [boardingType] - Boarding type
 /// * [gender] - Gender policy
 /// * [capacity] - Student capacity
@@ -95,6 +96,11 @@ abstract class InitializeOrgDto
   /// Institution level / school type (pre_primary/primary/secondary/tertiary/k12)
   @BuiltValueField(wireName: r'schoolType')
   String? get schoolType;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueField(wireName: r'institutionLevel')
+  InitializeOrgDtoInstitutionLevelEnum? get institutionLevel;
+  // enum institutionLevelEnum {  pre-primary,  primary,  junior-secondary,  secondary,  tvet,  tertiary,  university,  postgraduate,  };
 
   /// Boarding type
   @BuiltValueField(wireName: r'boardingType')
@@ -233,6 +239,13 @@ class _$InitializeOrgDtoSerializer
       yield serializers.serialize(
         object.schoolType,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.institutionLevel != null) {
+      yield r'institutionLevel';
+      yield serializers.serialize(
+        object.institutionLevel,
+        specifiedType: const FullType(InitializeOrgDtoInstitutionLevelEnum),
       );
     }
     if (object.boardingType != null) {
@@ -402,6 +415,13 @@ class _$InitializeOrgDtoSerializer
           ) as String;
           result.schoolType = valueDes;
           break;
+        case r'institutionLevel':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(InitializeOrgDtoInstitutionLevelEnum),
+          ) as InitializeOrgDtoInstitutionLevelEnum;
+          result.institutionLevel = valueDes;
+          break;
         case r'boardingType':
           final valueDes = serializers.deserialize(
             value,
@@ -486,6 +506,58 @@ class InitializeOrgDtoSetupTypeEnum extends EnumClass {
       _$initializeOrgDtoSetupTypeEnumValues;
   static InitializeOrgDtoSetupTypeEnum valueOf(String name) =>
       _$initializeOrgDtoSetupTypeEnumValueOf(name);
+}
+
+class InitializeOrgDtoInstitutionLevelEnum extends EnumClass {
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'pre-primary')
+  static const InitializeOrgDtoInstitutionLevelEnum prePrimary =
+      _$initializeOrgDtoInstitutionLevelEnum_prePrimary;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'primary')
+  static const InitializeOrgDtoInstitutionLevelEnum primary =
+      _$initializeOrgDtoInstitutionLevelEnum_primary;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'junior-secondary')
+  static const InitializeOrgDtoInstitutionLevelEnum juniorSecondary =
+      _$initializeOrgDtoInstitutionLevelEnum_juniorSecondary;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'secondary')
+  static const InitializeOrgDtoInstitutionLevelEnum secondary =
+      _$initializeOrgDtoInstitutionLevelEnum_secondary;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'tvet')
+  static const InitializeOrgDtoInstitutionLevelEnum tvet =
+      _$initializeOrgDtoInstitutionLevelEnum_tvet;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'tertiary')
+  static const InitializeOrgDtoInstitutionLevelEnum tertiary =
+      _$initializeOrgDtoInstitutionLevelEnum_tertiary;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'university')
+  static const InitializeOrgDtoInstitutionLevelEnum university =
+      _$initializeOrgDtoInstitutionLevelEnum_university;
+
+  /// Institution level of the standalone school leaf (schools.level). Omitted leaves it unset, which keeps level-gated school-model operations closed; it is never derived from schoolType.
+  @BuiltValueEnumConst(wireName: r'postgraduate')
+  static const InitializeOrgDtoInstitutionLevelEnum postgraduate =
+      _$initializeOrgDtoInstitutionLevelEnum_postgraduate;
+
+  static Serializer<InitializeOrgDtoInstitutionLevelEnum> get serializer =>
+      _$initializeOrgDtoInstitutionLevelEnumSerializer;
+
+  const InitializeOrgDtoInstitutionLevelEnum._(String name) : super(name);
+
+  static BuiltSet<InitializeOrgDtoInstitutionLevelEnum> get values =>
+      _$initializeOrgDtoInstitutionLevelEnumValues;
+  static InitializeOrgDtoInstitutionLevelEnum valueOf(String name) =>
+      _$initializeOrgDtoInstitutionLevelEnumValueOf(name);
 }
 
 class InitializeOrgDtoBoardingTypeEnum extends EnumClass {

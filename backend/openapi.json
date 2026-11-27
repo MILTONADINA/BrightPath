@@ -16906,7 +16906,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Bind this native provider session and issue a revoke-only capability",
+        "summary": "Bind this native provider session; issue a revoke-only capability and an offline capture lease",
         "tags": [
           "Auth"
         ]
@@ -205121,8 +205121,69 @@
             "enum": [
               1
             ]
+          },
+          "generation": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "description": "Device session generation id (ADR-012 F12). Scopes the capture lease; not a credential and grants nothing. Absent: the lease is unavailable."
           }
         }
+      },
+      "NativeCaptureLeaseDto": {
+        "type": "object",
+        "properties": {
+          "leaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "unavailable"
+            ],
+            "description": "unavailable: no approved lease length, scope or generation; the device refuses capture."
+          },
+          "principalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "schoolId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "generation": {
+            "type": "string",
+            "nullable": true
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server issue time."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Server expiry; the device clock never extends it."
+          }
+        },
+        "required": [
+          "leaseId",
+          "state",
+          "principalId",
+          "tenantId",
+          "schoolId",
+          "generation",
+          "issuedAt",
+          "expiresAt"
+        ]
       },
       "NativeBindResponseDto": {
         "type": "object",
@@ -205134,11 +205195,15 @@
           "revocationCapability": {
             "type": "string",
             "description": "Store only in the native secure adapter until acknowledgement."
+          },
+          "captureLease": {
+            "$ref": "#/components/schemas/NativeCaptureLeaseDto"
           }
         },
         "required": [
           "sessionId",
-          "revocationCapability"
+          "revocationCapability",
+          "captureLease"
         ]
       },
       "NativeLogoutDto": {

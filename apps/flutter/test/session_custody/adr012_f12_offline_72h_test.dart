@@ -8,6 +8,10 @@
 // O10, fail if any such intent exists and the profile does not count it in
 // the RPO."
 //
+// Every test here drives a fake clock through days of offline time, so the
+// whole file carries an explicit generous timeout: a loaded host must not
+// turn a slow run into a false failure.
+//
 // Proved here against lib/: the no-sign-out / nothing-cleared / delivered-on-
 // reconnect conditions under a server-issued capture lease, with a negative
 // control showing the custody check does detect a clearing (an explicit
@@ -17,7 +21,10 @@
 // default (denied) quarantines and counts the stale intent in the RPO, the
 // enabled branch re-binds and delivers it only through the NestJS re-check,
 // and never across principals.
+@Timeout(Duration(minutes: 10))
+library;
 
+import 'package:brightpath/core/offline/intent/intent_bind_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_generation_fence.dart';
 import 'package:brightpath/core/offline/intent/intent_partition.dart';
@@ -165,6 +172,43 @@ void main() {
     await _bind(stack, lease);
     await stack.capture(recordId: _record(2));
     expect(await stack.intents(), hasLength(2));
+  });
+
+  test(
+      'ADR-012 F12: the lease a NestJS bind response carries is the one '
+      'charged — 72 h offline inside it, refused past its server expiry',
+      () async {
+    final (stack, lease) = _leased();
+    final at = DateTime.fromMillisecondsSinceEpoch(stack.now, isUtc: true);
+    final reason = await observeBindCaptureLease(
+      lease: lease,
+      bindData: {
+        'sessionId': 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        'revocationCapability': 'opaque',
+        'captureLease': {
+          'leaseId': '99999999-9999-4999-8999-999999999999',
+          'state': 'active',
+          'principalId': partitionA.principalId,
+          'tenantId': partitionA.tenantId,
+          'schoolId': partitionA.schoolId,
+          'generation': 'gen-A',
+          'issuedAt': at.toIso8601String(),
+          'expiresAt': at.add(const Duration(days: 4)).toIso8601String(),
+        },
+      },
+      partition: partitionA,
+      generation: 'gen-A',
+    );
+    expect(reason, isNull);
+    stack.now += _hours72;
+    await stack.capture();
+    expect(stack.custodyIntact, isTrue);
+    stack.now += 2 * _day;
+    await expectLater(
+      stack.capture(recordId: _record(1)),
+      _refusedFor('LEASE_EXPIRED'),
+    );
+    expect(await stack.intents(), hasLength(1));
   });
 
   test(

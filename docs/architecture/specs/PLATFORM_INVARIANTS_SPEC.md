@@ -8109,6 +8109,39 @@ parsed report before the workflow may report success), and the malicious-input,
 missing-target, allowlist, and scanner-failure proofs in
 `scripts/test-security-workflow-guards.py`.
 
+### INV-SEC-084 — Workflow code MUST be immutable by reference and every workflow token MUST be explicitly scoped
+
+**Applies to:** every `.github/workflows/*.yml` workflow, its step and job
+`uses:` references, and the `GITHUB_TOKEN` scope of every job
+
+**Normative:** Every non-local action or reusable-workflow reference MUST name
+a full 40-character commit SHA (a docker action MUST name an `@sha256:`
+digest) followed by a `# <version>` comment, so an upstream tag or branch move
+cannot change the code a job executes and the github-actions update route can
+still bump the pin. A floating reference is admitted only through a
+shrink-only, reasoned exception list bound to exactly one occurrence, for a
+reference that an existing guard still binds by literal text. Every workflow
+MUST declare a top-level `permissions:` mapping, normally `contents: read`, so
+token scope never depends on an unenforced repository setting; a wider scope
+MUST be granted only on the job that demonstrably needs it, and `write-all`
+MUST NOT be granted at any level.
+
+**Falsified by:** a step using `owner/action@v3`, `@main`, a short SHA or a
+mutable docker tag being accepted; a SHA pin without its version comment being
+accepted; a workflow with no top-level `permissions:` (or `write-all`) being
+accepted; or an exception entry that no longer occurs remaining green.
+
+**Why:** Red-team review at dev `d61d06ebcc`: third-party actions in
+secret-bearing deploy and release jobs (Vercel deploy, Slack notify, GitHub
+release upload) and the self-hosted gitleaks scan floated on tags, so a moved
+tag would execute with `VERCEL_TOKEN`, `SLACK_WEBHOOK` and the release token;
+23 of 28 workflows declared no top-level permissions and relied on the repository
+default token scope.
+
+**Enforced by:** `.github/scripts/test-workflow-supply-chain.py` (hostile
+canaries for every rejected shape plus the real workflow tree), run by the
+`workflow-guards` job of `.github/workflows/workflow-guard-tests.yml`.
+
 ### INV-SEC-020 — Primary-authentication failures MUST remain identity-opaque
 
 **Applies to:** every unauthenticated sign-in surface and its authentication

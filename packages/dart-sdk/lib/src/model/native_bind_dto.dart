@@ -13,12 +13,17 @@ part 'native_bind_dto.g.dart';
 ///
 /// Properties:
 /// * [protocolVersion]
+/// * [generation] - Device session generation id (ADR-012 F12). Scopes the capture lease; not a credential and grants nothing. Absent: the lease is unavailable.
 @BuiltValue()
 abstract class NativeBindDto
     implements Built<NativeBindDto, NativeBindDtoBuilder> {
   @BuiltValueField(wireName: r'protocolVersion')
   NativeBindDtoProtocolVersionEnum? get protocolVersion;
   // enum protocolVersionEnum {  1,  };
+
+  /// Device session generation id (ADR-012 F12). Scopes the capture lease; not a credential and grants nothing. Absent: the lease is unavailable.
+  @BuiltValueField(wireName: r'generation')
+  String? get generation;
 
   NativeBindDto._();
 
@@ -50,6 +55,13 @@ class _$NativeBindDtoSerializer implements PrimitiveSerializer<NativeBindDto> {
       yield serializers.serialize(
         object.protocolVersion,
         specifiedType: const FullType(NativeBindDtoProtocolVersionEnum),
+      );
+    }
+    if (object.generation != null) {
+      yield r'generation';
+      yield serializers.serialize(
+        object.generation,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -85,6 +97,13 @@ class _$NativeBindDtoSerializer implements PrimitiveSerializer<NativeBindDto> {
             specifiedType: const FullType(NativeBindDtoProtocolVersionEnum),
           ) as NativeBindDtoProtocolVersionEnum;
           result.protocolVersion = valueDes;
+          break;
+        case r'generation':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.generation = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -12,13 +12,16 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: read
+
 jobs:
   zap-scan:
     name: OWASP ZAP Baseline Scan
     runs-on: ${{ fromJSON(vars.BP_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Determine target URL
         id: target
@@ -31,7 +34,7 @@ jobs:
 
       - name: Run ZAP Baseline Scan
         id: zap
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: ${{ steps.target.outputs.url }}
           rules_file_name: ".github/zap-rules.tsv"
@@ -66,7 +69,7 @@ jobs:
 
       - name: Upload ZAP HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: zap-html-report
           path: report_html.html

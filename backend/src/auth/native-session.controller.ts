@@ -69,19 +69,23 @@ export class NativeSessionController {
   })
   @ApiOperation({
     summary:
-      'Bind this native provider session and issue a revoke-only capability',
+      'Bind this native provider session; issue a revoke-only capability and an offline capture lease',
   })
   @ProjectedResponse(NativeBindResponseDto)
   async bind(
     @Req() req: AuthenticatedRequest,
-    @Body() _body: NativeBindDto,
+    @Body() body: NativeBindDto,
     @Res({ passthrough: true }) response: Response,
   ) {
     response.set(BFF_PRIVATE_HEADERS);
     assertNativeChannel(req.headers ?? {}, false);
     if (!req.user.exp || req.user.exp * 1000 <= Date.now())
       throw nativeDenied();
-    return this.sessions.bind(this.scope(req), new Date(req.user.exp * 1000));
+    return this.sessions.bind(
+      this.scope(req),
+      new Date(req.user.exp * 1000),
+      body.generation,
+    );
   }
 
   @Post('logout')

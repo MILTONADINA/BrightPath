@@ -1688,8 +1688,14 @@ def check_scan_workflow_triggers() -> None:
             "      - uses: gitleaks/gitleaks-action@v2\n      - name: Run gitleaks\n",
             1,
         ),
-        "action step removed": fixture.replace(
-            "        uses: gitleaks/gitleaks-action@v2\n", "        run: echo skipped\n", 1
+        # Matched by the action identity, not its ref, so the mutation still
+        # removes the step once the action is SHA-pinned (INV-SEC-084).
+        "action step removed": re.sub(
+            r"^        uses: gitleaks/gitleaks-action@[^\n]*\n",
+            "        run: echo skipped\n",
+            fixture,
+            count=1,
+            flags=re.MULTILINE,
         ),
         "injected shell step": fixture.replace(
             "      - name: Run gitleaks\n",
@@ -1699,6 +1705,21 @@ def check_scan_workflow_triggers() -> None:
     }.items():
         if mutation == fixture or not gitleaks_job_integrity_errors(mutation):
             failures.append(f"gitleaks.yml: hostile job {label} mutation passed")
+    # The guard binds the action identity, so a tag-form ref and a SHA pin with
+    # a version comment must be judged alike: accepted while present, refused
+    # once removed (INV-SEC-084 pinning must not change INV-SEC-071 coverage).
+    action_line = re.compile(r"^(        uses: gitleaks/gitleaks-action@)[^\n]*\n", re.MULTILINE)
+    for form, ref in {
+        "tag-form": "v2",
+        "SHA-pinned": "ff98106e4c7b2bc287b24eaf42907196329070c7 # v2",
+    }.items():
+        shaped, applied = action_line.subn(rf"\g<1>{ref}\n", fixture, count=1)
+        if applied != 1 or gitleaks_job_integrity_errors(shaped):
+            failures.append(f"gitleaks.yml: benign {form} action ref was rejected or not applied")
+            continue
+        removed = action_line.sub("        run: echo skipped\n", shaped, count=1)
+        if removed == shaped or not gitleaks_job_integrity_errors(removed):
+            failures.append(f"gitleaks.yml: hostile {form} action step removed mutation passed")
     # Syntax that must still be understood as the same unconditional job.
     for label, benign in {
         "quoted job key": fixture.replace("  gitleaks:\n", '  \"gitleaks\":\n', 1),

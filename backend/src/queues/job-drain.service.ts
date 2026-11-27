@@ -10,7 +10,6 @@ import { ImportProcessor } from './processors/import.processor';
 import { JobReaperService } from './job-reaper.service';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { reportPermanentFailure } from './job-failure-reporter';
-import { deadLetterData, retryBudgetExhausted } from './job-dead-letter.helper';
 import { persistJobCompletion } from './job-completion';
 import {
   dispatchExternalDeliveryOnce,
@@ -18,17 +17,12 @@ import {
 } from './job-external-effect.helper';
 import {
   claimLeasedJobs,
-  fencedJobUpdate,
   JobLeaseLostError,
-  RELEASED_LEASE,
   type LeasedJob,
 } from './job-lease.helper';
 import { recheckGateOrBlock } from './job-gate.helper';
-import {
-  JOB_OPERATION_POLICIES,
-  nextAttemptAt,
-  operationPolicyFor,
-} from './job-operation-policy';
+import { JOB_OPERATION_POLICIES } from './job-operation-policy';
+import { handleJobFailure } from './job-drain-failure.helper';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
 import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
@@ -150,7 +144,7 @@ export class JobDrainService {
       if (error instanceof JobLeaseLostError) return 'lost';
       const message = error instanceof Error ? error.message : String(error);
       try {
-        return (await this.handleFailure(job, message)) ? 'failed' : 'retry';
+        return (await handleJobFailure(this.prisma, this.logger, this.sentry, job, message)) ? 'failed' : 'retry';
       } catch (inner) {
         if (inner instanceof JobLeaseLostError) return 'lost';
         throw inner;
@@ -172,29 +166,5 @@ export class JobDrainService {
       default:
         throw new Error(`Unknown queue: ${job.queue}`);
     }
-  }
-
-  /** Lease-fenced failure: retry with declared backoff; true when permanently failed. */
-  private async handleFailure(job: LeasedJob, error: string): Promise<boolean> {
-    const policy = operationPolicyFor(job.queue);
-    const attempts = job.attempts + 1;
-    const max = Math.min(job.max_attempts, policy?.maxAttempts ?? job.max_attempts);
-    if (policy && attempts < max) {
-      await fencedJobUpdate(this.prisma, job, {
-        status: 'pending',
-        attempts,
-        run_after: nextAttemptAt(policy, attempts, new Date()),
-        last_error: error,
-        ...RELEASED_LEASE,
-      });
-      this.logger.warn(`Job ${job.id} (${job.queue}) failed, retry ${attempts}/${max}`);
-      return false;
-    }
-    await fencedJobUpdate(this.prisma, job, {
-      ...(retryBudgetExhausted(attempts, max, !!policy) ? deadLetterData('MAX_ATTEMPTS_EXHAUSTED') : { status: 'failed' }),
-      attempts, last_error: error, ...RELEASED_LEASE,
-    });
-    reportPermanentFailure(this.logger, this.sentry, { ...job, attempts }, error);
-    return true;
   }
 }

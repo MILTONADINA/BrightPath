@@ -222,3 +222,48 @@ FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024):
   backend backend/src/finance-collection/finance-audit-atomicity.fr-004.spec.ts: 1 > 0
   flutter apps/flutter/test/core/session_replay/us_42_8_replay_off_by_default_test.dart: 1 > 0
 ```
+
+## Verifier addendum (2026-11-27)
+
+The independent verification job finished three of the four remaining files
+with same-file behavioural companions. It did not change the checker, its
+selftest or its baseline.
+
+- `lms-assignment-legacy-fr-012.spec.ts`: each of the six modules is now run
+  with `late_penalty_percent=50` in its data (grade through the submissions
+  service, `recordLegacyGrade`, `dualWriteLegacyResult`,
+  `LmsAttemptSubmitService.submit`, `writeSubmission`). The six reads are
+  static. Mutation-proved: a halved dual-write score, a penalty on the
+  lateness fact and a halved legacy grade each fail.
+- `US-60.1.triage-before-investigation.spec.ts`: the real
+  `ConductProtectiveMeasureService.record`, `ConductMeasureReviewService.review`
+  and `assertInvestigationPreconditions` run through one recording Prisma. The
+  only writes are the measure, the review and their audit rows. Mutation-proved
+  with obfuscated allegation and evidence writes that the text scan cannot see.
+- `finance-audit-atomicity.fr-004.spec.ts`: the six text-only writers now run
+  with a working audit and with a failing one. The 13 reads are static.
+  Mutation-proved: a `.catch()` that swallows the audit failure in each writer
+  fails its test, while the source sweep alone stays green.
+- `us_42_8_replay_off_by_default_test.dart` is still debt. In
+  `analyzeDartSource`, `dartProductionImports` is computed but never compared
+  with an occurrence's `targetPath`. A Dart read only counts as a companion when
+  it is passed straight into a non-local call. The sentry source text cannot be
+  passed to `applySentryPrivacyOptions` in any meaningful way, and a CLASS or
+  TOPOLOGY marker would be wrong for a single-subject read. Missing rule: an
+  exact-subject invocation rule for Dart. The TypeScript side already has this
+  as `invokedImportTargets` matched by `moduleKey`.
+
+The baseline still cannot be tightened. Backend debt fell to 2 files
+(`applied-schema-selects.spec.ts`, `openapi-dto-name-collision.spec.ts`), but
+`--update` refuses while us_42_8 is above baseline.
+
+```
+node scripts/check-cross-surface-source-proofs.mjs --selftest && node scripts/check-cross-surface-source-proofs.mjs
+PASS: 16 cross-surface source-proof selftest cases
+backend: 6158 tests (floor 1940); 2 debt files / 2 sites; 87 behavioural companions; 71 explicit exemptions
+portal: 3248 tests (floor 2460); 5 debt files / 5 sites; 19 behavioural companions; 45 explicit exemptions
+marketing: 10 tests (floor 3); 0 debt files / 0 sites; 2 behavioural companions; 0 explicit exemptions
+flutter: 590 tests (floor 355); 6 debt files / 20 sites; 0 behavioural companions; 10 explicit exemptions
+FAIL: cross-surface source-only proof debt increased (INV-VERIFY-024):
+  flutter apps/flutter/test/core/session_replay/us_42_8_replay_off_by_default_test.dart: 1 > 0
+```

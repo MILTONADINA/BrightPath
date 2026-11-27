@@ -235,7 +235,7 @@ export function ComponentOutcomeDialog({
       <DialogActions>
         <Button onClick={close}>{recorded ? 'Close' : 'Cancel'}</Button>
         {!recorded && (
-          <Button variant="contained" onClick={submit} disabled={!canSubmit}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={!canSubmit}>
             {mutation.isPending ? 'Recording…' : refusal?.kind === 'error' ? 'Retry' : 'Record outcome'}
           </Button>
         )}

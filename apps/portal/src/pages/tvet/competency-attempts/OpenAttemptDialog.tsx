@@ -251,7 +251,7 @@ export function OpenAttemptDialog({
       <DialogActions>
         <Button onClick={close}>{opened || exhausted ? 'Close' : 'Cancel'}</Button>
         {!opened && !exhausted && (
-          <Button variant="contained" onClick={submit} disabled={!online || mutation.isPending}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={!online || mutation.isPending}>
             {mutation.isPending ? 'Opening…' : refusal?.kind === 'error' ? 'Retry' : 'Open attempt'}
           </Button>
         )}

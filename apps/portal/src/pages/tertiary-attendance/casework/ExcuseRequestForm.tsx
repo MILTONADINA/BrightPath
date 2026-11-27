@@ -50,7 +50,7 @@ export function ExcuseRequestForm({ onRequested }: { onRequested: (o: CaseworkEx
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('excuse.request')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('excuse.request')}>
       <Stack spacing={1.5}>
         <TextField label="Session reference" required value={sessionId} onChange={(e) => edit(setSessionId)(e.target.value)} />
         <TextField label="Learner reference" required value={learnerId} onChange={(e) => edit(setLearnerId)(e.target.value)} />

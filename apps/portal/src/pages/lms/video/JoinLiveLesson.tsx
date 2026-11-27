@@ -65,7 +65,7 @@ export default function JoinLiveLesson({ lessonId, title, alternativeHref, onHan
       <Stack spacing={2}>
         <Button
           variant="contained"
-          onClick={join}
+          onClick={() => { void join(); }}
           disabled={busy}
           sx={{ minHeight: 48, alignSelf: "flex-start" }}
           data-testid="join-lesson"

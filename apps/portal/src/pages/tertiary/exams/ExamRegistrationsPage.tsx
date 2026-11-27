@@ -80,7 +80,7 @@ export default function ExamRegistrationsPage() {
         <ExamQueryState
           isLoading={registrations.isLoading}
           error={registrations.error}
-          onRetry={() => registrations.refetch()}
+          onRetry={() => { void registrations.refetch(); }}
           isEmpty={rows.length === 0}
         >
           <TableContainer component={Paper} variant="outlined">

@@ -142,12 +142,12 @@ export default function MentorshipExitDialog({ relationshipId, onClose, onEnded,
           <Button
             variant="contained"
             sx={TARGET_SX}
-            onClick={async () => handle(await intent.checkStatus())}
+            onClick={() => { void intent.checkStatus().then(handle); }}
           >
             Check status
           </Button>
         ) : (
-          <Button variant="contained" sx={TARGET_SX} disabled={!valid || busy} onClick={submit}>
+          <Button variant="contained" sx={TARGET_SX} disabled={!valid || busy} onClick={() => { void submit(); }}>
             Confirm
           </Button>
         )}

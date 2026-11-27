@@ -69,7 +69,7 @@ export function ConvertLeadDialog({
       <DialogActions>
         <Button onClick={onClose} sx={admissionsTargetSx}>Close</Button>
         {lineage ? null : (
-          <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
             {intent.busy ? 'Converting…' : 'Convert'}
           </Button>
         )}

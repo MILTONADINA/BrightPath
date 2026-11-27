@@ -202,7 +202,9 @@ export function useSessionManager({
       dropStatusEcho(principal);
       if (buffered.length === 0) {
         if (!principal) {
-          acceptSession(null);
+          acceptSession(null).catch((error: unknown) => {
+            prodConsole.error("[AuthContext] Failed to flush prior session:", error);
+          });
           return;
         }
         applyEvent("SIGNED_IN", principal);

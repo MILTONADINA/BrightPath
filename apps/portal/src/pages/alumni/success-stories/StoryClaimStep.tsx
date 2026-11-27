@@ -63,7 +63,7 @@ export default function StoryClaimStep({ editor, disabled, onVerified, onError }
   };
 
   return (
-    <Stack component="form" spacing={2} onSubmit={submit} noValidate aria-label="Claim verification">
+    <Stack component="form" spacing={2} onSubmit={(e) => { void submit(e); }} noValidate aria-label="Claim verification">
       <Typography role="status" data-testid="story-claim-status">
         {current
           ? `Claim verification: confirmed by the server for version ${editor.version} on ${formatDate(editor.claim?.verified_at)}.`
@@ -90,7 +90,7 @@ export default function StoryClaimStep({ editor, disabled, onVerified, onError }
           <IntentFeedback
             status={intent.status}
             error={intent.error}
-            onCheckStatus={async () => handle(await intent.checkStatus())}
+            onCheckStatus={() => { void intent.checkStatus().then(handle); }}
           />
           <Button
             type="submit"

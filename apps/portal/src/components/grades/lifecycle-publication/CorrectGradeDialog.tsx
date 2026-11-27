@@ -149,7 +149,7 @@ export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStal
         </Button>
         <Button
           variant="contained"
-          onClick={handleSubmit}
+          onClick={() => { void handleSubmit(); }}
           disabled={!published || action.pending || !!action.result}
           data-testid="correction-submit"
         >

@@ -109,7 +109,7 @@ export function SeatPlanPanel({ slotId }: { slotId: string }) {
       {plans.isLoading ? (
         <LoadingRows label="Loading seating plans" />
       ) : plans.error ? (
-        <ErrorPanel error={plans.error} context="seating plans" onRetry={() => plans.refetch()} />
+        <ErrorPanel error={plans.error} context="seating plans" onRetry={() => { void plans.refetch(); }} />
       ) : shown.length === 0 ? (
         <EmptyMessage>{tab === 'published' ? 'No plan has been published.' : 'No proposals yet.'}</EmptyMessage>
       ) : (

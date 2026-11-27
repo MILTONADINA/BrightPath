@@ -136,7 +136,7 @@ export function DraftPostingForm({ organizationId, online, onCreated, onAbsent }
   const disabled = !organizationId || !online;
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-labelledby="alumni-job-draft-heading">
+    <Box component="form" noValidate onSubmit={(event) => { void submit(event); }} aria-labelledby="alumni-job-draft-heading">
       <Typography id="alumni-job-draft-heading" variant="h6" component="h2" gutterBottom>
         Draft a job posting
       </Typography>

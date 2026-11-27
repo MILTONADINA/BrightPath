@@ -69,7 +69,7 @@ export default function ExamVenuesPage() {
       {venues.isLoading ? (
         <LoadingRows label="Loading venues" />
       ) : venues.error ? (
-        <ErrorPanel error={venues.error} context="venue list" onRetry={() => venues.refetch()} />
+        <ErrorPanel error={venues.error} context="venue list" onRetry={() => { void venues.refetch(); }} />
       ) : (venues.data ?? []).length === 0 ? (
         <EmptyMessage>No exam venues have been set up.</EmptyMessage>
       ) : (

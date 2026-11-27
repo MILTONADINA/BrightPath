@@ -89,7 +89,7 @@ export default function ExportsPage() {
         generating={generating}
         online={online}
         retryLabel={failure?.kind === 'indeterminate' && !record}
-        onGenerate={generate}
+        onGenerate={(input) => { void generate(input); }}
       />
       {record && state ? (
         <ExportSummary
@@ -97,8 +97,8 @@ export default function ExportsPage() {
           state={unavailable && state === 'ready' ? 'expired' : state}
           busy={busy}
           online={online}
-          onDownload={download}
-          onRevoke={revoke}
+          onDownload={() => { void download(); }}
+          onRevoke={() => { void revoke(); }}
         />
       ) : null}
     </AdjustmentsPageShell>

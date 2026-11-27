@@ -83,7 +83,7 @@ export default function StoryDraftStep({ draft, initialSubject, disabled, onSave
   };
 
   return (
-    <Stack component="form" spacing={2} onSubmit={submit} noValidate aria-label="Story draft">
+    <Stack component="form" spacing={2} onSubmit={(e) => { void submit(e); }} noValidate aria-label="Story draft">
       <TextField
         label="Alumni record id of the person in the story"
         value={subject}
@@ -118,7 +118,7 @@ export default function StoryDraftStep({ draft, initialSubject, disabled, onSave
       <IntentFeedback
         status={intent.status}
         error={intent.error}
-        onCheckStatus={async () => handle(await intent.checkStatus())}
+        onCheckStatus={() => { void intent.checkStatus().then(handle); }}
       />
       <Button
         type="submit"

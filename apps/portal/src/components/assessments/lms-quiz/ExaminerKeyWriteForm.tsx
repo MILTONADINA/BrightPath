@@ -98,7 +98,7 @@ export default function ExaminerKeyWriteForm({ quizId, questionId }: ExaminerKey
         disabled={saving}
       />
       <Box>
-        <Button variant="contained" onClick={write} disabled={!ready || saving} sx={{ minHeight: 48 }}>
+        <Button variant="contained" onClick={() => { void write(); }} disabled={!ready || saving} sx={{ minHeight: 48 }}>
           {saving ? 'Saving…' : 'Save key'}
         </Button>
       </Box>

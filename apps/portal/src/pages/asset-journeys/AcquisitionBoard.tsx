@@ -74,7 +74,7 @@ export default function AcquisitionBoard({ organizationId, online }: Props) {
       return <Alert severity="info">Acquisitions are not enabled for your school.</Alert>;
     }
     return (
-      <Alert severity="error" action={<Button color="inherit" onClick={() => query.refetch()}>Retry</Button>}>
+      <Alert severity="error" action={<Button color="inherit" onClick={() => { void query.refetch(); }}>Retry</Button>}>
         The acquisition board could not load. {asjErrorMessage(query.error)}
       </Alert>
     );

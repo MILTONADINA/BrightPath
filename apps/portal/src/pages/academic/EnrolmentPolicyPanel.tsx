@@ -139,14 +139,14 @@ export function EnrolmentPolicyPanel({
       <Stack direction="row" spacing={2}>
         <Button
           variant="outlined"
-          onClick={saveDraft}
+          onClick={() => { void saveDraft(); }}
           disabled={busy || !kindsValid}
         >
           Save draft
         </Button>
         <Button
           variant="contained"
-          onClick={publishDraft}
+          onClick={() => { void publishDraft(); }}
           disabled={busy || !draft}
         >
           Publish draft

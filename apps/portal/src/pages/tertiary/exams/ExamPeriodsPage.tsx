@@ -97,7 +97,7 @@ export default function ExamPeriodsPage() {
       <ExamQueryState
         isLoading={periods.isLoading}
         error={periods.error}
-        onRetry={() => periods.refetch()}
+        onRetry={() => { void periods.refetch(); }}
         isEmpty={lineages.length === 0}
         emptyMessage="No exam periods yet"
       >

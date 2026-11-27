@@ -74,7 +74,7 @@ export default function ReferralForm() {
     return classifyCounselingError(learners.error).kind === 'denied' ? (
       <CounselingDenied area="Referrals" />
     ) : (
-      <CounselingErrorMessage onRetry={() => learners.refetch()} />
+      <CounselingErrorMessage onRetry={() => { void learners.refetch(); }} />
     );
   }
   const options = learners.data ?? [];

@@ -188,7 +188,7 @@ export function HandoffNoticeDialog({ open, postingId, online, onClose, onUnavai
         {!link ? (
           <Button
             variant="contained"
-            onClick={confirm}
+            onClick={() => { void confirm(); }}
             disabled={!notice || issuing || !online || (issued !== null && !link)}
             sx={JOBS_TARGET_SX}
             startIcon={issuing ? <CircularProgress size={18} aria-hidden /> : undefined}

@@ -98,7 +98,7 @@ export function FollowUpDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} sx={admissionsTargetSx}>Close</Button>
-        <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+        <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
           {intent.busy ? 'Saving…' : 'Record follow-up'}
         </Button>
       </DialogActions>

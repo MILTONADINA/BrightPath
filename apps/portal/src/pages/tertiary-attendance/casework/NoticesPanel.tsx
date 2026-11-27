@@ -35,7 +35,7 @@ function WithdrawForm({ noticeId, onDone }: { noticeId: string; onDone: (n: Case
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('notice.withdraw')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('notice.withdraw')}>
       <Stack spacing={1.5}>
         <Typography variant="body2">
           Withdrawing stops any delivery that has not been sent yet. Sent messages are not recalled.

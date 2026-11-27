@@ -100,7 +100,7 @@ export function IssueOfferForm({
           onChange={(e) => setExpiresLocal(e.target.value)}
         />
         <Box>
-          <Button variant="contained" onClick={submit} disabled={intent.busy} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy} sx={admissionsTargetSx}>
             {intent.busy ? 'Saving…' : app.current_offer ? 'Supersede offer' : 'Issue offer'}
           </Button>
         </Box>

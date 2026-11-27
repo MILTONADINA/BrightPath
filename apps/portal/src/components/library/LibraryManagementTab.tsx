@@ -33,7 +33,9 @@ export function LibraryManagementTab() {
   // FR-021 / FR-008: issuing commits a copy loan at the circulation desk; the
   // retired counter borrow (POST /library/borrow) is no longer called.
   const navigate = useNavigate();
-  const openDesk = () => navigate("/library/desk");
+  const openDesk = () => {
+    void navigate("/library/desk");
+  };
   const [searchQuery, setSearchQuery] = useState("");
 
   const normalizedSearchQuery = searchQuery.trim();

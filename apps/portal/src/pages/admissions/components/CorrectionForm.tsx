@@ -99,7 +99,7 @@ export function CorrectionForm({
           onChange={(e) => setReason(e.target.value)}
         />
         <Box>
-          <Button variant="contained" onClick={submit} disabled={intent.busy || stale} sx={admissionsTargetSx}>
+          <Button variant="contained" onClick={() => { void submit(); }} disabled={intent.busy || stale} sx={admissionsTargetSx}>
             {intent.busy ? 'Saving…' : 'Record correction'}
           </Button>
         </Box>

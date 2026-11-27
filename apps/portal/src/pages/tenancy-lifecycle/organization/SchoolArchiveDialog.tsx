@@ -85,7 +85,7 @@ export default function SchoolArchiveDialog({ open, school, onClose, onArchived 
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="school-archive-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="school-archive-title">Archive {school.name}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

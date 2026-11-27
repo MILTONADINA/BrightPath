@@ -82,9 +82,17 @@ export class TvetPlacementResultAppealController {
   @ApiOperation(docs.LIST_OP)
   @ApiParam(docs.LIST_PARAM)
   @ApiOkResponse(docs.LIST_OK)
-  list(@Param('id', ParseUUIDPipe) id: string, @Query() query: TvetPlacementReadsPageQueryDto, @Req() req: Request) {
+  list(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: TvetPlacementReadsPageQueryDto,
+    @Req() req: Request,
+  ) {
     const { tenantId, actorId, organizationScope } = callerOf(req);
-    return listPlacementResultAppeals(this.prisma, this.grants, id, query, { tenantId, actorId, organizationScope });
+    return listPlacementResultAppeals(this.prisma, this.grants, id, query, {
+      tenantId,
+      actorId,
+      organizationScope,
+    });
   }
 
   // Route door only: authority is the placement.result.appeal.open grant plus the appeal policy.

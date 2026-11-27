@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -24,14 +34,18 @@ import {
   PlacementCaseRouteDto,
 } from './dto/placement-case.dto';
 import { ATTACHMENT_READ_ROLES } from './tvet-attachment-access';
-import { tvetOrganizationCaller, TvetOrganizationRequest } from './tvet-organization-scope.helper';
+import {
+  tvetOrganizationCaller,
+  TvetOrganizationRequest,
+} from './tvet-organization-scope.helper';
 import { TvetPlacementCaseService } from './tvet-placement-case.service';
 import * as docs from './tvet-placement-case.swagger';
 
 type CaseRequest = Request & TvetOrganizationRequest;
 const tenant = (req: CaseRequest) => requireTenantId(req.user?.tenant_id);
 const actor = (req: CaseRequest) => requireActorId(req.user?.sub);
-const scope = (req: CaseRequest) => tvetOrganizationCaller(req).organizationScope;
+const scope = (req: CaseRequest) =>
+  tvetOrganizationCaller(req).organizationScope;
 
 /**
  * feature-92 FR-015 / FR-017: placement cases and their human recovery routes.
@@ -41,7 +55,10 @@ const scope = (req: CaseRequest) => tvetOrganizationCaller(req).organizationScop
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden or capability ungranted (PLACEMENT.CAPABILITY.UNGRANTED)' })
+@ApiForbiddenResponse({
+  description:
+    'Forbidden or capability ungranted (PLACEMENT.CAPABILITY.UNGRANTED)',
+})
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementCaseController {
@@ -63,7 +80,11 @@ export class TvetPlacementCaseController {
   @ApiCreatedResponse(docs.OPEN_CREATED)
   @ApiNotFoundResponse(docs.OPEN_NOT_FOUND)
   @ApiConflictResponse(docs.OPEN_CONFLICT)
-  open(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PlacementCaseOpenDto, @Req() req: CaseRequest) {
+  open(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PlacementCaseOpenDto,
+    @Req() req: CaseRequest,
+  ) {
     return this.cases.open(id, tenant(req), actor(req), dto, scope(req));
   }
 
@@ -73,7 +94,11 @@ export class TvetPlacementCaseController {
   @ApiParam(docs.LIST_PARAM)
   @ApiOkResponse(docs.LIST_OK)
   @ApiNotFoundResponse(docs.LIST_NOT_FOUND)
-  list(@Param('id', ParseUUIDPipe) id: string, @Query() query: PlacementCaseListQueryDto, @Req() req: CaseRequest) {
+  list(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: PlacementCaseListQueryDto,
+    @Req() req: CaseRequest,
+  ) {
     return this.cases.list(id, tenant(req), actor(req), query, scope(req));
   }
 
@@ -83,7 +108,10 @@ export class TvetPlacementCaseController {
   @ApiParam(docs.READ_PARAM)
   @ApiOkResponse(docs.READ_OK)
   @ApiNotFoundResponse(docs.READ_NOT_FOUND)
-  read(@Param('caseId', ParseUUIDPipe) caseId: string, @Req() req: CaseRequest) {
+  read(
+    @Param('caseId', ParseUUIDPipe) caseId: string,
+    @Req() req: CaseRequest,
+  ) {
     return this.cases.read(caseId, tenant(req), actor(req), scope(req));
   }
 
@@ -95,7 +123,11 @@ export class TvetPlacementCaseController {
   @ApiCreatedResponse(docs.ROUTE_CREATED)
   @ApiNotFoundResponse(docs.ROUTE_NOT_FOUND)
   @ApiConflictResponse(docs.ROUTE_CONFLICT)
-  route(@Param('caseId', ParseUUIDPipe) caseId: string, @Body() dto: PlacementCaseRouteDto, @Req() req: CaseRequest) {
+  route(
+    @Param('caseId', ParseUUIDPipe) caseId: string,
+    @Body() dto: PlacementCaseRouteDto,
+    @Req() req: CaseRequest,
+  ) {
     return this.cases.route(caseId, tenant(req), actor(req), dto, scope(req));
   }
 }

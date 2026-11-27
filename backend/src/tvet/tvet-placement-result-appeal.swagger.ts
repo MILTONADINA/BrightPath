@@ -10,8 +10,13 @@ import { TvetPlacementResultAppealListResponseDto } from './dto/tvet-placement-r
 export const CONTROLLER_FORBIDDEN = {
   description: 'PLACEMENT.CAPABILITY.UNGRANTED or PLACEMENT.ACTOR.CONFLICTED',
 };
-export const CONTROLLER_NOT_FOUND = { description: 'Unknown or out-of-scope placement, version or appeal' };
-export const LIST_OP = { summary: 'Keyset page (max 100) of appeals, newest first, each with its pending state (capability placement.result.appeal.read)' };
+export const CONTROLLER_NOT_FOUND = {
+  description: 'Unknown or out-of-scope placement, version or appeal',
+};
+export const LIST_OP = {
+  summary:
+    'Keyset page (max 100) of appeals, newest first, each with its pending state (capability placement.result.appeal.read)',
+};
 export const LIST_PARAM = { name: 'id', format: 'uuid' };
 export const LIST_OK = { type: TvetPlacementResultAppealListResponseDto };
 export const OPEN_OP = {
@@ -33,7 +38,9 @@ export const RESOLVE_PARAM = { name: 'id', format: 'uuid' };
 export const RESOLVE_PARAM_2 = { name: 'appealId', format: 'uuid' };
 export const RESOLVE_BODY = { type: PlacementResultAppealResolveDto };
 export const RESOLVE_CREATED = { type: PlacementResultVersionResponseDto };
-export const RESOLVE_BAD_REQUEST = { description: 'A varied decision without a different outcome kind' };
+export const RESOLVE_BAD_REQUEST = {
+  description: 'A varied decision without a different outcome kind',
+};
 export const RESOLVE_CONFLICT = {
   description:
     'PLACEMENT.APPEAL.POLICY_UNCONFIGURED, PLACEMENT.APPEAL.NOT_OPEN, PLACEMENT.OUTCOME.RULE_UNMET, WORKFLOW.VERSION.STALE, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',

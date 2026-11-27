@@ -11,7 +11,10 @@ import {
   PROVISIONING_ATTEMPT_EVENT,
   resolveAttemptAuthIdentity,
 } from './provisioning-attempt-reconciliation.helper';
-import { delegateAttemptCleanup, json } from './provisioning-attempt-cleanup.helper';
+import {
+  delegateAttemptCleanup,
+  json,
+} from './provisioning-attempt-cleanup.helper';
 
 const MAX_BATCH = 100;
 const STALE_AFTER_MS = 10 * 60 * 1000;
@@ -62,7 +65,9 @@ export class ProvisioningAttemptReconciliationService {
       } catch (error) {
         failed++;
         const message = error instanceof Error ? error.message : String(error);
-        this.logger.error(`Provisioning attempt ${event.id} failed: ${message}`);
+        this.logger.error(
+          `Provisioning attempt ${event.id} failed: ${message}`,
+        );
       }
     }
     const remaining = await this.prisma.security_audit_events.count({
@@ -84,7 +89,12 @@ export class ProvisioningAttemptReconciliationService {
         event.id,
       );
       if (identity.status === 'own') {
-        await delegateAttemptCleanup(this.prisma, event, metadata, identity.user.id);
+        await delegateAttemptCleanup(
+          this.prisma,
+          event,
+          metadata,
+          identity.user.id,
+        );
       } else {
         await this.resolve(event, metadata, 'failed');
       }
@@ -95,7 +105,12 @@ export class ProvisioningAttemptReconciliationService {
       metadata.stage === 'cleanup_pending'
     ) {
       if (!metadata.auth_user_id) throw new Error('Auth identity is missing');
-      await delegateAttemptCleanup(this.prisma, event, metadata, metadata.auth_user_id);
+      await delegateAttemptCleanup(
+        this.prisma,
+        event,
+        metadata,
+        metadata.auth_user_id,
+      );
       return;
     }
     if (
@@ -133,7 +148,8 @@ export class ProvisioningAttemptReconciliationService {
       metadata,
       event.tenant_id,
       this.config.get<string>('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-      (target) => this.redirects.assertRedirectAllowed(target, 'portal', new Date()),
+      (target) =>
+        this.redirects.assertRedirectAllowed(target, 'portal', new Date()),
     );
     await this.resolve(event, metadata, 'completed');
   }

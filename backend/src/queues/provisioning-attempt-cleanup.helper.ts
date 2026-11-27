@@ -40,6 +40,5 @@ export async function delegateAttemptCleanup(
       updated_at: new Date(),
     },
   });
-  if (changed.count !== 1)
-    throw new Error('Cleanup delegation was not stored');
+  if (changed.count !== 1) throw new Error('Cleanup delegation was not stored');
 }

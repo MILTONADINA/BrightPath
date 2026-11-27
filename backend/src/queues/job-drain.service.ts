@@ -70,11 +70,18 @@ export class JobDrainService {
     const policy = await loadDrainPolicy(this.prisma);
     if (policy && !policy.enabled) {
       const remaining = await this.countRemaining();
-      this.logger.warn(`Drain disabled by policy v${policy.version}; ${remaining} remaining`);
+      this.logger.warn(
+        `Drain disabled by policy v${policy.version}; ${remaining} remaining`,
+      );
       return { processed: 0, failed: 0, remaining, blocked: 0, disabled: true };
     }
-    const maxWork = Math.max(1, policy?.max_work ?? opts?.maxWork ?? Number.MAX_SAFE_INTEGER);
-    const leaseMs = Math.max(...Object.values(JOB_OPERATION_POLICIES).map((p) => p.leaseMs));
+    const maxWork = Math.max(
+      1,
+      policy?.max_work ?? opts?.maxWork ?? Number.MAX_SAFE_INTEGER,
+    );
+    const leaseMs = Math.max(
+      ...Object.values(JOB_OPERATION_POLICIES).map((p) => p.leaseMs),
+    );
     const claimedBy = `drain:${randomUUID()}`;
     const counts = { processed: 0, failed: 0, blocked: 0, total: 0 };
 
@@ -101,7 +108,8 @@ export class JobDrainService {
     }
 
     const remaining = await this.countRemaining();
-    if (policy) await reportStarvation(this.prisma, this.logger, this.sentry, policy);
+    if (policy)
+      await reportStarvation(this.prisma, this.logger, this.sentry, policy);
     if (counts.total > 0) {
       this.logger.log(
         `Drain complete: ${counts.processed} processed, ${counts.failed} failed, ` +
@@ -124,7 +132,8 @@ export class JobDrainService {
       await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
       const gate = await recheckGateOrBlock(this.prisma, job);
       if (!gate.open) return 'blocked';
-      if ((await this.intentAuthority.admit(job)) !== 'execute') return 'failed'; // FR-003 (system jobs pass)
+      if ((await this.intentAuthority.admit(job)) !== 'execute')
+        return 'failed'; // FR-003 (system jobs pass)
       if (isExternalDelivery(job)) {
         return await dispatchExternalDeliveryOnce(
           this.prisma,
@@ -144,7 +153,15 @@ export class JobDrainService {
       if (error instanceof JobLeaseLostError) return 'lost';
       const message = error instanceof Error ? error.message : String(error);
       try {
-        return (await handleJobFailure(this.prisma, this.logger, this.sentry, job, message)) ? 'failed' : 'retry';
+        return (await handleJobFailure(
+          this.prisma,
+          this.logger,
+          this.sentry,
+          job,
+          message,
+        ))
+          ? 'failed'
+          : 'retry';
       } catch (inner) {
         if (inner instanceof JobLeaseLostError) return 'lost';
         throw inner;

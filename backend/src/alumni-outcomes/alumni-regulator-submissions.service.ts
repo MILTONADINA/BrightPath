@@ -14,6 +14,7 @@ import {
   requestDigest,
 } from './alumni-outcomes-intent.helper';
 import { assertRegulatorSubmissionValid } from './alumni-regulator-schema.helper';
+import { correctRegulatorSubmission } from './alumni-regulator-correction.helper';
 import type {
   AlumniOutcomesRegulatorCorrectionDto,
   AlumniOutcomesRegulatorSubmissionDto,
@@ -116,61 +117,11 @@ export class AlumniRegulatorSubmissionsService {
     submissionId: string,
     dto: AlumniOutcomesRegulatorCorrectionDto,
   ) {
-    const { intent_id, organization_id, ...input } = dto;
-    void organization_id;
-    const digest = requestDigest({ submissionId, ...input });
-    const select = { id: true, submission_id: true, receipt_ref: true, request_digest: true };
-    const prior = await this.prisma.alumni_regulator_correction_receipts.findFirst({
-      where: { ...leafWhere(ctx), intent_id },
-      select,
-    });
-    if (assertFaithfulReplay(prior, digest) && prior) return stripReceipt(prior);
-    const submission = await this.prisma.alumni_regulator_submissions.findFirst({
-      where: { ...leafWhere(ctx), id: submissionId },
-      select: { id: true },
-    });
-    if (!submission) {
-      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Submission not found.');
-    }
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const row = await tx.alumni_regulator_correction_receipts.create({
-          data: {
-            ...leafWhere(ctx),
-            submission_id: submissionId,
-            reason_code: input.reason_code,
-            receipt_ref: input.receipt_ref,
-            correction_digest: input.correction_digest,
-            intent_id,
-            request_digest: digest,
-            created_by: ctx.actorId,
-          },
-          select,
-        });
-        await auditAlumniOutcomes(tx, ctx, 'alumni.regulator.corrected', {
-          type: 'alumni_regulator_submission',
-          id: submissionId,
-        }, { reason_code: input.reason_code });
-        return stripReceipt(row);
-      });
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      const raced = await this.prisma.alumni_regulator_correction_receipts.findFirst({
-        where: { ...leafWhere(ctx), intent_id },
-        select,
-      });
-      if (!raced) throw error;
-      assertFaithfulReplay(raced, digest);
-      return stripReceipt(raced);
-    }
+    return correctRegulatorSubmission(this.prisma, ctx, submissionId, dto);
   }
 }
 
 function strip(row: { id: string; regulator: string; schema_version: string; dataset_digest: string; state: string }) {
   const { id, regulator, schema_version, dataset_digest, state } = row;
   return { id, regulator, schema_version, dataset_digest, state };
-}
-
-function stripReceipt(row: { id: string; submission_id: string; receipt_ref: string }) {
-  return { id: row.id, submission_id: row.submission_id, receipt_ref: row.receipt_ref };
 }

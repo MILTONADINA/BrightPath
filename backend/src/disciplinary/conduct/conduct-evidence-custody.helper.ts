@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertMaterializationWithinLimit } from '../../common/materialization-limit.helper';
 import {
   ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
@@ -69,6 +70,11 @@ export async function loadChain(
       skip: chain.length,
       take: CHAIN_PAGE_SIZE,
     });
+    assertMaterializationWithinLimit(
+      chain.length,
+      page.length,
+      'conduct custody chain read',
+    );
     chain.push(...page);
     if (page.length < CHAIN_PAGE_SIZE) return chain;
   }

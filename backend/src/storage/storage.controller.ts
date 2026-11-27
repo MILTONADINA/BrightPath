@@ -13,13 +13,11 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiConsumes,
   ApiExtraModels,
   ApiOperation,
   ApiResponse,
   ApiTags,
-  getSchemaPath,
 } from '@nestjs/swagger';
 import { StorageService } from './storage.service';
 import { StorageFilesService } from './storage-files.service';
@@ -57,27 +55,19 @@ export class StorageController {
    * Feature 26 FR-012: DISABLED (deny by default). The client chose the path
    * segment and received a public URL, so this route can never satisfy
    * server-selected transfer. It refuses before any multipart parsing, byte
-   * read or provider call. The request schema stays documented so the
-   * contract change is explicit; uploads use the server-issued reservation.
+   * read or provider call, so it publishes no request body (INV-SEC-008: a
+   * published body must be one the handler validates); the deprecation and
+   * the 403 make the contract change explicit. Uploads use the server-issued
+   * reservation.
    */
   @Post('upload')
   @LegacyFilePath()
   @Roles(...SIGN_ROLES)
   @UseGuards(UploadAdmissionGuard)
   @ApiConsumes('multipart/form-data')
+  // The legacy metadata schema stays a published component so removing the
+  // unread body does not also remove a type generated clients may hold.
   @ApiExtraModels(UploadBodyDto, NativeSessionCustodyStorageTransferErrorDto)
-  @ApiBody({
-    schema: {
-      allOf: [
-        { $ref: getSchemaPath(UploadBodyDto) },
-        {
-          type: 'object',
-          required: ['file'],
-          properties: { file: { type: 'string', format: 'binary' } },
-        },
-      ],
-    },
-  })
   @ApiOperation({
     summary: 'Disabled: legacy client-path upload (use an upload reservation)',
     deprecated: true,

@@ -34,6 +34,8 @@ export const PAYROLL_CODE_KINDS: Readonly<Record<string, PayrollErrorKind>> = {
   'payroll.capability_required': 'denied',
   'payroll.capability_missing': 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   NOT_FOUND: 'not_found',
   'payroll.input_invalid': 'input_invalid',
   'payroll.rule_set_unavailable': 'rule_set_unavailable',

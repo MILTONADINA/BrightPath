@@ -41,6 +41,8 @@ const DENIED_CODES = new Set([
   'AUTH.FORBIDDEN',
   'AUTH_FORBIDDEN',
   'FORBIDDEN',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED',
 ]);
 
 const CODE_KIND: Record<string, LifecycleErrorKind> = {

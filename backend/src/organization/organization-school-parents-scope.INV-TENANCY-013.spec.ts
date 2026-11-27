@@ -121,3 +121,39 @@ describe('INV-TENANCY-013 school parents by school id', () => {
     });
   });
 });
+
+describe('INV-TENANCY-013 school parents — verifier controls', () => {
+  it('serves a tenant-wide caller a sibling school of its own tenant', async () => {
+    const prisma = buildPrisma();
+    const service = new OrganizationDetailService(prisma as never);
+
+    const parents = await service.getSchoolParents(
+      'admin-a',
+      'school-b',
+      TENANT_A,
+      { tenantWide: true, organizationIds: [] },
+    );
+
+    expect(parents.map((parent) => parent.id)).toEqual(['guardian-foreign']);
+    expect(
+      prisma.guardians.findMany.mock.calls[0][0].where.student_guardians.some
+        .students,
+    ).toEqual({
+      tenant_id: TENANT_A,
+      organization_id: 'org-b',
+      deleted_at: null,
+    });
+  });
+
+  it('refuses a tenant-wide caller a missing school id the same way', async () => {
+    const prisma = buildPrisma();
+    const service = new OrganizationDetailService(prisma as never);
+
+    await expect(
+      service.getSchoolParents('admin-a', 'school-missing', TENANT_A, {
+        tenantWide: true,
+        organizationIds: [],
+      }),
+    ).rejects.toThrow(REFUSAL);
+  });
+});

@@ -225,3 +225,41 @@ describe('INV-TENANCY-013 submissions by student id', () => {
     });
   });
 });
+
+describe('INV-TENANCY-013 submissions by student id — verifier controls', () => {
+  const ADMIN_TENANT_WIDE = [{ role: 'admin', organization_id: null }];
+
+  it('serves a tenant-wide administrator a sibling-school learner inside its tenant', async () => {
+    const prisma = buildPrisma(ADMIN_TENANT_WIDE);
+    const service = new AssignmentSubmissionsReadService(prisma as never);
+
+    const rows = await service.getForStudent('admin-a', 'learner-b', ['admin']);
+
+    expect(rows.map((row) => row.id)).toEqual(['sub-learner-b']);
+    expect(prisma.students.findFirst.mock.calls[1][0].where).toEqual({
+      id: 'learner-b',
+      tenant_id: TENANT_A,
+      deleted_at: null,
+    });
+    expect(
+      prisma.assignment_submissions.findMany.mock.calls[0][0].where,
+    ).toMatchObject({
+      tenant_id: TENANT_A,
+      student_id: 'learner-b',
+      students: { is: { tenant_id: TENANT_A, organization_id: SCHOOL_B } },
+    });
+  });
+
+  it.each(['learner-x', 'learner-missing'])(
+    'refuses a tenant-wide administrator %s with the same 403',
+    async (studentId) => {
+      const prisma = buildPrisma(ADMIN_TENANT_WIDE);
+      const service = new AssignmentSubmissionsReadService(prisma as never);
+
+      await expect(
+        service.getForStudent('admin-a', studentId, ['admin']),
+      ).rejects.toThrow('Submissions of this learner are outside your scope');
+      expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
+    },
+  );
+});

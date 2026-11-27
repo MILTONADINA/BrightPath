@@ -69,7 +69,10 @@ export class AttendanceConfiguredSessionController {
     description:
       'ATTENDANCE_POLICY_NOT_CONFIGURED, ATTENDANCE_SESSION_NOT_CONFIGURED or ATTENDANCE_INTENT_CONFLICT',
   })
-  open(@Req() req: SchoolCapabilityRequest, @Body() dto: OpenConfiguredSessionDto) {
+  open(
+    @Req() req: SchoolCapabilityRequest,
+    @Body() dto: OpenConfiguredSessionDto,
+  ) {
     return this.sessions.open(
       requestActorId(req),
       requestTenantId(req),
@@ -108,7 +111,10 @@ export class AttendanceConfiguredSessionController {
     type: ConfiguredSessionViewDto,
   })
   @ApiResponse({ status: 404, description: 'ATTENDANCE_SESSION_NOT_FOUND' })
-  get(@Req() req: SchoolCapabilityRequest, @Param('id', ParseUUIDPipe) id: string) {
+  get(
+    @Req() req: SchoolCapabilityRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.sessions.get(
       requestActorId(req),
       requestTenantId(req),

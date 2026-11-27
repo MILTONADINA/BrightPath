@@ -41,16 +41,28 @@ export async function createDepartmentDraftInTx(
   dto: InstitutionModelDepartmentVersionCreateDto,
   digest: string,
 ) {
-  await lockVersionChain(tx, 'department_versions', scope.organizationId, departmentId);
+  await lockVersionChain(
+    tx,
+    'department_versions',
+    scope.organizationId,
+    departmentId,
+  );
   const head = await tx.department_versions.findFirst({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, stable_id: departmentId },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      stable_id: departmentId,
+    },
     orderBy: { version_no: 'desc' },
     select: { id: true, version_no: true },
   });
   if ((head?.id ?? null) !== content.base_version_id)
-    throw versionConflict('The base version is stale; reload the latest version', {
-      current_version_no: head?.version_no ?? null,
-    });
+    throw versionConflict(
+      'The base version is stale; reload the latest version',
+      {
+        current_version_no: head?.version_no ?? null,
+      },
+    );
   await assertDepartmentStructure(tx, scope, rule, {
     departmentStableId: departmentId,
     facultyVersionId: content.faculty_version_id,
@@ -75,12 +87,19 @@ export async function createDepartmentDraftInTx(
       created_by: scope.actorId,
     },
   });
-  await auditTertiary(tx, scope, head ? 'department.version.moved' : 'department.version.created', 'department_version', created.id, {
-    stable_id: departmentId,
-    version_no: created.version_no,
-    supersedes_id: created.supersedes_id,
-    structure_rule_ref: rule.ruleRef,
-  });
+  await auditTertiary(
+    tx,
+    scope,
+    head ? 'department.version.moved' : 'department.version.created',
+    'department_version',
+    created.id,
+    {
+      stable_id: departmentId,
+      version_no: created.version_no,
+      supersedes_id: created.supersedes_id,
+      structure_rule_ref: rule.ruleRef,
+    },
+  );
   return departmentVersionView(created);
 }
 
@@ -92,35 +111,72 @@ export async function publishDepartmentVersionInTx(
   versionId: string,
   dto: InstitutionModelVersionPublishDto,
 ) {
-  await lockVersionChain(tx, 'department_versions', scope.organizationId, departmentId);
-  const where = { id: versionId, tenant_id: scope.tenantId, organization_id: scope.organizationId, stable_id: departmentId };
+  await lockVersionChain(
+    tx,
+    'department_versions',
+    scope.organizationId,
+    departmentId,
+  );
+  const where = {
+    id: versionId,
+    tenant_id: scope.tenantId,
+    organization_id: scope.organizationId,
+    stable_id: departmentId,
+  };
   const version = await tx.department_versions.findFirst({ where });
   if (!version) throw new NotFoundException('Department version not found');
-  if (version.publication_state === 'published') return departmentVersionView(version);
+  if (version.publication_state === 'published')
+    return departmentVersionView(version);
   const head = await tx.department_versions.findFirst({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, stable_id: departmentId },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      stable_id: departmentId,
+    },
     orderBy: { version_no: 'desc' },
     select: { id: true },
   });
-  if (head?.id !== version.id) throw versionConflict('A newer version supersedes this draft');
+  if (head?.id !== version.id)
+    throw versionConflict('A newer version supersedes this draft');
   const changed = await tx.department_versions.updateMany({
     where: { ...where, publication_state: 'draft' },
-    data: { publication_state: 'published', published_at: new Date(), published_by: scope.actorId },
+    data: {
+      publication_state: 'published',
+      published_at: new Date(),
+      published_by: scope.actorId,
+    },
   });
-  if (changed.count !== 1) throw versionConflict('The draft changed concurrently');
+  if (changed.count !== 1)
+    throw versionConflict('The draft changed concurrently');
   const published = await tx.department_versions.findFirstOrThrow({ where });
-  await auditTertiary(tx, scope, 'department.version.published', 'department_version', versionId, {
-    stable_id: departmentId,
-    version_no: published.version_no,
-    intent_id: dto.intent_id,
-  });
+  await auditTertiary(
+    tx,
+    scope,
+    'department.version.published',
+    'department_version',
+    versionId,
+    {
+      stable_id: departmentId,
+      version_no: published.version_no,
+      intent_id: dto.intent_id,
+    },
+  );
   return departmentVersionView(published);
 }
 
 /** An intent replay: the prior department version for the same intent, or a conflict. */
-export async function replayDepartmentVersion(prisma: PrismaService, scope: TertiaryLeafScope, intentId: string, digest: string) {
+export async function replayDepartmentVersion(
+  prisma: PrismaService,
+  scope: TertiaryLeafScope,
+  intentId: string,
+  digest: string,
+) {
   const prior = await prisma.department_versions.findFirst({
-    where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: intentId },
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      intent_id: intentId,
+    },
   });
   if (!prior) return null;
   if (prior.intent_digest !== digest) throw tertiaryIntentConflict();

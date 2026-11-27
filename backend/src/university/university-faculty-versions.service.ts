@@ -50,7 +50,12 @@ export class UniversityFacultyVersionsService {
     facultyId: string,
     dto: InstitutionModelFacultyVersionCreateDto,
   ) {
-    const scope = await scopedFacultyLeaf(this.prisma, context, facultyId, 'faculty_version.create');
+    const scope = await scopedFacultyLeaf(
+      this.prisma,
+      context,
+      facultyId,
+      'faculty_version.create',
+    );
     await this.require(scope, 'tertiary.structure.faculty_version.create');
     const content = {
       stable_id: facultyId,
@@ -59,14 +64,30 @@ export class UniversityFacultyVersionsService {
       faculty_code: dto.faculty_code.toUpperCase().trim(),
       description: dto.description?.trim() || null,
     };
-    const digest = tertiaryIntentDigest('faculty_version.create', scope, content);
-    const replay = await replayFacultyVersion(this.prisma, scope, dto.intent_id, digest);
+    const digest = tertiaryIntentDigest(
+      'faculty_version.create',
+      scope,
+      content,
+    );
+    const replay = await replayFacultyVersion(
+      this.prisma,
+      scope,
+      dto.intent_id,
+      digest,
+    );
     if (replay) return replay;
     try {
-      return await this.prisma.$transaction((tx) => createFacultyDraftInTx(tx, scope, facultyId, content, dto, digest));
+      return await this.prisma.$transaction((tx) =>
+        createFacultyDraftInTx(tx, scope, facultyId, content, dto, digest),
+      );
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      const raced = await replayFacultyVersion(this.prisma, scope, dto.intent_id, digest);
+      const raced = await replayFacultyVersion(
+        this.prisma,
+        scope,
+        dto.intent_id,
+        digest,
+      );
       if (raced) return raced;
       throw versionConflict('A concurrent change superseded this base version');
     }
@@ -78,9 +99,16 @@ export class UniversityFacultyVersionsService {
     versionId: string,
     dto: InstitutionModelVersionPublishDto,
   ) {
-    const scope = await scopedFacultyLeaf(this.prisma, context, facultyId, 'faculty_version.publish');
+    const scope = await scopedFacultyLeaf(
+      this.prisma,
+      context,
+      facultyId,
+      'faculty_version.publish',
+    );
     await this.require(scope, 'tertiary.structure.faculty_version.publish');
-    return this.prisma.$transaction((tx) => publishFacultyVersionInTx(tx, scope, facultyId, versionId, dto));
+    return this.prisma.$transaction((tx) =>
+      publishFacultyVersionInTx(tx, scope, facultyId, versionId, dto),
+    );
   }
 
   async history(
@@ -88,7 +116,12 @@ export class UniversityFacultyVersionsService {
     facultyId: string,
     query: InstitutionModelVersionPageQueryDto,
   ) {
-    const scope = await scopedFacultyLeaf(this.prisma, context, facultyId, 'faculty_version.read');
+    const scope = await scopedFacultyLeaf(
+      this.prisma,
+      context,
+      facultyId,
+      'faculty_version.read',
+    );
     await this.require(scope, 'tertiary.structure.faculty_version.read');
     const limit = boundedTertiaryLimit(query.limit);
     const before = versionCursor(query.cursor);
@@ -105,7 +138,10 @@ export class UniversityFacultyVersionsService {
     return versionPage(rows.map(facultyVersionView), limit);
   }
 
-  private require(scope: TertiaryLeafScope, capability: Parameters<typeof requireTertiaryCapability>[1]['capability']) {
+  private require(
+    scope: TertiaryLeafScope,
+    capability: Parameters<typeof requireTertiaryCapability>[1]['capability'],
+  ) {
     return requireTertiaryCapability(this.grants, {
       tenantId: scope.tenantId,
       organizationId: scope.organizationId,

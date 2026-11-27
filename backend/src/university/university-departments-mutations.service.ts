@@ -7,7 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import { tertiaryOrganizationWhere } from './university-tertiary-scope.helper';
 import { assertDepartmentChairInOrganization } from './university-department-fk.helper';
-import { createdDepartmentView, updatedDepartmentView } from './university-departments-view.helper';
+import {
+  createdDepartmentView,
+  updatedDepartmentView,
+} from './university-departments-view.helper';
 
 @Injectable()
 export class UniversityDepartmentsMutationsService {
@@ -28,7 +31,11 @@ export class UniversityDepartmentsMutationsService {
       where: {
         id: data.faculty_id,
         tenant_id: tenantId,
-        ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+        ...(await tertiaryOrganizationWhere(
+          this.prisma,
+          context,
+          'department.write',
+        )),
       },
       select: { id: true, organization_id: true },
     });
@@ -83,7 +90,11 @@ export class UniversityDepartmentsMutationsService {
         tenant_id: tenantId,
         faculties: {
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.write',
+          )),
         },
       },
       include: { faculties: { select: { organization_id: true } } },
@@ -96,7 +107,11 @@ export class UniversityDepartmentsMutationsService {
         where: {
           id: data.faculty_id,
           tenant_id: tenantId,
-          ...(await tertiaryOrganizationWhere(this.prisma, context, 'department.write')),
+          ...(await tertiaryOrganizationWhere(
+            this.prisma,
+            context,
+            'department.write',
+          )),
         },
         select: { id: true, organization_id: true },
       });
@@ -131,7 +146,10 @@ export class UniversityDepartmentsMutationsService {
       where: {
         id,
         tenant_id: tenantId,
-        faculties: { tenant_id: tenantId, organization_id: existing.faculties.organization_id },
+        faculties: {
+          tenant_id: tenantId,
+          organization_id: existing.faculties.organization_id,
+        },
       },
       data: {
         ...(data.name && { name: data.name.trim() }),

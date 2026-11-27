@@ -54,7 +54,12 @@ export class UniversityDepartmentVersionsService {
     departmentId: string,
     dto: InstitutionModelDepartmentVersionCreateDto,
   ) {
-    const scope = await scopedDepartmentLeaf(this.prisma, context, departmentId, 'department_version.create');
+    const scope = await scopedDepartmentLeaf(
+      this.prisma,
+      context,
+      departmentId,
+      'department_version.create',
+    );
     await this.require(scope, 'tertiary.structure.department_version.create');
     const rule = await requireStructureRule(this.rules, scope);
     const content = {
@@ -66,16 +71,40 @@ export class UniversityDepartmentVersionsService {
       faculty_version_id: dto.faculty_version_id ?? null,
       parent_department_version_id: dto.parent_department_version_id ?? null,
     };
-    const digest = tertiaryIntentDigest('department_version.create', scope, content);
-    const replay = await replayDepartmentVersion(this.prisma, scope, dto.intent_id, digest);
+    const digest = tertiaryIntentDigest(
+      'department_version.create',
+      scope,
+      content,
+    );
+    const replay = await replayDepartmentVersion(
+      this.prisma,
+      scope,
+      dto.intent_id,
+      digest,
+    );
     if (replay) return replay;
     try {
-      return await this.prisma.$transaction((tx) => createDepartmentDraftInTx(tx, scope, rule, departmentId, content, dto, digest));
+      return await this.prisma.$transaction((tx) =>
+        createDepartmentDraftInTx(
+          tx,
+          scope,
+          rule,
+          departmentId,
+          content,
+          dto,
+          digest,
+        ),
+      );
     } catch (error) {
       if (isCheckViolation(error))
         throw structureRefusal('The parent chain would form a cycle', 'cycle');
       if (!isUniqueViolation(error)) throw error;
-      const raced = await replayDepartmentVersion(this.prisma, scope, dto.intent_id, digest);
+      const raced = await replayDepartmentVersion(
+        this.prisma,
+        scope,
+        dto.intent_id,
+        digest,
+      );
       if (raced) return raced;
       throw versionConflict('A concurrent change superseded this base version');
     }
@@ -87,9 +116,16 @@ export class UniversityDepartmentVersionsService {
     versionId: string,
     dto: InstitutionModelVersionPublishDto,
   ) {
-    const scope = await scopedDepartmentLeaf(this.prisma, context, departmentId, 'department_version.publish');
+    const scope = await scopedDepartmentLeaf(
+      this.prisma,
+      context,
+      departmentId,
+      'department_version.publish',
+    );
     await this.require(scope, 'tertiary.structure.department_version.publish');
-    return this.prisma.$transaction((tx) => publishDepartmentVersionInTx(tx, scope, departmentId, versionId, dto));
+    return this.prisma.$transaction((tx) =>
+      publishDepartmentVersionInTx(tx, scope, departmentId, versionId, dto),
+    );
   }
 
   async history(
@@ -97,7 +133,12 @@ export class UniversityDepartmentVersionsService {
     departmentId: string,
     query: InstitutionModelVersionPageQueryDto,
   ) {
-    const scope = await scopedDepartmentLeaf(this.prisma, context, departmentId, 'department_version.read');
+    const scope = await scopedDepartmentLeaf(
+      this.prisma,
+      context,
+      departmentId,
+      'department_version.read',
+    );
     await this.require(scope, 'tertiary.structure.department_version.read');
     const limit = boundedTertiaryLimit(query.limit);
     const before = versionCursor(query.cursor);
@@ -115,6 +156,11 @@ export class UniversityDepartmentVersionsService {
   }
 
   private require(scope: TertiaryLeafScope, capability: Capability) {
-    return requireTertiaryCapability(this.grants, { tenantId: scope.tenantId, organizationId: scope.organizationId, actorId: scope.actorId, capability });
+    return requireTertiaryCapability(this.grants, {
+      tenantId: scope.tenantId,
+      organizationId: scope.organizationId,
+      actorId: scope.actorId,
+      capability,
+    });
   }
 }

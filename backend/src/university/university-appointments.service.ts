@@ -19,7 +19,11 @@ import {
 } from './university-staff-assignment.reader';
 import { appointmentInterval } from './university-appointment-rules.helper';
 import { appointmentView } from './university-office-fact.helper';
-import { endAppointmentInTx, recordAppointmentInTx, replayAppointment } from './university-appointments-write.helper';
+import {
+  endAppointmentInTx,
+  recordAppointmentInTx,
+  replayAppointment,
+} from './university-appointments-write.helper';
 import {
   boundedTertiaryLimit,
   idPage,
@@ -46,13 +50,24 @@ type Capability = Parameters<typeof requireTertiaryCapability>[1]['capability'];
 export class UniversityAppointmentsService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(TERTIARY_CAPABILITY_GRANTS) private readonly grants: TertiaryCapabilityGrantSource,
-    @Inject(ACADEMIC_OFFICE_POLICY) private readonly policy: AcademicOfficePolicySource,
-    @Inject(STAFF_LEAF_ASSIGNMENTS) private readonly assignments: StaffLeafAssignmentReader,
+    @Inject(TERTIARY_CAPABILITY_GRANTS)
+    private readonly grants: TertiaryCapabilityGrantSource,
+    @Inject(ACADEMIC_OFFICE_POLICY)
+    private readonly policy: AcademicOfficePolicySource,
+    @Inject(STAFF_LEAF_ASSIGNMENTS)
+    private readonly assignments: StaffLeafAssignmentReader,
   ) {}
 
-  async record(context: UniversityAuthorizationContext, dto: InstitutionModelAppointmentRecordDto) {
-    const scope = await requireTertiaryLeaf(this.prisma, context, dto.organization_id, 'appointment.record');
+  async record(
+    context: UniversityAuthorizationContext,
+    dto: InstitutionModelAppointmentRecordDto,
+  ) {
+    const scope = await requireTertiaryLeaf(
+      this.prisma,
+      context,
+      dto.organization_id,
+      'appointment.record',
+    );
     await this.require(scope, 'tertiary.office.appointment.record');
     const interval = appointmentInterval(dto);
     const digest = tertiaryIntentDigest('appointment.record', scope, {
@@ -64,38 +79,94 @@ export class UniversityAppointmentsService {
       effective_to: interval.to?.toISOString() ?? null,
       supersedes_appointment_id: dto.supersedes_appointment_id ?? null,
     });
-    const replay = await replayAppointment(this.prisma, scope, dto.intent_id, digest);
+    const replay = await replayAppointment(
+      this.prisma,
+      scope,
+      dto.intent_id,
+      digest,
+    );
     if (replay) return replay;
     try {
-      return await this.prisma.$transaction((tx) => recordAppointmentInTx(tx, this.assignments, this.policy, scope, dto, interval, digest));
+      return await this.prisma.$transaction((tx) =>
+        recordAppointmentInTx(
+          tx,
+          this.assignments,
+          this.policy,
+          scope,
+          dto,
+          interval,
+          digest,
+        ),
+      );
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
-      const raced = await replayAppointment(this.prisma, scope, dto.intent_id, digest);
+      const raced = await replayAppointment(
+        this.prisma,
+        scope,
+        dto.intent_id,
+        digest,
+      );
       if (raced) return raced;
-      throw versionConflict('A concurrent replacement already changed this office');
+      throw versionConflict(
+        'A concurrent replacement already changed this office',
+      );
     }
   }
 
-  async end(context: UniversityAuthorizationContext, id: string, dto: InstitutionModelAppointmentEndDto) {
+  async end(
+    context: UniversityAuthorizationContext,
+    id: string,
+    dto: InstitutionModelAppointmentEndDto,
+  ) {
     const found = await this.prisma.academic_office_appointments.findFirst({
-      where: { id, tenant_id: context.tenantId, ...(await tertiaryOrganizationWhere(this.prisma, context, 'appointment.end')) },
+      where: {
+        id,
+        tenant_id: context.tenantId,
+        ...(await tertiaryOrganizationWhere(
+          this.prisma,
+          context,
+          'appointment.end',
+        )),
+      },
       select: { organization_id: true },
     });
-    if (!found) throw tertiaryResourceNotFound('appointment.end', id, 'Appointment not found');
-    const scope = await requireTertiaryLeaf(this.prisma, context, found.organization_id, 'appointment.end');
+    if (!found)
+      throw tertiaryResourceNotFound(
+        'appointment.end',
+        id,
+        'Appointment not found',
+      );
+    const scope = await requireTertiaryLeaf(
+      this.prisma,
+      context,
+      found.organization_id,
+      'appointment.end',
+    );
     await this.require(scope, 'tertiary.office.appointment.end');
-    return this.prisma.$transaction((tx) => endAppointmentInTx(tx, scope, id, dto));
+    return this.prisma.$transaction((tx) =>
+      endAppointmentInTx(tx, scope, id, dto),
+    );
   }
 
-  async list(context: UniversityAuthorizationContext, query: InstitutionModelAppointmentListQueryDto) {
-    const scope = await requireTertiaryLeaf(this.prisma, context, query.organization_id, 'appointment.read');
+  async list(
+    context: UniversityAuthorizationContext,
+    query: InstitutionModelAppointmentListQueryDto,
+  ) {
+    const scope = await requireTertiaryLeaf(
+      this.prisma,
+      context,
+      query.organization_id,
+      'appointment.read',
+    );
     await this.require(scope, 'tertiary.office.appointment.read');
     const limit = boundedTertiaryLimit(query.limit);
     const rows = await this.prisma.academic_office_appointments.findMany({
       where: {
         tenant_id: scope.tenantId,
         organization_id: scope.organizationId,
-        ...(query.unit_stable_id ? { unit_stable_id: query.unit_stable_id } : {}),
+        ...(query.unit_stable_id
+          ? { unit_stable_id: query.unit_stable_id }
+          : {}),
         ...(query.staff_id ? { staff_id: query.staff_id } : {}),
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
@@ -106,6 +177,11 @@ export class UniversityAppointmentsService {
   }
 
   private require(scope: TertiaryLeafScope, capability: Capability) {
-    return requireTertiaryCapability(this.grants, { tenantId: scope.tenantId, organizationId: scope.organizationId, actorId: scope.actorId, capability });
+    return requireTertiaryCapability(this.grants, {
+      tenantId: scope.tenantId,
+      organizationId: scope.organizationId,
+      actorId: scope.actorId,
+      capability,
+    });
   }
 }

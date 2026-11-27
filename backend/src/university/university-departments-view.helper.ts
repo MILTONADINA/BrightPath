@@ -48,11 +48,9 @@ export function updatedDepartmentView(updated: UpdatedDepartment) {
     chair: updated.users_academic_departments_chair_idTousers
       ? {
           first_name:
-            updated.users_academic_departments_chair_idTousers.first_name ??
-            '',
+            updated.users_academic_departments_chair_idTousers.first_name ?? '',
           last_name:
-            updated.users_academic_departments_chair_idTousers.last_name ??
-            '',
+            updated.users_academic_departments_chair_idTousers.last_name ?? '',
         }
       : null,
     created_at: updated.created_at,

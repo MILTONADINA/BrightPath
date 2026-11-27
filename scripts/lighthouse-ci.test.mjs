@@ -121,7 +121,10 @@ test('the root launcher keeps the full application behind a dynamic import', asy
   assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/routes["']/m);
   assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/components\/DirectionProvider["']/m);
   assert.doesNotMatch(app, /^import\s+.+\s+from\s+["']@\/components\/shared\/ErrorBoundary["']/m);
-  assert.match(app, /hasPersistedAuthSession\(\)/);
+  // ADR-005 (9068095e21): the launcher no longer reads a persisted provider session to pick the
+  // root route; it only purges legacy keys, and never reads a stored credential value.
+  assert.match(app, /^purgeLegacyBrowserSession\(\);$/m);
+  assert.doesNotMatch(app, /hasPersistedAuthSession|localStorage\.getItem/);
   assert.match(publicRoutes, /import SessionAwareIndex from ["']@\/pages\/SessionAwareIndex["']/);
   assert.match(sessionAwareIndex, /function SessionAwareIndex\(\)/);
   assert.match(sessionAwareIndex, /navigate\(["']\/auth["'], \{ replace: true \}\)/);

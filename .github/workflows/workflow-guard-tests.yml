@@ -201,6 +201,9 @@ jobs:
           run_proof scripts/session-custody-channel-policy.test.mjs 9
           run_proof scripts/session-custody-store-scan.test.mjs 10
           run_proof scripts/verify-session-custody-claims.test.mjs 9
+          run_proof scripts/adr007-contract.test.mjs 6
+          run_proof scripts/adr007-release-build.test.mjs 12
+          run_proof scripts/check-migration-review.system-email.test.mjs 5
           exit "$status"
 
       - name: Install semgrep for the ratchet regression tests

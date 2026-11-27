@@ -27,7 +27,7 @@ interface SinkSummary {
   To?: Array<{ Address?: string }>;
 }
 
-const sinkBase = () => (process.env.BP_MAILPIT_URL ?? 'http://127.0.0.1:8025').replace(/\/$/, '');
+const sinkBase = () => (process.env.BP_MAILPIT_URL || 'http://127.0.0.1:8025').replace(/\/$/, '');
 
 async function sinkJson(path: string): Promise<Record<string, unknown>> {
   const response = await fetch(`${sinkBase()}${path}`, {

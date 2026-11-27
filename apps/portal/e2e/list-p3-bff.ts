@@ -139,7 +139,7 @@ export async function elevateRoleGrant(page: Page, principal: AuthPrincipal, csr
 
 const SELFHOST = resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost');
 /** The local staging invitation capture (INVITATION_CAPTURE_ENABLED overlay), as seed/e2e-principals.mjs reads it. */
-const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
+const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE || '/tmp/bp-invitations.jsonl';
 
 function backendContainer(): string {
   if (process.env.BP_BACKEND_CONTAINER) return process.env.BP_BACKEND_CONTAINER;

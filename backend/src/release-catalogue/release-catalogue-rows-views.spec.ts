@@ -226,28 +226,6 @@ function inventoryIds(): Set<string> {
   return new Set(doc.operations.map((op) => op.id));
 }
 
-/** requirement_id column (4th) of docs/product/PRODUCT_REQUIREMENT_REGISTER.csv. */
-function registerRequirementIds(): Set<string> {
-  const raw = readFileSync(
-    join(
-      __dirname,
-      '..',
-      '..',
-      '..',
-      'docs',
-      'product',
-      'PRODUCT_REQUIREMENT_REGISTER.csv',
-    ),
-    'utf8',
-  );
-  return new Set(
-    raw
-      .split('\n')
-      .slice(1)
-      .map((line) => line.split(',')[3]),
-  );
-}
-
 function heldByAnyRole(capability: string): boolean {
   return Object.values(ROLE_CAPABILITIES).some((caps) =>
     (caps as readonly string[]).includes(capability),
@@ -345,20 +323,8 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 41, 43-45, 50-54 (views) release-catalogue
     expect(
       Reflect.getMetadata(SCHOOL_CAPABILITY_KEY, LearnerBatchController),
     ).toEqual(['BP-LEARNER-ONBOARD-BATCH-001']);
-    const register = registerRequirementIds();
-    expect(register.has('BP-STATEMENT-VIEW-001')).toBe(true);
-    // Register rows now exist (PR #753, FULL_SCOPE_PROPOSAL_UNAPPROVED, cells
-    // PENDING), but PRODUCT_SPEC.md states no acceptance text for either
-    // acceptance id, and the two blind classifications are not yet
-    // reconciled; no entry may name these rows until both hold.
-    expect(register.has('BP-LEARNER-ONBOARD-001')).toBe(true);
-    expect(register.has('BP-LEARNER-ONBOARD-BATCH-001')).toBe(true);
-    const spec = readFileSync(
-      join(__dirname, '..', '..', '..', 'docs', 'product', 'PRODUCT_SPEC.md'),
-      'utf8',
-    );
-    expect(spec.includes('BP-LEARNER-ONBOARD-AC-001')).toBe(false);
-    expect(spec.includes('BP-LEARNER-ONBOARD-BATCH-AC-001')).toBe(false);
+    // The register and PRODUCT_SPEC.md half of rows 50 and 51 reads docs/, outside the
+    // canonical backend mount: release-catalogue-rows-views.repo-contract.test.ts (gate [84]).
   });
 
   it('rows 52 and 53: MFA and elevation are principal ceremonies no role holds', () => {

@@ -5,11 +5,6 @@ import {
   ICT_OPERATION,
   type IctGrantSource,
 } from '../../common/capabilities/ict-support.capabilities';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../../common/keyset-pagination.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
   IctDeviceCustodyCorrectionDto,
@@ -22,22 +17,17 @@ import {
   replayCustodyIntent,
   replayRegisterIntent,
 } from './ict-devices-custody.helper';
-import { ictDeviceNotFound, ictIntentConflict, logIctDenial } from './ict-devices-errors';
+import { ictIntentConflict } from './ict-devices-errors';
+import { ictSemanticDigest } from './ict-devices-projection.helper';
 import {
-  ICT_CUSTODY_EVENT_SELECT,
-  ICT_DEVICE_SELECT,
-  decodeSequenceCursor,
-  encodeSequenceCursor,
-  ictSemanticDigest,
-  toIctCustodyEventView,
-  toIctDeviceView,
-} from './ict-devices-projection.helper';
+  findScopedIctDevice,
+  listIctCustodyEvents,
+  listIctDevices,
+} from './ict-devices-reads.helper';
 import {
   type IctActor,
   assertCustodianInLeaf,
-  deviceScopeWhere,
   requireWritableLeaf,
-  resolveIctLeaves,
 } from './ict-devices-scope.helper';
 
 /**
@@ -54,21 +44,7 @@ export class IctDevicesService {
   ) {}
 
   async listDevices(actor: IctActor, query: IctDeviceListQueryDto) {
-    const leaves = await resolveIctLeaves(this.prisma, this.grants, actor, ICT_OPERATION.DEVICE_LIST);
-    const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
-    const where = { tenant_id: actor.tenantId, organization_id: { in: leaves } };
-    const [rows, total] = await Promise.all([
-      this.prisma.ict_devices.findMany({
-        where,
-        select: ICT_DEVICE_SELECT,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
-      }),
-      this.prisma.ict_devices.count({ where }),
-    ]);
-    const page = toCursorPage(rows, limit, total);
-    return { data: page.data.map(toIctDeviceView), meta: page.meta };
+    return listIctDevices(this.prisma, this.grants, actor, query);
   }
 
   async registerDevice(actor: IctActor, dto: IctDeviceRegisterDto) {
@@ -108,7 +84,7 @@ export class IctDevicesService {
 
   async correctCustody(actor: IctActor, deviceId: string, dto: IctDeviceCustodyCorrectionDto) {
     const op = ICT_OPERATION.DEVICE_CORRECT;
-    const device = await this.findScopedDevice(actor, deviceId, op);
+    const device = await findScopedIctDevice(this.prisma, this.grants, actor, deviceId, op);
     const digest = ictSemanticDigest(op.operationId, actor.actorId, {
       device_id: device.id,
       expected_version: dto.expected_version,
@@ -134,51 +110,7 @@ export class IctDevicesService {
   }
 
   async listCustodyEvents(actor: IctActor, deviceId: string, query: IctDeviceListQueryDto) {
-    const device = await this.findScopedDevice(actor, deviceId, ICT_OPERATION.DEVICE_CUSTODY_LIST);
-    const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
-    const where = {
-      tenant_id: actor.tenantId,
-      organization_id: device.organization_id,
-      device_id: device.id,
-    };
-    const [rows, total] = await Promise.all([
-      this.prisma.ict_device_custody_events.findMany({
-        where: { ...where, sequence_no: { gt: decodeSequenceCursor(query.after) } },
-        select: ICT_CUSTODY_EVENT_SELECT,
-        orderBy: [{ sequence_no: 'asc' }],
-        take: limit + 1,
-      }),
-      this.prisma.ict_device_custody_events.count({ where }),
-    ]);
-    const hasMore = rows.length > limit;
-    const data = rows.slice(0, limit);
-    const last = data.at(-1);
-    return {
-      data: data.map(toIctCustodyEventView),
-      meta: {
-        total,
-        limit,
-        hasMore,
-        nextCursor: hasMore && last ? encodeSequenceCursor(last.sequence_no) : null,
-      },
-    };
-  }
-
-  /** Uniform 404 for unknown, sibling-school and foreign-tenant ids alike. */
-  private async findScopedDevice(
-    actor: IctActor,
-    deviceId: string,
-    op: (typeof ICT_OPERATION)[keyof typeof ICT_OPERATION],
-  ) {
-    const leaves = await resolveIctLeaves(this.prisma, this.grants, actor, op);
-    const device = await this.prisma.ict_devices.findFirst({
-      where: deviceScopeWhere(actor.tenantId, leaves, deviceId),
-      select: ICT_DEVICE_SELECT,
-    });
-    if (!device) {
-      logIctDenial(op.operationId, 'resource_out_of_scope');
-      throw ictDeviceNotFound();
-    }
-    return device;
+    const device = await findScopedIctDevice(this.prisma, this.grants, actor, deviceId, ICT_OPERATION.DEVICE_CUSTODY_LIST);
+    return listIctCustodyEvents(this.prisma, actor, device, query);
   }
 }

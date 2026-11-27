@@ -2,8 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
-import { assertDocumentAccess } from './documents-access';
+import {
+  assertDocumentAccess,
+  documentSchoolScopeWhere,
+} from './documents-access';
 import type { AppRole } from '../auth/app-roles';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   DOCUMENT_SELECT,
   toDocumentDto,
@@ -22,12 +26,12 @@ import {
 } from './documents-list.helper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
-import { atTimestampVersion } from '../common/timestamp-version';
+import { updateDocumentMetadata } from './documents-update.helper';
 
 export type { DocumentAccessLogDto } from './document-access-log.helper';
 
 /**
- * DocumentsManagerService — tenant-scoped reads and metadata updates for the
+ * DocumentsManagerService — tenant- and school-scoped (INV-TENANCY-013) reads and metadata updates for the
  * `documents` table. Tenant is ALWAYS resolved from the caller's JWT subject
  * (via profiles); a caller with no tenant gets an honest not-found, never a
  * cross-tenant row.
@@ -51,11 +55,17 @@ export class DocumentsManagerService {
     userId: string,
     id: string,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<DocumentRow | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     const row = await this.prisma.documents.findFirst({
-      where: { id, tenant_id: tenantId, ...LIVE_USABLE_DOCUMENT },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...LIVE_USABLE_DOCUMENT,
+        ...documentSchoolScopeWhere(scope, userId),
+      },
       select: DOCUMENT_SELECT,
     });
     if (!row) return null;
@@ -67,10 +77,18 @@ export class DocumentsManagerService {
     userId: string,
     roles: readonly AppRole[] | undefined,
     query: ListDocumentsQueryDto,
+    scope?: ActorOrganizationScope,
   ): Promise<DocumentListResponseDto> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Tenant not found');
-    return listVisibleDocuments(this.prisma, tenantId, userId, roles, query);
+    return listVisibleDocuments(
+      this.prisma,
+      tenantId,
+      userId,
+      roles,
+      query,
+      scope,
+    );
   }
 
   /** GET /documents/:id — the single document, mapped to the portal shape. */
@@ -78,8 +96,9 @@ export class DocumentsManagerService {
     userId: string,
     id: string,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<DocumentDto> {
-    const row = await this.ownedDoc(userId, id, roles);
+    const row = await this.ownedDoc(userId, id, roles, scope);
     if (!row) throw new NotFoundException('Document not found');
     await recordDocumentAccess(
       this.prisma,
@@ -106,6 +125,7 @@ export class DocumentsManagerService {
     userId: string,
     id: string,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<{ url: string }> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Document not found');
@@ -115,6 +135,7 @@ export class DocumentsManagerService {
       userId,
       id,
       roles,
+      scope,
     });
   }
 
@@ -128,8 +149,9 @@ export class DocumentsManagerService {
     userId: string,
     id: string,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<DocumentAccessLogDto[]> {
-    const row = await this.ownedDoc(userId, id, roles);
+    const row = await this.ownedDoc(userId, id, roles, scope);
     if (!row) throw new NotFoundException('Document not found');
     return listDocumentAccess(this.prisma, row.tenant_id, row.id);
   }
@@ -140,59 +162,17 @@ export class DocumentsManagerService {
     id: string,
     dto: UpdateDocumentDto,
     roles?: readonly AppRole[],
+    scope?: ActorOrganizationScope,
   ): Promise<DocumentDto> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Document not found');
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.documents.findFirst({
-        where: { id, tenant_id: tenantId, deleted_at: null },
-        select: {
-          id: true,
-          access_level: true,
-          uploaded_by: true,
-          updated_at: true,
-        },
-      });
-      if (!existing) throw new NotFoundException('Document not found');
-      assertDocumentAccess(existing, roles, userId);
-
-      const data: Record<string, unknown> = { updated_at: new Date() };
-      if (dto.title !== undefined) data.title = dto.title;
-      if (dto.description !== undefined) data.description = dto.description;
-      if (dto.document_type !== undefined) data.category = dto.document_type;
-      if (dto.access_level !== undefined) {
-        data.access_level = dto.access_level;
-      } else if (dto.is_public === true) {
-        data.access_level = 'public';
-      } else if (
-        dto.is_public === false &&
-        existing.access_level === 'public'
-      ) {
-        // `is_public` is a lossy compatibility projection. False may demote an
-        // actually-public row, but must preserve every existing restricted tier.
-        data.access_level = 'staff';
-      }
-
-      const changed = await tx.documents.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          deleted_at: null,
-          access_level: existing.access_level,
-          updated_at: atTimestampVersion(existing.updated_at),
-        },
-        data,
-      });
-      if (changed.count !== 1) {
-        throw new NotFoundException('Document changed; retry the request');
-      }
-
-      const row = await tx.documents.findFirst({
-        where: { id, tenant_id: tenantId, deleted_at: null },
-        select: DOCUMENT_SELECT,
-      });
-      if (!row) throw new NotFoundException('Document not found');
-      return toDocumentDto(row);
+    return updateDocumentMetadata(this.prisma, {
+      tenantId,
+      userId,
+      id,
+      dto,
+      roles,
+      scope,
     });
   }
 }

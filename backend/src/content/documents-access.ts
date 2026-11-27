@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * R72: FAIL-CLOSED access model. Only these levels are broadly staff-readable
@@ -70,6 +71,23 @@ export function documentVisibilityWhere(
       { uploaded_by: userId },
     ],
   };
+}
+
+/**
+ * INV-TENANCY-013 — school predicate for every documents read and write.
+ * `documents` carries no school column, so a school is never provable for a
+ * row someone else uploaded. A caller whose route-authorizing rows are bound
+ * to schools (ADR-006 leaf grants) therefore matches only their OWN uploads;
+ * every other tenant row is answered exactly like a missing one. Only a
+ * tenant-wide grant keeps tenant-wide visibility. A missing scope fails
+ * closed to the same own-uploads predicate, never to the whole tenant.
+ */
+export function documentSchoolScopeWhere(
+  scope: ActorOrganizationScope | undefined,
+  userId: string,
+): Prisma.documentsWhereInput {
+  if (scope?.tenantWide) return {};
+  return { uploaded_by: userId };
 }
 
 /**

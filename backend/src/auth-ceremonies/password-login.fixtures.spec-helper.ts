@@ -148,6 +148,9 @@ export function passwordLoginHarness(
     authenticator as never,
     { idleMs: 600000, absoluteMs: 3600000, loginAttemptMs: 30000, refreshAttemptMs: 10000 },
     () => 0,
+    // The INV-SEC-082 refusal floor has its own spec; these budget cases send
+    // many sequential refusals and assert outcomes, not latency.
+    { refusalFloorMs: 0 },
   );
   const config = loadPasswordLoginBudgetConfig(env);
   const instances = [

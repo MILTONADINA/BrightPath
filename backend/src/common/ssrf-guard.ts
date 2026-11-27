@@ -15,18 +15,28 @@ import { isIP } from 'node:net';
  * implementation.
  */
 
-/** Returns true for a loopback / private / link-local / metadata IPv4. */
+/**
+ * Returns true for an IPv4 that is not a public unicast destination. This is
+ * the ONE authoritative non-public IPv4 list (INV-SEC-081); every egress
+ * vetting path (assertSafeFetchUrl, SMTP test, gateway URL validator, webhook
+ * vetting) consumes it.
+ */
 export function isBlockedIpv4(address: string): boolean {
   const parts = address.split('.').map((p) => Number(p));
   if (parts.length !== 4 || parts.some((p) => Number.isNaN(p))) return true;
-  const [a, b] = parts;
+  const [a, b, c] = parts;
   if (a === 127) return true; // 127.0.0.0/8 loopback
   if (a === 10) return true; // 10.0.0.0/8 private
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 private
   if (a === 192 && b === 168) return true; // 192.168.0.0/16 private
   if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local + metadata
   if (a === 0) return true; // 0.0.0.0/8 "this host"
-  return false;
+  if (a === 100 && b >= 64 && b <= 127) return true; // 100.64/10 shared CGNAT
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true; // 192.0.0/24 special, 192.0.2/24 TEST-NET-1
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18/15 benchmarking
+  if (a === 198 && b === 51 && c === 100) return true; // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // TEST-NET-3
+  return a >= 224; // 224/4 multicast, 240/4 reserved, broadcast
 }
 
 /**
@@ -86,6 +96,14 @@ export function isBlockedIpv6(address: string): boolean {
   }
   if ((groups[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((groups[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  if ((groups[0] & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local (deprecated)
+  if (groups[0] === 0x2001 && groups[1] === 0) return true; // 2001::/32 Teredo (embeds IPv4)
+  if ((groups[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+  if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true; // 2001:db8::/32 documentation
+  // Translation prefixes route to an embedded IPv4 (possibly internal):
+  // 64:ff9b::/96 well-known and 64:ff9b:1::/48 local-use NAT64, 2002::/16 6to4.
+  if (groups[0] === 0x64 && groups[1] === 0xff9b) return true;
+  if (groups[0] === 0x2002) return true;
   return false;
 }
 
@@ -120,7 +138,7 @@ export async function assertSafeFetchUrl(rawUrl: string): Promise<URL> {
     );
   }
 
-  const host = url.hostname;
+  const host = url.hostname.replace(/^\[|\]$/g, '');
 
   // IP literal in the host — block directly without a DNS lookup.
   if (isIP(host)) {

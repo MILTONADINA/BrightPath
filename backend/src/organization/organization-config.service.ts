@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  type ActorOrganizationScope,
+  requiredOrganizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 export interface OrgSchoolWithCounts {
   id: string;
@@ -45,16 +49,22 @@ export class OrganizationConfigService {
    * Per-school active student + non-deleted staff counts for the caller tenant.
    * The legacy `schools` table is not always provisioned at signup, so this
    * returns `[]` for fresh accounts rather than erroring.
+   *
+   * INV-TENANCY-013: every query carries the schools of the route-authorizing
+   * role rows; a school-bound principal lists and counts only those schools,
+   * and a missing scope matches nothing.
    */
   async getSchoolsWithCounts(
     userId: string,
     jwtTenantId?: string,
+    scope: ActorOrganizationScope = { tenantWide: false, organizationIds: [] },
   ): Promise<OrgSchoolWithCounts[]> {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
     if (!tenantId) return [];
+    const school = requiredOrganizationRecordScopeWhere(scope);
 
     const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, ...school },
       select: {
         id: true,
         name: true,
@@ -70,6 +80,7 @@ export class OrganizationConfigService {
         by: ['organization_id'],
         where: {
           tenant_id: tenantId,
+          ...school,
           deleted_at: null,
           current_status: 'active',
         },
@@ -77,7 +88,7 @@ export class OrganizationConfigService {
       }),
       this.prisma.staff.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, ...school, deleted_at: null },
         _count: { id: true },
       }),
     ]);

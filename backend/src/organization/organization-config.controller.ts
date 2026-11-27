@@ -5,6 +5,7 @@ import {
   Body,
   Param,
   NotFoundException,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -16,13 +17,21 @@ import {
 import { OrganizationConfigService } from './organization-config.service';
 import { OrganizationConfigWriteService } from './organization-config-write.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { SaveTenantConfigDto } from './dto/save-tenant-config.dto';
 import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
+
+const SCHOOL_COUNT_READ_ROLES = [
+  UserRole.OWNER,
+  UserRole.ORG_ADMIN,
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+] as const;
 
 @ApiTags('Organization')
 @ApiBearerAuth('supabase-jwt')
@@ -48,7 +57,9 @@ export class OrganizationConfigController {
     return this.configWriteService.getTierDetails(user.sub, user.tenant_id);
   }
 
-  @SkipRoles()
+  // INV-TENANCY-013: school administration only, confined to the schools of
+  // the route-authorizing role rows (a school-A grant never lists school B).
+  @Roles(...SCHOOL_COUNT_READ_ROLES)
   @Get('schools-with-counts')
   @ApiOperation({
     summary: 'List caller-tenant schools with student/staff counts',
@@ -58,8 +69,15 @@ export class OrganizationConfigController {
     description: 'Schools with counts returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getSchoolsWithCounts(@CurrentUser() user: AuthUser) {
-    return this.configService.getSchoolsWithCounts(user.sub, user.tenant_id);
+  getSchoolsWithCounts(
+    @CurrentUser() user: AuthUser,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.configService.getSchoolsWithCounts(
+      user.sub,
+      user.tenant_id,
+      req.organizationScope,
+    );
   }
 
   @SkipRoles()

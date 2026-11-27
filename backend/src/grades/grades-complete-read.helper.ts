@@ -2,6 +2,7 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import { Prisma } from '@prisma/client';
 import {
   assertMaterializationWithinLimit,
   materializedPageWeight,
@@ -58,7 +59,11 @@ export function loadCompleteGpaRows(
   prisma: PrismaService,
   tenantId: string,
   studentId: string,
-  options: { publishedOnly?: boolean } = {},
+  options: {
+    publishedOnly?: boolean;
+    /** INV-TENANCY-013: the caller's school predicate on the learner. */
+    students?: Prisma.studentsWhereInput;
+  } = {},
 ) {
   // INV-TRUTH-004: GPA is a reduction over every enrollment, so a short page is
   // the only completion signal; the old fixed 1000-row cap biased the result.
@@ -71,6 +76,7 @@ export function loadCompleteGpaRows(
           student_id: studentId,
           grade: { not: null },
           ...(options.publishedOnly ? { published_at: { not: null } } : {}),
+          ...(options.students ? { students: options.students } : {}),
         },
         select: {
           id: true,

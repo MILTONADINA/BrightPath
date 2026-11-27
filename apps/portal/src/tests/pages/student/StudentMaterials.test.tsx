@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -117,5 +117,10 @@ describe('StudentMaterials', () => {
     const { findByTestId, queryByTestId } = wrap(<StudentMaterials />);
     expect(await findByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
     expect(queryByTestId('StudentMaterialsList')).toBeNull();
+  });
+
+  it('requests materials for the enrolled subject ids in the caller tenant', async () => {
+    wrap(<StudentMaterials />);
+    await waitFor(() => expect(h.service.getCourseMaterials).toHaveBeenCalledWith(['course-1'], 't1'));
   });
 });

@@ -64,6 +64,9 @@ function setup(
     },
   };
   const prisma = {
+    // ADR-006: the read routes scope the request by the caller's staff rows too.
+    user_roles: tx.user_roles,
+    transcript_requests: tx.transcript_requests,
     transcript_fee_obligations: {
       findFirst: jest.fn().mockImplementation(({ where }) => {
         if (where.intent_id) return Promise.resolve(opts.replay ?? null);
@@ -233,13 +236,13 @@ describe('FR-020 transcript fee is an exact-money obligation', () => {
       USER,
       expect.any(Object),
     );
-    expect(current).toHaveBeenCalledWith(REQUEST, TENANT);
+    expect(current).toHaveBeenCalledWith(REQUEST, TENANT, USER);
   });
 
   it('FR-020 read refuses with 404 when no obligation is recorded', async () => {
     const { service } = setup({ current: null });
     await expect(
-      service.getCurrentObligation(REQUEST, TENANT),
+      service.getCurrentObligation(REQUEST, TENANT, USER),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

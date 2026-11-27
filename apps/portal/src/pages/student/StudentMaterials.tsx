@@ -95,8 +95,7 @@ const StudentMaterials = () => {
     queryFn: async () => {
       if (!enrolledCourses || enrolledCourses.length === 0 || !profile?.tenant_id) return [];
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const courseIds = enrolledCourses.map((c: any) => c.id);
+      const courseIds = enrolledCourses.map((c) => c.id);
       return studentPortalService.getCourseMaterials(courseIds, profile.tenant_id);
     },
     enabled: !!enrolledCourses && enrolledCourses.length > 0 && !!profile?.tenant_id,

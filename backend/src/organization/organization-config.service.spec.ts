@@ -4,6 +4,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationConfigService } from './organization-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+/** A tenant-wide grant (organization_id IS NULL): INV-TENANCY-013 adds no school predicate. */
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] as string[] };
+
 describe('OrganizationConfigService', () => {
   let service: OrganizationConfigService;
 
@@ -46,7 +49,11 @@ describe('OrganizationConfigService', () => {
         { organization_id: 'o1', _count: { id: 5 } },
       ]);
 
-      const result = await service.getSchoolsWithCounts('user-1', 'tenant-1');
+      const result = await service.getSchoolsWithCounts(
+        'user-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       // JWT tenant used directly — no profile lookup
       expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
@@ -76,7 +83,11 @@ describe('OrganizationConfigService', () => {
       mockPrisma.students.groupBy.mockResolvedValue([]);
       mockPrisma.staff.groupBy.mockResolvedValue([]);
 
-      const result = await service.getSchoolsWithCounts('user-1');
+      const result = await service.getSchoolsWithCounts(
+        'user-1',
+        undefined,
+        TENANT_WIDE,
+      );
 
       expect(mockPrisma.profiles.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
@@ -257,7 +268,11 @@ function f62ConfigClaiming(config: Record<string, unknown>) {
 
 it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET', async () => {
   const claimed = {
-    approvals: { registration: 'approved', research: 'approved', family: 'tertiary' },
+    approvals: {
+      registration: 'approved',
+      research: 'approved',
+      family: 'tertiary',
+    },
   };
   const { prisma, service } = f62ConfigClaiming(claimed);
   await expect(
@@ -320,14 +335,15 @@ it('BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be pro
   ).resolves.toEqual({ config: claimed });
 
   const model = F62IM.buildInstitutionModel();
-  const claim = (intent: string, over: Record<string, unknown>) => ({
-    organization_id: F62IM.SCHOOL,
-    intent_id: intent,
-    claim_id: 'CLAIM-REG-001',
-    source_class: 'candidate' as const,
-    source_trace: ['BLUEPRINT.md#chapter-19'],
-    ...over,
-  }) as never;
+  const claim = (intent: string, over: Record<string, unknown>) =>
+    ({
+      organization_id: F62IM.SCHOOL,
+      intent_id: intent,
+      claim_id: 'CLAIM-REG-001',
+      source_class: 'candidate' as const,
+      source_trace: ['BLUEPRINT.md#chapter-19'],
+      ...over,
+    }) as never;
 
   await expect(
     model.claims.recordClaim(

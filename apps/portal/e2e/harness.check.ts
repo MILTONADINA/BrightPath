@@ -269,9 +269,24 @@ describe('one sign-in per principal per run, and a TOTP window only when it was 
       `at most three list A spec files sign the shared administrator in; found ${signsAdminIn.length}: ${signsAdminIn.join(', ')}`,
     );
   });
-  it('the reused state stays in the worker memory: no storage-state file to leak or to delete', () => {
+  it('the reused state is the worker memory plus a storage-state file under the Playwright output dir only', () => {
+    // A failed test replaces the worker, so memory alone re-signed the principal in after every failure (third
+    // staging run: nine full-school-ops-b journeys starved). The kept state therefore also lives in one file per
+    // spec file and principal, under the run's output directory (git-ignored, emptied at every run start).
     const fixture = code('e2e/auth.fixture.ts');
-    assert.doesNotMatch(fixture, /storageState|writeFileSync|appendFileSync/);
+    assert.doesNotMatch(fixture, /storageState|writeFileSync|appendFileSync/, 'the fixture writes no file itself');
     assert.match(fixture, /const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>\(\)/);
+    const store = code('e2e/session-state.ts');
+    assert.match(store, /join\(testInfo\.project\.outputDir, '\.auth', spec, `\$\{principal\}\.json`\)/);
+    assert.match(store, /context\.storageState\(\{ path \}\)/);
+    assert.match(store, /chmodSync\(path, 0o600\)/);
+    assert.doesNotMatch(store, /writeFileSync|appendFileSync|console\./, 'only Playwright writes the state; nothing prints it');
+    assert.equal((store.match(/storageState\(/g) ?? []).length, 1, 'one write site, to the output-dir path');
+  });
+  it('a read-only describe may share a fresh-sign-in principal, but a journey that signs in fresh never shares', () => {
+    for (const role of FRESH_SIGN_IN_PRINCIPALS) {
+      assert.equal(usesSharedSession(role, false, true), true, `${role} shares inside a read-only describe`);
+      assert.equal(usesSharedSession(role, true, true), false, `${role} signing in fresh never shares`);
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { skipToursLikeAUser } from './list-a-tour';
 import { declareAuditSearchJourney } from './list-a-audit';
+import { declareSchoolReportJourney } from './list-a-report-view';
 import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
@@ -23,7 +24,9 @@ import { expectAuthenticatedView } from './authenticated-view';
  * identifier (FR-002/FR-006, 5 per 900 s) and every spec file is a fresh worker
  * process with a fresh browser, so one file per journey group would sign the
  * administrator in once per file. Both journeys drive the administrator's
- * attendance policy, so they share this file's single sign-in.
+ * attendance policy, so they share this file's single sign-in. For the same
+ * budget it then declares the school report projection journey
+ * (list-a-report-view.ts), which opens the daily attendance projection.
  */
 const SESSION_ID = `e2e-${Date.now().toString(36)}`;
 /** A second configured session of the same policy, committed and then corrected (BP-ATTENDANCE-CORRECT-001). */
@@ -200,3 +203,6 @@ declareListAJourney('attendance', ['admin', 'teacher'], {}, () =>
 
 // The administrator's audit search journey, in the sign-in this file already made (see the file docblock).
 declareAuditSearchJourney();
+
+// The administrator's school report projection journey (list A row 43), same sign-in.
+declareSchoolReportJourney();

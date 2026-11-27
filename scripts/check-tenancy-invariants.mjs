@@ -730,8 +730,11 @@ export const TRIAGE_CLASSES = Object.freeze([
 // site. 1 FIX (the proven deprovision leak, so deleting its predicate again is a
 // gate failure), 0 IDENTITY_LIFECYCLE (those were already catalogued), 303
 // BASELINE with a reason and a citation each.
+// 2026-11-27: 306 rows, 305 BASELINE. Two rows added for the invitation
+// account-setup ceremony (pre-membership token lookup and tenant-less profile
+// create), reviewed independently before merge; see the triage file preamble.
 export const TRIAGE_SIZE = 306;
-export const TRIAGE_SHA256 = '309c65462aace214e8a0de1f9687f88ef55387ed2a68251023e9e442b4f1e676';
+export const TRIAGE_SHA256 = '873022a5bd504f5b5703e0f65a37f83ac3248d9e045e730c7fd8f0a2baa3d9cb';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;

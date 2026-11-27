@@ -270,6 +270,42 @@ budget and entitlement mutations. Each failed the test and each restore passed.
   `NOT_PROVEN: BP-FILE-ATTACH-001 FR-025 (...)`. They are describe titles, and no
   `it` title carries an id or the FR label.
 
+### Round 2: record-boundaries attachment accepted non-USABLE files (major, fixed)
+
+- Defect: `backend/src/record-boundaries/messages/message-attachment-accept.helper.ts`
+  (`assertAcceptedAttachments`, used by the direct and class message services)
+  bound any confirmed chat-attachment row of the sender. It did not require
+  `lifecycle_state` USABLE, so a RESERVED, QUARANTINED, SCAN_PENDING, REJECTED,
+  EXPIRED, CLEANUP_PENDING, PURGED or CONFLICT file (the states in
+  `file_records_lifecycle_state_check`, migration
+  `20261110124401_54_file_lifecycle_issued_documents.sql`) could attach. This is
+  the same defect class as the sibling `messages-attachment.helper.ts`.
+  `BP-FILE-ATTACH-001` requires "one conclusively usable object", and its
+  `BP-FILE-ATTACH-AC-001` says a "rejected/quarantined/expired object ... cannot
+  attach". Feature 31 FR-027 counts an "attachment failure" among the cases that
+  must not disclose or fabricate delivery.
+- Fix: the lookup now also requires `lifecycle_state: 'USABLE'`. The tenant,
+  uploader, category and deletion predicates are unchanged. A non-usable file is
+  refused like a missing id, with the same `MESSAGE_ATTACHMENT_NOT_ACCEPTED` code
+  and message, and the whole message is refused.
+- Test: `message-attachment-accept.lifecycle.spec.ts`. An in-memory `file_records`
+  double evaluates the helper's own where clause. A USABLE own file is accepted.
+  Each of the 8 other states is refused for the owning tenant, alone and next to
+  a USABLE file. Another tenant's file, USABLE or not, gets the same refusal
+  string as an own QUARANTINED file. No title carries a requirement id or FR
+  label, so no row is credited.
+- Mutation proofs (command: `npx jest
+  src/record-boundaries/messages/message-attachment-accept.lifecycle.spec.ts
+  --maxWorkers=3`), each restored from a saved copy:
+  - M4, USABLE predicate removed (the pre-fix behaviour):
+    `Tests:       9 failed, 1 passed, 10 total`. Restored:
+    `Tests:       10 passed, 10 total`.
+  - M5, tenant predicate removed: `Tests:       1 failed, 9 passed, 10 total`.
+    Restored: `Tests:       10 passed, 10 total`.
+- Who receives a message changes in one way only: a direct or class message
+  carrying a non-USABLE attachment is now refused, so nobody receives it.
+  Recipients of every other message are unchanged.
+
 ## Out of scope (unchanged)
 
 FR-024 (no registered id covers it fully) and FR-016 (undecided restored-version

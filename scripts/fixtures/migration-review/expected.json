@@ -19,7 +19,9 @@
     ],
     "dynamic-ddl": ["*:DYNAMIC_DDL", "fixture_dynamic:POLICY_MISSING", "fixture_dynamic:RLS_DISABLED"],
     "later-fix": [],
-    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED"],
+    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED", "fixture_disabled:RLS_WEAKENED"],
+    "weakened-sealed": [],
+    "weakened-open": ["fixture_open:RLS_WEAKENED"],
     "history-state-registered": [],
     "history-state-unpinned": [
       "fixture_payment_holds:HISTORY_NOT_APPEND_ONLY",

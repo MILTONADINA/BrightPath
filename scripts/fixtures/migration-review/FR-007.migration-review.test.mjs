@@ -120,7 +120,15 @@ test('a later migration disabling RLS on a reviewed table is caught by replay', 
     { name: '20261111000000_15_oops.sql', sql: '-- Restore path: re-enable.\nALTER TABLE public.enrolment_exits DISABLE ROW LEVEL SECURITY;' },
   ];
   const got = evaluate(files, REVIEW_ALL).findings.map((f) => `${f.table}:${f.reason}`);
-  assert.deepEqual(got, ['enrolment_exits:RLS_DISABLED']);
+  assert.deepEqual(got.sort(), ['enrolment_exits:RLS_DISABLED', 'enrolment_exits:RLS_WEAKENED']);
+});
+
+test('panel finding 9: a reviewed migration disabling RLS on a PRE-EXISTING table is RLS_WEAKENED', () => {
+  const old = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_open (id uuid PRIMARY KEY);\nALTER TABLE public.legacy_open ENABLE ROW LEVEL SECURITY;' };
+  const later = { name: '20261111000000_15_oops.sql', sql: '-- Restore path: re-enable.\nALTER TABLE public.legacy_open DISABLE ROW LEVEL SECURITY;' };
+  const baseline = { preexisting: populationOf([old]), ceiling: 0, entries: [], historyDebtCeiling: 0 };
+  const got = evaluate([old, later], baseline).findings.map((f) => `${f.file}:${f.table}:${f.reason}`);
+  assert.deepEqual(got, [`${later.name}:legacy_open:RLS_WEAKENED`]);
 });
 
 const OLD = { name: '20200101000000_old.sql', sql: 'CREATE TABLE public.legacy_thing (id uuid PRIMARY KEY);' };

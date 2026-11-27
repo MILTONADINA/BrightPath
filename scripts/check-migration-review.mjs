@@ -26,6 +26,13 @@
  *                           ... RENAME, triggers, functions, SET ROLE, SECURITY
  *                           DEFINER); assertions, RAISE, PERFORM, SELECT ... INTO and
  *                           guarded ADD CONSTRAINT / ADD COLUMN are not
+ *   RLS_WEAKENED            a reviewed migration after which ANY table (pre-existing
+ *                           ones too) is less closed to a client role: RLS left
+ *                           off, NO FORCE, or a restrictive / deny-only policy
+ *                           dropped or altered while a client role keeps a
+ *                           privilege and a permissive policy admitting rows with
+ *                           no equally strict replacement (judged on the end
+ *                           state after the whole file)
  *   IDENTITY_CLASS_EXPOSED  an IDENTITY_CONTROL_PLANE table without RLS, with a
  *                           policy admitting rows to anon/authenticated/public,
  *                           or with a table privilege for them (FR-014)
@@ -106,6 +113,7 @@ export const REASONS = Object.freeze([
   'HISTORY_NOT_APPEND_ONLY',
   'DYNAMIC_DDL',
   'IDENTITY_CLASS_EXPOSED',
+  'RLS_WEAKENED',
 ]);
 
 // ------------------------------------------------------------ scope classes
@@ -516,6 +524,39 @@ export function identityExposure(t, memberships = new Set()) {
   return out;
 }
 
+/**
+ * Panel finding 9, judged on the end state after the whole file: is `t` at least as closed to client
+ * roles as it was while the dropped (or altered) restrictive / deny-only policy `dropped` was in force?
+ *   - row level security must be on at the end of the file;
+ *   - sealed: no client role (anon, authenticated, public, or a role granted to one) keeps any table
+ *     privilege, so no policy can admit a client row; or
+ *   - for every client role the dropped policy applied to, either no permissive policy that admits rows
+ *     remains for that role and command (RLS then denies by default), or a restrictive policy covering
+ *     that role and command remains that admits no row or carries the same expressions.
+ * Returns the reason the table is weaker (null when it is not).
+ */
+export function weakerEndState(t, dropped, memberships = new Set()) {
+  if (!t.rls) return 'row level security is off at the end of the file';
+  const client = [...new Set([...CLIENT_ROLES, ...memberships])];
+  const real = client.filter((r) => r !== 'public');
+  const droppedRoles = dropped.roles ?? ['public'];
+  const affected = droppedRoles.includes('public') ? real : real.filter((r) => droppedRoles.includes(r));
+  if (affected.length === 0) return null;
+  const sealed = ![...(t.grants ?? new Map())].some(([role, privs]) => client.includes(role) && privs.size);
+  if (sealed) return null;
+  const applies = (p, r) => { const roles = p.roles ?? ['public']; return roles.includes('public') || roles.includes(r); };
+  const overlaps = (cmd) => cmd === 'all' || dropped.cmd === 'all' || cmd === dropped.cmd;
+  const covers = (cmd) => cmd === 'all' || cmd === dropped.cmd;
+  const same = (p) => p.usingExpr === dropped.usingExpr && p.checkExpr === dropped.checkExpr;
+  for (const r of affected) {
+    const policies = [...t.policies.values()].filter((p) => applies(p, r));
+    const open = policies.some((p) => p.permissive !== false && !isDenyOnly(p) && overlaps(p.cmd));
+    const replaced = policies.some((p) => p.permissive === false && covers(p.cmd) && (isDenyOnly(p) || same(p)));
+    if (open && !replaced) return `${r} keeps a privilege and a permissive policy admitting rows with no equally strict replacement`;
+  }
+  return null;
+}
+
 /** Tables the RLS control-plane allowlist classifies IDENTITY_CONTROL_PLANE (empty unless the class is listed). */
 export function identityAllowlisted(allowlist) {
   if (!allowlist || !Array.isArray(allowlist.classes) || !allowlist.classes.includes('IDENTITY_CONTROL_PLANE')) return new Set();
@@ -548,7 +589,16 @@ export function replay(files) {
   const headers = new Map();
   const declaredHistory = {};
   const memberships = new Set();
+  const weakenings = [];
+  let currentFile = null;
+  // Per file: table object -> { guards: [{name, policy, how}], disabled }. Judged once the file has run.
+  let pending = new Map();
+  const pend = (t) => {
+    if (!pending.has(t)) pending.set(t, { guards: [], disabled: false });
+    return pending.get(t);
+  };
   const get = (q) => (q.schema === 'public' ? tables.get(q.name) : undefined);
+  const guards = (p) => p && (p.permissive === false || isDenyOnly(p));
 
   /**
    * ALTER TABLE facts. `adds: false` applies only what removes facts (DROP COLUMN), for a DO body whose
@@ -561,7 +611,13 @@ export function replay(files) {
     const action = m[2];
     if (!t) return true;
     if (/\benable\s+row\s+level\s+security\b/i.test(action)) t.rls = true;
-    if (/\bdisable\s+row\s+level\s+security\b/i.test(action)) t.rls = false;
+    if (/\bdisable\s+row\s+level\s+security\b/i.test(action)) {
+      t.rls = false;
+      pend(t).disabled = true;
+    }
+    if (/\bno\s+force\s+row\s+level\s+security\b/i.test(action)) {
+      weakenings.push({ file: currentFile, table: t.name, detail: 'ALTER TABLE ... NO FORCE ROW LEVEL SECURITY' });
+    }
     if (adds) {
       for (const add of action.matchAll(new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
         t.columns.add(unquote(add[1]));
@@ -587,6 +643,8 @@ export function replay(files) {
   };
 
   for (const file of files) {
+    currentFile = file.name;
+    pending = new Map();
     const header = parseHeader(file.sql);
     headers.set(file.name, header);
     Object.assign(declaredHistory, header.history);
@@ -663,7 +721,7 @@ export function replay(files) {
         const rest = m[3];
         const cmd = (rest.match(/\bfor\s+(all|select|insert|update|delete)\b/i)?.[1] ?? 'all').toLowerCase();
         const parts = policyParts(rest);
-        t.policies.set(unquote(m[1]), {
+        const policy = {
           cmd,
           using: /\busing\s*\(/i.test(rest),
           withCheck: /\bwith\s+check\s*\(/i.test(rest),
@@ -671,7 +729,8 @@ export function replay(files) {
           permissive: parts.permissive ?? true,
           usingExpr: parts.usingExpr,
           checkExpr: parts.checkExpr,
-        });
+        };
+        t.policies.set(unquote(m[1]), policy);
         continue;
       }
       if ((m = s.match(new RegExp(`^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i')))) {
@@ -686,6 +745,7 @@ export function replay(files) {
           continue;
         }
         const parts = policyParts(m[3]);
+        if (guards(p)) pend(t).guards.push({ name, policy: { ...p }, how: 'ALTER POLICY' });
         if (parts.roles) p.roles = parts.roles;
         if (parts.usingExpr !== undefined) { p.using = true; p.usingExpr = parts.usingExpr; }
         if (parts.checkExpr !== undefined) { p.withCheck = true; p.checkExpr = parts.checkExpr; }
@@ -693,7 +753,10 @@ export function replay(files) {
       }
       if (/^(?:grant|revoke)\b/i.test(s) && applyGrant(s, tables, memberships)) continue;
       if ((m = s.match(new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(${QNAME})`, 'i')))) {
-        get(qualified(m[2]))?.policies.delete(unquote(m[1]));
+        const t = get(qualified(m[2]));
+        const name = unquote(m[1]);
+        if (t && guards(t.policies.get(name))) pend(t).guards.push({ name, policy: { ...t.policies.get(name) }, how: 'DROP POLICY' });
+        t?.policies.delete(name);
         continue;
       }
       if ((m = s.match(new RegExp(`^create\\s+(?:or\\s+replace\\s+)?(?:constraint\\s+)?trigger\\s+(${IDENT})\\s+(before|after|instead\\s+of)\\s+([\\s\\S]+?)\\s+on\\s+(${QNAME})([\\s\\S]*)$`, 'i')))) {
@@ -712,8 +775,20 @@ export function replay(files) {
         get(qualified(m[2]))?.triggers.delete(unquote(m[1]));
       }
     }
+    // End state after the whole file: a weakening only if the table ends up less closed to a client role.
+    for (const [t, { guards: dropped, disabled }] of pending) {
+      if (tables.get(t.name) !== t) continue; // dropped in this file: nothing left to read
+      if (disabled && !t.rls) {
+        weakenings.push({ file: file.name, table: t.name, detail: 'ALTER TABLE ... DISABLE ROW LEVEL SECURITY leaves row level security off' });
+        continue;
+      }
+      for (const g of dropped) {
+        const why = weakerEndState(t, g.policy, memberships);
+        if (why) weakenings.push({ file: file.name, table: t.name, detail: `${g.how} ${g.name} removes a restrictive or deny-only policy: ${why}` });
+      }
+    }
   }
-  return { tables, functions, dynamic, headers, declaredHistory, memberships };
+  return { tables, functions, dynamic, headers, declaredHistory, memberships, weakenings };
 }
 
 // ---------------------------------------------------------------- review
@@ -1074,6 +1149,10 @@ export function evaluate(files, baseline, options = {}) {
     reviewed.push(t.name);
     findings.push(...reviewTable(t, ctx));
   }
+  // Panel finding 9: a reviewed migration that weakens RLS on ANY table, pre-existing ones included.
+  for (const w of replayed.weakenings) {
+    if (reviewedFiles.has(w.file)) findings.push({ table: w.table, file: w.file, reason: 'RLS_WEAKENED', detail: w.detail });
+  }
   const entries = Array.isArray(baseline.entries) ? baseline.entries : [];
   if (entries.length > Number(baseline.ceiling ?? 0)) {
     problems.push(`baseline has ${entries.length} entries above its ceiling ${baseline.ceiling ?? 0}`);
@@ -1168,6 +1247,81 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   failures.push(...historyClassificationSelftest());
   failures.push(...dynamicDdlSelftest());
   failures.push(...reviewedDynamicBlockSelftest());
+  failures.push(...rlsWeakenedSelftest());
+  return failures;
+}
+
+/**
+ * RLS_WEAKENED cases (panel finding 9), judged on the end state after the whole later file: a drop
+ * replaced by something stricter passes; a drop that leaves the table open fails; a drop with every
+ * client grant revoked passes only if no client role keeps any privilege.
+ */
+export function rlsWeakenedSelftest() {
+  const failures = [];
+  const base = `-- Restore path: additive.
+CREATE TABLE public.fixture_weak (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);
+CREATE INDEX idx_fixture_weak_tenant ON public.fixture_weak (tenant_id);
+ALTER TABLE public.fixture_weak ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.fixture_weak FROM PUBLIC, anon;
+GRANT SELECT, INSERT ON public.fixture_weak TO authenticated;
+CREATE POLICY fixture_weak_read ON public.fixture_weak FOR SELECT TO authenticated USING (id IS NOT NULL);
+CREATE POLICY fixture_weak_tenant ON public.fixture_weak AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (tenant_id = (SELECT public.get_user_tenant_id()));
+CREATE POLICY fixture_weak_deny_insert ON public.fixture_weak FOR INSERT TO anon, authenticated WITH CHECK (false);
+`;
+  const run = (later) => evaluate([
+    { name: '20990101000000_weak.sql', sql: base },
+    { name: '20990101000001_later.sql', sql: `-- Restore path: forward-only.\n${later}\n` },
+  ], { preexisting: null, ceiling: 0, entries: [] }).findings.filter((f) => f.reason === 'RLS_WEAKENED');
+  const cases = [
+    ['dropping the restrictive tenant policy and leaving the permissive read open', 1,
+      'DROP POLICY fixture_weak_tenant ON public.fixture_weak;'],
+    ['dropping it and re-creating it later in the same file', 0,
+      `DROP POLICY fixture_weak_tenant ON public.fixture_weak;
+CREATE POLICY fixture_weak_tenant ON public.fixture_weak AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (tenant_id = (SELECT public.get_user_tenant_id()));`],
+    ['replacing it with a restrictive deny-all (stricter)', 0,
+      `DROP POLICY fixture_weak_tenant ON public.fixture_weak;
+CREATE POLICY fixture_weak_deny ON public.fixture_weak AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);`],
+    ['replacing it with a different, wider restrictive policy', 1,
+      `DROP POLICY fixture_weak_tenant ON public.fixture_weak;
+CREATE POLICY fixture_weak_tenant2 ON public.fixture_weak AS RESTRICTIVE FOR SELECT TO authenticated USING (true);`],
+    ['dropping it and the only permissive read (no admitting policy left)', 0,
+      `DROP POLICY fixture_weak_tenant ON public.fixture_weak;
+DROP POLICY fixture_weak_read ON public.fixture_weak;`],
+    ['dropping it with every client grant revoked', 0,
+      `REVOKE ALL ON public.fixture_weak FROM PUBLIC, anon, authenticated;
+DROP POLICY fixture_weak_tenant ON public.fixture_weak;
+DROP POLICY fixture_weak_deny_insert ON public.fixture_weak;`],
+    ['dropping it with grants revoked but one client privilege kept', 1,
+      `REVOKE INSERT ON public.fixture_weak FROM authenticated;
+DROP POLICY fixture_weak_tenant ON public.fixture_weak;`],
+    ['dropping the deny-only insert policy with authenticated revoked but anon re-granted and admitted', 1,
+      `REVOKE ALL ON public.fixture_weak FROM authenticated;
+GRANT INSERT ON public.fixture_weak TO anon;
+CREATE POLICY fixture_weak_anon_insert ON public.fixture_weak FOR INSERT TO anon WITH CHECK (true);
+DROP POLICY fixture_weak_deny_insert ON public.fixture_weak;`],
+    ['dropping the deny-only insert policy while INSERT stays granted and a permissive insert admits rows', 1,
+      `CREATE POLICY fixture_weak_insert ON public.fixture_weak FOR INSERT TO authenticated WITH CHECK (true);
+DROP POLICY fixture_weak_deny_insert ON public.fixture_weak;`],
+    ['ALTER POLICY widening the restrictive policy', 1,
+      'ALTER POLICY fixture_weak_tenant ON public.fixture_weak USING (true);'],
+    ['DISABLE ROW LEVEL SECURITY left off', 1,
+      'ALTER TABLE public.fixture_weak DISABLE ROW LEVEL SECURITY;'],
+    ['DISABLE then ENABLE in the same file', 0,
+      `ALTER TABLE public.fixture_weak DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.fixture_weak ENABLE ROW LEVEL SECURITY;`],
+    ['NO FORCE ROW LEVEL SECURITY', 1,
+      'ALTER TABLE public.fixture_weak NO FORCE ROW LEVEL SECURITY;'],
+    ['dropping the table outright', 0,
+      'DROP TABLE public.fixture_weak;'],
+  ];
+  for (const [label, want, later] of cases) {
+    const got = run(later);
+    if ((got.length > 0) !== (want > 0)) {
+      failures.push(`RLS weakened: ${label} must be ${want ? 'RLS_WEAKENED' : 'no finding'} (got [${got.map((f) => f.detail).join('; ')}])`);
+    }
+  }
   return failures;
 }
 

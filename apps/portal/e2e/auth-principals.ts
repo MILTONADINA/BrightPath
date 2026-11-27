@@ -170,7 +170,10 @@ export function resolvePrincipalCredentials(
     admin: adminCredentials(environment, seedCredentials),
     teacher: seededOrEnvironment(environment, seedCredentials, 'TEACHER', 'TEACHER'),
     parent: credentials(environment.E2E_PARENT_EMAIL, environment.E2E_PARENT_PASSWORD),
-    student: credentials(environment.E2E_STUDENT_EMAIL, environment.E2E_STUDENT_PASSWORD),
+    // The `student` journeys (full-school-ops-a clinical, counselling and boarding welfare audience; full-lms learner
+    // journeys) sign in as the only seeded `student` account: the synthetic learner seed/e2e-principals.sql writes
+    // (SYNTH_LEARNER_*, local accounts file). E2E_STUDENT_* still wins, exactly as it does for `learner`.
+    student: p3PrincipalCredentials(environment, seedCredentials, 'STUDENT', 'LEARNER'),
     // The finance PREPARER, not the approver: the statement journey opens
     // /finance/reports, which the portal offers to the preparer's `finance`
     // label but not to the approver's `bursar` label, and only the preparer
@@ -234,7 +237,7 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   admin: `E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (optional E2E_ADMIN_TOTP_SECRET), or SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
   teacher: `E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD, or SYNTH_TEACHER_EMAIL / SYNTH_TEACHER_PASSWORD in ${SEED_FILE}`,
   parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
-  student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',
+  student: `E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD, or SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
   finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
   financeApprover: `E2E_FINANCE_APPROVER_EMAIL / E2E_FINANCE_APPROVER_PASSWORD, or SYNTH_APPROVER_EMAIL / SYNTH_APPROVER_PASSWORD in ${SEED_FILE}`,
   stepup: `SYNTH_STEPUP_EMAIL / SYNTH_STEPUP_PASSWORD / SYNTH_STEPUP_TOTP_SECRET in ${SEED_FILE}`,

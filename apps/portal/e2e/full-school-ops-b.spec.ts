@@ -16,20 +16,23 @@ import { declareIctJourneys } from './full-school-ops-b-ict';
  * (OPS_B_FIXTURE_KEYS). harness.check.ts counts only list-a-*.spec.ts toward that budget, so
  * this file is a fourth administrator sign-in on a full run that it does not count.
  *
- * SEED NEEDS (none is written by deploy/selfhost/seed/e2e-principals.mjs today; each is a
- * name or id in the administrator's own school, listed in OPS_B_FIXTURE_KEYS):
+ * SEED (deploy/selfhost/seed/e2e-principals-p7.sql kinds 40-44, exported by e2e-principals-p7.mjs into
+ * e2e-fixtures.local.env; each is a name or id in the administrator's own school, listed in OPS_B_FIXTURE_KEYS):
  *   conduct    a case with an active protective measure and an allegation, and one non-final
- *              hearing of it with no receipts whose hearing day is today or later, fresh per run
- *   library    an available copy (identifier fresh per run), a borrower reference, a title
+ *              hearing of it with no receipts whose hearing day is today or later (consumed by a run: the export
+ *              names it only while it still has no receipt, so a fresh stack is needed to rerun the hearing)
+ *   library    an available copy, a borrower reference (a learner of the school), a title
  *   transport  a route with a draft that has stops, a trip with a free seat, one learner with
- *              guardian transport consent on record and one without
+ *              guardian custody on record and one without
  *   assets     an available asset with a custody version, a staff recipient, a stock item and a
  *              counted quantity that differs from its ledger on-hand
  *   ICT        none; the journey asserts the profile keeps the rows disabled
  *
- * Which seeded role the administrator holds for these routes (conduct purpose grants, library
- * desk, transport officer, asset and stock capabilities) is an open question for the seed: a
- * route the administrator may not open fails expectAuthenticatedView, never passes silently.
+ * Access on FIRST_SCHOOL_PORTAL_V1 (docs/release/P7_ROUTE_ACCESS_FINDINGS.md): no label owns the transport, asset
+ * journeys or ICT routes and no grant source defines their capabilities, so those journeys are NOT_PROVEN and assert
+ * the refusal the user sees and the server's refusal (not-proven-refusal.ts). The seed writes no grant: the conduct
+ * case list shows only school leaves where the caller holds a conduct purpose grant (FR-008), and no product route
+ * issues one to the administrator, so a conduct journey that finds no case reports that open question.
  *
  * Principal: the school administrator is `seededAdminPage`, seed.sh's role-holding administrator (SYNTH_ADMIN_*
  * read from the gitignored local accounts file by auth.fixture.ts; auth-principals.ts `seededAdmin`). It is never

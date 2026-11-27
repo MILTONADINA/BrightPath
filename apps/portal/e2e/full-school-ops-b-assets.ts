@@ -1,12 +1,21 @@
 import { test, expect } from './auth.fixture';
 import { expectAuthenticatedView } from './authenticated-view';
 import { declareOpsBJourney, opsBFixture } from './full-school-ops-b-gate';
+import { ADMIN_HOME, expectRefused, expectSentHome } from './not-proven-refusal';
 
 /**
  * Assets and stock (features 58 and 59): reserving and handing over an asset, the stock
  * advisories read and a physical stock count. Acquisition receipts, maintenance and disposal need
  * approvals by several separate actors (FR-001, FR-005, FR-007), and the seed has one
  * administrator, so they are not journeys here.
+ *
+ * The asset journeys workspace (/admin/asset-journeys: assignments, handovers, stock advisories) has no success path
+ * on FIRST_SCHOOL_PORTAL_V1 (docs/release/P7_ROUTE_ACCESS_FINDINGS.md row /admin/asset-journeys): feature-58 Release
+ * Status ("Not in list A, B or C ... Disabled; routes absent or denied"), its stage capabilities are working labels
+ * with no grant source ("a role label or rank grants none of them"), the route table gives the path no owner, and
+ * AssetJourneyAdmissionGuard (ASSET_JOURNEY_ADMITTED_OPERATIONS is empty) answers every journey operation 404
+ * RELEASE.OPERATION.DISABLED before any domain read. Those journeys are NOT_PROVEN and prove that refusal. The stock
+ * item screen (/admin/inventory/stock/:itemId) is owned by the `admin` label and stays a success journey.
  *
  * Copy comes from src/pages/asset-journeys (AssignmentsPanel, HandoverCard, AdvisoriesPanel)
  * and src/pages/inventory/asset-stock.
@@ -15,6 +24,7 @@ const ASSET = opsBFixture('E2E_ASSET_NAME');
 const RECIPIENT = opsBFixture('E2E_ASSET_RECIPIENT_NAME');
 const STOCK_ITEM = opsBFixture('E2E_STOCK_ITEM_ID');
 const COUNTED = opsBFixture('E2E_STOCK_COUNTED_QUANTITY');
+const WORKSPACE = /^assets and stock$/i;
 
 export function declareAssetJourneys(): void {
   declareOpsBJourney(
@@ -22,50 +32,28 @@ export function declareAssetJourneys(): void {
     { E2E_ASSET_NAME: ASSET, E2E_ASSET_RECIPIENT_NAME: RECIPIENT },
     () =>
       test.describe('school operations B: asset assignment and handover', () => {
-        test('BP-BLUEPRINT-0758-001: the administrator reserves an available asset for a recipient and hands it over once; the card then waits for the recipient to confirm', async ({
+        test('NOT_PROVEN: BP-BLUEPRINT-0758-001 reserving the seeded asset for a staff recipient and handing it over once (feature 58: not in FIRST_SCHOOL_PORTAL_V1, and asset.reservation.create / asset.handover.create have no grant source). Proven here only: the administrator is sent to the admin dashboard from /admin/asset-journeys without the workspace or a Reserve control, and the server answers the custody report 404 RELEASE.OPERATION.DISABLED', async ({
           seededAdminPage: page,
         }) => {
-          await page.goto('/admin/asset-journeys', { waitUntil: 'domcontentloaded' });
-          await expectAuthenticatedView(page, '/admin/asset-journeys', /^assets and stock$/i);
-          await page.getByRole('tab', { name: 'Assignments' }).click();
-
-          const reserve = page.getByRole('region', { name: 'Assign an asset' });
-          await reserve.getByRole('combobox', { name: /^Asset/ }).fill(ASSET);
-          await page.getByRole('option', { name: new RegExp(escapeRegExp(ASSET)) }).first().click();
-          await reserve.getByRole('combobox', { name: /^Recipient/ }).fill(RECIPIENT);
-          await page.getByRole('option', { name: RECIPIENT, exact: true }).first().click();
-          await reserve.getByRole('button', { name: 'Reserve for recipient' }).click();
-
-          const handovers = page.getByRole('region', { name: 'Handovers' });
-          await expect(handovers.getByText(`Reserved for ${RECIPIENT}. Hand it over to start the acknowledgement.`)).toBeVisible({
-            timeout: 20_000,
-          });
-          await handovers.getByRole('button', { name: 'Hand over' }).click();
-
-          await expect(handovers.getByText(`Handed to ${RECIPIENT}. Waiting for them to confirm.`)).toBeVisible({
-            timeout: 20_000,
-          });
-          await expect(handovers.getByText(/^Handover reference /)).toBeVisible();
-          // Exactly once: the handed-over card offers no second handover.
-          await expect(handovers.getByRole('button', { name: 'Hand over' })).toHaveCount(0);
+          await expectSentHome(page, '/admin/asset-journeys', ADMIN_HOME, WORKSPACE);
+          await expect(page.getByRole('button', { name: 'Reserve for recipient' })).toHaveCount(0);
+          await expect(page.getByRole('region', { name: 'Handovers' })).toHaveCount(0);
+          await expectRefused(page, '/assets/reports/custody', 404, 'RELEASE.OPERATION.DISABLED');
         });
       })
   );
 
   declareOpsBJourney('stock advisories', {}, () =>
     test.describe('school operations B: stock advisories', () => {
-      test('BP-BLUEPRINT-0761-001: stock advisories are read-only; the tab says nothing was ordered or charged and offers no order action', async ({
+      test('NOT_PROVEN: BP-BLUEPRINT-0761-001 the read-only stock advisories tab (feature 58: not in FIRST_SCHOOL_PORTAL_V1, asset.advisory.list has no grant source). Proven here only: the administrator is sent to the admin dashboard from /admin/asset-journeys without the advisories tab or any order action, and the server answers GET /assets/stores/advisories 404 RELEASE.OPERATION.DISABLED', async ({
         seededAdminPage: page,
       }) => {
-        await page.goto('/admin/asset-journeys', { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(page, '/admin/asset-journeys', /^assets and stock$/i);
-        await page.getByRole('tab', { name: 'Stock advisories' }).click();
-
-        const panel = page.getByRole('tabpanel');
-        await expect(panel.getByText('Advisory only, no order placed. Nothing was ordered or charged.')).toBeVisible({
-          timeout: 15_000,
-        });
-        await expect(panel.getByRole('button', { name: /order|purchase|pay/i })).toHaveCount(0);
+        await expectSentHome(page, '/admin/asset-journeys', ADMIN_HOME, WORKSPACE);
+        await expect(page.getByRole('tab', { name: 'Stock advisories' })).toHaveCount(0);
+        await expect(
+          page.getByRole('tabpanel', { name: 'Stock advisories' }).getByRole('button', { name: /order|purchase|pay/i })
+        ).toHaveCount(0);
+        await expectRefused(page, '/assets/stores/advisories', 404, 'RELEASE.OPERATION.DISABLED');
       });
     })
   );

@@ -3,6 +3,7 @@ import { test, expect } from './auth.fixture';
 import { declareListAJourney } from './list-a-gate';
 import { expectAuthenticatedView } from './authenticated-view';
 import { bffRead, expectRouteDenied, INVENTED_PLAN, SIGN_UP_PATHS } from './full-commercial-platform.helpers';
+import { expectRefused } from './not-proven-refusal';
 
 /**
  * P7 #48 browser journeys for the commercial platform: self-serve sign-up, subscriptions and billing, platform
@@ -118,14 +119,19 @@ declareListAJourney(
         await expectAuthenticatedView(page, '/platform/saas-lifecycle/subscriptions', /subscription lifecycle/i);
       });
 
-      test('feature 36 FR-009: commercial offers read as unavailable or listed, never as an invented free plan', async ({
+      test('NOT_PROVEN: BP-SAAS-CATALOG-001 the operator reading the commercial offers (feature 36 Release Status: BP-SAAS-CATALOG-001 is List C, disabled, post-launch; saas.catalog.manage has no grant source in release 1, OWNER-GRANT-001). Proven here only: the operator reaches the commercial offers console, which shows a refusal and never an offer list or an invented free plan, and the server refuses GET /platform/commercial-offers with 403', async ({
         operatorPage: page,
       }) => {
         await page.goto('/platform-admin/commercial-offers', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/platform-admin/commercial-offers', /commercial offers/i);
+        // The page's refusal state (CommercialOffersPage: the offers read failed) instead of any list or empty list.
+        await expect(page.getByRole('alert').first()).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByText('No offers have been drafted yet.')).toHaveCount(0);
+        await expect(page.getByRole('table', { name: 'Commercial offers' })).toHaveCount(0);
         expect(await page.locator('main, body').first().innerText()).not.toMatch(INVENTED_PLAN);
         const offers = await bffRead(page, '/platform/commercial-offers');
-        expect(offers.status, 'the operator reads the offers').toBe(200);
+        expect(offers.status, 'saas.catalog.manage is granted to no operator in release 1').toBe(403);
+        expect(offers.text).not.toMatch(INVENTED_PLAN);
       });
     }),
 );
@@ -136,11 +142,17 @@ declareListAJourney(
   {},
   () =>
     test.describe('P7 alumni', () => {
-      test('feature 44-50: staff reach the alumni manager and the alumni dashboard', async ({ seededAdminPage: page }) => {
+      // PORTAL FINDING (not fixed here, product code): apps/portal/src/pages/alumni/AlumniManager.tsx:47-55 renders the
+      // generic ErrorState "Failed to load" / "Please try again or contact support." for the server's capability
+      // refusal instead of a clear denied state, and offers a retry that can never succeed. The refusal code itself is
+      // unregistered (backend alumni-event-capability.guard.ts:94 ALUMNI.EVENT.CAPABILITY_REQUIRED is logged as
+      // registry_unknown_code by the error envelope). This journey pins what the user sees today.
+      test('NOT_PROVEN: BP-BLUEPRINT-0700-001 staff reaching the alumni manager and the alumni dashboard (feature 46 OWNER-EVENT-001: alumni events and the event feed stay disabled in V1; feature 50: alumni is entirely outside the first-school profile; feature 44/45: a role label creates no alumni authority). Proven here only: the administrator stays on /alumni but the alumni manager never renders and the page shows "Failed to load", and the server refuses the alumni events read both screens use with 403 ALUMNI.EVENT.CAPABILITY_REQUIRED', async ({ seededAdminPage: page }) => {
         await page.goto('/alumni', { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(page, '/alumni', /alumni manager/i);
-        await page.goto('/alumni/dashboard', { waitUntil: 'domcontentloaded' });
-        await expectAuthenticatedView(page, '/alumni/dashboard', /alumni dashboard/i);
+        await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBe('/alumni');
+        await expect(page.getByText('Failed to load', { exact: true })).toBeVisible({ timeout: 20_000 });
+        await expect(page.getByRole('heading', { name: /alumni manager/i })).toHaveCount(0);
+        await expectRefused(page, '/alumni/events', 403, 'ALUMNI.EVENT.CAPABILITY_REQUIRED');
       });
 
       test('NOT_PROVEN: BP-BLUEPRINT-0685-001 which grants admit the alumni directory is undecided; no contact is published by default', async ({

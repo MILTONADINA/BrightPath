@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { credentialsOf } from './auth.fixture';
-import type { AuthPrincipal } from './auth-principals';
+import { parseSeedCredentials, type AuthPrincipal } from './auth-principals';
 import { freshTotp } from './totp';
 
 /**
@@ -140,12 +141,31 @@ export async function elevateRoleGrant(page: Page, principal: AuthPrincipal, csr
 const SELFHOST = resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost');
 /** The local staging invitation capture (INVITATION_CAPTURE_ENABLED overlay), as seed/e2e-principals.mjs reads it. */
 const CAPTURE_FILE = process.env.BP_INVITATION_CAPTURE_FILE ?? '/tmp/bp-invitations.jsonl';
+/** The seeded, non-secret staging values file the other journey helpers read (full-school-ops-b-gate.ts, list-a-gate.ts). */
+const FIXTURES_PATH = process.env.BP_E2E_FIXTURES ?? resolve(SELFHOST, 'e2e-fixtures.local.env');
+
+/**
+ * The compose project of the staging stack: COMPOSE_PROJECT_NAME from the process environment wins, then the value
+ * seed/e2e-principals.mjs records in the fixtures file for the stack it seeded. Without either `docker compose` in
+ * deploy/selfhost would look at the default project, not the running stack, so the caller is told what to set.
+ */
+export function composeProjectName(environment: Record<string, string | undefined>, fixturesText: string | null): string {
+  const fromEnvironment = environment.COMPOSE_PROJECT_NAME?.trim();
+  if (fromEnvironment) return fromEnvironment;
+  const fromFixtures = fixturesText === null ? '' : (parseSeedCredentials(fixturesText).COMPOSE_PROJECT_NAME ?? '');
+  if (fromFixtures) return fromFixtures;
+  throw new Error(
+    'no compose project for the staging stack: export COMPOSE_PROJECT_NAME (or BP_BACKEND_CONTAINER), or re-run ' +
+      `seed/e2e-principals.mjs with COMPOSE_PROJECT_NAME set so it records it in ${FIXTURES_PATH}`,
+  );
+}
 
 function backendContainer(): string {
   if (process.env.BP_BACKEND_CONTAINER) return process.env.BP_BACKEND_CONTAINER;
-  const ps = spawnSync('docker', ['compose', 'ps', '-q', 'backend'], { cwd: SELFHOST, encoding: 'utf8' });
+  const project = composeProjectName(process.env, existsSync(FIXTURES_PATH) ? readFileSync(FIXTURES_PATH, 'utf8') : null);
+  const ps = spawnSync('docker', ['compose', '-p', project, 'ps', '-q', 'backend'], { cwd: SELFHOST, encoding: 'utf8' });
   const id = (ps.stdout ?? '').split('\n')[0].trim();
-  if (ps.status !== 0 || !id) throw new Error('no backend container: compose service backend is not running');
+  if (ps.status !== 0 || !id) throw new Error(`no backend container: compose service backend of project ${project} is not running`);
   return id;
 }
 

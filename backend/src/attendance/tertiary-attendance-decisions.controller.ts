@@ -65,8 +65,14 @@ export class TertiaryAttendanceDecisionsController {
   @ApiOperation(Docs.PROJECTION_OPERATION)
   @ApiOkResponse(Docs.PROJECTION_OK)
   @ApiNotFoundResponse(Docs.PROJECTION_NOT_FOUND)
-  async projection(@Req() req: RoleScopedRequest, @Query() query: TertiaryProjectionQueryDto) {
-    return this.eligibility.projection(await resolveTertiaryActor(this.prisma, req), query);
+  async projection(
+    @Req() req: RoleScopedRequest,
+    @Query() query: TertiaryProjectionQueryDto,
+  ) {
+    return this.eligibility.projection(
+      await resolveTertiaryActor(this.prisma, req),
+      query,
+    );
   }
 
   @Post('attendance/eligibility-decisions')
@@ -74,8 +80,14 @@ export class TertiaryAttendanceDecisionsController {
   @ApiOperation(Docs.RECORD_OPERATION)
   @ApiCreatedResponse(Docs.RECORD_CREATED)
   @ApiConflictResponse(Docs.RECORD_CONFLICT)
-  async record(@Req() req: RoleScopedRequest, @Body() dto: TertiaryRecordEligibilityDecisionDto) {
-    return this.eligibility.record(await resolveTertiaryActor(this.prisma, req), dto);
+  async record(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: TertiaryRecordEligibilityDecisionDto,
+  ) {
+    return this.eligibility.record(
+      await resolveTertiaryActor(this.prisma, req),
+      dto,
+    );
   }
 
   @Get('attendance/eligibility-decisions/:id/history')
@@ -89,7 +101,11 @@ export class TertiaryAttendanceDecisionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: TertiaryAttendanceDecisionPageQueryDto,
   ) {
-    return this.eligibility.history(await resolveTertiaryActor(this.prisma, req), id, query);
+    return this.eligibility.history(
+      await resolveTertiaryActor(this.prisma, req),
+      id,
+      query,
+    );
   }
 
   @Get('exams/:id/eligibility')
@@ -104,6 +120,10 @@ export class TertiaryAttendanceDecisionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: TertiaryExamEligibilityQueryDto,
   ) {
-    return this.exams.check(await resolveTertiaryActor(this.prisma, req), id, query);
+    return this.exams.check(
+      await resolveTertiaryActor(this.prisma, req),
+      id,
+      query,
+    );
   }
 }

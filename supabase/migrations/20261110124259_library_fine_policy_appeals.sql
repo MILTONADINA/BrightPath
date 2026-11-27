@@ -14,15 +14,18 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124410_library_fine_obligations, 20261120120000_library_fine_obligation_corrections).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables library_fine_appeals,
---   library_fine_policy_versions.
---   It undoes the changes to earlier objects: remove constraint library_fines_assessed_shape_check
---   from library_fines (its drop here only makes the statement re-runnable), remove column
---   library_fines.policy_version_id (its values are lost), remove column library_fines.assessed_by
---   (its values are lost), remove column library_fines.assessed_on (its values are lost), remove
---   column library_fines.source_kind (its values are lost), remove column library_fines.source_id
---   (its values are lost), remove column library_fines.currency (its values are lost).
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
+--   library_fines_assessed_shape_check from library_fines (its drop here only makes the statement
+--   re-runnable), remove column library_fines.policy_version_id (its values are lost), remove
+--   column library_fines.assessed_by (its values are lost), remove column library_fines.assessed_on
+--   (its values are lost), remove column library_fines.source_kind (its values are lost), remove
+--   column library_fines.source_id (its values are lost), remove column library_fines.currency (its
+--   values are lost).
+--   Then it removes the tables library_fine_appeals, library_fine_policy_versions.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

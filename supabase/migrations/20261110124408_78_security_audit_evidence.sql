@@ -19,31 +19,34 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124539_78_audit_integrity_lease_platform_receipts).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables audit_verification_runs,
---   audit_tombstones, audit_disclosure_receipts, audit_exceptional_grants, audit_export_snapshots,
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger audit_logs_append_only from
+--   audit_logs, remove constraint audit_logs_fact_class_check from audit_logs (its drop here only
+--   makes the statement re-runnable), remove constraint audit_logs_chain_shape_check from
+--   audit_logs (its drop here only makes the statement re-runnable), remove constraint
+--   security_audit_events_assertion_class_check from security_audit_events (its drop here only
+--   makes the statement re-runnable), remove index audit_logs_chain_scope_sequence_key, remove
+--   index idx_audit_logs_unsealed, remove column audit_logs.chain_scope (its values are lost),
+--   remove column audit_logs.sequence (its values are lost), remove column audit_logs.prev_hash
+--   (its values are lost), remove column audit_logs.event_hash (its values are lost), remove column
+--   audit_logs.chain_origin (its values are lost), remove column audit_logs.sealed_at (its values
+--   are lost), remove column audit_logs.fact_class (its values are lost), remove column
+--   audit_logs.catalogue_operation_id (its values are lost), remove column audit_logs.intent_id
+--   (its values are lost), remove column audit_logs.outcome_version (its values are lost), remove
+--   column audit_logs.correction_of (its values are lost), remove column audit_logs.ip_pseudonym
+--   (its values are lost), remove column audit_logs.ua_class (its values are lost), remove column
+--   security_audit_events.assertion_class (its values are lost).
+--   Then it removes the tables audit_verification_runs, audit_tombstones,
+--   audit_disclosure_receipts, audit_exceptional_grants, audit_export_snapshots,
 --   audit_chain_checkpoints, audit_chain_heads, then the functions audit_logs_append_only_guard(),
 --   audit_evidence_append_only_guard().
---   It undoes the changes to earlier objects: remove constraint audit_logs_fact_class_check from
---   audit_logs (its drop here only makes the statement re-runnable), remove constraint
---   audit_logs_chain_shape_check from audit_logs (its drop here only makes the statement
---   re-runnable), remove constraint security_audit_events_assertion_class_check from
---   security_audit_events (its drop here only makes the statement re-runnable), remove column
---   audit_logs.chain_scope (its values are lost), remove column audit_logs.sequence (its values are
---   lost), remove column audit_logs.prev_hash (its values are lost), remove column
---   audit_logs.event_hash (its values are lost), remove column audit_logs.chain_origin (its values
---   are lost), remove column audit_logs.sealed_at (its values are lost), remove column
---   audit_logs.fact_class (its values are lost), remove column audit_logs.catalogue_operation_id
---   (its values are lost), remove column audit_logs.intent_id (its values are lost), remove column
---   audit_logs.outcome_version (its values are lost), remove column audit_logs.correction_of (its
---   values are lost), remove column audit_logs.ip_pseudonym (its values are lost), remove column
---   audit_logs.ua_class (its values are lost), remove index audit_logs_chain_scope_sequence_key,
---   remove index idx_audit_logs_unsealed, remove trigger audit_logs_append_only from audit_logs,
---   remove column security_audit_events.assertion_class (its values are lost).
 --   Data: the back-fill writes only the new column audit_logs.fact_class. Removing the trigger
 --   audit_logs_append_only makes audit_logs mutable again, so do it only under an owner decision.
 --   Withdrawing the update, delete and truncate privileges of anon and authenticated on audit_logs
 --   is a protection and is not reversed.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

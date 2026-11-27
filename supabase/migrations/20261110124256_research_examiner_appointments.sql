@@ -20,11 +20,16 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables examiner_appointments, examiner_rules.
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: this file creates no grant, but any research_capability_grants row with
+--   capability research.examiner.appoint written since apply makes the restore of
+--   research_capability_grants_capability_check fail, so export and remove those rows first, or
+--   keep the widened check.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   research_capability_grants_capability_check on research_capability_grants (last written in
 --   20261110124241_research_results).
+--   Then it removes the tables examiner_appointments, examiner_rules.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

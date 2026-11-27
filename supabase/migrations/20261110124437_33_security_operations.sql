@@ -16,16 +16,19 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables facility_work_order_safety_decisions,
---   facility_work_order_events, facility_work_orders, facility_work_order_types,
---   security_retention_policies, security_incident_evidence_versions, security_incident_actors,
---   security_round_observations, security_round_assignments, security_visitor_entry_events,
---   security_visitor_entries, security_entry_procedures.
---   It undoes the changes to earlier objects: remove column security_incidents.organization_id (its
---   values are lost), remove column security_incidents.retention_class (its values are lost),
---   remove column security_incidents.legal_hold (its values are lost), remove index
---   idx_security_incidents_tenant_org.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index idx_security_incidents_tenant_org,
+--   remove column security_incidents.organization_id (its values are lost), remove column
+--   security_incidents.retention_class (its values are lost), remove column
+--   security_incidents.legal_hold (its values are lost).
+--   Then it removes the tables facility_work_order_safety_decisions, facility_work_order_events,
+--   facility_work_orders, facility_work_order_types, security_retention_policies,
+--   security_incident_evidence_versions, security_incident_actors, security_round_observations,
+--   security_round_assignments, security_visitor_entry_events, security_visitor_entries,
+--   security_entry_procedures.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

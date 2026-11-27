@@ -21,19 +21,22 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118160000_op_rls_close_classification).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table release_profile_operation_admission.
---   It undoes the changes to earlier objects: remove constraint
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   offline_packs_tenant_organization_fkey from offline_packs (its drop here only makes the
 --   statement re-runnable), remove constraint offline_packs_profile_generation_check from
 --   offline_packs (its drop here only makes the statement re-runnable), remove constraint
 --   offline_pack_downloads_profile_generation_check from offline_pack_downloads (its drop here only
---   makes the statement re-runnable), remove column offline_packs.profile_id (its values are lost),
---   remove column offline_packs.profile_generation (its values are lost), remove column
---   offline_packs.organization_id (its values are lost), remove index
---   idx_offline_packs_tenant_organization, remove column offline_pack_downloads.profile_id (its
---   values are lost), remove column offline_pack_downloads.profile_generation (its values are
---   lost).
+--   makes the statement re-runnable), remove index idx_offline_packs_tenant_organization, remove
+--   column offline_packs.profile_id (its values are lost), remove column
+--   offline_packs.profile_generation (its values are lost), remove column
+--   offline_packs.organization_id (its values are lost), remove column
+--   offline_pack_downloads.profile_id (its values are lost), remove column
+--   offline_pack_downloads.profile_generation (its values are lost).
+--   Then it removes the table release_profile_operation_admission.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

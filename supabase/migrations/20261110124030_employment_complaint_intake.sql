@@ -10,9 +10,11 @@
 -- Restore path: additive. Every object in this file is new and nothing that existed before it is
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table employment_complaints.
---   Revert first the later migrations that mention these objects
---   (20261110124033_employment_findings, 20261110124047_employment_complaint_case_states,
---   20261110124050_employment_investigations and 3 more).
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261118200000_align_bounded_text_columns_to_prisma,
+--   20261110124550_16_employment_case_roles_completion_remedies,
+--   20261110124500_16_employment_decisions, 20261110124050_employment_investigations,
+--   20261110124047_employment_complaint_case_states, 20261110124033_employment_findings).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

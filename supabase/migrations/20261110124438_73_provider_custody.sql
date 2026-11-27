@@ -22,11 +22,10 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables integration_provider_decisions,
---   integration_oauth_starts.
---   It undoes the changes to earlier objects: remove column integration_settings.decision_id (its
---   values are lost), remove column integration_settings.token_version (its values are lost),
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove column integration_settings.decision_id
+--   (its values are lost), remove column integration_settings.token_version (its values are lost),
 --   remove column integration_settings.oauth_token_encrypted (its values are lost), remove column
 --   integration_settings.oauth_status (its values are lost), remove column
 --   integration_settings.oauth_account_ref (its values are lost), remove column
@@ -36,8 +35,11 @@
 --   column file_records.promoted_version (its values are lost), remove column
 --   file_records.lifecycle_changed_at (its values are lost), remove column
 --   file_records.lifecycle_changed_by (its values are lost).
+--   Then it removes the tables integration_provider_decisions, integration_oauth_starts.
 --   Withdrawing every privilege of anon and authenticated on integration_settings is a protection
 --   and is not reversed.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

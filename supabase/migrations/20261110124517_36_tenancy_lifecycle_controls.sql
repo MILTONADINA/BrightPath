@@ -23,18 +23,20 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118160000_op_rls_close_classification).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables tenant_deletion_tombstones,
---   tenant_deletion_plan_runs, tenant_deletion_plan_items, tenant_deletion_plans,
---   tenant_claim_events, tenant_domain_claims, tenant_slug_claims, staff_school_assignments,
---   staff_school_transfers, school_moves, lifecycle_indeterminate_effects,
---   tenant_cancellation_events, tenant_cancellations, tenant_cancellation_policies,
---   entitlement_suspension_events, entitlement_suspensions, entitlement_operation_maps,
---   authority_generations, then the functions authority_generations_monotonic_guard(),
---   tenancy_lifecycle_no_delete_guard(), staff_school_assignments_close_only_guard(),
---   tenant_deletion_plan_items_guard().
---   It undoes the changes to earlier objects: remove index idx_tenant_restriction_events_timeline,
---   remove index idx_staff_tenant_identity.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index
+--   idx_tenant_restriction_events_timeline.
+--   Then it removes the tables tenant_deletion_tombstones, tenant_deletion_plan_runs,
+--   tenant_deletion_plan_items, tenant_deletion_plans, tenant_claim_events, tenant_domain_claims,
+--   tenant_slug_claims, staff_school_assignments, staff_school_transfers, school_moves,
+--   lifecycle_indeterminate_effects, tenant_cancellation_events, tenant_cancellations,
+--   tenant_cancellation_policies, entitlement_suspension_events, entitlement_suspensions,
+--   entitlement_operation_maps, authority_generations, then the functions
+--   authority_generations_monotonic_guard(), tenancy_lifecycle_no_delete_guard(),
+--   staff_school_assignments_close_only_guard(), tenant_deletion_plan_items_guard().
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   index idx_staff_tenant_identity.
 --   No-op here: index idx_organizations_tenant_org_identity already exists before this file (first
 --   created by 20260902090000_boarding_organization_ownership), so its statement here is a no-op.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

@@ -31,14 +31,22 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118160000_op_rls_close_classification).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table audit_integrity_leases.
---   It undoes the changes to earlier objects: remove constraint
+--   Before the reversal: export every audit_disclosure_receipts row with disclosure_scope PLATFORM
+--   while that column still exists. Those rows have a null tenant_id and no tenant to fill it from,
+--   and the append-only trigger audit_disclosure_receipts_append_only (from 20261110124408) refuses
+--   to update or delete them, so tenant_id cannot be required again while any exists. The down path
+--   in this file applies only before the first PLATFORM receipt.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   audit_disclosure_receipts_scope_check from audit_disclosure_receipts (its drop here only makes
---   the statement re-runnable), remove column audit_disclosure_receipts.disclosure_scope (its
---   values are lost), make audit_disclosure_receipts.tenant_id required again only after every null
---   row is filled, remove index idx_audit_disclosure_receipts_scope_kind, none: row level security
---   on audit_disclosure_receipts is a protection and stays on.
+--   the statement re-runnable), remove index idx_audit_disclosure_receipts_scope_kind, remove
+--   column audit_disclosure_receipts.disclosure_scope (its values are lost), keep
+--   audit_disclosure_receipts.tenant_id nullable while any PLATFORM receipt exists, none: row level
+--   security on audit_disclosure_receipts is a protection and stays on.
+--   Then it removes the table audit_integrity_leases.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

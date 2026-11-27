@@ -9,9 +9,11 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124216_tertiary_exam_explicit_deny_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table university_exam_venue_evidence.
---   It undoes the changes to earlier objects: remove index university_exam_venues_id_tenant_key.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   It removes the table university_exam_venue_evidence.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   index university_exam_venues_id_tenant_key.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -10,9 +10,11 @@
 --   Reversal is a new migration that removes, in this order, the tables conduct_appeal_decisions,
 --   conduct_appeals, conduct_policy_versions, then the function
 --   conduct_appeal_records_append_only().
---   Revert first the later migrations that mention these objects
---   (20261110124132_conduct_allegation_decisions, 20261110124147_conduct_conflict_checks,
---   20261110124157_conduct_investigations and 4 more).
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261110124600_60_conduct_investigation_policy_version,
+--   20261110124325_conduct_policy_allowed_outcomes, 20261110124313_conduct_retention,
+--   20261110124300_conduct_appeal_restorations, 20261110124157_conduct_investigations,
+--   20261110124147_conduct_conflict_checks, 20261110124132_conduct_allegation_decisions).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

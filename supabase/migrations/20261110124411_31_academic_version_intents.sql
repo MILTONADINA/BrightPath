@@ -20,20 +20,24 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table academic_resource_versions, then the
---   functions enrolment_membership_capacity_guard(), academic_resource_version_insert_guard().
---   It undoes the changes to earlier objects: remove column academic_calendar_versions.intent_id
---   (its values are lost), remove column academic_calendar_versions.intent_digest (its values are
---   lost), remove column academic_calendar_versions.publish_intent_id (its values are lost), remove
---   index uq_academic_calendar_versions_intent, remove index
---   uq_academic_calendar_versions_publish_intent, remove column academic_cohort_versions.intent_id
---   (its values are lost), remove column academic_cohort_versions.intent_digest (its values are
---   lost), remove index uq_academic_cohort_versions_intent, remove column
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger
+--   enrolment_memberships_capacity_guard from enrolment_memberships, remove index
+--   uq_academic_calendar_versions_intent, remove index
+--   uq_academic_calendar_versions_publish_intent, remove index uq_academic_cohort_versions_intent,
+--   remove index uq_academic_assignment_versions_intent, remove column
+--   academic_calendar_versions.intent_id (its values are lost), remove column
+--   academic_calendar_versions.intent_digest (its values are lost), remove column
+--   academic_calendar_versions.publish_intent_id (its values are lost), remove column
+--   academic_cohort_versions.intent_id (its values are lost), remove column
+--   academic_cohort_versions.intent_digest (its values are lost), remove column
 --   academic_assignment_versions.intent_id (its values are lost), remove column
---   academic_assignment_versions.intent_digest (its values are lost), remove index
---   uq_academic_assignment_versions_intent, remove trigger enrolment_memberships_capacity_guard
---   from enrolment_memberships.
+--   academic_assignment_versions.intent_digest (its values are lost).
+--   Then it removes the table academic_resource_versions, then the functions
+--   enrolment_membership_capacity_guard(), academic_resource_version_insert_guard().
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

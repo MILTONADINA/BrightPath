@@ -8,11 +8,15 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table analytics_collection_policy_versions, then
---   the function analytics_collection_policy_append_only_guard().
---   It undoes the changes to earlier objects: make participation_indicator_values.value required
---   again only after every null row is filled.
+--   Before the reversal: a null participation_indicator_values.value is a value purged by a
+--   withdrawal and must not be refilled, so export the keys of those null rows and remove them (or
+--   keep the column nullable) before the column is made required again.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: make participation_indicator_values.value
+--   required again only after the null rows are removed.
+--   Then it removes the table analytics_collection_policy_versions, then the function
+--   analytics_collection_policy_append_only_guard().
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

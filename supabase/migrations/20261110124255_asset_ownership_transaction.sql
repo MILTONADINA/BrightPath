@@ -17,14 +17,17 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124543_59_asset_model_append_only_guards).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables asset_ownership_transactions,
---   asset_ownership_requests, then the function asset_ownership_append_only().
---   It undoes the changes to earlier objects: remove column assets.legal_owner_organization_id (its
---   values are lost).
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove column
+--   assets.legal_owner_organization_id (its values are lost).
+--   Then it removes the tables asset_ownership_transactions, asset_ownership_requests, then the
+--   function asset_ownership_append_only().
 --   Data: the new column assets.legal_owner_organization_id is back-filled from
 --   assets.organization_id where it is null. Removing the column loses only owner values recorded
 --   after apply that differ from organization_id, so export those first.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

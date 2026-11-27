@@ -5,16 +5,19 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables ict_admin_intents,
---   ict_integration_changes, ict_service_records, ict_device_backfill_quarantine,
---   ict_device_custody_events, ict_devices, ict_support_ticket_backfill_quarantine,
---   ict_support_ticket_intents, ict_support_tickets, then the functions
---   bp_ict_legacy_ticket_read_only(), bp_ict_custody_append_only_guard(), bp_ict_secret_shaped(),
---   bp_ict_opaque_reference_ok(), bp_ict_intent_append_only().
---   It undoes the changes to earlier objects: remove trigger
+--   Data: the back-fill only copies. The legacy it_ticket_ and it_device_ rows stay in
+--   tenant_settings, so nothing earlier is lost, but tickets and devices created or changed since
+--   apply exist only in the removed tables, so export them first.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger
 --   tenant_settings_ict_legacy_ticket_no_update from tenant_settings, remove trigger
 --   tenant_settings_ict_legacy_ticket_no_insert from tenant_settings.
+--   Then it removes the tables ict_admin_intents, ict_integration_changes, ict_service_records,
+--   ict_device_backfill_quarantine, ict_device_custody_events, ict_devices,
+--   ict_support_ticket_backfill_quarantine, ict_support_ticket_intents, ict_support_tickets, then
+--   the functions bp_ict_legacy_ticket_read_only(), bp_ict_custody_append_only_guard(),
+--   bp_ict_secret_shaped(), bp_ict_opaque_reference_ok(), bp_ict_intent_append_only().
 --   No-op here: index idx_organizations_tenant_org_identity already exists before this file (first
 --   created by 20260902090000_boarding_organization_ownership), so its statement here is a no-op.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

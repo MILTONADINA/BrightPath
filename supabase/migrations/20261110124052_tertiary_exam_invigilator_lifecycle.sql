@@ -11,10 +11,9 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124216_tertiary_exam_explicit_deny_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables university_exam_invigilator_transitions,
---   university_exam_invigilator_policies.
---   It undoes the changes to earlier objects: remove constraint
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   university_exam_invigilators_lifecycle_check from university_exam_invigilators (its drop here
 --   only makes the statement re-runnable), remove constraint
 --   university_exam_invigilators_version_check from university_exam_invigilators (its drop here
@@ -23,7 +22,13 @@
 --   makes the statement re-runnable), remove column university_exam_invigilators.lifecycle_status
 --   (its values are lost), remove column university_exam_invigilators.lifecycle_version (its values
 --   are lost), remove column university_exam_invigilators.replaces_invigilator_id (its values are
---   lost), remove index university_exam_invigilators_id_tenant_key.
+--   lost).
+--   Then it removes the tables university_exam_invigilator_transitions,
+--   university_exam_invigilator_policies.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   index university_exam_invigilators_id_tenant_key.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

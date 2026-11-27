@@ -26,16 +26,23 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects (20261110124241_research_results,
 --   20261110124256_research_examiner_appointments).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table research_capability_grants.
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
---   research_ethics_approvals_state_check on research_ethics_approvals (last written in
---   20261110124130_research_ethics_approvals), re-add constraint
+--   Before the reversal: rows written since apply with state suspended make the earlier
+--   research_ethics_approvals_state_check (active, revoked) fail, and those rows and active rows
+--   reinstated after a suspension (state_changed_at set) make the re-added
+--   research_ethics_approvals_state_change_check and research_ethics_approvals_state_intent_check
+--   fail. Export those rows and resolve each one with the research ethics owner (revoked, or active
+--   with its change fields cleared) before the restore, or keep the widened checks.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
+--   research_ethics_approvals_transition_check from research_ethics_approvals, put back the earlier
+--   definition of constraint research_ethics_approvals_state_check on research_ethics_approvals
+--   (last written in 20261110124130_research_ethics_approvals), re-add constraint
 --   research_ethics_approvals_state_change_check on research_ethics_approvals as defined in
 --   20261110124130_research_ethics_approvals, re-add constraint
 --   research_ethics_approvals_state_intent_check on research_ethics_approvals as defined in
---   20261110124130_research_ethics_approvals, remove constraint
---   research_ethics_approvals_transition_check from research_ethics_approvals.
+--   20261110124130_research_ethics_approvals.
+--   Then it removes the table research_capability_grants.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

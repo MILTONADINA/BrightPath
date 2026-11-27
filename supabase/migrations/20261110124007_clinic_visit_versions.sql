@@ -8,11 +8,16 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124124_clinic_visit_version_intent_digest,
 --   20261110124133_clinical_consent_policy_versions).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table clinic_visit_versions, then the function
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove column clinic_visits.version_no (its
+--   values are lost).
+--   Then it removes the table clinic_visit_versions, then the function
 --   clinic_visit_versions_immutable().
---   It undoes the changes to earlier objects: remove column clinic_visits.version_no (its values
---   are lost), remove index clinic_visits_id_tenant_key.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   index clinic_visits_id_tenant_key.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

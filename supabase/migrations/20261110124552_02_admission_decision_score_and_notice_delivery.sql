@@ -15,14 +15,17 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table admission_notice_delivery_attempts, then
---   the function admission_notice_delivery_attempts_guard().
---   It undoes the changes to earlier objects: remove constraint
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   admission_decisions_score_evidence_label_check from admission_decisions (its drop here only
---   makes the statement re-runnable), remove column admission_decisions.score_evidence (its values
---   are lost), put back the body of admission_decisions_guard() from
---   20261110124226_admission_decisions.
+--   makes the statement re-runnable), put back the body of admission_decisions_guard() from
+--   20261110124226_admission_decisions, remove column admission_decisions.score_evidence (its
+--   values are lost).
+--   Then it removes the table admission_notice_delivery_attempts, then the function
+--   admission_notice_delivery_attempts_guard().
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

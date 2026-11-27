@@ -24,14 +24,18 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118200100_close_browser_tenant_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables admission_lead_conversions,
---   admission_lead_followups, admission_leads, admission_lead_policies, then the functions
---   admission_lead_policies_guard(), admission_leads_guard(), admission_lead_followups_guard(),
---   admission_lead_conversions_guard().
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: applications written since apply in state DRAFT (a converted lead becomes
+--   a DRAFT application) make the restore of admission_applications_state_check fail, so export and
+--   remove those rows, or keep the widened check. Their lineage to the removed lead tables goes
+--   with admission_lead_conversions, so export that table first.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   admission_applications_state_check on admission_applications (generated from the column check
 --   in 20261110124212_admission_evidence_requests).
+--   Then it removes the tables admission_lead_conversions, admission_lead_followups,
+--   admission_leads, admission_lead_policies, then the functions admission_lead_policies_guard(),
+--   admission_leads_guard(), admission_lead_followups_guard(), admission_lead_conversions_guard().
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

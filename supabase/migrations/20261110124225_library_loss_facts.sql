@@ -17,13 +17,22 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124242_library_loss_corrections).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table library_loss_facts, then the function
---   library_loss_facts_append_only().
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: copies written since apply with status lost or damaged make the earlier
+--   library_copies_status_check (available, retired) fail on those rows, so export them and set
+--   each to retired, or keep the widened check.
+--   Custody rows with event lost, damaged or restored make the earlier
+--   library_copy_custody_event_check fail, and library_copy_custody is append-only (trigger
+--   library_copy_custody_no_update_delete from 20261110124402), so those rows may not be deleted or
+--   rewritten: while any exists, keep the widened check or re-add the earlier one NOT VALID so
+--   those rows stay.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   library_copies_status_check on library_copies (last written in 20261110124138_library_copies),
 --   put back the earlier definition of constraint library_copy_custody_event_check on
 --   library_copy_custody (last written in 20261110124156_library_copy_loans).
+--   Then it removes the table library_loss_facts, then the function
+--   library_loss_facts_append_only().
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

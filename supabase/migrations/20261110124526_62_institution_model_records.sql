@@ -7,10 +7,11 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124545_62_institution_model_bindings).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables registration_evidence_bindings,
---   registration_checklist_items, registration_preparation_cases, academic_office_appointments,
---   department_versions, faculty_versions, curriculum_rule_versions, certification_rule_versions,
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   It removes the tables registration_evidence_bindings, registration_checklist_items,
+--   registration_preparation_cases, academic_office_appointments, department_versions,
+--   faculty_versions, curriculum_rule_versions, certification_rule_versions,
 --   regulator_authority_versions, accreditor_vocabulary_versions, merchant_bindings,
 --   communication_audience_snapshots, communication_compositions, staff_leaf_assignments,
 --   institution_policy_versions, institution_taxonomy_versions, then the functions
@@ -20,9 +21,10 @@
 --   curriculum_rule_versions_programme_leaf(), tertiary_versions_publish_only(),
 --   department_versions_cycle_check(), academic_office_appointments_end_only(),
 --   registration_cases_stale_only(), registration_rows_append_only().
---   It undoes the changes to earlier objects: remove index programs_tenant_org_id_key, remove index
---   academic_programs_tenant_id_key, remove index idx_faculties_tenant_org_identity, remove index
---   idx_academic_departments_tenant_identity, remove index idx_staff_tenant_org_identity.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   index programs_tenant_org_id_key, remove index academic_programs_tenant_id_key, remove index
+--   idx_faculties_tenant_org_identity, remove index idx_academic_departments_tenant_identity,
+--   remove index idx_staff_tenant_org_identity.
 --   No-op here: index idx_organizations_tenant_org_identity already exists before this file (first
 --   created by 20260902090000_boarding_organization_ownership), so its statement here is a no-op,
 --   index idx_students_tenant_org_identity already exists before this file (first created by

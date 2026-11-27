@@ -20,6 +20,8 @@
 --   clinic_visit_items and the index clinic_visits_id_tenant_org_key.
 --   Items written after apply are carried back by the same copy. No later migration mentions these
 --   objects.
+--   The copy back keeps each item's content, but the item timestamps (created_at, updated_at) go
+--   with the table, so export clinic_visit_items first if they must be kept.
 -- End of review declarations.
 BEGIN;
 

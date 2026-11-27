@@ -13,12 +13,16 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables sync_conflict_resolutions,
---   sync_conflicts, then the function sync_conflict_records_no_update().
---   It undoes the changes to earlier objects: remove column sync_operation_intents.principal_id
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index
+--   idx_sync_operation_intents_status_lookup, remove column sync_operation_intents.principal_id
 --   (its values are lost), remove column sync_operation_intents.organization_id (its values are
---   lost), remove index idx_sync_operation_intents_status_lookup.
+--   lost).
+--   Then it removes the tables sync_conflict_resolutions, sync_conflicts, then the function
+--   sync_conflict_records_no_update().
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

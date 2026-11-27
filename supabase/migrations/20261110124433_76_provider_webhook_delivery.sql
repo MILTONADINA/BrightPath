@@ -22,6 +22,11 @@
 --   it with two triggers. It then creates a new table under the name webhook_deliveries.
 --   Revert first the later migrations that mention these objects
 --   (20261118160000_op_rls_close_classification, 20261123120000_76_webhook_secret_contract).
+--   Re-adding webhook_deliveries_tenant_id_fkey and webhook_deliveries_endpoint_id_fkey fails on
+--   legacy rows whose tenant or webhook endpoint was deleted after apply, because this file removed
+--   the cascade. Find those orphaned rows after the freeze triggers are removed and before the
+--   re-add, then export and remove them, or re-add the two foreign keys NOT VALID and validate them
+--   after the cleanup.
 --   Reversal is a new migration that works in dependency order (an object goes only after
 --   everything that depends on it). It removes the new tables provider_sandbox_case_records,
 --   webhook_deliveries, webhook_mutation_intents, webhook_outbox, webhook_signing_keys,

@@ -13,12 +13,20 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table conduct_measure_reviews, then the
---   functions conduct_measure_reviews_guard(), conduct_measure_reviews_append_only().
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: conduct_conflict_checks is append-only (trigger
+--   conduct_conflict_checks_append_only from 20261110124147), and rows written since apply with
+--   role protective_reviewer make the restore of conduct_conflict_checks_role_check fail and may
+--   not be deleted or rewritten: while any exists, keep the widened check or re-add the earlier one
+--   NOT VALID so those rows stay.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   conduct_conflict_checks_role_check on conduct_conflict_checks (generated from the column check
---   in 20261110124147_conduct_conflict_checks), remove index conduct_protective_measures_scope_key.
+--   in 20261110124147_conduct_conflict_checks).
+--   Then it removes the table conduct_measure_reviews, then the functions
+--   conduct_measure_reviews_guard(), conduct_measure_reviews_append_only().
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   index conduct_protective_measures_scope_key.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

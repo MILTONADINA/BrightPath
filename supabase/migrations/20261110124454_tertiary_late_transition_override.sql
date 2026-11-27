@@ -12,15 +12,18 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables tertiary_late_transition_permissions,
---   tertiary_late_transition_policies.
---   It undoes the changes to earlier objects: remove column
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove column
 --   tertiary_registration_transitions.late_policy_version (its values are lost), remove column
 --   tertiary_registration_transitions.late_permission_id (its values are lost), remove column
 --   tertiary_registration_transitions.academic_notation (its values are lost), remove column
 --   tertiary_registration_transitions.notice_decision (its values are lost), remove column
 --   tertiary_registration_transitions.refund_decision (its values are lost).
+--   Then it removes the tables tertiary_late_transition_permissions,
+--   tertiary_late_transition_policies.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

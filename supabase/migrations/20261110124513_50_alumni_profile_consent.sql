@@ -15,22 +15,26 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables alumni_grant_withdrawal_events,
---   alumni_free_text, alumni_external_profiles, alumni_contact_points, alumni_purpose_grants,
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
+--   alumni_identity_version_positive from alumni (its drop here only makes the statement
+--   re-runnable), remove constraint alumni_organization_id_fkey from alumni (its drop here only
+--   makes the statement re-runnable), put back the earlier default true of alumni.is_contactable
+--   (from 20260117000000_baseline), remove index idx_alumni_tenant_organization, remove column
+--   alumni.identity_version (its values are lost).
+--   Then it removes the tables alumni_grant_withdrawal_events, alumni_free_text,
+--   alumni_external_profiles, alumni_contact_points, alumni_purpose_grants,
 --   alumni_field_visibility_grants, alumni_directory_states, alumni_award_links, then the function
 --   bp_alumni_consent_no_update().
---   It undoes the changes to earlier objects: remove constraint alumni_identity_version_positive
---   from alumni (its drop here only makes the statement re-runnable), remove constraint
---   alumni_organization_id_fkey from alumni (its drop here only makes the statement re-runnable),
---   remove constraint alumni_tenant_org_id_key from alumni (its drop here only makes the statement
---   re-runnable), put back the earlier default true of alumni.is_contactable (from
---   20260117000000_baseline), remove column alumni.organization_id (its values are lost), remove
---   column alumni.identity_version (its values are lost), remove index
---   idx_alumni_tenant_organization.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   constraint alumni_tenant_org_id_key from alumni (its drop here only makes the statement
+--   re-runnable), remove column alumni.organization_id (its values are lost).
 --   Data: the back-fill writes only the new column alumni.organization_id (from the learner of each
 --   alumni row), so removing it leaves the earlier alumni data as it was. Rows inserted after apply
 --   took the new default false for is_contactable, and restoring the default does not change them.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

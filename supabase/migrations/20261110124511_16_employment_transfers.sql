@@ -17,11 +17,19 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118200000_align_bounded_text_columns_to_prisma).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table employment_transfers.
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Revert this file before 20261110124500_16_employment_decisions, whose reversal puts back the
+--   same constraint.
+--   Before the reversal: employment_policy_versions is append-only (trigger
+--   employment_policy_versions_append_only from 20261110124003), and rows written since apply with
+--   policy_kind transfer make the restore of employment_policy_versions_policy_kind_check fail and
+--   may not be deleted or rewritten: while any exists, keep the widened check or re-add the earlier
+--   one NOT VALID so those rows stay.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   employment_policy_versions_policy_kind_check on employment_policy_versions (last written in
 --   20261110124500_16_employment_decisions).
+--   Then it removes the table employment_transfers.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -17,17 +17,28 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118200100_close_browser_tenant_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table recruitment_application_versions, then the
---   function recruitment_application_versions_append_only().
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
---   recruitment_applications_status_check on recruitment_applications (generated from the column
---   check in 20261110124244_recruitment_applications), remove constraint
+--   Before the reversal: applications written since apply with status corrected or withdrawn make
+--   the restore of recruitment_applications_status_check fail, and intent rows with operation
+--   application.correct or application.withdraw make the restore of
+--   recruitment_application_intents_operation_check fail. Export those rows and resolve them with
+--   the recruitment owner first (relabelling a withdrawn application as submitted would lose the
+--   withdrawal), or keep the widened checks.
+--   Removing recruitment_application_versions and recruitment_applications.withdrawn_at permanently
+--   loses the pre-correction field values and the withdrawal dates, so export both first.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   recruitment_applications_withdrawn_dated from recruitment_applications (its drop here only
 --   makes the statement re-runnable), put back the earlier definition of constraint
---   recruitment_application_intents_operation_check on recruitment_application_intents (generated
---   from the column check in 20261110124244_recruitment_applications), remove column
+--   recruitment_applications_status_check on recruitment_applications (generated from the column
+--   check in 20261110124244_recruitment_applications), put back the earlier definition of
+--   constraint recruitment_application_intents_operation_check on recruitment_application_intents
+--   (generated from the column check in 20261110124244_recruitment_applications), remove column
 --   recruitment_applications.withdrawn_at (its values are lost).
+--   Then it removes the table recruitment_application_versions, then the function
+--   recruitment_application_versions_append_only().
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

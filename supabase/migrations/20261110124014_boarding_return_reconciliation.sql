@@ -17,11 +17,15 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124524_06_boarding_reconciliation_resolutions).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table boarding_return_discrepancies.
---   It undoes the changes to earlier objects: remove column exeat_requests.return_intent_id (its
---   values are lost), remove column exeat_requests.return_intent_digest (its values are lost),
---   remove constraint exeat_requests_return_intent_digest_check from exeat_requests.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
+--   exeat_requests_return_intent_digest_check from exeat_requests, remove column
+--   exeat_requests.return_intent_id (its values are lost), remove column
+--   exeat_requests.return_intent_digest (its values are lost).
+--   Then it removes the table boarding_return_discrepancies.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

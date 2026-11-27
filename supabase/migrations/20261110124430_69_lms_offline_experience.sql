@@ -24,13 +24,17 @@
 --   Revert first the later migrations that mention these objects
 --   (20261118160000_op_rls_close_classification,
 --   20261118180080_lms_provenance_69_lms_offline_experience).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables lms_channel_authorizations,
---   lms_transfer_limits, lms_media_representations, lms_measurement_evidence,
---   lms_offline_quiz_proofs, lms_offline_leases, lms_offline_authorizations, then the functions
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index
+--   idx_offline_packs_authorization_id, remove column offline_packs.authorization_id (its values
+--   are lost).
+--   Then it removes the tables lms_channel_authorizations, lms_transfer_limits,
+--   lms_media_representations, lms_measurement_evidence, lms_offline_quiz_proofs,
+--   lms_offline_leases, lms_offline_authorizations, then the functions
 --   bpb_lms_offline_reject_change(), bpb_lms_offline_lease_guard().
---   It undoes the changes to earlier objects: remove column offline_packs.authorization_id (its
---   values are lost), remove index idx_offline_packs_authorization_id.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

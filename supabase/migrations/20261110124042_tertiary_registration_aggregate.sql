@@ -11,11 +11,14 @@
 --   (20261110124053_tertiary_registration_transitions,
 --   20261110124542_01_tertiary_registration_outcomes_waitlist_response,
 --   20261110124555_02_tertiary_registration_accommodations).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables tertiary_course_reservations,
---   tertiary_registration_aggregates.
---   It undoes the changes to earlier objects: remove column course_offerings.organization_id (its
---   values are lost), remove index idx_course_offerings_tenant_organization.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index
+--   idx_course_offerings_tenant_organization, remove column course_offerings.organization_id (its
+--   values are lost).
+--   Then it removes the tables tertiary_course_reservations, tertiary_registration_aggregates.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

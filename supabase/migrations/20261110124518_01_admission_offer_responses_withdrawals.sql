@@ -26,13 +26,20 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables admission_withdrawals,
---   admission_offer_responses, then the functions admission_offer_responses_guard(),
---   admission_withdrawals_guard().
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: offer rows written since apply in state ACCEPTED, DECLINED or WITHDRAWN
+--   make the restore of admission_offers_offer_state_check (ISSUED, SUPERSEDED, EXPIRED) fail.
+--   Offers are retained (admission_offers_guard refuses delete) and rewriting their state would
+--   misstate what happened, so while any exists keep the widened check or re-add the earlier one
+--   NOT VALID.
+--   Export admission_offer_responses and admission_withdrawals first: they are the only record of
+--   why those offers changed state.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   admission_offers_offer_state_check on admission_offers (last written in
 --   20261110124251_admission_offer_expiry).
+--   Then it removes the tables admission_withdrawals, admission_offer_responses, then the functions
+--   admission_offer_responses_guard(), admission_withdrawals_guard().
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -14,20 +14,22 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table counseling_policy_drafts.
---   It undoes the changes to earlier objects: remove column
---   counseling_policy_versions.source_draft_id (its values are lost), remove column
---   counseling_policy_versions.approved_by_ref (its values are lost), remove column
---   counseling_policy_versions.publish_intent_id (its values are lost), remove column
---   counseling_policy_versions.publish_digest (its values are lost), remove constraint
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   counseling_policy_versions_draft_fkey from counseling_policy_versions, remove constraint
 --   counseling_policy_versions_draft_key from counseling_policy_versions, remove constraint
 --   counseling_policy_versions_publish_intent_key from counseling_policy_versions, remove
 --   constraint counseling_policy_versions_approval_check from counseling_policy_versions, remove
 --   constraint counseling_policy_versions_draft_approval_check from counseling_policy_versions,
 --   remove constraint counseling_policy_versions_publish_digest_check from
---   counseling_policy_versions.
+--   counseling_policy_versions, remove column counseling_policy_versions.source_draft_id (its
+--   values are lost), remove column counseling_policy_versions.approved_by_ref (its values are
+--   lost), remove column counseling_policy_versions.publish_intent_id (its values are lost), remove
+--   column counseling_policy_versions.publish_digest (its values are lost).
+--   Then it removes the table counseling_policy_drafts.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

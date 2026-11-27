@@ -12,9 +12,17 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124454_tertiary_late_transition_override,
 --   20261118200000_align_bounded_text_columns_to_prisma).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table tertiary_registration_transitions.
---   It undoes the changes to earlier objects: remove constraint
+--   Before the reversal: the earlier tertiary_course_reservations_outcome_check allows only
+--   reserved, so rows with outcome dropped or withdrawn make it fail, and the earlier full unique
+--   index uq_tertiary_reservation_student_offering fails when a student has a released row and a
+--   reserved row for the same offering. Export the dropped and withdrawn rows (the released-seat
+--   history) and remove them, or keep the widened check and the partial index.
+--   Rows created by a transition have a null tertiary_course_reservations.aggregate_id and no
+--   aggregate to fill it from, so export and remove those rows before aggregate_id is made required
+--   again.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   tertiary_course_reservations_transition_fk from tertiary_course_reservations (its drop here
 --   only makes the statement re-runnable), remove constraint
 --   tertiary_course_reservations_origin_check from tertiary_course_reservations (its drop here only
@@ -22,8 +30,12 @@
 --   tertiary_course_reservations_outcome_check on tertiary_course_reservations (generated from the
 --   column check in 20261110124042_tertiary_registration_aggregate), put back the earlier index
 --   uq_tertiary_reservation_student_offering from 20261110124042_tertiary_registration_aggregate,
---   make tertiary_course_reservations.aggregate_id required again only after every null row is
---   filled, remove column tertiary_course_reservations.transition_id (its values are lost).
+--   make tertiary_course_reservations.aggregate_id required again only after the transition-created
+--   rows with a null aggregate_id are removed, remove column
+--   tertiary_course_reservations.transition_id (its values are lost).
+--   Then it removes the table tertiary_registration_transitions.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

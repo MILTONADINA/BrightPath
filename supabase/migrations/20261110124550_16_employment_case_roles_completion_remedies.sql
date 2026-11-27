@@ -22,18 +22,21 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables employment_case_roles,
---   employment_restoration_remedies, employment_investigation_completions, then the functions
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger employment_evidence_items_closed
+--   from employment_evidence_items, remove index idx_employment_evidence_items_keyset, remove
+--   column employment_evidence_items.disclosable_to_subject (its values are lost).
+--   Then it removes the tables employment_case_roles, employment_restoration_remedies,
+--   employment_investigation_completions, then the functions
 --   employment_investigation_completion_guard(), employment_evidence_closed_guard(),
 --   employment_restoration_remedy_guard(), employment_case_roles_revoke_only().
---   It undoes the changes to earlier objects: remove constraint
---   employment_investigations_id_scope_key from employment_investigations (its drop here only makes
---   the statement re-runnable), remove constraint employment_restorations_id_scope_key from
---   employment_restorations (its drop here only makes the statement re-runnable), remove trigger
---   employment_evidence_items_closed from employment_evidence_items, remove column
---   employment_evidence_items.disclosable_to_subject (its values are lost), remove index
---   idx_employment_evidence_items_keyset.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   constraint employment_investigations_id_scope_key from employment_investigations (its drop here
+--   only makes the statement re-runnable), remove constraint employment_restorations_id_scope_key
+--   from employment_restorations (its drop here only makes the statement re-runnable).
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

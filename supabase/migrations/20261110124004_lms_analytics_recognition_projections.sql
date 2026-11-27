@@ -15,10 +15,11 @@
 --   recognition_audience_history, recognition_awards, recognition_definitions, support_cues,
 --   participation_contests, participation_indicator_values, participation_indicator_definitions,
 --   then the function recognition_append_only_guard().
---   Revert first the later migrations that mention these objects
---   (20261110124008_participation_indicator_value_window_key,
---   20261110124009_participation_contest_intent, 20261110124010_risk_alerts_to_support_cues and 3
---   more).
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261110124457_63_support_cue_reviews, 20261110124105_analytics_collection_policy_withdrawal,
+--   20261110124027_support_cue_generation_intent, 20261110124010_risk_alerts_to_support_cues,
+--   20261110124009_participation_contest_intent,
+--   20261110124008_participation_indicator_value_window_key).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

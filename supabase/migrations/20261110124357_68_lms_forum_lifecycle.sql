@@ -11,20 +11,23 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118180030_lms_provenance_68_lms_forum_lifecycle).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table lms_forum_transitions.
---   It undoes the changes to earlier objects: remove constraint
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove constraint
 --   discussion_forums_lifecycle_state_check from discussion_forums (its drop here only makes the
 --   statement re-runnable), remove constraint discussion_forums_one_anchor_check from
 --   discussion_forums (its drop here only makes the statement re-runnable), remove constraint
 --   discussion_forums_org_fk from discussion_forums (its drop here only makes the statement
---   re-runnable), remove column discussion_forums.organization_id (its values are lost), remove
---   column discussion_forums.course_offering_id (its values are lost), remove column
---   discussion_forums.lifecycle_state (its values are lost), remove column
+--   re-runnable), remove index discussion_forums_create_intent_key, remove index
+--   idx_discussion_forums_scope_state, remove column discussion_forums.organization_id (its values
+--   are lost), remove column discussion_forums.course_offering_id (its values are lost), remove
+--   column discussion_forums.lifecycle_state (its values are lost), remove column
 --   discussion_forums.lifecycle_version (its values are lost), remove column
 --   discussion_forums.create_intent_id (its values are lost), remove column
---   discussion_forums.create_effect_digest (its values are lost), remove index
---   discussion_forums_create_intent_key, remove index idx_discussion_forums_scope_state.
+--   discussion_forums.create_effect_digest (its values are lost).
+--   Then it removes the table lms_forum_transitions.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

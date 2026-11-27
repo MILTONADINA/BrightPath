@@ -11,17 +11,20 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124354_timetable_versions_functions).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables timetable_deliveries,
---   timetable_clash_exceptions, timetable_reservations, timetable_withdrawals,
---   timetable_publication_pointer, timetable_version_slots, timetable_versions,
---   timetable_policy_versions, then the functions timetable_append_only_guard(),
---   timetable_versions_guard(), timetable_version_slots_guard(), timetable_reservations_guard().
---   It undoes the changes to earlier objects: remove column facilities.organization_id (its values
---   are lost), remove index idx_facilities_organization.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index idx_facilities_organization,
+--   remove column facilities.organization_id (its values are lost).
+--   Then it removes the tables timetable_deliveries, timetable_clash_exceptions,
+--   timetable_reservations, timetable_withdrawals, timetable_publication_pointer,
+--   timetable_version_slots, timetable_versions, timetable_policy_versions, then the functions
+--   timetable_append_only_guard(), timetable_versions_guard(), timetable_version_slots_guard(),
+--   timetable_reservations_guard().
 --   It creates the extension btree_gist if it is absent. Leave the extension in place:
 --   20261110124404_74_provider_data_exchange also relies on it, and removing an extension is not
 --   needed to undo this file.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

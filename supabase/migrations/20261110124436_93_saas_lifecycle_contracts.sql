@@ -11,12 +11,17 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables subscription_transitions,
---   subscription_reactivations, subscription_cancellations, subscription_policies,
---   collection_intents, subscription_terms, then the function bp_subscription_append_only_guard().
---   It undoes the changes to earlier objects: remove column tenant_subscription.version (its values
---   are lost), remove constraint uq_tenant_subscription_tenant_id from tenant_subscription.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove column tenant_subscription.version (its
+--   values are lost).
+--   Then it removes the tables subscription_transitions, subscription_reactivations,
+--   subscription_cancellations, subscription_policies, collection_intents, subscription_terms, then
+--   the function bp_subscription_append_only_guard().
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   constraint uq_tenant_subscription_tenant_id from tenant_subscription.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

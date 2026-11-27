@@ -18,21 +18,29 @@
 --   Revert first the later migrations that mention these objects
 --   (20261118200000_align_bounded_text_columns_to_prisma,
 --   20261118200100_close_browser_tenant_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table recruitment_policy_intents, then the
---   function recruitment_policy_versions_immutable().
---   It undoes the changes to earlier objects: remove constraint
---   recruitment_policy_versions_status_check from recruitment_policy_versions (its drop here only
---   makes the statement re-runnable), remove constraint recruitment_policy_versions_fields_array
---   from recruitment_policy_versions (its drop here only makes the statement re-runnable), remove
---   constraint recruitment_policy_versions_published_attributable from recruitment_policy_versions
---   (its drop here only makes the statement re-runnable), make
---   recruitment_policy_versions.approved_at required again only after every null row is filled,
---   remove column recruitment_policy_versions.status (its values are lost), remove column
---   recruitment_policy_versions.required_application_fields (its values are lost), remove column
---   recruitment_policy_versions.created_by_user_id (its values are lost), remove trigger
+--   Before the reversal: rows written since apply with status draft have a null
+--   recruitment_policy_versions.approved_at because they were never approved, and filling it would
+--   invent an approval. Export and remove those draft rows while the status column still exists,
+--   before approved_at is made required again.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger
 --   recruitment_policy_versions_immutable_update from recruitment_policy_versions, remove trigger
---   recruitment_policy_versions_immutable_delete from recruitment_policy_versions.
+--   recruitment_policy_versions_immutable_delete from recruitment_policy_versions, remove
+--   constraint recruitment_policy_versions_status_check from recruitment_policy_versions (its drop
+--   here only makes the statement re-runnable), remove constraint
+--   recruitment_policy_versions_fields_array from recruitment_policy_versions (its drop here only
+--   makes the statement re-runnable), remove constraint
+--   recruitment_policy_versions_published_attributable from recruitment_policy_versions (its drop
+--   here only makes the statement re-runnable), make recruitment_policy_versions.approved_at
+--   required again only after the draft rows with a null approved_at are removed, remove column
+--   recruitment_policy_versions.status (its values are lost), remove column
+--   recruitment_policy_versions.required_application_fields (its values are lost), remove column
+--   recruitment_policy_versions.created_by_user_id (its values are lost).
+--   Then it removes the table recruitment_policy_intents, then the function
+--   recruitment_policy_versions_immutable().
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

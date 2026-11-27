@@ -5,9 +5,10 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table alumni_dispatch_scope_leases.
---   It undoes the changes to earlier objects: remove index a_nl_dsp_i2_queued.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove index a_nl_dsp_i2_queued.
+--   Then it removes the table alumni_dispatch_scope_leases.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

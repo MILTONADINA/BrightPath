@@ -22,29 +22,31 @@
 --   (20261110124338_lms_assignment_model, 20261110124456_66_lms_content_policy_intent,
 --   20261118180010_lms_provenance_lms_content_publication_capability,
 --   20261118180110_lms_accommodation_refs_partition_pointer).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables lms_moderation_partitions,
---   lms_research_partitions, lms_accommodation_partitions, lms_answer_key_partitions,
---   lms_material_guardian_grants, lms_material_publication_versions,
---   lms_external_resource_registry, lms_capability_profile, lms_content_policies, then the
---   functions bp_lms_material_source_guard(), bp_lms_append_only_guard().
---   It undoes the changes to earlier objects: remove column course_materials.source_kind (its
---   values are lost), remove column course_materials.category (its values are lost), remove column
---   course_materials.description_locale (its values are lost), remove column
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger course_materials_source_guard
+--   from course_materials, remove constraint course_materials_publication_state_chk from
+--   course_materials, remove constraint course_materials_anchor_exactly_one_chk from
+--   course_materials, remove constraint course_materials_source_exactly_one_chk from
+--   course_materials, remove constraint course_materials_type_source_chk from course_materials,
+--   remove constraint course_materials_class_scope_fk from course_materials, remove constraint
+--   course_materials_scope_key from course_materials, remove column course_materials.source_kind
+--   (its values are lost), remove column course_materials.category (its values are lost), remove
+--   column course_materials.description_locale (its values are lost), remove column
 --   course_materials.uploader_assignment_version (its values are lost), remove column
 --   course_materials.publication_state (its values are lost), remove column
---   course_materials.publication_version_no (its values are lost), remove constraint
---   course_materials_publication_state_chk from course_materials, remove constraint
---   course_materials_anchor_exactly_one_chk from course_materials, remove constraint
---   course_materials_source_exactly_one_chk from course_materials, remove constraint
---   course_materials_type_source_chk from course_materials, remove constraint
---   course_materials_class_scope_fk from course_materials, remove constraint
---   course_materials_scope_key from course_materials, remove trigger course_materials_source_guard
---   from course_materials.
+--   course_materials.publication_version_no (its values are lost).
+--   Then it removes the tables lms_moderation_partitions, lms_research_partitions,
+--   lms_accommodation_partitions, lms_answer_key_partitions, lms_material_guardian_grants,
+--   lms_material_publication_versions, lms_external_resource_registry, lms_capability_profile,
+--   lms_content_policies, then the functions bp_lms_material_source_guard(),
+--   bp_lms_append_only_guard().
 --   Data: the back-fill writes only the new columns course_materials.publication_state and
 --   publication_version_no, so removing them leaves the earlier course_materials data as it was.
 --   No-op here: index classes_tenant_org_id_key already exists before this file (first created by
 --   20261110083001_attendance_configured_sessions), so its statement here is a no-op.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

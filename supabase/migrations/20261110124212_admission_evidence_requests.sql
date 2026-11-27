@@ -18,8 +18,12 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the tables
 --   admission_evidence_requests, admission_policy_versions, admission_applications.
---   Revert first the later migrations that mention these objects (20261110124220_admission_reviews,
---   20261110124226_admission_decisions, 20261110124232_admission_offers and 6 more).
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261118200100_close_browser_tenant_policies, 20261110124603_03_admission_evidence_items,
+--   20261110124518_01_admission_offer_responses_withdrawals, 20261110124341_admission_leads,
+--   20261110124310_admission_appeals, 20261110124243_admission_corrections,
+--   20261110124232_admission_offers, 20261110124226_admission_decisions,
+--   20261110124220_admission_reviews).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

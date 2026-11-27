@@ -26,12 +26,12 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables admission_evidence_verifications,
---   admission_evidence_items, then the functions admission_evidence_items_append_only(),
---   admission_evidence_verifications_guard().
---   It undoes the changes to earlier objects: remove constraint
---   admission_evidence_requests_scope_application_key from admission_evidence_requests.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   It removes the tables admission_evidence_verifications, admission_evidence_items, then the
+--   functions admission_evidence_items_append_only(), admission_evidence_verifications_guard().
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   constraint admission_evidence_requests_scope_application_key from admission_evidence_requests.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

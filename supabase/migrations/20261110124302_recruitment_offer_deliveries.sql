@@ -19,11 +19,15 @@
 --   Revert first the later migrations that mention these objects
 --   (20261118200000_align_bounded_text_columns_to_prisma,
 --   20261118200100_close_browser_tenant_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table recruitment_offer_deliveries.
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: intent rows written since apply with operation offer.deliver make the
+--   restore of recruitment_offer_operation_intents_operation_check fail, so export and remove them
+--   (their deliveries go with recruitment_offer_deliveries), or keep the widened check.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   recruitment_offer_operation_intents_operation_check on recruitment_offer_operation_intents
 --   (generated from the column check in 20261110124228_recruitment_offers_conversion).
+--   Then it removes the table recruitment_offer_deliveries.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -14,12 +14,15 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261118200100_close_browser_tenant_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table placement_log_attestations, then the
---   functions attachment_logbooks_bump_entry_version(), placement_log_attestations_append_only().
---   It undoes the changes to earlier objects: remove column attachment_logbooks.entry_version (its
---   values are lost), remove trigger attachment_logbooks_bump_entry_version from
---   attachment_logbooks.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove trigger
+--   attachment_logbooks_bump_entry_version from attachment_logbooks, remove column
+--   attachment_logbooks.entry_version (its values are lost).
+--   Then it removes the table placement_log_attestations, then the functions
+--   attachment_logbooks_bump_entry_version(), placement_log_attestations_append_only().
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

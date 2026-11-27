@@ -43,6 +43,8 @@
 --   visitor_logs.organization_id.
 --   Run it only before the contract step deletes quarantined values. No later migration mentions
 --   these objects.
+--   Removing the column visitor_logs.organization_id destroys the school recorded for every visit
+--   log, and removing the quarantine table loses quarantined_at, so export both first.
 -- End of review declarations.
 BEGIN;
 

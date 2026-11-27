@@ -26,14 +26,20 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table boarding_reconciliation_resolutions, then
---   the function boarding_reconciliation_resolutions_append_only().
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: rows written since apply with kind DEPARTURE_AFTER_RETURN make the restore
+--   of boarding_return_discrepancies_kind_check fail, and assignment rows with capability
+--   BOARDING_OCCUPANCY make the restore of boarding_placement_assignments_capability_check fail.
+--   Export them first, then resolve the discrepancies and remove the occupancy grants (which
+--   withdraws the dormitory occupancy capability from their holders), or keep the widened checks.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   boarding_return_discrepancies_kind_check on boarding_return_discrepancies (last written in
 --   20261110124014_boarding_return_reconciliation), put back the earlier definition of constraint
 --   boarding_placement_assignments_capability_check on boarding_placement_assignments (last written
 --   in 20261110124136_boarding_placement_assignments).
+--   Then it removes the table boarding_reconciliation_resolutions, then the function
+--   boarding_reconciliation_resolutions_append_only().
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

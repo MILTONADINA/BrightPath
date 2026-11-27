@@ -28,9 +28,11 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   counseling_case_note_versions, counseling_case_assignments, counseling_cases,
 --   counseling_referrals, then the function bpa_counseling_reject_change().
---   Revert first the later migrations that mention these objects
---   (20261110124223_counseling_referral_minimum, 20261110124230_counseling_disclosure,
---   20261110124237_counseling_safeguarding_hold and 4 more).
+--   Revert first, newest first, the later migrations that depend on these objects
+--   (20261110124303_counseling_support_plan, 20261110124257_counseling_case_open_reassign,
+--   20261110124252_counseling_policy_publish, 20261110124245_counseling_referral_learner_fk,
+--   20261110124237_counseling_safeguarding_hold, 20261110124230_counseling_disclosure,
+--   20261110124223_counseling_referral_minimum).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

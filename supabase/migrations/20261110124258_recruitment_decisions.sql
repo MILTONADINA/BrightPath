@@ -20,10 +20,13 @@
 --   (20261110124329_recruitment_checks_appeals,
 --   20261118200000_align_bounded_text_columns_to_prisma,
 --   20261118200100_close_browser_tenant_policies).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the table recruitment_decisions.
---   It undoes the changes to earlier objects: remove column recruitment_applications.version (its
---   values are lost).
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: remove column recruitment_applications.version
+--   (its values are lost).
+--   Then it removes the table recruitment_decisions.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -10,12 +10,14 @@
 --   Revert first the later migrations that mention these objects
 --   (20261110124534_01_lms_assignment_journey_backfill,
 --   20261118180100_lms_provenance_assignment_backfill_operation).
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables assignment_result_reads,
---   assignment_results, assignment_lateness_facts, assignment_extensions, assignment_deliveries,
---   assignment_audience_members, assignment_publications, assignment_versions.
---   It undoes the changes to earlier objects: remove constraint lms_attempts_leaf_scope_key from
---   lms_assignment_attempts (its drop here only makes the statement re-runnable).
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   It removes the tables assignment_result_reads, assignment_results, assignment_lateness_facts,
+--   assignment_extensions, assignment_deliveries, assignment_audience_members,
+--   assignment_publications, assignment_versions.
+--   Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove
+--   constraint lms_attempts_leaf_scope_key from lms_assignment_attempts (its drop here only makes
+--   the statement re-runnable).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

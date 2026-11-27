@@ -10,13 +10,19 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   No later migration mentions these objects.
---   Reversal is a new migration that works in dependency order (an object goes only after
---   everything that depends on it). It removes the tables conduct_retention_runs,
---   conduct_legal_holds.
---   It undoes the changes to earlier objects: put back the earlier definition of constraint
+--   Before the reversal: any conduct_safety_assignments row with capability
+--   conduct_retention_operator written since apply makes the restore of
+--   conduct_safety_assignments_capability_check fail, so export and revoke (remove) those rows
+--   first, or keep the widened check.
+--   Reversal is a new migration that runs these steps in this order, so that each object goes only
+--   after everything that depends on it.
+--   First it undoes the changes to earlier objects: put back the earlier definition of constraint
 --   conduct_safety_assignments_capability_check on conduct_safety_assignments (generated from the
 --   column check in 20261110124122_conduct_safety_assignments), remove column
 --   conduct_policy_versions.aggregate_min_cell_size (its values are lost).
+--   Then it removes the tables conduct_retention_runs, conduct_legal_holds.
+--   Removing a column destroys every value written to it since apply, so export the values of the
+--   removed columns first if they must be kept.
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

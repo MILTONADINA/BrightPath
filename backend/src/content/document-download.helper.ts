@@ -4,7 +4,11 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { DomainException, ErrorCode } from '../common/errors';
 import type { AppRole } from '../auth/app-roles';
 import { SECURITY_CONTENT_SIGNALS } from '../common/security-content/security-content.signals';
-import { assertDocumentAccess } from './documents-access';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertDocumentAccess,
+  documentSchoolScopeWhere,
+} from './documents-access';
 import { recordDocumentAccess } from './document-access-log.helper';
 import { deriveSafeName } from './documents-upload-admission.helper';
 import { DOCUMENT_SELECT } from './documents.mapper';
@@ -162,11 +166,14 @@ export interface DocumentDownloadArgs {
   userId: string;
   id: string;
   roles?: readonly AppRole[];
+  /** Schools of the route-authorizing rows (INV-TENANCY-013). */
+  scope?: ActorOrganizationScope;
 }
 
 /**
- * GET /documents/:id/download. Tenant-predicated read (documents carries no
- * organization_id column), confidentiality gate BEFORE the lifecycle answer so
+ * GET /documents/:id/download. Tenant- and school-predicated read (documents
+ * carries no organization_id column, so a school-bound caller matches only
+ * their own uploads — documentSchoolScopeWhere), confidentiality gate BEFORE the lifecycle answer so
  * a 409 never reveals a document the caller may not read, then a short-lived
  * attachment URL and the access-log row. No caller-supplied return/redirect
  * target exists on this route.
@@ -177,7 +184,12 @@ export async function serveDocumentDownload(
   args: DocumentDownloadArgs,
 ): Promise<{ url: string }> {
   const row = await prisma.documents.findFirst({
-    where: { id: args.id, tenant_id: args.tenantId, deleted_at: null },
+    where: {
+      id: args.id,
+      tenant_id: args.tenantId,
+      deleted_at: null,
+      ...documentSchoolScopeWhere(args.scope, args.userId),
+    },
     select: { ...DOCUMENT_SELECT, lifecycle_state: true, safe_name: true },
   });
   if (!row) throw new NotFoundException('Document not found');

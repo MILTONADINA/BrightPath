@@ -57,7 +57,12 @@ export class FileReservationService {
     assertFileOperationAdmitted(OPS.RESERVE);
     assertServerAssignedLocation(dto);
     resolvePurposePolicy(dto);
-    await assertFileAuthority(this.prisma, caller, dto.scope_ref, CAP.FILE_RESERVE);
+    await assertFileAuthority(
+      this.prisma,
+      caller,
+      dto.scope_ref,
+      CAP.FILE_RESERVE,
+    );
 
     // One tenant lock orders replay lookup, quota and creation, so a
     // concurrent replay or a quota race yields one reservation or a refusal.
@@ -86,7 +91,12 @@ export class FileReservationService {
           };
         }
 
-        await assertTenantReservationQuota(tx, caller.tenantId, dto.expected_bytes, now);
+        await assertTenantReservationQuota(
+          tx,
+          caller.tenantId,
+          dto.expected_bytes,
+          now,
+        );
         const objectId = randomUUID();
         const serverPath = serverPathFor(
           caller.tenantId,
@@ -94,7 +104,9 @@ export class FileReservationService {
           dto.purpose,
           objectId,
         );
-        const expiresAt = new Date(now.getTime() + FILE_RESERVATION_TTL_SECONDS * 1000);
+        const expiresAt = new Date(
+          now.getTime() + FILE_RESERVATION_TTL_SECONDS * 1000,
+        );
         await tx.file_objects.create({
           data: {
             id: objectId,
@@ -146,7 +158,13 @@ export class FileReservationService {
     assertReservationOpen(reservation, now);
     assertPurposeStillAdmits(reservation);
     const offset = BigInt(dto.offset);
-    await advanceAcknowledgedOffset(this.prisma, reservation, caller, offset, now);
+    await advanceAcknowledgedOffset(
+      this.prisma,
+      reservation,
+      caller,
+      offset,
+      now,
+    );
     return this.withFreshCapability({
       ref: reservation.ref,
       serverPath: reservation.file_objects.server_path,
@@ -158,9 +176,10 @@ export class FileReservationService {
   private async withFreshCapability(
     transfer: ReservedTransfer,
   ): Promise<DurableProcessFileReservationResponseDto> {
+    // The provider fixes the capability lifetime; it may outlive the
+    // reservation, so both expiries are disclosed (INV-STORAGE-010).
     const capability = await this.store.issueUploadCapability(
       transfer.serverPath,
-      transfer.expiresAt,
     );
     return {
       reservation_ref: transfer.ref,

@@ -63,6 +63,11 @@ describe('bounded internal reads pass a provable take', () => {
   it('transcript fee total: newest obligation per request, bounded by request count', async () => {
     const obligations = jest.fn(async () => []);
     const prisma = {
+      user_roles: {
+        findMany: jest.fn(async () => [
+          { role: 'registrar', organization_id: null },
+        ]),
+      },
       transcript_requests: {
         findMany: jest.fn(async () => [{ id: 'r1' }, { id: 'r2' }]),
       },
@@ -70,7 +75,7 @@ describe('bounded internal reads pass a provable take', () => {
     };
     await new TranscriptFeeAccessService(
       prisma as never,
-    ).totalCurrentObligations('s1', 't1');
+    ).totalCurrentObligations('s1', 't1', 'u1');
     expect(obligations).toHaveBeenCalledWith(
       expect.objectContaining({ take: 2, distinct: ['request_id'] }),
     );

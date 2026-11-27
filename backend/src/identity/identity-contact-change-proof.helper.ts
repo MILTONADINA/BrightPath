@@ -97,8 +97,7 @@ export async function proveNewChannel(
       proof_new_ref: `otp:${randomUUID()}`,
       new_proven_at: ctx.now,
     });
-    row =
-      proven ?? (await loadOwnContactChange(deps.prisma, ctx, id, ctx.now));
+    row = proven ?? (await loadOwnContactChange(deps.prisma, ctx, id, ctx.now));
   }
   if (row.state !== 'new_proven') {
     if (SETTLED.includes(row.state as ContactChangeState)) {
@@ -113,7 +112,15 @@ export async function proveNewChannel(
   return completeContactChange(deps, ctx, row, body.new_contact);
 }
 
-/** Count one attempt; refuse (and cancel on the last) unless the code matches. */
+/**
+ * INV-SEC-083: spend one attempt atomically BEFORE the code is compared. The
+ * increment is guarded by `attempts < limit` in the same UPDATE, so each of N
+ * concurrent guesses spends its own attempt and no guess beyond the limit is
+ * ever evaluated (a version compare-and-set would let the losers of one wave
+ * be compared yet never counted). The counter is not part of the state
+ * version, so a later state transition still compares against `row.version`.
+ * Refuses (and cancels once spent) unless the code matches.
+ */
 async function verifyLeg(
   deps: ContactChangeDeps,
   ctx: ContactChangeContext,
@@ -123,24 +130,39 @@ async function verifyLeg(
   limit: number,
 ): Promise<void> {
   const stored = leg === 'old' ? row.old_code_hash : row.new_code_hash;
-  const attempts =
-    leg === 'old' ? row.old_code_attempts : row.new_code_attempts;
-  if (attempts >= limit) {
+  const counter =
+    leg === 'old'
+      ? {
+          where: { old_code_attempts: { lt: limit } },
+          data: { old_code_attempts: { increment: 1 } },
+        }
+      : {
+          where: { new_code_attempts: { lt: limit } },
+          data: { new_code_attempts: { increment: 1 } },
+        };
+  const spent = await deps.prisma.identity_contact_changes.updateManyAndReturn({
+    where: {
+      id: row.id,
+      tenant_id: row.tenant_id,
+      principal_id: row.principal_id,
+      state: row.state,
+      ...counter.where,
+    },
+    data: { ...counter.data, updated_at: ctx.now },
+    select: { old_code_attempts: true, new_code_attempts: true },
+  });
+  if (spent.length !== 1) {
+    // Budget spent, or the change moved on concurrently (cancelSpent's
+    // version compare-and-set is then a no-op).
     await cancelSpent(deps, ctx, row);
     throw contactChangeRefused();
   }
   if (code && digestsEqual(stored, hashContactCode(row.id, leg, code))) {
     return;
   }
-  const field = leg === 'old' ? 'old_code_attempts' : 'new_code_attempts';
-  const counted = await casState(
-    deps.prisma,
-    row,
-    row.state as ContactChangeState,
-    ctx.now,
-    { [field]: attempts + 1 },
-  );
-  if (counted && attempts + 1 >= limit) await cancelSpent(deps, ctx, counted);
+  const attempts =
+    leg === 'old' ? spent[0].old_code_attempts : spent[0].new_code_attempts;
+  if (attempts >= limit) await cancelSpent(deps, ctx, row);
   throw contactChangeRefused();
 }
 

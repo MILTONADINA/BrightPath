@@ -1,3 +1,4 @@
+import { authenticatedRequestFixture } from '../../test/request-fixture';
 import { plainToInstance as f62PlainToInstance } from 'class-transformer';
 import { validate as f62Validate } from 'class-validator';
 import {
@@ -77,11 +78,16 @@ describe('OrganizationConfigController', () => {
       ];
       mockService.getSchoolsWithCounts.mockReturnValue(rows);
 
-      const result = controller.getSchoolsWithCounts(user);
+      // INV-TENANCY-013: the schools of the route-authorizing rows travel too.
+      const organizationScope = { tenantWide: false, organizationIds: ['o1'] };
+      const req = authenticatedRequestFixture({ user, organizationScope });
+
+      const result = controller.getSchoolsWithCounts(user, req);
 
       expect(mockService.getSchoolsWithCounts).toHaveBeenCalledWith(
         'user-1',
         'tenant-1',
+        organizationScope,
       );
       expect(result).toBe(rows);
     });
@@ -208,7 +214,9 @@ function f62ConfigController(saved: Record<string, unknown>) {
 const f62User: AuthUser = { sub: F62IM.USER, tenant_id: F62IM.TENANT };
 
 it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does not approve research, transcript, exams or TVET', async () => {
-  const claimed = { approvals: { registration: 'approved', research: 'approved' } };
+  const claimed = {
+    approvals: { registration: 'approved', research: 'approved' },
+  };
   const { controller, write } = f62ConfigController(claimed);
   await controller.saveTenantConfig(f62User, F62IM.TENANT, { config: claimed });
   expect(write.saveTenantConfig).toHaveBeenCalledWith(
@@ -234,7 +242,12 @@ it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0493-AC-001: Approving registration does 
   await expect(
     model.controller.outcomeAccess(F62IM.req as never, 'registration', query),
   ).resolves.toMatchObject({ outcome: 'registration', allowed: true });
-  for (const outcome of ['research', 'transcript', 'exams', 'tvet_competency']) {
+  for (const outcome of [
+    'research',
+    'transcript',
+    'exams',
+    'tvet_competency',
+  ]) {
     await expect(
       model.controller.outcomeAccess(F62IM.req as never, outcome, query),
     ).resolves.toMatchObject({ outcome, allowed: false });
@@ -261,14 +274,15 @@ it('BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be pro
   await controller.saveTenantConfig(f62User, F62IM.TENANT, { config: claimed });
 
   const model = F62IM.buildInstitutionModel();
-  const claim = (intent: string, over: Record<string, unknown> = {}) => ({
-    organization_id: F62IM.SCHOOL,
-    intent_id: intent,
-    claim_id: 'CLAIM-REG-001',
-    source_class: 'candidate' as const,
-    source_trace: ['BLUEPRINT.md#chapter-19'],
-    ...over,
-  }) as never;
+  const claim = (intent: string, over: Record<string, unknown> = {}) =>
+    ({
+      organization_id: F62IM.SCHOOL,
+      intent_id: intent,
+      claim_id: 'CLAIM-REG-001',
+      source_class: 'candidate' as const,
+      source_trace: ['BLUEPRINT.md#chapter-19'],
+      ...over,
+    }) as never;
 
   await expect(
     model.controller.recordClaim(
@@ -281,15 +295,24 @@ it('BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0494-AC-001: Classification cannot be pro
   expect(model.rowsOf('institution_source_claims')).toHaveLength(0);
 
   const unknownClass = await f62Validate(
-    f62PlainToInstance(F62RecordSourceClaimDto, claim(f62Intent(4), { source_class: 'implemented' })),
+    f62PlainToInstance(
+      F62RecordSourceClaimDto,
+      claim(f62Intent(4), { source_class: 'implemented' }),
+    ),
   );
   expect(unknownClass.map((e) => e.property)).toContain('source_class');
   const unknownStatus = await f62Validate(
-    f62PlainToInstance(F62RecordSourceClaimDto, claim(f62Intent(5), { requested_status: 'live' })),
+    f62PlainToInstance(
+      F62RecordSourceClaimDto,
+      claim(f62Intent(5), { requested_status: 'live' }),
+    ),
   );
   expect(unknownStatus.map((e) => e.property)).toContain('requested_status');
   const tooMany = await f62Validate(
-    f62PlainToInstance(F62PagedSchoolQueryDto, { organization_id: F62IM.SCHOOL, limit: 101 }),
+    f62PlainToInstance(F62PagedSchoolQueryDto, {
+      organization_id: F62IM.SCHOOL,
+      limit: 101,
+    }),
   );
   expect(tooMany.map((e) => e.property)).toContain('limit');
 

@@ -188,14 +188,14 @@ describe('US-90.10 (BP-BLUEPRINT-0588-AC-001) rotation, correction, retrieval an
     });
 
     await expect(
-      env.fees.decideRetrievalAccess(REQUEST, TENANT, true),
+      env.fees.decideRetrievalAccess(REQUEST, TENANT, HOLDER, true),
     ).resolves.toEqual({
       request_id: REQUEST,
       access: 'granted',
       fee_status: 'outstanding',
     });
     await expect(
-      env.fees.totalCurrentObligations(STUDENT, TENANT),
+      env.fees.totalCurrentObligations(STUDENT, TENANT, HOLDER),
     ).resolves.toEqual({
       currency: 'KES',
       amount: '500.00',
@@ -240,7 +240,7 @@ describe('BP-BLUEPRINT-0588-001 FR-020 / US-90.10 fee, rotation and historical v
     });
     // Exact decimal total, never a Boolean paid flag.
     await expect(
-      env.fees.totalCurrentObligations(STUDENT, TENANT),
+      env.fees.totalCurrentObligations(STUDENT, TENANT, HOLDER),
     ).resolves.toEqual({
       currency: 'KES',
       amount: '1250.50',
@@ -248,9 +248,14 @@ describe('BP-BLUEPRINT-0588-001 FR-020 / US-90.10 fee, rotation and historical v
     });
     // The fee never silently denies a protected right but does hold an unprotected one.
     await expect(
-      env.fees.decideRetrievalAccess(REQUEST, TENANT, true),
+      env.fees.decideRetrievalAccess(REQUEST, TENANT, HOLDER, true),
     ).resolves.toMatchObject({ access: 'granted', fee_status: 'outstanding' });
-    const held = await env.fees.decideRetrievalAccess(REQUEST, TENANT, false);
+    const held = await env.fees.decideRetrievalAccess(
+      REQUEST,
+      TENANT,
+      HOLDER,
+      false,
+    );
     expect(held.access).not.toBe('granted');
     expect(held.fee_status).toBe('outstanding');
 

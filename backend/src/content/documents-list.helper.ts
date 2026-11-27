@@ -1,7 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
-import { documentVisibilityWhere } from './documents-access';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  documentSchoolScopeWhere,
+  documentVisibilityWhere,
+} from './documents-access';
 import { DOCUMENT_SELECT, toDocumentDto } from './documents.mapper';
 import type { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import type { DocumentListResponseDto } from './dto/document-response.dto';
@@ -20,17 +24,20 @@ export const LIVE_USABLE_DOCUMENT: Prisma.documentsWhereInput = {
   ...USABLE_DOCUMENT_LIFECYCLE,
 };
 
-/** Tenant- and access-scoped, bounded document collection read. */
+/** Tenant-, school- and access-scoped, bounded document collection read. */
 export async function listVisibleDocuments(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
   roles: readonly AppRole[] | undefined,
   query: ListDocumentsQueryDto,
+  scope?: ActorOrganizationScope,
 ): Promise<DocumentListResponseDto> {
   const page = query.page ?? 1;
   const limit = Math.min(query.limit ?? 25, 100);
   const and: Prisma.documentsWhereInput[] = [USABLE_DOCUMENT_LIFECYCLE];
+  const school = documentSchoolScopeWhere(scope, userId);
+  if (Object.keys(school).length > 0) and.push(school);
   const visibility = documentVisibilityWhere(roles, userId);
   if (Object.keys(visibility).length > 0) and.push(visibility);
   if (query.search) {

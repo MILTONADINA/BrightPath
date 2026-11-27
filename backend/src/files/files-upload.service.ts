@@ -14,8 +14,10 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import { signedUploadLifetimeSeconds } from './signed-upload-expiry.helper';
 
 const STORAGE_BUCKET = 'uploads';
+/** Confirm window of the upload intent; NOT the URL lifetime (INV-STORAGE-010). */
 const UPLOAD_URL_EXPIRY_SECONDS = 600;
 
 /**
@@ -110,6 +112,7 @@ export class FilesUploadService {
     );
 
     const client = this.supabase.getClient();
+    const issuedAt = new Date();
     const { data, error } = await client.storage
       .from(STORAGE_BUCKET)
       .createSignedUploadUrl(path, { upsert: false });
@@ -130,7 +133,9 @@ export class FilesUploadService {
       intentId: intent.id,
       uploadUrl: data.signedUrl,
       path,
-      expiresIn: UPLOAD_URL_EXPIRY_SECONDS,
+      // INV-STORAGE-010: the provider fixes the URL lifetime (about 2 h); the
+      // disclosed value is that real lifetime, never the shorter intent window.
+      expiresIn: signedUploadLifetimeSeconds(data.token, issuedAt),
     };
   }
 

@@ -10,7 +10,10 @@ import {
   lifecycleRequestDigest,
   replayOrRefuse,
 } from './tenancy-lifecycle-intent.helper';
-import { lockTenantRow, recordedEffectiveAt } from './tenant-restriction.helper';
+import {
+  lockTenantRow,
+  recordedEffectiveAt,
+} from './tenant-restriction.helper';
 import {
   readSuspension,
   readTenantSubscription,
@@ -54,18 +57,30 @@ export class EntitlementSuspensionService {
       const replay = replayOrRefuse(
         await tx.entitlement_suspension_events.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,
       );
       if (replay) {
-        return readSuspension(tx, tenantId, replay.subscription_id, replay.suspension_id);
+        return readSuspension(
+          tx,
+          tenantId,
+          replay.subscription_id,
+          replay.suspension_id,
+        );
       }
       await readTenantSubscription(tx, tenantId, subscriptionId);
 
       const current = await tx.entitlement_suspensions.findFirst({
-        where: { tenant_id: tenantId, subscription_id: subscriptionId, state: 'in_force' },
+        where: {
+          tenant_id: tenantId,
+          subscription_id: subscriptionId,
+          state: 'in_force',
+        },
       });
       if (current) {
         throw new DomainException(
@@ -74,7 +89,11 @@ export class EntitlementSuspensionService {
           { suspension_id: current.id, state: current.state },
         );
       }
-      const operations = await resolveMappedOperations(tx, dto.map_version, keys);
+      const operations = await resolveMappedOperations(
+        tx,
+        dto.map_version,
+        keys,
+      );
       const effectiveAt = recordedEffectiveAt(dto.effective_at, now);
       const row = await tx.entitlement_suspensions.create({
         data: {
@@ -125,15 +144,32 @@ export class EntitlementSuspensionService {
       const replay = replayOrRefuse(
         await tx.entitlement_suspension_events.findUnique({
           where: {
-            tenant_id_intent_id: { tenant_id: tenantId, intent_id: dto.intent_id },
+            tenant_id_intent_id: {
+              tenant_id: tenantId,
+              intent_id: dto.intent_id,
+            },
           },
         }),
         digest,
       );
       if (replay) {
-        return readSuspension(tx, tenantId, replay.subscription_id, replay.suspension_id);
+        return readSuspension(
+          tx,
+          tenantId,
+          replay.subscription_id,
+          replay.suspension_id,
+        );
       }
-      return liftSuspensionInTx(tx, tenantId, subscriptionId, suspensionId, actorUserId, dto, digest, now);
+      return liftSuspensionInTx(
+        tx,
+        tenantId,
+        subscriptionId,
+        suspensionId,
+        actorUserId,
+        dto,
+        digest,
+        now,
+      );
     });
   }
 }

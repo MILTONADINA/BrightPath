@@ -17,7 +17,12 @@ export async function liftSuspensionInTx(
   digest: string,
   now: Date,
 ) {
-  const current = await readSuspension(tx, tenantId, subscriptionId, suspensionId);
+  const current = await readSuspension(
+    tx,
+    tenantId,
+    subscriptionId,
+    suspensionId,
+  );
   // Concurrent lift loser (or an already closed window) sees the recorded state.
   if (current.state !== 'in_force') return current;
   const liftAt = recordedEffectiveAt(dto.effective_at, now);

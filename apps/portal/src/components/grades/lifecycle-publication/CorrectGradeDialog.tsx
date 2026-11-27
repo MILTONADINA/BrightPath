@@ -13,7 +13,11 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { ACADEMIC_REASON_MAX, correctGradeVersion, type GradeVersionView } from '@/lib/api/academic-publication/grade-publication';
+import {
+  ACADEMIC_REASON_MAX,
+  correctGradeVersion,
+  type GradeVersionView,
+} from '@/lib/api/academic-publication/grade-publication';
 import { LifecycleErrorAlert } from './LifecycleAlerts';
 import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';

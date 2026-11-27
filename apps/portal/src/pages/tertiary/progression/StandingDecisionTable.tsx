@@ -27,7 +27,13 @@ import {
   type DecisionFilters,
   type ProgressionDecision,
 } from './progression-api';
-import { DeniedState, EmptyState, LoadingRows, RetryError, StatusChip } from './ProgressionStates';
+import {
+  DeniedState,
+  EmptyState,
+  LoadingRows,
+  RetryError,
+  StatusChip,
+} from './ProgressionStates';
 import { formatDay, formatInstant } from './ProgressionStates.helpers';
 import { StandingDecisionDialog, type StandingMode } from './StandingDecisionDialog';
 

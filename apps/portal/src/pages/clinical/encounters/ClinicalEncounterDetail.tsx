@@ -21,7 +21,11 @@ import { useClinicalEncounter } from '@/hooks/clinical/useClinicalEncounters';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { isClinicalOperationAdmitted } from '@/lib/clinical/clinical-release-gate';
 import { clinicalPaths, isUuid } from '@/lib/clinical/clinical-paths';
-import { NOT_RECORDED, UNKNOWN, clinicalText } from '@/lib/clinical/clinical-unknown-state';
+import {
+  NOT_RECORDED,
+  UNKNOWN,
+  clinicalText,
+} from '@/lib/clinical/clinical-unknown-state';
 import {
   ClinicalLoading,
   ClinicalNotAvailable,

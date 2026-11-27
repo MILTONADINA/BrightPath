@@ -20,7 +20,14 @@ import { usePayrollCopy } from '../payrollCopy';
 import { parsePayrollError } from '../payrollErrors';
 import { formatPayrollMoney } from '../payrollMoney';
 import { usePayrollAggregates } from '../payrollReconcileHooks';
-import { PayrollEmpty, PayrollErrorState, PayrollLoading, PayrollMoney, PayrollOffline, PayrollSection } from './PayrollStates';
+import {
+  PayrollEmpty,
+  PayrollErrorState,
+  PayrollLoading,
+  PayrollMoney,
+  PayrollOffline,
+  PayrollSection,
+} from './PayrollStates';
 import { visuallyHidden } from './PayrollStates.helpers';
 import { aggregateRows } from './PayrollAggregatePanel.helpers';
 

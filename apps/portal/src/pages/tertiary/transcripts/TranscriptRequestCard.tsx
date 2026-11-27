@@ -21,7 +21,11 @@ import type {
 } from '@/lib/api/transcript-issuance';
 import { useTranscriptFeeObligation } from '@/hooks/useTranscriptIssuance';
 import { classifyTranscriptError } from './transcript-errors';
-import { FEE_PROTECTED_RIGHT_NOTE, deliveryClaimText, feeObligationText } from './transcript-labels';
+import {
+  FEE_PROTECTED_RIGHT_NOTE,
+  deliveryClaimText,
+  feeObligationText,
+} from './transcript-labels';
 import { TranscriptTypeChips } from './TranscriptTypeChips';
 import { TranscriptLabelsSummary } from './TranscriptLabelsSummary';
 import { DisclosureSelectionDialog } from './DisclosureSelectionDialog';

@@ -4,7 +4,9 @@
  */
 import Chip from '@mui/material/Chip';
 import HelpOutline from '@mui/icons-material/HelpOutline';
-import type { TertiaryEligibilityState } from '@/lib/api/tertiary-attendance-decisions-api';
+import type {
+  TertiaryEligibilityState,
+} from '@/lib/api/tertiary-attendance-decisions-api';
 import { ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip.helpers';
 
 export function EligibilityStateChip({ state }: { state: string }) {

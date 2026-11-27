@@ -32,7 +32,12 @@ import {
 import { TRANSFER_DIRECTION_LABELS, formatTransferInstant, transferStateLabel } from './transfer-stage-model';
 import { transferDetailPath } from './transfer-routes';
 import { TransferOpenRequestDialog } from './TransferOpenRequestDialog';
-import { TransferEmpty, TransferFailureView, TransferLoading, TransferOfflineBanner } from './TransferStateViews';
+import {
+  TransferEmpty,
+  TransferFailureView,
+  TransferLoading,
+  TransferOfflineBanner,
+} from './TransferStateViews';
 import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 import { useTransferLoad } from './useTransferRequest';
 

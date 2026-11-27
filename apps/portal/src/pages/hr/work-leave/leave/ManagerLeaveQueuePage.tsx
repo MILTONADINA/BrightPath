@@ -22,7 +22,12 @@ import type { LeaveErrorKind, LeaveRequestView } from '@/lib/api/work-leave/leav
 import { LeaveBalancePanel } from './LeaveBalancePanel';
 import { LeaveDecisionDialog } from './LeaveDecisionDialog';
 import { LeaveEvidenceDialog } from './LeaveEvidenceDialog';
-import { DisabledOrDeniedState, LeaveStatusChip, LoadErrorState, OfflineState } from './leave-ui';
+import {
+  DisabledOrDeniedState,
+  LeaveStatusChip,
+  LoadErrorState,
+  OfflineState,
+} from './leave-ui';
 import { LEAVE_ERROR_COPY, TARGET_SX, dayOf } from './leave-ui.helpers';
 import { useLeaveList } from './useLeaveList';
 

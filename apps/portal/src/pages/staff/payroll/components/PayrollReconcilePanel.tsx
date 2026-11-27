@@ -23,7 +23,13 @@ import { usePayrollRecoveryInstructions } from '../payrollReconcileHooks';
 import { paymentStateLabelKey } from './PayrollPaymentBoard.helpers';
 import { PayrollReconcileRow } from './PayrollReconcileRow';
 import { PAYROLL_RECONCILABLE_STATES } from './PayrollReconcileRow.helpers';
-import { PayrollEmpty, PayrollErrorState, PayrollLoading, PayrollMoney, PayrollOffline } from './PayrollStates';
+import {
+  PayrollEmpty,
+  PayrollErrorState,
+  PayrollLoading,
+  PayrollMoney,
+  PayrollOffline,
+} from './PayrollStates';
 import { visuallyHidden } from './PayrollStates.helpers';
 
 /** Listed states: recordable ones plus UNRESOLVED (shown, never recordable here). */

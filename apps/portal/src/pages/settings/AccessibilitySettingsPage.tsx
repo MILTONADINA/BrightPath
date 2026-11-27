@@ -24,7 +24,10 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
 import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import { OnlineOnlyNotice, ProfileEvidenceGate } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import {
+  OnlineOnlyNotice,
+  ProfileEvidenceGate,
+} from "@/components/cohort-profiles/ProfileEvidenceGate";
 import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import {
   CohortEmpty,

@@ -13,7 +13,9 @@ const backendPost = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { post: (...a: unknown[]) => backendPost(...a) } }));
 vi.mock('@/lib/finance-authority-cache', () => ({ notifyFinanceAuthorityChanged: vi.fn() }));
 
-import { SupportElevationBanner } from '@/components/platform/SupportElevationBanner';
+import {
+  SupportElevationBanner,
+} from '@/components/platform/SupportElevationBanner';
 import { SUPPORT_ELEVATION_KEYS, endSupportElevation, formatRemaining, remainingMs } from '@/components/platform/SupportElevationBanner.helpers';
 import { ImpersonateUserDialog } from '@/components/platform/ImpersonateUserDialog';
 import { emitSupportElevationExpired, resetStepUpSignalsForTests } from '@/lib/api/step-up-signal';

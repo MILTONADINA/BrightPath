@@ -11,7 +11,10 @@ import Typography from "@mui/material/Typography";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ALL_AFRICAN_COUNTRIES } from "@/lib/constants/countries";
 import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import { OnlineOnlyNotice, ProfileEvidenceGate } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import {
+  OnlineOnlyNotice,
+  ProfileEvidenceGate,
+} from "@/components/cohort-profiles/ProfileEvidenceGate";
 import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import {
   EvidenceCellTable,

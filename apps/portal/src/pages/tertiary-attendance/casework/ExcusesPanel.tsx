@@ -6,7 +6,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkExcuseOutcome } from '@/lib/api/tertiary-attendance-casework-api';
-import { CaseworkEmpty, CaseworkError, CaseworkSkeleton, PanelSection } from './CaseworkStates';
+import {
+  CaseworkEmpty,
+  CaseworkError,
+  CaseworkSkeleton,
+  PanelSection,
+} from './CaseworkStates';
 import { isUuid, useCaseworkAction } from './CaseworkStates.helpers';
 import { ExcuseRequestForm } from './ExcuseRequestForm';
 import { ExcuseReview } from './ExcuseReview';

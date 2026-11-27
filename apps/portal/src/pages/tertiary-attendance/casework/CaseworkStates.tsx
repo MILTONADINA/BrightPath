@@ -10,7 +10,9 @@ import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import { CaseworkApiError } from '@/lib/api/tertiary-attendance-casework-api';
+import {
+  CaseworkApiError,
+} from '@/lib/api/tertiary-attendance-casework-api';
 import { errorMessage, t } from './casework-messages';
 
 export type StatusTone = 'ok' | 'pending' | 'denied' | 'error' | 'info';

@@ -2,7 +2,9 @@
 // status is always text; interactive targets are at least 48 px.
 
 import { Alert, Box, Button, Card, CardActions, CardContent, Typography } from '@mui/material';
-import type { AlumniDirectoryEntry } from '@/lib/api/alumni-directory';
+import type {
+  AlumniDirectoryEntry,
+} from '@/lib/api/alumni-directory';
 import { DIRECTORY_ERROR_TEXT, type DirectoryError } from './directory-errors';
 import { DIRECTORY_TARGET_SX, DIRECTORY_TEXT, visibleFieldRows, entryTitle } from './directory-ui.helpers';
 

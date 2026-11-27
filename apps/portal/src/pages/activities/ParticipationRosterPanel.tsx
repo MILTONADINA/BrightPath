@@ -27,7 +27,14 @@ import {
   type EnabledActivityOperations,
   type ParticipationRow,
 } from './activitiesApi';
-import { OnlineOnlyNotice, PanelDenied, PanelEmpty, PanelError, PanelSkeleton, StateChip } from './ActivityPanelStates';
+import {
+  OnlineOnlyNotice,
+  PanelDenied,
+  PanelEmpty,
+  PanelError,
+  PanelSkeleton,
+  StateChip,
+} from './ActivityPanelStates';
 import { formatSchoolTime } from './ActivityPanelStates.helpers';
 import ParticipationEnrolForm, { type ParticipationRefusal } from './ParticipationEnrolForm';
 import ParticipationWithdrawDialog from './ParticipationWithdrawDialog';

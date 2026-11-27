@@ -1,4 +1,8 @@
-import { APPEAL_EVIDENCE_MAX_REFS, APPEAL_EVIDENCE_REF_MAX, APPEAL_GROUNDS_MAX } from '@/lib/api/academic-publication/grade-appeals';
+import {
+  APPEAL_EVIDENCE_MAX_REFS,
+  APPEAL_EVIDENCE_REF_MAX,
+  APPEAL_GROUNDS_MAX,
+} from '@/lib/api/academic-publication/grade-appeals';
 
 export function validateAppeal(grounds: string, refs: string[]) {
   const errors: { grounds?: string; evidence?: string } = {};

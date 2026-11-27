@@ -23,7 +23,9 @@ import {
   type GradeAppealOutcome,
   type GradeAppealView,
 } from '@/lib/api/academic-publication/grade-appeals';
-import { ACADEMIC_REASON_MAX } from '@/lib/api/academic-publication/grade-publication';
+import {
+  ACADEMIC_REASON_MAX,
+} from '@/lib/api/academic-publication/grade-publication';
 import { LifecycleErrorAlert } from './LifecycleAlerts';
 import { useIntentAction } from './useIntentAction';
 import { OUTCOME_LABEL, validateResolution } from './ResolveAppealForm.helpers';

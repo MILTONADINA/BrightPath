@@ -16,7 +16,12 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { errorCode } from '../structure-versions/structureVersionsApi';
-import { STATUS_TEXT, appointmentStatus, officeLabel, type AppointmentFact } from './appointmentFactsApi';
+import {
+  STATUS_TEXT,
+  appointmentStatus,
+  officeLabel,
+  type AppointmentFact,
+} from './appointmentFactsApi';
 import { useAppointmentFacts } from './AppointmentFactsPanel.helpers';
 
 export const GRANT_SCREEN_PATH = '/admin/users-roles';

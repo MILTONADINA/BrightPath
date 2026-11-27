@@ -35,7 +35,11 @@ import {
   StateChip,
   type StateTone,
 } from './ClinicalActionNotices';
-import { EmergencyReminder, ManualProcedure, OutageBanner } from './EmergencyNotices';
+import {
+  EmergencyReminder,
+  ManualProcedure,
+  OutageBanner,
+} from './EmergencyNotices';
 import { EMERGENCY_MESSAGES as M, useBrowserOffline } from './EmergencyNotices.helpers';
 
 function dispatchChip(state: string): { label: string; tone: StateTone } {

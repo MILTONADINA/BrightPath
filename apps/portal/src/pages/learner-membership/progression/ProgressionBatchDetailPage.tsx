@@ -22,7 +22,12 @@ import {
 import { batchSummary, PROGRESSION_ROUTES } from '../progression-copy';
 import { ProgressionBatchOutcomeTable } from './ProgressionBatchOutcomeTable';
 import { batchHasUnrunItems } from './ProgressionBatchOutcomeTable.helpers';
-import { ProgressionActionFailure, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner } from './ProgressionStateViews';
+import {
+  ProgressionActionFailure,
+  ProgressionFailureView,
+  ProgressionLoading,
+  ProgressionOfflineBanner,
+} from './ProgressionStateViews';
 import { TARGET_SX } from './ProgressionStateViews.helpers';
 import { useProgressionAction, useProgressionLoad } from './useProgressionRequest';
 

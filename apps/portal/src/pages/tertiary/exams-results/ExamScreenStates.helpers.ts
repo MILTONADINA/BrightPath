@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
-import { newTertiaryExamIntentId, type TertiaryExamApiError } from '@/lib/api/tertiary-exams-results';
+import {
+  newTertiaryExamIntentId,
+  type TertiaryExamApiError,
+} from '@/lib/api/tertiary-exams-results';
 
 /**
  * Stable intent per user action: the same intent id is reused on retry and a

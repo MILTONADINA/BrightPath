@@ -5,7 +5,10 @@ import ManageSearch from '@mui/icons-material/ManageSearch';
 import Gavel from '@mui/icons-material/Gavel';
 import SwapHoriz from '@mui/icons-material/SwapHoriz';
 import type { ReactElement } from 'react';
-import type { TertiaryEligibilityState, TertiaryExamEligibilitySource } from '@/lib/api/tertiary-attendance-decisions-api';
+import type {
+  TertiaryEligibilityState,
+  TertiaryExamEligibilitySource,
+} from '@/lib/api/tertiary-attendance-decisions-api';
 
 type ChipColor = 'success' | 'error' | 'warning' | 'info' | 'secondary' | 'default';
 

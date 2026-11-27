@@ -22,7 +22,14 @@ import {
   type ActivityEventRow,
   type EnabledActivityOperations,
 } from './activitiesApi';
-import { OnlineOnlyNotice, PanelDenied, PanelEmpty, PanelError, PanelSkeleton, StateChip } from './ActivityPanelStates';
+import {
+  OnlineOnlyNotice,
+  PanelDenied,
+  PanelEmpty,
+  PanelError,
+  PanelSkeleton,
+  StateChip,
+} from './ActivityPanelStates';
 import { formatSchoolTime } from './ActivityPanelStates.helpers';
 import EventConflictDialog, { type EventConflict } from './EventConflictDialog';
 import EventFormDialog, { type EventDraft } from './EventFormDialog';

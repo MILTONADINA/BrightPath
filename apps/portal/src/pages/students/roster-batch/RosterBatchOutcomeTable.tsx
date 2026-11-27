@@ -18,7 +18,13 @@ import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import { LEARNER_BATCH_PAGE_SIZES, listLearnerBatchItems, type LearnerBatchItem, type LearnerBatchPageSize, type LearnerBatchSummary } from '@/lib/api/learner-batches';
+import {
+  LEARNER_BATCH_PAGE_SIZES,
+  listLearnerBatchItems,
+  type LearnerBatchItem,
+  type LearnerBatchPageSize,
+  type LearnerBatchSummary,
+} from '@/lib/api/learner-batches';
 import { classifyLearnerBatchError } from './roster-batch-session';
 import { RosterBatchOutcomeChip } from './RosterBatchOutcomeChip';
 import { SUPERSEDING_OUTCOME_LABELS } from './RosterBatchSupersedeDialog.helpers';

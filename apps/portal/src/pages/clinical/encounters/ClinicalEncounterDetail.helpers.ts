@@ -1,5 +1,10 @@
 import { ENCOUNTER_STATUS_LABELS, type ClinicalEncounter } from '@/lib/clinical/clinical-types';
-import { clinicalMeasure, clinicalStatusLabel, clinicalText, clinicalYesNo } from '@/lib/clinical/clinical-unknown-state';
+import {
+  clinicalMeasure,
+  clinicalStatusLabel,
+  clinicalText,
+  clinicalYesNo,
+} from '@/lib/clinical/clinical-unknown-state';
 
 export function encounterFields(encounter: ClinicalEncounter): Array<[string, string]> {
   return [

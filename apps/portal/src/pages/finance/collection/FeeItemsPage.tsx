@@ -18,7 +18,12 @@ import Typography from '@mui/material/Typography';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { classifyCollectionError } from './collection-errors';
-import { CollectionEmpty, CollectionFailureNotice, CollectionLoading, CollectionOfflineBanner } from './CollectionStates';
+import {
+  CollectionEmpty,
+  CollectionFailureNotice,
+  CollectionLoading,
+  CollectionOfflineBanner,
+} from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { listFeeItems } from './fee-item-api';
 import type { FeeItem } from './fee-item-types';

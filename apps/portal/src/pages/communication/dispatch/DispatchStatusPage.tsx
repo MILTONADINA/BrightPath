@@ -32,7 +32,13 @@ import {
   fetchDispatchState,
 } from '@/lib/api/comm-dispatch';
 import { useCommCapabilities, useOnline } from '@/components/communication-safety/hooks';
-import { DeniedState, EmptyState, ErrorStateBox, LoadingState, OfflineBanner } from '@/components/communication-safety/SafetyStates';
+import {
+  DeniedState,
+  EmptyState,
+  ErrorStateBox,
+  LoadingState,
+  OfflineBanner,
+} from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 
 const ICONS: Record<DeliveryLabel, JSX.Element> = {

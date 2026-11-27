@@ -6,7 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { CohortTotalFooter, LIVE_LIST_COPY } from '@/components/exports/CohortTotalFooter';
+import {
+  CohortTotalFooter,
+  LIVE_LIST_COPY,
+} from '@/components/exports/CohortTotalFooter';
 import { isAuthoritativeCohortTotal } from '@/components/exports/CohortTotalFooter.helpers';
 import type { CohortTotalsEnvelope } from '@/lib/cohort-exports/types';
 

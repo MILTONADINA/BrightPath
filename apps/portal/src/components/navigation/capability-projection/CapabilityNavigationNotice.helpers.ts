@@ -1,4 +1,8 @@
-import { FAIL_CLOSED_DESCRIPTION, VIEW_STATE_PRESENTATION, type UxOutcome } from '@/components/states/view-state';
+import {
+  FAIL_CLOSED_DESCRIPTION,
+  VIEW_STATE_PRESENTATION,
+  type UxOutcome,
+} from '@/components/states/view-state';
 
 /** When the admitted set is empty but readable, say so truthfully. */
 export const NOTHING_ADMITTED_TITLE = 'No workflows are available to you here';

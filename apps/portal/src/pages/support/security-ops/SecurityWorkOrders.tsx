@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
-import { useFacilityWorkOrders, type FacilityWorkOrder } from '@/hooks/useSecurityOperations';
+import {
+  useFacilityWorkOrders,
+  type FacilityWorkOrder,
+} from '@/hooks/useSecurityOperations';
 import { SECURITY_OPS_UI_COPY, formatSecurityOpsTime } from './security-ops-shared';
 import {
   SecurityOpsEmpty,

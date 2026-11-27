@@ -11,7 +11,10 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
-import { toHoldCode, type ScreeningResult } from '@/hooks/clinical/useClinicalScreening';
+import {
+  toHoldCode,
+  type ScreeningResult,
+} from '@/hooks/clinical/useClinicalScreening';
 import { StateChip } from '../emergency/ClinicalActionNotices';
 import { HOLD_COPY } from './ScreeningVersions.helpers';
 

@@ -29,7 +29,14 @@ import {
 import { availableTransferActions, formatTransferInstant } from './transfer-stage-model';
 import { transferDetailPath } from './transfer-routes';
 import { TRANSFER_REF_HELP } from './TransferActionForms';
-import { TRANSFER_UNSAVED_COPY, TransferEmpty, TransferFailureView, TransferHeldRequestNotice, TransferLoading, TransferOfflineBanner } from './TransferStateViews';
+import {
+  TRANSFER_UNSAVED_COPY,
+  TransferEmpty,
+  TransferFailureView,
+  TransferHeldRequestNotice,
+  TransferLoading,
+  TransferOfflineBanner,
+} from './TransferStateViews';
 import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 import { useIntentAction, useTransferLoad } from './useTransferRequest';
 

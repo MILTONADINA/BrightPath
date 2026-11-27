@@ -8,7 +8,9 @@
 
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import type { ProgrammeMeasure } from '@/lib/api/alumni-programme-report';
-import type { MentorshipError } from '../mentorship/mentorship-errors';
+import type {
+  MentorshipError,
+} from '../mentorship/mentorship-errors';
 import { MEASURE_LABEL } from './programme-report-ui.helpers';
 
 export const NOT_COLLECTED_TEXT = 'Not collected';

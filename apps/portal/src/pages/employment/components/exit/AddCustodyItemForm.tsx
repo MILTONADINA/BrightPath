@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import { CUSTODY_ITEM_KINDS, newIntentId, openCustodyItem, type CustodyItem, type CustodyItemKind } from '../../employmentApi';
 import { classifyEmploymentError, type EmploymentErrorKind } from '../../employmentErrors';
 import { ErrorState } from '../PageStates';
-import { ITEM_KIND_LABELS } from './ExitItemRow.helpers';
+import { ITEM_KIND_LABELS } from './ExitItemRow';
 
 export function AddCustodyItemForm({
   staffId,

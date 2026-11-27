@@ -24,9 +24,15 @@ import {
 } from '@/hooks/clinical/useClinicalScreening';
 import { isUuid, useIntentFlow, type ClinicalError } from '../emergency/clinicalActionShared';
 import { ClinicalErrorNotice, OutcomeRegion } from '../emergency/ClinicalActionNotices';
-import { ScreeningMeasurementFields, type MeasurementDraft } from './ScreeningMeasurementFields';
+import {
+  ScreeningMeasurementFields,
+  type MeasurementDraft,
+} from './ScreeningMeasurementFields';
 import { EMPTY_MEASUREMENT, findProtocol, isMeasurementComplete } from './ScreeningMeasurementFields.helpers';
-import { ScreeningOutcome, ScreeningVersionList } from './ScreeningVersions';
+import {
+  ScreeningOutcome,
+  ScreeningVersionList,
+} from './ScreeningVersions';
 import { HOLD_COPY } from './ScreeningVersions.helpers';
 
 const SCREENING_MESSAGES = {

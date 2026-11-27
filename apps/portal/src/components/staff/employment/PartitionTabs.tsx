@@ -19,7 +19,13 @@ import {
   type StaffDataPartition,
 } from '@/lib/api/hr-employments';
 import { classifyEmploymentError, type EmploymentError } from './employmentErrors';
-import { EmploymentDenied, EmploymentDisabled, EmploymentEmpty, EmploymentErrorAlert, EmploymentLoading } from './EmploymentStatePanels';
+import {
+  EmploymentDenied,
+  EmploymentDisabled,
+  EmploymentEmpty,
+  EmploymentErrorAlert,
+  EmploymentLoading,
+} from './EmploymentStatePanels';
 import { wrapTextSx } from './EmploymentStatePanels.helpers';
 
 const PARTITION_COPY: Record<StaffDataPartition, { label: string; purpose: string }> = {

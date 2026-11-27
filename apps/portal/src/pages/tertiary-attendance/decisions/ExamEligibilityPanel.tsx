@@ -22,7 +22,9 @@ import {
 } from '@/lib/api/tertiary-attendance-decisions-api';
 import type { TertiaryDecisionContext } from './decision-context';
 import { DecisionHistoryDialog } from './DecisionHistoryDialog';
-import { EligibilityStateChip } from './EligibilityStateChip';
+import {
+  EligibilityStateChip,
+} from './EligibilityStateChip';
 import { ELIGIBILITY_SOURCE_TEXT, ELIGIBILITY_STATE_DISPLAY } from './EligibilityStateChip.helpers';
 import { PanelEmpty, PanelError, PanelSkeleton } from './TertiaryPanelStates';
 import { examContextReady, useExamEligibility } from './useDecisionChain';

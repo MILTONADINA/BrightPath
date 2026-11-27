@@ -10,7 +10,9 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { toHaveNoViolations } from 'jest-axe';
 
 import { axe } from '@/tests/a11y/axe-helper';
-import type { AlumniEventOpsCapability } from '@/pages/events/alumni-event-ops/capabilities';
+import type {
+  AlumniEventOpsCapability,
+} from '@/pages/events/alumni-event-ops/capabilities';
 import { OpsHarnessProvider } from './OpsHarnessProvider';
 
 expect.extend(toHaveNoViolations);

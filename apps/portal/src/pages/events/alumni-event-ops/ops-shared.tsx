@@ -12,7 +12,10 @@ import Chip from '@mui/material/Chip';
 import PrivacyTipOutlinedIcon from '@mui/icons-material/PrivacyTipOutlined';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 
-import type { AlumniEventOpsCapabilitySet, AlumniEventOpsOperation } from './capabilities';
+import type {
+  AlumniEventOpsCapabilitySet,
+  AlumniEventOpsOperation,
+} from './capabilities';
 import { AlumniEventOpsContext, TARGET_SX } from './ops-shared.helpers';
 
 export interface AlumniEventOpsContextValue {

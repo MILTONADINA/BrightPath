@@ -1,4 +1,8 @@
-import type { AlumniDirectoryEntry, AlumniDirectoryFilterField, AlumniDirectoryFilters } from '@/lib/api/alumni-directory';
+import type {
+  AlumniDirectoryEntry,
+  AlumniDirectoryFilterField,
+  AlumniDirectoryFilters,
+} from '@/lib/api/alumni-directory';
 
 export const DIRECTORY_TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
 

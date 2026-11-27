@@ -12,7 +12,13 @@ import {
   classifyLibraryError,
   type LibraryPage,
 } from '@/lib/api/library/library-request';
-import { LibraryDeniedAlert, LibraryLoadError, LibraryLoadingRows, LibraryNote, LibraryStaleNotice } from './LibraryViewStates';
+import {
+  LibraryDeniedAlert,
+  LibraryLoadError,
+  LibraryLoadingRows,
+  LibraryNote,
+  LibraryStaleNotice,
+} from './LibraryViewStates';
 import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export interface LibraryListQuery<T> {

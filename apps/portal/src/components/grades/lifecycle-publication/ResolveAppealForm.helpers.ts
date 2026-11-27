@@ -1,5 +1,8 @@
 import { type GradeAppealOutcome } from '@/lib/api/academic-publication/grade-appeals';
-import { ACADEMIC_DECIMAL_PATTERN, ACADEMIC_REASON_MAX } from '@/lib/api/academic-publication/grade-publication';
+import {
+  ACADEMIC_DECIMAL_PATTERN,
+  ACADEMIC_REASON_MAX,
+} from '@/lib/api/academic-publication/grade-publication';
 import type { ResolvePayload } from './ResolveAppealForm';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

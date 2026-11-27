@@ -14,7 +14,11 @@ import { CardContent } from "@/components/ui/card";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { BlockedNotice, MessageSafetyActions, RetractedMessage } from "@/components/communication-safety/ThreadSafetyNotices";
+import {
+  BlockedNotice,
+  MessageSafetyActions,
+  RetractedMessage,
+} from "@/components/communication-safety/ThreadSafetyNotices";
 import { isRetracted } from "@/components/communication-safety/ThreadSafetyNotices.helpers";
 import { OfflineBanner } from "@/components/communication-safety/SafetyStates";
 import { useOnline } from "@/components/communication-safety/hooks";

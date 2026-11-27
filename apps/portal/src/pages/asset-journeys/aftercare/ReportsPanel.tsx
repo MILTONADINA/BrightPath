@@ -23,7 +23,13 @@ import {
   type ReportQuery,
 } from '@/lib/api/asset-journeys-aftercare';
 import { classifyAftercareError } from './aftercare-errors';
-import { DeniedState, ErrorWithRetry, OnlineOnlyBanner, PanelEmpty, PanelSkeleton } from './AftercareStates';
+import {
+  DeniedState,
+  ErrorWithRetry,
+  OnlineOnlyBanner,
+  PanelEmpty,
+  PanelSkeleton,
+} from './AftercareStates';
 import { isDenial } from './AftercareStates.helpers';
 import { CustodyReportTable, StockReportUnavailable } from './CustodyReportTable';
 import { RegisterTable } from './RegisterTable';

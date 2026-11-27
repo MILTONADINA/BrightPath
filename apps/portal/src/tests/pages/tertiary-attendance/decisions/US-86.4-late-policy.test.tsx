@@ -11,7 +11,11 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 
 import type { TertiaryLatePolicy } from '@/lib/api/tertiary-attendance-decisions-api';
-import { LatePolicyPanel, LatePolicyView, NO_LATE_POLICY_TEXT } from '@/pages/tertiary-attendance/decisions/LatePolicyPanel';
+import {
+  LatePolicyPanel,
+  LatePolicyView,
+  NO_LATE_POLICY_TEXT,
+} from '@/pages/tertiary-attendance/decisions/LatePolicyPanel';
 import { EMPTY_LATE_DRAFT, validateLateDraft } from '@/pages/tertiary-attendance/decisions/LatePolicyPanel.helpers';
 import { NOT_ENABLED_TEXT } from '@/pages/tertiary-attendance/decisions/TertiaryPanelStates';
 

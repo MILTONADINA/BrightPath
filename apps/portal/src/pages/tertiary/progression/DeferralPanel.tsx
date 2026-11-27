@@ -26,7 +26,13 @@ import {
   type DeferralItem,
 } from './progression-api';
 import { DeferralDetailDialog, type DetailRequest } from './DeferralDetailDialog';
-import { DeniedState, EmptyState, LoadingRows, RetryError, StatusChip } from './ProgressionStates';
+import {
+  DeniedState,
+  EmptyState,
+  LoadingRows,
+  RetryError,
+  StatusChip,
+} from './ProgressionStates';
 import { formatDay } from './ProgressionStates.helpers';
 import { DeferralDecisionDialog } from './DeferralDecisionDialog';
 import { ReinstatementDialog } from './ReinstatementDialog';

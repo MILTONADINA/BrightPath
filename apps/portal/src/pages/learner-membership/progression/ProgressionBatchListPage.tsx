@@ -24,7 +24,12 @@ import {
 } from '@/lib/api/learner-membership/progression';
 import { batchStatusLabel, formatRecordedAt, PROGRESSION_ROUTES } from '../progression-copy';
 import { classifyProgressionError, offlineFailure, type ProgressionFailure } from '../progression-errors';
-import { ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner } from './ProgressionStateViews';
+import {
+  ProgressionEmpty,
+  ProgressionFailureView,
+  ProgressionLoading,
+  ProgressionOfflineBanner,
+} from './ProgressionStateViews';
 import { TARGET_SX, WRAP_SX } from './ProgressionStateViews.helpers';
 import { useProgressionLoad } from './useProgressionRequest';
 

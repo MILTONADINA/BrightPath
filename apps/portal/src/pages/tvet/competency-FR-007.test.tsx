@@ -14,7 +14,11 @@ const PROGRAMME = '55555555-5555-4555-8555-555555555555';
 const get = vi.fn();
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: (...a: unknown[]) => get(...a) } }));
 
-import { CertificationBindingStatus, CertificationText, type CertificationSelection } from './competency-certification-panel';
+import {
+  CertificationBindingStatus,
+  CertificationText,
+  type CertificationSelection,
+} from './competency-certification-panel';
 import { AUTHORITY_REQUIRED, useCertificationBinding } from './competency-certification-panel.helpers';
 import type { RegulatorVersion } from './authority-rules/authorityRulesApi';
 

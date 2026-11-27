@@ -20,7 +20,12 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { listRefunds } from './collection-adjustments-api';
 import { classifyCollectionError } from './collection-errors';
-import { CollectionEmpty, CollectionFailureNotice, CollectionLoading, MoneyText } from './CollectionStates';
+import {
+  CollectionEmpty,
+  CollectionFailureNotice,
+  CollectionLoading,
+  MoneyText,
+} from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { REFUND_STATE_TEXT, refundDisplayState } from './refund-state';
 

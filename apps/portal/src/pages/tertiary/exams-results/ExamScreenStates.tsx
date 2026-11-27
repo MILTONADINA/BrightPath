@@ -8,7 +8,10 @@ import BlockIcon from '@mui/icons-material/Block';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import InboxIcon from '@mui/icons-material/Inbox';
 import PolicyIcon from '@mui/icons-material/Policy';
-import { DENIED_MESSAGE, type TertiaryExamApiError } from '@/lib/api/tertiary-exams-results';
+import {
+  DENIED_MESSAGE,
+  type TertiaryExamApiError,
+} from '@/lib/api/tertiary-exams-results';
 
 export function ExamLoadingSkeleton({ rows = 4 }: { rows?: number }) {
   return (

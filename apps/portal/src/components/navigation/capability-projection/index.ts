@@ -19,5 +19,8 @@ export {
   type CapabilityProjectionProviderProps,
 } from './useCapabilityProjection';
 export { useProjectedNavigation, type ProjectedNavigation, type ProjectedNavItem } from './useProjectedNavigation';
-export { CapabilityNavigationNotice, type CapabilityNavigationNoticeProps } from './CapabilityNavigationNotice';
+export {
+  CapabilityNavigationNotice,
+  type CapabilityNavigationNoticeProps,
+} from './CapabilityNavigationNotice';
 export { noticeText } from './CapabilityNavigationNotice.helpers';

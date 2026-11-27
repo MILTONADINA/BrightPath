@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ACTIVITY_LIST_DEFAULT, isDeniedError, type ActivityListPage, type ActivityListQuery } from './activitiesApi';
+import {
+  ACTIVITY_LIST_DEFAULT,
+  isDeniedError,
+  type ActivityListPage,
+  type ActivityListQuery,
+} from './activitiesApi';
 
 type Fetcher<T> = (query: ActivityListQuery) => Promise<ActivityListPage<T>>;
 

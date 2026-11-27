@@ -22,7 +22,12 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { listDisputes } from './collection-adjustments-api';
 import { classifyCollectionError } from './collection-errors';
 import type { DisputeStatus } from './collection-types';
-import { CollectionEmpty, CollectionFailureNotice, CollectionLoading, MoneyText } from './CollectionStates';
+import {
+  CollectionEmpty,
+  CollectionFailureNotice,
+  CollectionLoading,
+  MoneyText,
+} from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { DisputeOpenForm, DisputeResolveForm } from './DisputeForms';
 

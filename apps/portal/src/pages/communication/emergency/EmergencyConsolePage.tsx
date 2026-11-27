@@ -15,7 +15,11 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { type EmergencyStep, initiateIncident } from '@/lib/api/comm-emergency';
 import type { CommCapability } from '@/lib/api/comm-safety';
 import { useCommCapabilities, useOnline } from '@/components/communication-safety/hooks';
-import { DeniedState, LoadingState, OfflineBanner } from '@/components/communication-safety/SafetyStates';
+import {
+  DeniedState,
+  LoadingState,
+  OfflineBanner,
+} from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { EmergencyIncidentPanel } from './EmergencyIncidentPanel';
 import { EmergencyStepForm } from './EmergencyStepForm';

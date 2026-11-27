@@ -9,7 +9,10 @@
  * label and a tooltip-style title, never a colour-only signal.
  */
 import { Box, Typography } from '@mui/material';
-import { VIEW_STATE_PRESENTATION, type UxOutcome } from '@/components/states/view-state';
+import {
+  VIEW_STATE_PRESENTATION,
+  type UxOutcome,
+} from '@/components/states/view-state';
 import { noticeText } from './CapabilityNavigationNotice.helpers';
 
 export interface CapabilityNavigationNoticeProps {

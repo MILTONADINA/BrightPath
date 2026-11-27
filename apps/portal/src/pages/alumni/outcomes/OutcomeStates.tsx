@@ -10,7 +10,9 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
-import { classifyAlumniOutcomesError } from '@/lib/api/alumni-outcomes';
+import {
+  classifyAlumniOutcomesError,
+} from '@/lib/api/alumni-outcomes';
 import { stateForError } from './OutcomeStates.helpers';
 
 /** Roles the backend admits on every alumni-outcomes route (presentation only). */

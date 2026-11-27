@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
-import { useExitSecurityVisitorEntry, useSecurityVisitorEntries, type SecurityVisitorEntry } from '@/hooks/useSecurityOperations';
+import {
+  useExitSecurityVisitorEntry,
+  useSecurityVisitorEntries,
+  type SecurityVisitorEntry,
+} from '@/hooks/useSecurityOperations';
 import {
   SECURITY_OPS_UI_COPY,
   formatSecurityOpsTime,

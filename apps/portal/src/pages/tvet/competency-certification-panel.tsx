@@ -20,7 +20,11 @@ import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
 import { CompositionRuleSummary } from './authority-rules/CompositionRuleDisplay';
 import { RegulatorAuthoritySelector } from './authority-rules/RegulatorAuthoritySelector';
-import { authorityRulesErrorMessage, type CertificationRuleVersion, type RegulatorVersion } from './authority-rules/authorityRulesApi';
+import {
+  authorityRulesErrorMessage,
+  type CertificationRuleVersion,
+  type RegulatorVersion,
+} from './authority-rules/authorityRulesApi';
 import { AUTHORITY_REQUIRED } from './competency-certification-panel.helpers';
 
 /** Stable state code shown when no exact authority rule governs the decision. */

@@ -15,7 +15,14 @@ import { classifyLibraryError } from '@/lib/api/library/library-request';
 import { DeskCheckoutPanel } from '@/components/library/DeskCheckoutPanel';
 import { DeskReturnPanel } from '@/components/library/DeskReturnPanel';
 import { DeskReservationPanel } from '@/components/library/DeskReservationPanel';
-import { LibraryDeniedAlert, LibraryLoadError, LibraryLoadingRows, LibraryNote, LibraryOfflineBanner, LibraryStaleNotice } from '@/components/library/LibraryViewStates';
+import {
+  LibraryDeniedAlert,
+  LibraryLoadError,
+  LibraryLoadingRows,
+  LibraryNote,
+  LibraryOfflineBanner,
+  LibraryStaleNotice,
+} from '@/components/library/LibraryViewStates';
 import { LIBRARY_TARGET_SX } from '@/components/library/LibraryViewStates.helpers';
 
 export default function LibraryCirculationDesk() {

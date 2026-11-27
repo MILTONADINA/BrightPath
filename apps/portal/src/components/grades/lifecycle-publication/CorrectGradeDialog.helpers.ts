@@ -1,4 +1,7 @@
-import { ACADEMIC_DECIMAL_PATTERN, ACADEMIC_REASON_MAX } from '@/lib/api/academic-publication/grade-publication';
+import {
+  ACADEMIC_DECIMAL_PATTERN,
+  ACADEMIC_REASON_MAX,
+} from '@/lib/api/academic-publication/grade-publication';
 
 export function validateCorrection(value: string, reason: string, maxValue: string | null) {
   const errors: { value?: string; reason?: string } = {};

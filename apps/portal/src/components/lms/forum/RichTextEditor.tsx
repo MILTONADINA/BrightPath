@@ -16,7 +16,9 @@ import FormatItalicIcon from "@mui/icons-material/FormatItalic";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
 import { ForumRichText } from "./ForumRichText";
-import { FORUM_RICH_TEXT_LIMITS } from "./richTextDoc";
+import {
+  FORUM_RICH_TEXT_LIMITS,
+} from "./richTextDoc";
 import { useForumDoc } from "./RichTextEditor.helpers";
 
 type Tool = { key: string; label: string; icon: ReactElement; apply: (sel: string) => string };

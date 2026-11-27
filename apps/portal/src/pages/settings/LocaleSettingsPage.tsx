@@ -30,7 +30,10 @@ import {
   useProfileEvidenceCells,
   type ProfileEvidenceCells,
 } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import { OnlineOnlyNotice, ProfileEvidenceGate } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import {
+  OnlineOnlyNotice,
+  ProfileEvidenceGate,
+} from "@/components/cohort-profiles/ProfileEvidenceGate";
 import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import {
   EvidenceCellTable,

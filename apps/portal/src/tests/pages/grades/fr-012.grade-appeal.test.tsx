@@ -20,7 +20,9 @@ import {
 } from '@/lib/api/academic-publication/grade-appeals';
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-publication';
 import { FileAppealForm } from '@/components/grades/lifecycle-publication/FileAppealForm';
-import { ResolveAppealForm } from '@/components/grades/lifecycle-publication/ResolveAppealForm';
+import {
+  ResolveAppealForm,
+} from '@/components/grades/lifecycle-publication/ResolveAppealForm';
 import { OUTCOME_LABEL, validateResolution } from '@/components/grades/lifecycle-publication/ResolveAppealForm.helpers';
 import {
   CURRENT_APPEAL_STAGE_SIGNAL,

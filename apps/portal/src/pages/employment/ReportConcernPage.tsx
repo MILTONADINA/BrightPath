@@ -29,7 +29,15 @@ import { classifyEmploymentError, type EmploymentErrorKind } from './employmentE
 import { ConcernForm, type ConcernDraft, type FieldError } from './components/ConcernForm';
 import { EMPTY_DRAFT, validateDraft } from './components/ConcernForm.helpers';
 import { ConfidentialityNotice, RetaliationNotice } from './components/ConcernNotices';
-import { DeniedState, EmptyState, ErrorState, ErrorSummary, LoadingState, OfflineState, StatusChip } from './components/PageStates';
+import {
+  DeniedState,
+  EmptyState,
+  ErrorState,
+  ErrorSummary,
+  LoadingState,
+  OfflineState,
+  StatusChip,
+} from './components/PageStates';
 import { useOnline } from './components/PageStates.helpers';
 
 type Phase =

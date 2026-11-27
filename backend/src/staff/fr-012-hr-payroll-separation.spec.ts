@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every scheduled backend source and asserts none names a payroll model or route.
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 import { ConfigModule } from '@nestjs/config';

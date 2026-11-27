@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every counseling controller and asserts none names COUNSELING_ROLES or a role label.
 import { readdirSync, readFileSync } from 'node:fs';
 import {
   ExecutionContext,

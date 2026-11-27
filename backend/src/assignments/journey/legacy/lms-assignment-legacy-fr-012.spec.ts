@@ -77,6 +77,64 @@ describe('FR-012 legacy submit paths never penalise or refuse late work', () => 
     }
   });
 
+  it('behaviour: a configured late_penalty_percent is never selected nor applied by the policy or the legacy submit', async () => {
+    const policyDb = {
+      lms_assignments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'a1',
+          class_id: null,
+          course_id: null,
+          course_offering_id: null,
+          due_date: new Date('2026-01-01T00:00:00Z'),
+          is_published: true,
+          allow_late_submission: false,
+          late_penalty_percent: 50,
+        }),
+      },
+    };
+    const out = await assertLmsSubmitAllowed(policyDb as never, {
+      assignmentId: 'a1',
+      tenantId: 't1',
+      studentId: 's1',
+      now: new Date('2026-01-02T00:00:00Z'),
+    });
+    expect(out).toMatchObject({ isLate: true, review: 'REVIEW_REQUIRED', lateTreatment: 'none' });
+    expect(JSON.stringify(policyDb.lms_assignments.findFirst.mock.calls)).not.toContain('late_penalty_percent');
+
+    const prisma = journeyPrismaMock() as ReturnType<typeof journeyPrismaMock> & {
+      assignment_submissions: Record<string, jest.Mock>;
+      student_enrollments: Record<string, jest.Mock>;
+    };
+    prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
+    prisma.student_enrollments = { findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }) };
+    prisma.lms_assignments.findFirst.mockResolvedValue({
+      id: ASSIGNMENT,
+      class_id: 'class-1',
+      due_date: new Date('2026-01-01T00:00:00Z'),
+      is_published: true,
+      allow_late_submission: false,
+      anchor_kind: 'legacy',
+      late_penalty_percent: 50,
+    });
+    prisma.assignment_submissions = {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 'l1', status: 'late' }),
+      updateMany: jest.fn(),
+    };
+    await expect(
+      submitStudentAssignment(asPrisma(prisma), {
+        assignmentId: ASSIGNMENT,
+        tenantId: TENANT,
+        dto: { text_content: 'x' },
+        userId: LEARNER,
+      }),
+    ).resolves.toMatchObject({ status: 'late' });
+    const data = prisma.assignment_submissions.create.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('score');
+    expect(data).not.toHaveProperty('penalty');
+    expect(JSON.stringify(prisma.lms_assignments.findFirst.mock.calls)).not.toContain('late_penalty_percent');
+  });
+
   it('no cutover source file reads late_penalty_percent', () => {
     const root = join(__dirname, '..', '..', '..');
     // DC-1 (stage3 merge a39639c17): the journey legacy-submit helper and

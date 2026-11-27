@@ -11,7 +11,12 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdmissionsDecisionController } from './admissions-decision.controller';
 import { AdmissionsDecisionService } from './admissions-decision.service';
-import { ADMISSIONS_DECISION_CANDIDATES } from './admissions-decision-helper';
+import {
+  ADMISSIONS_DECISION_CANDIDATES,
+  loadDecidableApplication,
+} from './admissions-decision-helper';
+import { composeNoticeFor } from './admissions-outbox-relay-helper';
+import { AdmissionsSchoolScope } from './admissions-school-scope.helper';
 import {
   AdmissionsChannelResult,
   AdmissionsNotificationChannelAdapter,
@@ -242,16 +247,20 @@ function createDouble(seed: Seed) {
   return { prisma, tables };
 }
 
-async function harness(seed: Seed = {}) {
+async function harness(
+  seed: Seed = {},
+  wrap: <T extends object>(db: T) => T = (db) => db,
+) {
   const double = createDouble(seed);
   const audit = { logAwait: jest.fn().mockResolvedValue(undefined) };
+  const db = wrap(double.prisma);
   const moduleRef = await Test.createTestingModule({
     controllers: [AdmissionsDecisionController],
     providers: [
       AdmissionsDecisionService,
       AdmissionsReleaseGuard,
-      { provide: PrismaService, useValue: double.prisma },
-      ...admissionsScopeProviders(double.prisma, seed.only),
+      { provide: PrismaService, useValue: db },
+      ...admissionsScopeProviders(db, seed.only),
       { provide: AuditService, useValue: audit },
       ...(seed.candidates
         ? [
@@ -267,6 +276,7 @@ async function harness(seed: Seed = {}) {
   }).compile();
   return {
     controller: moduleRef.get(AdmissionsDecisionController),
+    scope: moduleRef.get(AdmissionsSchoolScope),
     double,
     audit,
   };
@@ -1249,18 +1259,103 @@ describe('BPA-ADMISSIONS US-04.3 one authorized, reasoned admission decision', (
   });
 
   it('BP-BLUEPRINT-0202-R03-AC-001: no decision or notice path reads payment, invoice or fee state', () => {
-    for (const file of [
-      'admissions-decision.service.ts',
-      'admissions-decision-helper.ts',
-      'admissions-outbox-relay.service.ts',
-      'admissions-outbox-relay-helper.ts',
-      'admissions-notice-composer.helper.ts',
+    for (const source of [
+      readFileSync(join(__dirname, 'admissions-decision.service.ts'), 'utf8'),
+      readFileSync(join(__dirname, 'admissions-decision-helper.ts'), 'utf8'),
+      readFileSync(
+        join(__dirname, 'admissions-outbox-relay.service.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        join(__dirname, 'admissions-outbox-relay-helper.ts'),
+        'utf8',
+      ),
+      readFileSync(
+        join(__dirname, 'admissions-notice-composer.helper.ts'),
+        'utf8',
+      ),
     ]) {
-      const source = readFileSync(join(__dirname, file), 'utf8');
       expect(source).not.toMatch(
         /\.(payments|invoices|fee_\w*|application_fees)\b/,
       );
     }
+  });
+
+  it('BP-BLUEPRINT-0202-R03-AC-001 behaviour: deciding, composing and relaying the notice touch no payment, invoice or fee model', async () => {
+    const touched = new Set<string>();
+    const record = <T extends object>(target: T): T =>
+      new Proxy(target, {
+        get(t, key, receiver) {
+          const value: unknown = Reflect.get(t, key, receiver);
+          if (typeof key !== 'string') return value;
+          touched.add(key);
+          if (key === '$transaction' && typeof value === 'function') {
+            return (fn: (tx: object) => unknown) =>
+              value.call(t, (tx: object) => fn(record(tx)));
+          }
+          return value;
+        },
+      });
+    const { scope, double, audit } = await harness({}, record);
+    const db = record(double.prisma);
+    await expect(
+      loadDecidableApplication(
+        db as never,
+        {
+          tenantId: TENANT,
+          organizationId: SCHOOL,
+          applicationId: APPLICATION,
+        },
+        dto().base_versions,
+      ),
+    ).resolves.toMatchObject({ version: 1 });
+    const service = new AdmissionsDecisionService(
+      db as never,
+      audit as never,
+      scope,
+    );
+    const decision = await service.recordDecision(
+      TENANT,
+      APPLICATION,
+      dto(),
+      DECIDER,
+    );
+    expect(decision.outcome).toBe('ADMIT');
+    const relayDb = relayPrisma(double);
+    const recordedRelayDb = record(relayDb);
+    relayDb.$transaction = <T>(fn: (tx: unknown) => Promise<T>) =>
+      fn(recordedRelayDb);
+    await expect(
+      composeNoticeFor(
+        recordedRelayDb as never,
+        double.tables.admission_outbox[0] as never,
+        'Africa/Nairobi',
+      ),
+    ).resolves.not.toBeNull();
+    const channel: AdmissionsNotificationChannelAdapter = {
+      channel: 'SANDBOX',
+      deliver: jest.fn(async () => ({
+        outcome: 'DELIVERED' as const,
+        failure_code: null,
+      })),
+    };
+    const relay = new AdmissionsOutboxRelayService(recordedRelayDb as never, [
+      channel,
+    ]);
+    await expect(
+      relay.sweep(new Date('2026-11-10T14:00:00Z')),
+    ).resolves.toMatchObject({
+      examined: 1,
+      delivered: 1,
+    });
+    // The recorder is live on both paths: it saw the decision and outbox models.
+    expect(touched.has('admission_decisions')).toBe(true);
+    expect(touched.has('admission_outbox')).toBe(true);
+    expect(
+      [...touched].filter((name) =>
+        /^(payments|invoices|fee_\w*|application_fees)$/.test(name),
+      ),
+    ).toEqual([]);
   });
 
   // OPEN (unproven, tracked in workers/open-questions/backend-it-todo-2026-11-18.md): BP-BLUEPRINT-0202-R03-AC-001: DEPENDENCY feature 05 / finance own any application-fee operation; a nonpayment effect preserving waiver, hardship, notice and appeal paths waits for it

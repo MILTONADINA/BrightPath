@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts none carries a forbidden feature-21 legacy pattern.
 import * as fs from 'fs';
 import * as path from 'path';
 import { DomainException } from '../common/errors/domain.exception';

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every counseling production file and asserts every COUNSELING_CAPABILITY handle it uses exists in the vocabulary.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CounselingCapabilityService } from '../../counseling/counseling-capability.service';

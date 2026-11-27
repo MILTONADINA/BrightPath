@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every learner-membership production file and asserts none reads scores, attendance, balances or model outputs.
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { LEARNER_MEMBERSHIP_DECISION_KINDS } from './dto/learner-membership.dto';

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts each endpoint, DTO and validation pipe conforms to the FR-005 rules.
 /**
  * Feature 79 FR-005 (with FR-001 / FR-015) - per-endpoint conformance.
  *

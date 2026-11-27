@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule registers the shared idempotency interceptor once as APP_INTERCEPTOR provider wiring.
 /**
  * FR-016 (feature 15): every effectful mutation in scope implements the
  * declared durable idempotency/effect contract: a mandatory body intent_id,

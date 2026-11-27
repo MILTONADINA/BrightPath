@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every placement and logbook family file and asserts none imports from the research-supervision family.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -92,8 +93,8 @@ describe('US-92.8 independent verification of custody, independence, revocation 
     });
 
     it('both adversarial specs name this family\'s own acceptance criterion in their describe titles', () => {
-      for (const file of ['tvet-placement-adversarial.fr-016.spec.ts', 'tvet-placement-adversarial.us-92-8.spec.ts']) {
-        const src = readFileSync(join(__dirname, file), 'utf8');
+      for (const specName of ['tvet-placement-adversarial.fr-016.spec.ts', 'tvet-placement-adversarial.us-92-8.spec.ts']) {
+        const src = readFileSync(join(__dirname, specName), 'utf8');
         expect(src).toMatch(/describe\('[^']*BP-BLUEPRINT-0624-001/);
         expect(src).toMatch(/describe\([^\n]*BP-BLUEPRINT-0624-AC-001/);
       }

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every attendance controller and asserts each tagged controller carries only the attendance release journey.
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import {

@@ -17,6 +17,7 @@ import {
   maxMarksExactAtResponseEdge,
 } from './grades-max-exact.helper';
 import { PrincipalApprovalsListService } from '../principal/principal-approvals-list.service';
+import { getReadableStatistics } from '../assessments/assessment-read.helper';
 
 jest.mock('../assessments/assessment-soft-delete.proxy', () => ({
   requireAssessmentSoftDeleteSchema: (fn: () => unknown) => fn(),
@@ -144,6 +145,33 @@ describe('FR-006: exact grade maxima', () => {
     expect(row.max_marks).toBe(20);
     expect(row.max_marks_exact).toBe('20.0000');
     expect(findMany.mock.calls[0][0].select.max_marks_exact).toBe(true);
+  });
+
+  it('FR-006 behaviour: the statistics read sends the exact-maximum pass filter and maps its counts', async () => {
+    const $queryRaw = jest
+      .fn()
+      .mockResolvedValueOnce([{ count: BigInt(4), average: 11.5, highest: 18, lowest: 4, passed: BigInt(1) }])
+      .mockResolvedValueOnce([{ count: BigInt(0), average: null, highest: null, lowest: null, passed: BigInt(0) }]);
+    const prisma = { $queryRaw };
+    await expect(
+      getReadableStatistics(prisma as never, '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'),
+    ).resolves.toEqual({
+      count: 4,
+      passed: 1,
+      failed: 3,
+      average: 11.5,
+      passRate: 25,
+      failRate: 75,
+      highest: 18,
+      lowest: 4,
+    });
+    const sent = ($queryRaw.mock.calls[0][0] as Prisma.Sql).sql;
+    const passedClause = sent.split('\n').find((line) => line.includes('AS passed'));
+    expect(passedClause).toContain('max_marks_exact IS NOT NULL');
+    expect(passedClause).not.toMatch(/\bmax_marks\b(?!_exact)/);
+    await expect(
+      getReadableStatistics(prisma as never, '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'),
+    ).resolves.toMatchObject({ count: 0, passed: 0, passRate: 0 });
   });
 
   it('FR-006: the pass-rate SQL reads max_marks_exact, never the integer', () => {

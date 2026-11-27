@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every role-grants production file and asserts none sources grants from the role rank map.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {

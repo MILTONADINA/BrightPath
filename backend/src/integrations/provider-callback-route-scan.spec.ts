@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend controller and asserts each public route is on the provider callback allowlist.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { LEGACY_PROVIDER_CALLBACK_ENTRY_POINTS } from './provider-callback-contract.helper';

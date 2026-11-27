@@ -58,7 +58,7 @@ interface Call {
   args: any;
 }
 
-function recordingPrisma() {
+function recordingPrisma(): { client: PrismaService; calls: Call[] } {
   const calls: Call[] = [];
   const answer = (model: string, method: string, args: any) => {
     if (model === 'country_profile_versions' && method === 'findUnique') {
@@ -106,7 +106,7 @@ function recordingPrisma() {
       },
     },
   );
-  return { client: client as unknown as PrismaService, calls };
+  return { client: client as never, calls };
 }
 
 const WRITE_METHODS =

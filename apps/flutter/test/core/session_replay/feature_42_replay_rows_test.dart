@@ -19,7 +19,7 @@ const ReplayPolicy _approved = ReplayPolicy(
 );
 
 ReplayCandidate _view(
-        [Map<String, Object?> record = const {'title': 'Help'}]) =>
+        [Map<String, Object?> record = const {'title': 'Help'},]) =>
     ReplayCandidate(
       variant: 'NATIVE',
       surface: 'timetable_help',
@@ -29,7 +29,7 @@ ReplayCandidate _view(
     );
 
 SessionReplayController _controller(_Sink sink,
-        [ReplayPolicy policy = _approved]) =>
+        [ReplayPolicy policy = _approved,]) =>
     SessionReplayController(
       policy: policy,
       context: const ReplayContext(
@@ -60,7 +60,7 @@ void main() {
               eventType: 'screen_view',
               contentKind: 'STATIC',
               record: <String, Object?>{},
-            ))
+            ),)
             .decision
             .capture,
         isFalse,

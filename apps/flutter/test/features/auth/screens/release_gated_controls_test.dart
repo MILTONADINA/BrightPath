@@ -40,7 +40,7 @@ void main() {
           ),
         ),
         const Text('anchor'),
-      ]));
+      ]),);
       expect(find.text('Link another sign-in'), findsNothing);
       expect(find.text('Link account'), findsNothing);
       // Not greyed: no disabled button stands in for it.
@@ -66,7 +66,7 @@ void main() {
           ),
           enabledOperations: const {'account.identity.link'},
         ),
-      ]));
+      ]),);
       expect(find.text('Link another sign-in'), findsOneWidget);
     });
 
@@ -75,7 +75,7 @@ void main() {
       await tester.pumpWidget(ProviderScope(
         overrides: [authProvider.overrideWith(() => _FakeAuthNotifier())],
         child: const MaterialApp(home: LoginScreen()),
-      ));
+      ),);
       for (final pattern in [
         RegExp('link', caseSensitive: false),
         RegExp('passkey', caseSensitive: false),

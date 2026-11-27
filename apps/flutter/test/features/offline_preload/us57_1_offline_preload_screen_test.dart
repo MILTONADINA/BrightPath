@@ -69,7 +69,7 @@ Map<String, dynamic> page(Map<String, dynamic> dataset) => {
         'collections': {
           'students': <Object>[],
           'classes': <Object>[],
-          'subjects': <Object>[]
+          'subjects': <Object>[],
         },
         'next_cursor': null,
       },

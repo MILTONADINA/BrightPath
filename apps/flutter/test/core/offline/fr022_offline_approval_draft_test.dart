@@ -29,7 +29,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -46,7 +46,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue(connectivityRestored: true);
       await service.processQueue(force: true);
@@ -65,7 +65,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 

@@ -63,7 +63,7 @@ void main() {
     expect(find.text('0.0'), findsNothing);
     expect(find.byType(CircleAvatar), findsNothing); // no letter-grade chip
     expect(find.textContaining(RegExp('published', caseSensitive: false)),
-        findsNothing);
+        findsNothing,);
   });
 
   testWidgets('an entered mark hides Not entered and shows its grade',

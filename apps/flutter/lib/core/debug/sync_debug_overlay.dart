@@ -62,10 +62,10 @@ class _SyncDebugOverlayState extends ConsumerState<SyncDebugOverlay> {
                           actions: [
                             TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('Cancel')),
+                                child: const Text('Cancel'),),
                             FilledButton(
                                 onPressed: () => Navigator.pop(ctx, true),
-                                child: const Text('Clear')),
+                                child: const Text('Clear'),),
                           ],
                         ),
                       );

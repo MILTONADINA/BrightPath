@@ -17,7 +17,7 @@ import 'package:uuid/uuid.dart';
 
 const _placement = '22222222-2222-4222-8222-222222222222';
 const _owner = PlacementLogOwner(
-    tenantId: 't', organizationId: 'o', userId: 'learner');
+    tenantId: 't', organizationId: 'o', userId: 'learner',);
 const _bounds = PlacementLogBounds(
   maxUnsyncedPerOwner: 10,
   maxActivitiesChars: 500,
@@ -116,7 +116,7 @@ PlacementLogService _svc(PlacementLogStore s, PlacementLogSyncPort p) =>
 
 Future<PlacementLogDraft> _pending(PlacementLogService svc) async {
   final d = await svc.saveEntry(
-      owner: _owner, placementId: _placement, content: _content);
+      owner: _owner, placementId: _placement, content: _content,);
   await svc.markReadyToSend(_owner, d);
   return d;
 }
@@ -130,7 +130,7 @@ void main() {
         () async {
       final store = InMemoryPlacementLogStore();
       final sync = _ScriptedSync(
-          (_) => const PlacementLogCommitted(serverEntryId: 'e1', version: 1));
+          (_) => const PlacementLogCommitted(serverEntryId: 'e1', version: 1),);
       final svc = _svc(store, sync);
       await _pending(svc);
       expect(await svc.sendPending(_owner), 1);
@@ -160,7 +160,7 @@ void main() {
     test('out-of-order or diverged sync becomes an explicit conflict', () async {
       final store = InMemoryPlacementLogStore();
       final svc = _svc(store,
-          _ScriptedSync((_) => const PlacementLogConflict('WORKFLOW.VERSION.STALE')));
+          _ScriptedSync((_) => const PlacementLogConflict('WORKFLOW.VERSION.STALE')),);
       await _pending(svc);
       await svc.sendPending(_owner);
       final row = (await store.list(_owner, placementId: _placement)).single;
@@ -173,7 +173,7 @@ void main() {
         () async {
       final store = InMemoryPlacementLogStore();
       final svc = _svc(store, _ScriptedSync(
-          (_) => const PlacementLogRejected('PLACEMENT.AUTHORITY.REVOKED')));
+          (_) => const PlacementLogRejected('PLACEMENT.AUTHORITY.REVOKED'),),);
       await _pending(svc);
       await svc.sendPending(_owner);
       expect(await _stateOf(store), PlacementLogState.rejected);
@@ -185,7 +185,7 @@ void main() {
         svc.saveEntry(owner: _owner, placementId: _placement, content: _content),
         throwsA(isA<PlacementLogRefused>()
             .having((e) => e.code, 'code', PlacementLogRefusal.storageFailed)
-            .having((e) => e.saved, 'saved', isFalse)),
+            .having((e) => e.saved, 'saved', isFalse),),
       );
     });
 
@@ -194,12 +194,12 @@ void main() {
       await _pending(_svc(store, const DisabledPlacementLogSyncPort()));
       final custody = PlacementLogCustody(store);
       final out = await custody.apply(
-          PlacementLogCustodyEvent.involuntarySignOut, owner: _owner);
+          PlacementLogCustodyEvent.involuntarySignOut, owner: _owner,);
       expect(out.locked, 1);
       expect(out.unsyncedDestroyed, 0);
       expect(await _stateOf(store), PlacementLogState.locked);
       final back = await custody.apply(
-          PlacementLogCustodyEvent.ownerReturned, owner: _owner);
+          PlacementLogCustodyEvent.ownerReturned, owner: _owner,);
       expect(back.resumed, 1);
       expect(await _stateOf(store), PlacementLogState.pending);
     });
@@ -211,12 +211,12 @@ void main() {
       final custody = PlacementLogCustody(store);
       expect(await custody.atRiskCount(_owner), 1);
       final unconfirmed = await custody.apply(
-          PlacementLogCustodyEvent.explicitSignOutConfirmed, owner: _owner);
+          PlacementLogCustodyEvent.explicitSignOutConfirmed, owner: _owner,);
       expect(unconfirmed.unsyncedDestroyed, 0);
       expect(await store.countUnsynced(_owner), 1);
       final confirmed = await custody.apply(
           PlacementLogCustodyEvent.explicitSignOutConfirmed,
-          owner: _owner, userConfirmedLoss: true);
+          owner: _owner, userConfirmedLoss: true,);
       expect(confirmed.unsyncedDestroyed, 1);
       expect(placementLogLossMessage(1), contains('lost'));
     });
@@ -224,7 +224,7 @@ void main() {
     test('device revocation destroys local rows and states the loss', () async {
       final store = InMemoryPlacementLogStore();
       final svc = _svc(store, _ScriptedSync(
-          (_) => const PlacementLogCommitted(serverEntryId: 'e', version: 1)));
+          (_) => const PlacementLogCommitted(serverEntryId: 'e', version: 1),),);
       await _pending(svc);
       await svc.sendPending(_owner); // one committed (server holds it)
       await _pending(svc); // one only on this phone
@@ -232,18 +232,18 @@ void main() {
           .apply(PlacementLogCustodyEvent.deviceRevoked);
       expect(out.unsyncedDestroyed, 1);
       expect(placementLogLossMessage(out.unsyncedDestroyed),
-          isNot(contains('already reached')));
+          isNot(contains('already reached')),);
       expect(placementLogLossMessage(0), contains('already reached'));
     });
 
     test('state table forbids promoting unknown or pending to committed', () {
       expect(PlacementLogState.fromWire('bogus'), PlacementLogState.indeterminate);
       expect(() => requireTransition(
-              PlacementLogState.pending, PlacementLogState.committed),
-          throwsA(isA<PlacementLogTransitionError>()));
+              PlacementLogState.pending, PlacementLogState.committed,),
+          throwsA(isA<PlacementLogTransitionError>()),);
       expect(() => requireTransition(
-              PlacementLogState.sent, PlacementLogState.pending),
-          throwsA(isA<PlacementLogTransitionError>()));
+              PlacementLogState.sent, PlacementLogState.pending,),
+          throwsA(isA<PlacementLogTransitionError>()),);
     });
   });
 }

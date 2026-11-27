@@ -38,17 +38,17 @@ void main() {
     test('FR-002 only the named portion works after disconnect', () {
       expect(
         availabilityAfterDisconnect(complete(), 'att.mark.record',
-            now: now, preloadedAt: fresh, revoked: false),
+            now: now, preloadedAt: fresh, revoked: false,),
         OfflineAvailability.localPending,
       );
       expect(
         availabilityAfterDisconnect(complete(), 'grades.publish',
-            now: now, preloadedAt: fresh, revoked: false),
+            now: now, preloadedAt: fresh, revoked: false,),
         OfflineAvailability.explicitOffline,
       );
       expect(
         availabilityAfterDisconnect(null, 'att.mark.record',
-            now: now, preloadedAt: fresh, revoked: false),
+            now: now, preloadedAt: fresh, revoked: false,),
         OfflineAvailability.explicitOffline,
       );
     });
@@ -56,21 +56,21 @@ void main() {
     test('FR-002 revocation locks; interface up is only a hint', () {
       expect(
         availabilityAfterDisconnect(complete(), 'att.mark.record',
-            now: now, preloadedAt: fresh, revoked: true),
+            now: now, preloadedAt: fresh, revoked: true,),
         OfflineAvailability.locked,
       );
       expect(
         isReachable(
             authenticatedStatus: null,
             elapsed: Duration.zero,
-            timeout: const Duration(seconds: 5)),
+            timeout: const Duration(seconds: 5),),
         isFalse,
       );
       expect(
         isReachable(
             authenticatedStatus: 204,
             elapsed: const Duration(milliseconds: 50),
-            timeout: const Duration(seconds: 5)),
+            timeout: const Duration(seconds: 5),),
         isTrue,
       );
     });
@@ -81,16 +81,16 @@ void main() {
         'BP-BLUEPRINT-0017-AC-001: incomplete offline envelope is rejected; named portion works after disconnect',
         () {
       expect(validateEnvelope(complete(logoutRecovery: null)).missing,
-          contains(EnvelopePart.logoutRecovery));
+          contains(EnvelopePart.logoutRecovery),);
       expect(validateEnvelope(complete()).admitted, isTrue);
       expect(
         availabilityAfterDisconnect(complete(), 'att.mark.record',
-            now: now, preloadedAt: fresh, revoked: false),
+            now: now, preloadedAt: fresh, revoked: false,),
         OfflineAvailability.localPending,
       );
       expect(
         availabilityAfterDisconnect(complete(), 'fees.pay',
-            now: now, preloadedAt: fresh, revoked: false),
+            now: now, preloadedAt: fresh, revoked: false,),
         OfflineAvailability.explicitOffline,
       );
     });

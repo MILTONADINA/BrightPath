@@ -29,7 +29,7 @@ jest.mock('./attendance-grant-cohort.helper', () => ({
  * Backend clauses only. FR-008's device-side clauses (storage exhaustion,
  * interrupted migration, principal switch, device loss) are not backend-testable;
  * they are covered by the Flutter suite apps/flutter/test/features/attendance/
- * FR-008_test.dart, which this proof did NOT run.
+ * fr_008_test.dart, which this proof did NOT run.
  */
 describe('BP-ATTENDANCE-COMMIT-001 FR-008 offline replay and lost acknowledgement', () => {
   const h = commitHarness();

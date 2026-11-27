@@ -35,7 +35,7 @@ void main() {
         final processed = await SyncService(
                 enabledLegacyOperations: kTestEnabledLegacyReplays,
                 api: api,
-                queue: resumed)
+                queue: resumed,)
             .processQueue();
 
         expect(processed, 2);

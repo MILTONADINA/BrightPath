@@ -67,9 +67,9 @@ void main() {
         await SyncService(
                 enabledLegacyOperations: kTestEnabledLegacyReplays,
                 api: api,
-                queue: queue)
+                queue: queue,)
             .processQueue(),
-        1);
+        1,);
 
     expect(api.posts, hasLength(1));
     expect(api.posts.single.path, '/clinic-visits');
@@ -100,7 +100,7 @@ void main() {
     final service = SyncService(
         enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
-        queue: queue);
+        queue: queue,);
 
     expect(await service.processQueue(), 1);
     expect(await service.processQueue(), 0);
@@ -137,9 +137,9 @@ void main() {
         await SyncService(
                 enabledLegacyOperations: kTestEnabledLegacyReplays,
                 api: api,
-                queue: queue)
+                queue: queue,)
             .processQueue(),
-        1);
+        1,);
 
     expect(api.posts, hasLength(1));
     expect(api.posts.single.path, '/sync/record/clinic_visits');

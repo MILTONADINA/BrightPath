@@ -220,7 +220,7 @@ void main() {
         final feed = await seeded();
         await cacheTimetableRows(db.timetableDao, 'tenant-1', [
           {'id': 's2', 'subject': 'Other'},
-        ], feedScope: 'user-2:org-1:teacher');
+        ], feedScope: 'user-2:org-1:teacher',);
         final enforced = await enforceTimetableCustody(
           dao: db.timetableDao,
           tenantId: 'tenant-1',

@@ -59,7 +59,7 @@ void main() {
         ),
       );
       expect(id.textDirection, TextDirection.ltr);
-      expect(id.data, '⁨INV-2026-0001⁩');
+      expect(id.data, '\u2068INV-2026-0001\u2069');
       expect(
         find.bySemanticsLabel('رقم الفاتورة: INV-2026-0001'),
         findsOneWidget,
@@ -71,16 +71,16 @@ void main() {
           matching: find.byType(Text),
         ),
       );
-      expect(sentence.data, contains('⁨INV-2026-0001⁩'));
+      expect(sentence.data, contains('\u2068INV-2026-0001\u2069'));
       expect(sentence.semanticsLabel, 'تم استلام الفاتورة INV-2026-0001 بنجاح');
       expect(tester.takeException(), isNull);
       handle.dispose();
     });
 
     test('US-40.3: an embedded bidi override cannot escape the isolate', () {
-      const spoof = 'INV-1‮9000⁩⁦';
+      const spoof = 'INV-1\u202E9000\u2069\u2066';
       expect(sanitizeIdentifier(spoof), 'INV-19000');
-      expect(isolatedInline(spoof), '⁨INV-19000⁩');
+      expect(isolatedInline(spoof), '\u2068INV-19000\u2069');
     });
 
     testWidgets('US-40.3: the Ethiopic recovery string exists and is selected '

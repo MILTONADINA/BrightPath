@@ -48,6 +48,6 @@ class DriftFileUploadCheckpointStore implements FileUploadCheckpointStore {
       (_db.delete(_db.fileUploadCheckpoints)
             ..where((t) =>
                 t.tenantId.equals(principal.tenantId).not() |
-                t.principalId.equals(principal.principalId).not()))
+                t.principalId.equals(principal.principalId).not(),))
           .go();
 }

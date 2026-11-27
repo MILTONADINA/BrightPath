@@ -98,7 +98,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -134,7 +134,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -156,7 +156,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -177,7 +177,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -205,7 +205,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       addTearDown(service.dispose);
 
       // First call: _periodicSync and _connectivitySub are null → null-aware
@@ -239,7 +239,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       addTearDown(service.dispose);
 
       service.startPeriodicSync();
@@ -265,7 +265,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       service.startPeriodicSync();
       await Future<void>.delayed(Duration.zero);

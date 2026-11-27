@@ -56,7 +56,7 @@ void main() {
     final service = SyncService(
         enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
-        queue: queue);
+        queue: queue,);
 
     await service.processQueue(force: true);
 
@@ -104,7 +104,7 @@ void main() {
     expect(replayed, hasLength(1));
     expect(queue.all.single.id, original.id);
     expect(queue.all.single.data['uploadedPath'],
-        'tenant-1/user-1/stable-object.jpg');
+        'tenant-1/user-1/stable-object.jpg',);
   });
 
   test('FR-009: a generic retry does not resend an indeterminate intent',
@@ -114,7 +114,7 @@ void main() {
     final service = SyncService(
         enabledLegacyOperations: kTestEnabledLegacyReplays,
         api: api,
-        queue: queue);
+        queue: queue,);
 
     await service.processQueue(force: true);
 

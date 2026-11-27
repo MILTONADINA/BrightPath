@@ -76,8 +76,9 @@ class _RecordObservationScreenState
       }
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(result.message)));
-      if (!result.savedOffline)
+      if (!result.savedOffline) {
         ref.invalidate(roundViewProvider(widget.roundId));
+      }
       if (context.canPop()) context.pop();
     } finally {
       if (mounted) setState(() => _saving = false);

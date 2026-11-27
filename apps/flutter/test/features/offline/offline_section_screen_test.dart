@@ -22,12 +22,12 @@ const _attendance = NativeCatalogueOperation.attendanceCommit;
 final _attendanceAndSettlement = NativeOfflineBoundary(
   profileId: 'TEST_NATIVE_ATTENDANCE_SETTLEMENT',
   operations: [
-    NativeAdmittedOperation(
+    const NativeAdmittedOperation(
       catalogueOperationId: _attendance,
       offline: true,
       effectfulProvider: false,
     ),
-    NativeAdmittedOperation(
+    const NativeAdmittedOperation(
       catalogueOperationId: paymentSettlementOperationId,
       offline: false,
       effectfulProvider: true,

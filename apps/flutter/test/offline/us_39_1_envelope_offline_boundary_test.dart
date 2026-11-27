@@ -63,20 +63,20 @@ void main() {
       final env = _envelope(logoutRecovery: null, rpo: 'lost with device');
       expect(envelopeAdmitted(env), isFalse);
       expect(envelopeRejections([env])['attendance.mark'],
-          contains('logoutRecovery'));
+          contains('logoutRecovery'),);
       expect(_boundary([env]).mayQueue(_op), isFalse);
     });
 
     test('US-39.1 an envelope without its device-loss RPO is not admitted', () {
       final env = _envelope();
       expect(envelopeRejections([env])['attendance.mark'],
-          contains('deviceLossRpoStatement'));
+          contains('deviceLossRpoStatement'),);
       expect(_boundary([env]).offlineOperationIds(), isEmpty);
     });
 
     test('US-39.1 FIRST_SCHOOL_PORTAL_V1 admits no offline operation', () {
       expect(NativeOfflineBoundary.firstSchoolPortalV1.offlineOperationIds(),
-          isEmpty);
+          isEmpty,);
     });
 
     test('US-39.1 two admitted envelopes naming one operation deny it', () {
@@ -89,14 +89,14 @@ void main() {
       await tester.pumpWidget(_gate(_boundary(const [])));
       expect(find.text('attendance-screen'), findsNothing);
       expect(find.byKey(const Key('native-operation-gate-explicit-offline')),
-          findsOneWidget);
+          findsOneWidget,);
       expect(find.text(kExplicitOfflineMessage), findsOneWidget);
     });
 
     testWidgets('US-39.1 an admitted envelope keeps the journey usable offline',
         (tester) async {
       await tester.pumpWidget(
-          _gate(_boundary([_envelope(rpo: 'Unsynced marks are lost.')])));
+          _gate(_boundary([_envelope(rpo: 'Unsynced marks are lost.')])),);
       expect(find.text('attendance-screen'), findsOneWidget);
     });
 
@@ -104,7 +104,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: LocalPendingNotice(pendingCount: 2, noun: 'attendance mark')),
-      ));
+      ),);
       expect(
         find.text('2 attendance marks waiting to upload'),
         findsOneWidget,

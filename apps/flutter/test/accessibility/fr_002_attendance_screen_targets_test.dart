@@ -59,7 +59,7 @@ class _MarkScreenState extends State<_MarkScreen> {
                   date: DateTime(2026, 11, 12),
                 ),
                 AttendanceSearchBar(
-                    controller: TextEditingController(), onChanged: (_) {}),
+                    controller: TextEditingController(), onChanged: (_) {},),
                 for (final s in _learners)
                   AttendanceStudentRow(
                     key: Key('row-${s.id}'),

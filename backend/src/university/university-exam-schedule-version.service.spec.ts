@@ -417,8 +417,9 @@ describe('FR-012 atomic immutable schedule publication', () => {
     expect(valid).toHaveLength(0);
   });
   it('FR-012 (INV-TRUTH-004) slot_count is every requested slot: the slot read is bounded by the request, not by a fixed cap', async () => {
+    // Fewer ids than the DTO maximum, so a fixed take of 100 is visible.
     const ids = Array.from(
-      { length: 100 },
+      { length: 37 },
       (_, i) => `11111111-1111-4111-8111-${String(i).padStart(12, '0')}`,
     );
     // The double honours `take`, as the database does.

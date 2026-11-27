@@ -34,8 +34,8 @@ vi.mock('@/lib/api/attendance', () => ({
 
 // Passthrough resolver so handleSubmit reaches onSubmit (the mocked FormFields
 // don't wire real values), letting us exercise the mutation's onSuccess guard.
-vi.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: () => async (values: Record<string, unknown>) => ({
+vi.mock('@/lib/forms/zodFormResolver', () => ({
+  zodFormResolver: () => async (values: Record<string, unknown>) => ({
     values: { ...values, class_section_id: 'class-section-1' },
     errors: {},
   }),

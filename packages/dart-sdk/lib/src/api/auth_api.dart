@@ -2073,7 +2073,7 @@ class AuthApi {
     );
   }
 
-  /// Bind this native provider session and issue a revoke-only capability
+  /// Bind this native provider session; issue a revoke-only capability and an offline capture lease
   ///
   ///
   /// Parameters:

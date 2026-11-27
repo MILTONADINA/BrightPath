@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import BusinessIcon from "@mui/icons-material/Business";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 import {
     Dialog,
@@ -78,7 +78,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
         reset,
         formState: { errors },
     } = useForm<DormitoryFormData>({
-        resolver: zodResolver(dormitorySchema),
+        resolver: zodFormResolver(dormitorySchema),
         defaultValues: {
             name: '',
             capacity: undefined,

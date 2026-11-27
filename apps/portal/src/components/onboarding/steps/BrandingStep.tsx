@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { getMyOnboardingState } from "@/lib/api/onboarding";
 import {
@@ -42,7 +42,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
     setValue,
     formState: { errors },
   } = useForm<BrandingForm>({
-    resolver: zodResolver(brandingSchema),
+    resolver: zodFormResolver(brandingSchema),
     defaultValues: {
       primaryColor: "#0066cc",
       secondaryColor: "#4f46e5",

@@ -3,7 +3,7 @@ import AddIcon from "@mui/icons-material/Add";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateCalendarEvent } from "@/hooks/useCalendarEvents";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -52,7 +52,7 @@ export default function CreateEventDialog() {
   const queryClient = useQueryClient();
 
   const form = useForm<EventFormData>({
-    resolver: zodResolver(eventSchema),
+    resolver: zodFormResolver(eventSchema),
     defaultValues: {
       title: "",
       event_type: "",

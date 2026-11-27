@@ -39,7 +39,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_auth_notifier.dart';
 import '../../../core/offline/intent/intent_test_support.dart'
-    show FakeSealer, gateAll;
+    show AdmittingCaptureLease, FakeSealer, gateAll;
 import '../../../helpers/fake_secure_storage.dart';
 
 const _kStu1 = '11111111-1111-4111-8111-111111111111';
@@ -258,6 +258,7 @@ Future<({ProviderContainer container, _GatedGradeApi api})> _seed() async {
         ),
       ),
       intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentCaptureLeaseProvider.overrideWithValue(AdmittingCaptureLease()),
       intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
       intentTransportProvider.overrideWithValue(_GatedTransport(api)),
     ],

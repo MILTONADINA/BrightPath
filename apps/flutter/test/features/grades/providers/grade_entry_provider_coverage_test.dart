@@ -53,7 +53,7 @@ import 'package:brightpath/features/grades/data/grade_scale_cache.dart';
 import 'package:brightpath/features/grades/providers/grade_entry_provider.dart';
 
 import '../../../core/offline/intent/intent_test_support.dart'
-    show FakeSealer, FakeTransport, gateAll;
+    show AdmittingCaptureLease, FakeSealer, FakeTransport, gateAll;
 import '../../../core/offline/sync_service_test_helpers.dart';
 import '../../../helpers/fake_auth_notifier.dart';
 import '../../../helpers/fake_secure_storage.dart';
@@ -405,6 +405,7 @@ Future<
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),
       // Versioned grade corrections are typed intents (feature 57).
       intentReleaseGateProvider.overrideWithValue(gateAll),
+      intentCaptureLeaseProvider.overrideWithValue(AdmittingCaptureLease()),
       intentPayloadSealerProvider.overrideWithValue(FakeSealer()),
       intentTransportProvider.overrideWithValue(
         FakeTransport(

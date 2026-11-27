@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/native_capture_lease_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,6 +14,7 @@ part 'native_bind_response_dto.g.dart';
 /// Properties:
 /// * [sessionId]
 /// * [revocationCapability] - Store only in the native secure adapter until acknowledgement.
+/// * [captureLease]
 @BuiltValue()
 abstract class NativeBindResponseDto
     implements Built<NativeBindResponseDto, NativeBindResponseDtoBuilder> {
@@ -22,6 +24,9 @@ abstract class NativeBindResponseDto
   /// Store only in the native secure adapter until acknowledgement.
   @BuiltValueField(wireName: r'revocationCapability')
   String get revocationCapability;
+
+  @BuiltValueField(wireName: r'captureLease')
+  NativeCaptureLeaseDto get captureLease;
 
   NativeBindResponseDto._();
 
@@ -63,6 +68,11 @@ class _$NativeBindResponseDtoSerializer
       object.revocationCapability,
       specifiedType: const FullType(String),
     );
+    yield r'captureLease';
+    yield serializers.serialize(
+      object.captureLease,
+      specifiedType: const FullType(NativeCaptureLeaseDto),
+    );
   }
 
   @override
@@ -103,6 +113,13 @@ class _$NativeBindResponseDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.revocationCapability = valueDes;
+          break;
+        case r'captureLease':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(NativeCaptureLeaseDto),
+          ) as NativeCaptureLeaseDto;
+          result.captureLease.replace(valueDes);
           break;
         default:
           unhandled.add(key);

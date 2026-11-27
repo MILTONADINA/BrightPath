@@ -5,11 +5,14 @@ import {
   attendanceRecordOrganizationWhere,
   resolveAttendanceScope,
 } from './attendance-organization-scope.helper';
-import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
+import {
+  attendanceRecordReadWhere,
+  requireAttendanceClassReadableOrganization,
+  requireAttendanceStudentReadableOrganization,
+} from './attendance-read-scope.helper';
 import { computeAttendanceTeacherStats } from './attendance-teacher-stats.helper';
 import { resolveAttendanceTeacherSchools } from './attendance-teacher-scope.helper';
 import {
-  classOrganizationId,
   labelledEntryProjection,
   studentOrganizationId,
 } from './attendance-stats-labelled.helper';
@@ -58,14 +61,15 @@ export class AttendanceStatsService {
       };
     }
 
-    // FR-013/FR-014: labelled with period, timezone and the learner's school policy.
+    // FR-013/FR-014: labelled with period, timezone and the learner's school
+    // policy. INV-TENANCY-013: a staff caller's learner resolves only inside
+    // its schools (one 403 otherwise); ParentChildGuard decided a learner role.
+    const organizationId = endUserOnly
+      ? await studentOrganizationId(this.prisma, tenantId, studentId)
+      : await requireAttendanceStudentReadableOrganization(this.prisma, tenantId, userId, studentId, roles); // prettier-ignore
     return labelledEntryProjection(this.prisma, {
       tenantId,
-      organizationId: await studentOrganizationId(
-        this.prisma,
-        tenantId,
-        studentId,
-      ),
+      organizationId,
       where: whereClause,
       from: startDate,
       to: endDate,
@@ -79,6 +83,14 @@ export class AttendanceStatsService {
     roles: string[] = [],
   ) {
     const tenantId = await this.resolveTenant(userId);
+    // INV-TENANCY-013: the class resolves only inside the caller's read scope.
+    const organizationId = await requireAttendanceClassReadableOrganization(
+      this.prisma,
+      tenantId,
+      userId,
+      classId,
+      roles,
+    );
 
     const where: Prisma.attendance_entriesWhereInput = {
       attendance_records: {
@@ -95,7 +107,7 @@ export class AttendanceStatsService {
 
     return labelledEntryProjection(this.prisma, {
       tenantId,
-      organizationId: await classOrganizationId(this.prisma, tenantId, classId),
+      organizationId,
       where,
       from: date,
       to: date,

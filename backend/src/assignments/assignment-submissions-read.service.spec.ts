@@ -276,22 +276,31 @@ describe('AssignmentSubmissionsReadService', () => {
   });
 
   describe('getForStudent', () => {
+    // A staff caller has no learner record of its own; the target learner then
+    // resolves inside the caller's school scope (INV-TENANCY-013).
+    const staffCallerOfStudentInScope = () =>
+      prisma.students.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ id: 'stu1', organization_id: 'school-1' });
+
     it('returns [] when the caller has no tenant', async () => {
       withTenant(null);
       expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });
 
-    it('returns [] when a student caller requests a peer id', async () => {
+    it('INV-TENANCY-013 refuses a student caller a peer id', async () => {
       withTenant('t1');
       prisma.students.findFirst.mockResolvedValue({ id: 'other' });
-      expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
+      await expect(service.getForStudent('u1', 'stu1')).rejects.toThrow(
+        'You can only read your own submissions',
+      );
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });
 
     it('returns [] when a staff caller finds no rows', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       prisma.assignment_submissions.findMany.mockResolvedValue([]);
       expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
       expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
@@ -299,7 +308,10 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('maps rows for the owning student incl. null profile/max_score/file meta', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.students.findFirst.mockResolvedValue({
+        id: 'stu1',
+        organization_id: 'school-1',
+      });
       prisma.assignment_submissions.findMany.mockResolvedValue([
         {
           ...fullRow(),
@@ -326,7 +338,11 @@ describe('AssignmentSubmissionsReadService', () => {
       const [row] = await service.getForStudent('u1', 'stu1');
 
       const where = prisma.assignment_submissions.findMany.mock.calls[0][0];
-      expect(where.where).toEqual({ tenant_id: 't1', student_id: 'stu1' });
+      expect(where.where).toEqual({
+        tenant_id: 't1',
+        student_id: 'stu1',
+        students: { is: { tenant_id: 't1', organization_id: 'school-1' } },
+      });
       expect(where.take).toBe(1000);
       expect(row.score).toBe(80);
       expect(row.student?.profile).toBeNull();
@@ -339,7 +355,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it("filters submissions outside the plain teacher's classes and subjects", async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       prisma.assignment_submissions.findMany.mockResolvedValue([
         {
           ...fullRow(),
@@ -362,7 +378,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('propagates authorization lookup failures instead of hiding them as denials', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       prisma.assignment_submissions.findMany.mockResolvedValue([
         {
           ...fullRow(),
@@ -384,7 +400,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('returns owned rows and reuses authorization for the same assignment scope', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       const owned = {
         ...fullRow(),
         lms_assignments: {
@@ -420,7 +436,7 @@ describe('AssignmentSubmissionsReadService', () => {
 
     it('INV-TRUTH-004 exhausts submissions before applying staff authorization', async () => {
       withTenant('t1');
-      prisma.students.findFirst.mockResolvedValue(null);
+      staffCallerOfStudentInScope();
       const hidden = Array.from({ length: 1000 }, (_, index) => ({
         ...fullRow(),
         id: `hidden-${index}`,

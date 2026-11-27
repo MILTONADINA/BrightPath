@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import { z } from 'zod';
 import {
     Dialog,
@@ -57,7 +57,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
     const updateGuardian = useUpdateGuardian();
 
     const form = useForm<GuardianFormData>({
-        resolver: zodResolver(guardianSchema),
+        resolver: zodFormResolver(guardianSchema),
         defaultValues: guardian || {
             preferred_language: 'en',
             preferred_contact_method: 'sms',

@@ -1,7 +1,15 @@
 import { test, expect } from './auth.fixture';
 import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
-import { bffGet, commFixture, declareCommunicationJourney, localInput, rowsOf } from './full-communication.helpers';
+import {
+  bffGet,
+  commFixture,
+  declareCommunicationJourney,
+  expectTurnedAway,
+  fieldName,
+  localInput,
+  rowsOf,
+} from './full-communication.helpers';
 
 /**
  * P7 #48 communication journeys (features/feature-09 communication, safety and moderation; feature-15 US-15.5
@@ -16,10 +24,19 @@ import { bffGet, commFixture, declareCommunicationJourney, localInput, rowsOf } 
  *    denies all) and GET /communication/capabilities is not built. The decided half, deny by default, is asserted;
  *    every positive path is titled NOT_PROVEN.
  *
- * Sign-in budget (5 per 900 s per identifier): the file is SERIAL and uses only the shared-session fixtures, so it
- * costs at most one sign-in each for admin, teacher and guardian.
+ * Principals: the staff journeys use `seededAdminPage`, seed.sh's role-holding school administrator (SYNTH_ADMIN_*
+ * read from the local accounts file by auth.fixture.ts, never E2E_ADMIN_*: the invited step-up administrator holds a
+ * role grant but no user_roles row, and /communication/* is gated on the role label); the teacher journeys use
+ * `teacherPage` (seed.sh's teacher) and the guardian journeys `guardianPage` (the synthetic P3 guardian).
+ *
+ * Sign-in budget (5 per 900 s per identifier): one worker runs the file and uses only the shared-session fixtures,
+ * so it costs at most one sign-in each for the seeded administrator, teacher and guardian. Only the announcement
+ * lifecycle is SERIAL (the correction reads the id the publish journey recorded); every other journey is
+ * independent, so one failure never hides the rest.
+ *
+ * Required MUI fields carry a "*" in their accessible name, so fields are found by role and `fieldName`, which
+ * tolerates the marker, never by an exact label.
  */
-test.describe.configure({ mode: 'serial' });
 
 const MESSAGE_ID = commFixture('E2E_COMM_MESSAGE_ID');
 const HOME_ANNOUNCEMENTS = '/communication/announcement-versions';
@@ -29,10 +46,12 @@ const BODY = `Synthetic announcement ${run}`;
 const CORRECTED = `Corrected announcement ${run}`;
 let announcementId = '';
 
-declareCommunicationJourney('announcement lifecycle (admin)', ['admin'], {}, () =>
+declareCommunicationJourney('announcement lifecycle (admin)', ['seededAdmin'], {}, () =>
   test.describe('communication: announcements by staff', () => {
+    test.describe.configure({ mode: 'serial' });
+
     test('FR-001 BP-ANNOUNCEMENT-001: the administrator publishes one ordinary announcement; the server holds version 1', async ({
-      adminPage: page,
+      seededAdminPage: page,
     }) => {
       await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
       await skipToursLikeAUser(page);
@@ -42,10 +61,11 @@ declareCommunicationJourney('announcement lifecycle (admin)', ['admin'], {}, () 
         'the portal build must set VITE_COMMS_VERSIONS_ENABLED=true',
       ).toHaveCount(0);
 
-      await page.getByLabel('Title').first().fill(TITLE);
-      await page.getByLabel('Announcement', { exact: true }).fill(BODY);
-      await page.getByLabel('Effective from').fill(localInput(new Date(Date.now() - 60_000)));
-      await page.getByRole('button', { name: 'Publish', exact: true }).click();
+      const compose = page.getByRole('region', { name: 'Compose announcement' });
+      await compose.getByRole('textbox', { name: fieldName('Title') }).fill(TITLE);
+      await compose.getByRole('textbox', { name: fieldName('Announcement') }).fill(BODY);
+      await compose.getByLabel(fieldName('Effective from')).fill(localInput(new Date(Date.now() - 60_000)));
+      await compose.getByRole('button', { name: 'Publish', exact: true }).click();
 
       const notice = page.getByRole('alert').filter({ hasText: 'Published as version 1.' });
       await expect(notice).toBeVisible({ timeout: 15_000 });
@@ -63,20 +83,24 @@ declareCommunicationJourney('announcement lifecycle (admin)', ['admin'], {}, () 
     });
 
     test('FR-001 BP-ANNOUNCEMENT-001: a correction appends version 2 and a withdrawal version 3; version 1 stays', async ({
-      adminPage: page,
+      seededAdminPage: page,
     }) => {
       expect(announcementId, 'the publish journey ran first').not.toBe('');
       await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
       await skipToursLikeAUser(page);
       await expectAuthenticatedView(page, HOME_ANNOUNCEMENTS, /announcements and messages/i);
-      await page.getByLabel('Announcement ID').fill(announcementId);
-      await page.getByRole('button', { name: 'Open history' }).click();
+      await page.getByRole('textbox', { name: fieldName('Announcement ID') }).fill(announcementId);
+      await page.getByRole('button', { name: 'Open history', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Announcement history' });
+      await expect(dialog.getByText('Current: version 1 (Published)')).toBeVisible({ timeout: 15_000 });
 
-      await dialog.getByRole('button', { name: 'Correct' }).click();
-      await dialog.getByLabel('Corrected announcement').fill(CORRECTED);
-      await dialog.getByRole('button', { name: 'Save correction' }).click();
+      await dialog.getByRole('button', { name: 'Correct', exact: true }).click();
+      await dialog.getByRole('textbox', { name: fieldName('Corrected announcement') }).fill(CORRECTED);
+      await dialog.getByRole('button', { name: 'Save correction', exact: true }).click();
       await expect(dialog.getByText('Corrected. This is now version 2.')).toBeVisible({ timeout: 15_000 });
+      // The withdrawal names the version it is based on: wait for the refetched history to make version 2 current,
+      // otherwise the click would send base_version 1 and be refused as a stale base.
+      await expect(dialog.getByText('Current: version 2 (Corrected)')).toBeVisible({ timeout: 15_000 });
 
       await dialog.getByRole('button', { name: 'Withdraw', exact: true }).click();
       await dialog.getByRole('button', { name: 'Confirm withdraw' }).click();
@@ -98,12 +122,13 @@ declareCommunicationJourney('message edit history and retraction (teacher)', ['t
       await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
       await skipToursLikeAUser(page);
       await expectAuthenticatedView(page, HOME_ANNOUNCEMENTS, /announcements and messages/i);
-      await page.getByLabel('Message ID').fill(MESSAGE_ID);
+      await page.getByRole('textbox', { name: fieldName('Message ID') }).fill(MESSAGE_ID);
 
-      await page.getByRole('button', { name: 'Edit history' }).click();
+      await page.getByRole('button', { name: 'Edit history', exact: true }).click();
       const history = page.getByRole('dialog', { name: 'Message history' });
       await expect(history).toBeVisible();
-      await history.getByRole('button', { name: 'Close' }).click();
+      await history.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(history).toHaveCount(0);
 
       await page.getByRole('button', { name: 'Retract', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Retract this message?' });
@@ -138,16 +163,18 @@ declareCommunicationJourney('staff messaging screens (teacher)', ['teacher'], {}
       teacherPage: page,
     }) => {
       await page.goto('/communication/moderation', { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).toBeTruthy();
+      // The refusal itself first (route guard or the page's denied state), so the absence below is not mid-load.
+      await expectTurnedAway(page, '/communication/moderation');
       await expect(page.getByRole('region', { name: 'Cases' })).toHaveCount(0);
       await expect(page.getByRole('tab', { name: /^(Triage|Decisions|Restrictions|Appeals|Restorations)$/ })).toHaveCount(0);
     });
 
-    test('FR-007 BP-COMMS-MODERATE-001 FR-010 BP-COMMS-MODERATION-RESTRICT-001 NOT_PROVEN (the grant source for triage, decide and restrict is undecided: OWNER-GRANT-001)', async ({
+    test('NOT_PROVEN: FR-007 BP-COMMS-MODERATE-001 FR-010 BP-COMMS-MODERATION-RESTRICT-001 (the grant source for triage, decide and restrict is undecided: OWNER-GRANT-001)', async ({
       teacherPage: page,
     }) => {
       // What IS true today: the operation is refused, never silently allowed.
       await page.goto('/teacher/messages', { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, '/teacher/messages', /send messages/i);
       const decision = await bffGet(page, '/communication/moderation/cases/00000000-0000-4000-8000-000000000000');
       expect([403, 404]).toContain(decision.status);
     });
@@ -161,6 +188,7 @@ declareCommunicationJourney('parent surfaces (guardian)', ['guardian'], {}, () =
     }) => {
       for (const route of ['/communication/moderation', '/communication/emergency', '/communication/announcement-versions']) {
         await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expectTurnedAway(page, route);
         await expect(page.getByRole('heading', { name: /^(Moderation|Emergency console)$/ })).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0);
       }
@@ -168,7 +196,7 @@ declareCommunicationJourney('parent surfaces (guardian)', ['guardian'], {}, () =
       expect(cases.status, 'a guardian never holds a moderation grant').toBe(403);
     });
 
-    test('FR-012 BP-COMMS-PREFERENCE-001 NOT_PROVEN (setting a preference needs communication.preference.set; the grant source is undecided: OWNER-GRANT-001)', async ({
+    test('NOT_PROVEN: FR-012 BP-COMMS-PREFERENCE-001 (setting a preference needs communication.preference.set; the grant source is undecided: OWNER-GRANT-001)', async ({
       guardianPage: page,
     }) => {
       await page.goto('/communication/preferences', { waitUntil: 'domcontentloaded' });
@@ -178,7 +206,7 @@ declareCommunicationJourney('parent surfaces (guardian)', ['guardian'], {}, () =
       expect([400, 403]).toContain(read.status);
     });
 
-    test('FR-016 BP-COMMS-REPORT-001 FR-001 BP-COMMS-BLOCK-001 NOT_PROVEN (report and block need seeded conversations, a message from another participant and a grant; none is decided)', async ({
+    test('NOT_PROVEN: FR-016 BP-COMMS-REPORT-001 FR-001 BP-COMMS-BLOCK-001 (report and block need seeded conversations, a message from another participant and a grant; none is decided)', async ({
       guardianPage: page,
     }) => {
       await page.goto('/parent/messages', { waitUntil: 'domcontentloaded' });
@@ -188,19 +216,29 @@ declareCommunicationJourney('parent surfaces (guardian)', ['guardian'], {}, () =
   }),
 );
 
-declareCommunicationJourney('emergency and provider outcome (admin)', ['admin'], {}, () =>
+declareCommunicationJourney('emergency and provider outcome (admin)', ['seededAdmin'], {}, () =>
   test.describe('communication: emergency console and delivery status', () => {
-    test('FR-003 BP-COMMS-EMERGENCY-001 NOT_PROVEN (emergency stays unavailable until the profile proves authority, two-person confirmation and a rehearsed manual fallback; owner-gated)', async ({
-      adminPage: page,
+    test('NOT_PROVEN: FR-003 BP-COMMS-EMERGENCY-001 (emergency stays unavailable until the profile proves authority, two-person confirmation and a rehearsed manual fallback; owner-gated)', async ({
+      seededAdminPage: page,
     }) => {
+      // The current fail-closed answer: no grant source names an emergency authority (comm-capability-grants.ts denies
+      // all), so the console renders its denied state and no initiate control.
       await page.goto('/communication/emergency', { waitUntil: 'domcontentloaded' });
+      await skipToursLikeAUser(page);
+      await expectAuthenticatedView(page, '/communication/emergency', /^emergency console$/i);
+      await expect(
+        page.getByRole('alert').filter({ hasText: 'You are not a named emergency authority for this school.' }),
+      ).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByLabel(/^Emergency authority/)).toHaveCount(0);
       // Ordinary announcements carry no emergency path (FR-003): the compose form says so and has no priority field.
       await page.goto(HOME_ANNOUNCEMENTS, { waitUntil: 'domcontentloaded' });
+      await expectAuthenticatedView(page, HOME_ANNOUNCEMENTS, /announcements and messages/i);
+      await expect(page.getByText('It never carries emergency priority.')).toBeVisible({ timeout: 15_000 });
       await expect(page.getByLabel(/priority/i)).toHaveCount(0);
     });
 
-    test('FR-013 BP-COMMS-PROVIDER-CHANNEL-001 FR-014 BP-COMMS-READ-ACK-001 NOT_PROVEN (no provider is admitted in the first-school profile: OWNER-PROVIDER-001; accepted, pushed and read cannot be exercised)', async ({
-      adminPage: page,
+    test('NOT_PROVEN: FR-013 BP-COMMS-PROVIDER-CHANNEL-001 FR-014 BP-COMMS-READ-ACK-001 (no provider is admitted in the first-school profile: OWNER-PROVIDER-001; accepted, pushed and read cannot be exercised)', async ({
+      seededAdminPage: page,
     }) => {
       const status = await bffGet(page, '/communication/delivery/00000000-0000-4000-8000-000000000000');
       expect([403, 404]).toContain(status.status);

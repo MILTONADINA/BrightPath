@@ -1,7 +1,7 @@
 import Box from "@mui/material/Box";
 import { useForm } from "react-hook-form";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import * as z from "zod";
 import {
   Dialog,
@@ -76,7 +76,7 @@ export function CreateSessionDialog({
   });
 
   const form = useForm<SessionFormData>({
-    resolver: zodResolver(sessionSchema),
+    resolver: zodFormResolver(sessionSchema),
     defaultValues: {
       class_section_id: "",
       // INV-TIME-001: the SCHOOL's today, not the submitting device's. See

@@ -16,16 +16,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LEGACY_OFFLINE_DB_NAMES } from "@/lib/offline/offline-purge";
-import { createBffSessionClient, type BffSessionClient } from "./bff-session-client";
-import { createBffTransportHooks } from "./bff-transport";
+import { createBffSessionClient, type BffSessionClient } from "@/lib/web-session/bff-session-client";
+import { createBffTransportHooks } from "@/lib/web-session/bff-transport";
 import {
   CUSTODY_QUARANTINE_KEY,
   canPrincipalAccessCustodyStore,
   digestOwner,
   isCustodyStoreLocked,
   resetCustodyRegistryForTest,
-} from "./custody-quarantine";
-import { purgeLocalPrivateState, type PurgeReason } from "./local-private-state";
+} from "@/lib/web-session/custody-quarantine";
+import { purgeLocalPrivateState, type PurgeReason } from "@/lib/web-session/local-private-state";
 
 const auth = vi.hoisted(() => ({
   state: { userId: "principal-a" as string | null, tenantId: "tenant-1" as string | null, schoolId: "school-1" as string | null },

@@ -204,10 +204,30 @@ export function assertScopeCoversOrganization(
   subject = 'that school',
 ): void {
   if (!scopeCoversOrganization(scope, organizationId)) {
-    throw new ForbiddenException(
-      `Your role is not scoped to ${subject}; a role row for one school does not authorize another`,
-    );
+    throw new ForbiddenException(scopeRefusalMessage(subject));
   }
+}
+
+function scopeRefusalMessage(subject: string): string {
+  return `Your role is not scoped to ${subject}; a role row for one school does not authorize another`;
+}
+
+/**
+ * INV-TENANCY-013: the check for a target resolved from a caller-supplied id.
+ * A target that did not resolve inside the caller's tenant (missing, foreign
+ * tenant, or without a school) gets the SAME refusal as a sibling school, so
+ * the answer never tells an existing id apart from a missing one. A
+ * tenant-wide scope does not admit an unresolved target.
+ */
+export function assertScopeCoversResolvedOrganization(
+  scope: ActorOrganizationScope,
+  organizationId: string | null | undefined,
+  subject = 'that school',
+): asserts organizationId is string {
+  if (!organizationId) {
+    throw new ForbiddenException(scopeRefusalMessage(subject));
+  }
+  assertScopeCoversOrganization(scope, organizationId, subject);
 }
 
 /** Resolve + assert, for callers that hold no scope object yet. */

@@ -11,7 +11,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import PeopleIcon from "@mui/icons-material/People";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ export default function NetworkWizard() {
   const navigate = useNavigate();
 
   const form = useForm<NetworkFormData>({
-    resolver: zodResolver(networkSchema),
+    resolver: zodFormResolver(networkSchema),
     defaultValues: {
       name: "",
       description: "",

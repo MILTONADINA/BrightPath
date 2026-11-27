@@ -4,8 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -60,16 +59,8 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 import { OrgInfoForm } from '@/components/onboarding/steps/org-basics/OrgInfoForm';
-import type { OrgBasicsForm, CountryPreset } from '@/components/onboarding/steps/org-basics/orgBasicsSchema';
+import { orgBasicsSchema, type OrgBasicsForm, type CountryPreset } from '@/components/onboarding/steps/org-basics/orgBasicsSchema';
 
-const minimalSchema = z.object({
-  orgName: z.string().min(2).default(''),
-  slug: z.string().min(3).default(''),
-  countryPresetId: z.string().min(1).default(''),
-  currency: z.string().min(1).default(''),
-  timezone: z.string().min(1).default(''),
-  locale: z.string().min(1).default(''),
-});
 
 const mockCountryPresets: CountryPreset[] = [
   { id: 'ke', name: 'Kenya' },
@@ -89,7 +80,7 @@ function TestWrapper({
   isLoading?: boolean;
 }) {
   const { register, setValue, watch, formState: { errors } } = useForm<OrgBasicsForm>({
-    resolver: zodResolver(minimalSchema as any),
+    resolver: zodFormResolver(orgBasicsSchema),
     defaultValues: {
       orgName: '',
       slug: '',

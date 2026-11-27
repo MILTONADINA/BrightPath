@@ -5,8 +5,8 @@ import { expectAuthenticatedView } from './authenticated-view';
 import { skipToursLikeAUser } from './list-a-tour';
 import {
   expectScreenNotReachable,
+  expectRouteAbsentFromBuild,
   resolveAdmissionsFixtures,
-  runTag,
   serverAnswerAfter,
 } from './full-admissions-academics-helpers';
 
@@ -51,13 +51,18 @@ import {
  * Seed needs (non-secret, from the environment): E2E_ADMISSIONS_APPLICATION_ID,
  * E2E_REPORT_CARD_LEARNER_ID, E2E_REPORT_CARD_TERM_ID, written by
  * seed/e2e-principals-p7.mjs to e2e-fixtures.local.env (the environment still wins).
+ *
+ * Principal: the school administrator is `seededAdminPage`, seed.sh's role-holding administrator (SYNTH_ADMIN_*
+ * read from the gitignored local accounts file by auth.fixture.ts; auth-principals.ts `seededAdmin`). It is never
+ * E2E_ADMIN_*: the runner exports those as the invited step-up administrator, which holds a role GRANT but no
+ * user_roles row, so the portal's role-label route allowlist refuses it before the screen a journey proves, and a
+ * denial observed with it would prove nothing about the feature boundary.
  */
 const FIXTURES = resolveAdmissionsFixtures({
   E2E_ADMISSIONS_APPLICATION_ID: listAFixture('E2E_ADMISSIONS_APPLICATION_ID'),
   E2E_REPORT_CARD_LEARNER_ID: listAFixture('E2E_REPORT_CARD_LEARNER_ID'),
   E2E_REPORT_CARD_TERM_ID: listAFixture('E2E_REPORT_CARD_TERM_ID'),
 });
-const TAG = runTag();
 const APPLICATION_ID = FIXTURES.E2E_ADMISSIONS_APPLICATION_ID;
 
 async function openScreen(page: Page, path: string, heading: RegExp): Promise<void> {
@@ -66,32 +71,35 @@ async function openScreen(page: Page, path: string, heading: RegExp): Promise<vo
   await expectAuthenticatedView(page, path, heading);
 }
 
-declareListAJourney('admissions and academics deny-by-default', ['admin'], {}, () =>
+declareListAJourney('admissions and academics deny-by-default', ['seededAdmin'], {}, () =>
   test.describe('admissions, exports, transcripts and timetable are deny-by-default for the administrator', () => {
     test('BP-ADMISSION-DECIDE-001 deny-by-default (OWNER-GRANT-001 undecided, no /admissions route in the administrator allowlist): the administrator never reaches the applications queue or the lead inbox', async ({
-      adminPage: page,
+      seededAdminPage: page,
     }) => {
       await skipToursLikeAUser(page);
       await expectScreenNotReachable(page, '/admissions/applications', /^applications$/i);
       await expectScreenNotReachable(page, '/admissions/leads', /^leads$/i);
     });
 
-    test('BP-EXPORT-001 deny-by-default (no V1 profile enables exports, OWNER-EXPORT-001): the administrator never reaches the exports screen', async ({
-      adminPage: page,
+    test('BP-EXPORT-001 deny-by-default (no V1 profile enables exports, OWNER-EXPORT-001): /exports is absent from the build, so the administrator gets the not-found page and never the exports screen', async ({
+      seededAdminPage: page,
     }) => {
+      // feature-52: "no uploads, downloads, attachments, exports ... all absent from the build"; the route module
+      // (routes/exports.routes.ts) registers nothing while the cohort-export build gate is closed, so the denial is
+      // the portal's catch-all not-found page on /exports, not a guard redirect or an Access Denied screen.
       await skipToursLikeAUser(page);
-      await expectScreenNotReachable(page, '/exports', /^exports$/i);
+      await expectRouteAbsentFromBuild(page, '/exports', /^exports$/i, /\/exports(\/|$)/);
     });
 
     test('BP-TRANSCRIPT-001 deny-by-default (the profile collects no transcripts): the administrator never reaches the transcript request queue', async ({
-      adminPage: page,
+      seededAdminPage: page,
     }) => {
       await skipToursLikeAUser(page);
       await expectScreenNotReachable(page, '/tertiary/transcripts', /transcript/i);
     });
 
     test('BP-TIMETABLE-VIEW-001 list B gate: the administrator reaches the timetable page and it says "Not available in this release." with no authoring tab', async ({
-      adminPage: page,
+      seededAdminPage: page,
     }) => {
       await openScreen(page, '/scheduling/timetable-authoring', /^timetable$/i);
       await expect(page.getByRole('status').filter({ hasText: 'Not available in this release.' })).toBeVisible({
@@ -110,12 +118,12 @@ declareListAJourney('admissions and academics deny-by-default', ['admin'], {}, (
 
 declareListAJourney(
   'report cards generator',
-  ['admin'],
+  ['seededAdmin'],
   { E2E_REPORT_CARD_LEARNER_ID: FIXTURES.E2E_REPORT_CARD_LEARNER_ID, E2E_REPORT_CARD_TERM_ID: FIXTURES.E2E_REPORT_CARD_TERM_ID },
   () =>
     test.describe('report cards are disabled in the first profile', () => {
       test('NOT_PROVEN: BP-REPORT-CARD-ISSUE-001 report cards are disabled in FIRST_SCHOOL_PORTAL_V1 but the legacy generator screen is mounted. Proven here only: asking for a seeded learner\'s report card hands the browser no file and shows no success notice', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await openScreen(page, '/grades/report-cards', /report cards generator/i);
         await page.getByPlaceholder('Enter student ID...').first().fill(FIXTURES.E2E_REPORT_CARD_LEARNER_ID);
@@ -139,7 +147,7 @@ declareListAJourney(
 
 declareListAJourney(
   'admissions staff review and decision',
-  ['admin'],
+  ['seededAdmin'],
   { E2E_ADMISSIONS_APPLICATION_ID: APPLICATION_ID },
   () =>
     test.describe('admissions staff journeys', () => {
@@ -170,13 +178,13 @@ declareListAJourney(
       }
 
       test(`NOT_PROVEN: BP-APPLICATION-REVIEW-001 (OWNER-GRANT-001 undecided: no role holds the review capability, and /admissions is not admitted in FIRST_SCHOOL_PORTAL_V1). Proven here only the fail-closed behaviour: the administrator never reaches the review screen, sees no "Record review" control or "Review recorded." notice, and sends no admissions write`, async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await expectReviewScreenFailsClosed(page, ['Record review'], /review recorded\./i);
       });
 
-      test(`NOT_PROVEN: BP-ADMISSION-DECIDE-001 (same blockers; the decision capability is separate from review and no role holds it). Proven here only the fail-closed behaviour: the administrator never reaches the decision screen, sees no "Record decision" control or "Decision N recorded" notice, and sends no admissions write ${TAG}`, async ({
-        adminPage: page,
+      test(`NOT_PROVEN: BP-ADMISSION-DECIDE-001 (same blockers; the decision capability is separate from review and no role holds it). Proven here only the fail-closed behaviour: the administrator never reaches the decision screen, sees no "Record decision" control or "Decision N recorded" notice, and sends no admissions write`, async ({
+        seededAdminPage: page,
       }) => {
         await expectReviewScreenFailsClosed(page, ['Record decision'], /Decision \d+ recorded/);
       });

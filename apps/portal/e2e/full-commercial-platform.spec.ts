@@ -15,8 +15,15 @@ import { bffRead, expectRouteDenied, INVENTED_PLAN, SIGN_UP_PATHS } from './full
  * check below asserts ABSENCE (no card entry, no invented plan).
  *
  * Seed needs (no new seed): the public journeys need only a running portal. The rest run through
- * declareListAJourney (E2E_LIST_A_JOURNEYS=true, loopback APP_URL) with the synthetic `admin` and `operator`
+ * declareListAJourney (E2E_LIST_A_JOURNEYS=true, loopback APP_URL) with the synthetic `seededAdmin` and `operator`
  * principals deploy/selfhost/seed already writes; they need no fixtures-file ids.
+ *
+ * Principal: the school administrator is `seededAdminPage`, seed.sh's role-holding administrator (SYNTH_ADMIN_*
+ * read from the gitignored local accounts file by auth.fixture.ts; auth-principals.ts `seededAdmin`). It is never
+ * E2E_ADMIN_*: the runner exports those as the invited step-up administrator, which holds a role GRANT but no
+ * user_roles row, so the portal's role-label route allowlist refuses it before the screen a journey proves, and a
+ * denial observed with it would prove nothing about the feature boundary.
+ * The platform-operator journeys use `operatorPage` (SYNTH_OPERATOR_*, local accounts file only).
  */
 
 publicTest.describe('P7 self-serve sign-up (release 1: off)', () => {
@@ -47,18 +54,18 @@ publicTest.describe('P7 self-serve sign-up (release 1: off)', () => {
 
 declareListAJourney(
   'P7 subscriptions and billing (school administrator)',
-  ['admin'],
+  ['seededAdmin'],
   {},
   () =>
     test.describe('P7 subscriptions and billing', () => {
-      test('feature 93 alias: /settings/billing forwards to subscription billing and keeps its query', async ({ adminPage: page }) => {
+      test('feature 93 alias: /settings/billing forwards to subscription billing and keeps its query', async ({ seededAdminPage: page }) => {
         await page.goto('/settings/billing?upgrade=true', { waitUntil: 'domcontentloaded' });
         await expect.poll(() => new URL(page.url()).pathname, { timeout: 15_000 }).not.toBe('/settings/billing');
         expect(new URL(page.url()).search).toContain('upgrade=true');
       });
 
       test('NOT_PROVEN: OWNER-FINANCE-001 which principal sees the tenant billing standing is undecided; no free plan is ever invented', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/settings/billing/standing', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('main, [role="main"], h1').first()).toBeVisible({ timeout: 15_000 });
@@ -70,7 +77,7 @@ declareListAJourney(
         expect(standing.text).not.toMatch(INVENTED_PLAN);
       });
 
-      test('feature 36 FR-009: a school administrator is refused the operator commercial offers read', async ({ adminPage: page }) => {
+      test('feature 36 FR-009: a school administrator is refused the operator commercial offers read', async ({ seededAdminPage: page }) => {
         await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
         const offers = await bffRead(page, '/platform/commercial-offers');
         expect(offers.status, 'commercial offers are an operator-only read').toBe(403);
@@ -80,11 +87,11 @@ declareListAJourney(
 
 declareListAJourney(
   'P7 platform admin (tenant administrator boundary)',
-  ['admin'],
+  ['seededAdmin'],
   {},
   () =>
     test.describe('P7 platform admin boundary', () => {
-      test('feature 93 / ADR-006: a school administrator is turned away from every operator screen', async ({ adminPage: page }) => {
+      test('feature 93 / ADR-006: a school administrator is turned away from every operator screen', async ({ seededAdminPage: page }) => {
         await expectRouteDenied(page, '/platform-admin/tenants', /^tenants$/i);
         await expectRouteDenied(page, '/platform-admin/subscriptions', /subscriptions & entitlements/i);
         await expectRouteDenied(page, '/platform/saas-lifecycle/subscriptions', /subscription lifecycle/i);
@@ -125,11 +132,11 @@ declareListAJourney(
 
 declareListAJourney(
   'P7 alumni (school administrator)',
-  ['admin'],
+  ['seededAdmin'],
   {},
   () =>
     test.describe('P7 alumni', () => {
-      test('feature 44-50: staff reach the alumni manager and the alumni dashboard', async ({ adminPage: page }) => {
+      test('feature 44-50: staff reach the alumni manager and the alumni dashboard', async ({ seededAdminPage: page }) => {
         await page.goto('/alumni', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/alumni', /alumni manager/i);
         await page.goto('/alumni/dashboard', { waitUntil: 'domcontentloaded' });
@@ -137,7 +144,7 @@ declareListAJourney(
       });
 
       test('NOT_PROVEN: BP-BLUEPRINT-0685-001 which grants admit the alumni directory is undecided; no contact is published by default', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/alumni/directory', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('main, [role="main"], h1').first()).toBeVisible({ timeout: 15_000 });
@@ -146,7 +153,7 @@ declareListAJourney(
       });
 
       test('NOT_PROVEN: BP-BLUEPRINT-0710-FUND-ALLOCATE-001 the alumni contribution provider is undecided; no card entry is offered', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/alumni/donations', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('main, [role="main"], h1').first()).toBeVisible({ timeout: 15_000 });

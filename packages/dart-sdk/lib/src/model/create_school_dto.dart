@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,7 +17,7 @@ part 'create_school_dto.g.dart';
 /// * [phone] - School phone number
 /// * [email] - School email address
 /// * [type] - School type (e.g. primary, secondary)
-/// * [level] - Institution level
+/// * [level] - Institution level (closed vocabulary); omitted leaves it unset
 /// * [city] - City, county, or region
 /// * [country] - Supported ISO 3166-1 alpha-2 country preset identifier
 @BuiltValue()
@@ -42,9 +43,10 @@ abstract class CreateSchoolDto
   @BuiltValueField(wireName: r'type')
   String? get type;
 
-  /// Institution level
+  /// Institution level (closed vocabulary); omitted leaves it unset
   @BuiltValueField(wireName: r'level')
-  String? get level;
+  CreateSchoolDtoLevelEnum? get level;
+  // enum levelEnum {  pre-primary,  primary,  junior-secondary,  secondary,  tvet,  tertiary,  university,  postgraduate,  };
 
   /// City, county, or region
   @BuiltValueField(wireName: r'city')
@@ -117,7 +119,7 @@ class _$CreateSchoolDtoSerializer
       yield r'level';
       yield serializers.serialize(
         object.level,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreateSchoolDtoLevelEnum),
       );
     }
     if (object.city != null) {
@@ -199,8 +201,8 @@ class _$CreateSchoolDtoSerializer
         case r'level':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(CreateSchoolDtoLevelEnum),
+          ) as CreateSchoolDtoLevelEnum;
           result.level = valueDes;
           break;
         case r'city':
@@ -244,4 +246,55 @@ class _$CreateSchoolDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateSchoolDtoLevelEnum extends EnumClass {
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'pre-primary')
+  static const CreateSchoolDtoLevelEnum prePrimary =
+      _$createSchoolDtoLevelEnum_prePrimary;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'primary')
+  static const CreateSchoolDtoLevelEnum primary =
+      _$createSchoolDtoLevelEnum_primary;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'junior-secondary')
+  static const CreateSchoolDtoLevelEnum juniorSecondary =
+      _$createSchoolDtoLevelEnum_juniorSecondary;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'secondary')
+  static const CreateSchoolDtoLevelEnum secondary =
+      _$createSchoolDtoLevelEnum_secondary;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'tvet')
+  static const CreateSchoolDtoLevelEnum tvet = _$createSchoolDtoLevelEnum_tvet;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'tertiary')
+  static const CreateSchoolDtoLevelEnum tertiary =
+      _$createSchoolDtoLevelEnum_tertiary;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'university')
+  static const CreateSchoolDtoLevelEnum university =
+      _$createSchoolDtoLevelEnum_university;
+
+  /// Institution level (closed vocabulary); omitted leaves it unset
+  @BuiltValueEnumConst(wireName: r'postgraduate')
+  static const CreateSchoolDtoLevelEnum postgraduate =
+      _$createSchoolDtoLevelEnum_postgraduate;
+
+  static Serializer<CreateSchoolDtoLevelEnum> get serializer =>
+      _$createSchoolDtoLevelEnumSerializer;
+
+  const CreateSchoolDtoLevelEnum._(String name) : super(name);
+
+  static BuiltSet<CreateSchoolDtoLevelEnum> get values =>
+      _$createSchoolDtoLevelEnumValues;
+  static CreateSchoolDtoLevelEnum valueOf(String name) =>
+      _$createSchoolDtoLevelEnumValueOf(name);
 }

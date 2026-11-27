@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/offline/intent/intent_author.dart';
+import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_catalogue.dart';
 import 'package:brightpath/core/offline/intent/intent_dispatcher.dart';
 import 'package:brightpath/core/offline/intent/intent_partition.dart';
@@ -43,6 +44,17 @@ final gateAll = IntentReleaseGate.fromApprovedProfile(
   profileVersion: 1,
   admitted: IntentOperationId.values.toSet(),
 );
+
+/// A capture lease that admits every capture, for feature tests that model an
+/// approved profile and are not about the lease. The real lease refuses
+/// capture until a bind lease is observed; ADR-012 F12 tests cover that.
+final class AdmittingCaptureLease extends IntentCaptureLease {
+  AdmittingCaptureLease() : super(store: MemoryCaptureLeaseStore());
+
+  @override
+  Future<String?> charge(IntentPartition partition, String? generation) async =>
+      null;
+}
 
 AppDatabase memoryDb() => AppDatabase(NativeDatabase.memory());
 

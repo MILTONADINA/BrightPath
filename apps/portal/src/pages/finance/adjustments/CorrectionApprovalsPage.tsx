@@ -146,7 +146,7 @@ export default function CorrectionApprovalsPage() {
           pending={pending}
           online={online}
           retry={detailFailure?.kind === 'indeterminate'}
-          onDecide={decide}
+          onDecide={(input) => { void decide(input); }}
           onBack={back}
         />
       ) : null}

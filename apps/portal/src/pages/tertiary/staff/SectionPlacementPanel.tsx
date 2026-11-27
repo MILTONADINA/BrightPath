@@ -36,7 +36,7 @@ export function SectionPlacementPanel({ organizationId, online }: { organization
   };
 
   return (
-    <Box component="form" noValidate onSubmit={submit} aria-label="Place learner in section">
+    <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Place learner in section">
       <Stack spacing={2}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           {FIELDS.map(([f, label]) => (

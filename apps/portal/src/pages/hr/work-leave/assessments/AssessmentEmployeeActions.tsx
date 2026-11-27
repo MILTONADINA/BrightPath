@@ -130,7 +130,7 @@ export default function AssessmentEmployeeActions({
         disabled={busy || !online}
       />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <Button variant="contained" onClick={submitResponse} disabled={!body.trim() || busy || !online} sx={{ minHeight: 48 }}>
+        <Button variant="contained" onClick={() => { void submitResponse(); }} disabled={!body.trim() || busy || !online} sx={{ minHeight: 48 }}>
           Save response
         </Button>
         <Button variant="outlined" onClick={() => setAppealOpen(true)} disabled={appealed || busy || !online} sx={{ minHeight: 48 }}>
@@ -159,7 +159,7 @@ export default function AssessmentEmployeeActions({
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAppealOpen(false)} disabled={busy} sx={{ minHeight: 48 }}>Cancel</Button>
-          <Button variant="contained" onClick={submitAppeal} disabled={!grounds.trim() || busy || !online} sx={{ minHeight: 48 }}>
+          <Button variant="contained" onClick={() => { void submitAppeal(); }} disabled={!grounds.trim() || busy || !online} sx={{ minHeight: 48 }}>
             Submit appeal
           </Button>
         </DialogActions>

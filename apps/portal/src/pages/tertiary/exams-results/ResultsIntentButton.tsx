@@ -18,22 +18,23 @@ interface Props<T> extends Omit<ButtonProps, 'onClick' | 'onError'> {
 export function ResultsIntentButton<T>({ run, onDone, onError, busyLabel, children, disabled, ...rest }: Props<T>) {
   const { intentId, renew } = useExamIntent();
   const [busy, setBusy] = useState(false);
+  const click = async () => {
+    setBusy(true);
+    try {
+      const value = await run(intentId);
+      renew();
+      onDone(value);
+    } catch (e) {
+      onError(asExamError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Button
       {...rest}
       disabled={disabled || busy}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          const value = await run(intentId);
-          renew();
-          onDone(value);
-        } catch (e) {
-          onError(asExamError(e));
-        } finally {
-          setBusy(false);
-        }
-      }}
+      onClick={() => { void click(); }}
     >
       {busy ? (busyLabel ?? 'Working…') : children}
     </Button>

@@ -198,7 +198,7 @@ export function TransferSagaListPage() {
           online={online}
           initialLearnerId={searchParams.get('learner_id') ?? undefined}
           onClose={() => setDialogOpen(false)}
-          onOpened={(saga) => navigate(transferDetailPath(saga.id))}
+          onOpened={(saga) => { void navigate(transferDetailPath(saga.id)); }}
         />
       ) : null}
     </Box>

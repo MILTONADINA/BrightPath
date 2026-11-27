@@ -96,7 +96,7 @@ export default function SchoolRenameDialog({ open, school, baseVersion = 0, onCl
 
   return (
     <Dialog open={open} onClose={saving ? undefined : close} aria-labelledby="school-rename-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="school-rename-title">Rename {school.name}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

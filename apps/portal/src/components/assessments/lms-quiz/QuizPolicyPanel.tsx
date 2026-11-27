@@ -133,7 +133,7 @@ export default function QuizPolicyPanel({ quizId, policy, onBound }: QuizPolicyP
         </Typography>
       )}
       <Box>
-        <Button variant="contained" onClick={bind} disabled={saving} sx={{ minHeight: 48 }}>
+        <Button variant="contained" onClick={() => { void bind(); }} disabled={saving} sx={{ minHeight: 48 }}>
           {saving ? 'Binding…' : 'Bind policy version'}
         </Button>
       </Box>

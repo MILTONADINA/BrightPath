@@ -68,7 +68,7 @@ export function CustodyIntegrityTab() {
       </Alert>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="flex-start">
         <TextField label="Exam slot id" value={timetableId} onChange={(e) => setTimetableId(e.target.value)} size="small" />
-        <Button variant="outlined" onClick={load} disabled={!isUuid(timetableId) || loading}>
+        <Button variant="outlined" onClick={() => { void load(); }} disabled={!isUuid(timetableId) || loading}>
           Load incidents
         </Button>
       </Stack>

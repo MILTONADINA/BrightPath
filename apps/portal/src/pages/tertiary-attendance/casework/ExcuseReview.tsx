@@ -108,7 +108,7 @@ function DecideExcuseForm({ outcome, onDecided }: { outcome: CaseworkExcuseOutco
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-label={t('excuse.decide')}>
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-label={t('excuse.decide')}>
       <Stack spacing={1.5}>
         <RadioGroup row value={decision} aria-label="Decision"
           onChange={(e) => { intent.renew(); setDecision(e.target.value as 'APPROVED' | 'REJECTED'); }}>

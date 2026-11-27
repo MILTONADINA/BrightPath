@@ -150,7 +150,7 @@ export function FileAppealForm({ version, onFiled }: Props) {
       )}
       <Button
         variant="contained"
-        onClick={handleSubmit}
+        onClick={() => { void handleSubmit(); }}
         disabled={action.pending || !!filed}
         data-testid="appeal-submit"
         sx={{ alignSelf: 'flex-start' }}

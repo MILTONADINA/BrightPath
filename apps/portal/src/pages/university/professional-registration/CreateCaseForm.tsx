@@ -76,7 +76,7 @@ export function CreateCaseForm({ organizationId, online, onCreated }: Props) {
   }
 
   return (
-    <Box component="form" onSubmit={submit} noValidate aria-labelledby="create-case-heading">
+    <Box component="form" onSubmit={(e) => { void submit(e); }} noValidate aria-labelledby="create-case-heading">
       <Typography id="create-case-heading" variant="h6" component="h2" gutterBottom>
         Create a preparation case
       </Typography>

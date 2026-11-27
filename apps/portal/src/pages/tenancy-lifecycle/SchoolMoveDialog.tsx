@@ -88,7 +88,7 @@ export default function SchoolMoveDialog({ open, school, groups, onClose, onMove
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} aria-labelledby="school-move-title" fullWidth maxWidth="sm">
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={(event) => { void handleSubmit(event); }} noValidate>
         <DialogTitle id="school-move-title">Move {school.name}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>

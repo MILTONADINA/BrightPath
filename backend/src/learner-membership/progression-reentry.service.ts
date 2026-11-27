@@ -31,7 +31,11 @@ export class ProgressionReentryService {
     actorId: string,
     dto: LearnerMembershipReentryDto,
   ) {
-    const scope = await this.scopes.resolve(tenantId, actorId, 'progression.reenter');
+    const scope = await this.scopes.resolve(
+      tenantId,
+      actorId,
+      'progression.reenter',
+    );
     const digest = idempotencyFingerprint('progression-reentry-record', {
       organization_id: scope.organizationId,
       learner_id: dto.learner_id,
@@ -42,8 +46,11 @@ export class ProgressionReentryService {
       reason: dto.reason,
       notice_ref: dto.notice_ref,
     });
-    return runMembershipEffect(this.prisma, 'progression-reentry-record', [tenantId, dto.intent_id], (tx) =>
-      reenterInTx(tx, scope, dto, digest),
+    return runMembershipEffect(
+      this.prisma,
+      'progression-reentry-record',
+      [tenantId, dto.intent_id],
+      (tx) => reenterInTx(tx, scope, dto, digest),
     );
   }
 }

@@ -2,9 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
-import { LearnerMembershipBatchDto, LearnerMembershipPageQueryDto } from './dto/learner-membership.dto';
+import {
+  LearnerMembershipBatchDto,
+  LearnerMembershipPageQueryDto,
+} from './dto/learner-membership.dto';
 import { runMembershipEffect } from './learner-membership-errors.helper';
-import { LearnerMembershipScope, LearnerMembershipScopeService } from './learner-membership-scope.service';
+import {
+  LearnerMembershipScope,
+  LearnerMembershipScopeService,
+} from './learner-membership-scope.service';
 import { applyBatchItem } from './progression-batch-item.helper';
 import { register, requireBatch, view } from './progression-batch-store.helper';
 
@@ -27,32 +33,59 @@ export class ProgressionBatchService {
     private readonly scopes: LearnerMembershipScopeService,
   ) {}
 
-  async create(tenantId: string, actorId: string, dto: LearnerMembershipBatchDto) {
-    const scope = await this.scopes.resolve(tenantId, actorId, 'progression.batch.apply');
+  async create(
+    tenantId: string,
+    actorId: string,
+    dto: LearnerMembershipBatchDto,
+  ) {
+    const scope = await this.scopes.resolve(
+      tenantId,
+      actorId,
+      'progression.batch.apply',
+    );
     const digest = idempotencyFingerprint('progression-batch-create', {
       organization_id: scope.organizationId,
       items: dto.items.map((item) => [item.decision_id, item.item_intent_id]),
     });
-    const batchId = await runMembershipEffect(this.prisma, 'progression-batch-create', [tenantId, dto.intent_id], (tx) =>
-      register(tx, scope, dto, digest),
+    const batchId = await runMembershipEffect(
+      this.prisma,
+      'progression-batch-create',
+      [tenantId, dto.intent_id],
+      (tx) => register(tx, scope, dto, digest),
     );
     return this.run(scope, batchId);
   }
 
   async resume(tenantId: string, actorId: string, batchId: string) {
-    const scope = await this.scopes.resolve(tenantId, actorId, 'progression.batch.apply');
+    const scope = await this.scopes.resolve(
+      tenantId,
+      actorId,
+      'progression.batch.apply',
+    );
     await requireBatch(this.prisma, scope, batchId);
     return this.run(scope, batchId);
   }
 
   async get(tenantId: string, actorId: string, batchId: string) {
-    const scope = await this.scopes.resolve(tenantId, actorId, 'progression.batch.apply');
+    const scope = await this.scopes.resolve(
+      tenantId,
+      actorId,
+      'progression.batch.apply',
+    );
     await requireBatch(this.prisma, scope, batchId);
     return view(this.prisma, scope, batchId);
   }
 
-  async list(tenantId: string, actorId: string, query: LearnerMembershipPageQueryDto) {
-    const scope = await this.scopes.resolve(tenantId, actorId, 'progression.batch.apply');
+  async list(
+    tenantId: string,
+    actorId: string,
+    query: LearnerMembershipPageQueryDto,
+  ) {
+    const scope = await this.scopes.resolve(
+      tenantId,
+      actorId,
+      'progression.batch.apply',
+    );
     const limit = Math.min(query.limit ?? PAGE_DEFAULT, 100);
     const rows = await this.prisma.progression_batches.findMany({
       where: {
@@ -66,7 +99,10 @@ export class ProgressionBatchService {
     });
     const page = rows.slice(0, limit);
     return {
-      data: page.map((row) => ({ ...row, created_at: row.created_at.toISOString() })),
+      data: page.map((row) => ({
+        ...row,
+        created_at: row.created_at.toISOString(),
+      })),
       next_cursor: rows.length > limit ? page[page.length - 1].id : null,
       complete: rows.length <= limit,
     };
@@ -82,7 +118,12 @@ export class ProgressionBatchService {
     const attempted = new Set<string>();
     for (;;) {
       const pending = await this.prisma.progression_batch_items.findMany({
-        where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, batch_id: batchId, outcome: null },
+        where: {
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          batch_id: batchId,
+          outcome: null,
+        },
         orderBy: { position: 'asc' },
         take: CHUNK,
         select: { id: true, item_intent_id: true, decision_id: true },
@@ -101,7 +142,11 @@ export class ProgressionBatchService {
     }
     const report = await view(this.prisma, scope, batchId);
     await this.prisma.progression_batches.updateMany({
-      where: { id: batchId, tenant_id: scope.tenantId, organization_id: scope.organizationId },
+      where: {
+        id: batchId,
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+      },
       data: { status: report.status },
     });
     return report;

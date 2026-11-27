@@ -26,95 +26,120 @@ export const REENTRY_PRIOR_REASONS: ReadonlySet<string> = new Set([
 
 /** The transaction of ProgressionReentryService.reenter (FR-016). */
 export async function reenterInTx(
-    tx: Prisma.TransactionClient,
-    scope: LearnerMembershipScope,
-    dto: LearnerMembershipReentryDto,
-    digest: string,
-  ) {
-    const replay = await tx.progression_reentries.findFirst({
-      where: { tenant_id: scope.tenantId, intent_id: dto.intent_id },
-    });
-    if (replay) {
-      if (replay.request_digest !== digest || replay.organization_id !== scope.organizationId) {
-        throw intentReusedWithDifferentRequest();
-      }
-      return reentryView(replay);
+  tx: Prisma.TransactionClient,
+  scope: LearnerMembershipScope,
+  dto: LearnerMembershipReentryDto,
+  digest: string,
+) {
+  const replay = await tx.progression_reentries.findFirst({
+    where: { tenant_id: scope.tenantId, intent_id: dto.intent_id },
+  });
+  if (replay) {
+    if (
+      replay.request_digest !== digest ||
+      replay.organization_id !== scope.organizationId
+    ) {
+      throw intentReusedWithDifferentRequest();
     }
-    // Serialize every re-entry of one learner (different intents included).
-    const learnerKey = `learner-membership-learner:${scope.tenantId}:${dto.learner_id}`;
-    await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${learnerKey}, 0))`);
-    const effectiveFrom = localDate(dto.effective_from);
-    await assertLearnerAtLeaf(tx, scope, dto.learner_id);
-    const conflictCheckRef = await assertNoDeciderConflict(tx, scope, dto.learner_id);
-    const policy = await loadPolicyInForce(tx, scope, dto.policy_version_id, effectiveFrom);
+    return reentryView(replay);
+  }
+  // Serialize every re-entry of one learner (different intents included).
+  const learnerKey = `learner-membership-learner:${scope.tenantId}:${dto.learner_id}`;
+  await tx.$executeRaw(
+    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${learnerKey}, 0))`,
+  );
+  const effectiveFrom = localDate(dto.effective_from);
+  await assertLearnerAtLeaf(tx, scope, dto.learner_id);
+  const conflictCheckRef = await assertNoDeciderConflict(
+    tx,
+    scope,
+    dto.learner_id,
+  );
+  const policy = await loadPolicyInForce(
+    tx,
+    scope,
+    dto.policy_version_id,
+    effectiveFrom,
+  );
 
-    const prior = await tx.learner_memberships.findFirst({
-      where: {
-        id: dto.prior_membership_id,
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        learner_id: dto.learner_id,
-        status: 'closed',
-      },
-      select: { id: true, closed_reason: true },
-    });
-    if (!prior || !REENTRY_PRIOR_REASONS.has(prior.closed_reason ?? '')) {
-      throw reentryPriorInvalid();
-    }
-    const active = await tx.learner_memberships.findFirst({
-      where: {
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        learner_id: dto.learner_id,
-        status: 'active',
-      },
-      select: { id: true },
-    });
-    if (active) throw transitionConflict();
-    // A prior is re-entered from at most once: a second successor would fork history.
-    const successor = await tx.learner_memberships.findFirst({
-      where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, prior_membership_id: prior.id },
-      select: { id: true },
-    });
-    if (successor) throw transitionConflict();
+  const prior = await tx.learner_memberships.findFirst({
+    where: {
+      id: dto.prior_membership_id,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      learner_id: dto.learner_id,
+      status: 'closed',
+    },
+    select: { id: true, closed_reason: true },
+  });
+  if (!prior || !REENTRY_PRIOR_REASONS.has(prior.closed_reason ?? '')) {
+    throw reentryPriorInvalid();
+  }
+  const active = await tx.learner_memberships.findFirst({
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      learner_id: dto.learner_id,
+      status: 'active',
+    },
+    select: { id: true },
+  });
+  if (active) throw transitionConflict();
+  // A prior is re-entered from at most once: a second successor would fork history.
+  const successor = await tx.learner_memberships.findFirst({
+    where: {
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      prior_membership_id: prior.id,
+    },
+    select: { id: true },
+  });
+  if (successor) throw transitionConflict();
 
-    const cohort = await loadCohortWithCapacity(tx, scope, dto.target_cohort_id);
-    const reentryId = randomUUID();
-    const membershipId = await openMembership(tx, scope, {
-      learnerId: dto.learner_id,
-      cohort,
-      effectiveFrom,
-      priorMembershipId: prior.id,
-      decisionId: reentryId,
-      origin: 'reentry',
-    });
-    const row = await tx.progression_reentries.create({
-      data: {
-        id: reentryId,
-        tenant_id: scope.tenantId,
-        organization_id: scope.organizationId,
-        learner_id: dto.learner_id,
-        prior_membership_id: prior.id,
-        result_membership_id: membershipId,
-        policy_version_id: policy.id,
-        target_cohort_id: cohort.id,
-        effective_from: effectiveFrom,
-        reason: dto.reason,
-        notice_ref: dto.notice_ref,
-        conflict_check_ref: conflictCheckRef,
-        decided_by: scope.actorId,
-        intent_id: dto.intent_id,
-        request_digest: digest,
-      },
-    });
-    await writeLearnerMembershipAudit(tx, scope, 'membership.reentered', 'ProgressionReentry', row.id, {
+  const cohort = await loadCohortWithCapacity(tx, scope, dto.target_cohort_id);
+  const reentryId = randomUUID();
+  const membershipId = await openMembership(tx, scope, {
+    learnerId: dto.learner_id,
+    cohort,
+    effectiveFrom,
+    priorMembershipId: prior.id,
+    decisionId: reentryId,
+    origin: 'reentry',
+  });
+  const row = await tx.progression_reentries.create({
+    data: {
+      id: reentryId,
+      tenant_id: scope.tenantId,
+      organization_id: scope.organizationId,
+      learner_id: dto.learner_id,
+      prior_membership_id: prior.id,
+      result_membership_id: membershipId,
+      policy_version_id: policy.id,
+      target_cohort_id: cohort.id,
+      effective_from: effectiveFrom,
+      reason: dto.reason,
+      notice_ref: dto.notice_ref,
+      conflict_check_ref: conflictCheckRef,
+      decided_by: scope.actorId,
+      intent_id: dto.intent_id,
+      request_digest: digest,
+    },
+  });
+  await writeLearnerMembershipAudit(
+    tx,
+    scope,
+    'membership.reentered',
+    'ProgressionReentry',
+    row.id,
+    {
       prior_membership_id: prior.id,
       effect_id: membershipId,
       policy_version_id: policy.id,
       intent_id: dto.intent_id,
-    });
-    return reentryView(row);
-  }
+    },
+  );
+  return reentryView(row);
+}
 
 function reentryView(row: {
   id: string;

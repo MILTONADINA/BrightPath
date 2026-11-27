@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -18,7 +28,10 @@ import {
   LearnerMembershipReentryDto,
 } from './dto/learner-membership.dto';
 import { LearnerMembershipOperationGuard } from './learner-membership-operation.guard';
-import { ApiLearnerMembershipController, LearnerMembershipRoute } from './learner-membership-route.helper';
+import {
+  ApiLearnerMembershipController,
+  LearnerMembershipRoute,
+} from './learner-membership-route.helper';
 import * as S from './progression-decisions.controller.swagger';
 import { ProgressionCorrectionService } from './progression-correction.service';
 import { ProgressionDecisionService } from './progression-decision.service';
@@ -50,7 +63,11 @@ export class ProgressionDecisionsController {
   @ApiCreatedResponse(S.RECORD_CREATED)
   @ApiUnprocessableEntityResponse(S.RECORD_UNPROCESSABLE)
   record(@Body() dto: LearnerMembershipDecisionDto, @Req() req: Request) {
-    return this.decisions.record(requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub), dto);
+    return this.decisions.record(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      dto,
+    );
   }
 
   @Post('decisions/:id/corrections')
@@ -63,7 +80,12 @@ export class ProgressionDecisionsController {
     @Body() dto: LearnerMembershipCorrectionDto,
     @Req() req: Request,
   ) {
-    return this.corrections.correct(requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub), id, dto);
+    return this.corrections.correct(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      id,
+      dto,
+    );
   }
 
   @Post('reentries')
@@ -71,15 +93,26 @@ export class ProgressionDecisionsController {
   @ApiOperation(S.REENTER_OPERATION)
   @ApiCreatedResponse(S.REENTER_CREATED)
   reenter(@Body() dto: LearnerMembershipReentryDto, @Req() req: Request) {
-    return this.reentries.reenter(requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub), dto);
+    return this.reentries.reenter(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      dto,
+    );
   }
 
   @Get('decisions')
   @LearnerMembershipRoute('PROGRESSION_DECISION_LIST')
   @ApiOperation(S.LIST_OPERATION)
   @ApiOkResponse(S.LIST_OK)
-  list(@Query() query: LearnerMembershipDecisionListQueryDto, @Req() req: Request) {
-    return this.reads.listDecisions(requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub), query);
+  list(
+    @Query() query: LearnerMembershipDecisionListQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.reads.listDecisions(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      query,
+    );
   }
 
   @Get('learners/:learnerId/history')
@@ -92,6 +125,11 @@ export class ProgressionDecisionsController {
     @Query() query: LearnerMembershipPageQueryDto,
     @Req() req: Request,
   ) {
-    return this.reads.history(requireTenantId(req.user?.tenant_id), requireActorId(req.user?.sub), learnerId, query);
+    return this.reads.history(
+      requireTenantId(req.user?.tenant_id),
+      requireActorId(req.user?.sub),
+      learnerId,
+      query,
+    );
   }
 }

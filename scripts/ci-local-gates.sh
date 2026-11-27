@@ -2245,17 +2245,17 @@ node scripts/check-domain-persistence-contract.mjs --selftest \
 hr; echo "[73] New migrations pass feature-14 review; history tables are append-only."
 echo "     INV-TENANCY-030: each table created at/after the review cutoff has static RLS,"
 echo "     USING + WITH CHECK policies, a tenant/school access-path index, a restore note"
-echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
+echo "     and, for history tables, raising BEFORE UPDATE, BEFORE DELETE and BEFORE TRUNCATE triggers."
 node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
+node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 39
 [ $? -ne 0 ] && fail=1
 # The system-email budget migration on a real engine (in-process PGlite): the DENIED audit shape and
 # the one-statement budget charge read from the shipped store source. It needs the root PGlite
 # dependency, which the workflow-guard-tests job does not install, so it is registered here.
 node_test_floor 'system-email budgets on PGlite' scripts/system-email-budgets.pglite.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 21
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[74] A local green artifact is never labelled release-ready."

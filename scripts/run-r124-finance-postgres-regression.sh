@@ -53,6 +53,22 @@ readonly JEST_TEST_FLOOR=11
 readonly WRITER_JEST_TEST_FILE="src/finance/finance-writer-callgraph.postgres.integration.spec.ts"
 readonly WRITER_JEST_TEST_FLOOR=21
 readonly WRITER_SUPABASE_IDENTITIES_FIXTURE="supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql"
+# INV-TENANCY-030 (feature 14 FR-015, gate [73] guarded history): the guarded and
+# append-only history tables refuse every undeclared change at the database. The
+# guards exist only in the migrations, so these proofs run on their own copy of the
+# writer database's WHOLE-chain replay (taken before any writer fixture runs) and
+# the floor is the exact number of tests the seven files register against it.
+readonly GUARDED_HISTORY_POSTGRES_DATABASE="brightpath_guarded_history_proof"
+readonly GUARDED_HISTORY_JEST_TEST_FILES=(
+  "src/academic-publication/grade-history-guard.postgres.integration.spec.ts"
+  "src/academic/research-history-guard.postgres.integration.spec.ts"
+  "src/finance/payout-history-guard.postgres.integration.spec.ts"
+  "src/integrations/provider-callback-history-guard.postgres.integration.spec.ts"
+  "src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts"
+  "src/common/history-no-truncate-guard.postgres.integration.spec.ts"
+  "src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts"
+)
+readonly GUARDED_HISTORY_JEST_TEST_FLOOR=239
 # OWNER-2026-11-08-LOCAL / INV-CONTRACT-008: the writer database replays the WHOLE
 # repository migration chain, derived from the directory (never a hand list), so
 # the proof cannot silently run against a stale schema. The chain begins with the
@@ -293,6 +309,24 @@ selftest() {
     echo "FAIL: the invitation re-issue Jest floor admitted a skipped suite"
     return 1
   fi
+  require_jest_floor selftest 0 "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
+      "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
+      "$GUARDED_HISTORY_JEST_TEST_FLOOR" >/dev/null || {
+    echo "FAIL: the guarded-history Jest floor rejected a complete suite"
+    return 1
+  }
+  if require_jest_floor selftest 0 "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
+      "$((GUARDED_HISTORY_JEST_TEST_FLOOR - 1))" \
+      "$((GUARDED_HISTORY_JEST_TEST_FLOOR - 1))" >/dev/null; then
+    echo "FAIL: the guarded-history Jest floor admitted a shrunken suite"
+    return 1
+  fi
+  if require_jest_floor selftest 0 "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
+      "${#GUARDED_HISTORY_JEST_TEST_FILES[@]}" \
+      "${#GUARDED_HISTORY_JEST_TEST_FILES[@]}" >/dev/null; then
+    echo "FAIL: the guarded-history Jest floor admitted the admission-only run (no database)"
+    return 1
+  fi
   require_plain_balance_contract "NEVER:null:null" || {
     echo "FAIL: the balance-contract check rejected the canonical plain column"
     return 1
@@ -301,7 +335,7 @@ selftest() {
     echo "FAIL: the balance-contract check admitted a generated column"
     return 1
   fi
-  echo "PASS: PostgreSQL regression runner selftest (20 mutation cases)"
+  echo "PASS: PostgreSQL regression runner selftest (23 mutation cases)"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -341,6 +375,7 @@ for _required_file in \
     "backend/$INVITATION_REISSUE_JEST_TEST_FILE" \
     "backend/$JEST_TEST_FILE" \
     "backend/$WRITER_JEST_TEST_FILE" \
+    "${GUARDED_HISTORY_JEST_TEST_FILES[@]/#/backend/}" \
     "$WRITER_SUPABASE_IDENTITIES_FIXTURE"; do
   if [ ! -f "$_required_file" ]; then
     echo "FAIL: required production-writer PostgreSQL input is missing: $_required_file"
@@ -766,6 +801,17 @@ if ! require_plain_balance_contract "$WRITER_BALANCE_CONTRACT"; then
   exit 1
 fi
 
+# The cluster-wide identities exist once per cluster, so the guarded-history
+# database is a template copy of the freshly replayed writer database rather
+# than a second bootstrap.
+if ! docker exec "$CONTAINER_NAME" \
+    createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" \
+      -T "$WRITER_POSTGRES_DATABASE" \
+      "$GUARDED_HISTORY_POSTGRES_DATABASE" >/dev/null 2>&1; then
+  echo "FAIL: could not create the guarded-history proof database from the whole-chain replay"
+  exit 1
+fi
+
 WRITER_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$WRITER_POSTGRES_DATABASE"
 WRITER_JEST_OUT=$(cd backend && \
   R124_WRITER_POSTGRES_URL="$WRITER_POSTGRES_URL" \
@@ -790,6 +836,37 @@ if ! require_jest_floor \
     "$WRITER_JEST_TESTS" \
     "$WRITER_JEST_PASSES"; then
   printf '%s\n' "$WRITER_JEST_OUT"
+  exit 1
+fi
+
+# INV-TENANCY-030 (gate [73] guarded history, feature 14 FR-015): the guard
+# proofs run on their own copy of the whole-chain database, taken from the writer
+# database right after its replay (before any writer fixture runs), so their
+# committed fixture rows never meet the finance writer's resets.
+GUARDED_HISTORY_POSTGRES_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@127.0.0.1:$HOST_PORT/$GUARDED_HISTORY_POSTGRES_DATABASE"
+GUARDED_HISTORY_JEST_OUT=$(cd backend && \
+  BP_GUARDED_HISTORY_POSTGRES_URL="$GUARDED_HISTORY_POSTGRES_URL" \
+  DATABASE_URL="$GUARDED_HISTORY_POSTGRES_URL" \
+  DIRECT_URL="$GUARDED_HISTORY_POSTGRES_URL" \
+  ./node_modules/.bin/jest \
+    --config ./test/jest-integration.json \
+    --runInBand \
+    --runTestsByPath "${GUARDED_HISTORY_JEST_TEST_FILES[@]}" \
+    --colors=false 2>&1)
+GUARDED_HISTORY_JEST_STATUS=$?
+GUARDED_HISTORY_JEST_PASSES=$(printf '%s\n' "$GUARDED_HISTORY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\1/p' \
+  | tail -1)
+GUARDED_HISTORY_JEST_TESTS=$(printf '%s\n' "$GUARDED_HISTORY_JEST_OUT" \
+  | sed -nE 's/^Tests:[[:space:]]+([0-9]+) passed, ([0-9]+) total$/\2/p' \
+  | tail -1)
+if ! require_jest_floor \
+    "guarded-history PostgreSQL proof (INV-TENANCY-030)" \
+    "$GUARDED_HISTORY_JEST_STATUS" \
+    "$GUARDED_HISTORY_JEST_TEST_FLOOR" \
+    "$GUARDED_HISTORY_JEST_TESTS" \
+    "$GUARDED_HISTORY_JEST_PASSES"; then
+  printf '%s\n' "$GUARDED_HISTORY_JEST_OUT"
   exit 1
 fi
 
@@ -835,3 +912,4 @@ echo "PASS: actual production-helper PostgreSQL proof ($JEST_PASSES/$JEST_TESTS 
 echo "PASS: natural-key advisory lock PostgreSQL proof ($NATURAL_KEY_LOCK_JEST_PASSES/$NATURAL_KEY_LOCK_JEST_TESTS tests, floor $NATURAL_KEY_LOCK_JEST_TEST_FLOOR)"
 echo "PASS: invitation re-issue PostgreSQL proof ($INVITATION_REISSUE_JEST_PASSES/$INVITATION_REISSUE_JEST_TESTS tests, floor $INVITATION_REISSUE_JEST_TEST_FLOOR)"
 echo "PASS: production finance-writer call-graph PostgreSQL proof ($WRITER_JEST_PASSES/$WRITER_JEST_TESTS tests, floor $WRITER_JEST_TEST_FLOOR)"
+echo "PASS: guarded-history PostgreSQL proof ($GUARDED_HISTORY_JEST_PASSES/$GUARDED_HISTORY_JEST_TESTS tests, floor $GUARDED_HISTORY_JEST_TEST_FLOOR)"

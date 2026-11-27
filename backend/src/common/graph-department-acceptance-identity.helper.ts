@@ -67,7 +67,9 @@ export function parseGitCommitIdentities(output: string): string[] {
 /**
  * An identity source backed by git. `runGit(args)` returns stdout or throws;
  * a reference that is not an exact commit, or a commit git cannot show,
- * resolves to no identity (the caller then refuses the row).
+ * resolves to no identity (the caller then refuses the row). The object is
+ * peeled with `^{commit}`: `git show` of a blob or tree id exits 0 and prints
+ * its content, which would otherwise be parsed as commit identities.
  */
 export function gitCommitIdentitySource(
   runGit: (args: readonly string[]) => string,
@@ -77,7 +79,7 @@ export function gitCommitIdentitySource(
     const sha = ref.slice('commit:'.length);
     let output: string;
     try {
-      output = runGit(['show', '-s', GIT_IDENTITY_FORMAT, sha]);
+      output = runGit(['show', '-s', GIT_IDENTITY_FORMAT, `${sha}^{commit}`]);
     } catch {
       return [];
     }

@@ -433,7 +433,10 @@ describe('FR-005', () => {
     const gitCalls: string[][] = [];
     const runGit = (args: readonly string[]): string => {
       gitCalls.push([...args]);
-      if (args[args.length - 1] !== sha) throw new Error('unknown revision');
+      // Only a commit object answers; git refuses to peel a blob or tree.
+      if (args[args.length - 1] !== `${sha}^{commit}`) {
+        throw new Error('unknown revision');
+      }
       return 'Implementer@Example.org\u0000ci@example.org\u0000session-1\u0000session-2\n';
     };
     const source = gitCommitIdentitySource(runGit);
@@ -444,7 +447,9 @@ describe('FR-005', () => {
       'commit-committer:ci@example.org',
     ];
     expect(source(`commit:${sha}`)).toEqual(identities);
-    expect(gitCalls).toEqual([['show', '-s', GIT_IDENTITY_FORMAT, sha]]);
+    expect(gitCalls).toEqual([
+      ['show', '-s', GIT_IDENTITY_FORMAT, `${sha}^{commit}`],
+    ]);
 
     const input: DepartmentAtomicRowInput = {
       ...toInput(fixtureRow()),

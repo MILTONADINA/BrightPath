@@ -41,6 +41,9 @@ const FAMILY_MODEL_ALL = new RegExp(FAMILY_MODEL.source, 'g');
 const DEPARTMENT_FACT =
   /\b(department_delegations|staff_departments|hod_assignments|head_of_department_id|department_id|departmentId|department_delegation_id|staff_department_id|hod_assignment_id)\b/;
 
+/** A Prisma read of the departments table itself (a lookup by department id). */
+const DEPARTMENT_MODEL_ACCESS = /\.departments\b/;
+
 /** Backend directories of the family modules (activities .. ICT). */
 const FAMILY_MODULE_DIRS = [
   'activities',
@@ -137,7 +140,10 @@ describe('Feature 13 FR-004 department facts never reach a family surface', () =
       ).toBe(true);
     }
     const familyReaders = familySources
-      .filter((p) => DEPARTMENT_FACT.test(text.get(p)!))
+      .filter((p) => {
+        const s = text.get(p)!;
+        return DEPARTMENT_FACT.test(s) || DEPARTMENT_MODEL_ACCESS.test(s);
+      })
       .map((p) => relative(SRC_ROOT, p));
     expect(familyReaders).toEqual([]);
 

@@ -110,7 +110,8 @@ jobs:
             Production deployment ${{ job.status }}
             Version: ${{ github.event.inputs.version || github.sha }}
             URL: ${{ steps.vercel_deploy.outputs['preview-url'] }}
-          webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
 
   smoke:
     name: Verify deployed production portal

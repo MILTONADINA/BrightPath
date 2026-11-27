@@ -24,6 +24,16 @@ import {
   scope,
 } from './ledger/ledger.spec-helper';
 import { writeProviderAudit } from './provider/provider-audit.helper';
+import { createFeeItemInTx } from './fee-policy/finance-fee-item-write.helper';
+import { FeePolicyService } from '../finance/fee-policy.service';
+import { FeePolicyPublishService } from '../finance/fee-policy-publish.service';
+import { captureBatch } from './obligations/finance-obligation-batch-write.helper';
+import { FinanceObligationPayerSource } from './obligations/finance-obligation-payer.helper';
+import { decideBatchItem } from './obligations/finance-obligation-issue.helper';
+import { itemIntentId } from './obligations/finance-obligation-capture.helper';
+import { bulkGenerateInvoices } from '../finance/bulk-invoice-generation.helper';
+import { publishedFeeVersions } from '../finance/fee-policy-version.spec-helper';
+import { updateFinanceFeeStructureSerialized } from '../finance/fee-structure-update.helper';
 
 jest.mock('../finance/refund-row-lock.helper', () => ({
   lockRefundRow: jest.fn().mockResolvedValue(undefined),
@@ -43,6 +53,19 @@ jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
 }));
 jest.mock('../finance/credit-note-apply.helper', () => ({
   creditLockedInvoiceOrFail: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../finance/fee-structure-organization-scope.helper', () => ({
+  ...jest.requireActual('../finance/fee-structure-organization-scope.helper'),
+  resolveFeeStructureCreateOrganization: jest.fn().mockResolvedValue('s1'),
+}));
+jest.mock('../finance/finance-relation-integrity-preflight.helper', () => ({
+  ...jest.requireActual(
+    '../finance/finance-relation-integrity-preflight.helper',
+  ),
+  readFinanceCohortSnapshot: jest.fn(
+    (client: unknown, _args: unknown, read: (tx: unknown) => unknown) =>
+      read(client),
+  ),
 }));
 jest.mock('../finance/credit-note-expiry.helper', () => ({
   creditNoteExpiryEligibility: jest.fn().mockResolvedValue({}),
@@ -84,6 +107,78 @@ const PROTECTED_WRITERS: ReadonlyArray<[string, string]> = [
   ['legacy credit redemption', 'finance/credit-note-redemption.helper.ts'],
   ['legacy fee-structure update', 'finance/fee-structure-update.helper.ts'],
 ];
+
+/**
+ * The source of every protected writer, read statically so each one is tied
+ * to the behavioural companion that drives that same module in this file.
+ */
+const WRITER_SOURCE: Readonly<Record<string, string>> = {
+  'finance-collection/fee-policy/finance-fee-item-write.helper.ts':
+    readFileSync(
+      join(
+        BACKEND_SRC,
+        'finance-collection/fee-policy/finance-fee-item-write.helper.ts',
+      ),
+      'utf8',
+    ),
+  'finance/fee-policy.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance/fee-policy.service.ts'),
+    'utf8',
+  ),
+  'finance/fee-policy-publish.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance/fee-policy-publish.service.ts'),
+    'utf8',
+  ),
+  'finance-collection/obligations/finance-obligation-batch-write.helper.ts':
+    readFileSync(
+      join(
+        BACKEND_SRC,
+        'finance-collection/obligations/finance-obligation-batch-write.helper.ts',
+      ),
+      'utf8',
+    ),
+  'finance-collection/obligations/finance-obligation-issue.helper.ts':
+    readFileSync(
+      join(
+        BACKEND_SRC,
+        'finance-collection/obligations/finance-obligation-issue.helper.ts',
+      ),
+      'utf8',
+    ),
+  'finance-collection/ledger/ledger-allocation.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance-collection/ledger/ledger-allocation.service.ts'),
+    'utf8',
+  ),
+  'finance-collection/ledger/ledger-credit.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance-collection/ledger/ledger-credit.service.ts'),
+    'utf8',
+  ),
+  'finance-collection/finance-waiver.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance-collection/finance-waiver.service.ts'),
+    'utf8',
+  ),
+  'finance-collection/finance-dispute.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance-collection/finance-dispute.service.ts'),
+    'utf8',
+  ),
+  'finance-collection/ledger/ledger-reversal.service.ts': readFileSync(
+    join(BACKEND_SRC, 'finance-collection/ledger/ledger-reversal.service.ts'),
+    'utf8',
+  ),
+  'finance/bulk-invoice-generation.helper.ts': readFileSync(
+    join(BACKEND_SRC, 'finance/bulk-invoice-generation.helper.ts'),
+    'utf8',
+  ),
+  'finance/credit-note-redemption.helper.ts': readFileSync(
+    join(BACKEND_SRC, 'finance/credit-note-redemption.helper.ts'),
+    'utf8',
+  ),
+  'finance/fee-structure-update.helper.ts': readFileSync(
+    join(BACKEND_SRC, 'finance/fee-structure-update.helper.ts'),
+    'utf8',
+  ),
+};
+
 const AUDIT_CALL =
   /write(?:FinanceCollection|FeePolicy|Ledger|Adjustment|Provider|FinanceLegacy)Audit\(\s*([A-Za-z_]+)/g;
 
@@ -152,10 +247,16 @@ function transactional() {
 }
 
 describe('FR-004 every protected mutation audits on its own transaction client', () => {
+  it('reads the source of exactly the protected writers', () => {
+    expect(Object.keys(WRITER_SOURCE).sort()).toEqual(
+      PROTECTED_WRITERS.map(([, file]) => file).sort(),
+    );
+  });
   it.each(PROTECTED_WRITERS)(
     '%s passes the transaction client to its audit writer',
     (_label, file) => {
-      const source = readFileSync(join(BACKEND_SRC, file), 'utf8');
+      const source = WRITER_SOURCE[file];
+      expect(source).toBeDefined();
       const calls = [...source.matchAll(AUDIT_CALL)];
       expect(calls.length).toBeGreaterThan(0);
       for (const call of calls) expect(call[1]).toBe('tx');
@@ -517,5 +618,511 @@ describe('BP-AUDIT-WRITE-001 FR-004 the audit fact is written with the effect an
     for (const call of store.audit.create.mock.calls)
       assertOpaque(call[0].data);
     expect(writes.every(Boolean)).toBe(true);
+  });
+});
+
+/**
+ * Behavioural companions for the writers the source sweep above names: each
+ * real writer runs once with a working audit (the audit row lands on the
+ * transaction client it was handed; the root client has no audit table) and
+ * once with the audit insert failing (the writer rejects, so the surrounding
+ * transaction rolls its effect back).
+ */
+type AuditedTx = { audit_logs: { create: jest.Mock } };
+async function auditsOnTxAndFailsWithIt(
+  build: () => {
+    tx: AuditedTx;
+    run: () => Promise<unknown>;
+    effect: jest.Mock;
+  },
+): Promise<void> {
+  const ok = build();
+  await ok.run();
+  expect(ok.effect).toHaveBeenCalled();
+  expect(ok.tx.audit_logs.create).toHaveBeenCalled();
+  for (const [arg] of ok.tx.audit_logs.create.mock.calls) {
+    assertOpaque((arg as { data: Record<string, unknown> }).data);
+  }
+  const down = build();
+  down.tx.audit_logs.create.mockRejectedValue(new Error('audit insert failed'));
+  await expect(down.run()).rejects.toThrow('audit insert failed');
+}
+
+describe('FR-004 behaviour: the fee and policy writers audit on their transaction client and fail with it', () => {
+  const FEE_SCHOOL = '22222222-2222-4222-8222-222222222222';
+  const YEAR = '33333333-3333-4333-8333-333333333333';
+  const GRADE = '44444444-4444-4444-8444-444444444444';
+
+  it('fee item: createFeeItemInTx', async () => {
+    await auditsOnTxAndFailsWithIt(() => {
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        academic_years: {
+          findFirst: jest.fn().mockResolvedValue({ id: YEAR }),
+        },
+        terms: { findFirst: jest.fn() },
+        grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: GRADE }) },
+        finance_fee_items: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
+          create: jest.fn(({ data }: { data: object }) =>
+            Promise.resolve({ supersedes_id: null, ...data }),
+          ),
+        },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      };
+      return {
+        tx,
+        effect: tx.finance_fee_items.create,
+        run: () =>
+          createFeeItemInTx(
+            tx as never,
+            {
+              tenantId: TENANT,
+              scope: { tenantWide: false, organizationIds: [FEE_SCHOOL] },
+              actorId: PREPARER,
+            },
+            {
+              intent_id: intent(901),
+              organization_id: FEE_SCHOOL,
+              academic_year_id: YEAR,
+              cohort_grade_level_id: GRADE,
+              name: 'Tuition',
+              category: 'tuition',
+              amount: '1500.00',
+              currency: 'KES',
+              due_rule: 'day_of_month',
+              due_offset: 5,
+            } as never,
+            'digest-901',
+          ),
+      };
+    });
+  });
+
+  function policyClients(draftOverrides: Record<string, unknown> = {}) {
+    const draft = {
+      id: 'd1',
+      tenant_id: 't1',
+      policy_id: 'd1',
+      status: 'draft',
+      revision: 3,
+      version_no: null,
+      organization_id: 's1',
+      academic_year_id: 'y1',
+      name: 'Term 1 fees',
+      cohort_grade_level_id: 'g1',
+      cohort_all_grades: false,
+      currency: 'KES',
+      due_rule: 'days_after_issue',
+      due_offset: 30,
+      discount_precedence: ['sibling', 'staff_child'],
+      fee_structure_ids: ['f1'],
+      lines: [],
+      created_by: 'preparer',
+      updated_by: 'preparer',
+      published_by: null,
+      published_at: null,
+      ...draftOverrides,
+    };
+    const { audit_logs, ...data } = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: draft.id }]),
+      fee_policy_versions: {
+        findFirst: jest.fn(({ where }: { where: { status?: string } }) =>
+          Promise.resolve(where.status === 'published' ? null : draft),
+        ),
+        create: jest.fn(({ data: row }: { data: object }) =>
+          Promise.resolve({ id: 'new', ...row }),
+        ),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
+      },
+      fee_structures: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'f1',
+            name: 'Tuition',
+            category: 'tuition',
+            amount: new Prisma.Decimal('1500.00'),
+          },
+        ]),
+      },
+      academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'y1' }) },
+      grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
+      audit_logs: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const tx = { ...data, audit_logs };
+    // The root client deliberately has no audit table: a root audit write throws.
+    const prisma = {
+      ...data,
+      $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    };
+    return { prisma, tx };
+  }
+  const SCOPE = { tenantWide: false, organizationIds: ['s1'] };
+  const DRAFT_SHAPE = {
+    cohort_grade_level_id: 'g1',
+    cohort_all_grades: false,
+    currency: 'KES',
+    due_rule: 'days_after_issue',
+    due_offset: 30,
+    discount_precedence: ['sibling', 'staff_child'],
+    fee_structure_ids: ['f1'],
+  };
+
+  it('fee policy create and update: FeePolicyService', async () => {
+    await auditsOnTxAndFailsWithIt(() => {
+      const { prisma, tx } = policyClients();
+      return {
+        tx,
+        effect: tx.fee_policy_versions.create,
+        run: () =>
+          new FeePolicyService(prisma as never).create(
+            PREPARER,
+            {
+              name: 'Term 1 fees',
+              academic_year_id: 'y1',
+              ...DRAFT_SHAPE,
+            } as never,
+            SCOPE,
+            't1',
+          ),
+      };
+    });
+    await auditsOnTxAndFailsWithIt(() => {
+      const { prisma, tx } = policyClients();
+      return {
+        tx,
+        effect: tx.fee_policy_versions.updateMany,
+        run: () =>
+          new FeePolicyService(prisma as never).update(
+            PREPARER,
+            'd1',
+            { expected_revision: 3, name: 'Term 1 fees (edited)' } as never,
+            SCOPE,
+            't1',
+          ),
+      };
+    });
+  });
+
+  it('fee policy publish: FeePolicyPublishService', async () => {
+    await auditsOnTxAndFailsWithIt(() => {
+      const { prisma, tx } = policyClients();
+      return {
+        tx,
+        effect: tx.fee_policy_versions.create,
+        run: () =>
+          new FeePolicyPublishService(prisma as never).publish(
+            APPROVER,
+            'd1',
+            { expected_revision: 3 },
+            SCOPE,
+            't1',
+          ),
+      };
+    });
+  });
+});
+
+describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers audit on their transaction client and fail with it', () => {
+  it('obligation batch: captureBatch', async () => {
+    await auditsOnTxAndFailsWithIt(() => {
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        tenants: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+        },
+        finance_obligation_batches: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn(async ({ data }: { data: object }) => data),
+          updateMany: jest.fn(),
+        },
+        finance_obligation_batch_items: {
+          createMany: jest.fn(),
+          findMany: jest.fn(),
+          count: jest.fn(),
+        },
+        fee_policy_versions: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'v1',
+            organization_id: 's1',
+            status: 'published',
+            version_no: 1,
+            cohort_grade_level_id: null,
+            cohort_all_grades: true,
+            academic_year_id: 'ay1',
+            currency: 'KES',
+            due_rule: 'days_after_issue',
+            due_offset: 7,
+            lines: [{ fee_item_id: 'fi1', name: 'Tuition', amount: '10.00' }],
+          }),
+        },
+        terms: { findFirst: jest.fn() },
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'e1', student_id: 's-a' }]),
+        },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      };
+      const { audit_logs: _rootHasNoAudit, ...root } = tx;
+      const prisma = {
+        ...root,
+        $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+      };
+      return {
+        tx,
+        effect: tx.finance_obligation_batches.create,
+        run: () =>
+          captureBatch(
+            prisma as never,
+            new FinanceObligationPayerSource(),
+            {
+              tenantId: 't1',
+              scope: { tenantWide: false, organizationIds: ['s1'] },
+              actorId: 'a1',
+            },
+            {
+              intent_id: 'intent-1',
+              fee_policy_version_id: 'v1',
+              term_id: undefined,
+            } as never,
+          ),
+      };
+    });
+  });
+
+  it('obligation issue: decideBatchItem', async () => {
+    const BATCH = '33333333-3333-4333-8333-333333333333';
+    const STUDENT = '44444444-4444-4444-8444-444444444444';
+    const itemIntent = itemIntentId(BATCH, STUDENT);
+    await auditsOnTxAndFailsWithIt(() => {
+      const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+        finance_obligation_batch_items: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'item-1',
+            item_intent_id: itemIntent,
+            student_id: STUDENT,
+            enrollment_id: 'enr-1',
+            outcome: 'pending',
+          }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+        students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
+        student_enrollments: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
+        },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: itemIntent }),
+        },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      };
+      return {
+        tx,
+        effect: tx.invoices.create,
+        run: () =>
+          decideBatchItem(
+            tx as never,
+            {
+              tenantId: TENANT,
+              actorId: PREPARER,
+              version: {
+                id: 'v1',
+                organizationId: SCHOOL,
+                academicYearId: 'year',
+                cohortGradeLevelId: 'grade',
+                cohortAllGrades: false,
+                currency: 'KES',
+                dueRule: 'days_after_issue',
+                dueOffset: 30,
+                lines: [
+                  {
+                    fee_structure_id: 'fee-a',
+                    fee_item_id: null,
+                    name: 'Tuition',
+                    amount: '1500.00',
+                  },
+                ],
+              },
+              batch: {
+                id: BATCH,
+                organization_id: SCHOOL,
+                academic_year_id: 'year',
+                term_id: null,
+                currency: 'KES',
+                issue_date: new Date('2026-11-12T00:00:00.000Z'),
+                due_date: new Date('2026-12-12T00:00:00.000Z'),
+              },
+            },
+            'item-1',
+          ),
+      };
+    });
+  });
+
+  it('legacy bulk issue: bulkGenerateInvoices issues an at-price draft only with its audit', async () => {
+    const lockQuery = jest.fn((query: { strings: string[] }) => {
+      const sql = query.strings.join(' ');
+      if (sql.includes('FROM students')) {
+        return Promise.resolve([
+          { id: 'student-1', organization_id: 'school-1', deleted_at: null },
+        ]);
+      }
+      if (sql.includes('FROM fee_structures')) {
+        return Promise.resolve([
+          {
+            id: 'fee-1',
+            name: 'Tuition',
+            amount: '300.00',
+            academic_year_id: 'year-1',
+            organization_id: null,
+            grade_level_id: null,
+            is_active: true,
+            deleted_at: null,
+          },
+        ]);
+      }
+      if (sql.includes('FROM student_enrollments')) return Promise.resolve([]);
+      throw new Error(`Unexpected lock query: ${sql}`);
+    });
+    const run = (auditCreate: jest.Mock) => {
+      const draft = {
+        id: 'invoice-1',
+        organization_id: 'school-1',
+        subtotal: '300.00',
+        discount_amount: '0.00',
+        total_amount: '300.00',
+        amount_paid: '0.00',
+        status: 'draft',
+        currency: 'KES',
+        invoiceItems: [{ fee_structure_id: 'fee-1', amount: '300.00' }],
+      };
+      const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const findFirst = jest.fn().mockResolvedValue(draft);
+      const prisma = {
+        tenants: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ timezone: 'Africa/Nairobi', currency: 'KES' }),
+        },
+        academic_years: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'year-1' }),
+        },
+        terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
+        students: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 'student-1', organization_id: 'school-1' },
+            ]),
+        },
+        student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+        fee_structures: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'fee-1',
+              name: 'Tuition',
+              amount: '300.00',
+              academic_year_id: 'year-1',
+              organization_id: null,
+            },
+          ]),
+        },
+        invoices: { findMany: jest.fn().mockResolvedValue([draft]), findFirst },
+        ...publishedFeeVersions({
+          lines: [
+            { feeStructureId: 'fee-1', name: 'Tuition', amount: '300.00' },
+          ],
+        }),
+        $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
+          work({
+            $queryRaw: lockQuery,
+            invoices: { findFirst, updateMany },
+            invoice_items: { deleteMany: jest.fn(), createMany: jest.fn() },
+            audit_logs: { create: auditCreate },
+          }),
+        ),
+      };
+      const result = bulkGenerateInvoices({
+        prisma: prisma as never,
+        invoices: { create: jest.fn() } as never,
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        dto: {
+          studentIds: ['student-1'],
+          feeStructureIds: ['fee-1'],
+          academicYearId: 'year-1',
+          termId: 'term-1',
+          dueDate: '2026-09-01',
+        },
+        stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+        warn: jest.fn(),
+      });
+      return { result, updateMany };
+    };
+
+    const okAudit = jest.fn().mockResolvedValue({});
+    const ok = run(okAudit);
+    expect(await ok.result).toEqual({ created: 1, failed: 0, errors: [] });
+    expect(ok.updateMany).toHaveBeenCalledTimes(1);
+    expect(okAudit).toHaveBeenCalledTimes(1);
+    assertOpaque(okAudit.mock.calls[0][0].data);
+
+    const downAudit = jest
+      .fn()
+      .mockRejectedValue(new Error('audit insert failed'));
+    const down = run(downAudit);
+    // The audit rejection aborts this student's transaction: nothing is counted
+    // as issued and the student is reported as failed.
+    await expect(down.result).resolves.toMatchObject({ created: 0, failed: 1 });
+    expect(downAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it('legacy fee-structure update: updateFinanceFeeStructureSerialized', async () => {
+    await auditsOnTxAndFailsWithIt(() => {
+      const tx = {
+        $executeRaw: jest.fn().mockResolvedValue(1),
+        fee_structures: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'fs-1',
+            tenant_id: TENANT,
+            organization_id: null,
+            academic_year_id: 'y1',
+            grade_level_id: null,
+            name: 'tuition',
+            category: 'tuition',
+            amount: new Prisma.Decimal('100.00'),
+            billing_frequency: 'termly',
+            is_active: false,
+          }),
+          update: jest.fn(({ data }: { data: object }) =>
+            Promise.resolve({ id: 'fs-1', ...data }),
+          ),
+        },
+        audit_logs: { create: jest.fn().mockResolvedValue({}) },
+      };
+      const prisma = {
+        $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+      };
+      return {
+        tx,
+        effect: tx.fee_structures.update,
+        run: () =>
+          updateFinanceFeeStructureSerialized(
+            prisma as never,
+            TENANT,
+            'fs-1',
+            { description: 'Updated wording only' } as never,
+            undefined,
+            PREPARER,
+          ),
+      };
+    });
   });
 });

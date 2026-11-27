@@ -41,12 +41,26 @@ import type {
 export class SecurityVisitorEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async register(actor: SecurityActor, dto: SecurityOpsVisitorEntryCreateDto, now = new Date()) {
-    return registerVisitor(this.prisma, actor, dto, now, (a, e, n) => this.view(a, e, n));
+  async register(
+    actor: SecurityActor,
+    dto: SecurityOpsVisitorEntryCreateDto,
+    now = new Date(),
+  ) {
+    return registerVisitor(this.prisma, actor, dto, now, (a, e, n) =>
+      this.view(a, e, n),
+    );
   }
 
-  async exit(actor: SecurityActor, id: string, dto: SecurityOpsVisitorExitDto, now = new Date()) {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
+  async exit(
+    actor: SecurityActor,
+    id: string,
+    dto: SecurityOpsVisitorExitDto,
+    now = new Date(),
+  ) {
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+    };
     await expireDueVisitorEntries(this.prisma, actor, now);
     const entry = await findVisitorEntry(this.prisma, actor, id);
     if (!entry) throw securityRecordNotFound();
@@ -64,33 +78,71 @@ export class SecurityVisitorEntriesService {
       });
       if (res.count !== 1) return;
       await tx.security_visitor_entry_events.create({
-        data: { ...scope, entry_id: id, event_type: 'exited', intent_id: dto.intent_id, actor_id: actor.userId, changes: {}, occurred_at: now },
+        data: {
+          ...scope,
+          entry_id: id,
+          event_type: 'exited',
+          intent_id: dto.intent_id,
+          actor_id: actor.userId,
+          changes: {},
+          occurred_at: now,
+        },
       });
-      await auditSecurityOperation(tx, actor, { action: 'security.visitor.exited', resourceType: 'SecurityVisitorEntry', resourceId: id });
+      await auditSecurityOperation(tx, actor, {
+        action: 'security.visitor.exited',
+        resourceType: 'SecurityVisitorEntry',
+        resourceId: id,
+      });
     });
     const after = await findVisitorEntry(this.prisma, actor, id);
     if (!after) throw securityRecordNotFound();
     return this.view(actor, after, now);
   }
 
-  async correct(actor: SecurityActor, id: string, dto: SecurityOpsVisitorCorrectionDto, now = new Date()) {
-    return correctVisitor(this.prisma, actor, id, dto, now, (a, e, n) => this.view(a, e, n));
+  async correct(
+    actor: SecurityActor,
+    id: string,
+    dto: SecurityOpsVisitorCorrectionDto,
+    now = new Date(),
+  ) {
+    return correctVisitor(this.prisma, actor, id, dto, now, (a, e, n) =>
+      this.view(a, e, n),
+    );
   }
 
-  async list(actor: SecurityActor, query: SecurityOpsCursorQueryDto, now = new Date()) {
+  async list(
+    actor: SecurityActor,
+    query: SecurityOpsCursorQueryDto,
+    now = new Date(),
+  ) {
     await expireDueVisitorEntries(this.prisma, actor, now);
     const limit = securityPageLimit(query.limit);
     const rows = (await this.prisma.security_visitor_entries.findMany({
-      where: { tenant_id: actor.tenantId, organization_id: actor.schoolId, ...afterSecurityCursor(decodeSecurityCursor(query.cursor)) },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.schoolId,
+        ...afterSecurityCursor(decodeSecurityCursor(query.cursor)),
+      },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: limit + 1,
     })) as VisitorEntryRow[];
     const page = securityPage(rows, limit);
-    const corrections = await visitorCorrections(this.prisma, actor, page.data.map((r) => r.id));
-    return { ...page, data: page.data.map((r) => projectVisitorEntry(r, corrections, now)) };
+    const corrections = await visitorCorrections(
+      this.prisma,
+      actor,
+      page.data.map((r) => r.id),
+    );
+    return {
+      ...page,
+      data: page.data.map((r) => projectVisitorEntry(r, corrections, now)),
+    };
   }
 
   private async view(actor: SecurityActor, entry: VisitorEntryRow, now: Date) {
-    return projectVisitorEntry(entry, await visitorCorrections(this.prisma, actor, [entry.id]), now);
+    return projectVisitorEntry(
+      entry,
+      await visitorCorrections(this.prisma, actor, [entry.id]),
+      now,
+    );
   }
 }

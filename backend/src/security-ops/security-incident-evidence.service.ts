@@ -37,17 +37,28 @@ export class SecurityIncidentEvidenceService {
     assertNoIncidentInference(dto);
     const digest = securityIntentDigest('security_incident.record', actor, dto);
     const prior = await this.prisma.security_incidents.findFirst({
-      where: { id: dto.id, tenant_id: actor.tenantId, organization_id: actor.schoolId },
+      where: {
+        id: dto.id,
+        tenant_id: actor.tenantId,
+        organization_id: actor.schoolId,
+      },
     });
     if (prior) return incidentSummary(prior as IncidentRow);
-    const policy = await latestRetentionPolicy(this.prisma, actor, 'incident_evidence');
+    const policy = await latestRetentionPolicy(
+      this.prisma,
+      actor,
+      'incident_evidence',
+    );
     if (!policy) {
       throw new DomainException(
         ErrorCode.SECURITY_RETENTION_UNCONFIGURED,
         'No lawful retention class is configured; no incident evidence is collected',
       );
     }
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+    };
     try {
       const row = await this.prisma.$transaction(async (tx) => {
         const incident = await tx.security_incidents.create({
@@ -71,12 +82,37 @@ export class SecurityIncidentEvidenceService {
           },
         });
         await tx.security_incident_evidence_versions.create({
-          data: { ...scope, incident_id: dto.id, version: 1, description: dto.description, persons_involved: [], witnesses: [], typed_references: [], reason: 'initial report', recorded_by: actor.userId, intent_id: dto.id, request_digest: digest, created_at: now },
+          data: {
+            ...scope,
+            incident_id: dto.id,
+            version: 1,
+            description: dto.description,
+            persons_involved: [],
+            witnesses: [],
+            typed_references: [],
+            reason: 'initial report',
+            recorded_by: actor.userId,
+            intent_id: dto.id,
+            request_digest: digest,
+            created_at: now,
+          },
         });
         await tx.security_incident_actors.create({
-          data: { ...scope, incident_id: dto.id, principal_id: actor.userId, role: 'reporter', effective_from: now, added_by: actor.userId, intent_id: dto.id },
+          data: {
+            ...scope,
+            incident_id: dto.id,
+            principal_id: actor.userId,
+            role: 'reporter',
+            effective_from: now,
+            added_by: actor.userId,
+            intent_id: dto.id,
+          },
         });
-        await auditSecurityOperation(tx, actor, { action: 'security.incident.recorded', resourceType: 'SecurityIncident', resourceId: dto.id });
+        await auditSecurityOperation(tx, actor, {
+          action: 'security.incident.recorded',
+          resourceType: 'SecurityIncident',
+          resourceId: dto.id,
+        });
         return incident;
       });
       return incidentSummary(row as IncidentRow);
@@ -88,17 +124,44 @@ export class SecurityIncidentEvidenceService {
   }
 
   /** FR-005: evidence for a current actor only, re-authorized on this call. */
-  async readEvidence(actor: SecurityActor, incidentId: string, now = new Date()) {
+  async readEvidence(
+    actor: SecurityActor,
+    incidentId: string,
+    now = new Date(),
+  ) {
     const incident = await findIncidentInSchool(this.prisma, actor, incidentId);
-    const verdict = await authorizeEvidenceRead(this.prisma, actor, incident, now);
-    const versions = await this.prisma.security_incident_evidence_versions.findMany({
-      where: { tenant_id: actor.tenantId, organization_id: actor.schoolId, incident_id: incidentId },
-      select: { version: true, description: true, persons_involved: true, witnesses: true, typed_references: true, reason: true, created_at: true },
-      orderBy: { version: 'asc' },
-      take: INCIDENT_VERSION_READ_CAP,
-    });
+    const verdict = await authorizeEvidenceRead(
+      this.prisma,
+      actor,
+      incident,
+      now,
+    );
+    const versions =
+      await this.prisma.security_incident_evidence_versions.findMany({
+        where: {
+          tenant_id: actor.tenantId,
+          organization_id: actor.schoolId,
+          incident_id: incidentId,
+        },
+        select: {
+          version: true,
+          description: true,
+          persons_involved: true,
+          witnesses: true,
+          typed_references: true,
+          reason: true,
+          created_at: true,
+        },
+        orderBy: { version: 'asc' },
+        take: INCIDENT_VERSION_READ_CAP,
+      });
     await this.prisma.$transaction(async (tx) =>
-      auditSecurityOperation(tx, actor, { action: 'security.incident.evidence_read', resourceType: 'SecurityIncidentEvidence', resourceId: incidentId, changes: { role: verdict.role } }),
+      auditSecurityOperation(tx, actor, {
+        action: 'security.incident.evidence_read',
+        resourceType: 'SecurityIncidentEvidence',
+        resourceId: incidentId,
+        changes: { role: verdict.role },
+      }),
     );
     return {
       incident: incidentSummary(incident),
@@ -109,7 +172,12 @@ export class SecurityIncidentEvidenceService {
   }
 
   /** FR-006: a correction appends version N+1; the original is never erased. */
-  async appendEvidence(actor: SecurityActor, incidentId: string, dto: SecurityOpsIncidentEvidenceDto, now = new Date()) {
+  async appendEvidence(
+    actor: SecurityActor,
+    incidentId: string,
+    dto: SecurityOpsIncidentEvidenceDto,
+    now = new Date(),
+  ) {
     return appendIncidentEvidence(this.prisma, actor, incidentId, dto, now);
   }
 }

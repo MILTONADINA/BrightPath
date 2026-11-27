@@ -6,7 +6,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -90,7 +90,7 @@ export function useCreateAssignmentForm() {
 
   // Form setup
   const form = useForm<AssignmentFormData>({
-    resolver: zodResolver(assignmentSchema),
+    resolver: zodFormResolver(assignmentSchema),
     defaultValues: {
       title: "",
       description: "",

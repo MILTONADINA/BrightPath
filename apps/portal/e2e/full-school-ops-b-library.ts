@@ -19,7 +19,7 @@ export function declareLibraryJourneys(): void {
   declareOpsBJourney('library catalogue', { E2E_LIBRARY_TITLE: TITLE }, () =>
     test.describe('school operations B: library catalogue', () => {
       test('BP-LIBRARY-CATALOGUE-001: the catalogue lists the seeded title with its author, category and availability', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/library/catalogue', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/library/catalogue', /^library catalogue$/i);
@@ -45,7 +45,7 @@ export function declareLibraryJourneys(): void {
         let loanReference = '';
 
         test('BP-LIBRARY-LOAN-001: the librarian checks out one available copy to a borrower; the loan reads back with its due date and the copy is then not available to lend', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto('/library/desk', { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, '/library/desk', /^circulation desk$/i);
@@ -75,7 +75,7 @@ export function declareLibraryJourneys(): void {
         });
 
         test('BP-LIBRARY-RETURN-001: the desk finds the open loan from the copy identifier and records the return; recording it again answers "Already returned" and changes nothing', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           expect(loanReference, 'the loan journey recorded no loan').not.toBe('');
           await page.goto('/library/desk', { waitUntil: 'domcontentloaded' });

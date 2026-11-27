@@ -23,7 +23,7 @@ const LAST = day(OFFSET * 2 + 1);
 export function declareLeaveJourney(): void {
   declareAdmittedHrJourney(
     'staff leave request and decision',
-    ['teacher', 'admin'],
+    ['teacher', 'seededAdmin'],
     { E2E_LEAVE_TYPE_CODE: TYPE_CODE },
     () =>
       test.describe('full HR leave journeys', () => {
@@ -59,7 +59,7 @@ export function declareLeaveJourney(): void {
         });
 
         test('BP-LEAVE-DECIDE-001: the administrator approves the request with a reason and it leaves the queue', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await skipToursLikeAUser(page);
           await page.goto('/hr/work-leave/leave/queue', { waitUntil: 'domcontentloaded' });

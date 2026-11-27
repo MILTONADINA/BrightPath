@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { declareListAJourney, listAFixture } from './list-a-gate';
 import type { AuthPrincipal } from './auth-principals';
 
@@ -50,4 +50,29 @@ export function rowsOf(json: unknown): Array<Record<string, unknown>> {
 export function localInput(at: Date): string {
   const pad = (v: number) => String(v).padStart(2, '0');
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
+}
+
+/**
+ * A MUI required field's accessible name carries the required marker ("Announcement *"), so an exact label match
+ * never finds it. This matches the name with or without that marker, and nothing longer ("Announcement ID").
+ */
+export function fieldName(label: string): RegExp {
+  return new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s*\\*)?$`);
+}
+
+/**
+ * The portal turned `route` away for this principal: the role-label route guard (RBACRoute) either moved the page off
+ * `route` or rendered its Access Denied screen, or the page itself rendered the communication denied state
+ * (SafetyStates DeniedState). Waits for that answer, so the absence checks after it are never made mid-load.
+ */
+export async function expectTurnedAway(page: Page, route: string): Promise<void> {
+  const deniedHeading = page.getByRole('heading', { name: /access denied/i });
+  const deniedState = page.getByRole('alert').filter({ hasText: /You (do not have access to this area|are not a named emergency authority)/ });
+  await expect
+    .poll(
+      async () =>
+        new URL(page.url()).pathname !== route || (await deniedHeading.count()) > 0 || (await deniedState.count()) > 0,
+      { message: `Expected ${route} to be refused (moved away, Access Denied, or the denied state).`, timeout: 15_000 },
+    )
+    .toBe(true);
 }

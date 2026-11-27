@@ -30,7 +30,7 @@ export function declareConductJourneys(): void {
     () =>
       test.describe('school operations B: conduct cases', () => {
         test('BP-BLUEPRINT-0734-001 / BP-BLUEPRINT-0741-001: the case list names the report an allegation, not a finding, and the school administrator never holds every purpose partition', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto('/admin/conduct/cases', { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, '/admin/conduct/cases', /^conduct cases$/i);
@@ -51,7 +51,7 @@ export function declareConductJourneys(): void {
         });
 
         test('BP-BLUEPRINT-0741-001: every locked case tab answers with the locked purpose row and shows no record', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto(CASE_PATH, { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, `/admin/conduct/cases/${INCIDENT}`, new RegExp(`^${CASE_REF}$`, 'i'));
@@ -69,7 +69,7 @@ export function declareConductJourneys(): void {
         });
 
         test('BP-BLUEPRINT-0735-001: the protective measure is shown as protection with an independent review time, never as a sanction', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto(CASE_PATH, { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, `/admin/conduct/cases/${INCIDENT}`, new RegExp(`^${CASE_REF}$`, 'i'));
@@ -98,7 +98,7 @@ export function declareConductJourneys(): void {
         test.describe.configure({ mode: 'serial' });
 
         test('BP-BLUEPRINT-0743-001: a hearing with no receipts cannot be finalized; the first missing condition is accessible notice', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto(HEARING_PATH, { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, `/admin/conduct/hearings/${HEARING}`, /^hearing checklist$/i);
@@ -111,7 +111,7 @@ export function declareConductJourneys(): void {
         });
 
         test('BP-BLUEPRINT-0743-001: a notice not given in an accessible format is recorded but does not satisfy the notice condition', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto(HEARING_PATH, { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, `/admin/conduct/hearings/${HEARING}`, /^hearing checklist$/i);
@@ -135,7 +135,7 @@ export function declareConductJourneys(): void {
         });
 
         test('BP-BLUEPRINT-0743-001: an accessible notice satisfies notice only; the learner response is next and absence is never read as a waiver', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto(HEARING_PATH, { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, `/admin/conduct/hearings/${HEARING}`, /^hearing checklist$/i);
@@ -158,7 +158,7 @@ export function declareConductJourneys(): void {
         });
 
         test('NOT_PROVEN: BP-BLUEPRINT-0743-FINDING-001 finalizing a hearing needs a conflict-free panel and a reasoned decision per allegation, and no seeded hearing supplies them (the learner and advocate receipts, a current conflict check and an approved proof standard are seed and policy inputs nobody has decided). Proven here only: the fair-process gate stays closed until those inputs exist', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto(HEARING_PATH, { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, `/admin/conduct/hearings/${HEARING}`, /^hearing checklist$/i);

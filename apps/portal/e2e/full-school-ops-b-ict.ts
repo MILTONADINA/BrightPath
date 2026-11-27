@@ -13,7 +13,7 @@ export function declareIctJourneys(): void {
   declareOpsBJourney('ict support', {}, () =>
     test.describe('school operations B: ICT support', () => {
       test('NOT_PROVEN: BP-ICT-SUPPORT-TICKET-001 on a profile that names a BP-ICT row (feature 20 FR-005 leaves the rows disabled; no spec decides when the local stack enables them). Proven here only: with the rows disabled the dashboard shows the denied state and offers no ticket action', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/it/dashboard', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/it/dashboard', /^ict support$/i);

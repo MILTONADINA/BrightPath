@@ -12,6 +12,7 @@ export type AuthPrincipal =
   | 'guardian'
   | 'payer'
   | 'relationshipAdmin'
+  | 'seededAdmin'
   | 'learner';
 
 /**
@@ -75,6 +76,7 @@ export function usesSharedSession(principal: AuthPrincipal, journeySignsInFresh:
 export const SIGN_IN_CHALLENGE_PRINCIPALS: ReadonlySet<AuthPrincipal> = new Set<AuthPrincipal>([
   'admin',
   'relationshipAdmin',
+  'seededAdmin',
   'stepup',
   'operator',
   'gradeApprover',
@@ -147,6 +149,11 @@ function p3PrincipalCredentials(
   );
 }
 
+/** seed.sh's school administrator (live `admin` user_roles row), from the local accounts file only. */
+function seededAdminCredentials(seed: AuthEnvironment): AuthCredentials {
+  return totpCredentials(seed.SYNTH_ADMIN_EMAIL, seed.SYNTH_ADMIN_PASSWORD, seed.SYNTH_ADMIN_TOTP_SECRET);
+}
+
 /**
  * The step-up and platform-operator principals come ONLY from the gitignored
  * local accounts file of the self-hosted staging stack
@@ -185,11 +192,12 @@ export function resolvePrincipalCredentials(
     // user_roles row. The learner-relationship routes are role-guarded and the Q-09 staging grant is keyed on
     // that label, so a grant-only administrator (E2E_ADMIN_* in list A) is refused there by design until the
     // school-role catalogue carries the relationship operations (OWNER-GRANT-001). Never overridden by E2E_*.
-    relationshipAdmin: totpCredentials(
-      seedCredentials.SYNTH_ADMIN_EMAIL,
-      seedCredentials.SYNTH_ADMIN_PASSWORD,
-      seedCredentials.SYNTH_ADMIN_TOTP_SECRET,
-    ),
+    relationshipAdmin: seededAdminCredentials(seedCredentials),
+    // The full-*.spec.ts staff journeys: the same seeded, role-holding school administrator, read only from the
+    // local accounts file. The runner's E2E_ADMIN_* names the invited step-up administrator, which holds a role
+    // GRANT but no user_roles row, so the portal's role-label route allowlist refuses it before the screen the
+    // journey proves; a denial observed with it would prove nothing. Never overridden by E2E_*.
+    seededAdmin: seededAdminCredentials(seedCredentials),
     // FR-010 separation of duties: a second school administrator, invited by the operator in
     // seed/e2e-principals.mjs and a different person from the list A admin. Only the seeded account.
     gradeApprover: totpCredentials(
@@ -235,5 +243,6 @@ export const requirementLabels: Record<AuthPrincipal, string> = {
   guardian: `E2E_GUARDIAN_EMAIL / E2E_GUARDIAN_PASSWORD, or SYNTH_GUARDIAN_EMAIL / SYNTH_GUARDIAN_PASSWORD / SYNTH_GUARDIAN_TOTP_SECRET in ${SEED_FILE}`,
   payer: `E2E_PAYER_EMAIL / E2E_PAYER_PASSWORD, or SYNTH_PAYER_EMAIL / SYNTH_PAYER_PASSWORD / SYNTH_PAYER_TOTP_SECRET in ${SEED_FILE}`,
   relationshipAdmin: `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE} (never E2E_ADMIN_*)`,
+  seededAdmin: `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE} (never E2E_ADMIN_*)`,
   learner: `E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD, or SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
 };

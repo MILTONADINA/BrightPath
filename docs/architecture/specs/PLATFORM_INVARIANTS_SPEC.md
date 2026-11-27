@@ -2936,7 +2936,9 @@ invitation.
 
 **Why:** Feature 14 (FR-001, FR-006, FR-008, FR-014) found schema, migration and DTO drift, tenant-less tables and over-broad unique constraints that no check enumerated. Prisma bypasses RLS, so a table without a declared scope is a table whose isolation rests only on review.
 
-**Enforced by:** gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
+**Enforced by:** `scripts/check-migration-review.system-email.test.mjs` (the system identity
+email tables pass the review only as the reviewed closed class, with no client
+policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
 
 ### INV-TENANCY-030 — A table created by a new migration MUST have non-bypassable RLS, a scoped access-path index and a restore path, and a history table MUST be append-only
 
@@ -3772,13 +3774,52 @@ OpenAPI path set equal the allowlist" rule could only be checked on fixtures.
 Measuring the inventory instead of the built artifact would certify a build that
 registers routes the inventory does not list.
 
-**Enforced by:** `scripts/release-artifact-build.test.mjs` (built-entry
+**Enforced by:** `scripts/adr007-release-build.test.mjs` (the built artifact is
+measured, so route drift fails the build),
+`scripts/release-artifact-build.test.mjs` (built-entry
 controller contract, ROUTE:MISSING / ROUTE:EXTRA, missing allowlist), gate `[6]`;
 `backend/src/release-artifact/release-artifact-graph.spec.ts` and
 `backend/src/release-artifact/release-artifact.builder.spec.ts` (module-graph
 and OpenAPI document pinned against `backend/openapi.json`); and
 `backend/src/release-artifact/release-artifact-isolation.spec.ts` (no
 application source imports the entry or builder).
+
+### INV-AUTHZ-048 — A role refusal MUST carry the registered capability-refusal code, never an unregistered fallback
+
+**Applies to:** backend, portal
+
+**Normative:** When `RolesGuard` refuses an authenticated caller (no role
+assigned, or no role in the route's allowed set), the response MUST be HTTP 403
+with the registered error code `OPERATION.NOT_PERMITTED`, built at one
+construction site in the guard. It MUST NOT fall back to an unregistered code
+such as `FORBIDDEN`. No feature specification names a separate code for a role
+refusal, and none is introduced: a role refusal and a capability refusal answer
+the same registered code, so a caller cannot learn from the code which
+authorization layer refused it. The refusal body MUST NOT name the roles a route
+requires or the roles the caller holds. Changing the code MUST NOT change any
+allow or deny outcome of the guard. A client that classifies a 403 by code MUST
+treat `OPERATION.NOT_PERMITTED` as a denial; a client that knows only the
+former `FORBIDDEN` literal MUST still reach its denied state from the 403
+status.
+
+**Falsified by:** a `RolesGuard` refusal whose code is unregistered or differs
+from the capability-refusal code; a refusal body listing required or held
+roles; a guard decision that differs before and after the code change for any
+combination of route metadata and caller roles; a portal error classifier that
+renders a generic failure for a 403 carrying `OPERATION.NOT_PERMITTED`.
+
+**Why:** An independent verifier reproduced on 2026-11-27 that every
+role-gated route answered a bare 403 whose code fell back to the unregistered
+`FORBIDDEN`, while the error contract (feature 25) requires every code a
+client can receive to be registered. A second code for role refusals would
+also tell a caller which authorization layer refused it.
+
+**Enforced by:** `backend/src/auth/roles-guard-registered-code.spec.ts` (the
+decision table over allowed and refused callers, and the registered-code
+assertions, run by the full backend jest suite) and
+`apps/portal/src/tests/lib/errors/rolesguard-registered-code.test.ts` (every
+portal classifier that branched on the former literal maps the registered code
+to the same denied state).
 
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 
@@ -3943,7 +3984,9 @@ profile tenant and write tenant tables, while direct Realtime and public Storage
 could remain independently reachable even when both HTTP handler families were
 contained.
 
-**Enforced by:** first-global-guard registration, environment/adversarial,
+**Enforced by:** `scripts/adr007-contract.test.mjs` (the ADR-007 text, the owner
+release policy and the receipt draft agree on the control-plane operations);
+first-global-guard registration, environment/adversarial,
 exact two-method probe allowlist, and release-down detailed-readiness mutation
 coverage in `backend/src/app.module.spec.ts`,
 `backend/src/common/guards/release-admission.guard.spec.ts`,
@@ -6931,10 +6974,12 @@ no path ever retiring an abandoned RESERVED object.
 **Enforced by:** `backend/src/files/lifecycle/sec-upload-capability-lifetime.spec.ts`,
 `backend/src/files/storage-adapters.cov.spec.ts`,
 `backend/src/files/files-upload.service.spec.ts` and
-`backend/src/files/files.service.spec.ts`. Provider bucket `file_size_limit`
-and `allowed_mime_types` for the quarantine/staging buckets are Owner Actions
-receipts (see `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`); repository evidence alone is
-`FIXED_NOT_LIVE`.
+`backend/src/files/files.service.spec.ts`.
+
+**Owner action:** provider bucket `file_size_limit` and `allowed_mime_types`
+for the quarantine/staging buckets are Owner Actions receipts, described in
+the file-bucket provisioning runbook under docs/ops/RUNBOOKS; repository
+evidence alone is `FIXED_NOT_LIVE`.
 
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
@@ -7544,6 +7589,8 @@ run passed it; trufflehog found it. Rotation is an owner launch-day action
 local positive/negative sample proof (mutation-proved: deleting the rule fails
 the positive samples, deleting its host allowlist fails the negative samples).
 `.gitignore` lists `.claude/settings.local.json`.
+`scripts/gitleaks-database-uri-rule.test.mjs` runs the rule over positive and
+negative samples in `.github/workflows/workflow-guard-tests.yml`.
 
 ### INV-SEC-007 — Credential signature verification MUST be format-strict and total
 

@@ -39,7 +39,10 @@ import {
   RequireInstitutionRulesCapability,
 } from './institution-rules-capability.guard';
 import { InstitutionRulesRegulatorService } from './institution-rules-regulator.service';
-import { InstitutionRulesRequest, rulesContextOf } from './institution-rules-scope.helper';
+import {
+  InstitutionRulesRequest,
+  rulesContextOf,
+} from './institution-rules-scope.helper';
 import { InstitutionRulesVocabularyService } from './institution-rules-vocabulary.service';
 import * as docs from './institution-rules-accreditors.swagger';
 import * as routes from './institution-rules-accreditors-routes.helper';
@@ -98,7 +101,10 @@ export class InstitutionRulesAccreditorsController {
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,
   ): Promise<InstitutionRulesVocabularyPageDto> {
-    return this.vocabularies.listAll(rulesContextOf(req, query.organization_id), query);
+    return this.vocabularies.listAll(
+      rulesContextOf(req, query.organization_id),
+      query,
+    );
   }
 
   @Post('regulators/:id/authority-versions')
@@ -124,6 +130,9 @@ export class InstitutionRulesAccreditorsController {
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,
   ): Promise<InstitutionRulesRegulatorPageDto> {
-    return this.regulators.listAll(rulesContextOf(req, query.organization_id), query);
+    return this.regulators.listAll(
+      rulesContextOf(req, query.organization_id),
+      query,
+    );
   }
 }

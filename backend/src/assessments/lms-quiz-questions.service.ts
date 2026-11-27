@@ -10,9 +10,19 @@ import {
   type LmsQuizCapabilityGrantPort,
 } from './lms-quiz-model-ports';
 import { intentReused, writeQuizAudit } from './lms-quiz-model.helper';
-import { authorizeAuthorForQuiz, type QuizAuthorDeps } from './lms-quiz-authority.helper';
-import { createQuizVersion, loadQuizQuestions, versionView } from './lms-quiz-version.helper';
-import type { LmsQuizQuestionCreateDto, LmsQuizReorderDto } from './dto/lms-quiz-model.dto';
+import {
+  authorizeAuthorForQuiz,
+  type QuizAuthorDeps,
+} from './lms-quiz-authority.helper';
+import {
+  createQuizVersion,
+  loadQuizQuestions,
+  versionView,
+} from './lms-quiz-version.helper';
+import type {
+  LmsQuizQuestionCreateDto,
+  LmsQuizReorderDto,
+} from './dto/lms-quiz-model.dto';
 import { addQuizQuestion } from './lms-quiz-questions-add.helper';
 
 /**
@@ -34,14 +44,33 @@ export class LmsQuizQuestionsService {
     this.deps = { prisma, grants, versions };
   }
 
-  async addQuestion(userId: string, quizId: string, dto: LmsQuizQuestionCreateDto) {
-    return addQuizQuestion(this.prisma, this.deps, this.logger, userId, quizId, dto);
+  async addQuestion(
+    userId: string,
+    quizId: string,
+    dto: LmsQuizQuestionCreateDto,
+  ) {
+    return addQuizQuestion(
+      this.prisma,
+      this.deps,
+      this.logger,
+      userId,
+      quizId,
+      dto,
+    );
   }
 
   async reorder(userId: string, quizId: string, dto: LmsQuizReorderDto) {
-    const { scope, quiz } = await authorizeAuthorForQuiz(this.deps, userId, quizId);
+    const { scope, quiz } = await authorizeAuthorForQuiz(
+      this.deps,
+      userId,
+      quizId,
+    );
     const replay = await this.prisma.lms_quiz_versions.findFirst({
-      where: { tenant_id: scope.tenantId, organization_id: scope.organizationId, intent_id: dto.intent_id },
+      where: {
+        tenant_id: scope.tenantId,
+        organization_id: scope.organizationId,
+        intent_id: dto.intent_id,
+      },
     });
     if (replay) {
       if (replay.quiz_id !== quiz.id) intentReused();
@@ -51,10 +80,14 @@ export class LmsQuizQuestionsService {
       const current = await loadQuizQuestions(tx, scope, quiz.id);
       const bound = bindQuestionOrder(dto.question_ids, current);
       if (!bound.ok) {
-        throw new DomainException(ErrorCode.QUESTION_SCHEMA_INVALID, 'Invalid question order', {
-          path: 'question_ids',
-          reason: bound.reason,
-        });
+        throw new DomainException(
+          ErrorCode.QUESTION_SCHEMA_INVALID,
+          'Invalid question order',
+          {
+            path: 'question_ids',
+            reason: bound.reason,
+          },
+        );
       }
       for (let i = 0; i < bound.order.length; i += 1) {
         await tx.lms_questions.updateMany({
@@ -68,10 +101,18 @@ export class LmsQuizQuestionsService {
         });
       }
       await writeQuizAudit(tx, scope, 'quiz.reordered', 'lms_quiz', quiz.id);
-      if (quiz.status !== 'PUBLISHED') return { status: quiz.status, version: null };
+      if (quiz.status !== 'PUBLISHED')
+        return { status: quiz.status, version: null };
       // Published: the new order becomes the next immutable version; attempts on
       // earlier versions keep their own snapshot untouched.
-      const version = await createQuizVersion(tx, scope, quiz.id, () => bound.order, dto.intent_id, true);
+      const version = await createQuizVersion(
+        tx,
+        scope,
+        quiz.id,
+        () => bound.order,
+        dto.intent_id,
+        true,
+      );
       return { status: quiz.status, version: versionView(version) };
     });
   }

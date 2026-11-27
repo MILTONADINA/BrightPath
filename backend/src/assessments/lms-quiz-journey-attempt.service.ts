@@ -33,8 +33,10 @@ import { startLmsAttempt } from './lms-quiz-journey-attempt-start.helper';
 export class LmsQuizJourneyAttemptService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(LMS_ACCOMMODATION_SOURCE) private readonly accommodations: LmsAccommodationSource,
-    @Inject(LMS_QUIZ_CAPABILITY_GRANTS) private readonly grants: LmsQuizCapabilityGrants,
+    @Inject(LMS_ACCOMMODATION_SOURCE)
+    private readonly accommodations: LmsAccommodationSource,
+    @Inject(LMS_QUIZ_CAPABILITY_GRANTS)
+    private readonly grants: LmsQuizCapabilityGrants,
   ) {}
 
   async start(
@@ -44,7 +46,15 @@ export class LmsQuizJourneyAttemptService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ): Promise<LmsQuizJourneyAttemptDto> {
-    return startLmsAttempt(this.prisma, this.accommodations, userId, quizId, dto, scope, tenantId);
+    return startLmsAttempt(
+      this.prisma,
+      this.accommodations,
+      userId,
+      quizId,
+      dto,
+      scope,
+      tenantId,
+    );
   }
 
   /** State and server time; the owning learner or authorized staff of that class only. */
@@ -56,15 +66,40 @@ export class LmsQuizJourneyAttemptService {
     tenantId: string,
   ): Promise<LmsQuizJourneyAttemptDto> {
     assertLmsSchoolInScope(scope, organizationId);
-    const attempt = await loadAttempt(this.prisma, tenantId, organizationId, attemptId);
-    const publication = await loadPublication(this.prisma, tenantId, organizationId, attempt.publication_id);
+    const attempt = await loadAttempt(
+      this.prisma,
+      tenantId,
+      organizationId,
+      attemptId,
+    );
+    const publication = await loadPublication(
+      this.prisma,
+      tenantId,
+      organizationId,
+      attempt.publication_id,
+    );
     signalIfIndeterminate(attempt, new Date(), 'observed');
-    const learnerId = await resolveCallerLearnerId(this.prisma, tenantId, organizationId, userId);
+    const learnerId = await resolveCallerLearnerId(
+      this.prisma,
+      tenantId,
+      organizationId,
+      userId,
+    );
     if (learnerId === attempt.learner_id) {
-      return toAttemptDto(attempt, new Date(), parseQuestionSnapshot(publication.question_snapshot));
+      return toAttemptDto(
+        attempt,
+        new Date(),
+        parseQuestionSnapshot(publication.question_snapshot),
+      );
     }
     await assertStaffAuthority(
-      this.prisma, this.grants, 'lms.quiz.attempts_read', tenantId, organizationId, userId, publication,
+      this.prisma,
+      this.grants,
+      'lms.quiz.attempts_read',
+      tenantId,
+      organizationId,
+      userId,
+      publication,
     );
     return toAttemptDto(attempt, new Date());
   }

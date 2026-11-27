@@ -13,9 +13,19 @@ import {
   quizView,
   writeQuizAudit,
 } from './lms-quiz-model.helper';
-import { authorizeAuthorForQuiz, type QuizAuthorDeps } from './lms-quiz-authority.helper';
-import type { LmsQuizCreateDto, LmsQuizPolicyBindDto, LmsQuizUpdateDto } from './dto/lms-quiz-model.dto';
-import { createQuizDraft, bindQuizPolicy } from './lms-quiz-authoring-write.helper';
+import {
+  authorizeAuthorForQuiz,
+  type QuizAuthorDeps,
+} from './lms-quiz-authority.helper';
+import type {
+  LmsQuizCreateDto,
+  LmsQuizPolicyBindDto,
+  LmsQuizUpdateDto,
+} from './dto/lms-quiz-model.dto';
+import {
+  createQuizDraft,
+  bindQuizPolicy,
+} from './lms-quiz-authoring-write.helper';
 
 /**
  * BPB-LMS-QUIZ-MODEL authoring: create a draft on one anchor (FR-001), edit a
@@ -39,8 +49,16 @@ export class LmsQuizAuthoringService {
   }
 
   async update(userId: string, quizId: string, dto: LmsQuizUpdateDto) {
-    const { scope, quiz } = await authorizeAuthorForQuiz(this.deps, userId, quizId);
-    if (quiz.status !== 'DRAFT') throw new DomainException(ErrorCode.QUIZ_NOT_DRAFT, 'Quiz is not a draft');
+    const { scope, quiz } = await authorizeAuthorForQuiz(
+      this.deps,
+      userId,
+      quizId,
+    );
+    if (quiz.status !== 'DRAFT')
+      throw new DomainException(
+        ErrorCode.QUIZ_NOT_DRAFT,
+        'Quiz is not a draft',
+      );
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.lms_quizzes.updateMany({
         where: {
@@ -60,7 +78,10 @@ export class LmsQuizAuthoringService {
         },
       });
       if (result.count !== 1) {
-        throw new DomainException(ErrorCode.QUIZ_INTENT_CONFLICT, 'Quiz changed since it was read');
+        throw new DomainException(
+          ErrorCode.QUIZ_INTENT_CONFLICT,
+          'Quiz changed since it was read',
+        );
       }
       await writeQuizAudit(tx, scope, 'quiz.edited', 'lms_quiz', quiz.id);
       return quizView(await loadScopedQuiz(tx, scope, quiz.id));

@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { LmsQuizCapability } from '../common/capabilities/lms-quiz-model.capabilities';
-import { LMS_QUIZ_CAPABILITY_GRANTS, type LmsQuizCapabilityGrantPort } from './lms-quiz-model-ports';
+import {
+  LMS_QUIZ_CAPABILITY_GRANTS,
+  type LmsQuizCapabilityGrantPort,
+} from './lms-quiz-model-ports';
 import {
   loadScopedQuiz,
   requireQuizCapability,
@@ -28,10 +31,14 @@ export class LmsQuizKeysService {
 
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(LMS_QUIZ_CAPABILITY_GRANTS) private readonly grants: LmsQuizCapabilityGrantPort,
+    @Inject(LMS_QUIZ_CAPABILITY_GRANTS)
+    private readonly grants: LmsQuizCapabilityGrantPort,
   ) {}
 
-  private async examinerScope(userId: string, capability: LmsQuizCapability): Promise<QuizScope> {
+  private async examinerScope(
+    userId: string,
+    capability: LmsQuizCapability,
+  ): Promise<QuizScope> {
     const tenantId = await resolveQuizTenant(this.prisma, userId);
     const organizationId = await requireQuizCapability(
       this.grants,
@@ -43,7 +50,11 @@ export class LmsQuizKeysService {
     return { tenantId, organizationId, userId };
   }
 
-  private async scopedQuestion(scope: QuizScope, quizId: string, questionId: string) {
+  private async scopedQuestion(
+    scope: QuizScope,
+    quizId: string,
+    questionId: string,
+  ) {
     const quiz = await loadScopedQuiz(this.prisma, scope, quizId);
     const question = await this.prisma.lms_questions.findFirst({
       where: {
@@ -53,17 +64,38 @@ export class LmsQuizKeysService {
         organization_id: scope.organizationId,
       },
     });
-    if (!question) throw new DomainException(ErrorCode.QUESTION_NOT_FOUND, 'Question not found');
+    if (!question)
+      throw new DomainException(
+        ErrorCode.QUESTION_NOT_FOUND,
+        'Question not found',
+      );
     return question;
   }
 
-  async writeKey(userId: string, quizId: string, questionId: string, dto: LmsQuizKeyWriteDto) {
+  async writeKey(
+    userId: string,
+    quizId: string,
+    questionId: string,
+    dto: LmsQuizKeyWriteDto,
+  ) {
     const scope = await this.examinerScope(userId, 'lms.quiz.key.write');
     const question = await this.scopedQuestion(scope, quizId, questionId);
-    return writeScopedQuizKey(this.prisma, this.logger, scope, question, userId, dto);
+    return writeScopedQuizKey(
+      this.prisma,
+      this.logger,
+      scope,
+      question,
+      userId,
+      dto,
+    );
   }
 
-  async readKey(userId: string, quizId: string, questionId: string, purpose: string) {
+  async readKey(
+    userId: string,
+    quizId: string,
+    questionId: string,
+    purpose: string,
+  ) {
     const scope = await this.examinerScope(userId, 'lms.quiz.key.read');
     const question = await this.scopedQuestion(scope, quizId, questionId);
     return this.prisma.$transaction(async (tx) => {
@@ -75,8 +107,19 @@ export class LmsQuizKeysService {
           version_no: question.version_no,
         },
       });
-      if (!key) throw new DomainException(ErrorCode.QUESTION_NOT_FOUND, 'Key not found');
-      await writeQuizAudit(tx, scope, 'quiz.key_read', 'lms_question_key', key.id, purpose);
+      if (!key)
+        throw new DomainException(
+          ErrorCode.QUESTION_NOT_FOUND,
+          'Key not found',
+        );
+      await writeQuizAudit(
+        tx,
+        scope,
+        'quiz.key_read',
+        'lms_question_key',
+        key.id,
+        purpose,
+      );
       return {
         question_id: question.id,
         version_no: key.version_no,

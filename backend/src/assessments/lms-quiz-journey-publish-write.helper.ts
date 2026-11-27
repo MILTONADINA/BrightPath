@@ -67,25 +67,54 @@ export async function publishLmsQuiz(
   try {
     return await prisma.$transaction(async (tx) => {
       const replay = await tx.lms_quiz_publications.findFirst({
-        where: { tenant_id: tenantId, organization_id: organizationId, intent_id: dto.intent_id },
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          intent_id: dto.intent_id,
+        },
       });
       if (replay) {
         assertSameIntentDigest(replay.request_digest, digest);
         return toPublicationDto(replay);
       }
-      const draft = await drafts.loadDraft(tx, { tenantId, organizationId }, quizId);
-      if (!draft || draft.organizationId !== organizationId || draft.quizId !== quizId) {
+      const draft = await drafts.loadDraft(
+        tx,
+        { tenantId, organizationId },
+        quizId,
+      );
+      if (
+        !draft ||
+        draft.organizationId !== organizationId ||
+        draft.quizId !== quizId
+      ) {
         throw lmsQuizNotFound();
       }
       if (draft.baseVersion !== dto.base_version) {
-        throw staleBase('This quiz changed since you opened it. Reload and try again.');
+        throw staleBase(
+          'This quiz changed since you opened it. Reload and try again.',
+        );
       }
       const now = new Date();
       const assignmentRef = await findLiveQuizAssignment(
-        tx, tenantId, organizationId, actorId, draft.classSectionId, draft.subjectId, now,
+        tx,
+        tenantId,
+        organizationId,
+        actorId,
+        draft.classSectionId,
+        draft.subjectId,
+        now,
       );
-      const window = resolveWindow(dto.window_opens_local, dto.window_closes_local, dto.timezone);
-      const cohort = await deriveQuizCohort(tx, tenantId, organizationId, draft.classSectionId);
+      const window = resolveWindow(
+        dto.window_opens_local,
+        dto.window_closes_local,
+        dto.timezone,
+      );
+      const cohort = await deriveQuizCohort(
+        tx,
+        tenantId,
+        organizationId,
+        draft.classSectionId,
+      );
       const verdict = evaluatePublication({
         questions: draft.questions,
         policies: draft.policies,
@@ -97,12 +126,23 @@ export async function publishLmsQuiz(
         now,
       });
       const reasons = [...verdict.reasons, ...checkPolicyValues(draft)];
-      if (cohort.overflow) reasons.push({ class: 'cohort', detail: 'COHORT_TOO_LARGE' });
-      if (reasons.length > 0 || !assignmentRef || !window.opensAt || !window.closesAt) {
+      if (cohort.overflow)
+        reasons.push({ class: 'cohort', detail: 'COHORT_TOO_LARGE' });
+      if (
+        reasons.length > 0 ||
+        !assignmentRef ||
+        !window.opensAt ||
+        !window.closesAt
+      ) {
         signalPublicationRefused(reasons);
         throw notPublishable(reasons);
       }
-      const versionNo = await nextPublicationVersion(tx, tenantId, organizationId, quizId);
+      const versionNo = await nextPublicationVersion(
+        tx,
+        tenantId,
+        organizationId,
+        quizId,
+      );
       const publication = await tx.lms_quiz_publications.create({
         data: {
           tenant_id: tenantId,
@@ -140,16 +180,26 @@ export async function publishLmsQuiz(
           operation_id: LMS_OPERATION.quizPublish,
         })),
       });
-      await writeLmsQuizAudit(tx, tenantId, actorId, 'lms.quiz.published', 'lms_quiz_publication', publication.id, {
-        quiz_id: quizId,
-        version_no: versionNo,
-        cohort_size: cohort.members.length,
-      });
+      await writeLmsQuizAudit(
+        tx,
+        tenantId,
+        actorId,
+        'lms.quiz.published',
+        'lms_quiz_publication',
+        publication.id,
+        {
+          quiz_id: quizId,
+          version_no: versionNo,
+          cohort_size: cohort.members.length,
+        },
+      );
       return toPublicationDto(publication);
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      throw staleBase('Another publication of this version won. Reload and try again.');
+      throw staleBase(
+        'Another publication of this version won. Reload and try again.',
+      );
     }
     throw error;
   }

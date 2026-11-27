@@ -55,13 +55,24 @@ export async function saveLmsAnswer(
   return prisma.$transaction(async (tx) => {
     const attempt = await loadAttempt(tx, tenantId, organizationId, attemptId);
     await assertAttemptOwner(tx, tenantId, organizationId, userId, attempt);
-    const publication = await loadPublication(tx, tenantId, organizationId, attempt.publication_id);
-    if (!parseQuestionSnapshot(publication.question_snapshot).some((q) => q.question_id === questionId)) {
+    const publication = await loadPublication(
+      tx,
+      tenantId,
+      organizationId,
+      attempt.publication_id,
+    );
+    if (
+      !parseQuestionSnapshot(publication.question_snapshot).some(
+        (q) => q.question_id === questionId,
+      )
+    ) {
       throw lmsQuizNotFound();
     }
     const serverNow = new Date();
     const scopeRef = { tenantId, organizationId };
-    const ack = (outcome: 'saved' | 'replayed'): LmsQuizJourneyAnswerAckDto => ({
+    const ack = (
+      outcome: 'saved' | 'replayed',
+    ): LmsQuizJourneyAnswerAckDto => ({
       attempt_id: attempt.id,
       sequence: dto.sequence,
       outcome,
@@ -76,42 +87,70 @@ export async function saveLmsAnswer(
       lastSequence: attempt.last_sequence,
       sequence: dto.sequence,
     });
-    const entry = { attemptId, questionId, sequence: dto.sequence, response: dto.response, receivedAt: serverNow };
+    const entry = {
+      attemptId,
+      questionId,
+      sequence: dto.sequence,
+      response: dto.response,
+      receivedAt: serverNow,
+    };
     if (decision.kind === 'replay') {
       const replayed = await answers.save(tx, scopeRef, entry);
       if (replayed.kind === 'conflict') {
         throw new ConflictException({
           code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-          message: 'This save sequence was already used for a different answer.',
+          message:
+            'This save sequence was already used for a different answer.',
         });
       }
       return ack('replayed');
     }
     if (decision.kind === 'final') throw attemptAlreadyFinal(attempt.status);
     if (decision.kind === 'expired') {
-      signals.signalDeadlineConflict(attempt.publication_id, attempt.id, 'save_after_deadline');
+      signals.signalDeadlineConflict(
+        attempt.publication_id,
+        attempt.id,
+        'save_after_deadline',
+      );
       throw attemptExpired();
     }
     if (decision.kind === 'gap') {
-      signals.signalAnswerSaveGap(attempt.id, attempt.last_sequence, dto.sequence);
+      signals.signalAnswerSaveGap(
+        attempt.id,
+        attempt.last_sequence,
+        dto.sequence,
+      );
       throw sequenceGap(decision.expectedSequence);
     }
     const relationship = await findCurrentRelationship(
-      tx, tenantId, organizationId, attempt.learner_id, publication.class_section_id,
+      tx,
+      tenantId,
+      organizationId,
+      attempt.learner_id,
+      publication.class_section_id,
     );
     if (!relationship) {
-      throw new DomainException(ErrorCode.LMS_ATTEMPT_NOT_AUTHORIZED, 'This attempt is not authorized.', {
-        reason: 'RELATIONSHIP_NOT_CURRENT',
-      });
+      throw new DomainException(
+        ErrorCode.LMS_ATTEMPT_NOT_AUTHORIZED,
+        'This attempt is not authorized.',
+        {
+          reason: 'RELATIONSHIP_NOT_CURRENT',
+        },
+      );
     }
     await answers.save(tx, scopeRef, entry);
-    signals.signalSaveClockOffset(attempt.server_started_at, serverNow, dto.client_elapsed_ms);
-    const samples = dto.client_elapsed_ms === undefined
-      ? samplesOf(attempt.monotonic_samples)
-      : appendMonotonicSample(samplesOf(attempt.monotonic_samples), {
-          serverAt: serverNow.toISOString(),
-          clientElapsedMs: dto.client_elapsed_ms,
-        });
+    signals.signalSaveClockOffset(
+      attempt.server_started_at,
+      serverNow,
+      dto.client_elapsed_ms,
+    );
+    const samples =
+      dto.client_elapsed_ms === undefined
+        ? samplesOf(attempt.monotonic_samples)
+        : appendMonotonicSample(samplesOf(attempt.monotonic_samples), {
+            serverAt: serverNow.toISOString(),
+            clientElapsedMs: dto.client_elapsed_ms,
+          });
     await casAttempt(tx, tenantId, organizationId, attempt, {
       last_sequence: dto.sequence,
       monotonic_samples: samples as unknown as Prisma.InputJsonValue,

@@ -6,7 +6,10 @@ import {
   decideSubmit,
   type LmsAttemptStatus,
 } from '../common/graph-lms-quiz-journey-policy-helper';
-import { LMS_ANSWER_STORE, type LmsAnswerStore } from './lms-quiz-journey-ports';
+import {
+  LMS_ANSWER_STORE,
+  type LmsAnswerStore,
+} from './lms-quiz-journey-ports';
 import {
   assertLmsSchoolInScope,
   attemptAlreadyFinal,
@@ -46,7 +49,16 @@ export class LmsQuizJourneyAnswerService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ): Promise<LmsQuizJourneyAnswerAckDto> {
-    return saveLmsAnswer(this.prisma, this.answers, userId, attemptId, questionId, dto, scope, tenantId);
+    return saveLmsAnswer(
+      this.prisma,
+      this.answers,
+      userId,
+      attemptId,
+      questionId,
+      dto,
+      scope,
+      tenantId,
+    );
   }
 
   async submit(
@@ -59,24 +71,47 @@ export class LmsQuizJourneyAnswerService {
     const organizationId = dto.organization_id;
     assertLmsSchoolInScope(scope, organizationId);
     return this.prisma.$transaction(async (tx) => {
-      const attempt = await loadAttempt(tx, tenantId, organizationId, attemptId);
-      await assertAttemptOwner(tx, tenantId, organizationId, userId, attempt, 'lms.attempt.submit');
+      const attempt = await loadAttempt(
+        tx,
+        tenantId,
+        organizationId,
+        attemptId,
+      );
+      await assertAttemptOwner(
+        tx,
+        tenantId,
+        organizationId,
+        userId,
+        attempt,
+        'lms.attempt.submit',
+      );
       const timing = await tx.lms_attempt_timing.findFirst({
-        where: { id: attempt.id, tenant_id: tenantId, organization_id: organizationId },
+        where: {
+          id: attempt.id,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
         select: { submit_intent_id: true },
       });
       const serverNow = new Date();
-      if (timing?.submit_intent_id === dto.intent_id) return toAttemptDto(attempt, serverNow);
+      if (timing?.submit_intent_id === dto.intent_id)
+        return toAttemptDto(attempt, serverNow);
       const decision = decideSubmit({
         status: attempt.status as LmsAttemptStatus,
         serverNow,
         deadline: attempt.server_deadline_at,
         acknowledgedAnswers: attempt.last_sequence,
       });
-      if (decision.kind === 'existing') throw attemptAlreadyFinal(decision.status);
+      if (decision.kind === 'existing')
+        throw attemptAlreadyFinal(decision.status);
       const fromDeadline = decision.finalAt.getTime() !== serverNow.getTime();
       signals.signalSubmitClockOffset(serverNow, dto.client_reported_at);
-      if (fromDeadline) signals.signalDeadlineConflict(attempt.publication_id, attempt.id, 'submit_after_deadline');
+      if (fromDeadline)
+        signals.signalDeadlineConflict(
+          attempt.publication_id,
+          attempt.id,
+          'submit_after_deadline',
+        );
       await finalizeAttempt(tx, {
         tenantId,
         organizationId,
@@ -92,7 +127,11 @@ export class LmsQuizJourneyAnswerService {
           ? {
               caseKind: 'reconnect',
               intentId: dto.intent_id,
-              digest: lmsRequestDigest({ op: 'lms.attempt.submit', attemptId, intent: dto.intent_id }),
+              digest: lmsRequestDigest({
+                op: 'lms.attempt.submit',
+                attemptId,
+                intent: dto.intent_id,
+              }),
             }
           : undefined,
       });

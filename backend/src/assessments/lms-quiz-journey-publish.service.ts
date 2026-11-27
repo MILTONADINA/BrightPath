@@ -23,7 +23,8 @@ export class LmsQuizJourneyPublishService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(LMS_QUIZ_DRAFT_SOURCE) private readonly drafts: LmsQuizDraftSource,
-    @Inject(LMS_QUIZ_CAPABILITY_GRANTS) private readonly grants: LmsQuizCapabilityGrants,
+    @Inject(LMS_QUIZ_CAPABILITY_GRANTS)
+    private readonly grants: LmsQuizCapabilityGrants,
   ) {}
 
   async publish(
@@ -33,6 +34,15 @@ export class LmsQuizJourneyPublishService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ): Promise<LmsQuizJourneyPublicationDto> {
-    return publishLmsQuiz(this.prisma, this.drafts, this.grants, actorId, quizId, dto, scope, tenantId);
+    return publishLmsQuiz(
+      this.prisma,
+      this.drafts,
+      this.grants,
+      actorId,
+      quizId,
+      dto,
+      scope,
+      tenantId,
+    );
   }
 }

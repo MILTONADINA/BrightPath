@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { isFinalAttemptStatus } from '../common/graph-lms-quiz-journey-policy-helper';
 import {
-  isFinalAttemptStatus,
-} from '../common/graph-lms-quiz-journey-policy-helper';
-import { LMS_QUIZ_CAPABILITY_GRANTS, type LmsQuizCapabilityGrants } from './lms-quiz-journey-ports';
+  LMS_QUIZ_CAPABILITY_GRANTS,
+  type LmsQuizCapabilityGrants,
+} from './lms-quiz-journey-ports';
 import {
   assertLmsSchoolInScope,
   assertSameIntentDigest,
@@ -36,7 +37,8 @@ import { reconcileLmsAttempt } from './lms-quiz-journey-staff-reconcile.helper';
 export class LmsQuizJourneyStaffService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(LMS_QUIZ_CAPABILITY_GRANTS) private readonly grants: LmsQuizCapabilityGrants,
+    @Inject(LMS_QUIZ_CAPABILITY_GRANTS)
+    private readonly grants: LmsQuizCapabilityGrants,
   ) {}
 
   async extend(
@@ -49,22 +51,49 @@ export class LmsQuizJourneyStaffService {
     const organizationId = dto.organization_id;
     assertLmsSchoolInScope(scope, organizationId);
     const digest = lmsRequestDigest({
-      op: 'lms.attempt.extend', actorId, attemptId, seconds: dto.extra_seconds,
-      reason: dto.reason, accommodation: dto.accommodation_version_id,
+      op: 'lms.attempt.extend',
+      actorId,
+      attemptId,
+      seconds: dto.extra_seconds,
+      reason: dto.reason,
+      accommodation: dto.accommodation_version_id,
     });
     return this.prisma.$transaction(async (tx) => {
-      const attempt = await loadAttempt(tx, tenantId, organizationId, attemptId);
-      const publication = await loadPublication(tx, tenantId, organizationId, attempt.publication_id);
-      await assertStaffAuthority(tx, this.grants, 'lms.attempt.extend', tenantId, organizationId, actorId, publication);
+      const attempt = await loadAttempt(
+        tx,
+        tenantId,
+        organizationId,
+        attemptId,
+      );
+      const publication = await loadPublication(
+        tx,
+        tenantId,
+        organizationId,
+        attempt.publication_id,
+      );
+      await assertStaffAuthority(
+        tx,
+        this.grants,
+        'lms.attempt.extend',
+        tenantId,
+        organizationId,
+        actorId,
+        publication,
+      );
       const replay = await tx.lms_attempt_extensions.findFirst({
-        where: { tenant_id: tenantId, organization_id: organizationId, intent_id: dto.intent_id },
+        where: {
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          intent_id: dto.intent_id,
+        },
         select: { attempt_id: true, request_digest: true },
       });
       if (replay) {
         assertSameIntentDigest(replay.request_digest, digest);
         return toAttemptDto(attempt, new Date());
       }
-      if (isFinalAttemptStatus(attempt.status)) throw attemptAlreadyFinal(attempt.status);
+      if (isFinalAttemptStatus(attempt.status))
+        throw attemptAlreadyFinal(attempt.status);
       signalIfPastDeadline(attempt, new Date(), 'extension_after_deadline');
       const extension = await tx.lms_attempt_extensions.create({
         data: {
@@ -80,14 +109,28 @@ export class LmsQuizJourneyStaffService {
         },
       });
       await casAttempt(tx, tenantId, organizationId, attempt, {
-        server_deadline_at: new Date(attempt.server_deadline_at.getTime() + dto.extra_seconds * 1000),
-        extension_seconds_total: attempt.extension_seconds_total + dto.extra_seconds,
+        server_deadline_at: new Date(
+          attempt.server_deadline_at.getTime() + dto.extra_seconds * 1000,
+        ),
+        extension_seconds_total:
+          attempt.extension_seconds_total + dto.extra_seconds,
       });
-      await writeLmsQuizAudit(tx, tenantId, actorId, 'lms.attempt.extension_granted', 'lms_attempt', attempt.id, {
-        extension_id: extension.id,
-        extra_seconds: dto.extra_seconds,
-      });
-      return toAttemptDto(await loadAttempt(tx, tenantId, organizationId, attempt.id), new Date());
+      await writeLmsQuizAudit(
+        tx,
+        tenantId,
+        actorId,
+        'lms.attempt.extension_granted',
+        'lms_attempt',
+        attempt.id,
+        {
+          extension_id: extension.id,
+          extra_seconds: dto.extra_seconds,
+        },
+      );
+      return toAttemptDto(
+        await loadAttempt(tx, tenantId, organizationId, attempt.id),
+        new Date(),
+      );
     });
   }
 
@@ -98,6 +141,14 @@ export class LmsQuizJourneyStaffService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ): Promise<LmsQuizJourneyAttemptDto> {
-    return reconcileLmsAttempt(this.prisma, this.grants, actorId, attemptId, dto, scope, tenantId);
+    return reconcileLmsAttempt(
+      this.prisma,
+      this.grants,
+      actorId,
+      attemptId,
+      dto,
+      scope,
+      tenantId,
+    );
   }
 }

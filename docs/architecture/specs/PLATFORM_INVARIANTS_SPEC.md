@@ -2936,19 +2936,21 @@ invitation.
 
 **Why:** Feature 14 (FR-001, FR-006, FR-008, FR-014) found schema, migration and DTO drift, tenant-less tables and over-broad unique constraints that no check enumerated. Prisma bypasses RLS, so a table without a declared scope is a table whose isolation rests only on review.
 
-**Enforced by:** gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
+**Enforced by:** `scripts/check-migration-review.system-email.test.mjs` (the system identity
+email tables pass the review only as the reviewed closed class, with no client
+policy or grant); gate `[72]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-domain-persistence-contract.mjs --selftest` and the gate against the shrink-only baseline; row tests `backend/src/common/domain-persistence-contract/US-14.1.contract-gate.spec.ts`, `FR-001.schema-contract.spec.ts`, `FR-006.namespace.spec.ts`, `FR-008.json-boundary.spec.ts` and `FR-014.scope-class.spec.ts`.
 
 ### INV-TENANCY-030 — A table created by a new migration MUST have non-bypassable RLS, a scoped access-path index and a restore path, and a history table MUST be append-only
 
-**Applies to:** every table created in `supabase/migrations/` at or after the review cutoff recorded in `scripts/migration-review-baseline.json`, reviewed by `scripts/check-migration-review.mjs`.
+**Applies to:** every table created by a migration in `supabase/migrations/` that is not in the pre-existing population recorded in `scripts/migration-review-baseline.json` (the migrations present at commit `68076acae8` before feature 14, listed as `{name, sha256}` pairs of file name and file-content sha256), reviewed by `scripts/check-migration-review.mjs`. No timestamp decides whether a migration is reviewed.
 
-**Normative:** Each such table MUST enable row level security statically (no dynamic DDL), MUST have a USING policy and a WITH CHECK clause on every write policy, MUST have an index leading with its tenant (and, for school tables, organization) access path, MUST declare a restore or forward-recovery path, and MUST carry a valid scope class. A history table (lifecycle transition, exit, membership end event, release label, or a financial, academic, provider, audit or issued-document history) MUST reject UPDATE and DELETE through BEFORE triggers whose function raises an exception, or MUST record change through a superseding-version column. Migrations older than the cutoff are pinned by count and sha256 so a back-dated migration fails the pin; their debt may only be named, never grown.
+**Normative:** Each such table MUST enable row level security statically. A reviewed migration MUST NOT run any of these dynamically, that is inside a `DO` block or a top-level `EXECUTE`: `EXECUTE` (dynamic SQL), `CREATE TABLE`, `ALTER TABLE ... ENABLE|DISABLE|FORCE|NO FORCE ROW LEVEL SECURITY`, `CREATE|ALTER|DROP POLICY`, `GRANT`, `REVOKE`, `CREATE|ALTER|DROP ROLE`, `DROP TABLE`, `ALTER TABLE ... RENAME`, `CREATE|DROP TRIGGER`, `CREATE|REPLACE FUNCTION`, or a `SET ROLE` or `SECURITY DEFINER` change; comments and string literals of the body are not read, so DDL in a string passed to `EXECUTE` is caught by `EXECUTE`. A `DO` block whose body holds none of these (assertions, `RAISE`, `PERFORM`, `SELECT ... INTO`, `IF` around `ALTER TABLE ... ADD CONSTRAINT` or `ADD COLUMN`) is not dynamic DDL; the replay applies its `DROP COLUMN` always and its `ADD CONSTRAINT`/`ADD COLUMN` as unconditional only behind an `IF NOT EXISTS` catalogue guard. A dynamic block that needs a human decision MAY be accepted only through a `dynamicBlocks` entry `{kind: "REVIEWED_DYNAMIC_BLOCK", file, sha256, why, reviewer}` of the same registry whose file name AND sha256 of the file bytes both match, whose `why` states in at least 60 characters what the block creates, why it cannot be static and what the role or object may do, and only while `reviewedDynamicBlocks` in `scripts/migration-review-baseline.json` pins that list by count and sha256; any edit to the file reopens the finding, and an entry without its finding fails as stale. Each such table MUST have a USING policy and a WITH CHECK clause on every write policy, MUST have an index leading with its tenant (and, for school tables, organization) access path, MUST declare a restore or forward-recovery path, and MUST carry a valid scope class. A table declared `IDENTITY_CONTROL_PLANE` (feature 14 FR-014: authentication-ceremony and credential-binding state, backend service role only, no tenant route) carries a valid scope class only while, in the replayed schema, row level security is enabled, no policy admits a row to `anon`, `authenticated` or `public` (a policy whose every expression is the literal `false` admits none), no GRANT gives those roles, or a role granted to them, any privilege on the table, the platform default privileges of a new table count as granted until a static REVOKE removes them, and `scripts/migration-rls-control-plane-allowlist.json` lists the table with the same class. A history table (lifecycle transition, exit, membership end event, release label, or a financial, academic, provider, audit or issued-document history) MUST reject UPDATE and DELETE through BEFORE triggers whose function raises an exception, and TRUNCATE (which fires no row trigger) through an enabled BEFORE TRUNCATE statement trigger whose function raises (a history table whose specification declares state transitions MUST instead be guarded by BEFORE UPDATE and BEFORE DELETE triggers whose function raises an exception for every change except those declared transitions, with every other column immutable), or MUST record change through a superseding-version column. History is defined by the kinds listed in this clause, not by a table name. A table whose name matches one of the checker's history name patterns MAY be classified mutable STATE only through an entry `{table, class: "STATE", spec, why}` in the `entries` of the review registry `scripts/migration-review-registry.json` (formerly `scripts/migration-history-classification.json`) that cites the owning feature specification (`features/<file>` with a line or requirement id) and states in at least 40 characters what the table holds and what legitimately mutates it, and only while `historyClassification` in `scripts/migration-review-baseline.json` pins that registry by count and sha256. A malformed, unpinned or edited-but-not-re-pinned registry classifies nothing. A `-- history:` declaration can only add history, never remove it. A registry entry whose table is absent from the replay, matches no history pattern, is history by declaration, is created by a pre-existing migration, or is already append-only or superseding fails as stale. A table that its specification calls immutable, durable history or a receipt of record MUST NOT be registered. A migration is pre-existing only when its name AND its content both match a pinned pair; the pair list is pinned by count and by a sha256 over its sorted pairs, and MUST equal the top-level migration files of commit `68076acae8` minus feature 14's own migration, with the same blob contents: the gate verifies this whenever that commit is readable, fails closed when a non-shallow checkout cannot read it, and in a shallow checkout (the CI checkouts are depth 1) the count 264, the population digest and the history debt ceiling 43 are pinned as constants in `scripts/shrink-only-ratchet.test.mjs`, a `run_proof` of the required `gate-integrity` workflow. A new migration with any timestamp, including one dated before every existing migration, and a pre-existing migration under a new name MUST be reviewed; a pre-existing migration whose bytes change or that disappears MUST fail the pin. The debt of the pre-existing population may only be named, never grown; a missing or null `historyDebtCeiling` fails the gate. A `.sql` file directly under `supabase/migrations/` whose name is not `<14-digit timestamp>_<name>.sql` fails the gate instead of being skipped. A table created by `CREATE TABLE ... AS` or `CREATE TABLE ... OF <type>` is reviewed with an unknown column set (its tenant scope cannot be proven), and one created by `CREATE TABLE ... PARTITION OF <parent>` is reviewed with its parent's columns and keys. A reviewed migration MUST NOT leave any table, pre-existing ones included, less closed to a client role (`anon`, `authenticated`, `public` or a role granted to one of them), judged on the end state after the whole file: row level security left off, `NO FORCE ROW LEVEL SECURITY`, or a restrictive or deny-only policy dropped or altered while a client role keeps a table privilege and a permissive policy admitting rows with no equally strict restrictive replacement is `RLS_WEAKENED`; a drop replaced by a stricter policy, or made while no client role keeps any table privilege, is not. On a table that existed before the reviewed file, a client role gaining a table privilege, or a permissive policy admitting rows to a client role that holds a privilege where no permissive policy before the file admitted at least those rows for that role and command, is also `RLS_WEAKENED`, unless the same file declares the intended change with a comment line `-- exposure change: <table>: <why of at least 40 characters>; reviewer: <name>` (a declaration that accepts nothing fails as stale); a change that only narrows exposure (a revoke, a dropped, equal, restrictive, deny-only or narrower policy) is never a finding. Reviewed DDL is reviewed wherever it executes: the `CREATE TABLE`, `ALTER TABLE ... ENABLE|DISABLE|FORCE|NO FORCE ROW LEVEL SECURITY`, `CREATE|ALTER|DROP POLICY` and table `GRANT`/`REVOKE` statements in the body of a function, procedure or `DO` block of a reviewed migration are reviewed as if they were top-level in that file, and a function or procedure body that passes such DDL to `EXECUTE` is dynamic DDL.
 
-**Falsified by:** a new table that the gate accepts without RLS, without a USING or WITH CHECK policy, without a scope access-path index, without a restore note, with an invalid scope class, created by dynamic DDL, or (for history) with mutable rows; a later migration disabling RLS that the gate accepts; a changed pre-cutoff migration set that the pin accepts.
+**Falsified by:** a new table that the gate accepts without RLS, without a USING or WITH CHECK policy, without a scope access-path index, without a restore note, with an invalid scope class, declared `IDENTITY_CONTROL_PLANE` while RLS is off, a policy admits rows to `anon`, `authenticated` or `public`, a table privilege is granted to them or its allowlist entry is missing, created or protected by a `DO` block or `EXECUTE` that runs one of the statements listed above (including DDL in a string passed to `EXECUTE`) and not accepted by a matching, pinned `REVIEWED_DYNAMIC_BLOCK` entry; a reviewed dynamic block accepted after its file changed or under another file name, or (for history) with mutable rows; a history table with declared transitions whose guard lets an undeclared column change, or lets a declared column change outside its declared transitions; an append-only history table without an enabled, raising BEFORE TRUNCATE guard that the gate accepts; a later migration disabling RLS that the gate accepts, or a reviewed migration that leaves any table (pre-existing ones included) less closed to a client role after the whole file (including a new client grant or a wider permissive client policy on an earlier table without a matching exposure-change declaration, or such DDL wrapped in a function, procedure or `DO` body); a changed pre-existing population that the pin accepts (including a pull request that lists a new migration as a 265th pre-existing pair and re-pins the count and digest in the same file, or nulls `historyDebtCeiling`); a new or back-dated migration, or a pre-existing migration whose name or content changed, that is treated as pre-existing; a table matching a history name pattern that the gate accepts as state without a pinned registry entry citing its specification (including through an unpinned or edited registry, an uncited or short entry, or a `-- history:` declaration); reviewed migrations renamed below a timestamp cutoff and accepted as pre-existing (as happened when `58b8f8663d` renumbered 362 reviewed migrations below the former `reviewFrom` cutoff, which took them out of review and hid about 544 findings).
 
 **Why:** Feature 14 (FR-007, FR-015) requires that tenant isolation and retained history survive roles that do not bypass RLS. A touch-updated_at trigger or a plain version column was being read as append-only.
 
-**Enforced by:** gate `[73]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-migration-review.mjs --selftest`, the gate itself, `scripts/fixtures/migration-review/FR-007.migration-review.test.mjs` and `scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs` under test-count floors.
+**Enforced by:** gate `[73]` of `scripts/ci-local-gates.sh`, which runs `scripts/check-migration-review.mjs --selftest`, the gate itself, `scripts/fixtures/migration-review/FR-007.migration-review.test.mjs` and `scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs` under test-count floors; the population-source binding (`verifyPopulationSource`, and the constants test in `scripts/shrink-only-ratchet.test.mjs` run by `.github/workflows/gate-integrity.yml`); the end-state cases in `rlsWeakenedSelftest` and the `disabled-later` / `weakened-*` fixtures; the STATE registry cases in `historyClassificationSelftest` and the `history-state-*` / `history-declared-none` fixtures of `scripts/fixtures/migration-review/`; and, for the guarded history tables, gate `[17]`, whose `scripts/run-migration-regression-gate.sh` `*.test.mjs` glob (and required-file list) executes the whole-chain PGlite proof supabase/migrations/tests/history_append_only_guards.test.mjs (`node --test`), and whose real-PostgreSQL runner (the r124 finance PostgreSQL regression script) builds a whole-chain PostgreSQL 17 database and runs the guarded-history proofs backend/src/academic-publication/grade-history-guard.postgres.integration.spec.ts, backend/src/academic/research-history-guard.postgres.integration.spec.ts, backend/src/finance/payout-history-guard.postgres.integration.spec.ts, backend/src/integrations/provider-callback-history-guard.postgres.integration.spec.ts, backend/src/queues/webhook-outbox-history-guard.postgres.integration.spec.ts, backend/src/common/history-no-truncate-guard.postgres.integration.spec.ts and backend/src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts under `GUARDED_HISTORY_JEST_TEST_FLOOR` (the exact test count).
 
 ### INV-TENANCY-031 — A school-scoped portal read MUST receive the school from the canonical profile scope
 
@@ -3772,13 +3774,52 @@ OpenAPI path set equal the allowlist" rule could only be checked on fixtures.
 Measuring the inventory instead of the built artifact would certify a build that
 registers routes the inventory does not list.
 
-**Enforced by:** `scripts/release-artifact-build.test.mjs` (built-entry
+**Enforced by:** `scripts/adr007-release-build.test.mjs` (the built artifact is
+measured, so route drift fails the build),
+`scripts/release-artifact-build.test.mjs` (built-entry
 controller contract, ROUTE:MISSING / ROUTE:EXTRA, missing allowlist), gate `[6]`;
 `backend/src/release-artifact/release-artifact-graph.spec.ts` and
 `backend/src/release-artifact/release-artifact.builder.spec.ts` (module-graph
 and OpenAPI document pinned against `backend/openapi.json`); and
 `backend/src/release-artifact/release-artifact-isolation.spec.ts` (no
 application source imports the entry or builder).
+
+### INV-AUTHZ-048 — A role refusal MUST carry the registered capability-refusal code, never an unregistered fallback
+
+**Applies to:** backend, portal
+
+**Normative:** When `RolesGuard` refuses an authenticated caller (no role
+assigned, or no role in the route's allowed set), the response MUST be HTTP 403
+with the registered error code `OPERATION.NOT_PERMITTED`, built at one
+construction site in the guard. It MUST NOT fall back to an unregistered code
+such as `FORBIDDEN`. No feature specification names a separate code for a role
+refusal, and none is introduced: a role refusal and a capability refusal answer
+the same registered code, so a caller cannot learn from the code which
+authorization layer refused it. The refusal body MUST NOT name the roles a route
+requires or the roles the caller holds. Changing the code MUST NOT change any
+allow or deny outcome of the guard. A client that classifies a 403 by code MUST
+treat `OPERATION.NOT_PERMITTED` as a denial; a client that knows only the
+former `FORBIDDEN` literal MUST still reach its denied state from the 403
+status.
+
+**Falsified by:** a `RolesGuard` refusal whose code is unregistered or differs
+from the capability-refusal code; a refusal body listing required or held
+roles; a guard decision that differs before and after the code change for any
+combination of route metadata and caller roles; a portal error classifier that
+renders a generic failure for a 403 carrying `OPERATION.NOT_PERMITTED`.
+
+**Why:** An independent verifier reproduced on 2026-11-27 that every
+role-gated route answered a bare 403 whose code fell back to the unregistered
+`FORBIDDEN`, while the error contract (feature 25) requires every code a
+client can receive to be registered. A second code for role refusals would
+also tell a caller which authorization layer refused it.
+
+**Enforced by:** `backend/src/auth/roles-guard-registered-code.spec.ts` (the
+decision table over allowed and refused callers, and the registered-code
+assertions, run by the full backend jest suite) and
+`apps/portal/src/tests/lib/errors/rolesguard-registered-code.test.ts` (every
+portal classifier that branched on the former literal maps the registered code
+to the same denied state).
 
 ### INV-AUTHZ-045 — A staging boot policy MUST be environment-bound and refused by every release-restricted runtime
 
@@ -3943,7 +3984,9 @@ profile tenant and write tenant tables, while direct Realtime and public Storage
 could remain independently reachable even when both HTTP handler families were
 contained.
 
-**Enforced by:** first-global-guard registration, environment/adversarial,
+**Enforced by:** `scripts/adr007-contract.test.mjs` (the ADR-007 text, the owner
+release policy and the receipt draft agree on the control-plane operations);
+first-global-guard registration, environment/adversarial,
 exact two-method probe allowlist, and release-down detailed-readiness mutation
 coverage in `backend/src/app.module.spec.ts`,
 `backend/src/common/guards/release-admission.guard.spec.ts`,
@@ -6931,10 +6974,12 @@ no path ever retiring an abandoned RESERVED object.
 **Enforced by:** `backend/src/files/lifecycle/sec-upload-capability-lifetime.spec.ts`,
 `backend/src/files/storage-adapters.cov.spec.ts`,
 `backend/src/files/files-upload.service.spec.ts` and
-`backend/src/files/files.service.spec.ts`. Provider bucket `file_size_limit`
-and `allowed_mime_types` for the quarantine/staging buckets are Owner Actions
-receipts (see `docs/ops/RUNBOOKS/FILE_BUCKET_PROVISIONING.md`); repository evidence alone is
-`FIXED_NOT_LIVE`.
+`backend/src/files/files.service.spec.ts`.
+
+**Owner action:** provider bucket `file_size_limit` and `allowed_mime_types`
+for the quarantine/staging buckets are Owner Actions receipts, described in
+the file-bucket provisioning runbook under docs/ops/RUNBOOKS; repository
+evidence alone is `FIXED_NOT_LIVE`.
 
 ### INV-STORAGE-009 — The portal MUST NOT persist business data in IndexedDB
 
@@ -7544,6 +7589,8 @@ run passed it; trufflehog found it. Rotation is an owner launch-day action
 local positive/negative sample proof (mutation-proved: deleting the rule fails
 the positive samples, deleting its host allowlist fails the negative samples).
 `.gitignore` lists `.claude/settings.local.json`.
+`scripts/gitleaks-database-uri-rule.test.mjs` runs the rule over positive and
+negative samples in `.github/workflows/workflow-guard-tests.yml`.
 
 ### INV-SEC-007 — Credential signature verification MUST be format-strict and total
 
@@ -9958,10 +10005,13 @@ last `.next` directory on disk unless verification rebuilt it first.
 
 **Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, `[32]`, and `[40]`;
 gate `[32]` builds with `NODE_ENV=production`, pins the fresh local preview
-origin, runs the full 104-test Chromium inventory with zero retries, and
+origin, runs the full 140-test Chromium inventory with zero retries, and
 validates every exact identity, outcome category, and allowed skip annotation
 through `scripts/portal-e2e-manifest.mjs`,
-`scripts/verify-portal-security-report.mjs`, and their mutation suite. Gate
+`scripts/verify-portal-security-report.mjs`, and their mutation suite. The
+test count is pinned by the `EXPECTED_E2E_TESTS` rows of
+`scripts/portal-e2e-manifest.mjs`, which
+`scripts/r122-verification-wiring.test.mjs` requires to number exactly 140. Gate
 `[40]` independently owns the PWA-enabled offline case.
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification

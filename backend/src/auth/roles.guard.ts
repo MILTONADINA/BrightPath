@@ -45,6 +45,22 @@ import {
   requestAuthorizationSnapshot,
   SnapshotUnavailableError,
 } from './request-authorization-snapshot.helper';
+import { ErrorCode } from '../common/errors/error-codes';
+
+/**
+ * BP-ERROR-CONTRACT-001 (feature 25 FR-002/FR-004): a role refusal carries
+ * the registered OPERATION.NOT_PERMITTED (403), the code capability guards
+ * answer, instead of the unregistered FORBIDDEN status fallback. Same status,
+ * same message, no details: it reveals nothing about any resource.
+ */
+function roleRefusal(message: string): ForbiddenException {
+  return new ForbiddenException({
+    statusCode: 403,
+    error: 'Forbidden',
+    code: ErrorCode.OPERATION_NOT_PERMITTED,
+    message,
+  });
+}
 
 /**
  * Request fields the guard attaches. Declared here (not on
@@ -202,7 +218,7 @@ export class RolesGuard implements CanActivate {
     // predicate as the role read, so an empty snapshot row set is exactly the
     // "no roles assigned" outcome; no second, cross-tenant read is issued.
     if (userRoles.length === 0) {
-      throw new ForbiddenException('No roles assigned to this user');
+      throw roleRefusal('No roles assigned to this user');
     }
 
     // NORMALIZE roles from database to canonical form (school_admin -> admin).
@@ -262,7 +278,7 @@ export class RolesGuard implements CanActivate {
     if (!admitted) {
       // INV-SEC-005 (feature 34): one denial line, route template + reason + request id only.
       this.logger.warn(authzDenialLogLine(request, 'ROLE_INSUFFICIENT'));
-      throw new ForbiddenException(
+      throw roleRefusal(
         `Insufficient permissions. Required: ${requiredRoles.join(' or ')}`,
       );
     }

@@ -5,15 +5,21 @@ import { DepartmentsModule } from './departments.module';
 import type { DepartmentLeafScope } from './department-scope.helper';
 import {
   DepartmentFamilyOperationGuard,
+  assertFamilyInvocationAdmitted,
   decideFamilyAdmission,
+  type FamilyInvocationSurface,
 } from '../common/guards/department-family-operation.guard';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   departmentFactKindsIn,
   familyAuthorityFromDelegation,
   familyCapabilitiesForRequest,
   withoutDepartmentFacts,
 } from './department-family-boundary.helper';
-import { DEPARTMENT_FAMILY_CATALOGUE_INPUT } from '../common/graph-department-policy-policy-helper';
+import {
+  DEPARTMENT_FAMILY_CATALOGUE_INPUT,
+  type FamilyOperationEntry,
+} from '../common/graph-department-policy-policy-helper';
 
 /**
  * Feature 13 FR-004: department-family tables, jobs, exports and SDK
@@ -81,6 +87,108 @@ function recordingPrisma() {
 }
 
 describe('FR-004 department facts are never a path to a family effect', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-004 only DepartmentsService is shown to touch no family table; the family modules that own those tables are not swept, and no real job, export, SDK operation or family route calls the admission check (DepartmentFamilyOperationGuard is wired to no handler): no family table, job, export or SDK operation is reachable through a department id, a department_delegations row or a staff_departments membership', async () => {
+    // Tables: every department operation touches department-module tables only.
+    const { client, touched } = recordingPrisma();
+    const service = new DepartmentsService(client as never);
+    await service.findOne(DEPT, SCOPE);
+    await service.update(DEPT, { name: 'Library' }, SCOPE);
+    await service.remove(DEPT, SCOPE);
+    await service.getStats(DEPT, SCOPE);
+    expect(touched.length).toBeGreaterThan(0);
+    for (const [model, method] of touched) {
+      expect(DEPARTMENT_MODULE_MODELS.has(model)).toBe(true);
+      expect(model).not.toMatch(FAMILY_TABLE);
+      if (['staff_departments', 'department_delegations'].includes(model)) {
+        expect(method).toBe('count');
+      }
+    }
+
+    // Jobs, exports, SDK methods and routes: an operation that IS admitted on
+    // a real capability stays denied when the caller presents department facts.
+    const admitted: FamilyOperationEntry = {
+      catalogueOperationId: 'counseling.case.read',
+      family: DEPARTMENT_FAMILY_CATALOGUE_INPUT[0].family,
+      state: 'ADMITTED',
+      admission: {
+        actorCapability: 'counseling.case.read',
+        scopePredicate: 'TENANT_AND_LEAF',
+        releaseProfileRow: 'ROW-FIXTURE-1',
+      },
+    };
+    const facts = [DEPT, 'department_delegations', 'staff_departments'];
+    const surfaces: FamilyInvocationSurface[] = [
+      'route',
+      'job',
+      'export',
+      'sdk',
+    ];
+    for (const surface of surfaces) {
+      for (const fact of facts) {
+        expect(() =>
+          assertFamilyInvocationAdmitted(
+            surface,
+            admitted.catalogueOperationId,
+            [fact],
+            [],
+            [admitted],
+          ),
+        ).toThrow(
+          expect.objectContaining({
+            code: ErrorCode.RELEASE_OPERATION_DISABLED,
+          }),
+        );
+      }
+      // The real capability is what admits it (the denial above is not vacuous).
+      expect(() =>
+        assertFamilyInvocationAdmitted(
+          surface,
+          admitted.catalogueOperationId,
+          ['counseling.case.read'],
+          [],
+          [admitted],
+        ),
+      ).not.toThrow();
+    }
+    // A catalogue that names a membership or delegation as the actor
+    // capability denies every invocation, even one presenting that fact.
+    for (const fact of ['staff_departments', 'department_delegations']) {
+      const bound: FamilyOperationEntry = {
+        ...admitted,
+        admission: { ...admitted.admission!, actorCapability: fact },
+      };
+      expect(
+        decideFamilyAdmission(bound.catalogueOperationId, [fact], [], [bound]),
+      ).toEqual({
+        allowed: false,
+        reason: 'DEPARTMENT_FACT_AS_AUTHORITY',
+      });
+    }
+
+    // Request values and delegation rows never become a capability.
+    expect(
+      familyCapabilitiesForRequest({
+        params: { department_id: DEPT },
+        query: { staff_department_id: 'sd-1' },
+        body: { department_delegation_id: 'del-1' },
+      }),
+    ).toEqual([]);
+    expect(
+      familyAuthorityFromDelegation(
+        { is_active: true },
+        new Date('2026-11-12T00:00:00Z'),
+      ),
+    ).toEqual([]);
+
+    // The module exports no family surface beyond the admission guard.
+    const exported: Array<{ name: string }> =
+      Reflect.getMetadata('exports', DepartmentsModule) ?? [];
+    expect(exported.map((e) => e.name).sort()).toEqual([
+      'DepartmentFamilyOperationGuard',
+      'DepartmentsService',
+    ]);
+  });
+
   it('FR-004: every department operation touches only department-module tables', async () => {
     const { client, touched } = recordingPrisma();
     const service = new DepartmentsService(client as never);
@@ -124,21 +232,11 @@ describe('FR-004 department facts are never a path to a family effect', () => {
   });
 
   it('FR-004: the departments module exposes no family route, provider or export beyond the admission guard', () => {
+    const handlers: Record<string, object> =
+      DepartmentsController.prototype as never;
     const routes = Object.getOwnPropertyNames(DepartmentsController.prototype)
       .filter((name) => name !== 'constructor')
-      .map((name) =>
-        String(
-          Reflect.getMetadata(
-            'path',
-            (
-              DepartmentsController.prototype as unknown as Record<
-                string,
-                object
-              >
-            )[name],
-          ) ?? '',
-        ),
-      );
+      .map((name) => String(Reflect.getMetadata('path', handlers[name]) ?? ''));
     for (const path of routes) expect(path).not.toMatch(FAMILY_TABLE);
     const exported: Array<{ name: string }> =
       Reflect.getMetadata('exports', DepartmentsModule) ?? [];

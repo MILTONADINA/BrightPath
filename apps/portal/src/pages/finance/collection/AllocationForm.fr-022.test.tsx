@@ -28,9 +28,9 @@ const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
 const OTHER = '7a2b3c4d-5e6f-4a1b-8c9d-0e1f2a3b4c5d';
 const UGX_INVOICE = '9b8a7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d';
 
-const invoice = (id: string, number: string, balance: string | null, currency: string | null) => ({
+const invoice = (id: string, invoiceNumber: string, balance: string | null, currency: string | null) => ({
   id,
-  invoice_number: number,
+  invoice_number: invoiceNumber,
   total_amount: '6000.00',
   balance,
   currency,

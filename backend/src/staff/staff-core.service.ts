@@ -3,12 +3,10 @@ import {
   Inject,
   InternalServerErrorException,
   ConflictException,
-  HttpException,
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
@@ -18,6 +16,7 @@ import {
   assertStaffHireDatePresent,
   createStaffDatabaseRows,
 } from './staff-core-create.helper';
+import { rethrowStaffCreateFailure } from './staff-core-create-error.helper';
 import * as directory from './staff-directory-select';
 import {
   type StaffRecordUpdateArgs,
@@ -86,12 +85,19 @@ export class StaffCoreService {
     }
     const saga = begun.saga;
     // FR-002: hold the seat before the provider effect; a denial sends no invite.
-    const seatReservationId = await this.seats.holdOrCloseSaga(context.tenantId, saga);
-    const identity = await this.seats.guardEffect(context.tenantId, seatReservationId, saga.id, () =>
-      inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
-        full_name: createStaffDto.fullName,
-        tenant_id: context.tenantId,
-      }),
+    const seatReservationId = await this.seats.holdOrCloseSaga(
+      context.tenantId,
+      saga,
+    );
+    const identity = await this.seats.guardEffect(
+      context.tenantId,
+      seatReservationId,
+      saga.id,
+      () =>
+        inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
+          full_name: createStaffDto.fullName,
+          tenant_id: context.tenantId,
+        }),
     );
     const userId = identity.user.id;
     // Completion mutates the in-memory saga after its UPDATE succeeds inside
@@ -140,27 +146,13 @@ export class StaffCoreService {
         );
       } finally {
         // FR-002: release only on saga proof of 'failed'; ambiguity keeps the hold.
-        await this.seats.settleQuietly(context.tenantId, seatReservationId, saga.id);
-      }
-      // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
-      // organization defined', or a validation 400) already carries the correct
-      // client status — re-throw it as-is. Wrapping it in a 500 would mask the
-      // real status AND fire a false Sentry alert.
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      // A duplicate staff_number (unique[tenant_id, staff_number]) is a client
-      // conflict, not a server fault — 409, not a 500 + false Sentry alert. The
-      // wrapping InternalServerError would otherwise mask P2002 from the filter.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'A staff member with this staff number already exists',
+        await this.seats.settleQuietly(
+          context.tenantId,
+          seatReservationId,
+          saga.id,
         );
       }
-      throw new InternalServerErrorException('Failed to create staff records');
+      rethrowStaffCreateFailure(error);
     }
     return identity.delivery === 'confirmed'
       ? outcome.created

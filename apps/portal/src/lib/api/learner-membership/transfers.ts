@@ -108,6 +108,8 @@ const KIND_BY_CODE: Record<string, TransferFailureKind> = {
   RELEASE_AUTHORITY_UNAVAILABLE: 'unavailable',
   'PROGRESSION.CAPABILITY.NOT_GRANTED': 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   'TRANSFER.STAGE.NOT_ALLOWED': 'conflict',
   IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST: 'conflict',
   'PROGRESSION.TRANSITION.CONFLICT': 'conflict',

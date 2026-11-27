@@ -18,6 +18,7 @@ import {
   updateShrinkOnlyRatchet,
   updateShrinkOnlyRatchetBundle,
 } from './shrink-only-ratchet.mjs';
+import { evaluate, populationDigest, verifyPopulationSource } from './check-migration-review.mjs';
 
 const HELPER_URL = new URL('./shrink-only-ratchet.mjs', import.meta.url).href;
 
@@ -350,4 +351,32 @@ test('bundle rollback never overwrites a baseline changed after publication', { 
     rmSync(first.root, { recursive: true, force: true });
     rmSync(second.root, { recursive: true, force: true });
   }
+});
+
+// Gate [73] (INV-TENANCY-030, feature 14 FR-007/FR-015): the pre-existing migration population and the
+// FR-015 history debt ceiling live in scripts/migration-review-baseline.json, which a pull request can
+// co-edit. The checker binds the list to commit 68076acae8 when git history is present, but CI checkouts
+// are depth 1, so these constants are the binding there: this file is a run_proof of the required
+// gate-integrity workflow, and changing the population needs a visible edit here too. The ceiling may
+// only fall.
+const GATE73_POPULATION = Object.freeze({
+  count: 264,
+  sha256: '3f52824fdcfc84838c6c5cb9ed0c33c43743aeb1d61c77cc9e5a26d3b1de14d5',
+  historyDebtCeiling: 43,
+});
+
+test('gate 73: the pre-existing migration population and history debt ceiling are pinned outside the baseline', () => {
+  const baseline = JSON.parse(readFileSync(new URL('./migration-review-baseline.json', import.meta.url), 'utf8'));
+  assert.equal(baseline.preexisting.count, GATE73_POPULATION.count);
+  assert.equal(baseline.preexisting.files.length, GATE73_POPULATION.count);
+  assert.equal(baseline.preexisting.sha256, GATE73_POPULATION.sha256);
+  assert.equal(populationDigest(baseline.preexisting.files), GATE73_POPULATION.sha256);
+  assert.ok(Number.isInteger(baseline.historyDebtCeiling), 'historyDebtCeiling is pinned');
+  assert.ok(baseline.historyDebtCeiling <= GATE73_POPULATION.historyDebtCeiling, 'historyDebtCeiling only falls');
+  for (const historyDebtCeiling of [undefined, null]) {
+    const r = evaluate([], { ...baseline, preexisting: { ...baseline.preexisting }, historyDebtCeiling });
+    assert.ok(r.problems.some((p) => p.startsWith('baseline.historyDebtCeiling must pin')), `a ${historyDebtCeiling} ceiling fails`);
+  }
+  // With git history (any non-shallow clone) the list must equal the migrations of 68076acae8.
+  assert.deepEqual(verifyPopulationSource(baseline).problems, []);
 });

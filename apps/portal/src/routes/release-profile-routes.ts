@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Feature 13 FR-003 (LB-06-F15, decision O-13-1): the version-controlled
  * release state of portal routes whose backend operations are absent from the
@@ -32,6 +33,15 @@ export type PortalRouteReleaseState = "ABSENT" | "ENABLED";
  * local-staging TEST DATA, and every `/student/*` screen is ABSENT in a release
  * build; `/student/grades` additionally stays out until Q-06 settles the
  * publication audience, like the guardian's child-grades screen.
+ *
+ * Features 44-50 (alumni): feature 50 Assumptions, "Alumni is entirely outside
+ * the first-school profile: no alumni row is in list A of
+ * FIRST_SCHOOL_PORTAL_V1, `/admin/alumni` and `/support/alumni` are portal
+ * routes (ROUTE_CLASSIFICATION) that must be absent or denied in the V1
+ * build"; features 44-48 "Release gating": an unadmitted operation "has no
+ * routable success path, navigation entry, job or deep link". Every mounted
+ * alumni screen is therefore ABSENT in a release build, so the `admin` and
+ * `school_admin` labels' `/alumni` route-table entries can no longer open one.
  */
 export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   Record<string, PortalRouteReleaseState>
@@ -62,6 +72,19 @@ export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   "/student/assignments/:assignmentId": "ABSENT",
   "/student/lms/quizzes/:quizId": "ABSENT",
   "/student/lms/materials/:materialId/transcript": "ABSENT",
+  "/alumni": "ABSENT",
+  "/alumni/dashboard": "ABSENT",
+  "/alumni/donations": "ABSENT",
+  "/alumni/directory": "ABSENT",
+  "/alumni/mentorship/review": "ABSENT",
+  "/alumni/mentorship/relationships/:id": "ABSENT",
+  "/alumni/mentorship/programme-report": "ABSENT",
+  "/alumni/success-stories": "ABSENT",
+  "/alumni/outcomes/employment": "ABSENT",
+  "/alumni/outcomes/geography": "ABSENT",
+  "/alumni/journeys": "ABSENT",
+  "/alumni/international": "ABSENT",
+  "/admin/alumni": "ABSENT",
 });
 
 const NON_RELEASE_BUILD_MODES: ReadonlySet<string> = new Set([

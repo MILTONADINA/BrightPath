@@ -316,6 +316,27 @@ const appliesToRow = (e: EvidenceItem, row: DepartmentAtomicRow): boolean =>
   e.catalogue_operation_ids.includes(row.catalogue_operation_id) &&
   row.acceptance_ids.every((ac) => e.acceptance_ids.includes(ac));
 
+/**
+ * FR-004: a success-path proof and an adverse proof MUST be separate
+ * artifacts. A test anchor submitted for the same row both as a SUCCESS_PATH
+ * item and as an ADVERSE item is one artifact claiming both roles, so it
+ * counts for neither. This is incomplete evidence, not malformed input: the
+ * row reports the success path and the category as missing.
+ */
+function withoutReusedAnchors(items: readonly EvidenceItem[]): EvidenceItem[] {
+  const anchorsOf = (kind: EvidenceItem['success_or_adverse']): Set<string> =>
+    new Set(
+      items
+        .filter((e) => e.success_or_adverse === kind)
+        .map((e) => e.test_anchor),
+    );
+  const success = anchorsOf('SUCCESS_PATH');
+  const adverse = anchorsOf('ADVERSE');
+  return items.filter(
+    (e) => !(success.has(e.test_anchor) && adverse.has(e.test_anchor)),
+  );
+}
+
 type ItemState = 'USABLE' | 'STALE' | 'NOT_INDEPENDENT';
 
 function itemState(e: EvidenceItem, row: DepartmentAtomicRow): ItemState {
@@ -385,7 +406,9 @@ function evidenceReasons(
   exempt: ReadonlySet<string>,
 ): DepartmentAcceptanceReason[] {
   const reasons: DepartmentAcceptanceReason[] = [];
-  const scoped = items.filter((e) => appliesToRow(e, row));
+  const scoped = withoutReusedAnchors(
+    items.filter((e) => appliesToRow(e, row)),
+  );
   const states = scoped.map((e) => ({ e, state: itemState(e, row) }));
   const usable = states.filter((s) => s.state === 'USABLE').map((s) => s.e);
   const unusableFor = (category: string): void => {
@@ -486,7 +509,9 @@ export function assertDepartmentAcceptance(
   ].sort();
   const cellsByRequirement = new Map<string, Map<string, ApplicabilityRow>>();
   for (const cell of register) {
-    const cells = cellsByRequirement.get(cell.requirement_id) ?? new Map();
+    const cells =
+      cellsByRequirement.get(cell.requirement_id) ??
+      new Map<string, ApplicabilityRow>();
     cells.set(cell.criterion, cell);
     cellsByRequirement.set(cell.requirement_id, cells);
   }

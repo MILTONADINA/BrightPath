@@ -348,10 +348,12 @@ describe('O-53-4 release gate answers on the routes warn-only staging served (BP
   });
 
   it('O-53-4 the test chain registers the global release guards in AppModule order (ReleaseAdmissionGuard before ReleaseOperationGuard)', () => {
+    // INV-VERIFY-024-TOPOLOGY: Verifies AppModule wiring: the global APP_GUARD registration order that the test chain below mirrors and proves behaviourally.
     const source = readFileSync(join(__dirname, '../../app.module.ts'), 'utf8');
-    const guards = [
-      ...source.matchAll(/provide: APP_GUARD, useClass: (\w+)/g),
-    ].map((m) => m[1]);
+    // The global guard provider registrations of AppModule, in registration order.
+    const guards = (
+      source.match(/provide: APP_GUARD, useClass: \w+/g) ?? []
+    ).map((provider) => provider.replace(/^.*useClass: /, ''));
     expect(guards.slice(0, 3)).toEqual([
       'ReleasePreGateThrottlerGuard',
       'ReleaseAdmissionGuard',

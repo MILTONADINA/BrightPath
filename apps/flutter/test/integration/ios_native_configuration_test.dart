@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies iOS native build wiring (Info.plist, AppDelegate, Xcode project and Podfile) that no Dart test can execute.
 import 'dart:io';
 
 // This configuration-only test deliberately runs on the Dart VM; Flutter's

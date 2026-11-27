@@ -83,7 +83,7 @@ function fixture() {
   const charge = jest.fn();
   const applyCharge = (
     values: unknown[],
-  ): { rows: Array<{ charged: number }>; key?: string } => {
+  ): { rows: Array<{ charged_count: number }>; key?: string } => {
     const [scopeClass, chargedPurpose, keyed, windowStart, ceiling] =
       values as [string, string, string, Date, number];
     if (scopeClass !== SYSTEM_EMAIL_CLASS) return { rows: [] };
@@ -91,7 +91,7 @@ function fixture() {
     const charged = counters.get(rowKey) ?? 0;
     if (charged >= ceiling) return { rows: [] };
     counters.set(rowKey, charged + 1);
-    return { rows: [{ charged: charged + 1 }], key: rowKey };
+    return { rows: [{ charged_count: charged + 1 }], key: rowKey };
   };
   const transaction = jest.fn(
     async <T>(

@@ -122,6 +122,66 @@ const replaceItem = (
   );
 
 describe('FR-003', () => {
+  it('BP-BLUEPRINT-0171-001 FR-003: adverse cases cover at minimum the 12 BLUEPRINT.md 5.3 categories, each one required, with offline exempt only where not enabled', () => {
+    // The frozen required list is exactly the 12 categories, each labelled.
+    expect(Object.isFrozen(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES)).toBe(
+      true,
+    );
+    expect([...DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES].sort()).toEqual(
+      BLUEPRINT_5_3_CATEGORIES.map(([key]) => key).sort(),
+    );
+    for (const [category] of BLUEPRINT_5_3_CATEGORIES) {
+      expect(label(category).length).toBeGreaterThan(0);
+      // Each category is required: without it the row is pending, named.
+      const verdict = runOne(
+        fixtureRow(),
+        completeEvidence().filter((e) => e.category !== category),
+      );
+      expect(verdict.verdict).toBe('APPLICABILITY_PENDING');
+      expect(verdict.reasons).toEqual([
+        { code: 'MISSING_ADVERSE_CATEGORY', subject: label(category) },
+      ]);
+    }
+    expect(runOne(fixtureRow(), completeEvidence())).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
+
+    // "Where enabled": offline is NOT_APPLICABLE only with a receipt citing
+    // the row's online-only target profile; otherwise it stays required.
+    const noOffline = completeEvidence().filter(
+      (e) => e.category !== 'offline_restart_or_conflict',
+    );
+    const offlineCell = (receipt_ref: string | null): ApplicabilityRow => ({
+      requirement_id: FIXTURE_REQUIREMENT,
+      criterion: 'offline_restart_or_conflict',
+      decision: 'NOT_APPLICABLE',
+      receipt_ref,
+    });
+    const row = fixtureRow();
+    expect(
+      runOne(row, noOffline, [
+        ...fixtureRegister(),
+        offlineCell(`receipt online-only ${row.target_profile}`),
+      ]),
+    ).toMatchObject({ verdict: 'EVIDENCED', reasons: [] });
+    expect(
+      runOne(row, noOffline, [
+        ...fixtureRegister(),
+        offlineCell('receipt for another profile'),
+      ]).reasons,
+    ).toEqual([
+      {
+        code: 'NOT_APPLICABLE_WITHOUT_RECEIPT',
+        subject: label('offline_restart_or_conflict'),
+      },
+      {
+        code: 'MISSING_ADVERSE_CATEGORY',
+        subject: label('offline_restart_or_conflict'),
+      },
+    ]);
+  });
+
   it('the frozen adverse-category constant holds exactly the 12 BLUEPRINT.md 5.3 categories', () => {
     expect(Object.isFrozen(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES)).toBe(
       true,
@@ -134,8 +194,7 @@ describe('FR-003', () => {
   });
 
   it('the constant cannot be weakened at runtime', () => {
-    const list =
-      DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES as unknown as string[];
+    const list: string[] = DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES as never;
     expect(() => list.pop()).toThrow(TypeError);
     expect(() => list.push('extra')).toThrow(TypeError);
     expect(DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES).toHaveLength(12);
@@ -175,6 +234,84 @@ describe('FR-003', () => {
 });
 
 describe('FR-004', () => {
+  it('BP-BLUEPRINT-0171-001 FR-004: success-path and adverse proofs are separate artifacts: one test anchor serving both roles counts for neither, a denial never satisfies the success path and a success-path proof never satisfies an adverse category', () => {
+    // Separate artifacts: the success-path test anchor resubmitted as the
+    // wrong-tenant adverse proof counts for neither role, so the row is not
+    // EVIDENCED and names both gaps; distinct anchors are EVIDENCED.
+    const successAnchor = fixtureEvidence('success_path').test_anchor;
+    const reused = runOne(
+      fixtureRow(),
+      replaceItem('wrong_tenant', { test_anchor: successAnchor }),
+    );
+    expect(reused.verdict).not.toBe('EVIDENCED');
+    expect(reused.verdict).toBe('REJECTED');
+    expect(reused.reasons).toEqual([
+      { code: 'DENIAL_ONLY_EVIDENCE', subject: 'success path' },
+      { code: 'MISSING_SUCCESS_PATH', subject: 'success path' },
+      { code: 'MISSING_ADVERSE_CATEGORY', subject: label('wrong_tenant') },
+    ]);
+    const distinct = completeEvidence();
+    expect(new Set(distinct.map((e) => e.test_anchor)).size).toBe(
+      distinct.length,
+    );
+    expect(runOne(fixtureRow(), distinct)).toMatchObject({
+      verdict: 'EVIDENCED',
+      reasons: [],
+    });
+
+    // A denial in the success-path slot: rejected as denial-only, while the
+    // adverse proofs still count for their own categories.
+    const denial = runOne(
+      fixtureRow(),
+      replaceItem('success_path', { asserted_outcome: 'DENIED' }),
+    );
+    expect(denial.verdict).toBe('REJECTED');
+    expect(codesOf(denial)).toEqual([
+      'DENIAL_ONLY_EVIDENCE',
+      'MISSING_SUCCESS_PATH',
+    ]);
+    expect(subjectsOf(denial, 'MISSING_ADVERSE_CATEGORY')).toEqual([]);
+
+    // Adverse items asserting ALLOWED cannot stand in for the success path.
+    const adverseOnly = completeEvidence()
+      .filter((e) => e.category !== 'success_path')
+      .map((e) => ({ ...e, asserted_outcome: 'ALLOWED' as const }));
+    expect(codesOf(runOne(fixtureRow(), adverseOnly))).toContain(
+      'MISSING_SUCCESS_PATH',
+    );
+
+    // Vice versa: a success-path item never clears an adverse category.
+    const successForTenant = [
+      ...completeEvidence().filter((e) => e.category !== 'wrong_tenant'),
+      fixtureEvidence('success_path', {
+        test_anchor:
+          'JEST-CASE backend/src/departments/fixture.spec.ts::wrong tenant succeeds',
+        reviewed_digest: 'sha256:success-wrong-tenant',
+        current_digest: 'sha256:success-wrong-tenant',
+      }),
+    ];
+    expect(runOne(fixtureRow(), successForTenant).reasons).toEqual([
+      { code: 'MISSING_ADVERSE_CATEGORY', subject: label('wrong_tenant') },
+    ]);
+
+    // One artifact cannot claim both roles: a cross-tagged item is malformed.
+    const anchor =
+      'JEST-CASE backend/src/departments/fixture.spec.ts::tagged both';
+    const tagged: EvidenceItem = {
+      ...fixtureEvidence('wrong_tenant', { test_anchor: anchor }),
+      category: 'success_path',
+    };
+    expectMalformed(
+      () =>
+        assertDepartmentAcceptance(
+          [fixtureRow()],
+          [...completeEvidence(), tagged],
+          fixtureRegister(),
+        ),
+      anchor,
+    );
+  });
+
   it('a denial (DENIED) item never satisfies the success path: DENIAL_ONLY_EVIDENCE and REJECTED', () => {
     const evidence = replaceItem('success_path', {
       asserted_outcome: 'DENIED',
@@ -255,7 +392,7 @@ describe('FR-004', () => {
   });
 });
 
-describe('FR-005', () => {
+describe('FR-005 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment', () => {
   const SELF = { author: IMPLEMENTATION_AUTHOR_A };
   const REVOKED = { author_authority: 'REVOKED' as const };
 
@@ -263,7 +400,7 @@ describe('FR-005', () => {
     ['an implementation author', SELF],
     ['a revoked reviewer', REVOKED],
   ])(
-    'adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending',
+    'NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: adverse evidence written by %s is NOT_INDEPENDENT and leaves that category pending',
     (_who, override) => {
       const evidence = replaceItem('sibling_school', override);
       const anchor = evidence.find(
@@ -283,7 +420,7 @@ describe('FR-005', () => {
     },
   );
 
-  it('success-path evidence written by an implementation author leaves the success path pending', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: success-path evidence written by an implementation author leaves the success path pending', () => {
     const evidence = replaceItem('success_path', SELF);
     const verdict = runOne(fixtureRow(), evidence);
 
@@ -294,7 +431,7 @@ describe('FR-005', () => {
     ]);
   });
 
-  it('any member of implementation_authors, not only the first, makes evidence not independent', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: any member of implementation_authors, not only the first, makes evidence not independent', () => {
     const second = 'commit-author:implementer-b';
     const row = fixtureRow({
       implementation_authors: [IMPLEMENTATION_AUTHOR_A, second],
@@ -310,7 +447,7 @@ describe('FR-005', () => {
     expect(subjectsOf(verdict, 'NOT_INDEPENDENT')).toHaveLength(1);
   });
 
-  it('an independent item for the same category clears it even beside a self-authored one', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: an independent item for the same category clears it even beside a self-authored one', () => {
     const selfAuthored = fixtureEvidence('sibling_school', {
       ...SELF,
       test_anchor:
@@ -326,12 +463,12 @@ describe('FR-005', () => {
     ['empty', []],
     ['holding an empty identity', ['']],
   ])(
-    'implementation_authors %s throws the typed malformed-input error naming the row key',
+    'NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-005 implementation_authors is any non-empty caller-supplied string; its derivation from commit/receipt identities of the D3/D4 change is not enforced and the pure runner may not read git or the environment: implementation_authors %s throws the typed malformed-input error naming the row key',
     (_case, authors) => {
-      const row = {
+      const row: DepartmentAtomicRow = {
         ...fixtureRow(),
         implementation_authors: authors,
-      } as unknown as DepartmentAtomicRow;
+      } as never;
       expectMalformed(
         () =>
           assertDepartmentAcceptance(
@@ -378,8 +515,8 @@ const jsonLines = (stdout: string): Array<Record<string, unknown>> =>
     .filter((l) => l.startsWith('{'))
     .map((l) => JSON.parse(l) as Record<string, unknown>);
 
-describe('FR-006', () => {
-  it('the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
+describe('FR-006 NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator: the frozen constant JSDoc in the helper cites INV-VERIFY-091', () => {
     const source = readRepo(HELPER_PATH);
     const decl = source.indexOf(
       'export const DEPARTMENT_ACCEPTANCE_ADVERSE_CATEGORIES',
@@ -394,7 +531,7 @@ describe('FR-006', () => {
     );
   });
 
-  it('the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0171-001 FR-006 clause ownership in docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md and gate citation lie outside the backend-only canonical mount, and no CI gate runs the validator: the CI wrapper and its runner cite INV-VERIFY-091 and FR-006, and use no DB, network or environment', () => {
     for (const path of [WRAPPER_PATH, RUNNER_PATH]) {
       const source = readRepo(path);
       expect(source).toContain('INV-VERIFY-091');

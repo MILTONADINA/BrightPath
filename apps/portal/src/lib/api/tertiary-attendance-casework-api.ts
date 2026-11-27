@@ -177,6 +177,8 @@ const CODE_KIND: Record<string, CaseworkErrorKind> = {
   'TERTIARY_ATTENDANCE.OPERATION.DISABLED': 'not_enabled',
   'TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED': 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   'TERTIARY_ATTENDANCE.RESOURCE.NOT_FOUND': 'not_available',
   'TERTIARY_ATTENDANCE.SEPARATION_OF_DUTIES.VIOLATED': 'separation_of_duties',
   'TERTIARY_ATTENDANCE.EXCEPTION.EXPIRED': 'expired',

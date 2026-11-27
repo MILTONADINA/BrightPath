@@ -218,9 +218,9 @@ Provisional targets (frozen from measurement per OWNER-UX-001; not waivers):
 
 | Open question | Owner | Due |
 |---------------|-------|-----|
-| Is the existing `/departments` admin CRUD an enabled operation in FIRST_SCHOOL_PORTAL_V1 (it maps to no list A row)? | Reviewer of LB-06 subset and release-authority lane (LB-12 discovery) | before the LB-06 review closes |
+| DECIDED (O-13-1): the existing `/departments` admin CRUD is not enabled in FIRST_SCHOOL_PORTAL_V1; it maps to no list A row, so it is absent from the release build | Reviewer of LB-06 subset and release-authority lane (LB-12 discovery) | closed by O-13-1 |
 | Names of capability identifiers (`department.read/manage`) | Principal-capabilities feature owner | with OWNER-GRANT-001 catalogue |
-| OPEN: may an HOD read only their own department (department-scoped grant) or no department data at all? | Product owner with OWNER-GRANT-001 | before D3. Recommended default: no HOD-specific authority; HOD gets `department.read` only through an explicit grant at leaf scope, never from the `hod_assignments` row |
+| DECIDED (O-13-3): no HOD-specific authority; an HOD gets `department.read` only through an explicit grant at leaf scope, never from the `hod_assignments` row | Product owner with OWNER-GRANT-001 | closed by O-13-3 |
 
 ### Decisions applied 2026-10-09
 
@@ -405,7 +405,7 @@ BLUEPRINT.md chapter 5 states that the eight department families are discovery i
 | # | BLUEPRINT.md / prototype says | PRODUCT_SPEC / owner decision / profile says | Resolution |
 |---|-------------------------------|-----------------------------------------------|------------|
 | C1 | Prototype `DepartmentsController` is gated by a class-level `@Roles(ADMIN, PRINCIPAL, HOD)` and a tenant-only predicate. | `BP-BLUEPRINT-0160-AC-001` and BLUEPRINT.md chapter 5: a job title cannot enable an operation; ADR-006 requires leaf scope. | Resolved by this spec (FR-002): capability plus tenant and leaf predicates replace the role list. |
-| C2 | BLUEPRINT.md chapter 5: "Checked-in prototypes do exist; presence is inventory, not approval". | The `/departments` CRUD is shipped code that maps to no list A row of FIRST_SCHOOL_PORTAL_V1. | OPEN: whether `/departments` is part of the V1 operation set. Decision owner: LB-06 subset review and LB-12 discovery; until then the module stays as-is and is not claimed as enabled. |
+| C2 | BLUEPRINT.md chapter 5: "Checked-in prototypes do exist; presence is inventory, not approval". | The `/departments` CRUD is shipped code that maps to no list A row of FIRST_SCHOOL_PORTAL_V1. | Resolved by O-13-1 (DECIDED): `/departments` is not part of the V1 operation set; it maps to no list A row and is absent from the release build (FR-003), and it is not claimed as enabled. |
 | C3 | Several documents describe "department-based" plans or entitlements (plan string lists a family). | `BP-BLUEPRINT-0170-AC-001` (release activation): enabling a plan string or route does not admit the operation. | Resolved: out of scope here; owned by [Feature 15](feature-15-durable-process.md) (`BP-RELEASE-ACTIVATION-001`). This feature only asserts the department module honors the denial. |
 | C4 | Legacy `departments` carries both `school_id` and `organization_id`; migration `20260728084000_restore_school_id_until_contract_cutover.sql` re-added `school_id` as a compatibility column after an earlier drop. | ADR-006 decision 5: school-scoped data uses the leaf `organization_id`. | Resolved: `organization_id` is the only scope predicate; `school_id` is a mirror kept consistent until the contract migration drops it; no new table adds `school_id` (data model section). |
 | C5 | This spec requires a version-controlled catalogue-input document listing every family operation as `ADMITTED` or `NOT_LISTED`; the declared D2 write paths contain only the pure helper and its spec, and D3 to D5 only the `departments` module files and specs. | The task catalogue is the graph's authority; D1 cannot rewrite it. | OPEN: write-path reconciliation by the engineering lead to add the catalogue-input document (its operation ids are assigned by LB-09). Until then the helper is proven by the D2 and D5 anchors and the `departments.*.spec.ts` anchors prove only the capability-plus-scope change to the existing module. |
@@ -497,7 +497,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 | Row | Status in FIRST_SCHOOL_PORTAL_V1 | Notes |
 |-----|----------------------------------|-------|
 | `BP-BLUEPRINT-0160-001` | Control prerequisite in the full-scope proposal class (`FULL_SCOPE_PROPOSAL_UNAPPROVED`); not in list A, B or C and not named in the profile's referenced-controls list | Evidence is denial and absence of every family operation; it enables nothing. |
-| `/departments` CRUD | **OPEN**: maps to no list A row | Needs a decision from the LB-06 subset review; until then not claimed as enabled. |
+| `/departments` CRUD | Absent (O-13-1, DECIDED): maps to no list A row | Not registered in a release-restricted runtime (no route, no OpenAPI path); not claimed as enabled. |
 | Family operations (activities, counseling, health, library, ICT, transport, security, boarding) | Disabled and absent (full-scope proposal rows) | LB-04 chose a staff-only school without these departments; LB-06-F15 requires absence from the artifact. |
 | Post-launch | Each family enters through its own profile increment | Requires ADR-007 acceptance and per-row acceptance evidence ([Feature 12](feature-12-department-acceptance.md)). |
 

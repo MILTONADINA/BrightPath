@@ -29,15 +29,8 @@ import {
   AlumniEventCapabilityGuard,
   RequiresAlumniEventCapability,
 } from './alumni-event-capability.guard';
-import { alumniEventContext } from './alumni-event-model.helper';
 import { AlumniEventModelService } from './alumni-event-model.service';
-import {
-  cancelGuest,
-  cancelReservation,
-  listEventReservations,
-  listReservationTransitions,
-  requestReservation,
-} from './alumni-reservation-transition.helper';
+import * as routes from './alumni-event-reservations-routes.helper';
 import {
   AlumniEventIntentDto,
   AlumniEventModelPageQueryDto,
@@ -48,6 +41,7 @@ import {
   AlumniEventModelTransitionListResponseDto,
   AlumniEventModelTransitionResponseDto,
 } from './dto/alumni-event-model-response.dto';
+import * as docs from './alumni-event-reservations.swagger';
 
 /**
  * BPB-ALUMNI-EVENT-MODEL FR-007, FR-008, FR-010: reservations. The alumnus
@@ -67,35 +61,35 @@ export class AlumniEventReservationsController {
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ medium: { limit: 30, ttl: 10000 } })
   @RequiresAlumniEventCapability('alumni.event.reserve')
-  @ApiOperation({ summary: 'Request a place (and individual guests); a replay returns the original receipt' })
-  @ApiConflictResponse({ description: 'Duplicate active reservation or reused intent' })
-  @ApiUnprocessableEntityResponse({ description: 'Audience, window, capacity, policy or guest refusal' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(docs.REQUEST_OPERATION)
+  @ApiConflictResponse(docs.REQUEST_CONFLICT)
+  @ApiUnprocessableEntityResponse(docs.REQUEST_UNPROCESSABLE)
+  @ApiResponse(docs.REQUEST_RESPONSE)
   request(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventReservationCreateDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return requestReservation(this.model.deps, alumniEventContext(req), id, body);
+    return routes.requestReservationRoute(this.model.deps, id, body, req);
   }
 
   @Post('reservations/:id/cancel')
   @HttpCode(HttpStatus.OK)
   @RequiresAlumniEventCapability('alumni.event.reserve', 'alumni.event.operate')
-  @ApiOperation({ summary: 'Cancel by appending a transition (history kept)' })
+  @ApiOperation(docs.CANCEL_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelTransitionResponseDto })
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: AlumniEventIntentDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventModelTransitionResponseDto> {
-    return cancelReservation(this.model.deps, alumniEventContext(req), id, body.intent_id);
+    return routes.cancelReservationRoute(this.model.deps, id, body, req);
   }
 
   @Post('reservations/:id/guests/:guestId/cancel')
   @HttpCode(HttpStatus.OK)
   @RequiresAlumniEventCapability('alumni.event.reserve', 'alumni.event.operate')
-  @ApiOperation({ summary: 'Cancel one guest; releases exactly one capacity unit' })
+  @ApiOperation(docs.CANCEL_GUEST_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelTransitionResponseDto })
   cancelGuest(
     @Param('id', ParseUUIDPipe) id: string,
@@ -103,29 +97,29 @@ export class AlumniEventReservationsController {
     @Body() body: AlumniEventIntentDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventModelTransitionResponseDto> {
-    return cancelGuest(this.model.deps, alumniEventContext(req), id, guestId, body.intent_id);
+    return routes.cancelGuestRoute(this.model.deps, id, guestId, body, req);
   }
 
   @Get('events/:id/reservations')
   @RequiresAlumniEventCapability('alumni.event.operate')
-  @ApiOperation({ summary: 'Keyset page of reservations with individual guests (limit <= 100)' })
+  @ApiOperation(docs.LIST_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelReservationPageResponseDto })
   list(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: AlumniEventModelPageQueryDto,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventModelReservationPageResponseDto> {
-    return listEventReservations(this.model.deps, alumniEventContext(req), id, query);
+    return routes.listReservationsRoute(this.model.deps, id, query, req);
   }
 
   @Get('reservations/:id/transitions')
   @RequiresAlumniEventCapability('alumni.event.reserve', 'alumni.event.operate')
-  @ApiOperation({ summary: 'Append-only transition history of one reservation' })
+  @ApiOperation(docs.TRANSITIONS_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelTransitionListResponseDto })
   transitions(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ): Promise<AlumniEventModelTransitionListResponseDto> {
-    return listReservationTransitions(this.model.deps, alumniEventContext(req), id);
+    return routes.listTransitionsRoute(this.model.deps, id, req);
   }
 }

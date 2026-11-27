@@ -1,6 +1,11 @@
 import { backendApi } from "@/lib/api/backendApi";
-import { onWebSessionChange, webSessionLogout } from "@/lib/api/auth/web-session";
+import {
+  currentWebSessionPrincipal,
+  onWebSessionChange,
+  webSessionLogout,
+} from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
+import { isCeremonyLinkPath, isPublicRoutePath } from "@/lib/auth/public-route-paths";
 
 type RetriedUnauthorizedError = {
   response?: { status?: number };
@@ -10,20 +15,31 @@ type RetriedUnauthorizedError = {
 let handledErrors = new WeakSet<object>();
 let terminalCleanup: Promise<void> | null = null;
 let resetOnNextSignIn = false;
-/**
- * Whether a principal was signed in at any time in this page's lifetime. Only
- * then is a terminal 401 a revoked session the user must be sent to sign in
- * from. A visitor who never held a session (the pre-principal invitation and
- * recovery ceremonies, US-21.3 / feature 96 O-96-3, on their public routes) gets
- * a 401 from any app-level read such as the tenant branding config, and a hard
- * redirect to /auth would throw them out of the ceremony they opened. Never
- * cleared on sign-out: a revocation signs the client out before its terminal
- * 401 arrives, and that 401 must still redirect.
- */
-let signedInThisPage = false;
+let redirected = false;
+// A principal this tab has held and not yet purged. The refresh that turns a
+// revoked session into a terminal 401 has already cleared the live principal,
+// so this latch is what tells a revocation from a truly anonymous visitor.
+let principalSeen = currentWebSessionPrincipal() !== null;
 
 function isObject(value: unknown): value is object {
   return typeof value === "object" && value !== null;
+}
+
+function currentPath(): string | null {
+  return typeof window === "undefined" ? null : window.location.pathname;
+}
+
+/**
+ * For a truly anonymous visitor a public route's 401 is the anonymous answer,
+ * not a revocation: purging, signing out or leaving for /auth would destroy a
+ * recovery/setup link they have not used yet (feature-05 FR-003 / US-05.3).
+ * Once a principal exists it is a revocation, and the local purge runs on
+ * every route (feature 42 FR-018; UX_SPEC "Unauthorized/revoked").
+ */
+function isAnonymousPublicAnswer(): boolean {
+  const path = currentPath();
+  return path !== null && isPublicRoutePath(path) && !principalSeen
+    && currentWebSessionPrincipal() === null;
 }
 
 function isTerminalUnauthorized(
@@ -58,13 +74,18 @@ async function purgeRevokedSession(): Promise<void> {
   }
 
   resetOnNextSignIn = true;
-  if (!signedInThisPage) return;
-  if (typeof window !== "undefined" && window.location.pathname !== "/auth") {
-    try {
-      window.location.assign("/auth");
-    } catch (error) {
-      prodConsole.error("[BackendAPI] Failed to redirect revoked session:", error);
-    }
+  principalSeen = false;
+}
+
+/** Leave for /auth once, but never off an unused recovery, setup or invitation link. */
+function leaveForSignIn(): void {
+  const path = currentPath();
+  if (redirected || path === null || path === "/auth" || isCeremonyLinkPath(path)) return;
+  redirected = true;
+  try {
+    window.location.assign("/auth");
+  } catch (error) {
+    prodConsole.error("[BackendAPI] Failed to redirect revoked session:", error);
   }
 }
 
@@ -78,26 +99,27 @@ export function noteSignedInAfterRevocation(): void {
   if (!resetOnNextSignIn) return;
   handledErrors = new WeakSet<object>();
   terminalCleanup = null;
+  redirected = false;
   resetOnNextSignIn = false;
 }
 
-onWebSessionChange((event) => {
-  if (event !== "SIGNED_IN") return;
-  signedInThisPage = true;
-  noteSignedInAfterRevocation();
+onWebSessionChange((event, principal) => {
+  if (principal) principalSeen = true;
+  if (event === "SIGNED_IN") noteSignedInAfterRevocation();
 });
 
 // Register after the transport's refresh interceptor. A retried 401 therefore
 // means refresh/recovery was exhausted, while an ordinary expired token still
 // gets its single transparent refresh attempt.
 backendApi.interceptors.response.use(undefined, async (error: unknown) => {
-  if (!isTerminalUnauthorized(error) || handledErrors.has(error)) {
+  if (!isTerminalUnauthorized(error) || handledErrors.has(error) || isAnonymousPublicAnswer()) {
     return Promise.reject(error);
   }
 
   handledErrors.add(error);
   terminalCleanup ??= purgeRevokedSession();
   await terminalCleanup;
+  leaveForSignIn();
 
   // Cleanup failures never replace the caller-visible Axios rejection.
   return Promise.reject(error);

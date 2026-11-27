@@ -38,6 +38,8 @@ export const DISABLED_OPERATION_CODES: readonly string[] = [
 const CODE_KIND: Record<string, WorkLeaveErrorKind> = {
   'WORK_LEAVE.CAPABILITY.NOT_GRANTED': 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   UNAUTHORIZED: 'denied',
   'WORK_LEAVE.SEPARATION_OF_DUTIES': 'separationOfDuties',
   'WORK_LEAVE.CONFLICT_OF_INTEREST': 'conflictOfInterest',

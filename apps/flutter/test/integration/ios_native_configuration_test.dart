@@ -7,6 +7,20 @@ import 'package:test/test.dart';
 
 void main() {
   group('iOS native configuration', () {
+    test('Firebase never starts before the Dart push gate (ADR-012 D1)', () {
+      final info = File('ios/Runner/Info.plist').readAsStringSync();
+      final appDelegate =
+          File('ios/Runner/AppDelegate.swift').readAsStringSync();
+
+      expect(
+        info,
+        matches(
+          RegExp(r'<key>FirebaseMessagingAutoInitEnabled</key>\s*<false/>'),
+        ),
+      );
+      expect(appDelegate, isNot(contains('FirebaseApp.configure')));
+    });
+
     test('registers background sync with BGTaskScheduler', () {
       final info = File('ios/Runner/Info.plist').readAsStringSync();
       final appDelegate =

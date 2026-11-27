@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -9,6 +8,7 @@ import 'device_token_registration.dart';
 import 'notification_router.dart';
 import 'push_background_handler.dart';
 import 'push_event_feed_wake.dart';
+import 'push_provider_admission.dart';
 
 /// FCM delivery, local notifications, and non-authoritative feed wake-ups.
 class PushNotificationService {
@@ -42,9 +42,10 @@ class PushNotificationService {
   /// Initialize Firebase + notification channels. Missing config files
   /// (google-services.json / GoogleService-Info.plist) make init throw — we
   /// catch + warn so the app keeps running (push is optional).
+  /// ADR-012 D1: nothing starts unless the release profile admits push.
   static Future<void> initialize() async {
     try {
-      await Firebase.initializeApp();
+      if (!await PushProviderGate.initializeFirebase()) return;
     } catch (e) {
       debugPrint(
         '[PushNotificationService] Firebase init failed — push notifications '
@@ -53,7 +54,9 @@ class PushNotificationService {
       );
       return;
     }
-
+    // The manifest/plist turn FCM auto-init off so nothing starts before the
+    // gate; an admitted profile restores the SDK default.
+    await FirebaseMessaging.instance.setAutoInitEnabled(true);
     await FirebaseMessaging.instance.requestPermission();
 
     await _localNotifications.initialize(
@@ -79,6 +82,7 @@ class PushNotificationService {
   /// [api] must be the DI-provided [ApiClient] so the canonical platform-TLS
   /// endpoint policy and auth interceptors are in effect.
   static Future<void> registerToken(ApiClient api) async {
+    if (!PushProviderGate.admitted) return;
     // Guard: Firebase may not have initialised (missing config files).
     try {
       final token = await FirebaseMessaging.instance.getToken();
@@ -162,6 +166,7 @@ class PushNotificationService {
 
   /// Cold-start tap: route from the message that launched the app, if any.
   static Future<void> _dispatchInitialMessage() async {
+    if (!PushProviderGate.admitted) return;
     try {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) _dispatch(initial.data);

@@ -4,7 +4,6 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   applyDisclosurePolicy,
-  differencingBudgetAllows,
   type DirectoryAudience,
   type DirectoryFilters,
   type DirectoryPurpose,
@@ -19,11 +18,11 @@ import {
   currentDisclosurePolicy,
   decodeDirectoryCursor,
   DIRECTORY_DEFAULT_PAGE,
-  filterDigest,
   loadDirectoryCandidates,
   pageUnderPolicy,
   type DirectoryMatch,
 } from './alumni-directory-mentorship.helper';
+import { spendDirectoryBudget } from './alumni-directory-budget.helper';
 
 /** Release-1 directory callers are staff (LB-04); audience is server-derived. */
 const STAFF_AUDIENCE: DirectoryAudience = 'STAFF';
@@ -127,31 +126,7 @@ export class AlumniDirectoryService {
     filters: DirectoryFilters,
     at: Date,
   ): Promise<void> {
-    const day = new Date(`${at.toISOString().slice(0, 10)}T00:00:00Z`);
-    const where = {
-      tenant_id: scope.tenantId,
-      organization_id: scope.organizationId,
-      actor_id: scope.actorId,
-      day,
-    };
-    const digest = filterDigest(purpose, filters);
-    const seen = await this.prisma.alumni_directory_query_budgets.findFirst({
-      where: { ...where, filter_digest: digest },
-      select: { id: true },
-    });
-    if (seen) return;
-    const used = await this.prisma.alumni_directory_query_budgets.count({ where });
-    if (!differencingBudgetAllows(used, true)) {
-      this.signal('directory_inference_denied');
-      throw new DomainException(
-        ErrorCode.ALUMNI_DIRECTORY_BUDGET_EXHAUSTED,
-        'Too many distinct directory queries. Try again later.',
-      );
-    }
-    await this.prisma.alumni_directory_query_budgets.createMany({
-      data: [{ ...where, filter_digest: digest }],
-      skipDuplicates: true,
-    });
+    await spendDirectoryBudget(this.prisma, (name) => this.signal(name), scope, purpose, filters, at);
   }
 
   /** Opaque counter only: no alumnus identity, filter value or tenant in the label. */

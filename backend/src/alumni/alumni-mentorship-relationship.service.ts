@@ -9,6 +9,7 @@ import type {
   AlumniMentorshipComplaintDto,
   AlumniMentorshipExitDto,
 } from './dto/alumni-mentorship.dto';
+import { endMentorshipRelationship } from './alumni-mentorship-relationship.helper';
 
 type Who = 'PARTICIPANT' | 'PARTICIPANT_OR_REVIEWER';
 
@@ -84,39 +85,7 @@ export class AlumniMentorshipRelationshipService {
     });
     if (prior) return prior;
     const rel = await this.authorize(scope, id, 'PARTICIPANT_OR_REVIEWER', ['ACTIVE', 'SUSPENDED']);
-    return replayOrCreate(
-      () => this.prisma.mentorship_relationship_exits.findFirst({ where: { ...leafWhere(scope), intent_id: dto.intent_id } }),
-      () =>
-        this.prisma.$transaction(async (tx) => {
-          const ended = await tx.mentorship_relationships.updateMany({
-            where: { ...leafWhere(scope), id: rel.id, version: rel.version },
-            data: { state: 'ENDED', version: { increment: 1 }, updated_at: new Date() },
-          });
-          if (ended.count !== 1) {
-            throw new DomainException(ErrorCode.MENTORSHIP_VERSION_CONFLICT, 'The relationship changed.');
-          }
-          if (dto.mode === 'REASSIGN') {
-            await tx.mentorship_requests.updateMany({
-              where: { ...leafWhere(scope), id: rel.request_id },
-              data: { state: 'OPEN', version: { increment: 1 } },
-            });
-          }
-          const row = await tx.mentorship_relationship_exits.create({
-            data: {
-              ...leafWhere(scope),
-              relationship_id: rel.id,
-              actor_id: scope.actorId,
-              mode: dto.mode,
-              reason_code: dto.reason_code,
-              intent_id: dto.intent_id,
-            },
-          });
-          await alumniDmAudit(tx, scope, 'mentorship.relationship.ended', 'mentorship_relationship', rel.id, {
-            mode: dto.mode,
-          });
-          return row;
-        }),
-    );
+    return endMentorshipRelationship(this.prisma, scope, rel, dto);
   }
 
   /** Same 404 for out-of-scope, absent and not-a-party; wrong state is 409. */

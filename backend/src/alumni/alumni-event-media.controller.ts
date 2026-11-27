@@ -36,12 +36,7 @@ import {
   AlumniEventOpsMediaDraftDto,
   AlumniEventOpsMediaPublishDto,
 } from './dto/alumni-event-operations.dto';
-
-const IDEMPOTENCY_HEADER = {
-  name: 'Idempotency-Key',
-  required: false,
-  description: 'Transport replay key (shared IdempotencyInterceptor); intent_id is the domain key',
-};
+import * as docs from './alumni-event-media.swagger';
 
 /**
  * Feature 48 FR-012 / US-48.7: draft and publish an event media version.
@@ -74,9 +69,9 @@ export class AlumniEventMediaController {
   @Post(':id/media')
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Draft an exact event media version (alumni.event.media.publish)' })
-  @ApiResponse({ status: 201, type: AlumniEventOpsMediaVersionResponseDto, description: 'Draft recorded (or the committed draft on replay)' })
+  @ApiHeader(docs.IDEMPOTENCY_HEADER)
+  @ApiOperation(docs.DRAFT_OPERATION)
+  @ApiResponse(docs.DRAFT_RESPONSE)
   async draft(
     @Param() params: AlumniEventOpsEventParamDto,
     @Body() body: AlumniEventOpsMediaDraftDto,
@@ -89,10 +84,10 @@ export class AlumniEventMediaController {
   @Post(':id/media/:childId/publish')
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
-  @ApiHeader(IDEMPOTENCY_HEADER)
-  @ApiOperation({ summary: 'Publish a drafted media version after re-reading subject consent (alumni.event.media.publish)' })
-  @ApiResponse({ status: 200, type: AlumniEventOpsMediaVersionResponseDto, description: 'Published (or the committed version on retry)' })
-  @ApiUnprocessableEntityResponse({ description: 'ALUMNI.CONSENT.MISSING: a subject has no current media consent' })
+  @ApiHeader(docs.IDEMPOTENCY_HEADER)
+  @ApiOperation(docs.PUBLISH_OPERATION)
+  @ApiResponse(docs.PUBLISH_RESPONSE)
+  @ApiUnprocessableEntityResponse(docs.PUBLISH_UNPROCESSABLE)
   async publish(
     @Param() params: AlumniEventOpsChildParamDto,
     @Body() body: AlumniEventOpsMediaPublishDto,

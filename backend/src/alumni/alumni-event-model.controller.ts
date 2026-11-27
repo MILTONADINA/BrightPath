@@ -32,7 +32,6 @@ import {
 } from './alumni-event-capability.guard';
 import { alumniEventContext } from './alumni-event-model.helper';
 import { AlumniEventOpsRefusals } from './alumni-event-route-merge.helper';
-import { rejectClientAudienceQuery } from './alumni-event-publication.helper';
 import { AlumniEventOpsNoQueryDto } from './dto/alumni-event-operations.dto';
 import { AlumniEventModelService } from './alumni-event-model.service';
 import { AlumniEventPublishGrantGuard } from './alumni-event-staff-grant.guard';
@@ -40,9 +39,9 @@ import {
   createAlumniEvent,
   getAlumniEvent,
   listAlumniEvents,
-  publishAlumniEventVersion,
   updateAlumniEvent,
 } from './alumni-event-version.helper';
+import { publishVersionRoute } from './alumni-event-model-routes.helper';
 import {
   AlumniEventCreateDto,
   AlumniEventIntentDto,
@@ -53,6 +52,7 @@ import {
   AlumniEventModelPageResponseDto,
   AlumniEventModelViewResponseDto,
 } from './dto/alumni-event-model-response.dto';
+import * as docs from './alumni-event-model.swagger';
 
 /** BPB-ALUMNI-EVENT-MODEL FR-001..FR-006: versioned events (capability-gated, deny by default). */
 @ApiTags('Alumni Events')
@@ -68,16 +68,16 @@ export class AlumniEventModelController {
   @Post('events')
   @HttpCode(HttpStatus.CREATED)
   @RequiresAlumniEventCapability('alumni.event.create')
-  @ApiOperation({ summary: 'Create a draft event version (local interval, location and policy references)' })
-  @ApiUnprocessableEntityResponse({ description: 'Unresolved reference or disabled provider session' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(docs.CREATE_OPERATION)
+  @ApiUnprocessableEntityResponse(docs.CREATE_UNPROCESSABLE)
+  @ApiResponse(docs.CREATE_RESPONSE)
   create(@Body() body: AlumniEventCreateDto, @Req() req: RoleScopedRequest) {
     return createAlumniEvent(this.model.deps, alumniEventContext(req), body);
   }
 
   @Patch('events/:id')
   @RequiresAlumniEventCapability('alumni.event.update')
-  @ApiOperation({ summary: 'Append a new event version (CAS on expected_version)' })
+  @ApiOperation(docs.UPDATE_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelViewResponseDto })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -92,9 +92,9 @@ export class AlumniEventModelController {
   @RequiresAlumniEventCapability('alumni.event.publish')
   @AlumniEventOpsRefusals({ long: { limit: 20, ttl: 60_000 } })
   @UseGuards(AlumniEventPublishGrantGuard)
-  @ApiOperation({ summary: 'Publish the exact version; refusals name every missing contract' })
-  @ApiUnprocessableEntityResponse({ description: 'Ambiguous local time, unvalidated location or missing policy' })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiOperation(docs.PUBLISH_OPERATION)
+  @ApiUnprocessableEntityResponse(docs.PUBLISH_UNPROCESSABLE)
+  @ApiResponse(docs.PUBLISH_RESPONSE)
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('version', ParseIntPipe) version: number,
@@ -102,19 +102,12 @@ export class AlumniEventModelController {
     @Query() query: AlumniEventOpsNoQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    rejectClientAudienceQuery(query);
-    return publishAlumniEventVersion(
-      this.model.deps,
-      alumniEventContext(req),
-      id,
-      version,
-      body.intent_id,
-    );
+    return publishVersionRoute(this.model.deps, req, id, version, body, query);
   }
 
   @Get('events')
   @RequiresAlumniEventCapability('alumni.event.read')
-  @ApiOperation({ summary: 'Keyset page of leaf-scoped events (limit <= 100)' })
+  @ApiOperation(docs.LIST_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelPageResponseDto })
   list(
     @Query() query: AlumniEventListQueryDto,
@@ -125,7 +118,7 @@ export class AlumniEventModelController {
 
   @Get('events/:id')
   @RequiresAlumniEventCapability('alumni.event.read')
-  @ApiOperation({ summary: 'One event with its current version' })
+  @ApiOperation(docs.GET_OPERATION)
   @ApiOkResponse({ type: AlumniEventModelViewResponseDto })
   get(
     @Param('id', ParseUUIDPipe) id: string,

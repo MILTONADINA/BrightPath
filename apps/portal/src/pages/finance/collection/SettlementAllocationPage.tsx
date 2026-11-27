@@ -19,7 +19,7 @@ import { useParams } from 'react-router-dom';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getSettlement, listSettlementAllocations } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
-import { formatMoney } from './collection-money';
+import { formatCollectionMoney } from './collection-money';
 import type { AllocationPage, Settlement, SettlementSummary } from './collection-types';
 import {
   CollectionEmpty,
@@ -74,7 +74,7 @@ function SettlementSummaryView({
       </Box>
       {hasUnapplied && (
         <Alert severity="info" role="status" sx={{ mt: 2 }}>
-          {formatMoney(amount(summary.unallocated, summary.currency))} received and not yet
+          {formatCollectionMoney(amount(summary.unallocated, summary.currency))} received and not yet
           applied to a fee.
         </Alert>
       )}
@@ -106,7 +106,7 @@ function AllocationFacts({ page }: { page: AllocationPage }) {
             {page.data.map((row) => (
               <TableRow key={row.id}>
                 <TableCell>{row.obligation_id}</TableCell>
-                <TableCell>{formatMoney({ amount: row.amount, currency: row.currency })}</TableCell>
+                <TableCell>{formatCollectionMoney({ amount: row.amount, currency: row.currency })}</TableCell>
                 <TableCell>{row.kind === 'unwind' ? 'Unwound' : 'Applied'}</TableCell>
                 <TableCell>
                   <Box component="time" dateTime={row.created_at}>

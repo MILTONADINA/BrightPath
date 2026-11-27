@@ -508,7 +508,7 @@ describe('G-10 guardian acceptance binds one party', () => {
         updateMany: jest.fn(async () => ({ count: 1 })),
       },
       public_users: {
-        findUnique: jest.fn(async () => null),
+        findFirst: jest.fn(async () => null),
         createMany: jest.fn(async () => ({ count: 1 })),
       },
       learner_relationships: {

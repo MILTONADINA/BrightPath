@@ -45,3 +45,12 @@ table predicate; the new case asserts every `public_users` read is
 `{ id: SUBJECT, tenant_id: TENANT }`. Mutation: dropping `tenant_id` from the
 read fails 2 of 7 tests (the new case and "never rehomes a mirror held by
 another tenant").
+
+Verification follow-up: the unit double encodes the primary-key no-op, so
+`identity-invitation-accept-user-mirror.pglite.spec.ts` runs the shipped
+helper against PostgreSQL (PGlite; `id` PRIMARY KEY, `email` UNIQUE). A
+mirror held by another tenant or by no tenant yields a null actor and the row
+keeps its tenant; a same-tenant mirror is reused; a missing mirror is created
+in the invitation tenant; an e-mail held by another identity is never merged.
+Dropping the tenant predicate from the read, or returning the subject id when
+zero rows are written, fails this spec as well as the unit spec.

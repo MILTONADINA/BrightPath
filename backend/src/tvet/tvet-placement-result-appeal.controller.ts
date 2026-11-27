@@ -34,8 +34,6 @@ import { requireTenantId } from '../common/require-tenant-id';
 import {
   PlacementResultAppealOpenDto,
   PlacementResultAppealResolveDto,
-  PlacementResultAppealResponseDto,
-  PlacementResultVersionResponseDto,
 } from './dto/placement-result.dto';
 import { ATTACHMENT_READ_ROLES } from './tvet-attachment-access';
 import {
@@ -45,12 +43,10 @@ import {
 import { requireResultIdempotencyKey } from './tvet-placement-result-common.helper';
 import { TvetPlacementResultService } from './tvet-placement-result.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  TvetPlacementReadsPageQueryDto,
-  TvetPlacementResultAppealListResponseDto,
-} from './dto/tvet-placement-reads.dto';
+import { TvetPlacementReadsPageQueryDto } from './dto/tvet-placement-reads.dto';
 import { PlacementGrantSource } from './tvet-placement-capability.guard';
 import { listPlacementResultAppeals } from './tvet-placement-result-appeal-read.helper';
+import * as docs from './tvet-placement-result-appeal.swagger';
 
 const callerOf = (req: Request) => ({
   tenantId: requireTenantId(req.user?.tenant_id),
@@ -69,10 +65,8 @@ const callerOf = (req: Request) => ({
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({
-  description: 'PLACEMENT.CAPABILITY.UNGRANTED or PLACEMENT.ACTOR.CONFLICTED',
-})
-@ApiNotFoundResponse({ description: 'Unknown or out-of-scope placement, version or appeal' })
+@ApiForbiddenResponse(docs.CONTROLLER_FORBIDDEN)
+@ApiNotFoundResponse(docs.CONTROLLER_NOT_FOUND)
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetPlacementResultAppealController {
@@ -85,9 +79,9 @@ export class TvetPlacementResultAppealController {
   // Route door only: authority is the placement.result.appeal.read grant (deny by default).
   @Get('attachments/:id/results/appeals')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({ summary: 'Keyset page (max 100) of appeals, newest first, each with its pending state (capability placement.result.appeal.read)' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiOkResponse({ type: TvetPlacementResultAppealListResponseDto })
+  @ApiOperation(docs.LIST_OP)
+  @ApiParam(docs.LIST_PARAM)
+  @ApiOkResponse(docs.LIST_OK)
   list(@Param('id', ParseUUIDPipe) id: string, @Query() query: TvetPlacementReadsPageQueryDto, @Req() req: Request) {
     const { tenantId, actorId, organizationScope } = callerOf(req);
     return listPlacementResultAppeals(this.prisma, this.grants, id, query, { tenantId, actorId, organizationScope });
@@ -96,18 +90,12 @@ export class TvetPlacementResultAppealController {
   // Route door only: authority is the placement.result.appeal.open grant plus the appeal policy.
   @Post('attachments/:id/results/appeals')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({
-    summary:
-      'Open an appeal against the latest published result version (capability placement.result.appeal.open; idempotent by intent_id)',
-  })
-  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation(docs.OPEN_OP)
+  @ApiParam(docs.OPEN_PARAM)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiBody({ type: PlacementResultAppealOpenDto })
-  @ApiCreatedResponse({ type: PlacementResultAppealResponseDto })
-  @ApiConflictResponse({
-    description:
-      'PLACEMENT.APPEAL.POLICY_UNCONFIGURED, PLACEMENT.APPEAL.WINDOW_CLOSED, PLACEMENT.APPEAL.EXISTS, WORKFLOW.VERSION.STALE, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-  })
+  @ApiBody(docs.OPEN_BODY)
+  @ApiCreatedResponse(docs.OPEN_CREATED)
+  @ApiConflictResponse(docs.OPEN_CONFLICT)
   open(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PlacementResultAppealOpenDto,
@@ -121,20 +109,14 @@ export class TvetPlacementResultAppealController {
   // Route door only: authority is the placement.result.appeal.resolve grant plus the appeal policy.
   @Post('attachments/:id/results/appeals/:appealId/resolve')
   @Roles(...ATTACHMENT_READ_ROLES)
-  @ApiOperation({
-    summary:
-      'Resolve an open appeal by appending a superseding result version (capability placement.result.appeal.resolve; idempotent by intent_id)',
-  })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiParam({ name: 'appealId', format: 'uuid' })
+  @ApiOperation(docs.RESOLVE_OP)
+  @ApiParam(docs.RESOLVE_PARAM)
+  @ApiParam(docs.RESOLVE_PARAM_2)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiBody({ type: PlacementResultAppealResolveDto })
-  @ApiCreatedResponse({ type: PlacementResultVersionResponseDto })
-  @ApiBadRequestResponse({ description: 'A varied decision without a different outcome kind' })
-  @ApiConflictResponse({
-    description:
-      'PLACEMENT.APPEAL.POLICY_UNCONFIGURED, PLACEMENT.APPEAL.NOT_OPEN, PLACEMENT.OUTCOME.RULE_UNMET, WORKFLOW.VERSION.STALE, IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
-  })
+  @ApiBody(docs.RESOLVE_BODY)
+  @ApiCreatedResponse(docs.RESOLVE_CREATED)
+  @ApiBadRequestResponse(docs.RESOLVE_BAD_REQUEST)
+  @ApiConflictResponse(docs.RESOLVE_CONFLICT)
   resolve(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('appealId', ParseUUIDPipe) appealId: string,

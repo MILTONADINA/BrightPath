@@ -43,6 +43,7 @@ import {
   WorkLeaveRestrictedObservationDto,
 } from './dto/work-leave-time.dto';
 import * as WLRes from './dto/work-leave-route-response.dto';
+import * as Docs from './work-leave-time.controller.swagger';
 
 /**
  * Staff time evidence (FR-004..FR-009). Capture channels other than MANUAL are
@@ -51,9 +52,9 @@ import * as WLRes from './dto/work-leave-route-response.dto';
  */
 @ApiTags('Staff Work and Leave')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted or channel not admitted' })
-@ApiNotFoundResponse({ description: 'Not found in caller scope' })
+@ApiUnauthorizedResponse(Docs.CONTROLLER_UNAUTHORIZED)
+@ApiForbiddenResponse(Docs.CONTROLLER_FORBIDDEN)
+@ApiNotFoundResponse(Docs.CONTROLLER_NOT_FOUND)
 @Controller('staff')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
@@ -62,56 +63,56 @@ export class WorkLeaveTimeController {
 
   @Post('time-observations/manual')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Manual time entry with source and uncertainty (FR-005)' })
-  @ApiCreatedResponse({ description: 'The recorded observation', type: WLRes.StaffWorkLeaveTimeObservationResponseDto })
+  @ApiOperation(Docs.MANUAL_OPERATION)
+  @ApiCreatedResponse(Docs.MANUAL_CREATED)
   manual(@Body() body: WorkLeaveManualObservationDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
     return recordManualObservation(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('time-observations/qr')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'QR clock event bound to device and person (FR-006)' })
-  @ApiUnprocessableEntityResponse({ description: 'Replayed, copied or wrongly bound capture' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(Docs.QR_OPERATION)
+  @ApiUnprocessableEntityResponse(Docs.QR_UNPROCESSABLE_ENTITY)
+  @ApiResponse(Docs.QR_RESPONSE_201)
   qr(@Body() body: WorkLeaveQrObservationDto, @Req() req: Request) {
     return recordQrObservation(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('time-observations/card')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Card clock event bound to the current card assignment (FR-007)' })
-  @ApiUnprocessableEntityResponse({ description: 'Replayed, reassigned or duplicated card' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiOperation(Docs.CARD_OPERATION)
+  @ApiUnprocessableEntityResponse(Docs.CARD_UNPROCESSABLE_ENTITY)
+  @ApiResponse(Docs.CARD_RESPONSE_201)
   card(@Body() body: WorkLeaveCardObservationDto, @Req() req: Request) {
     return recordCardObservation(this.ctx.deps, actorOf(req), body);
   }
 
   @Post('time-observations/location')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Location-origin observation; off unless separately approved (FR-008)' })
-  @ApiCreatedResponse({ description: 'The recorded observation', type: WLRes.StaffWorkLeaveTimeObservationResponseDto })
+  @ApiOperation(Docs.LOCATION_OPERATION)
+  @ApiCreatedResponse(Docs.LOCATION_CREATED)
   location(@Body() body: WorkLeaveRestrictedObservationDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
     return recordRestrictedObservation(this.ctx.deps, actorOf(req), 'LOCATION', body);
   }
 
   @Post('time-observations/biometric')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Biometric-origin observation; off unless separately approved (FR-009)' })
-  @ApiCreatedResponse({ description: 'The recorded observation', type: WLRes.StaffWorkLeaveTimeObservationResponseDto })
+  @ApiOperation(Docs.BIOMETRIC_OPERATION)
+  @ApiCreatedResponse(Docs.BIOMETRIC_CREATED)
   biometric(@Body() body: WorkLeaveRestrictedObservationDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveTimeObservationResponseDto> {
     return recordRestrictedObservation(this.ctx.deps, actorOf(req), 'BIOMETRIC', body);
   }
 
   @Get('time-observations/days')
-  @ApiOperation({ summary: 'Scheduled, observed and leave per day; never "absent" (FR-004)' })
-  @ApiOkResponse({ description: 'Per-day schedule, observations and leave', type: WLRes.StaffWorkLeaveDaysResponseDto })
+  @ApiOperation(Docs.DAYS_OPERATION)
+  @ApiOkResponse(Docs.DAYS_OK)
   days(@Query() query: WorkLeaveDayQueryDto, @Req() req: Request): Promise<WLRes.StaffWorkLeaveDaysResponseDto> {
     return readDays(this.ctx.deps, actorOf(req), query);
   }
 
   @Get('capture-capabilities/:organizationId')
-  @ApiOperation({ summary: 'Effective capture channel settings for a school (default off)' })
-  @ApiOkResponse({ description: 'Effective capture channels', type: WLRes.StaffWorkLeaveCaptureCapabilitiesResponseDto })
+  @ApiOperation(Docs.CAPABILITIES_OPERATION)
+  @ApiOkResponse(Docs.CAPABILITIES_OK)
   capabilities(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Req() req: Request,

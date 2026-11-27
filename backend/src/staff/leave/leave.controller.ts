@@ -42,12 +42,7 @@ import {
   WorkLeaveLeaveListQueryDto,
   WorkLeaveVersionedIntentDto,
 } from '../work-leave/dto/work-leave-leave.dto';
-import {
-  WorkLeaveLeaveBalanceViewDto,
-  WorkLeaveLeaveDecisionViewDto,
-  WorkLeaveLeaveRequestPageDto,
-  WorkLeaveLeaveRequestViewDto,
-} from '../work-leave/dto/work-leave-leave-response.dto';
+import * as Docs from './leave.controller.swagger';
 
 /**
  * FR-011 / FR-012 / US-43.7: the /staff/leave routes, re-pointed onto the
@@ -62,10 +57,10 @@ import {
  */
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
-@ApiBadRequestResponse({ description: 'Validation failed or unknown field' })
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted or separation of duties' })
-@ApiNotFoundResponse({ description: 'Not found in caller scope' })
+@ApiBadRequestResponse(Docs.CONTROLLER_BAD_REQUEST)
+@ApiUnauthorizedResponse(Docs.CONTROLLER_UNAUTHORIZED)
+@ApiForbiddenResponse(Docs.CONTROLLER_FORBIDDEN)
+@ApiNotFoundResponse(Docs.CONTROLLER_NOT_FOUND)
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard, RolesGuard)
 @SkipRoles()
@@ -75,17 +70,17 @@ export class LeaveController {
   @Post('requests')
   @HrPrototypeContained('staff.leave.request.create')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Request leave for yourself under the effective signed policy version' })
-  @ApiCreatedResponse({ type: WorkLeaveLeaveRequestViewDto })
-  @ApiConflictResponse({ description: 'No signed policy version or leave type (no defaults)' })
+  @ApiOperation(Docs.CREATE_REQUEST_OPERATION)
+  @ApiCreatedResponse(Docs.CREATE_REQUEST_CREATED)
+  @ApiConflictResponse(Docs.CREATE_REQUEST_CONFLICT)
   createRequest(@Body() body: WorkLeaveCreateLeaveRequestDto, @Req() req: Request) {
     return createLeaveRequest(this.ctx.deps, actorOf(req), body);
   }
 
   @Get('requests')
   @HrPrototypeContained('staff.leave.request.list')
-  @ApiOperation({ summary: 'Keyset list (<= 100); managed scope is category and dates only' })
-  @ApiOkResponse({ type: WorkLeaveLeaveRequestPageDto })
+  @ApiOperation(Docs.FIND_ALL_OPERATION)
+  @ApiOkResponse(Docs.FIND_ALL_OK)
   findAll(@Query() query: WorkLeaveLeaveListQueryDto, @Req() req: Request) {
     return listLeaveRequests(this.ctx.deps, actorOf(req), query);
   }
@@ -93,9 +88,9 @@ export class LeaveController {
   @Post('requests/:id/decisions')
   @HrPrototypeContained('staff.leave.request.decide')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Approve, partly approve or reject with reason; ledger entry in one transaction' })
-  @ApiCreatedResponse({ type: WorkLeaveLeaveDecisionViewDto })
-  @ApiConflictResponse({ description: 'Stale version, double decision, insufficient balance or conflicted decider' })
+  @ApiOperation(Docs.DECIDE_OPERATION)
+  @ApiCreatedResponse(Docs.DECIDE_CREATED)
+  @ApiConflictResponse(Docs.DECIDE_CONFLICT)
   decide(
     @Param('id', ParseUUIDPipe) requestId: string,
     @Body() body: WorkLeaveDecisionDto,
@@ -107,9 +102,9 @@ export class LeaveController {
   @Post('requests/:id/cancel')
   @HrPrototypeContained('staff.leave.request.cancel')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancel (owner or decider); a debit is refunded through the ledger' })
-  @ApiOkResponse({ type: WorkLeaveLeaveRequestViewDto })
-  @ApiConflictResponse({ description: 'Stale version or state not cancellable' })
+  @ApiOperation(Docs.CANCEL_OPERATION)
+  @ApiOkResponse(Docs.CANCEL_OK)
+  @ApiConflictResponse(Docs.CANCEL_CONFLICT)
   cancel(
     @Param('id', ParseUUIDPipe) requestId: string,
     @Body() body: WorkLeaveVersionedIntentDto,
@@ -120,8 +115,8 @@ export class LeaveController {
 
   @Get('balance/:staffId')
   @HrPrototypeContained('staff.leave.balance.read')
-  @ApiOperation({ summary: 'Exact balance per leave type as the ledger SUM (self or employment.leave.read)' })
-  @ApiOkResponse({ type: WorkLeaveLeaveBalanceViewDto })
+  @ApiOperation(Docs.GET_BALANCE_OPERATION)
+  @ApiOkResponse(Docs.GET_BALANCE_OK)
   getBalance(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
     return readLedgerBalance(this.ctx.deps, actorOf(req), staffId);
   }

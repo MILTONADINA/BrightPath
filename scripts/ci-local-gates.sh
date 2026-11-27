@@ -813,11 +813,30 @@ else echo "PASS"; fi
 hr; echo "[15a] Backend lint (the exact lint:ci command used by deploy CI)"
 # A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
 # Gate on the real exit status, never grepped output: failure to start must fail.
-LINT_OUT=$( cd backend && NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=4096" npm run lint:ci 2>&1 )
+# No heap override here: backend-deploy.yml runs `npm run lint:ci` with no
+# NODE_OPTIONS, so the heap lint:ci needs is owned by the script itself. A
+# local-only override (the former 4096) can only drift from the deploy command.
+# lint:ci's 8960 MB is the measured peak used heap (7082 MB, max RSS 8.9 GB)
+# plus 25% (docs/evidence/gate-6-15-memory-20261126.md). That exceeds the 8 GB
+# GitHub-hosted private ubuntu-latest runner: deploy CI needs a larger
+# BP_LINUX_RUNNER for this step to fit.
+LINT_OUT=$( cd backend && npm run lint:ci 2>&1 )
 LINT_STATUS=$?
 if [ "$LINT_STATUS" -ne 0 ]; then
-  echo "FAIL: backend lint:ci (exit $LINT_STATUS):"
-  echo "$LINT_OUT"
+  # ESLint's own summary line carries the error and warning counts. When it is
+  # absent ESLint did not finish (crash, OOM, bad config): show the whole output.
+  LINT_SUMMARY=$(printf '%s\n' "$LINT_OUT" | grep -E '[0-9]+ problems? \([0-9]+ errors?, [0-9]+ warnings?\)' | tail -1)
+  if [ -n "$LINT_SUMMARY" ]; then
+    LINT_ERRORS=$(printf '%s\n' "$LINT_SUMMARY" | sed -E 's/.*\(([0-9]+) errors?, ([0-9]+) warnings?\).*/\1/')
+    LINT_WARNINGS=$(printf '%s\n' "$LINT_SUMMARY" | sed -E 's/.*\(([0-9]+) errors?, ([0-9]+) warnings?\).*/\2/')
+    echo "FAIL: backend lint:ci (exit $LINT_STATUS): $LINT_ERRORS errors, $LINT_WARNINGS warnings (--max-warnings=0)."
+    echo "  First 60 lines of the report (run 'cd backend && npm run lint:ci' for all of it):"
+    printf '%s\n' "$LINT_OUT" | head -60 | sed 's/^/  /'
+    echo "  $LINT_SUMMARY"
+  else
+    echo "FAIL: backend lint:ci (exit $LINT_STATUS) without an ESLint summary line:"
+    echo "$LINT_OUT"
+  fi
   fail=1
 else echo "PASS"; fi
 

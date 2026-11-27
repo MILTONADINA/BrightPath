@@ -129,10 +129,13 @@ export default tseslint.config(
   },
   // INV-TRUTH-027 / gate [59]: promises in portal production code must be
   // awaited, returned, handled or explicitly voided (a reason comment is advisory). Type-aware,
-  // so it runs only on production src (tests are excluded) and resolves types
-  // through projectService. apps/portal/tsconfig.json is a solution file with
-  // `files: []`; the project that really includes src is tsconfig.app.json,
-  // which projectService reaches through the solution's `references`.
+  // so it runs only on production src (tests are excluded). Types resolve
+  // through tsconfig.eslint.json: tsconfig.app.json's options over the same
+  // production files this block lints. projectService reached
+  // tsconfig.app.json, whose program also holds every portal test file, and
+  // that program exhausted Node's default ~4 GB heap under the zero-warning
+  // lint command web CI runs (which sets no heap): gate [15b] died of OOM.
+  // The narrower program reports the identical finding set.
   // Existing debt is held by scripts/portal-floating-promises-ratchet.mjs
   // against apps/portal/.floating-promises-baseline.json (shrink-only).
   {
@@ -146,7 +149,7 @@ export default tseslint.config(
     ],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        project: "./tsconfig.eslint.json",
         tsconfigRootDir: import.meta.dirname,
       },
     },

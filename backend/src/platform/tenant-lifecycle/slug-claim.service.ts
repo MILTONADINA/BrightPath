@@ -74,7 +74,9 @@ export class SlugClaimService {
     await expireStaleSlugReservations(tx, dto.slug, now);
     const replay = await readClaimReplay(tx, tenantId, dto.intent_id, digest);
     if (replay) {
-      return projectSlugClaim(await readOwnSlugClaim(tx, tenantId, replay.claim_id));
+      return projectSlugClaim(
+        await readOwnSlugClaim(tx, tenantId, replay.claim_id),
+      );
     }
     const live = await tx.tenant_slug_claims.findFirst({
       where: { slug: dto.slug, state: { in: ['reserved', 'confirmed'] } },
@@ -114,7 +116,16 @@ export class SlugClaimService {
       this.prisma,
       'tenant-claim-intent',
       [tenantId, dto.intent_id],
-      (tx) => this.transitionInTx(tx, 'confirm', tenantId, claimId, actorUserId, dto, now),
+      (tx) =>
+        this.transitionInTx(
+          tx,
+          'confirm',
+          tenantId,
+          claimId,
+          actorUserId,
+          dto,
+          now,
+        ),
     );
   }
 
@@ -129,7 +140,16 @@ export class SlugClaimService {
       this.prisma,
       'tenant-claim-intent',
       [tenantId, dto.intent_id],
-      (tx) => this.transitionInTx(tx, 'release', tenantId, claimId, actorUserId, dto, now),
+      (tx) =>
+        this.transitionInTx(
+          tx,
+          'release',
+          tenantId,
+          claimId,
+          actorUserId,
+          dto,
+          now,
+        ),
     );
   }
 
@@ -142,6 +162,14 @@ export class SlugClaimService {
     dto: TenancyLifecycleSlugTransitionDto,
     now: Date,
   ): Promise<TenancyLifecycleSlugClaimResponseDto> {
-    return transitionSlugClaimInTx(tx, transition, tenantId, claimId, actorUserId, dto, now);
+    return transitionSlugClaimInTx(
+      tx,
+      transition,
+      tenantId,
+      claimId,
+      actorUserId,
+      dto,
+      now,
+    );
   }
 }

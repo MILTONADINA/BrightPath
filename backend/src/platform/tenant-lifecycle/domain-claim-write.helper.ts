@@ -27,12 +27,21 @@ type Observation = Awaited<ReturnType<DomainProofPort['observe']>>;
 type Challenge = Awaited<ReturnType<DomainProofPort['issueChallenge']>>;
 
 /** The claim-intent lock of DomainClaimService; a unique violation is the one refusal code. */
-export function locked<T>(prisma: PrismaService, tenantId: string, intentId: string, work: (tx: Tx) => Promise<T>) {
-  return withNaturalKeyLock(prisma, 'tenant-claim-intent', [tenantId, intentId], work)
-    .catch((error: unknown) => {
-      if (isUniqueViolation(error)) throw domainProofInvalid();
-      throw error;
-    });
+export function locked<T>(
+  prisma: PrismaService,
+  tenantId: string,
+  intentId: string,
+  work: (tx: Tx) => Promise<T>,
+) {
+  return withNaturalKeyLock(
+    prisma,
+    'tenant-claim-intent',
+    [tenantId, intentId],
+    work,
+  ).catch((error: unknown) => {
+    if (isUniqueViolation(error)) throw domainProofInvalid();
+    throw error;
+  });
 }
 
 /** The pre-provider read of DomainClaimService.verify. */
@@ -81,11 +90,22 @@ export async function requestDomainClaimInTx(
   });
   if (live) throw domainProofInvalid();
   const created = await tx.tenant_domain_claims.create({
-    data: { tenant_id: tenantId, domain: dto.domain, state: 'pending', claimed_by: actorUserId, version: 1 },
+    data: {
+      tenant_id: tenantId,
+      domain: dto.domain,
+      state: 'pending',
+      claimed_by: actorUserId,
+      version: 1,
+    },
   });
   await recordClaimTransition(tx, {
-    tenantId, actorUserId, kind: 'domain', claimId: created.id,
-    transition: 'request', intentId: dto.intent_id, digest,
+    tenantId,
+    actorUserId,
+    kind: 'domain',
+    claimId: created.id,
+    transition: 'request',
+    intentId: dto.intent_id,
+    digest,
   });
   return created;
 }
@@ -109,17 +129,28 @@ export async function verifyDomainClaimInTx(
   const current = await readOwnDomainClaim(tx, tenantId, claimId);
   assertObservationBinds(current, dto.challenge_ref, observation, now);
   const owner = await tx.tenant_domain_claims.findFirst({
-    where: { domain: current.domain, state: 'verified', id: { not: current.id } },
+    where: {
+      domain: current.domain,
+      state: 'verified',
+      id: { not: current.id },
+    },
     select: { id: true },
   });
   if (owner) throw domainProofInvalid();
   const won = await casDomainClaim(tx, current, {
-    state: 'verified', verified_at: now, proof_ref: observation.proof_ref,
+    state: 'verified',
+    verified_at: now,
+    proof_ref: observation.proof_ref,
   });
   if (!won) throw domainProofInvalid();
   await recordClaimTransition(tx, {
-    tenantId, actorUserId, kind: 'domain', claimId,
-    transition: 'verify', intentId: dto.intent_id, digest,
+    tenantId,
+    actorUserId,
+    kind: 'domain',
+    claimId,
+    transition: 'verify',
+    intentId: dto.intent_id,
+    digest,
   });
   return projectDomainClaim(await readOwnDomainClaim(tx, tenantId, claimId));
 }
@@ -139,12 +170,20 @@ export async function rotateDomainClaimInTx(
     return projectDomainClaim(await readOwnDomainClaim(tx, tenantId, claimId));
   }
   const current = await readOwnDomainClaim(tx, tenantId, claimId);
-  if (current.version !== pre.claim.version || !(await casDomainClaim(tx, current, challengeData(challenge)))) {
+  if (
+    current.version !== pre.claim.version ||
+    !(await casDomainClaim(tx, current, challengeData(challenge)))
+  ) {
     throw domainProofInvalid();
   }
   await recordClaimTransition(tx, {
-    tenantId, actorUserId, kind: 'domain', claimId,
-    transition: 'rotate', intentId: dto.intent_id, digest,
+    tenantId,
+    actorUserId,
+    kind: 'domain',
+    claimId,
+    transition: 'rotate',
+    intentId: dto.intent_id,
+    digest,
   });
   return projectDomainClaim(await readOwnDomainClaim(tx, tenantId, claimId));
 }
@@ -161,13 +200,31 @@ export async function removeDomainClaimInTx(
 ) {
   const replay = await readClaimReplay(tx, tenantId, dto.intent_id, digest);
   const current = await readOwnDomainClaim(tx, tenantId, claimId);
-  if (replay || current.state === 'removed') return { row: current, removed: false };
-  if (!(await casDomainClaim(tx, current, { state: 'removed', removed_at: now, removal_reason: dto.reason }))) {
-    return { row: await readOwnDomainClaim(tx, tenantId, claimId), removed: false };
+  if (replay || current.state === 'removed')
+    return { row: current, removed: false };
+  if (
+    !(await casDomainClaim(tx, current, {
+      state: 'removed',
+      removed_at: now,
+      removal_reason: dto.reason,
+    }))
+  ) {
+    return {
+      row: await readOwnDomainClaim(tx, tenantId, claimId),
+      removed: false,
+    };
   }
   await recordClaimTransition(tx, {
-    tenantId, actorUserId, kind: 'domain', claimId,
-    transition: 'remove', intentId: dto.intent_id, digest,
+    tenantId,
+    actorUserId,
+    kind: 'domain',
+    claimId,
+    transition: 'remove',
+    intentId: dto.intent_id,
+    digest,
   });
-  return { row: await readOwnDomainClaim(tx, tenantId, claimId), removed: true };
+  return {
+    row: await readOwnDomainClaim(tx, tenantId, claimId),
+    removed: true,
+  };
 }

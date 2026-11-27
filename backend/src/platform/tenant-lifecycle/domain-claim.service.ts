@@ -51,12 +51,24 @@ export class DomainClaimService {
     dto: TenancyLifecycleRequestDomainClaimDto,
   ): Promise<ClaimView> {
     this.assertConfigured();
-    const digest = lifecycleRequestDigest('TENANT_DOMAIN_REQUEST', { tenant_id: tenantId, domain: dto.domain });
-    const row = await locked(this.prisma, tenantId, dto.intent_id, (tx) => requestDomainClaimInTx(tx, tenantId, actorUserId, dto, digest));
-    if (row.challenge_ref !== null || row.state !== 'pending') return projectDomainClaim(row);
+    const digest = lifecycleRequestDigest('TENANT_DOMAIN_REQUEST', {
+      tenant_id: tenantId,
+      domain: dto.domain,
+    });
+    const row = await locked(this.prisma, tenantId, dto.intent_id, (tx) =>
+      requestDomainClaimInTx(tx, tenantId, actorUserId, dto, digest),
+    );
+    if (row.challenge_ref !== null || row.state !== 'pending')
+      return projectDomainClaim(row);
     // A provider failure leaves a pending claim without a challenge; `rotate` recovers it.
-    const challenge = await this.proof.issueChallenge({ tenantId, claimId: row.id, domain: row.domain });
-    return this.prisma.$transaction((tx) => storeFirstChallenge(tx, tenantId, row.id, challenge));
+    const challenge = await this.proof.issueChallenge({
+      tenantId,
+      claimId: row.id,
+      domain: row.domain,
+    });
+    return this.prisma.$transaction((tx) =>
+      storeFirstChallenge(tx, tenantId, row.id, challenge),
+    );
   }
 
   async verify(
@@ -68,14 +80,33 @@ export class DomainClaimService {
   ): Promise<ClaimView> {
     this.assertConfigured();
     const digest = lifecycleRequestDigest('TENANT_DOMAIN_VERIFY', {
-      tenant_id: tenantId, claim_id: claimId, challenge_ref: dto.challenge_ref,
+      tenant_id: tenantId,
+      claim_id: claimId,
+      challenge_ref: dto.challenge_ref,
     });
-    const pre = await this.prisma.$transaction((tx) => readVerifyPreInTx(tx, tenantId, claimId, dto, digest, now));
+    const pre = await this.prisma.$transaction((tx) =>
+      readVerifyPreInTx(tx, tenantId, claimId, dto, digest, now),
+    );
     if (pre.replay) return projectDomainClaim(pre.claim);
     const observation = await this.proof.observe({
-      tenantId, claimId, domain: pre.claim.domain, challengeRef: dto.challenge_ref,
+      tenantId,
+      claimId,
+      domain: pre.claim.domain,
+      challengeRef: dto.challenge_ref,
     });
-    return locked(this.prisma, tenantId, dto.intent_id, (tx) => verifyDomainClaimInTx(tx, tenantId, claimId, actorUserId, dto, digest, pre, observation, now));
+    return locked(this.prisma, tenantId, dto.intent_id, (tx) =>
+      verifyDomainClaimInTx(
+        tx,
+        tenantId,
+        claimId,
+        actorUserId,
+        dto,
+        digest,
+        pre,
+        observation,
+        now,
+      ),
+    );
   }
 
   async rotate(
@@ -85,14 +116,34 @@ export class DomainClaimService {
     dto: TenancyLifecycleRotateDomainDto,
   ): Promise<ClaimView> {
     this.assertConfigured();
-    const digest = lifecycleRequestDigest('TENANT_DOMAIN_ROTATE', { tenant_id: tenantId, claim_id: claimId });
-    const pre = await this.prisma.$transaction((tx) => readRotatePreInTx(tx, tenantId, claimId, dto, digest));
+    const digest = lifecycleRequestDigest('TENANT_DOMAIN_ROTATE', {
+      tenant_id: tenantId,
+      claim_id: claimId,
+    });
+    const pre = await this.prisma.$transaction((tx) =>
+      readRotatePreInTx(tx, tenantId, claimId, dto, digest),
+    );
     if (pre.replay) return projectDomainClaim(pre.claim);
     // Only an unverified claim's challenge rotates; a bound domain changes
     // only through removal and a fresh claim (no silent rebind).
     if (pre.claim.state !== 'pending') throw domainProofInvalid();
-    const challenge = await this.proof.issueChallenge({ tenantId, claimId, domain: pre.claim.domain });
-    return locked(this.prisma, tenantId, dto.intent_id, (tx) => rotateDomainClaimInTx(tx, tenantId, claimId, actorUserId, dto, digest, pre, challenge));
+    const challenge = await this.proof.issueChallenge({
+      tenantId,
+      claimId,
+      domain: pre.claim.domain,
+    });
+    return locked(this.prisma, tenantId, dto.intent_id, (tx) =>
+      rotateDomainClaimInTx(
+        tx,
+        tenantId,
+        claimId,
+        actorUserId,
+        dto,
+        digest,
+        pre,
+        challenge,
+      ),
+    );
   }
 
   async remove(
@@ -103,12 +154,26 @@ export class DomainClaimService {
     now = new Date(),
   ): Promise<ClaimView> {
     const digest = lifecycleRequestDigest('TENANT_DOMAIN_REMOVE', {
-      tenant_id: tenantId, claim_id: claimId, reason: dto.reason,
+      tenant_id: tenantId,
+      claim_id: claimId,
+      reason: dto.reason,
     });
-    const result = await locked(this.prisma, tenantId, dto.intent_id, (tx) => removeDomainClaimInTx(tx, tenantId, claimId, actorUserId, dto, digest, now));
+    const result = await locked(this.prisma, tenantId, dto.intent_id, (tx) =>
+      removeDomainClaimInTx(
+        tx,
+        tenantId,
+        claimId,
+        actorUserId,
+        dto,
+        digest,
+        now,
+      ),
+    );
     if (result.removed && this.proof.isConfigured()) {
       const { domain, challenge_ref: challengeRef } = result.row;
-      await this.proof.withdraw({ tenantId, claimId, domain, challengeRef }).catch(() => undefined);
+      await this.proof
+        .withdraw({ tenantId, claimId, domain, challengeRef })
+        .catch(() => undefined);
     }
     return projectDomainClaim(result.row);
   }

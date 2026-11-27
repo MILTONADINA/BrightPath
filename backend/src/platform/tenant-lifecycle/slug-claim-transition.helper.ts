@@ -27,10 +27,13 @@ export async function transitionSlugClaimInTx(
   dto: TenancyLifecycleSlugTransitionDto,
   now: Date,
 ): Promise<TenancyLifecycleSlugClaimResponseDto> {
-  const digest = lifecycleRequestDigest(`TENANT_SLUG_${transition.toUpperCase()}`, {
-    tenant_id: tenantId,
-    claim_id: claimId,
-  });
+  const digest = lifecycleRequestDigest(
+    `TENANT_SLUG_${transition.toUpperCase()}`,
+    {
+      tenant_id: tenantId,
+      claim_id: claimId,
+    },
+  );
   const before = await readOwnSlugClaim(tx, tenantId, claimId);
   await lockClaimKey(tx, 'tenant-slug', [before.slug]);
   await expireStaleSlugReservations(tx, before.slug, now);
@@ -40,7 +43,8 @@ export async function transitionSlugClaimInTx(
 
   const target = transition === 'confirm' ? 'confirmed' : 'released';
   if (current.state === target) return projectSlugClaim(current);
-  const allowed = transition === 'confirm' ? ['reserved'] : ['reserved', 'confirmed'];
+  const allowed =
+    transition === 'confirm' ? ['reserved'] : ['reserved', 'confirmed'];
   if (!allowed.includes(current.state)) throw slugConflict();
 
   const data =

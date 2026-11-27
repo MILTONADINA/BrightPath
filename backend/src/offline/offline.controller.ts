@@ -49,7 +49,11 @@ import {
   operationDisabled,
 } from './offline-lms-gate.helper';
 import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
-import { createOfflinePack, downloadOfflinePack, listOfflinePacks } from './offline-pack-actions.helper';
+import {
+  createOfflinePack,
+  downloadOfflinePack,
+  listOfflinePacks,
+} from './offline-pack-actions.helper';
 
 /**
  * Legacy offline packs + PWA install: feature-69 LMS offline authorization
@@ -121,7 +125,11 @@ export class OfflineController {
   @SkipRoles()
   @LmsOfflineLegacyOperationId('lms.pwa.install')
   @ApiOperation({ summary: 'PWA install logging (disabled in release 1)' })
-  @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED: PWA install logging is off in release 1; no install record is ever written' })
+  @ApiResponse({
+    status: 404,
+    description:
+      'RELEASE.OPERATION.DISABLED: PWA install logging is off in release 1; no install record is ever written',
+  })
   install(@Body() _dto: PwaInstallDto): never {
     throw operationDisabled();
   }

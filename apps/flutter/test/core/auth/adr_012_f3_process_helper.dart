@@ -31,7 +31,11 @@ Future<void> main() async {
       mutexName: 'bp.test.f3proc.$pid',
       providerPort: port,
     );
-    await File('$dir/ready-$name').writeAsString('$pid', flush: true);
+    // Atomic publish: the parent polls for the file and then reads the pid,
+    // so it must never see the file before its content.
+    final ready = File('$dir/ready-$name.$pid.tmp');
+    await ready.writeAsString('$pid', flush: true);
+    await ready.rename('$dir/ready-$name');
     final go = File('$dir/go');
     final deadline = DateTime.now().add(const Duration(minutes: 4));
     while (!go.existsSync()) {

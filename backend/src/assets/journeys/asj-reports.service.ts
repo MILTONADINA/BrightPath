@@ -6,53 +6,22 @@ import {
   scopeWhere,
 } from './asj-context.helper';
 import {
-  parseAsOf,
   partitionByCurrency,
   registerRow,
   VALUATION_POLICY_STATUS,
 } from './asj-reports.helper';
 import { asOfStatuses } from './asj-reports-asof.helper';
+import { REGISTER_SELECT, reportCohort } from './asj-reports-cohort.helper';
 import { assertReportFieldsAuthorized } from './asj-reports-identity.helper';
 import type { AssetJourneyReportQueryDto } from './dto/asj-reports.dto';
-
-const REGISTER_SELECT = {
-  id: true,
-  asset_code: true,
-  asset_name: true,
-  asset_category_id: true,
-  status: true,
-  condition: true,
-  purchase_date: true,
-  purchase_price: true,
-  purchase_currency: true,
-  custody_version: true,
-  created_at: true,
-} as const;
 
 /** FR-010 / US-58.5: exact-cohort register and per-currency valuation. */
 @Injectable()
 export class AssetJourneyReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async cohort(actorId: string, query: AssetJourneyReportQueryDto) {
-    // Identity fields deny before any read (US-58.5); never stripped silently.
-    assertReportFieldsAuthorized(query.fields);
-    const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
-    const asOf = parseAsOf(query.asOf, new Date());
-    const where = {
-      ...scopeWhere(scope),
-      // Acquired on or before asOf; disposed and lost assets are kept.
-      OR: [
-        { purchase_date: { lte: asOf } },
-        { purchase_date: null, created_at: { lte: asOf } },
-      ],
-      ...(query.categoryId ? { asset_category_id: query.categoryId } : {}),
-    };
-    return { scope, asOf, where };
-  }
-
   async register(actorId: string, query: AssetJourneyReportQueryDto) {
-    const { scope, asOf, where } = await this.cohort(actorId, query);
+    const { scope, asOf, where } = await reportCohort(this.prisma, actorId, query);
     const take = clampJourneyLimit(query.limit);
     const [rows, total] = await Promise.all([
       this.prisma.assets.findMany({
@@ -82,7 +51,7 @@ export class AssetJourneyReportsService {
   }
 
   async valuation(actorId: string, query: AssetJourneyReportQueryDto) {
-    const { scope, asOf, where } = await this.cohort(actorId, query);
+    const { scope, asOf, where } = await reportCohort(this.prisma, actorId, query);
     const currencyWhere = query.currency ? { purchase_currency: query.currency } : {};
     const groups = await this.prisma.assets.groupBy({
       by: ['purchase_currency'],

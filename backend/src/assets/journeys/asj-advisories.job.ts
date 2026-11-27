@@ -1,6 +1,5 @@
 import { Controller, Get, Injectable, Logger, SetMetadata, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CronSecretGuard } from '../../common/guards/cron-secret.guard';
 import {
@@ -9,6 +8,7 @@ import {
   isAssetJourneyOperationAdmitted,
 } from './asj-admission.guard';
 import { AssetJourneyAdvisoriesService } from './asj-advisories.service';
+import { advisoryScopePage, evaluateAdvisoryScope } from './asj-advisories-scope.helper';
 
 /**
  * FR-009 threshold-evaluation job. Not yet in ASSET_JOURNEY_OPERATIONS (that
@@ -81,33 +81,11 @@ export class AssetJourneyAdvisoriesJob {
 
   /** One leaf, bounded passes, each with explicit tenant and school ids. */
   async evaluateScope(scope: AdvisoryJobScope): Promise<number> {
-    let cursor: string | null = null;
-    let created = 0;
-    for (let pass = 0; pass < ADVISORY_JOB_MAX_PASSES_PER_SCOPE; pass += 1) {
-      const out = await this.advisories.evaluateThresholds(scope.tenant_id, scope.organization_id, cursor);
-      created += out.created;
-      if (!out.nextCursor) break;
-      cursor = out.nextCursor;
-    }
-    return created;
+    return evaluateAdvisoryScope(this.advisories, scope);
   }
 
   scopePage(after: AdvisoryJobScope | null): Promise<AdvisoryJobScope[]> {
-    const afterTenant = after?.tenant_id ?? null;
-    const afterOrg = after?.organization_id ?? null;
-    return this.prisma.$queryRaw<AdvisoryJobScope[]>(Prisma.sql`
-      SELECT DISTINCT s.tenant_id, s.organization_id
-      FROM public.store_items s
-      JOIN public.organizations o
-        ON o.id = s.organization_id AND o.tenant_id = s.tenant_id
-      WHERE s.is_active = true
-        AND s.organization_id IS NOT NULL
-        AND s.min_stock_level IS NOT NULL
-        AND (${afterTenant}::uuid IS NULL
-             OR (s.tenant_id, s.organization_id) > (${afterTenant}::uuid, ${afterOrg}::uuid))
-      ORDER BY s.tenant_id ASC, s.organization_id ASC
-      LIMIT ${ADVISORY_JOB_SCOPE_PAGE}
-    `);
+    return advisoryScopePage(this.prisma, after);
   }
 
   private finish(scopes: number, created: number, truncated: boolean): AdvisoryJobResult {

@@ -6,6 +6,7 @@ import '../../database/database_provider.dart';
 import '../connectivity_monitor.dart';
 import '../sync_service.dart' show syncQueueProvider;
 import 'intent_author.dart';
+import 'intent_bind_lease.dart';
 import 'intent_capture_lease.dart';
 import 'intent_dispatcher.dart';
 import 'intent_generation_fence.dart';
@@ -49,14 +50,27 @@ final intentStoreProvider = Provider<IntentStore>(
   ),
 );
 
-/// ADR-012 F12 offline capture lease. Not wired yet: NestJS issues no capture
-/// lease at bind, so nothing could ever observe one. Capture is still denied
-/// in production because [intentReleaseGateProvider] is disabled. A profile
-/// that enables offline capture must override this with an
-/// [IntentCaptureLease] (which refuses capture until a lease is observed)
-/// before it is approved.
-final intentCaptureLeaseProvider = Provider<IntentCaptureLease?>(
-  (ref) => null,
+/// ADR-012 F12 offline capture lease, charged on every capture. It refuses
+/// capture until [intentBindLeaseObserverProvider] observes the lease NestJS
+/// issued at bind. Process-memory custody: a restart fails closed until the
+/// next bind. Capture is also denied while [intentReleaseGateProvider] is
+/// disabled.
+final intentCaptureLeaseProvider = Provider<IntentCaptureLease>(
+  (ref) => IntentCaptureLease(store: MemoryCaptureLeaseStore()),
+);
+
+/// Feeds a successful bind response to the capture lease, for the partition
+/// and generation current at that moment. Null when an active lease was
+/// observed; otherwise the stable reason capture stays refused.
+typedef BindLeaseObserver = Future<String?> Function(Object? bindData);
+
+final intentBindLeaseObserverProvider = Provider<BindLeaseObserver>(
+  (ref) => (bindData) async => observeBindCaptureLease(
+        lease: ref.read(intentCaptureLeaseProvider),
+        bindData: bindData,
+        partition: ref.read(intentPartitionResolverProvider)(),
+        generation: await ref.read(intentSessionGenerationProvider)(),
+      ),
 );
 
 /// Owner decision O10. Denied until a clause relaxing

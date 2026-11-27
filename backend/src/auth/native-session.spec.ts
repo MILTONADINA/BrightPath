@@ -11,8 +11,13 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import request = require('supertest');
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { projectResponse } from '../common/validation/response-projection';
 import { assertUnambiguousCredentials } from './bff-intake.gate';
-import { NativeBindDto, NativeRevocationDto } from './dto/native-session.dto';
+import {
+  NativeBindDto,
+  NativeBindResponseDto,
+  NativeRevocationDto,
+} from './dto/native-session.dto';
 import { nativeCapabilityScope } from './native-capability-helper';
 import {
   assertNativeChannel,
@@ -63,6 +68,12 @@ type RevocationRow = {
   provider_pending: boolean;
 };
 
+type ProfileRow = {
+  id: string;
+  tenant_id: string | null;
+  organization_id: string | null;
+};
+
 type Statement = { sql: string; values: unknown[] };
 
 type TransportCall = {
@@ -101,6 +112,7 @@ const statementOf = (
  * removed guard clause cannot pass silently.
  */
 class FakeSessionStore {
+  readonly profiles: ProfileRow[] = [];
   readonly sessions: SessionRow[] = [];
   readonly revocations: RevocationRow[] = [];
   readonly statements: Statement[] = [];
@@ -250,6 +262,19 @@ class FakeSessionStore {
       });
       return [{ id }];
     }
+    if (sql.includes('SELECT organization_id FROM public.profiles')) {
+      const [wantedUser, wantedTenant] = values as string[];
+      // The tenant predicate is interpreted only when written, so dropping it
+      // lets another tenant's profile answer and the spec must notice.
+      const tenantScoped = sql.includes('tenant_id IS NOT DISTINCT FROM');
+      return this.profiles
+        .filter(
+          (row) =>
+            row.id === wantedUser &&
+            (!tenantScoped || row.tenant_id === (wantedTenant ?? null)),
+        )
+        .map((row) => ({ organization_id: row.organization_id }));
+    }
     if (sql.includes('FROM public.native_session_revocations')) {
       const [sessionId, wantedUser, wantedTenant, providerToken] =
         values as string[];
@@ -307,7 +332,11 @@ const onlineTransport = (
   return { calls, transport };
 };
 
-const serviceWith = (store: FakeSessionStore, transport?: typeof fetch) =>
+const serviceWith = (
+  store: FakeSessionStore,
+  transport?: typeof fetch,
+  captureLeaseMs?: number,
+) =>
   new NativeSessionService(
     store as never,
     new NativeOnlineProviderRevoker(
@@ -315,6 +344,8 @@ const serviceWith = (store: FakeSessionStore, transport?: typeof fetch) =>
       'fixture-public-key',
       transport ?? onlineTransport().transport,
     ),
+    undefined,
+    captureLeaseMs,
   );
 
 const isRevokedNow = (store: FakeSessionStore, issuedAt = 1) =>
@@ -722,5 +753,208 @@ describe('F10 INV-CONC-023 native revocation capability', () => {
     ).resolves.toEqual({ status: 'REVOKED', providerRevocation: 'PENDING' });
     // Online provider revocation is not attempted from the deferred path.
     expect(calls).toHaveLength(0);
+  });
+});
+
+// ADR-012 F12: the offline capture lease is issued by NestJS at bind, scoped
+// to principal, tenant, school and session generation. Its length is the
+// approved profile's (O3), never a code constant.
+describe('ADR-012 F12 server-issued capture lease at bind', () => {
+  const schoolId = '40000000-0000-4000-8000-000000000001';
+  const generation = 'a'.repeat(32);
+  const leaseMs = 7 * 24 * 3600000;
+  const withProfile = (
+    store: FakeSessionStore,
+    row: Partial<ProfileRow> = {},
+  ) => {
+    store.profiles.push({
+      id: userId,
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      ...row,
+    });
+    return store;
+  };
+
+  it('issues an active lease scoped to principal, tenant, school and generation with the server length', async () => {
+    const store = withProfile(new FakeSessionStore());
+    const service = serviceWith(store, undefined, leaseMs);
+    const before = Date.now();
+    const bound = await service.bind(scope, expiresAt(), generation);
+    const after = Date.now();
+
+    const lease = bound.captureLease;
+    expect(lease).toMatchObject({
+      state: 'active',
+      principalId: userId,
+      tenantId,
+      schoolId,
+      generation,
+    });
+    expect(lease.leaseId).toMatch(/^[0-9a-f-]{36}$/);
+    const issued = Date.parse(lease.issuedAt);
+    expect(issued).toBeGreaterThanOrEqual(before);
+    expect(issued).toBeLessThanOrEqual(after);
+    expect(Date.parse(lease.expiresAt ?? '')).toBe(issued + leaseMs);
+    // A renewal is another live bind and issues a fresh lease id.
+    const renewed = await service.bind(scope, expiresAt(), generation);
+    expect(renewed.captureLease.leaseId).not.toBe(lease.leaseId);
+    expect(renewed.captureLease.state).toBe('active');
+  });
+
+  it('is unavailable without an approved length, a generation, a school or a same-tenant profile', async () => {
+    const unavailable = { state: 'unavailable', expiresAt: null };
+    const noLength = withProfile(new FakeSessionStore());
+    expect(
+      (await serviceWith(noLength).bind(scope, expiresAt(), generation))
+        .captureLease,
+    ).toMatchObject(unavailable);
+    for (const ms of [0, -1, Number.NaN, 1.5]) {
+      const store = withProfile(new FakeSessionStore());
+      expect(
+        (
+          await serviceWith(store, undefined, ms).bind(
+            scope,
+            expiresAt(),
+            generation,
+          )
+        ).captureLease,
+      ).toMatchObject(unavailable);
+    }
+
+    const noGeneration = withProfile(new FakeSessionStore());
+    expect(
+      (
+        await serviceWith(noGeneration, undefined, leaseMs).bind(
+          scope,
+          expiresAt(),
+        )
+      ).captureLease,
+    ).toMatchObject({ ...unavailable, generation: null });
+
+    const malformed = withProfile(new FakeSessionStore());
+    expect(
+      (
+        await serviceWith(malformed, undefined, leaseMs).bind(
+          scope,
+          expiresAt(),
+          'gen-A',
+        )
+      ).captureLease,
+    ).toMatchObject({ ...unavailable, generation: null });
+
+    const noSchool = withProfile(new FakeSessionStore(), {
+      organization_id: null,
+    });
+    expect(
+      (
+        await serviceWith(noSchool, undefined, leaseMs).bind(
+          scope,
+          expiresAt(),
+          generation,
+        )
+      ).captureLease,
+    ).toMatchObject({ ...unavailable, schoolId: null });
+
+    // A profile in another tenant never supplies the school (Prisma bypasses RLS).
+    const otherTenant = withProfile(new FakeSessionStore(), {
+      tenant_id: '10000000-0000-4000-8000-000000000002',
+    });
+    expect(
+      (
+        await serviceWith(otherTenant, undefined, leaseMs).bind(
+          scope,
+          expiresAt(),
+          generation,
+        )
+      ).captureLease,
+    ).toMatchObject({ ...unavailable, schoolId: null });
+
+    const noTenant = withProfile(new FakeSessionStore(), { tenant_id: null });
+    expect(
+      (
+        await serviceWith(noTenant, undefined, leaseMs).bind(
+          { ...scope, tenantId: null },
+          expiresAt(),
+          generation,
+        )
+      ).captureLease,
+    ).toMatchObject({ ...unavailable, tenantId: null });
+  });
+
+  it('a terminal session is refused before any lease is issued', async () => {
+    const store = withProfile(new FakeSessionStore());
+    const service = serviceWith(store, undefined, leaseMs);
+    const bound = await service.bind(scope, expiresAt(), generation);
+    await service.logout(scope, bound.sessionId, 'request-access-token');
+    const reads = store.statements.length;
+    await expect(service.bind(scope, expiresAt(), generation)).rejects.toThrow(
+      nativeDenied(),
+    );
+    expect(
+      store.statements
+        .slice(reads)
+        .some((statement) => statement.sql.includes('public.profiles')),
+    ).toBe(false);
+  });
+
+  it('validates the generation and projects the lease through the bind response DTO', async () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const meta = { type: 'body' as const, metatype: NativeBindDto };
+    const body: NativeBindDto = await pipe.transform({ generation }, meta);
+    expect(body.generation).toBe(generation);
+    for (const bad of ['gen-A', 'A'.repeat(32), 'a'.repeat(33), 7])
+      await expect(
+        pipe.transform({ generation: bad }, meta),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+    const store = withProfile(new FakeSessionStore());
+    const bound = await serviceWith(store, undefined, leaseMs).bind(
+      scope,
+      expiresAt(),
+      generation,
+    );
+    const projected = projectResponse(NativeBindResponseDto, {
+      ...bound,
+      captureLease: { ...bound.captureLease, internal: 'dropped' },
+    }) as { captureLease: Record<string, unknown> };
+    expect(Object.keys(projected.captureLease).sort()).toEqual(
+      [
+        'expiresAt',
+        'generation',
+        'issuedAt',
+        'leaseId',
+        'principalId',
+        'schoolId',
+        'state',
+        'tenantId',
+      ].sort(),
+    );
+    expect(projected.captureLease).toEqual(bound.captureLease);
+  });
+
+  it('the bind route forwards the validated generation to the service', async () => {
+    const bind = jest.fn().mockResolvedValue({});
+    const controller = new NativeSessionController({ bind } as never);
+    const response = { set: jest.fn() };
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    await controller.bind(
+      {
+        headers: { authorization: 'Bearer token' },
+        user: {
+          sub: userId,
+          tenant_id: tenantId,
+          sessionId: providerSessionId,
+          exp,
+        },
+      } as never,
+      { generation },
+      response as never,
+    );
+    expect(bind).toHaveBeenCalledWith(scope, new Date(exp * 1000), generation);
   });
 });

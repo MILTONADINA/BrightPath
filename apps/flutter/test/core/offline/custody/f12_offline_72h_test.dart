@@ -11,6 +11,12 @@
 // before a same-principal re-authentication is quarantined and counted in the
 // RPO instead of being delivered. The full set, including O10 enabled, is in
 // test/session_custody/adr012_f12_offline_72h_test.dart.
+//
+// The 72-hour runs step a fake clock through thousands of drains, so the file
+// carries an explicit generous timeout: a loaded host must not turn a slow
+// run into a false failure.
+@Timeout(Duration(minutes: 10))
+library;
 
 import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_record.dart';

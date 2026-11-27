@@ -1,0 +1,72 @@
+[
+ {
+  "ledger_reason_index": 24,
+  "finding_id": "grades-7",
+  "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+  "pinned_hash_in_state": "(see proofs-24-35.json)",
+  "current_hash": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+  "mutation": {
+   "file": "backend/src/grades/grades-bulk-upsert-row.helper.ts",
+   "change": "removed `tenant_id: dto.tenant_id,` from the tx.grades.upsert where clause"
+  },
+  "fail_line": "Tests:       1 failed, 6 passed, 7 total",
+  "failed_tests": [
+   "\u25cf bulkUpsert writes only within the caller tenant (INV-TENANCY-001) \u203a does not write a row that belongs to another tenant"
+  ],
+  "pass_lines": [
+   "Tests:       7 passed, 7 total",
+   "Tests:       7 passed, 7 total",
+   "Tests:       7 passed, 7 total"
+  ],
+  "test_commit": null,
+  "verdict": "REPLAYED_AFTER_SPEC_STRENGTHENED",
+  "notes": "The pinned spec gained one test for grades-F1 (commit 91e109548f) after the first replay, so the CTO replayed this entry against the strengthened file on integration head 43b8ec44a9; production file restored from HEAD (git diff clean) before three fresh-process passes."
+ },
+ {
+  "ledger_reason_index": 29,
+  "finding_id": "grades-18",
+  "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+  "pinned_hash_in_state": "(see proofs-24-35.json)",
+  "current_hash": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+  "mutation": {
+   "file": "backend/src/grades/grades-bulk-upsert-row.helper.ts",
+   "change": "removed `letter_grade: letter,` and `points,` from the upsert update block"
+  },
+  "fail_line": "Tests:       2 failed, 5 passed, 7 total",
+  "failed_tests": [
+   "\u25cf bulkUpsert recomputes derived fields on every write (INV-DATA-008) \u203a does not keep the previous letter or points after a bulk re-save changes the marks",
+   "\u25cf bulkUpsert recomputes derived fields on every write (INV-DATA-008) \u203a control: the tenant grade scale sets the letter of a re-save; omitted points are stored as null"
+  ],
+  "pass_lines": [
+   "Tests:       7 passed, 7 total",
+   "Tests:       7 passed, 7 total",
+   "Tests:       7 passed, 7 total"
+  ],
+  "test_commit": null,
+  "verdict": "REPLAYED_AFTER_SPEC_STRENGTHENED",
+  "notes": "The pinned spec gained one test for grades-F1 (commit 91e109548f) after the first replay, so the CTO replayed this entry against the strengthened file on integration head 43b8ec44a9; production file restored from HEAD (git diff clean) before three fresh-process passes."
+ },
+ {
+  "ledger_reason_index": 31,
+  "finding_id": "grades-20",
+  "regression_test": "backend/src/grades/grades-bulk-upsert.spec.ts",
+  "pinned_hash_in_state": "(see proofs-24-35.json)",
+  "current_hash": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+  "mutation": {
+   "file": "backend/src/grades/grades-bulk-upsert-row.helper.ts",
+   "change": "removed `verified_by: null,` and `verified_at: null,` from the upsert update block"
+  },
+  "fail_line": "Tests:       1 failed, 6 passed, 7 total",
+  "failed_tests": [
+   "\u25cf bulkUpsert does not keep a verifier stamp on a restored tombstone (INV-DATA-009) \u203a does not keep the verifier stamp on a restored bulk row whose marks changed"
+  ],
+  "pass_lines": [
+   "Tests:       7 passed, 7 total",
+   "Tests:       7 passed, 7 total",
+   "Tests:       7 passed, 7 total"
+  ],
+  "test_commit": null,
+  "verdict": "REPLAYED_AFTER_SPEC_STRENGTHENED",
+  "notes": "The pinned spec gained one test for grades-F1 (commit 91e109548f) after the first replay, so the CTO replayed this entry against the strengthened file on integration head 43b8ec44a9; production file restored from HEAD (git diff clean) before three fresh-process passes."
+ }
+]

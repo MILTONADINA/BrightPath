@@ -5333,8 +5333,8 @@
       "artifact": "backend/src/grades/grades-upsert.service.ts:137 [5901ec827] The bulk upsert where clause has no tenant_id (literal INV-TENANCY-001 falsifier); the foreign row is written only if a same-tuple row exists in another tenant, which upstream assessment checks make hard to reach. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk upsert matches on the composite key': 'Received: 95' (expected 40) | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
-        "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts."
+        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPLAYED_AFTER_SPEC_STRENGTHENED; docs/evidence/gate66/proofs-replay-grades.json): mutation backend/src/grades/grades-bulk-upsert-row.helper.ts; reverted: Tests:       1 failed, 6 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null
     },
@@ -5479,8 +5479,8 @@
       "artifact": "backend/src/grades/grades-upsert.service.ts:164 [5901ec827] The bulk update branch keeps the stale letter and points after a re-save changes the marks. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk update keeps derived letter and points stale': 'Expected: not \"D\"' | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
-        "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts."
+        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPLAYED_AFTER_SPEC_STRENGTHENED; docs/evidence/gate66/proofs-replay-grades.json): mutation backend/src/grades/grades-bulk-upsert-row.helper.ts; reverted: Tests:       2 failed, 5 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null
     },
@@ -5507,8 +5507,8 @@
       "artifact": "backend/src/grades/grades-upsert.service.ts:169 [5901ec827] Bulk upsert restores a verified tombstone with changed marks and keeps the stamp. The withdrawn sub-claim is REFUTED: grades-verified-lock.helper.ts:58 throws GRADE_LOCKED for withdrawn rows before any write. | pre-fix reproducing evidence: backend/src/grades/grades-convergence.repro.spec.ts 'bulk resurrects a verified tombstone': 'Received: 2026-10-01T00:00:00.000Z' (expected null) | fixed by merged PR #467 | re-pinned 2026-11-09 after reviewed fixture-only edits by merged fix PRs #511-#516 (0 expect() removed, 0 skip/only)",
       "regression_test": {
         "path": "backend/src/grades/grades-bulk-upsert.spec.ts",
-        "body_sha256": "3086cb8f9ec05ec53dad4668d2d22bfb2fb5625bd936147c838f3a3c6bde4ecd",
-        "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts."
+        "body_sha256": "fb6a98f14f7ecd1e9859697485559fc4838418794827daad065c3e8143f651a9",
+        "revert_proof": "PR #467 body revert->fail->restore->pass evidence (M1: drop tenant_id from the where | 1 failed; M2: restore the stale letter and points | 2 failed; M3: keep the stamp | 1 failed). Pinned spec: grades/grades-bulk-upsert.spec.ts. | revert->fail->restore->pass replayed 2026-11-26 on dev d069a2e2a2 (REPLAYED_AFTER_SPEC_STRENGTHENED; docs/evidence/gate66/proofs-replay-grades.json): mutation backend/src/grades/grades-bulk-upsert-row.helper.ts; reverted: Tests:       1 failed, 6 passed, 7 total; restored 3x in fresh processes: Tests:       7 passed, 7 total."
       },
       "owner_decision_id": null
     },

@@ -22,6 +22,8 @@ export const LMS_DENIAL_CODES: ReadonlySet<string> = new Set([
   'RELEASE.AUTHORITY.UNAVAILABLE',
   'NOT_FOUND',
   'FORBIDDEN',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED',
   'UNAUTHORIZED',
 ]);
 

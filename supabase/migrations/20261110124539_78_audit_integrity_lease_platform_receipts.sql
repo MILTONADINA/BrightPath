@@ -53,6 +53,7 @@
 BEGIN;
 
 -- ------------------------------------------------- audit_integrity_leases
+--   audit_integrity_leases  CONTROL_PLANE  owner: platform operations (feature 78); declared by scripts/migration-review-declarations.json
 CREATE TABLE IF NOT EXISTS public.audit_integrity_leases (
   lease_key   text PRIMARY KEY CHECK (lease_key IN ('audit-integrity')),
   holder      text NOT NULL CHECK (btrim(holder) <> '' AND length(holder) <= 64),

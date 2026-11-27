@@ -11,6 +11,7 @@ import {
   SELFTEST_POPULATION_DIGEST,
   classifyPopulation,
   evaluate,
+  identityExposure,
   populationDigest,
   populationOf,
   populationSelftest,
@@ -302,4 +303,67 @@ test('the reviewed declarations are present in the migrations (--check)', () => 
   const { differ, files } = GEN.run({ check: true, log: (l) => out.push(l) });
   assert.deepEqual(differ, [], out.join('\n'));
   assert.ok(files >= 280, `declared files: ${files}`);
+});
+
+// Gate [73] part 6, decision 3: IDENTITY_CONTROL_PLANE is a checked class (feature 14 FR-014).
+const IDENTITY_TABLES = [
+  'auth_abuse_budgets', 'auth_ceremonies', 'auth_ceremony_effects', 'auth_ceremony_events', 'auth_mfa_code_receipts',
+  'auth_mfa_elevations', 'bff_ceremony_attempts', 'bff_ceremony_failures', 'bff_ceremony_links', 'mfa_factor_bindings',
+];
+const ALLOWLIST = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-rls-control-plane-allowlist.json'), 'utf8'));
+const ID_NAME = '20990101000000_identity.sql';
+const identitySql = (extra = '', { decl = true, rls = true, revoke = true } = {}) => [
+  '-- Restore path: additive.',
+  decl ? '--   id_table  IDENTITY_CONTROL_PLANE  owner: identity (fixture)' : '',
+  'CREATE TABLE public.id_table (id uuid PRIMARY KEY);',
+  rls ? 'ALTER TABLE public.id_table ENABLE ROW LEVEL SECURITY;' : '',
+  revoke ? 'REVOKE ALL ON public.id_table FROM PUBLIC, anon, authenticated;' : '',
+  'CREATE POLICY id_table_deny ON public.id_table AS RESTRICTIVE FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);',
+  extra,
+].join('\n');
+const idFindings = (sql, allowlist = { classes: ['IDENTITY_CONTROL_PLANE'], entries: [{ table: 'id_table', class: 'IDENTITY_CONTROL_PLANE' }] }) =>
+  evaluate([{ name: ID_NAME, sql }], REVIEW_ALL, { controlPlaneAllowlist: allowlist }).findings.map((f) => `${f.table}:${f.reason}`).sort();
+
+test('identity class: a clean table passes; policy, grant, RLS off, unrevoked defaults or a client role membership fail', () => {
+  assert.deepEqual(idFindings(identitySql()), []);
+  assert.deepEqual(idFindings(identitySql('CREATE POLICY id_table_read ON public.id_table FOR SELECT TO authenticated USING (true);')),
+    ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('CREATE POLICY id_table_any ON public.id_table FOR SELECT USING (id IS NOT NULL);')),
+    ['id_table:IDENTITY_CLASS_EXPOSED'], 'a policy without TO applies to PUBLIC');
+  assert.deepEqual(idFindings(identitySql('GRANT SELECT ON public.id_table TO anon;')), ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('GRANT INSERT (id) ON TABLE public.id_table TO authenticated;')), ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;')), ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('GRANT SELECT ON public.id_table TO service_role;\nGRANT service_role TO authenticated;')),
+    ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('ALTER POLICY id_table_deny ON public.id_table USING (true);')), ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('', { rls: false })), ['id_table:IDENTITY_CLASS_EXPOSED', 'id_table:RLS_DISABLED']);
+  assert.deepEqual(idFindings(identitySql('', { revoke: false })), ['id_table:IDENTITY_CLASS_EXPOSED']);
+  assert.deepEqual(idFindings(identitySql('REVOKE SELECT (id) ON public.id_table FROM anon;', { revoke: false })), ['id_table:IDENTITY_CLASS_EXPOSED'],
+    'a column-level revoke does not clear a table privilege');
+  assert.deepEqual(idFindings(identitySql('GRANT SELECT ON public.id_table TO anon;\nREVOKE ALL PRIVILEGES ON TABLE public.id_table FROM anon;')), []);
+});
+
+test('identity class: undeclared is SCOPE_INVALID; a declared table the allowlist omits, or with tenant_id, is SCOPE_INVALID', () => {
+  assert.deepEqual(idFindings(identitySql('', { decl: false })), ['id_table:SCOPE_INVALID']);
+  assert.deepEqual(idFindings(identitySql(), { classes: ['IDENTITY_CONTROL_PLANE'], entries: [] }), ['id_table:SCOPE_INVALID']);
+  assert.deepEqual(idFindings(identitySql(), { classes: [], entries: [{ table: 'id_table', class: 'IDENTITY_CONTROL_PLANE' }] }), ['id_table:SCOPE_INVALID']);
+  assert.deepEqual(idFindings(identitySql(), null), ['id_table:SCOPE_INVALID']);
+  const tenant = identitySql('ALTER TABLE public.id_table ADD COLUMN tenant_id uuid;\nCREATE INDEX idx_id_tenant ON public.id_table (tenant_id);');
+  assert.deepEqual(idFindings(tenant), ['id_table:SCOPE_INVALID']);
+});
+
+test('identity class: the ten identity tables of the live chain are declared, allowlisted and unexposed', () => {
+  const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'));
+  const r = replay(files);
+  for (const table of IDENTITY_TABLES) {
+    const t = r.tables.get(table);
+    assert.equal(t.declaredClass, 'IDENTITY_CONTROL_PLANE', table);
+    assert.ok(t.owner && !t.columns.has('tenant_id') && t.rls, table);
+    assert.deepEqual(identityExposure(t, r.memberships), [], table);
+    assert.ok(ALLOWLIST.entries.some((e) => e.table === table && e.class === 'IDENTITY_CONTROL_PLANE'), table);
+  }
+  const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-history-classification.json'), 'utf8'));
+  const result = evaluate(files, BASELINE, { controlPlaneAllowlist: ALLOWLIST, historyRegistry });
+  assert.deepEqual(result.findings.filter((f) => IDENTITY_TABLES.includes(f.table) || f.table === 'audit_integrity_leases'), []);
+  assert.equal(r.tables.get('audit_integrity_leases').declaredClass, 'CONTROL_PLANE');
 });

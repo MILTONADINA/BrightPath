@@ -17,6 +17,7 @@
 -- End of review declarations.
 BEGIN;
 
+--   auth_mfa_elevations  IDENTITY_CONTROL_PLANE  owner: identity authentication routes (feature 05); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.auth_mfa_elevations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   subject_user_id uuid NOT NULL

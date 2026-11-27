@@ -28,6 +28,16 @@
     "history-state-unregistered": ["fixture_payment_holds:HISTORY_NOT_APPEND_ONLY"],
     "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"],
     "rename-to-scope": [],
-    "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"]
+    "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"],
+    "identity-class": [
+      "fixture_identity_grant:IDENTITY_CLASS_EXPOSED",
+      "fixture_identity_policy:IDENTITY_CLASS_EXPOSED",
+      "fixture_identity_rls_off:IDENTITY_CLASS_EXPOSED",
+      "fixture_identity_rls_off:RLS_DISABLED",
+      "fixture_identity_tenant:SCOPE_INVALID",
+      "fixture_identity_undeclared:SCOPE_INVALID",
+      "fixture_identity_unlisted:SCOPE_INVALID",
+      "fixture_identity_unrevoked:IDENTITY_CLASS_EXPOSED"
+    ]
   }
 }

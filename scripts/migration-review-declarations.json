@@ -2990,6 +2990,76 @@
     }
   },
   "scope": {
+    "audit_integrity_leases": {
+      "file": "20261110124539_78_audit_integrity_lease_platform_receipts.sql",
+      "class": "CONTROL_PLANE",
+      "owner": "platform operations (feature 78)",
+      "allowlistClass": "PLATFORM_CONTROL_PLANE",
+      "fact": "single-holder lease of the platform audit-integrity job, written only by backend/src/audit/audit-integrity-pass.helper.ts from GET internal/cron/audit-integrity (CronSecretGuard); no tenant column, no tenant route; RLS enabled, its only client policy is deny-direct (USING false, WITH CHECK false), anon, authenticated and PUBLIC revoked (20261110124539, 20261118160000)"
+    },
+    "auth_abuse_budgets": {
+      "file": "20261110124434_05_auth_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "identity authentication routes (feature 05)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is auth_abuse_budgets_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124434 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "auth_ceremonies": {
+      "file": "20261110124434_05_auth_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "identity authentication routes (feature 05)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is auth_ceremonies_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124434 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "auth_ceremony_effects": {
+      "file": "20261110124434_05_auth_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "identity authentication routes (feature 05)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is auth_ceremony_effects_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124434 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "auth_ceremony_events": {
+      "file": "20261110124434_05_auth_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "identity authentication routes (feature 05)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is auth_ceremony_events_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124434 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "auth_mfa_code_receipts": {
+      "file": "20261119210000_bff_mfa_session_binding.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "identity authentication routes (feature 05)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is auth_mfa_code_receipts_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261119210000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "auth_mfa_elevations": {
+      "file": "20261110124604_05_mfa_session_elevation.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "identity authentication routes (feature 05)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is auth_mfa_elevations_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124604 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "bff_ceremony_attempts": {
+      "file": "20261110124522_42_web_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "web session BFF authentication routes (feature 42)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is bff_ceremony_attempts_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124522 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "bff_ceremony_failures": {
+      "file": "20261110124522_42_web_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "web session BFF authentication routes (feature 42)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is bff_ceremony_failures_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124522 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
+    "bff_ceremony_links": {
+      "file": "20261110124522_42_web_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "web session BFF authentication routes (feature 42)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is bff_ceremony_links_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124522 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
+    },
     "control_plane_audit_facts": {
       "file": "20261110124414_08_cohort_profiles.sql",
       "class": "CONTROL_PLANE",
@@ -3108,6 +3178,13 @@
       "owner": "release authority (feature 08)",
       "allowlistClass": "PLATFORM_CONTROL_PLANE",
       "fact": "append-only release manifest transitions"
+    },
+    "mfa_factor_bindings": {
+      "file": "20261110124522_42_web_ceremonies.sql",
+      "class": "IDENTITY_CONTROL_PLANE",
+      "owner": "web session BFF authentication routes (feature 42)",
+      "allowlistClass": "IDENTITY_CONTROL_PLANE",
+      "fact": "authentication-ceremony or credential-binding state written and read only by the NestJS backend through Prisma (service_role); no tenant route; replay facts: RLS enabled, its only policy for anon and authenticated is mfa_factor_bindings_deny_direct (USING false, WITH CHECK false), no table privilege for anon, authenticated or PUBLIC (REVOKE ALL in 20261110124522 and 20261118160000); allowlisted IDENTITY_CONTROL_PLANE"
     },
     "operation_evidence_links": {
       "file": "20261110124415_55_api_provider_observability.sql",
@@ -3341,66 +3418,5 @@
       "fact": "platform-reviewed delivery retention policies, service_role read only"
     }
   },
-  "undeclared": {
-    "audit_integrity_leases": {
-      "file": "20261110124539_78_audit_integrity_lease_platform_receipts.sql",
-      "allowlistClass": "PLATFORM_CONTROL_PLANE",
-      "why": "its file header proposes a separate class CONTROL_PLANE_JOB_LEASE and says independent review is required before apply; not declared until that review"
-    },
-    "auth_abuse_budgets": {
-      "file": "20261110124434_05_auth_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "auth_ceremonies": {
-      "file": "20261110124434_05_auth_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "auth_ceremony_effects": {
-      "file": "20261110124434_05_auth_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "auth_ceremony_events": {
-      "file": "20261110124434_05_auth_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "auth_mfa_code_receipts": {
-      "file": "20261119210000_bff_mfa_session_binding.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "auth_mfa_elevations": {
-      "file": "20261110124604_05_mfa_session_elevation.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "bff_ceremony_attempts": {
-      "file": "20261110124522_42_web_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "bff_ceremony_failures": {
-      "file": "20261110124522_42_web_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "bff_ceremony_links": {
-      "file": "20261110124522_42_web_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    },
-    "commercial_offers": {
-      "file": "20261110124452_36_tenancy_lifecycle.sql",
-      "allowlistClass": null,
-      "why": "checker false positive: 20261118160001_commercial_offers_tenant_id.sql line 15 renames eligible_tenant_id to tenant_id, and the checker does not parse RENAME COLUMN"
-    },
-    "mfa_factor_bindings": {
-      "file": "20261110124522_42_web_ceremonies.sql",
-      "allowlistClass": "IDENTITY_CONTROL_PLANE",
-      "why": "identity ceremony/credential state written by authentication routes before or outside a tenant; none of PLATFORM_CATALOGUE, PROVISIONING or CONTROL_PLANE fits"
-    }
-  }
+  "undeclared": {}
 }

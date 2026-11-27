@@ -29,6 +29,7 @@ BEGIN;
 
 -- Recovery (1800 s) and setup (259200 s) links: single-use, origin-bound,
 -- at most 3 claim attempts; only a SHA-256 digest of the token is stored.
+--   bff_ceremony_links  IDENTITY_CONTROL_PLANE  owner: web session BFF authentication routes (feature 42); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.bff_ceremony_links (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -59,6 +60,7 @@ CREATE UNIQUE INDEX bff_ceremony_links_one_live
 
 -- Provider start/callback attempts (OAuth, passkey, magic link, OTP; all
 -- disabled by OWNER-IDENTITY-001). Digests only; single-use; 300 s.
+--   bff_ceremony_attempts  IDENTITY_CONTROL_PLANE  owner: web session BFF authentication routes (feature 42); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.bff_ceremony_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   ceremony text NOT NULL CHECK (ceremony IN ('OAUTH', 'PASSKEY', 'MAGIC_LINK', 'OTP')),
@@ -83,6 +85,7 @@ CREATE INDEX bff_ceremony_attempts_expiry
   ON public.bff_ceremony_attempts (expires_at);
 
 -- Verification budget: 3 failures per 900 s per principal and purpose.
+--   bff_ceremony_failures  IDENTITY_CONTROL_PLANE  owner: web session BFF authentication routes (feature 42); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.bff_ceremony_failures (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -97,6 +100,7 @@ CREATE INDEX bff_ceremony_failures_window
 
 -- TOTP factor bindings (provider factor id only; the secret stays with the
 -- provider). At most two ACTIVE factors per identity.
+--   mfa_factor_bindings  IDENTITY_CONTROL_PLANE  owner: web session BFF authentication routes (feature 42); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.mfa_factor_bindings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,

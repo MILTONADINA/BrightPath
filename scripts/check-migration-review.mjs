@@ -20,6 +20,9 @@
  *                           BEFORE DELETE trigger whose function raises, and
  *                           without a superseding-version column (FR-015)
  *   DYNAMIC_DDL             a DO block or top-level EXECUTE in a reviewed file
+ *   IDENTITY_CLASS_EXPOSED  an IDENTITY_CONTROL_PLANE table without RLS, with a
+ *                           policy admitting rows to anon/authenticated/public,
+ *                           or with a table privilege for them (FR-014)
  *
  * Replay applies CREATE/DROP TABLE, ALTER TABLE (RLS, ADD COLUMN, ADD key
  * constraints, RENAME [COLUMN] a TO b, DROP [COLUMN] a, RENAME TO), CREATE
@@ -71,6 +74,8 @@ const BASELINE_FILE = 'scripts/migration-review-baseline.json';
 const FIXTURES_DIR = 'scripts/fixtures/migration-review';
 const HISTORY_CLASSIFICATION_FILE = 'scripts/migration-history-classification.json';
 const FIXTURE_REGISTRY_FILE = 'history-classification.json';
+const CONTROL_PLANE_ALLOWLIST_FILE = 'scripts/migration-rls-control-plane-allowlist.json';
+const FIXTURE_ALLOWLIST_FILE = 'control-plane-allowlist.json';
 const MIGRATION_NAME = /^\d{14}_[A-Za-z0-9_]+\.sql$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
@@ -84,21 +89,30 @@ export const REASONS = Object.freeze([
   'SCOPE_INVALID',
   'HISTORY_NOT_APPEND_ONLY',
   'DYNAMIC_DDL',
+  'IDENTITY_CLASS_EXPOSED',
 ]);
 
 // ------------------------------------------------------------ scope classes
 
 export const SCOPE_CLASSES = Object.freeze([
   'TENANT', 'SCHOOL', 'RESOURCE', 'PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE',
-  'SYSTEM_IDENTITY_EMAIL',
+  'SYSTEM_IDENTITY_EMAIL', 'IDENTITY_CONTROL_PLANE',
 ]);
-export const CLOSED_CATALOGUE_CLASSES = Object.freeze(['PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE', 'SYSTEM_IDENTITY_EMAIL']);
+export const CLOSED_CATALOGUE_CLASSES = Object.freeze([
+  'PLATFORM_CATALOGUE', 'PROVISIONING', 'CONTROL_PLANE', 'SYSTEM_IDENTITY_EMAIL', 'IDENTITY_CONTROL_PLANE',
+]);
+/** Closed classes that may never carry tenant_id (global reference data; pre-tenant identity state). */
+const TENANTLESS_CLASSES = Object.freeze(['PLATFORM_CATALOGUE', 'IDENTITY_CONTROL_PLANE']);
 
 export const SYSTEM_IDENTITY_EMAIL_TABLES = Object.freeze([
   'system_email_issuances', 'system_email_effects', 'system_email_audit', 'system_email_budgets',
 ]);
 
-/** Mirror of classifyTableScope in backend/src/common/graph-domain-persistence-policy-helper.ts. */
+/**
+ * Mirror of classifyTableScope in backend/src/common/graph-domain-persistence-policy-helper.ts, plus the
+ * gate-73 class IDENTITY_CONTROL_PLANE (feature 14 FR-014, CTO decision 2026-11-27), which is tenant-less like
+ * PLATFORM_CATALOGUE and additionally checked against the replayed schema by identityExposure().
+ */
 export function classifyTableScope({ table, hasTenantId, hasOrganizationId, declaredClass, owner }) {
   const declared = declaredClass ?? null;
   if (declared === 'SYSTEM_IDENTITY_EMAIL') {
@@ -115,7 +129,7 @@ export function classifyTableScope({ table, hasTenantId, hasOrganizationId, decl
     if (!owner) return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
     return { ok: true, scopeClass: declared };
   }
-  if (declared === 'PLATFORM_CATALOGUE') return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
+  if (TENANTLESS_CLASSES.includes(declared)) return { ok: false, reason: 'CLOSED_CLASS_WITH_TENANT_ID' };
   if (CLOSED_CATALOGUE_CLASSES.includes(declared)) {
     if (!owner) return { ok: false, reason: 'CLOSED_CLASS_WITHOUT_OWNER' };
     return { ok: true, scopeClass: declared };
@@ -244,7 +258,7 @@ function qualified(text) {
 export function parseHeader(raw) {
   const classes = {};
   const history = {};
-  const classLine = /^--[ \t]+([a-z_][a-z0-9_]*)[ \t]+(TENANT|SCHOOL|RESOURCE|PLATFORM_CATALOGUE|PROVISIONING|CONTROL_PLANE|SYSTEM_IDENTITY_EMAIL)\b(.*)$/gm;
+  const classLine = /^--[ \t]+([a-z_][a-z0-9_]*)[ \t]+(TENANT|SCHOOL|RESOURCE|PLATFORM_CATALOGUE|PROVISIONING|CONTROL_PLANE|SYSTEM_IDENTITY_EMAIL|IDENTITY_CONTROL_PLANE)\b(.*)$/gm;
   for (const m of raw.matchAll(classLine)) {
     const owner = m[3].match(/owner:\s*([^;\n]+)/i);
     classes[m[1]] = { declaredClass: m[2], owner: owner ? owner[1].trim() : null };
@@ -259,11 +273,141 @@ export function parseHeader(raw) {
   return { classes, history, restore };
 }
 
+/** Roles a browser or anonymous caller acts as; `public` is every role. */
+export const CLIENT_ROLES = Object.freeze(['anon', 'authenticated', 'public']);
+
+/**
+ * Supabase's platform default privileges give anon and authenticated every privilege on a new public
+ * table (scripts/lib/pglite-whole-chain-replay.mjs SUPABASE_STUB). Replay starts each table with them,
+ * so only a static REVOKE clears them; this errs strict where a migration revoked them dynamically.
+ */
+const supabaseDefaultGrants = () => new Map([['anon', new Set(['all'])], ['authenticated', new Set(['all'])]]);
+
 function newTable(name, file) {
   return {
     name, file, columns: new Set(), rls: false, policies: new Map(), indexes: [],
-    triggers: new Map(), declaredClass: null, owner: null,
+    triggers: new Map(), declaredClass: null, owner: null, grants: supabaseDefaultGrants(),
   };
+}
+
+const roleList = (text) => splitTopLevel(text).map((r) => unquote(r.trim().replace(/^group\s+/i, ''))).filter(Boolean);
+
+/** Normalised policy expression, outer parentheses removed: `((false))` -> `false`. */
+function normaliseExpr(text) {
+  let e = text.replace(/\s+/g, ' ').trim().toLowerCase();
+  while (e.startsWith('(') && balanced(e, 0).length === e.length - 2) e = e.slice(1, -1).trim();
+  return e;
+}
+
+/** USING / WITH CHECK expressions and roles of a CREATE or ALTER POLICY tail; absent parts are undefined. */
+export function policyParts(rest) {
+  const parts = {};
+  const using = rest.match(/\busing\s*\(/i);
+  const check = rest.match(/\bwith\s+check\s*\(/i);
+  if (using) parts.usingExpr = normaliseExpr(balanced(rest, using.index + using[0].length - 1));
+  if (check) parts.checkExpr = normaliseExpr(balanced(rest, check.index + check[0].length - 1));
+  const head = rest.slice(0, Math.min(using?.index ?? rest.length, check?.index ?? rest.length));
+  const to = head.match(/\bto\s+([\s\S]+)$/i);
+  if (to) parts.roles = roleList(to[1]);
+  const as = head.match(/\bas\s+(permissive|restrictive)\b/i);
+  if (as) parts.permissive = as[1].toLowerCase() === 'permissive';
+  return parts;
+}
+
+/** A policy that admits no row: every expression it has is the literal `false`. */
+export function isDenyOnly(p) {
+  const exprs = [p.usingExpr, p.checkExpr].filter((e) => e !== undefined && e !== null);
+  return exprs.length > 0 && exprs.every((e) => e === 'false');
+}
+
+const NON_TABLE_OBJECT = /^(?:function|procedure|routine|schema|sequence|database|domain|foreign|language|large|tablespace|type|parameter|all\s+(?:functions|procedures|routines|sequences))\b/i;
+
+/** Tables named by the ON clause of a GRANT/REVOKE, or null when it names no table. */
+function grantTargets(objects, tables) {
+  const o = objects.trim();
+  const all = o.match(/^all\s+tables\s+in\s+schema\s+([\s\S]+)$/i);
+  if (all) return roleList(all[1]).includes('public') ? [...tables.values()] : [];
+  if (NON_TABLE_OBJECT.test(o)) return null;
+  return splitTopLevel(o.replace(/^table\s+/i, '')).map((part) => {
+    const q = qualified(part);
+    return q.schema === 'public' ? tables.get(q.name) : undefined;
+  }).filter(Boolean);
+}
+
+/** Privileges of a GRANT/REVOKE list: [{priv, column}] with priv 'all' for ALL [PRIVILEGES]. */
+function privilegeList(text) {
+  return splitTopLevel(text).map((item) => {
+    const column = /\(/.test(item);
+    const word = item.replace(/\([\s\S]*\)/, '').trim().toLowerCase();
+    return { priv: /^all\b/.test(word) ? 'all' : word.split(/\s+/)[0], column };
+  });
+}
+
+/** Apply a static GRANT or REVOKE on tables; returns true when the statement was one. */
+function applyGrant(s, tables, memberships) {
+  let m = s.match(/^grant\s+([\s\S]+?)\s+on\s+([\s\S]+?)\s+to\s+([\s\S]+?)(?:\s+with\s+grant\s+option)?(?:\s+granted\s+by\s+\S+)?$/i);
+  if (m) {
+    const targets = grantTargets(m[2], tables);
+    if (!targets) return true;
+    const privs = privilegeList(m[1]);
+    for (const t of targets) {
+      for (const role of roleList(m[3])) {
+        if (!t.grants.has(role)) t.grants.set(role, new Set());
+        for (const p of privs) t.grants.get(role).add(p.priv);
+      }
+    }
+    return true;
+  }
+  m = s.match(/^revoke\s+(grant\s+option\s+for\s+)?([\s\S]+?)\s+on\s+([\s\S]+?)\s+from\s+([\s\S]+?)(?:\s+granted\s+by\s+\S+)?(?:\s+(?:cascade|restrict))?$/i);
+  if (m) {
+    const targets = grantTargets(m[3], tables);
+    // REVOKE GRANT OPTION FOR keeps the privilege; a column-level revoke keeps the table privilege (strict).
+    if (!targets || m[1]) return true;
+    const privs = privilegeList(m[2]).filter((p) => !p.column);
+    for (const t of targets) {
+      for (const role of roleList(m[4])) {
+        const held = t.grants.get(role);
+        if (!held) continue;
+        if (privs.some((p) => p.priv === 'all')) { t.grants.delete(role); continue; }
+        for (const p of privs) held.delete(p.priv);
+        if (held.size === 0) t.grants.delete(role);
+      }
+    }
+    return true;
+  }
+  // GRANT role TO role: a client role that becomes a member inherits that role's table privileges.
+  m = s.match(/^grant\s+([\s\S]+?)\s+to\s+([\s\S]+?)(?:\s+with\s+(?:admin|inherit|set)\s+(?:option|true|false))?(?:\s+granted\s+by\s+\S+)?$/i);
+  if (m && !/\bon\b/i.test(m[1])) {
+    const grantees = roleList(m[2]);
+    if (grantees.some((r) => CLIENT_ROLES.includes(r))) for (const role of roleList(m[1])) memberships.add(role);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * IDENTITY_CONTROL_PLANE (feature 14 FR-014): row level security on, no policy that names a client role
+ * (anon, authenticated, public, or a role granted to one of them) unless it admits no row, and no table
+ * privilege for those roles. Returns the reasons the table is exposed (empty when it is not).
+ */
+export function identityExposure(t, memberships = new Set()) {
+  const out = [];
+  const client = new Set([...CLIENT_ROLES, ...memberships]);
+  if (!t.rls) out.push('row level security is not enabled');
+  for (const [name, p] of t.policies) {
+    const named = (p.roles ?? ['public']).filter((r) => client.has(r));
+    if (named.length && !isDenyOnly(p)) out.push(`policy ${name} admits rows to ${named.join(', ')}`);
+  }
+  for (const [role, privs] of t.grants ?? new Map()) {
+    if (client.has(role) && privs.size) out.push(`${[...privs].join(', ').toUpperCase()} granted to ${role}`);
+  }
+  return out;
+}
+
+/** Tables the RLS control-plane allowlist classifies IDENTITY_CONTROL_PLANE (empty unless the class is listed). */
+export function identityAllowlisted(allowlist) {
+  if (!allowlist || !Array.isArray(allowlist.classes) || !allowlist.classes.includes('IDENTITY_CONTROL_PLANE')) return new Set();
+  return new Set((allowlist.entries ?? []).filter((e) => e?.class === 'IDENTITY_CONTROL_PLANE').map((e) => e.table));
 }
 
 /** ALTER TABLE ... RENAME [COLUMN] a TO b: the column, and its place in every index or key, take the new name. */
@@ -282,7 +426,8 @@ export function dropTableColumn(t, column) {
 
 /**
  * Replay migration files ({name, sql}) in order into table facts.
- * Returns { tables: Map, functions: Map(name -> raises), dynamic: [{file}], headers: Map(file -> header) }.
+ * Returns { tables: Map, functions: Map(name -> raises), dynamic: [{file}], headers: Map(file -> header),
+ *   declaredHistory, memberships: Set(roles granted to a client role) }.
  */
 export function replay(files) {
   const tables = new Map();
@@ -290,6 +435,7 @@ export function replay(files) {
   const dynamic = [];
   const headers = new Map();
   const declaredHistory = {};
+  const memberships = new Set();
   const get = (q) => (q.schema === 'public' ? tables.get(q.name) : undefined);
 
   for (const file of files) {
@@ -371,13 +517,36 @@ export function replay(files) {
         if (!t) continue;
         const rest = m[3];
         const cmd = (rest.match(/\bfor\s+(all|select|insert|update|delete)\b/i)?.[1] ?? 'all').toLowerCase();
+        const parts = policyParts(rest);
         t.policies.set(unquote(m[1]), {
           cmd,
           using: /\busing\s*\(/i.test(rest),
           withCheck: /\bwith\s+check\s*\(/i.test(rest),
+          roles: parts.roles ?? ['public'],
+          permissive: parts.permissive ?? true,
+          usingExpr: parts.usingExpr,
+          checkExpr: parts.checkExpr,
         });
         continue;
       }
+      if ((m = s.match(new RegExp(`^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i')))) {
+        const t = get(qualified(m[2]));
+        const name = unquote(m[1]);
+        const p = t?.policies.get(name);
+        if (!p) continue;
+        const renamed = m[3].match(new RegExp(`^rename\\s+to\\s+(${IDENT})`, 'i'));
+        if (renamed) {
+          t.policies.delete(name);
+          t.policies.set(unquote(renamed[1]), p);
+          continue;
+        }
+        const parts = policyParts(m[3]);
+        if (parts.roles) p.roles = parts.roles;
+        if (parts.usingExpr !== undefined) { p.using = true; p.usingExpr = parts.usingExpr; }
+        if (parts.checkExpr !== undefined) { p.withCheck = true; p.checkExpr = parts.checkExpr; }
+        continue;
+      }
+      if (/^(?:grant|revoke)\b/i.test(s) && applyGrant(s, tables, memberships)) continue;
       if ((m = s.match(new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(${QNAME})`, 'i')))) {
         get(qualified(m[2]))?.policies.delete(unquote(m[1]));
         continue;
@@ -399,7 +568,7 @@ export function replay(files) {
       }
     }
   }
-  return { tables, functions, dynamic, headers, declaredHistory };
+  return { tables, functions, dynamic, headers, declaredHistory, memberships };
 }
 
 // ---------------------------------------------------------------- review
@@ -539,6 +708,13 @@ export function reviewTable(t, ctx) {
   const hasOrganizationId = t.columns.has('organization_id');
   const scope = classifyTableScope({ table: t.name, hasTenantId, hasOrganizationId, declaredClass: t.declaredClass, owner: t.owner });
   if (!scope.ok) add('SCOPE_INVALID', scope.reason);
+  else if (scope.scopeClass === 'IDENTITY_CONTROL_PLANE') {
+    if (!(ctx.identityAllowlist ?? new Set()).has(t.name)) {
+      add('SCOPE_INVALID', 'IDENTITY_CLASS_NOT_ALLOWLISTED (scripts/migration-rls-control-plane-allowlist.json lists no IDENTITY_CONTROL_PLANE entry for it)');
+    }
+    const exposed = identityExposure(t, ctx.memberships);
+    if (exposed.length) add('IDENTITY_CLASS_EXPOSED', exposed.join('; '));
+  }
   if (hasTenantId) {
     const school = hasOrganizationId && !CLOSED_CATALOGUE_CLASSES.includes(t.declaredClass ?? '');
     const path = school ? ['tenant_id', 'organization_id'] : ['tenant_id'];
@@ -656,7 +832,7 @@ export function evaluate(files, baseline, options = {}) {
   problems.push(...registry.problems);
   const { stateTables } = registry;
   problems.push(...staleStateEntries(stateTables, replayed, reviewedFiles));
-  const ctx = { ...replayed, stateTables };
+  const ctx = { ...replayed, stateTables, identityAllowlist: identityAllowlisted(options.controlPlaneAllowlist) };
   const findings = [];
   for (const d of replayed.dynamic) {
     if (reviewedFiles.has(d.file)) findings.push({ table: '*', file: d.file, reason: 'DYNAMIC_DDL', detail: 'DO block or EXECUTE; RLS and policies must be static' });
@@ -717,6 +893,11 @@ function loadHistoryRegistry(path = join(REPO_ROOT, HISTORY_CLASSIFICATION_FILE)
 
 const specExists = (rel) => existsSync(join(REPO_ROOT, rel));
 
+/** Parsed JSON, or null when the file is absent. Unparseable JSON throws. */
+function loadJsonIfPresent(path) {
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+}
+
 /** Each fixture directory under scripts/fixtures/migration-review/ is reviewed in full against expected.json. */
 export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   const failures = [];
@@ -725,10 +906,12 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
     const files = readMigrationDir(join(fixturesRoot, dir));
     // A case may carry {registry, pin}: the STATE registry and the pin its baseline would hold.
     const fixture = loadHistoryRegistry(join(fixturesRoot, dir, FIXTURE_REGISTRY_FILE));
+    // A case may carry the RLS control-plane allowlist its IDENTITY_CONTROL_PLANE tables are checked against.
+    const allowlist = loadJsonIfPresent(join(fixturesRoot, dir, FIXTURE_ALLOWLIST_FILE));
     const { findings } = evaluate(
       files,
       { preexisting: null, ceiling: 0, entries: [], historyClassification: fixture?.pin },
-      { historyRegistry: fixture?.registry },
+      { historyRegistry: fixture?.registry, controlPlaneAllowlist: allowlist },
     );
     const got = [...new Set(findings.map((f) => `${f.table}:${f.reason}`))].sort();
     const exp = [...want].sort();
@@ -866,7 +1049,9 @@ function main(argv = process.argv.slice(2)) {
   const files = readMigrationDir(dir);
   const reviewAll = argv.includes('--review-all');
   const baseline = reviewAll ? { preexisting: null, ceiling: 0, entries: [] } : loadBaseline();
-  const result = evaluate(files, baseline, reviewAll ? {} : { historyRegistry: loadHistoryRegistry(), specExists });
+  const controlPlaneAllowlist = loadJsonIfPresent(join(REPO_ROOT, CONTROL_PLANE_ALLOWLIST_FILE));
+  const result = evaluate(files, baseline, reviewAll ? { controlPlaneAllowlist }
+    : { historyRegistry: loadHistoryRegistry(), specExists, controlPlaneAllowlist });
   if (argv.includes('--print-history-debt')) {
     console.log(JSON.stringify({ count: result.debt.length, debt: result.debt }, null, 2));
     return;

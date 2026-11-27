@@ -23,6 +23,7 @@ ALTER TABLE public.auth_mfa_elevations
     (bff_session_id IS NULL AND bff_generation IS NULL) OR
     (bff_session_id IS NOT NULL AND bff_generation IS NOT NULL AND bff_generation >= 0));
 -- Identity assurance replay receipts (closed control-plane class). No codes or factor secrets.
+--   auth_mfa_code_receipts  IDENTITY_CONTROL_PLANE  owner: identity authentication routes (feature 05); declared by scripts/migration-review-declarations.json
 CREATE TABLE public.auth_mfa_code_receipts (
   subject_user_id uuid NOT NULL REFERENCES public.bff_session_principals(user_id) ON DELETE CASCADE,
   factor_id text NOT NULL CHECK (factor_id ~ '^[A-Za-z0-9-]{1,64}$'),

@@ -48,10 +48,6 @@ FLOATING_EXCEPTIONS = {
         "scripts/check-governance-bootstrap-source.mjs requires step 2 to be "
         "exactly 'actions/setup-node@v7'"
     ),
-    ("gitleaks.yml", "gitleaks/gitleaks-action@v2"): (
-        "scripts/test-verification-workflow-guards.py mutates the literal "
-        "'        uses: gitleaks/gitleaks-action@v2' line of this fixture"
-    ),
 }
 
 RUBY_YAML_TO_JSON = (

@@ -118,6 +118,10 @@ type ProfileWithDataClasses = ActiveReleaseProfile & {
   readonly dataClasses?: readonly ReleaseProfileDataClassRow[];
 };
 
+/** Array.isArray without widening a readonly element type to any. */
+const isList = (value: unknown): value is readonly unknown[] =>
+  Array.isArray(value);
+
 /** Admitted semantic fields; fail closed to the core floor on any doubt. */
 export function admittedStaffAccountFields(
   profile: ActiveReleaseProfile | null | undefined,
@@ -126,9 +130,9 @@ export function admittedStaffAccountFields(
   try {
     if (!profile || profile.signed !== true) return floor;
     const rows = (profile as ProfileWithDataClasses).dataClasses;
-    if (!Array.isArray(rows)) return floor;
+    if (!isList(rows)) return floor;
     const row = rows.find((r) => r?.data_class === STAFF_ACCOUNT_DATA_CLASS);
-    if (!row || !Array.isArray(row.admitted_fields)) return floor;
+    if (!row || !isList(row.admitted_fields)) return floor;
     const fields = row.admitted_fields.filter(
       (f: unknown): f is string =>
         typeof f === 'string' &&

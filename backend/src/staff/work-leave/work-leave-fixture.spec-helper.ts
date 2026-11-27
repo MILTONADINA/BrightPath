@@ -69,11 +69,15 @@ export function fakePrisma(): FakePrisma {
     prisma[m] = {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation(async ({ data }) => ({
-        id: `${m}-new`,
-        created_at: new Date('2026-03-02T08:00:00Z'),
-        ...data,
-      })),
+      create: jest
+        .fn()
+        .mockImplementation(
+          async ({ data }: { data: Record<string, unknown> }) => ({
+            id: `${m}-new`,
+            created_at: new Date('2026-03-02T08:00:00Z'),
+            ...data,
+          }),
+        ),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       aggregate: jest.fn().mockResolvedValue({ _sum: { days: null } }),
@@ -127,7 +131,7 @@ export function fakeDeps(
 /** Resource types written to the audit fake, in order. */
 export function auditedTypes(audit: { logAwait: jest.Mock }): string[] {
   return audit.logAwait.mock.calls.map(
-    (c) => (c[0] as { resourceType: string }).resourceType,
+    (c: unknown[]) => (c[0] as { resourceType: string }).resourceType,
   );
 }
 

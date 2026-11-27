@@ -44,15 +44,22 @@ export class AcademicCohortVersionService {
     roleScope: ActorOrganizationScope,
     dto: RecordBoundaryCohortPublishDto,
   ): Promise<CohortView> {
-    return write(this.prisma, actorId, tenantId, roleScope, dto, 'ACADEMIC_COHORT_PUBLISH', (tx, org, digest) =>
-      tx.academic_cohort_versions.create({
-        data: {
-          ...versionData(tenantId, org, actorId, dto, digest),
-          cohort_key: randomUUID(),
-          version_no: 1,
-        },
-        select: COHORT_SELECT,
-      }),
+    return write(
+      this.prisma,
+      actorId,
+      tenantId,
+      roleScope,
+      dto,
+      'ACADEMIC_COHORT_PUBLISH',
+      (tx, org, digest) =>
+        tx.academic_cohort_versions.create({
+          data: {
+            ...versionData(tenantId, org, actorId, dto, digest),
+            cohort_key: randomUUID(),
+            version_no: 1,
+          },
+          select: COHORT_SELECT,
+        }),
     );
   }
 
@@ -63,47 +70,76 @@ export class AcademicCohortVersionService {
     cohortKey: string,
     dto: RecordBoundaryCohortSupersedeDto,
   ): Promise<CohortView> {
-    return write(this.prisma, actorId, tenantId, roleScope, dto, 'ACADEMIC_COHORT_SUPERSEDE', async (tx, org, digest) => {
-      // Same lock the membership capacity guard takes: no seat is reserved mid-change.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`academic_cohort:${tenantId}:${cohortKey}`}))`;
-      const current = await tx.academic_cohort_versions.findFirst({
-        where: { tenant_id: tenantId, organization_id: org, cohort_key: cohortKey, status: 'published' },
-        select: { id: true, version_no: true },
-      });
-      if (!current) throw academicVersionNotFound('Cohort');
-      if (current.version_no !== dto.base_version_no) throw academicVersionStale('The cohort');
-      const members = await activeCohortMembers(tx, tenantId, org, cohortKey);
-      if (dto.capacity < members) {
-        throw new DomainException(
-          ErrorCode.ACADEMIC_COHORT_CAPACITY_BELOW_MEMBERS,
-          'The new capacity is below the number of learners already enrolled.',
-          { capacity: dto.capacity, active_members: members },
-        );
-      }
-      await tx.academic_cohort_versions.updateMany({
-        where: { id: current.id, tenant_id: tenantId, organization_id: org, status: 'published' },
-        data: { status: 'superseded' },
-      });
-      const { base_version_no: _base, ...fields } = dto;
-      return tx.academic_cohort_versions.create({
-        data: {
-          ...versionData(tenantId, org, actorId, fields, digest),
-          cohort_key: cohortKey,
-          version_no: current.version_no + 1,
-        },
-        select: COHORT_SELECT,
-      });
-    });
+    return write(
+      this.prisma,
+      actorId,
+      tenantId,
+      roleScope,
+      dto,
+      'ACADEMIC_COHORT_SUPERSEDE',
+      async (tx, org, digest) => {
+        // Same lock the membership capacity guard takes: no seat is reserved mid-change.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`academic_cohort:${tenantId}:${cohortKey}`}))`;
+        const current = await tx.academic_cohort_versions.findFirst({
+          where: {
+            tenant_id: tenantId,
+            organization_id: org,
+            cohort_key: cohortKey,
+            status: 'published',
+          },
+          select: { id: true, version_no: true },
+        });
+        if (!current) throw academicVersionNotFound('Cohort');
+        if (current.version_no !== dto.base_version_no)
+          throw academicVersionStale('The cohort');
+        const members = await activeCohortMembers(tx, tenantId, org, cohortKey);
+        if (dto.capacity < members) {
+          throw new DomainException(
+            ErrorCode.ACADEMIC_COHORT_CAPACITY_BELOW_MEMBERS,
+            'The new capacity is below the number of learners already enrolled.',
+            { capacity: dto.capacity, active_members: members },
+          );
+        }
+        await tx.academic_cohort_versions.updateMany({
+          where: {
+            id: current.id,
+            tenant_id: tenantId,
+            organization_id: org,
+            status: 'published',
+          },
+          data: { status: 'superseded' },
+        });
+        const { base_version_no: _base, ...fields } = dto;
+        return tx.academic_cohort_versions.create({
+          data: {
+            ...versionData(tenantId, org, actorId, fields, digest),
+            cohort_key: cohortKey,
+            version_no: current.version_no + 1,
+          },
+          select: COHORT_SELECT,
+        });
+      },
+    );
   }
 
-  list(actorId: string, tenantId: string, roleScope: ActorOrganizationScope, query: RecordBoundaryCohortListQueryDto) {
+  list(
+    actorId: string,
+    tenantId: string,
+    roleScope: ActorOrganizationScope,
+    query: RecordBoundaryCohortListQueryDto,
+  ) {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, roleScope);
       return listCohorts(this.prisma, tenantId, org, query);
     });
   }
 
-  history(actorId: string, tenantId: string, roleScope: ActorOrganizationScope, cohortKey: string) {
+  history(
+    actorId: string,
+    tenantId: string,
+    roleScope: ActorOrganizationScope,
+    cohortKey: string,
+  ) {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, roleScope);
       return cohortHistory(this.prisma, tenantId, org, cohortKey);

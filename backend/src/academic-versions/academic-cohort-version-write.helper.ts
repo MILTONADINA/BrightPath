@@ -21,70 +21,96 @@ import {
 import { RecordBoundaryCohortPublishDto } from './dto/record-boundary-cohort.dto';
 
 /** The serializable cohort-version write path of AcademicCohortVersionService. */
-export function write(prisma: PrismaService, 
-    actorId: string,
-    tenantId: string,
-    roleScope: ActorOrganizationScope,
-    dto: RecordBoundaryCohortPublishDto,
-    operation: 'ACADEMIC_COHORT_PUBLISH' | 'ACADEMIC_COHORT_SUPERSEDE',
-    effect: (tx: Prisma.TransactionClient, org: string, digest: string) => Promise<Parameters<typeof toCohortView>[0]>,
-  ): Promise<CohortView> {
-    return guarded(async () => {
-      const org = await school(prisma, actorId, tenantId, roleScope);
-      await assertSchoolInstitutionModel(prisma, tenantId, org, operation);
-      const digest = academicIntentDigest(dto);
-      const replay = await byIntent(prisma, tenantId, org, dto.intent_id, digest);
-      if (replay) return replay;
-      await assertCohortInputs(prisma, tenantId, org, dto);
-      try {
-        const row = await prisma.$transaction((tx) => effect(tx, org, digest), {
-          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        });
-        return toCohortView(row);
-      } catch (error) {
-        if (error instanceof DomainException) throw error;
-        const winner = await byIntent(prisma, tenantId, org, dto.intent_id, digest);
-        if (winner) return winner;
-        return rethrowAcademicWriteError(error, 'The cohort');
-      }
-    });
-  }
+export function write(
+  prisma: PrismaService,
+  actorId: string,
+  tenantId: string,
+  roleScope: ActorOrganizationScope,
+  dto: RecordBoundaryCohortPublishDto,
+  operation: 'ACADEMIC_COHORT_PUBLISH' | 'ACADEMIC_COHORT_SUPERSEDE',
+  effect: (
+    tx: Prisma.TransactionClient,
+    org: string,
+    digest: string,
+  ) => Promise<Parameters<typeof toCohortView>[0]>,
+): Promise<CohortView> {
+  return guarded(async () => {
+    const org = await school(prisma, actorId, tenantId, roleScope);
+    await assertSchoolInstitutionModel(prisma, tenantId, org, operation);
+    const digest = academicIntentDigest(dto);
+    const replay = await byIntent(prisma, tenantId, org, dto.intent_id, digest);
+    if (replay) return replay;
+    await assertCohortInputs(prisma, tenantId, org, dto);
+    try {
+      const row = await prisma.$transaction((tx) => effect(tx, org, digest), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+      return toCohortView(row);
+    } catch (error) {
+      if (error instanceof DomainException) throw error;
+      const winner = await byIntent(
+        prisma,
+        tenantId,
+        org,
+        dto.intent_id,
+        digest,
+      );
+      if (winner) return winner;
+      return rethrowAcademicWriteError(error, 'The cohort');
+    }
+  });
+}
 
 export function versionData(
-    tenantId: string,
-    org: string,
-    actorId: string,
-    dto: RecordBoundaryCohortPublishDto,
-    digest: string,
-  ) {
-    return {
-      tenant_id: tenantId,
-      organization_id: org,
-      calendar_version_id: dto.calendar_version_id,
-      name: dto.name,
-      level_code: dto.level_code,
-      capacity: dto.capacity,
-      status: 'published',
-      published_by: actorId,
-      intent_id: dto.intent_id,
-      intent_digest: digest,
-    };
-  }
+  tenantId: string,
+  org: string,
+  actorId: string,
+  dto: RecordBoundaryCohortPublishDto,
+  digest: string,
+) {
+  return {
+    tenant_id: tenantId,
+    organization_id: org,
+    calendar_version_id: dto.calendar_version_id,
+    name: dto.name,
+    level_code: dto.level_code,
+    capacity: dto.capacity,
+    status: 'published',
+    published_by: actorId,
+    intent_id: dto.intent_id,
+    intent_digest: digest,
+  };
+}
 
-async function byIntent(prisma: PrismaService, tenantId: string, org: string, intentId: string, digest: string) {
-    const row = await prisma.academic_cohort_versions.findFirst({
-      where: { tenant_id: tenantId, organization_id: org, intent_id: intentId },
-      select: COHORT_SELECT,
-    });
-    if (!row) return null;
-    assertSameIntentDigest(row.intent_digest, digest);
-    return toCohortView(row);
-  }
+async function byIntent(
+  prisma: PrismaService,
+  tenantId: string,
+  org: string,
+  intentId: string,
+  digest: string,
+) {
+  const row = await prisma.academic_cohort_versions.findFirst({
+    where: { tenant_id: tenantId, organization_id: org, intent_id: intentId },
+    select: COHORT_SELECT,
+  });
+  if (!row) return null;
+  assertSameIntentDigest(row.intent_digest, digest);
+  return toCohortView(row);
+}
 
 export function guarded<T>(work: () => Promise<T>): Promise<T> {
-    return requireAppliedSchema(ACADEMIC_VERSIONS_FEATURE, ACADEMIC_VERSION_INTENTS_MIGRATION, work);
-  }
+  return requireAppliedSchema(
+    ACADEMIC_VERSIONS_FEATURE,
+    ACADEMIC_VERSION_INTENTS_MIGRATION,
+    work,
+  );
+}
 
-export function school(prisma: PrismaService, actorId: string, tenantId: string, roleScope: ActorOrganizationScope) {
-    return attendanceSchoolScope(prisma, actorId, tenantId, roleScope);
-  }
+export function school(
+  prisma: PrismaService,
+  actorId: string,
+  tenantId: string,
+  roleScope: ActorOrganizationScope,
+) {
+  return attendanceSchoolScope(prisma, actorId, tenantId, roleScope);
+}

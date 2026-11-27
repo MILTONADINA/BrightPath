@@ -42,8 +42,16 @@ import {
 export class AcademicResourceVersionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  publish(actorId: string, tenantId: string, scope: ActorOrganizationScope, dto: RecordBoundaryResourcePublishDto) {
-    return this.write(actorId, tenantId, scope, dto, async () => ({ key: randomUUID(), versionNo: 1 }));
+  publish(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    dto: RecordBoundaryResourcePublishDto,
+  ) {
+    return this.write(actorId, tenantId, scope, dto, async () => ({
+      key: randomUUID(),
+      versionNo: 1,
+    }));
   }
 
   supersede(
@@ -53,20 +61,44 @@ export class AcademicResourceVersionService {
     resourceKey: string,
     dto: RecordBoundaryResourceSupersedeDto,
   ) {
-    return this.write(actorId, tenantId, scope, dto, async (tx, org) => supersedeCurrent(tx, tenantId, org, resourceKey, dto));
+    return this.write(actorId, tenantId, scope, dto, async (tx, org) =>
+      supersedeCurrent(tx, tenantId, org, resourceKey, dto),
+    );
   }
 
-  list(actorId: string, tenantId: string, scope: ActorOrganizationScope, query: RecordBoundaryResourceListQueryDto) {
+  list(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    query: RecordBoundaryResourceListQueryDto,
+  ) {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, scope);
-      return listResources(this.prisma, tenantId, org, query, await tenantToday(this.prisma, tenantId));
+      return listResources(
+        this.prisma,
+        tenantId,
+        org,
+        query,
+        await tenantToday(this.prisma, tenantId),
+      );
     });
   }
 
-  history(actorId: string, tenantId: string, scope: ActorOrganizationScope, resourceKey: string) {
+  history(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    resourceKey: string,
+  ) {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, scope);
-      return resourceHistory(this.prisma, tenantId, org, resourceKey, await tenantToday(this.prisma, tenantId));
+      return resourceHistory(
+        this.prisma,
+        tenantId,
+        org,
+        resourceKey,
+        await tenantToday(this.prisma, tenantId),
+      );
     });
   }
 
@@ -75,45 +107,69 @@ export class AcademicResourceVersionService {
     tenantId: string,
     scope: ActorOrganizationScope,
     dto: RecordBoundaryResourcePublishDto,
-    plan: (tx: Prisma.TransactionClient, org: string) => Promise<{ key: string; versionNo: number }>,
+    plan: (
+      tx: Prisma.TransactionClient,
+      org: string,
+    ) => Promise<{ key: string; versionNo: number }>,
   ): Promise<ResourceView> {
     return guarded(async () => {
       const org = await school(this.prisma, actorId, tenantId, scope);
       const today = await tenantToday(this.prisma, tenantId);
       const digest = academicIntentDigest(dto);
-      const replay = await byIntent(this.prisma, tenantId, org, dto.intent_id, digest, today);
+      const replay = await byIntent(
+        this.prisma,
+        tenantId,
+        org,
+        dto.intent_id,
+        digest,
+        today,
+      );
       if (replay) return replay;
       assertResourceValues(dto);
       try {
-        const row: ResourceRow = await this.prisma.$transaction(async (tx) => {
-          const next = await plan(tx, org);
-          return tx.academic_resource_versions.create({
-            data: {
-              tenant_id: tenantId,
-              organization_id: org,
-              resource_key: next.key,
-              version_no: next.versionNo,
-              name: dto.name,
-              resource_kind: dto.resource_kind,
-              capacity: dto.capacity,
-              effective_from: toDbDate(dto.effective_from),
-              availability: dto.availability.map((w) => ({ ...w })) as unknown as Prisma.InputJsonValue,
-              accessibility: dto.accessibility,
-              safety_assertions: storedSafety(dto) as unknown as Prisma.InputJsonValue,
-              evidence_provenance: dto.evidence_provenance,
-              status: 'published',
-              published_by: actorId,
-              intent_id: dto.intent_id,
-              intent_digest: digest,
-            },
-            select: RESOURCE_SELECT,
-          });
-        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        const row: ResourceRow = await this.prisma.$transaction(
+          async (tx) => {
+            const next = await plan(tx, org);
+            return tx.academic_resource_versions.create({
+              data: {
+                tenant_id: tenantId,
+                organization_id: org,
+                resource_key: next.key,
+                version_no: next.versionNo,
+                name: dto.name,
+                resource_kind: dto.resource_kind,
+                capacity: dto.capacity,
+                effective_from: toDbDate(dto.effective_from),
+                availability: dto.availability.map((w) => ({
+                  ...w,
+                })) as unknown as Prisma.InputJsonValue,
+                accessibility: dto.accessibility,
+                safety_assertions: storedSafety(
+                  dto,
+                ) as unknown as Prisma.InputJsonValue,
+                evidence_provenance: dto.evidence_provenance,
+                status: 'published',
+                published_by: actorId,
+                intent_id: dto.intent_id,
+                intent_digest: digest,
+              },
+              select: RESOURCE_SELECT,
+            });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
         return toResourceView(row, today);
       } catch (error) {
         if (error instanceof DomainException) throw error;
         // Retry after response loss: the committed version of this intent.
-        const winner = await byIntent(this.prisma, tenantId, org, dto.intent_id, digest, today);
+        const winner = await byIntent(
+          this.prisma,
+          tenantId,
+          org,
+          dto.intent_id,
+          digest,
+          today,
+        );
         if (winner) return winner;
         return rethrowAcademicWriteError(error, 'The resource');
       }

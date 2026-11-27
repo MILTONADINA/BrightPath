@@ -60,8 +60,16 @@ export class AcademicAssignmentVersionController {
   @ApiResponse(S.PUBLISH_CREATED)
   @ApiResponse(S.PUBLISH_CONFLICT)
   @ApiResponse(S.PUBLISH_NOT_FOUND)
-  publish(@Req() req: SchoolCapabilityRequest, @Body() dto: RecordBoundaryAssignmentPublishDto) {
-    return this.assignments.publish(requestGrantPrincipalId(req), requestTenantId(req), requestRoleScope(req), dto);
+  publish(
+    @Req() req: SchoolCapabilityRequest,
+    @Body() dto: RecordBoundaryAssignmentPublishDto,
+  ) {
+    return this.assignments.publish(
+      requestGrantPrincipalId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      dto,
+    );
   }
 
   @Post(':assignmentKey/supersede')
@@ -104,14 +112,30 @@ export class AcademicAssignmentVersionController {
   @Get()
   @ApiOperation(S.LIST_OPERATION)
   @ApiOkResponse(S.LIST_OK)
-  list(@Req() req: SchoolCapabilityRequest, @Query() query: RecordBoundaryAssignmentListQueryDto) {
-    return this.assignments.list(requestGrantPrincipalId(req), requestTenantId(req), requestRoleScope(req), query);
+  list(
+    @Req() req: SchoolCapabilityRequest,
+    @Query() query: RecordBoundaryAssignmentListQueryDto,
+  ) {
+    return this.assignments.list(
+      requestGrantPrincipalId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
+    );
   }
 
   @Get(':assignmentKey/versions')
   @ApiOperation(S.HISTORY_OPERATION)
   @ApiOkResponse(S.HISTORY_OK)
-  history(@Req() req: SchoolCapabilityRequest, @Param('assignmentKey', ParseUUIDPipe) assignmentKey: string) {
-    return this.assignments.history(requestGrantPrincipalId(req), requestTenantId(req), requestRoleScope(req), assignmentKey);
+  history(
+    @Req() req: SchoolCapabilityRequest,
+    @Param('assignmentKey', ParseUUIDPipe) assignmentKey: string,
+  ) {
+    return this.assignments.history(
+      requestGrantPrincipalId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      assignmentKey,
+    );
   }
 }

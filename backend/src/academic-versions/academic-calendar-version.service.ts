@@ -3,7 +3,12 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { createDraft, guarded, mustLoad, school } from './academic-calendar-draft.helper';
+import {
+  createDraft,
+  guarded,
+  mustLoad,
+  school,
+} from './academic-calendar-draft.helper';
 import {
   CalendarView,
   listCalendarViews,
@@ -50,10 +55,28 @@ export class AcademicCalendarVersionService {
     versionId: string,
   ): Promise<{ id: string; status: string; errors: CalendarDraftError[] }> {
     return guarded(async () => {
-      const organizationId = await school(this.prisma, actorId, tenantId, roleScope);
-      const { row, view } = await mustLoad(this.prisma, tenantId, organizationId, versionId);
-      const year = await calendarYearBounds(this.prisma, tenantId, row.academic_year_id);
-      return { id: row.id, status: row.status, errors: validateCalendarTerms(view.terms, year) };
+      const organizationId = await school(
+        this.prisma,
+        actorId,
+        tenantId,
+        roleScope,
+      );
+      const { row, view } = await mustLoad(
+        this.prisma,
+        tenantId,
+        organizationId,
+        versionId,
+      );
+      const year = await calendarYearBounds(
+        this.prisma,
+        tenantId,
+        row.academic_year_id,
+      );
+      return {
+        id: row.id,
+        status: row.status,
+        errors: validateCalendarTerms(view.terms, year),
+      };
     });
   }
 
@@ -65,8 +88,18 @@ export class AcademicCalendarVersionService {
     dto: RecordBoundaryCalendarPublishDto,
   ): Promise<CalendarView> {
     return guarded(async () => {
-      const organizationId = await school(this.prisma, actorId, tenantId, roleScope);
-      const { row, view } = await mustLoad(this.prisma, tenantId, organizationId, versionId);
+      const organizationId = await school(
+        this.prisma,
+        actorId,
+        tenantId,
+        roleScope,
+      );
+      const { row, view } = await mustLoad(
+        this.prisma,
+        tenantId,
+        organizationId,
+        versionId,
+      );
       if (row.publish_intent_id === dto.intent_id) return view;
       if (row.status !== 'draft') {
         throw new DomainException(
@@ -74,7 +107,11 @@ export class AcademicCalendarVersionService {
           'Only a draft calendar can be published.',
         );
       }
-      const year = await calendarYearBounds(this.prisma, tenantId, row.academic_year_id);
+      const year = await calendarYearBounds(
+        this.prisma,
+        tenantId,
+        row.academic_year_id,
+      );
       throwIfDraftInvalid(validateCalendarTerms(view.terms, year));
       await publishCalendarInTransaction(this.prisma, {
         tenantId,
@@ -85,7 +122,8 @@ export class AcademicCalendarVersionService {
         intentId: dto.intent_id,
         supersedesVersionId: dto.supersedes_version_id ?? null,
       });
-      return (await mustLoad(this.prisma, tenantId, organizationId, versionId)).view;
+      return (await mustLoad(this.prisma, tenantId, organizationId, versionId))
+        .view;
     });
   }
 
@@ -96,7 +134,12 @@ export class AcademicCalendarVersionService {
     query: RecordBoundaryCalendarListQueryDto,
   ) {
     return guarded(async () => {
-      const organizationId = await school(this.prisma, actorId, tenantId, roleScope);
+      const organizationId = await school(
+        this.prisma,
+        actorId,
+        tenantId,
+        roleScope,
+      );
       return listCalendarViews(this.prisma, tenantId, organizationId, query);
     });
   }

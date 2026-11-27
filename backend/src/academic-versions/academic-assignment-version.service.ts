@@ -33,11 +33,23 @@ import {
 export class AcademicAssignmentVersionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  publish(actorId: string, tenantId: string, scope: ActorOrganizationScope, dto: RecordBoundaryAssignmentPublishDto) {
-    return writeAssignment(this.prisma, actorId, tenantId, scope, dto, async (_tx, org) => {
-      await assertInputs(this.prisma, tenantId, org, dto);
-      return { key: randomUUID(), versionNo: 1, fields: dto, baseId: null };
-    });
+  publish(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    dto: RecordBoundaryAssignmentPublishDto,
+  ) {
+    return writeAssignment(
+      this.prisma,
+      actorId,
+      tenantId,
+      scope,
+      dto,
+      async (_tx, org) => {
+        await assertInputs(this.prisma, tenantId, org, dto);
+        return { key: randomUUID(), versionNo: 1, fields: dto, baseId: null };
+      },
+    );
   }
 
   supersede(
@@ -47,39 +59,101 @@ export class AcademicAssignmentVersionService {
     assignmentKey: string,
     dto: RecordBoundaryAssignmentSupersedeDto,
   ) {
-    return writeAssignment(this.prisma, actorId, tenantId, scope, dto, async (tx, org) => {
-      const current = await currentAssignment(tx, tenantId, org, assignmentKey, dto.base_version_no);
-      const fields = { ...dto, staff_id: current.staff_id };
-      await assertInputs(this.prisma, tenantId, org, fields);
-      return { key: assignmentKey, versionNo: current.version_no + 1, fields, baseId: current.id };
-    });
-  }
-
-  /** Removal is an appended version with an end day; work before it stays attributed. */
-  end(actorId: string, tenantId: string, scope: ActorOrganizationScope, assignmentKey: string, dto: RecordBoundaryAssignmentEndDto) {
-    return writeAssignment(this.prisma, actorId, tenantId, scope, dto, async (tx, org) => {
-      const current = await currentAssignment(tx, tenantId, org, assignmentKey, dto.base_version_no);
-      const fields: AssignmentFields = {
-        staff_id: current.staff_id,
-        cohort_version_id: current.cohort_version_id,
-        subject_code: current.subject_code,
-        effective_from: fromDbDate(current.effective_from),
-        effective_to: dto.effective_to,
-      };
-      assertAssignmentRange(fields.effective_from, fields.effective_to);
-      return { key: assignmentKey, versionNo: current.version_no + 1, fields, baseId: current.id };
-    });
-  }
-
-  list(actorId: string, tenantId: string, scope: ActorOrganizationScope, query: RecordBoundaryAssignmentListQueryDto) {
-    return guarded(async () =>
-      listAssignments(this.prisma, tenantId, await school(this.prisma, actorId, tenantId, scope), query),
+    return writeAssignment(
+      this.prisma,
+      actorId,
+      tenantId,
+      scope,
+      dto,
+      async (tx, org) => {
+        const current = await currentAssignment(
+          tx,
+          tenantId,
+          org,
+          assignmentKey,
+          dto.base_version_no,
+        );
+        const fields = { ...dto, staff_id: current.staff_id };
+        await assertInputs(this.prisma, tenantId, org, fields);
+        return {
+          key: assignmentKey,
+          versionNo: current.version_no + 1,
+          fields,
+          baseId: current.id,
+        };
+      },
     );
   }
 
-  history(actorId: string, tenantId: string, scope: ActorOrganizationScope, assignmentKey: string) {
+  /** Removal is an appended version with an end day; work before it stays attributed. */
+  end(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    assignmentKey: string,
+    dto: RecordBoundaryAssignmentEndDto,
+  ) {
+    return writeAssignment(
+      this.prisma,
+      actorId,
+      tenantId,
+      scope,
+      dto,
+      async (tx, org) => {
+        const current = await currentAssignment(
+          tx,
+          tenantId,
+          org,
+          assignmentKey,
+          dto.base_version_no,
+        );
+        const fields: AssignmentFields = {
+          staff_id: current.staff_id,
+          cohort_version_id: current.cohort_version_id,
+          subject_code: current.subject_code,
+          effective_from: fromDbDate(current.effective_from),
+          effective_to: dto.effective_to,
+        };
+        assertAssignmentRange(fields.effective_from, fields.effective_to);
+        return {
+          key: assignmentKey,
+          versionNo: current.version_no + 1,
+          fields,
+          baseId: current.id,
+        };
+      },
+    );
+  }
+
+  list(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    query: RecordBoundaryAssignmentListQueryDto,
+  ) {
     return guarded(async () =>
-      assignmentHistory(this.prisma, tenantId, await school(this.prisma, actorId, tenantId, scope), assignmentKey),
+      listAssignments(
+        this.prisma,
+        tenantId,
+        await school(this.prisma, actorId, tenantId, scope),
+        query,
+      ),
+    );
+  }
+
+  history(
+    actorId: string,
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    assignmentKey: string,
+  ) {
+    return guarded(async () =>
+      assignmentHistory(
+        this.prisma,
+        tenantId,
+        await school(this.prisma, actorId, tenantId, scope),
+        assignmentKey,
+      ),
     );
   }
 }

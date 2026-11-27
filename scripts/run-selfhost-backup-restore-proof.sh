@@ -45,7 +45,9 @@ RUN_DIR=$(mktemp -d "${TMPDIR:-/tmp}/brightpath-selfhost-backup.XXXXXX") || {
 RUN_TOKEN=$(printf '%s' "${RUN_DIR##*.}" | tr '[:upper:]' '[:lower:]')
 if ! printf '%s' "$RUN_TOKEN" | grep -Eq '^[a-z0-9]+$'; then
   echo "FAIL: invalid backup/restore proof identity" >&2
-  rmdir "$RUN_DIR" 2>/dev/null || true
+  if ! rmdir "$RUN_DIR" 2>/dev/null; then
+    echo "FAIL: could not remove backup/restore proof identity directory $RUN_DIR" >&2
+  fi
   exit 1
 fi
 readonly CONTAINER_NAME="brightpath-selfhost-backup-pg-$RUN_TOKEN"
@@ -105,7 +107,8 @@ while [ "$attempt" -lt 120 ]; do
 done
 if [ "$ready" -lt 3 ]; then
   echo "FAIL: the disposable $DB_IMAGE container never answered as supabase_admin" >&2
-  docker logs --tail 40 "$CONTAINER_NAME" 2>&1 || true
+  # Diagnostic only: this path already exits 1, whatever the log read returns.
+  docker logs --tail 40 "$CONTAINER_NAME" 2>&1
   exit 1
 fi
 

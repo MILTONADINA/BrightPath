@@ -56,7 +56,7 @@ export function resolveOpsBFixtures(environment: Values, seeded: Values = {}): R
 }
 
 const FIXTURES_PATH =
-  process.env.BP_E2E_FIXTURES ??
+  process.env.BP_E2E_FIXTURES ||
   resolve(dirname(fileURLToPath(import.meta.url)), '../../../deploy/selfhost/e2e-fixtures.local.env');
 
 const FIXTURES = resolveOpsBFixtures(

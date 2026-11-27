@@ -1,4 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { renderRefusal } from '../common/testing/inv-tenancy-013-refusal.spec-helper';
 import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
 
 /**
@@ -10,7 +11,9 @@ import { AssignmentSubmissionsReadService } from './assignment-submissions-read.
  * same for sibling-school / other-tenant ids, while guardian and administrator
  * got 403. A learner reads only their own submissions; staff read only a
  * learner of a school their route-authorizing role rows cover; every other id
- * gets the same 403 whether or not it exists.
+ * gets the same 404 whether or not it exists (the module's answer to a learner
+ * reading another learner's submission). A caller with neither a learner
+ * record nor a staff role row stays 403 (authorization, not scope).
  *
  * The double answers `students.findFirst` and `assignment_submissions.findMany`
  * from in-memory tables and honours only the predicates the query carries, so
@@ -29,10 +32,30 @@ interface StudentRow {
 }
 
 const STUDENTS: StudentRow[] = [
-  { id: 'learner-a', tenant_id: TENANT_A, organization_id: SCHOOL_A, profile_id: 'user-learner-a' }, // prettier-ignore
-  { id: 'learner-a2', tenant_id: TENANT_A, organization_id: SCHOOL_A, profile_id: 'user-learner-a2' }, // prettier-ignore
-  { id: 'learner-b', tenant_id: TENANT_A, organization_id: SCHOOL_B, profile_id: 'user-learner-b' }, // prettier-ignore
-  { id: 'learner-x', tenant_id: TENANT_X, organization_id: 'school-x', profile_id: 'user-learner-x' }, // prettier-ignore
+  {
+    id: 'learner-a',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    profile_id: 'user-learner-a',
+  },
+  {
+    id: 'learner-a2',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_A,
+    profile_id: 'user-learner-a2',
+  },
+  {
+    id: 'learner-b',
+    tenant_id: TENANT_A,
+    organization_id: SCHOOL_B,
+    profile_id: 'user-learner-b',
+  },
+  {
+    id: 'learner-x',
+    tenant_id: TENANT_X,
+    organization_id: 'school-x',
+    profile_id: 'user-learner-x',
+  },
 ];
 
 const submission = (studentId: string, tenantId: string, classId: string) => ({
@@ -139,7 +162,7 @@ const TEACHER_ROWS = [{ role: 'teacher', organization_id: SCHOOL_A }];
 
 describe('INV-TENANCY-013 submissions by student id', () => {
   it.each(['learner-a2', 'learner-b', 'learner-x', 'learner-missing'])(
-    'refuses a learner the submissions of %s with one 403 before any submission read',
+    'refuses a learner the submissions of %s with one 404 before any submission read',
     async (studentId) => {
       const prisma = buildPrisma(LEARNER_ROWS);
       const service = new AssignmentSubmissionsReadService(prisma as never);
@@ -148,21 +171,23 @@ describe('INV-TENANCY-013 submissions by student id', () => {
         'student',
       ]);
 
-      await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(refusal).rejects.toThrow(
-        'You can only read your own submissions',
-      );
+      await expect(refusal).rejects.toBeInstanceOf(NotFoundException);
+      await expect(refusal).rejects.toThrow('Student not found');
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     },
   );
 
-  it('refuses a learner-only caller with no learner record the same way', async () => {
+  it('keeps a learner-only caller with no learner record on 403 (no role authorizes the read)', async () => {
     const prisma = buildPrisma(LEARNER_ROWS);
     const service = new AssignmentSubmissionsReadService(prisma as never);
 
-    await expect(
-      service.getForStudent('user-without-record', 'learner-a', ['student']),
-    ).rejects.toThrow('You can only read your own submissions');
+    const refusal = service.getForStudent('user-without-record', 'learner-a', [
+      'student',
+    ]);
+    await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(refusal).rejects.toThrow(
+      'You can only read your own submissions',
+    );
     expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
   });
 
@@ -184,7 +209,7 @@ describe('INV-TENANCY-013 submissions by student id', () => {
   });
 
   it.each(['learner-b', 'learner-x', 'learner-missing'])(
-    'refuses a school-A teacher the submissions of %s with one 403 before any submission read',
+    'refuses a school-A teacher the submissions of %s with one 404 before any submission read',
     async (studentId) => {
       const prisma = buildPrisma(TEACHER_ROWS);
       const service = new AssignmentSubmissionsReadService(prisma as never);
@@ -193,10 +218,8 @@ describe('INV-TENANCY-013 submissions by student id', () => {
         'teacher',
       ]);
 
-      await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(refusal).rejects.toThrow(
-        'Submissions of this learner are outside your scope',
-      );
+      await expect(refusal).rejects.toBeInstanceOf(NotFoundException);
+      await expect(refusal).rejects.toThrow('Student not found');
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     },
   );
@@ -251,15 +274,40 @@ describe('INV-TENANCY-013 submissions by student id — verifier controls', () =
   });
 
   it.each(['learner-x', 'learner-missing'])(
-    'refuses a tenant-wide administrator %s with the same 403',
+    'refuses a tenant-wide administrator %s with the same 404',
     async (studentId) => {
       const prisma = buildPrisma(ADMIN_TENANT_WIDE);
       const service = new AssignmentSubmissionsReadService(prisma as never);
 
       await expect(
         service.getForStudent('admin-a', studentId, ['admin']),
-      ).rejects.toThrow('Submissions of this learner are outside your scope');
+      ).rejects.toThrow('Student not found');
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('INV-TENANCY-013 submissions by student id — refusal shape', () => {
+  it.each([
+    ['a learner', 'user-learner-a', LEARNER_ROWS, ['student']],
+    ['a school-A teacher', 'teacher-a', TEACHER_ROWS, ['teacher']],
+  ] as const)(
+    'answers %s sibling-school, other-tenant and missing ids with byte-identical 404s',
+    async (_label, userId, roleRows, roles) => {
+      const refusals = await Promise.all(
+        ['learner-b', 'learner-x', 'learner-missing'].map((studentId) =>
+          renderRefusal(
+            new AssignmentSubmissionsReadService(
+              buildPrisma([...roleRows]) as never,
+            ).getForStudent(userId, studentId, [...roles]),
+          ),
+        ),
+      );
+
+      expect(refusals[0].status).toBe(404);
+      expect(refusals[0].raw).toContain('Student not found');
+      expect(refusals[1]).toEqual(refusals[0]);
+      expect(refusals[2]).toEqual(refusals[0]);
     },
   );
 });

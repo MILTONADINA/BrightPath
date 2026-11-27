@@ -1,14 +1,22 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import {
-  assertScopeCoversOrganization,
   resolveActorCapabilityOrganizationScope,
+  scopeCoversOrganization,
   type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /** Most staff rows one teacher id may match before the scope check fails closed. */
 export const TEACHER_STAFF_MATCH_LIMIT = 10;
+
+/**
+ * INV-TENANCY-013: a teacher id that matches no staff row, matches a row in a
+ * school no leadership row covers, or matches more rows than can be checked
+ * answers one 404, so the dashboard never tells an existing colleague from a
+ * missing id. A caller with no cross-teacher role stays 403 (authorization).
+ */
+export const ATTENDANCE_TEACHER_NOT_FOUND = 'Attendance teacher not found';
 
 /**
  * Roles that legitimately need a cross-teacher view of attendance.
@@ -106,18 +114,12 @@ export async function resolveAttendanceTeacherSchools(
     // set cannot be checked in full, so the read is refused.
     take: TEACHER_STAFF_MATCH_LIMIT + 1,
   });
-  if (targets.length > TEACHER_STAFF_MATCH_LIMIT) {
-    throw new ForbiddenException('Teacher is outside the caller scope');
-  }
-  if (targets.length === 0) {
-    throw new ForbiddenException('Teacher is outside the caller scope');
-  }
-  for (const target of targets) {
-    assertScopeCoversOrganization(
-      leadership,
-      target.organization_id,
-      'the teacher school',
+  const covered =
+    targets.length > 0 &&
+    targets.length <= TEACHER_STAFF_MATCH_LIMIT &&
+    targets.every((target) =>
+      scopeCoversOrganization(leadership, target.organization_id),
     );
-  }
+  if (!covered) throw new NotFoundException(ATTENDANCE_TEACHER_NOT_FOUND);
   return leadership.organizationIds;
 }

@@ -17,6 +17,9 @@ on:
         description: "Version to deploy (e.g., v1.2.3)"
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy to Production
@@ -31,17 +34,17 @@ jobs:
     # wired (the action hard-fails without VERCEL_TOKEN). See repo settings.
     if: ${{ github.event_name == 'workflow_dispatch' || vars.PORTAL_AUTODEPLOY == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Manual run: the supplied version/tag. Push run: the merged commit.
           ref: ${{ github.event.inputs.version || github.sha }}
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         # version read from packageManager in package.json
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24.21.0'
           cache: "pnpm"
@@ -87,7 +90,7 @@ jobs:
           VITE_MPESA_ENVIRONMENT: production
 
       - name: Deploy to Vercel (Production)
-        uses: amondnet/vercel-action@v25
+        uses: amondnet/vercel-action@16e87c0a08142b0d0d33b76aeaf20823c381b9b9 # v25
         id: vercel_deploy
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
@@ -100,7 +103,7 @@ jobs:
 
       - name: Notify team of deployment
         if: always()
-        uses: 8398a7/action-slack@v3
+        uses: 8398a7/action-slack@77eaa4f1c608a7d68b38af4e3f739dcd8cba273e # v3 (branch)
         with:
           status: ${{ job.status }}
           text: |

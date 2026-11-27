@@ -1,3 +1,15 @@
+import { Logger, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import {
+  LOCALE_POLICY_OPERATION_KEY,
+  LocalePolicyAdmissionGuard,
+} from './locale-policy-admission.guard';
+import { LocalePolicyCapabilityGuard } from './locale-policy-capability.guard';
+import { LOCALE_POLICY_OPERATIONS } from './locale-policy-operations.catalogue';
+import {
+  LocalePolicySafeguardingBoundaryGuard,
+  SAFEGUARDING_DOMAINS_KEY,
+} from './locale-policy-safeguarding-boundary.guard';
 import {
   assertIdentifierOnly,
   LOCALE_POLICY_AUDIT_EVENTS,
@@ -5,6 +17,7 @@ import {
 import { LocalePolicyErasureExecutorService } from './locale-policy-erasure-executor.service';
 import { LocalePolicyErasureService } from './locale-policy-erasure.service';
 import {
+  ACTOR,
   actorInSchool,
   CASE,
   levelBody,
@@ -15,6 +28,7 @@ import {
   structureRow,
   SUBJECT,
   subjectRow,
+  TENANT,
   withSchoolAndVariant,
   type MockPrisma,
 } from './locale-policy-fixtures.spec-helper';
@@ -237,7 +251,7 @@ const MUTATIONS: Array<
 ];
 
 describe('feature 24 BP-AUDIT-WRITE-001 FR-004 locale-policy audit atomicity', () => {
-  it('feature 24 BP-AUDIT-WRITE-001 FR-004: every locale-policy mutation writes its effect and its audit fact on the one transaction client, with opaque identifiers only, and a refused effect writes no audit', async () => {
+  it('feature 24 BP-AUDIT-WRITE-001 FR-004: every locale-policy mutation writes its effect and its audit fact on the one transaction client, with opaque identifiers only, a refused effect writes no audit, and no guard denial log carries a tenant, actor, path or body value', async () => {
     for (const [label, run] of MUTATIONS) {
       const db = mockPrisma();
       const { root, calls } = split(db);
@@ -280,5 +294,55 @@ describe('feature 24 BP-AUDIT-WRITE-001 FR-004 locale-policy audit atomicity', (
       ),
     ).rejects.toBeDefined();
     expect(refusedDb.audit_logs.create).not.toHaveBeenCalled();
+
+    // Operational signals: every denial log the feature's guards emit carries
+    // no tenant, actor, path parameter or body value.
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    try {
+      const handler = () => undefined;
+      Reflect.defineMetadata(
+        LOCALE_POLICY_OPERATION_KEY,
+        LOCALE_POLICY_OPERATIONS[0].id,
+        handler,
+      );
+      Reflect.defineMetadata(
+        SAFEGUARDING_DOMAINS_KEY,
+        ['counseling', 'conduct'],
+        handler,
+      );
+      const request = {
+        user: { sub: ACTOR, tenant_id: TENANT },
+        params: { id: CASE },
+        body: { subject_identifier: SUBJECT_IDENTIFIER },
+      };
+      const context: ExecutionContext = {
+        getHandler: () => handler,
+        getClass: () => class Routes {},
+        switchToHttp: () => ({ getRequest: () => request }),
+      } as never;
+      const reflector = new Reflector();
+      const denials: Array<() => unknown> = [
+        () => new LocalePolicyAdmissionGuard(reflector).canActivate(context),
+        () =>
+          new LocalePolicyCapabilityGuard(reflector, {
+            organizationsWith: jest.fn().mockResolvedValue([]),
+          } as never).canActivate(context),
+        () =>
+          new LocalePolicySafeguardingBoundaryGuard(reflector, {
+            $transaction: (fn: (t: unknown) => unknown) =>
+              fn({ audit_logs: { create: jest.fn() } }),
+          } as never).canActivate(context),
+      ];
+      for (const deny of denials)
+        await expect(Promise.resolve().then(deny)).rejects.toBeDefined();
+      expect(warn).toHaveBeenCalledTimes(denials.length);
+      for (const [message] of warn.mock.calls)
+        for (const value of [TENANT, ACTOR, CASE, SUBJECT_IDENTIFIER])
+          expect(String(message)).not.toContain(value);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

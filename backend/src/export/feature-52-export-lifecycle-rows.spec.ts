@@ -14,6 +14,7 @@ import {
   type CohortExportWorkerDeps,
 } from './cohort-export-worker.helper';
 import { UnavailableCohortExportIssuer } from './cohort-export-ports';
+import { decideIssue } from './cohort-export-issuance.helper';
 
 /**
  * Feature 52 (API cohort export) rows FR-004 and FR-005 (BP-EXPORT-001),
@@ -92,8 +93,8 @@ function worker(jobs: ClaimedExportJob[]) {
   return { deps, writes, runOnce };
 }
 
-describe('feature 52 BP-EXPORT-001 export lifecycle rows', () => {
-  it('feature 52 BP-EXPORT-001 FR-005: cancellation, timeout and a partial source never become READY, each export purpose has its own catalogue operation id, and a generated export carries no quarantine, scan or upload semantics', async () => {
+describe('NOT_PROVEN (see the test titles): feature 52 BP-EXPORT-001 export lifecycle rows', () => {
+  it('NOT_PROVEN (the no-upload-semantics sentence rests on schema field and state names; the only production decideIssue caller never passes an upload or scan status, and the READY write path is mocked): feature 52 BP-EXPORT-001 FR-005: cancellation, timeout and a partial source never become READY, each export purpose has its own catalogue operation id, and a generated export carries no quarantine, scan or upload semantics', async () => {
     // Cancellation, timeout, process failure and a changed or partial source.
     const verdicts = [
       decideGenerationOutcome({ ...complete, cancelled: true }),
@@ -149,6 +150,39 @@ describe('feature 52 BP-EXPORT-001 export lifecycle rows', () => {
       ...COHORT_EXPORT_STATES,
     ];
     expect(fields.filter((f) => UPLOAD_SEMANTICS.test(f))).toEqual([]);
+
+    // No upload truth in the issuance decision: an upload or scan status
+    // neither grants nor withholds issuance; only the server lifecycle does.
+    const candidate = {
+      origin: 'SERVER_RENDERER',
+      render_complete: true,
+      source_complete: true,
+      all_results_published: true,
+      state: 'READY',
+      issuer_key_id: 'key-1',
+    } as const;
+    for (const status of [
+      { scan_status: 'CLEAN' },
+      { upload_status: 'UPLOADED', scan_status: 'CLEAN' },
+    ]) {
+      expect(decideIssue({ ...candidate, ...status })).toBe('NOT_VERIFIED');
+      expect(
+        decideIssue({
+          ...candidate,
+          ...status,
+          origin: 'UPLOAD',
+          state: 'VERIFIED',
+        }),
+      ).toBe('UPLOAD_HAS_NO_ISSUER_AUTHORITY');
+    }
+    expect(
+      decideIssue({
+        ...candidate,
+        state: 'VERIFIED',
+        scan_status: 'INFECTED',
+        upload_status: 'QUARANTINED',
+      }),
+    ).toBeNull();
   });
 
   it('feature 52 BP-EXPORT-001 FR-004 NOT_PROVEN (export_jobs and export_artifacts bind no data classes and no encryption or key-custody reference; adding them needs a migration and an owner key-custody decision): the lifecycle has every named state and the job binds requester, purpose, scope, filters, snapshot, format, template, limits, completeness, operation, digest and expiry', () => {

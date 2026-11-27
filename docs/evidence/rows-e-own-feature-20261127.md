@@ -71,3 +71,26 @@ uncredited. Counter after: 7 credited, 13 NOT_PROVEN.
   `complete`); the waiver and dispute lists declare completeness in their
   response body (`next_cursor`, `complete`) but publish no typed page schema
   in OpenAPI.
+
+## Verifier pass (independent, 2026-11-27)
+
+Each credited row got one fresh mutation aimed at the sentence its test was
+weakest on (not the builder's mutation); restored with `git show HEAD:<path>`.
+
+| Row | Mutation | Result | Verdict |
+|---|---|---|---|
+| 18 FR-002 | `finance-corrections-read.service.ts` list: `next_cursor` hard-coded `null` | test passed | NOT_PROVEN |
+| 19 FR-002 | `ledger-allocation.helper.ts` list: `complete: !hasMore` -> `true` | test passed | NOT_PROVEN |
+| 22 FR-002 | `progression-read.service.ts` decisions list: `complete` -> `true` | test passed | NOT_PROVEN |
+| 24 FR-002 | `locale-policy-level-structure.helper.ts` list: `take` loses its `+ 1` probe | test passed | NOT_PROVEN |
+| 24 FR-004 | `locale-policy-capability.guard.ts` denial log adds the actor id | passed before; fails after the added guard-log drive | STRENGTHENED |
+| 24 FR-005 | admission guard admits a `super_admin` role label | test failed | NOT_PROVEN (navigation not asserted) |
+| 52 FR-005 | `decideIssue` lets `scan_status: 'CLEAN'` stand in for `VERIFIED` | passed before; fails after the added issuance drive, but the only production caller never passes a scan or upload status | NOT_PROVEN (assertions kept) |
+
+Verifier tally: 1 credited (24 FR-004), 19 NOT_PROVEN; the "7 credited" above is superseded.
+A closed-vocabulary mutation (`@IsIn(CORRECTION_KINDS)` -> `@IsString() @Length(1, 40)`) also survived the 18 FR-002 test.
+
+The FR-002 census reads DTO and Swagger metadata and the pipe only: it never
+runs a list service, so a list that misreports completeness or drops its
+probe row passes, and no closed-vocabulary check exists. The 13 rows the
+builder already marked NOT_PROVEN keep their titles unchanged.

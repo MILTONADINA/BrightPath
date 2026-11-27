@@ -64,8 +64,8 @@ async function cronTokens(): Promise<unknown[]> {
   return tokens;
 }
 
-describe('feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () => {
-  it('feature 24 BP-RELEASE-AC-001 FR-005: every locale-policy route is guarded first by admission, names a catalogue operation, and is refused with the one registered 404 whatever role label or client flag the request carries; no job is scheduled', async () => {
+describe('NOT_PROVEN (see the test title): feature 24 BP-RELEASE-AC-001 FR-005 locale-policy release gate', () => {
+  it('NOT_PROVEN (routes, role labels, client flags and jobs are proven; the row also requires navigation to be absent or denied, a portal surface this test does not assert): feature 24 BP-RELEASE-AC-001 FR-005: every locale-policy route is guarded first by admission, names a catalogue operation, and is refused with the one registered 404 whatever role label or client flag the request carries; no job is scheduled', async () => {
     const ids = new Set<string>(LOCALE_POLICY_OPERATIONS.map((op) => op.id));
     const guard = new LocalePolicyAdmissionGuard(new Reflector());
     const controllers = moduleControllers(LocalePolicyModule);

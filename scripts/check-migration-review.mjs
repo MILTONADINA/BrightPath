@@ -32,10 +32,19 @@
  *                           dropped or altered while a client role keeps a
  *                           privilege and a permissive policy admitting rows with
  *                           no equally strict replacement (judged on the end
- *                           state after the whole file)
+ *                           state after the whole file); or, on a table that
+ *                           existed before the file, a new client GRANT or a new
+ *                           or wider permissive policy for a client role holding
+ *                           a privilege, unless the file carries
+ *                           `-- exposure change: <table>: <why>; reviewer: <x>`
  *   IDENTITY_CLASS_EXPOSED  an IDENTITY_CONTROL_PLANE table without RLS, with a
  *                           policy admitting rows to anon/authenticated/public,
  *                           or with a table privilege for them (FR-014)
+ *
+ * A function, procedure or DO body in a reviewed file is never a hiding place: its
+ * CREATE TABLE, ALTER TABLE ... ROW LEVEL SECURITY, CREATE/ALTER/DROP POLICY and
+ * GRANT/REVOKE statements are replayed as if they were top-level in that file, and a
+ * routine body that EXECUTEs a string holding one of them is DYNAMIC_DDL.
  *
  * Replay applies CREATE/DROP TABLE, ALTER TABLE (RLS, ADD COLUMN, ADD key
  * constraints, RENAME [COLUMN] a TO b, DROP [COLUMN] a, RENAME TO), CREATE
@@ -294,7 +303,14 @@ export function parseHeader(raw) {
     }
   }
   const restore = /^--[ \t]*(?:restore(?:[ \t]+path)?|forward[- ]recovery|recovery(?:[ \t]+plan)?|down(?:[ \t]+path)?)[ \t]*:[ \t]*\S/im.test(raw);
-  return { classes, history, restore };
+  // CTO decision (b): `-- exposure change: <table>: <why>; reviewer: <name>` declares an intended wider client
+  // exposure of a table that existed before this file (only this file, only that table).
+  const exposure = {};
+  for (const m of raw.matchAll(/^--[ \t]*exposure[ \t]+change[ \t]*:[ \t]*([a-z_][a-z0-9_]*)[ \t]*:[ \t]*(.*)$/gim)) {
+    const r = m[2].match(/^(.*?);[ \t]*reviewer:[ \t]*(\S.*?)[ \t]*$/i);
+    exposure[m[1].toLowerCase()] = { why: (r ? r[1] : m[2]).trim(), reviewer: r ? r[2] : null };
+  }
+  return { classes, history, restore, exposure };
 }
 
 /**
@@ -464,11 +480,12 @@ function privilegeList(text) {
 }
 
 /** Apply a static GRANT or REVOKE on tables; returns true when the statement was one. */
-function applyGrant(s, tables, memberships) {
+function applyGrant(s, tables, memberships, touch = () => {}) {
   let m = s.match(/^grant\s+([\s\S]+?)\s+on\s+([\s\S]+?)\s+to\s+([\s\S]+?)(?:\s+with\s+grant\s+option)?(?:\s+granted\s+by\s+\S+)?$/i);
   if (m) {
     const targets = grantTargets(m[2], tables);
     if (!targets) return true;
+    targets.forEach(touch);
     const privs = privilegeList(m[1]);
     for (const t of targets) {
       for (const role of roleList(m[3])) {
@@ -483,6 +500,7 @@ function applyGrant(s, tables, memberships) {
     const targets = grantTargets(m[3], tables);
     // REVOKE GRANT OPTION FOR keeps the privilege; a column-level revoke keeps the table privilege (strict).
     if (!targets || m[1]) return true;
+    targets.forEach(touch);
     const privs = privilegeList(m[2]).filter((p) => !p.column);
     for (const t of targets) {
       for (const role of roleList(m[4])) {
@@ -557,6 +575,114 @@ export function weakerEndState(t, dropped, memberships = new Set()) {
   return null;
 }
 
+/**
+ * CTO decision (a): the DDL classes a routine or DO body may not hide. A body holding one of them is replayed
+ * statement by statement as if each were top-level in its file; a body that builds one in a string it
+ * EXECUTEs is DYNAMIC_DDL.
+ */
+export const REVIEWED_BODY_DDL_LABEL = 'CREATE TABLE, ALTER TABLE ... ROW LEVEL SECURITY, CREATE/ALTER/DROP POLICY or GRANT/REVOKE';
+const REVIEWED_BODY_DDL = /\b(?:create\s+(?:unlogged\s+)?table|alter\s+table\b[^;]*?\b(?:enable|disable|force|no\s+force)\s+row\s+level\s+security|(?:create|alter|drop)\s+policy|grant\b|revoke\b)/i;
+const REVIEWED_BODY_START = /(?:^|\b(?:begin|then|else|loop|declare|atomic)\s+)((?:create\s+(?:or\s+replace\s+)?(?:unlogged\s+)?table|alter\s+table|create\s+policy|alter\s+policy|drop\s+policy|grant|revoke)\b[\s\S]*)$/i;
+
+/** The body of CREATE FUNCTION / PROCEDURE ... AS $tag$...$tag$ (or AS '...'), or null when it has none. */
+export function routineBody(stmt) {
+  const as = stmt.match(/\bas\s+(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)/i);
+  if (as) {
+    const open = as.index + as[0].length;
+    const end = stmt.indexOf(as[1], open);
+    return end === -1 ? null : stmt.slice(open, end);
+  }
+  const quoted = stmt.match(/\bas\s+'((?:[^']|'')*)'/i);
+  return quoted ? quoted[1].replace(/''/g, "'") : null;
+}
+
+/** A body that EXECUTEs a string holding reviewed-class DDL builds that DDL dynamically. */
+export function bodyBuildsDdl(body) {
+  const code = stripComments(body);
+  return /\bexecute\b/.test(blankLiterals(code)) && REVIEWED_BODY_DDL.test(code.replace(/\s+/g, ' '))
+    && !REVIEWED_BODY_DDL.test(blankLiterals(code));
+}
+
+/** The reviewed-class statements of a body (control words before them dropped), in order. */
+export function reviewedBodyStatements(body) {
+  const out = [];
+  for (const piece of splitStatements(stripComments(body))) {
+    const m = piece.trim().match(REVIEWED_BODY_START);
+    if (m && REVIEWED_BODY_DDL.test(blankLiterals(m[1]))) out.push(m[1].trim());
+  }
+  return out;
+}
+
+/** CTO decision (b): what client roles could reach in a table before a file touched it. */
+export function exposureSnapshot(t) {
+  return {
+    rls: t.rls,
+    grants: new Map([...(t.grants ?? new Map())].map(([role, privs]) => [role, new Set(privs)])),
+    policies: new Map([...t.policies].map(([name, p]) => [name, { ...p }])),
+  };
+}
+
+/** Top-level AND operands of a normalised expression. */
+function conjuncts(expr) {
+  const out = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < expr.length; i += 1) {
+    const c = expr[i];
+    if (c === "'") { i += 1; while (i < expr.length && !(expr[i] === "'" && expr[i + 1] !== "'")) i += expr[i] === "'" ? 2 : 1; continue; }
+    if (c === '(') depth += 1;
+    else if (c === ')') depth -= 1;
+    else if (depth === 0 && /\s/.test(c) && expr.slice(i, i + 5).toLowerCase() === ' and ' ) { out.push(expr.slice(from, i)); from = i + 5; i += 4; }
+  }
+  out.push(expr.slice(from));
+  return out.map((e) => normaliseExpr(e)).filter(Boolean);
+}
+
+/** True when the new expression admits no more rows than the old one: equal, false, the old was true, or the old AND more. */
+function noWider(next, prior) {
+  if (next === prior) return true;
+  if (next === undefined || prior === undefined) return false;
+  if (next === 'false' || prior === 'true') return true;
+  const have = new Set(conjuncts(next));
+  return conjuncts(prior).every((c) => have.has(c));
+}
+
+/**
+ * CTO decision (b): reasons a table is MORE exposed to a client role (anon, authenticated, public or a role
+ * granted to one) after a file than before it. A new table privilege is one; so is a permissive policy that
+ * admits rows for a role holding a privilege, unless a permissive policy before the file already admitted at
+ * least those rows for that role and command. Narrowing (revokes, dropped or narrower policies) never is.
+ */
+export function widerExposure(snapshot, t, memberships = new Set()) {
+  const out = [];
+  const client = [...new Set([...CLIENT_ROLES, ...memberships])].filter((r) => r !== 'public');
+  const privs = (grants, r) => new Set([...(grants.get(r) ?? []), ...(grants.get('public') ?? [])]);
+  for (const r of client) {
+    const was = privs(snapshot.grants, r);
+    if (was.has('all')) continue;
+    const gained = [...privs(t.grants ?? new Map(), r)].filter((p) => !was.has(p));
+    if (gained.length) out.push(`GRANT ${gained.join(', ').toUpperCase()} to ${r} on a table that existed before the file widens client exposure`);
+  }
+  if (!t.rls || !snapshot.rls) return out; // with row level security off every privilege is already full exposure
+  const applies = (p, r) => { const roles = p.roles ?? ['public']; return roles.includes('public') || roles.includes(r); };
+  const admits = (p) => p.permissive !== false && !isDenyOnly(p);
+  const effective = (p) => ({ using: p.usingExpr, check: p.checkExpr ?? p.usingExpr });
+  for (const [name, p] of t.policies) {
+    if (!admits(p)) continue;
+    const e = effective(p);
+    for (const r of client) {
+      if (!applies(p, r) || privs(t.grants ?? new Map(), r).size === 0) continue;
+      const covered = [...snapshot.policies.values()].some((q) => {
+        if (!admits(q) || !applies(q, r) || !(q.cmd === 'all' || q.cmd === p.cmd)) return false;
+        const f = effective(q);
+        return noWider(e.using, f.using) && noWider(e.check, f.check);
+      });
+      if (!covered) out.push(`permissive policy ${name} (FOR ${p.cmd.toUpperCase()}) admits rows to ${r} that no policy admitted before the file`);
+    }
+  }
+  return out;
+}
+
 /** Tables the RLS control-plane allowlist classifies IDENTITY_CONTROL_PLANE (empty unless the class is listed). */
 export function identityAllowlisted(allowlist) {
   if (!allowlist || !Array.isArray(allowlist.classes) || !allowlist.classes.includes('IDENTITY_CONTROL_PLANE')) return new Set();
@@ -582,7 +708,7 @@ export function dropTableColumn(t, column) {
  * Returns { tables: Map, functions: Map(name -> raises), dynamic: [{file}], headers: Map(file -> header),
  *   declaredHistory, memberships: Set(roles granted to a client role) }.
  */
-export function replay(files) {
+export function replay(files, options = {}) {
   const tables = new Map();
   const functions = new Map();
   const dynamic = [];
@@ -610,6 +736,7 @@ export function replay(files) {
     const t = get(qualified(m[1]));
     const action = m[2];
     if (!t) return true;
+    touch(t);
     if (/\benable\s+row\s+level\s+security\b/i.test(action)) t.rls = true;
     if (/\bdisable\s+row\s+level\s+security\b/i.test(action)) {
       t.rls = false;
@@ -651,158 +778,187 @@ export function replay(files) {
     return true;
   };
 
+  let header = null;
+  let inBody = 0;
+  // CTO decision (b): client exposure of each table that existed before the file, taken at its first touch.
+  let before = new Map();
+  const touch = (t) => { if (t.file !== currentFile && !before.has(t)) before.set(t, exposureSnapshot(t)); };
+  const reviewsBodies = (name) => !options.reviewedFiles || options.reviewedFiles.has(name);
+  /** The statements of a routine or DO body that are of the reviewed DDL classes, replayed as top-level. */
+  const replayBody = (text) => {
+    if (text === null) return;
+    inBody += 1;
+    try { for (const stmt of reviewedBodyStatements(text)) applyStatement(stmt); } finally { inBody -= 1; }
+  };
+
+  const applyStatement = (s) => {
+    let m;
+    if (/^do\b/i.test(s) || /^execute\b/i.test(s)) {
+      const verdict = dynamicVerdict(s);
+      if (verdict.forbidden.length) {
+        dynamic.push({ file: currentFile, forbidden: verdict.forbidden });
+        // CTO decision (a): reviewed-class DDL in the body is also replayed as if it were top-level.
+        if (inBody === 0 && reviewsBodies(currentFile)) replayBody(doBody(s));
+      } else for (const alter of verdict.alters) applyAlterTable(alter, { adds: verdict.absenceGuarded });
+      return;
+    }
+
+    if ((m = s.match(new RegExp(`^create\\s+(?:or\\s+replace\\s+)?(function|procedure)\\s+(${QNAME})\\s*\\(`, 'i')))) {
+      if (m[1].toLowerCase() === 'function') functions.set(qualified(m[2]).name, /\braise\s+exception\b/i.test(s));
+      // CTO decision (a): wrapping DDL in a function or procedure never hides it.
+      if (inBody === 0 && reviewsBodies(currentFile)) {
+        const fnBody = routineBody(s);
+        if (fnBody !== null && bodyBuildsDdl(fnBody)) {
+          dynamic.push({ file: currentFile, forbidden: [`EXECUTE building ${REVIEWED_BODY_DDL_LABEL} in the body of ${qualified(m[2]).name}`] });
+        }
+        if (fnBody !== null) replayBody(fnBody);
+      }
+      return;
+    }
+    if ((m = s.match(new RegExp(`^create\\s+(?:(?:global\\s+|local\\s+)?(?:temp|temporary)\\s+|unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s*\\(`, 'i')))) {
+      if (/^create\s+(?:global\s+|local\s+)?(?:temp|temporary)\b/i.test(s)) return;
+      const q = qualified(m[1]);
+      if (q.schema !== 'public') return;
+      if (tables.has(q.name) && /if\s+not\s+exists/i.test(s)) return;
+      const t = newTable(q.name, currentFile);
+      const decl = header.classes[q.name];
+      if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
+      const body = balanced(s, s.indexOf('(', m.index + m[0].length - 1));
+      for (const item of splitTopLevel(body)) {
+        if (TABLE_CONSTRAINT.test(item)) {
+          const key = item.match(/(?:primary\s+key|unique(?:\s+nulls\s+(?:not\s+)?distinct)?)\s*\(([^)]*)\)/i);
+          if (key) t.indexes.push(columnList(key[1]));
+          continue;
+        }
+        const col = item.match(new RegExp(`^${IDENT}`));
+        if (!col) continue;
+        const name = unquote(col[0]);
+        t.columns.add(name);
+        if (/\bprimary\s+key\b|\bunique\b/i.test(item.slice(col[0].length))) t.indexes.push([name]);
+      }
+      tables.set(q.name, t);
+      return;
+    }
+    // Panel finding 8: CREATE TABLE ... AS, ... OF <type> and ... PARTITION OF <parent> have no column list.
+    // A partition takes its parent's columns and keys; the other forms are reviewed with an unknown column set.
+    // USING <method>, WITH (<storage parameters>), WITHOUT OIDS and TABLESPACE may precede AS.
+    if ((m = s.match(new RegExp(`^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s+(?:using\\s+${IDENT}\\s+)?(?:with\\s*\\([^)]*\\)\\s*|without\\s+oids\\s+)?(?:tablespace\\s+${IDENT}\\s+)?(as|partition\\s+of|of)\\s+(${QNAME})?`, 'i')))) {
+      const q = qualified(m[1]);
+      if (q.schema !== 'public') return;
+      if (tables.has(q.name) && /if\s+not\s+exists/i.test(s)) return;
+      const t = newTable(q.name, currentFile);
+      const decl = header.classes[q.name];
+      if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
+      const form = m[2].toLowerCase().replace(/\s+/g, ' ');
+      const parent = form === 'partition of' && m[3] ? get(qualified(m[3])) : undefined;
+      if (parent) {
+        for (const c of parent.columns) t.columns.add(c);
+        t.indexes.push(...parent.indexes.map((idx) => [...idx]));
+        if (parent.columnsUnknown) t.columnsUnknown = parent.columnsUnknown;
+      } else t.columnsUnknown = `CREATE TABLE ... ${form.toUpperCase()}`;
+      tables.set(q.name, t);
+      return;
+    }
+    // A top-level SELECT ... INTO [UNLOGGED] [TABLE] <name> creates a table exactly like CREATE TABLE ... AS
+    // (a WITH ... INSERT/MERGE INTO writes rows into an existing table and creates nothing).
+    if (/^(?:with|select)\b/i.test(s)) {
+      const text = blankLiterals(s);
+      const into = /\b(?:insert|merge)\s+into\b/.test(text) ? null
+        : text.match(new RegExp(`\\binto\\s+(temporary\\s+|temp\\s+)?(?:unlogged\\s+)?(?:table\\s+)?(${QNAME})`, 'i'));
+      if (into && !into[1]) {
+        const q = qualified(into[2]);
+        if (q.schema === 'public' && !tables.has(q.name)) {
+          const t = newTable(q.name, currentFile);
+          const decl = header.classes[q.name];
+          if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
+          t.columnsUnknown = 'SELECT ... INTO';
+          tables.set(q.name, t);
+        }
+      }
+      return;
+    }
+    if ((m = s.match(new RegExp(`^drop\\s+table\\s+(?:if\\s+exists\\s+)?([\\s\\S]+?)(?:\\s+(?:cascade|restrict))?$`, 'i')))) {
+      for (const part of splitTopLevel(m[1])) tables.delete(qualified(part).name);
+      return;
+    }
+    if (applyAlterTable(s)) return;
+    if ((m = s.match(new RegExp(`^create\\s+(?:unique\\s+)?index\\s+(?:concurrently\\s+)?(?:if\\s+not\\s+exists\\s+)?(?:${IDENT}\\s+)?on\\s+(?:only\\s+)?(${QNAME})\\s*(?:using\\s+\\w+\\s*)?\\(`, 'i')))) {
+      const t = get(qualified(m[1]));
+      if (t) t.indexes.push(columnList(balanced(s, m.index + m[0].length - 1)));
+      return;
+    }
+    if ((m = s.match(new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})([\\s\\S]*)$`, 'i')))) {
+      const t = get(qualified(m[2]));
+      if (!t) return;
+      touch(t);
+      const rest = m[3];
+      const cmd = (rest.match(/\bfor\s+(all|select|insert|update|delete)\b/i)?.[1] ?? 'all').toLowerCase();
+      const parts = policyParts(rest);
+      const policy = {
+        cmd,
+        using: /\busing\s*\(/i.test(rest),
+        withCheck: /\bwith\s+check\s*\(/i.test(rest),
+        roles: parts.roles ?? ['public'],
+        permissive: parts.permissive ?? true,
+        usingExpr: parts.usingExpr,
+        checkExpr: parts.checkExpr,
+      };
+      t.policies.set(unquote(m[1]), policy);
+      return;
+    }
+    if ((m = s.match(new RegExp(`^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i')))) {
+      const t = get(qualified(m[2]));
+      const name = unquote(m[1]);
+      const p = t?.policies.get(name);
+      if (!p) return;
+      touch(t);
+      const renamed = m[3].match(new RegExp(`^rename\\s+to\\s+(${IDENT})`, 'i'));
+      if (renamed) {
+        t.policies.delete(name);
+        t.policies.set(unquote(renamed[1]), p);
+        return;
+      }
+      const parts = policyParts(m[3]);
+      if (guards(p)) pend(t).guards.push({ name, policy: { ...p }, how: 'ALTER POLICY' });
+      if (parts.roles) p.roles = parts.roles;
+      if (parts.usingExpr !== undefined) { p.using = true; p.usingExpr = parts.usingExpr; }
+      if (parts.checkExpr !== undefined) { p.withCheck = true; p.checkExpr = parts.checkExpr; }
+      return;
+    }
+    if (/^(?:grant|revoke)\b/i.test(s) && applyGrant(s, tables, memberships, touch)) return;
+    if ((m = s.match(new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(${QNAME})`, 'i')))) {
+      const t = get(qualified(m[2]));
+      const name = unquote(m[1]);
+      if (t) touch(t);
+      if (t && guards(t.policies.get(name))) pend(t).guards.push({ name, policy: { ...t.policies.get(name) }, how: 'DROP POLICY' });
+      t?.policies.delete(name);
+      return;
+    }
+    if ((m = s.match(new RegExp(`^create\\s+(?:or\\s+replace\\s+)?(?:constraint\\s+)?trigger\\s+(${IDENT})\\s+(before|after|instead\\s+of)\\s+([\\s\\S]+?)\\s+on\\s+(${QNAME})([\\s\\S]*)$`, 'i')))) {
+      const t = get(qualified(m[4]));
+      if (!t) return;
+      const events = m[3].split(/\s+or\s+/i).map((e) => e.trim().split(/\s+/)[0].toLowerCase());
+      const fn = m[5].match(new RegExp(`execute\\s+(?:function|procedure)\\s+(${QNAME})\\s*\\(`, 'i'));
+      t.triggers.set(unquote(m[1]), {
+        timing: m[2].toLowerCase().replace(/\s+/g, ' '),
+        events,
+        fn: fn ? qualified(fn[1]).name : null,
+      });
+      return;
+    }
+    if ((m = s.match(new RegExp(`^drop\\s+trigger\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(${QNAME})`, 'i')))) {
+      get(qualified(m[2]))?.triggers.delete(unquote(m[1]));
+    }
+  };
+
   for (const file of files) {
     currentFile = file.name;
     pending = new Map();
-    const header = parseHeader(file.sql);
+    before = new Map();
+    header = parseHeader(file.sql);
     headers.set(file.name, header);
     Object.assign(declaredHistory, header.history);
-    for (const stmt of splitStatements(stripComments(file.sql))) {
-      const s = stmt.trim();
-      let m;
-      if (/^do\b/i.test(s) || /^execute\b/i.test(s)) {
-        const verdict = dynamicVerdict(s);
-        if (verdict.forbidden.length) dynamic.push({ file: file.name, forbidden: verdict.forbidden });
-        else for (const alter of verdict.alters) applyAlterTable(alter, { adds: verdict.absenceGuarded });
-        continue;
-      }
-
-      if ((m = s.match(new RegExp(`^create\\s+(?:or\\s+replace\\s+)?function\\s+(${QNAME})\\s*\\(`, 'i')))) {
-        functions.set(qualified(m[1]).name, /\braise\s+exception\b/i.test(s));
-        continue;
-      }
-      if ((m = s.match(new RegExp(`^create\\s+(?:(?:global\\s+|local\\s+)?(?:temp|temporary)\\s+|unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s*\\(`, 'i')))) {
-        if (/^create\s+(?:global\s+|local\s+)?(?:temp|temporary)\b/i.test(s)) continue;
-        const q = qualified(m[1]);
-        if (q.schema !== 'public') continue;
-        if (tables.has(q.name) && /if\s+not\s+exists/i.test(s)) continue;
-        const t = newTable(q.name, file.name);
-        const decl = header.classes[q.name];
-        if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
-        const body = balanced(s, s.indexOf('(', m.index + m[0].length - 1));
-        for (const item of splitTopLevel(body)) {
-          if (TABLE_CONSTRAINT.test(item)) {
-            const key = item.match(/(?:primary\s+key|unique(?:\s+nulls\s+(?:not\s+)?distinct)?)\s*\(([^)]*)\)/i);
-            if (key) t.indexes.push(columnList(key[1]));
-            continue;
-          }
-          const col = item.match(new RegExp(`^${IDENT}`));
-          if (!col) continue;
-          const name = unquote(col[0]);
-          t.columns.add(name);
-          if (/\bprimary\s+key\b|\bunique\b/i.test(item.slice(col[0].length))) t.indexes.push([name]);
-        }
-        tables.set(q.name, t);
-        continue;
-      }
-      // Panel finding 8: CREATE TABLE ... AS, ... OF <type> and ... PARTITION OF <parent> have no column list.
-      // A partition takes its parent's columns and keys; the other forms are reviewed with an unknown column set.
-      // USING <method>, WITH (<storage parameters>), WITHOUT OIDS and TABLESPACE may precede AS.
-      if ((m = s.match(new RegExp(`^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s+(?:using\\s+${IDENT}\\s+)?(?:with\\s*\\([^)]*\\)\\s*|without\\s+oids\\s+)?(?:tablespace\\s+${IDENT}\\s+)?(as|partition\\s+of|of)\\s+(${QNAME})?`, 'i')))) {
-        const q = qualified(m[1]);
-        if (q.schema !== 'public') continue;
-        if (tables.has(q.name) && /if\s+not\s+exists/i.test(s)) continue;
-        const t = newTable(q.name, file.name);
-        const decl = header.classes[q.name];
-        if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
-        const form = m[2].toLowerCase().replace(/\s+/g, ' ');
-        const parent = form === 'partition of' && m[3] ? get(qualified(m[3])) : undefined;
-        if (parent) {
-          for (const c of parent.columns) t.columns.add(c);
-          t.indexes.push(...parent.indexes.map((idx) => [...idx]));
-          if (parent.columnsUnknown) t.columnsUnknown = parent.columnsUnknown;
-        } else t.columnsUnknown = `CREATE TABLE ... ${form.toUpperCase()}`;
-        tables.set(q.name, t);
-        continue;
-      }
-      // A top-level SELECT ... INTO [UNLOGGED] [TABLE] <name> creates a table exactly like CREATE TABLE ... AS
-      // (a WITH ... INSERT/MERGE INTO writes rows into an existing table and creates nothing).
-      if (/^(?:with|select)\b/i.test(s)) {
-        const text = blankLiterals(s);
-        const into = /\b(?:insert|merge)\s+into\b/.test(text) ? null
-          : text.match(new RegExp(`\\binto\\s+(temporary\\s+|temp\\s+)?(?:unlogged\\s+)?(?:table\\s+)?(${QNAME})`, 'i'));
-        if (into && !into[1]) {
-          const q = qualified(into[2]);
-          if (q.schema === 'public' && !tables.has(q.name)) {
-            const t = newTable(q.name, file.name);
-            const decl = header.classes[q.name];
-            if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
-            t.columnsUnknown = 'SELECT ... INTO';
-            tables.set(q.name, t);
-          }
-        }
-        continue;
-      }
-      if ((m = s.match(new RegExp(`^drop\\s+table\\s+(?:if\\s+exists\\s+)?([\\s\\S]+?)(?:\\s+(?:cascade|restrict))?$`, 'i')))) {
-        for (const part of splitTopLevel(m[1])) tables.delete(qualified(part).name);
-        continue;
-      }
-      if (applyAlterTable(s)) continue;
-      if ((m = s.match(new RegExp(`^create\\s+(?:unique\\s+)?index\\s+(?:concurrently\\s+)?(?:if\\s+not\\s+exists\\s+)?(?:${IDENT}\\s+)?on\\s+(?:only\\s+)?(${QNAME})\\s*(?:using\\s+\\w+\\s*)?\\(`, 'i')))) {
-        const t = get(qualified(m[1]));
-        if (t) t.indexes.push(columnList(balanced(s, m.index + m[0].length - 1)));
-        continue;
-      }
-      if ((m = s.match(new RegExp(`^create\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})([\\s\\S]*)$`, 'i')))) {
-        const t = get(qualified(m[2]));
-        if (!t) continue;
-        const rest = m[3];
-        const cmd = (rest.match(/\bfor\s+(all|select|insert|update|delete)\b/i)?.[1] ?? 'all').toLowerCase();
-        const parts = policyParts(rest);
-        const policy = {
-          cmd,
-          using: /\busing\s*\(/i.test(rest),
-          withCheck: /\bwith\s+check\s*\(/i.test(rest),
-          roles: parts.roles ?? ['public'],
-          permissive: parts.permissive ?? true,
-          usingExpr: parts.usingExpr,
-          checkExpr: parts.checkExpr,
-        };
-        t.policies.set(unquote(m[1]), policy);
-        continue;
-      }
-      if ((m = s.match(new RegExp(`^alter\\s+policy\\s+(${IDENT})\\s+on\\s+(${QNAME})\\s+([\\s\\S]*)$`, 'i')))) {
-        const t = get(qualified(m[2]));
-        const name = unquote(m[1]);
-        const p = t?.policies.get(name);
-        if (!p) continue;
-        const renamed = m[3].match(new RegExp(`^rename\\s+to\\s+(${IDENT})`, 'i'));
-        if (renamed) {
-          t.policies.delete(name);
-          t.policies.set(unquote(renamed[1]), p);
-          continue;
-        }
-        const parts = policyParts(m[3]);
-        if (guards(p)) pend(t).guards.push({ name, policy: { ...p }, how: 'ALTER POLICY' });
-        if (parts.roles) p.roles = parts.roles;
-        if (parts.usingExpr !== undefined) { p.using = true; p.usingExpr = parts.usingExpr; }
-        if (parts.checkExpr !== undefined) { p.withCheck = true; p.checkExpr = parts.checkExpr; }
-        continue;
-      }
-      if (/^(?:grant|revoke)\b/i.test(s) && applyGrant(s, tables, memberships)) continue;
-      if ((m = s.match(new RegExp(`^drop\\s+policy\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(${QNAME})`, 'i')))) {
-        const t = get(qualified(m[2]));
-        const name = unquote(m[1]);
-        if (t && guards(t.policies.get(name))) pend(t).guards.push({ name, policy: { ...t.policies.get(name) }, how: 'DROP POLICY' });
-        t?.policies.delete(name);
-        continue;
-      }
-      if ((m = s.match(new RegExp(`^create\\s+(?:or\\s+replace\\s+)?(?:constraint\\s+)?trigger\\s+(${IDENT})\\s+(before|after|instead\\s+of)\\s+([\\s\\S]+?)\\s+on\\s+(${QNAME})([\\s\\S]*)$`, 'i')))) {
-        const t = get(qualified(m[4]));
-        if (!t) continue;
-        const events = m[3].split(/\s+or\s+/i).map((e) => e.trim().split(/\s+/)[0].toLowerCase());
-        const fn = m[5].match(new RegExp(`execute\\s+(?:function|procedure)\\s+(${QNAME})\\s*\\(`, 'i'));
-        t.triggers.set(unquote(m[1]), {
-          timing: m[2].toLowerCase().replace(/\s+/g, ' '),
-          events,
-          fn: fn ? qualified(fn[1]).name : null,
-        });
-        continue;
-      }
-      if ((m = s.match(new RegExp(`^drop\\s+trigger\\s+(?:if\\s+exists\\s+)?(${IDENT})\\s+on\\s+(${QNAME})`, 'i')))) {
-        get(qualified(m[2]))?.triggers.delete(unquote(m[1]));
-      }
-    }
+    for (const stmt of splitStatements(stripComments(file.sql))) applyStatement(stmt.trim());
     // End state after the whole file: a weakening only if the table ends up less closed to a client role.
     for (const [t, { guards: dropped, disabled }] of pending) {
       if (tables.get(t.name) !== t) continue; // dropped in this file: nothing left to read
@@ -813,6 +969,13 @@ export function replay(files) {
       for (const g of dropped) {
         const why = weakerEndState(t, g.policy, memberships);
         if (why) weakenings.push({ file: file.name, table: t.name, detail: `${g.how} ${g.name} removes a restrictive or deny-only policy: ${why}` });
+      }
+    }
+    // CTO decision (b): a table that existed before the file must not end it more exposed to a client role.
+    for (const [t, snapshot] of before) {
+      if (tables.get(t.name) !== t) continue;
+      for (const why of widerExposure(snapshot, t, memberships)) {
+        weakenings.push({ file: file.name, table: t.name, detail: why, exposure: true });
       }
     }
   }
@@ -845,6 +1008,7 @@ export function hasSupersedingColumn(t) {
 // ------------------------------------------------- STATE classification
 
 export const STATE_WHY_MIN = 40;
+export const EXPOSURE_WHY_MIN = 40;
 const TABLE_NAME = /^[a-z_][a-z0-9_]*$/;
 const SPEC_CITATION = /^features\/feature-\d{2}-[a-z0-9-]+\.md(?::\d+|\s+FR-\d{3}\b)/;
 const ENTRY_KEYS = ['class', 'spec', 'table', 'why'];
@@ -1137,8 +1301,8 @@ export function evaluate(files, baseline, options = {}) {
   const population = classifyPopulation(files, baseline.preexisting);
   problems.push(...population.problems);
   const { preexistingFiles } = population;
-  const replayed = replay(files);
   const reviewedFiles = new Set(names.filter((n) => !preexistingFiles.has(n)));
+  const replayed = replay(files, { reviewedFiles });
   const registry = classifyHistoryRegistry(options.historyRegistry, baseline.historyClassification, options);
   problems.push(...registry.problems);
   const { stateTables } = registry;
@@ -1178,8 +1342,27 @@ export function evaluate(files, baseline, options = {}) {
     findings.push(...reviewTable(t, ctx));
   }
   // Panel finding 9: a reviewed migration that weakens RLS on ANY table, pre-existing ones included.
+  // CTO decision (b): a wider client exposure is accepted only by the file's own exposure-change declaration.
+  const declaredExposures = [];
+  const usedDeclarations = new Set();
   for (const w of replayed.weakenings) {
-    if (reviewedFiles.has(w.file)) findings.push({ table: w.table, file: w.file, reason: 'RLS_WEAKENED', detail: w.detail });
+    if (!reviewedFiles.has(w.file)) continue;
+    const decl = w.exposure ? replayed.headers.get(w.file)?.exposure?.[w.table] : undefined;
+    if (decl && decl.why.length >= EXPOSURE_WHY_MIN && decl.reviewer) {
+      usedDeclarations.add(`${w.file}\0${w.table}`);
+      declaredExposures.push({ table: w.table, file: w.file, reason: 'RLS_WEAKENED', detail: w.detail });
+      continue;
+    }
+    findings.push({ table: w.table, file: w.file, reason: 'RLS_WEAKENED', detail: w.detail });
+  }
+  for (const file of reviewedFiles) {
+    for (const [table, decl] of Object.entries(replayed.headers.get(file)?.exposure ?? {})) {
+      if (decl.why.length < EXPOSURE_WHY_MIN || !decl.reviewer) {
+        problems.push(`${file}: exposure change declaration for ${table} needs a why of ${EXPOSURE_WHY_MIN}+ characters and "; reviewer: <name>"`);
+      } else if (!usedDeclarations.has(`${file}\0${table}`)) {
+        problems.push(`${file}: stale exposure change declaration for ${table}: the file widens no client exposure of it (delete the line)`);
+      }
+    }
   }
   const entries = Array.isArray(baseline.entries) ? baseline.entries : [];
   if (entries.length > Number(baseline.ceiling ?? 0)) {
@@ -1206,7 +1389,7 @@ export function evaluate(files, baseline, options = {}) {
   } else if (typeof baseline.historyDebtCeiling === 'number' && debt.length > baseline.historyDebtCeiling) {
     problems.push(`FR-015 history debt grew to ${debt.length} above the pinned ceiling ${baseline.historyDebtCeiling}`);
   }
-  return { problems, findings, accepted, debt, reviewed, preexistingFiles, stateTables, reviewedBlocks };
+  return { problems, findings, accepted, debt, reviewed, preexistingFiles, stateTables, reviewedBlocks, declaredExposures };
 }
 
 // ------------------------------------------------------------------- io
@@ -1276,6 +1459,8 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   failures.push(...dynamicDdlSelftest());
   failures.push(...reviewedDynamicBlockSelftest());
   failures.push(...rlsWeakenedSelftest());
+  failures.push(...routineBodySelftest());
+  failures.push(...exposureSelftest());
   return failures;
 }
 
@@ -1353,6 +1538,112 @@ ALTER TABLE public.fixture_weak ENABLE ROW LEVEL SECURITY;`],
   return failures;
 }
 
+/** The sealed-ish fixture table both CTO-decision selftests start from: anon revoked, authenticated SELECT + INSERT. */
+const EXPOSURE_BASE = `-- Restore path: additive.
+CREATE TABLE public.fixture_weak (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);
+CREATE INDEX idx_fixture_weak_tenant ON public.fixture_weak (tenant_id);
+ALTER TABLE public.fixture_weak ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.fixture_weak FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON public.fixture_weak TO authenticated;
+CREATE POLICY fixture_weak_read ON public.fixture_weak FOR SELECT TO authenticated USING (id IS NOT NULL);
+CREATE POLICY fixture_weak_tenant ON public.fixture_weak AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (tenant_id = (SELECT public.get_user_tenant_id()));
+CREATE POLICY fixture_weak_deny_insert ON public.fixture_weak FOR INSERT TO anon, authenticated WITH CHECK (false);
+`;
+const runLater = (later) => evaluate([
+  { name: '20990101000000_weak.sql', sql: EXPOSURE_BASE },
+  { name: '20990101000001_later.sql', sql: `-- Restore path: forward-only.\n${later}\n` },
+], { preexisting: null, ceiling: 0, entries: [] });
+const findingKeys = (r) => [...new Set(r.findings.map((f) => `${f.table}:${f.reason}`))].sort().join(',');
+
+/**
+ * CTO decision (a): reviewed-class DDL in a function, procedure or DO body is reviewed as if it were top-level
+ * in that file; a body that EXECUTEs a string holding that DDL is DYNAMIC_DDL. A body that only reads, raises
+ * or runs non-DDL dynamic SQL is not a finding.
+ */
+export function routineBodySelftest() {
+  const failures = [];
+  const fn = (body, kind = 'FUNCTION public.fixture_fn() RETURNS void') => `CREATE OR REPLACE ${kind} LANGUAGE plpgsql AS $fn$\nBEGIN\n  ${body}\nEND\n$fn$;`;
+  const cases = [
+    ['a function body disabling RLS on an earlier table', fn('ALTER TABLE public.fixture_weak DISABLE ROW LEVEL SECURITY;'), 'fixture_weak:RLS_DISABLED,fixture_weak:RLS_WEAKENED'],
+    ['a function body granting an earlier table to anon', fn('GRANT SELECT ON public.fixture_weak TO anon;'), 'fixture_weak:RLS_WEAKENED'],
+    ['a procedure body adding a wider permissive policy', fn('CREATE POLICY fixture_weak_all ON public.fixture_weak FOR SELECT TO authenticated USING (true);', 'PROCEDURE public.fixture_proc()'), 'fixture_weak:RLS_WEAKENED'],
+    ['a function body dropping the restrictive policy (inside IF)', fn("IF true THEN DROP POLICY fixture_weak_tenant ON public.fixture_weak; END IF;"), 'fixture_weak:RLS_WEAKENED'],
+    ['a function body creating a table without RLS', fn('CREATE TABLE public.fixture_hidden (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);'),
+      'fixture_hidden:INDEX_MISSING,fixture_hidden:POLICY_MISSING,fixture_hidden:RLS_DISABLED'],
+    ['a function body building DDL for EXECUTE', fn("EXECUTE format('ALTER TABLE public.%I DISABLE ROW LEVEL SECURITY', 'fixture_weak');"), '*:DYNAMIC_DDL'],
+    ['a function body EXECUTEing a GRANT string', fn("EXECUTE 'GRANT ALL ON public.fixture_weak TO anon';"), '*:DYNAMIC_DDL'],
+    ['a single-quoted SQL function body granting', "CREATE FUNCTION public.fixture_q() RETURNS void LANGUAGE sql AS 'GRANT UPDATE ON public.fixture_weak TO authenticated';", 'fixture_weak:RLS_WEAKENED'],
+    ['look-alike: a function body that only reads', fn('PERFORM count(*) FROM public.fixture_weak WHERE tenant_id IS NOT NULL;'), ''],
+    ['look-alike: a body raising text that names DDL', fn("RAISE EXCEPTION 'GRANT, CREATE POLICY and DISABLE ROW LEVEL SECURITY are refused';"), ''],
+    ['look-alike: a body running non-DDL dynamic SQL', fn("EXECUTE format('SELECT count(*) FROM public.%I', 'fixture_weak');"), ''],
+    ['look-alike: a body granting only to service_role', fn('GRANT SELECT ON public.fixture_weak TO service_role;'), ''],
+    ['look-alike: a body enabling RLS and revoking (narrowing)', fn('ALTER TABLE public.fixture_weak ENABLE ROW LEVEL SECURITY; REVOKE INSERT ON public.fixture_weak FROM authenticated;'), ''],
+  ];
+  for (const [label, later, want] of cases) {
+    const got = findingKeys(runLater(later));
+    if (got !== want) failures.push(`routine body: ${label} must be [${want}] (got [${got}])`);
+  }
+  return failures;
+}
+
+/**
+ * CTO decision (b): on a table that existed before a reviewed file, a new client GRANT or a new or wider
+ * permissive policy for a client role holding a privilege is RLS_WEAKENED unless the file declares the
+ * exposure change; narrowing is never a finding.
+ */
+export function exposureSelftest() {
+  const failures = [];
+  const cases = [
+    ['GRANT SELECT to anon', 'GRANT SELECT ON public.fixture_weak TO anon;', 1],
+    ['GRANT UPDATE to authenticated', 'GRANT UPDATE ON public.fixture_weak TO authenticated;', 1],
+    ['GRANT SELECT to PUBLIC', 'GRANT SELECT ON TABLE public.fixture_weak TO PUBLIC;', 1],
+    ['GRANT ALL ON ALL TABLES IN SCHEMA public to anon', 'GRANT ALL ON ALL TABLES IN SCHEMA public TO anon;', 1],
+    ['a new permissive policy admitting more rows', 'CREATE POLICY fixture_weak_all ON public.fixture_weak FOR SELECT TO authenticated USING (true);', 1],
+    ['a new permissive policy TO public (default roles)', 'CREATE POLICY fixture_weak_pub ON public.fixture_weak FOR SELECT USING (tenant_id IS NOT NULL);', 1],
+    ['the read policy replaced by a wider one', 'DROP POLICY fixture_weak_read ON public.fixture_weak;\nCREATE POLICY fixture_weak_read ON public.fixture_weak FOR SELECT TO authenticated USING (true);', 1],
+    ['ALTER POLICY widening a permissive policy', 'ALTER POLICY fixture_weak_read ON public.fixture_weak USING (true);', 1],
+    ['the deny-only insert policy replaced by an admitting one', 'DROP POLICY fixture_weak_deny_insert ON public.fixture_weak;\nCREATE POLICY fixture_weak_insert ON public.fixture_weak FOR INSERT TO authenticated WITH CHECK (true);', 1],
+    ['look-alike: GRANT to service_role', 'GRANT ALL ON public.fixture_weak TO service_role;', 0],
+    ['look-alike: re-granting a privilege already held', 'GRANT SELECT ON public.fixture_weak TO authenticated;', 0],
+    ['look-alike: a restrictive policy', 'CREATE POLICY fixture_weak_more ON public.fixture_weak AS RESTRICTIVE FOR SELECT TO authenticated USING (true);', 0],
+    ['look-alike: a policy replaced by an equal one', 'DROP POLICY fixture_weak_read ON public.fixture_weak;\nCREATE POLICY fixture_weak_read ON public.fixture_weak FOR SELECT TO authenticated USING (id IS NOT NULL);', 0],
+    ['look-alike: a policy replaced by a narrower one', 'DROP POLICY fixture_weak_read ON public.fixture_weak;\nCREATE POLICY fixture_weak_read ON public.fixture_weak FOR SELECT TO authenticated USING ((id IS NOT NULL) AND (tenant_id IS NOT NULL));', 0],
+    ['look-alike: ALTER POLICY narrowing', 'ALTER POLICY fixture_weak_read ON public.fixture_weak USING (false);', 0],
+    ['look-alike: a permissive deny-only policy', 'CREATE POLICY fixture_weak_deny ON public.fixture_weak FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);', 0],
+    ['look-alike: a permissive policy for anon, which holds no privilege', 'CREATE POLICY fixture_weak_anon ON public.fixture_weak FOR SELECT TO anon USING (true);', 0],
+    ['look-alike: REVOKE (narrowing)', 'REVOKE ALL ON public.fixture_weak FROM authenticated;', 0],
+  ];
+  for (const [label, later, want] of cases) {
+    const got = runLater(later).findings.filter((f) => f.reason === 'RLS_WEAKENED');
+    if ((got.length > 0) !== (want > 0)) {
+      failures.push(`exposure: ${label} must be ${want ? 'RLS_WEAKENED' : 'no finding'} (got [${got.map((f) => f.detail).join('; ')}])`);
+    }
+  }
+  const why = 'the fixture read model is published to anonymous visitors by product decision X';
+  const declared = runLater(`-- exposure change: fixture_weak: ${why}; reviewer: fixture reviewer\nGRANT SELECT ON public.fixture_weak TO anon;`);
+  if (declared.findings.length || declared.problems.length || declared.declaredExposures.length !== 1) {
+    failures.push(`exposure: a declared exposure change must be accepted (findings ${declared.findings.length}, problems ${declared.problems.join('; ')})`);
+  }
+  const otherTable = runLater(`-- exposure change: fixture_other: ${why}; reviewer: fixture reviewer\nGRANT SELECT ON public.fixture_weak TO anon;`);
+  if (!otherTable.findings.some((f) => f.reason === 'RLS_WEAKENED') || !otherTable.problems.some((p) => p.includes('stale exposure change declaration for fixture_other'))) {
+    failures.push('exposure: a declaration for another table must accept nothing and be stale');
+  }
+  const short = runLater('-- exposure change: fixture_weak: wanted; reviewer: fixture reviewer\nGRANT SELECT ON public.fixture_weak TO anon;');
+  if (!short.findings.some((f) => f.reason === 'RLS_WEAKENED') || !short.problems.some((p) => p.includes('needs a why'))) {
+    failures.push('exposure: a declaration with a short why or no reviewer must accept nothing');
+  }
+  const unused = runLater(`-- exposure change: fixture_weak: ${why}; reviewer: fixture reviewer\nREVOKE INSERT ON public.fixture_weak FROM authenticated;`);
+  if (!unused.problems.some((p) => p.includes('stale exposure change declaration for fixture_weak'))) {
+    failures.push('exposure: a declaration on a file that only narrows must be stale');
+  }
+  const restrictiveDropOnly = runLater(`-- exposure change: fixture_weak: ${why}; reviewer: fixture reviewer\nDROP POLICY fixture_weak_tenant ON public.fixture_weak;`);
+  if (!restrictiveDropOnly.findings.some((f) => f.reason === 'RLS_WEAKENED')) {
+    failures.push('exposure: the declaration must not accept a dropped restrictive policy (only a wider exposure)');
+  }
+  return failures;
+}
+
 /** REVIEWED_DYNAMIC_BLOCK cases: only a pinned entry whose file name AND content hash match accepts the finding. */
 export function reviewedDynamicBlockSelftest() {
   const failures = [];
@@ -1420,15 +1711,15 @@ CREATE POLICY fixture_dyn_deny ON public.fixture_dyn FOR ALL TO anon, authentica
     ['DDL hidden in a string passed to EXECUTE', wrap("EXECUTE 'CREATE TABLE public.hidden (id uuid)';")],
     ['DDL built by format() for EXECUTE', wrap("EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', 'fixture_dyn');")],
     ['top-level EXECUTE', 'EXECUTE fixture_prepared_plan;'],
-    ['CREATE TABLE', wrap('CREATE TABLE public.dyn_made (id uuid);')],
-    ['CREATE UNLOGGED TABLE', wrap('CREATE UNLOGGED TABLE IF NOT EXISTS public.dyn_made (id uuid);')],
+    ['CREATE TABLE', wrap('CREATE TABLE public.dyn_made (id uuid);'), 'dyn_made:POLICY_MISSING,dyn_made:RLS_DISABLED,dyn_made:SCOPE_INVALID'],
+    ['CREATE UNLOGGED TABLE', wrap('CREATE UNLOGGED TABLE IF NOT EXISTS public.dyn_made (id uuid);'), 'dyn_made:POLICY_MISSING,dyn_made:RLS_DISABLED,dyn_made:SCOPE_INVALID'],
     ['ENABLE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn ENABLE ROW LEVEL SECURITY;')],
-    ['DISABLE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn DISABLE ROW LEVEL SECURITY;')],
+    ['DISABLE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn DISABLE ROW LEVEL SECURITY;'), 'fixture_dyn:RLS_DISABLED,fixture_dyn:RLS_WEAKENED'],
     ['FORCE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn FORCE ROW LEVEL SECURITY;')],
-    ['NO FORCE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn NO FORCE ROW LEVEL SECURITY;')],
+    ['NO FORCE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn NO FORCE ROW LEVEL SECURITY;'), 'fixture_dyn:RLS_WEAKENED'],
     ['CREATE POLICY', wrap('CREATE POLICY p ON public.fixture_dyn FOR SELECT USING (true);')],
-    ['ALTER POLICY', wrap('ALTER POLICY fixture_dyn_deny ON public.fixture_dyn USING (true);')],
-    ['DROP POLICY', wrap('DROP POLICY fixture_dyn_deny ON public.fixture_dyn;')],
+    ['ALTER POLICY', wrap('ALTER POLICY fixture_dyn_deny ON public.fixture_dyn USING (true);'), 'fixture_dyn:RLS_WEAKENED'],
+    ['DROP POLICY', wrap('DROP POLICY fixture_dyn_deny ON public.fixture_dyn;'), 'fixture_dyn:POLICY_MISSING'],
     ['GRANT', wrap('GRANT SELECT ON public.fixture_dyn TO anon;')],
     ['REVOKE', wrap('REVOKE ALL ON public.fixture_dyn FROM service_role;')],
     ['CREATE ROLE', wrap("IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'r') THEN CREATE ROLE r NOLOGIN; END IF;")],
@@ -1445,11 +1736,14 @@ CREATE POLICY fixture_dyn_deny ON public.fixture_dyn FOR ALL TO anon, authentica
     ['SET LOCAL ROLE', wrap('SET LOCAL ROLE service_role;')],
     ['SET SESSION AUTHORIZATION', wrap('SET SESSION AUTHORIZATION postgres;')],
     ['SECURITY DEFINER', wrap('ALTER FUNCTION public.f() SECURITY DEFINER;')],
-    ['a single-quoted DO body', "DO 'BEGIN CREATE TABLE public.q (id uuid); END';"],
+    ['a single-quoted DO body', "DO 'BEGIN CREATE TABLE public.q (id uuid); END';", 'q:POLICY_MISSING,q:RLS_DISABLED,q:SCOPE_INVALID'],
     ['an unreadable DO body', 'DO $$ BEGIN PERFORM 1;'],
   ];
-  for (const [label, block] of flagged) {
-    if (run(block) !== '*:DYNAMIC_DDL') failures.push(`dynamic DDL: ${label} must be DYNAMIC_DDL (got [${run(block)}])`);
+  // CTO decision (a): a flagged body's reviewed-class statements are also replayed as if top-level, so the
+  // finding is DYNAMIC_DDL plus exactly what those statements would yield at top level.
+  for (const [label, block, alsoTopLevel] of flagged) {
+    const want = ['*:DYNAMIC_DDL', ...(alsoTopLevel ? alsoTopLevel.split(',') : [])].sort().join(',');
+    if (run(block) !== want) failures.push(`dynamic DDL: ${label} must be [${want}] (got [${run(block)}])`);
   }
   const allowed = [
     ['RAISE naming forbidden words', wrap("RAISE EXCEPTION 'CREATE TABLE, GRANT and DROP POLICY are refused';")],

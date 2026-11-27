@@ -2,6 +2,9 @@
 // the G5.4 proof runs here in a child process against the checked-in attendance
 // migrations (applied unmodified through the shared record-boundaries fixture).
 // stdout: one JSON object of observations; the jest test asserts on it.
+// argv: the migration file names to apply, in order. The jest test owns that
+// list (it reads each file as the subject of the proof), so the runner applies
+// exactly what the test names and nothing else.
 import {
   IDS,
   closeAllDbs,
@@ -10,12 +13,11 @@ import {
   rejectionOf,
 } from '../../../supabase/migrations/tests/fixtures/record-boundaries.mjs';
 
+const names = process.argv.slice(2);
+if (names.length === 0) throw new Error('usage: g54-attendance-pglite-runner.mjs <migration.sql>...');
+const exactly = (name) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const CONFIG = { sessions: [{ id: 'morning' }], statuses: ['PRESENT', 'ABSENT'] };
-const db = await openDb([
-  await migrationFile(/^20261110083001_attendance_configured_sessions\.sql$/),
-  await migrationFile(/^20261110124000_attendance_corrections\.sql$/),
-  await migrationFile(/^20261110124002_attendance_enabled_status_guard\.sql$/),
-]);
+const db = await openDb(await Promise.all(names.map((name) => migrationFile(exactly(name)))));
 const out = {};
 const version = async (sessionId) =>
   (await db.query('SELECT roster_version FROM public.attendance_sessions WHERE id = $1', [sessionId]))

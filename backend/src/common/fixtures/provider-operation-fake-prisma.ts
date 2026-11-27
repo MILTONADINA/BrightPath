@@ -38,16 +38,20 @@ class Table {
 
   private conflict(data: Row): boolean {
     return this.unique.some((cols) =>
-      this.rows.some((r) => cols.every((c) => r[c] === data[c] && data[c] != null)),
+      this.rows.some((r) =>
+        cols.every((c) => r[c] === data[c] && data[c] != null),
+      ),
     );
   }
 
-  create = async ({ data }: { data: Row }) => {
+  create = ({ data }: { data: Row }): Promise<Row> => {
     if (this.conflict(data)) {
-      throw new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
-        code: 'P2002',
-        clientVersion: 'fake',
-      });
+      return Promise.reject(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'fake',
+        }),
+      );
     }
     const now = new Date();
     const row: Row = {
@@ -61,23 +65,36 @@ class Table {
       ...data,
     };
     this.rows.push(row);
-    return { ...row };
+    return Promise.resolve({ ...row });
   };
 
-  findUnique = async ({ where }: { where: Row }) => {
+  findUnique = ({ where }: { where: Row }): Promise<Row | null> => {
     const row = this.rows.find((r) => matches(r, where));
-    return row ? { ...row } : null;
+    return Promise.resolve(row ? { ...row } : null);
   };
 
-  findFirst = async ({ where }: { where?: Row }) => {
+  findFirst = ({ where }: { where?: Row }): Promise<Row | null> => {
     const row = this.rows.find((r) => matches(r, where));
-    return row ? { ...row } : null;
+    return Promise.resolve(row ? { ...row } : null);
   };
 
-  findMany = async ({ where, take }: { where?: Row; take?: number } = {}) =>
-    this.rows.filter((r) => matches(r, where)).slice(0, take ?? 1000).map((r) => ({ ...r }));
+  findMany = ({ where, take }: { where?: Row; take?: number } = {}): Promise<
+    Row[]
+  > =>
+    Promise.resolve(
+      this.rows
+        .filter((r) => matches(r, where))
+        .slice(0, take ?? 1000)
+        .map((r) => ({ ...r })),
+    );
 
-  updateMany = async ({ where, data }: { where: Row; data: Row }) => {
+  updateMany = ({
+    where,
+    data,
+  }: {
+    where: Row;
+    data: Row;
+  }): Promise<{ count: number }> => {
     const hit = this.rows.filter((r) => matches(r, where));
     for (const r of hit) {
       for (const [k, v] of Object.entries(data)) {
@@ -88,7 +105,7 @@ class Table {
         }
       }
     }
-    return { count: hit.length };
+    return Promise.resolve({ count: hit.length });
   };
 }
 
@@ -97,25 +114,35 @@ export function createProviderOperationFakePrisma() {
     provider_operation_decisions: new Table(),
     operation_intents: new Table([['tenant_id', 'intent_id']]),
     operation_effects: new Table([['tenant_id', 'intent_ref']]),
-    operation_effect_transitions: new Table([['tenant_id', 'effect_ref', 'sequence']]),
-    payment_methods_tokens: new Table([['provider', 'provider_token_digest']]),
+    operation_effect_transitions: new Table([
+      ['tenant_id', 'effect_ref', 'sequence'],
+    ]),
+    payment_methods_tokens: new Table([
+      ['provider', 'provider_token_digest'],
+      ['tenant_id', 'intent_ref'],
+    ]),
     mandates: new Table([['tenant_id', 'intent_ref']]),
     payouts: new Table([['tenant_id', 'intent_ref']]),
     audit_logs: new Table(),
     /** FR-014: seeded fee invoices a PROMPT or mandate reserves against. */
-    invoices: new Table(),
+    invoices: new Table([['tenant_id', 'invoice_number']]),
     /** FR-014: one entitlement hold per intent (`provider_operation_reservations_intent_key`). */
     provider_operation_reservations: new Table([['tenant_id', 'intent_ref']]),
   };
   /** Every raw statement (advisory locks), in order, as its SQL text. */
   const rawStatements: string[] = [];
-  const raw = async (query: unknown): Promise<number> => {
+  const raw = (query: unknown): Promise<number> => {
     const sql = query as { strings?: readonly string[]; sql?: string };
     rawStatements.push(sql.sql ?? (sql.strings ?? []).join('?'));
-    return 1;
+    return Promise.resolve(1);
   };
   const snapshot = () =>
-    Object.fromEntries(Object.entries(tables).map(([k, t]) => [k, t.rows.map((r) => ({ ...r }))]));
+    Object.fromEntries(
+      Object.entries(tables).map(([k, t]) => [
+        k,
+        t.rows.map((r) => ({ ...r })),
+      ]),
+    );
   const fake = {
     ...tables,
     $executeRaw: raw,
@@ -137,4 +164,6 @@ export function createProviderOperationFakePrisma() {
   return fake;
 }
 
-export type ProviderOperationFakePrisma = ReturnType<typeof createProviderOperationFakePrisma>;
+export type ProviderOperationFakePrisma = ReturnType<
+  typeof createProviderOperationFakePrisma
+>;

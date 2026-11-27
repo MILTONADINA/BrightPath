@@ -181,7 +181,8 @@
       "!**/*.spec.ts",
       "!**/*.test.ts",
       "!**/*.d.ts",
-      "!**/*.spec-helper.ts"
+      "!**/*.spec-helper.ts",
+      "!**/common/fixtures/adverse-persistence/**"
     ],
     "coverageDirectory": "../coverage",
     "coverageThreshold": {

@@ -145,3 +145,62 @@ describe('US-82.5 effective impersonation honours the support-elevation contract
     },
   );
 });
+
+describe('auth-4 an impersonation session never outlives the admin role or an unlocked target', () => {
+  const prisma = { $queryRaw: jest.fn(), $executeRaw: jest.fn() };
+  beforeEach(() => jest.clearAllMocks());
+
+  const activeSession = (status: string) => ({
+    target_user_id: 'target-1',
+    tenant_id: 'tenant-1',
+    email: null,
+    status,
+    target_organization_id: 'school-a',
+    expires_at: new Date(Date.now() + 30 * 60_000),
+  });
+  const withGrants = (grants: unknown[], status = 'active') =>
+    prisma.$queryRaw.mockImplementation(async (strings: unknown) =>
+      (strings as string[]).join('?').includes('FROM user_roles')
+        ? grants
+        : [activeSession(status)],
+    );
+  const resolve = () =>
+    resolveEffectiveImpersonation(
+      prisma as never,
+      'actor-1',
+      `impersonation_${SESSION}`,
+    );
+
+  it.each<[string, unknown[]]>([
+    ['holds no role row any more', []],
+    [
+      'was demoted to teacher',
+      [{ role: 'teacher', tenant_id: 'tenant-1', organization_id: null }],
+    ],
+    [
+      'was reassigned to another school',
+      [{ role: 'admin', tenant_id: 'tenant-1', organization_id: 'school-b' }],
+    ],
+  ])(
+    'INV-SEC-059 refuses an effective request once the actor %s, and audits nothing',
+    async (_label, grants) => {
+      withGrants(grants);
+      await expect(resolve()).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      const roleQueries = prisma.$queryRaw.mock.calls.filter((call) =>
+        (call[0] as string[]).join('?').includes('FROM user_roles'),
+      );
+      expect(roleQueries).toHaveLength(1);
+      expect(roleQueries[0]).toContain('actor-1');
+    },
+  );
+
+  it('INV-SEC-012 refuses an effective request whose target is locked, even with a covering admin row', async () => {
+    withGrants(
+      [{ role: 'admin', tenant_id: 'tenant-1', organization_id: null }],
+      'locked',
+    );
+    await expect(resolve()).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+});

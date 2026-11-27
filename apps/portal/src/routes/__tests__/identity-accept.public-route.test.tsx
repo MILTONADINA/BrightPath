@@ -85,12 +85,25 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+/** Everything the page could have persisted in web storage (keys and values). */
+function storedText(): string {
+  return [localStorage, sessionStorage]
+    .flatMap((store) =>
+      Array.from({ length: store.length }, (_unused, index) => store.key(index) ?? "").map(
+        (key) => `${key}=${store.getItem(key) ?? ""}`,
+      ),
+    )
+    .join("\n");
+}
+
 function loggedText(): string {
   return consoleSpies.flatMap((spy) => spy.mock.calls.map((call: unknown[]) => JSON.stringify(call))).join("\n");
 }
 
 beforeEach(() => {
   auth.user = null;
+  localStorage.clear();
+  sessionStorage.clear();
   backend.post.mockReset();
   backend.get.mockReset();
   fetchSpy = vi.fn(() => Promise.resolve(jsonResponse(400, { error: { code: "BAD_REQUEST" } })));
@@ -117,9 +130,10 @@ describe("BP-INVITATION-ACCEPT-001 the acceptance ceremony is a public route", (
     expect(where.search).toBe("");
     expect(where.pathname).not.toContain(TOKEN);
     expect(new URLSearchParams(where.hash.slice(1)).get("t")).toBe(TOKEN);
-    // Opening the page sends nothing anywhere.
+    // Opening the page sends nothing anywhere and persists nothing.
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(backend.post).not.toHaveBeenCalled();
+    expect(storedText()).not.toContain(TOKEN);
   });
 
   it("an expired link sends the token only in the BFF body, then shows the generic refusal and no accept call", async () => {
@@ -143,6 +157,7 @@ describe("BP-INVITATION-ACCEPT-001 the acceptance ceremony is a public route", (
     expect(JSON.parse(String(init.body))).toMatchObject({ token: TOKEN, contact_email: EMAIL });
     expect(backend.post).not.toHaveBeenCalled();
     expect(loggedText()).not.toContain(TOKEN);
+    expect(storedText()).not.toContain(TOKEN);
   });
 
   it.each([
@@ -181,6 +196,7 @@ describe("BP-INVITATION-ACCEPT-001 the acceptance ceremony is a public route", (
     expect(readLocation().pathname).toBe("/identity/accept");
     expect(screen.queryByRole("button", { name: /continue/i })).not.toBeInTheDocument();
     expect(loggedText()).not.toContain(TOKEN);
+    expect(storedText()).not.toContain(TOKEN);
   });
 
   it.each([

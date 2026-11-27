@@ -146,7 +146,11 @@ export class ProgressionBatchService {
       });
       const fresh = pending.filter((item) => !attempted.has(item.id));
       if (fresh.length === 0) break;
-      assertMaterializationWithinLimit(attempted.size, fresh.length, 'progression batch run');
+      assertMaterializationWithinLimit(
+        attempted.size,
+        fresh.length,
+        'progression batch run',
+      );
       for (const item of fresh) {
         attempted.add(item.id);
         await applyBatchItem(this.prisma, scope, item);

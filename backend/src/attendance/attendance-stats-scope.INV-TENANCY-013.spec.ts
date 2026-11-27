@@ -1,12 +1,15 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { findStudentAttendanceRecords } from './attendance-record-read.helper';
+import { renderRefusal } from '../common/testing/inv-tenancy-013-refusal.spec-helper';
 
 /**
  * INV-TENANCY-013 — GET /attendance/stats/student/:studentId and
  * GET /attendance/stats/class/:classId carry tenant, school and resource in
  * the query that resolves the target, and refuse a sibling-school id, another
- * tenant's id and a nonexistent id with the SAME 403.
+ * tenant's id and a nonexistent id with the SAME 404 (the clause's shape: a
+ * record outside the caller's scope is indistinguishable from a missing one).
+ * A caller with no attendance role row for the read stays 403.
  *
  * Found by an authenticated read-only test on local staging: a teacher of
  * school A got 200 for a learner/class of sibling school B and of another
@@ -123,7 +126,7 @@ function policySchools(prisma: ReturnType<typeof buildPrisma>): unknown[] {
 
 describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
   it.each(OUT_OF_SCOPE_LEARNERS)(
-    'refuses a school-A teacher the learner stats of %s with one 403 and reads no foreign policy',
+    'refuses a school-A teacher the learner stats of %s with one 404 and reads no foreign policy',
     async (studentId) => {
       const prisma = buildPrisma(TEACHER_A);
       const service = new AttendanceStatsService(prisma as never);
@@ -136,10 +139,8 @@ describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
         ['teacher'],
       );
 
-      await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(refusal).rejects.toThrow(
-        'Attendance learner is outside your scope',
-      );
+      await expect(refusal).rejects.toBeInstanceOf(NotFoundException);
+      await expect(refusal).rejects.toThrow('Attendance learner not found');
       expect(policySchools(prisma)).not.toContain(SCHOOL_B);
       expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
     },
@@ -197,12 +198,12 @@ describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
         undefined,
         ['principal'],
       ),
-    ).rejects.toThrow('Attendance learner is outside your scope');
+    ).rejects.toThrow('Attendance learner not found');
   });
 
   // Sweep: GET /attendance/student/:studentId/records keyed by the same id.
   it.each(OUT_OF_SCOPE_LEARNERS)(
-    'refuses a school-A teacher the daily records of %s with the same 403',
+    'refuses a school-A teacher the daily records of %s with the same 404',
     async (studentId) => {
       const prisma = buildPrisma(TEACHER_A);
 
@@ -212,7 +213,7 @@ describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
           limit: 25,
           roles: ['teacher'],
         }),
-      ).rejects.toThrow('Attendance learner is outside your scope');
+      ).rejects.toThrow('Attendance learner not found');
       expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
     },
   );
@@ -235,7 +236,7 @@ describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
   });
 
   it.each(OUT_OF_SCOPE_CLASSES)(
-    'refuses a school-A teacher the class stats of %s with one 403 and reads no foreign policy',
+    'refuses a school-A teacher the class stats of %s with one 404 and reads no foreign policy',
     async (classId) => {
       const prisma = buildPrisma(TEACHER_A);
       const service = new AttendanceStatsService(prisma as never);
@@ -244,10 +245,8 @@ describe('INV-TENANCY-013 attendance stats by learner / class id', () => {
         'teacher',
       ]);
 
-      await expect(refusal).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(refusal).rejects.toThrow(
-        'Attendance class is outside your scope',
-      );
+      await expect(refusal).rejects.toBeInstanceOf(NotFoundException);
+      await expect(refusal).rejects.toThrow('Attendance class not found');
       expect(policySchools(prisma)).not.toContain(SCHOOL_B);
       expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
     },
@@ -302,7 +301,7 @@ describe('INV-TENANCY-013 attendance stats — verifier positive controls', () =
   });
 
   it.each(['learner-x', 'learner-missing'])(
-    'refuses a tenant-wide administrator %s with the same 403 as a teacher',
+    'refuses a tenant-wide administrator %s with the same 404 as a teacher',
     async (studentId) => {
       const prisma = buildPrisma(ADMIN_TENANT_WIDE);
       const service = new AttendanceStatsService(prisma as never);
@@ -311,7 +310,7 @@ describe('INV-TENANCY-013 attendance stats — verifier positive controls', () =
         service.getStudentStats('admin-a', studentId, undefined, undefined, [
           'admin',
         ]),
-      ).rejects.toThrow('Attendance learner is outside your scope');
+      ).rejects.toThrow('Attendance learner not found');
       expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
     },
   );
@@ -344,4 +343,48 @@ describe('INV-TENANCY-013 attendance stats — verifier positive controls', () =
       });
     },
   );
+});
+
+describe('INV-TENANCY-013 attendance by-id reads — refusal shape', () => {
+  it('answers sibling-school, other-tenant and missing ids with byte-identical 404s on all three reads', async () => {
+    const service = (prisma: ReturnType<typeof buildPrisma>) =>
+      new AttendanceStatsService(prisma as never);
+    const reads = [
+      (id: string) => service(buildPrisma(TEACHER_A)).getStudentStats('teacher-a', id, undefined, undefined, ['teacher']), // prettier-ignore
+      (id: string) => findStudentAttendanceRecords(buildPrisma(TEACHER_A) as never, 'teacher-a', id, { page: 1, limit: 25, roles: ['teacher'] }), // prettier-ignore
+    ];
+    for (const read of reads) {
+      const refusals = await Promise.all(
+        OUT_OF_SCOPE_LEARNERS.map((id) => renderRefusal(read(id))),
+      );
+      expect(refusals[0].status).toBe(404);
+      expect(refusals[0].raw).toContain('Attendance learner not found');
+      expect(refusals[1]).toEqual(refusals[0]);
+      expect(refusals[2]).toEqual(refusals[0]);
+    }
+    const classRefusals = await Promise.all(
+      OUT_OF_SCOPE_CLASSES.map((id) =>
+        renderRefusal(
+          service(buildPrisma(TEACHER_A)).getClassStats('teacher-a', id, undefined, ['teacher']), // prettier-ignore
+        ),
+      ),
+    );
+    expect(classRefusals[0].status).toBe(404);
+    expect(classRefusals[0].raw).toContain('Attendance class not found');
+    expect(classRefusals[1]).toEqual(classRefusals[0]);
+    expect(classRefusals[2]).toEqual(classRefusals[0]);
+  });
+
+  it('keeps a staff caller with no attendance role row on 403 (authorization, not scope)', async () => {
+    const service = new AttendanceStatsService(buildPrisma([]) as never);
+
+    const learner = service.getStudentStats('teacher-a', 'learner-a', undefined, undefined, ['teacher']); // prettier-ignore
+    const klass = service.getClassStats('teacher-a', 'class-a', undefined, ['teacher']); // prettier-ignore
+
+    await expect(learner).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(klass).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(learner).rejects.toThrow(
+      'No attendance role row authorizes this read',
+    );
+  });
 });

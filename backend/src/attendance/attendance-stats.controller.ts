@@ -46,10 +46,8 @@ export class AttendanceStatsController {
   @Roles(...ATTENDANCE_STAFF_READ_ROLES, UserRole.STUDENT, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent not linked to this student',
-  })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' }) // prettier-ignore
+  @ApiResponse({ status: 404, description: 'Attendance learner not found' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({
     status: 200,
@@ -74,6 +72,7 @@ export class AttendanceStatsController {
   @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({ summary: 'Get attendance statistics for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
+  @ApiResponse({ status: 404, description: 'Attendance class not found' })
   @ApiResponse({
     status: 200,
     description: 'Class attendance stats (per-student breakdown)',
@@ -116,6 +115,7 @@ export class AttendanceStatsController {
     status: 200,
     description: 'Teacher attendance stats across their classes',
   })
+  @ApiResponse({ status: 404, description: 'Attendance teacher not found' })
   getTeacherStats(
     @Req() req: RoleScopedRequest,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,

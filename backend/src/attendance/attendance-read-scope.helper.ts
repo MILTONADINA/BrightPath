@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { normalizeRole } from '../auth/app-roles';
 import {
@@ -10,10 +10,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
 
-export const ATTENDANCE_CLASS_OUT_OF_SCOPE =
-  'Attendance class is outside your scope';
-export const ATTENDANCE_LEARNER_OUT_OF_SCOPE =
-  'Attendance learner is outside your scope';
+/**
+ * INV-TENANCY-013: a class or learner outside the caller's read scope answers
+ * exactly like a missing one (404, the module's `<thing> not found` shape). A
+ * caller with no attendance role row for the read at all is an authorization
+ * refusal and stays 403.
+ */
+export const ATTENDANCE_CLASS_NOT_FOUND = 'Attendance class not found';
+export const ATTENDANCE_LEARNER_NOT_FOUND = 'Attendance learner not found';
+export const ATTENDANCE_READ_ROLE_REQUIRED =
+  'No attendance role row authorizes this read';
 
 const SCHOOL_READ_ROLES = new Set([
   'admin',
@@ -162,21 +168,16 @@ export async function assertAttendanceClassReadable(
   classId: string,
   roles: readonly string[] = [],
 ): Promise<void> {
-  const found = await prisma.classes.findFirst({
-    where: {
-      id: classId,
-      ...(await attendanceClassReadWhere(prisma, tenantId, userId, roles)),
-    },
-    select: { id: true },
+  await readableAttendanceClass(prisma, tenantId, userId, classId, roles, {
+    id: true,
   });
-  if (!found) throw new ForbiddenException(ATTENDANCE_CLASS_OUT_OF_SCOPE);
 }
 
 /**
  * INV-TENANCY-013 (FR-016): the school of a class the caller may read
  * registers for, resolved by ONE predicate carrying tenant, the caller's
  * school/teaching branches and the class id. A sibling-school, foreign-tenant
- * or missing class gets the same 403, and no other school's policy is read.
+ * or missing class gets the same 404, and no other school's policy is read.
  */
 export async function requireAttendanceClassReadableOrganization(
   prisma: PrismaService,
@@ -185,15 +186,45 @@ export async function requireAttendanceClassReadableOrganization(
   classId: string,
   roles: readonly string[] = [],
 ): Promise<string> {
+  const found = await readableAttendanceClass(
+    prisma,
+    tenantId,
+    userId,
+    classId,
+    roles,
+    { organization_id: true },
+  );
+  return found.organization_id;
+}
+
+/** One class read: no attendance role row is 403; any unmatched id is 404. */
+async function readableAttendanceClass<S extends Prisma.classesSelect>(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  classId: string,
+  roles: readonly string[],
+  select: S,
+): Promise<Prisma.classesGetPayload<{ select: S }>> {
+  const branches = await attendanceReadBranches(
+    prisma,
+    tenantId,
+    userId,
+    roles,
+  );
+  if (!branches.length) {
+    throw new ForbiddenException(ATTENDANCE_READ_ROLE_REQUIRED);
+  }
   const found = await prisma.classes.findFirst({
     where: {
       id: classId,
-      ...(await attendanceClassReadWhere(prisma, tenantId, userId, roles)),
+      tenant_id: tenantId,
+      OR: branches.map((branch) => branch.classes),
     },
-    select: { organization_id: true },
+    select,
   });
-  if (!found) throw new ForbiddenException(ATTENDANCE_CLASS_OUT_OF_SCOPE);
-  return found.organization_id;
+  if (!found) throw new NotFoundException(ATTENDANCE_CLASS_NOT_FOUND);
+  return found;
 }
 
 /**
@@ -201,7 +232,7 @@ export async function requireAttendanceClassReadableOrganization(
  * attendance for. Each attendance role row contributes its own school; a
  * teaching row additionally needs the learner enrolled in a class that row
  * reads registers for. Tenant, branch and learner id are ONE predicate, so a
- * sibling-school, foreign-tenant or missing learner gets the same 403 and no
+ * sibling-school, foreign-tenant or missing learner gets the same 404 and no
  * other school's policy is read.
  */
 export async function requireAttendanceStudentReadableOrganization(
@@ -217,18 +248,19 @@ export async function requireAttendanceStudentReadableOrganization(
     userId,
     roles,
   );
-  const found = branches.length
-    ? await prisma.students.findFirst({
-        where: {
-          id: studentId,
-          tenant_id: tenantId,
-          deleted_at: null,
-          OR: branches.map((branch) => studentBranchWhere(tenantId, branch)),
-        },
-        select: { organization_id: true },
-      })
-    : null;
-  if (!found) throw new ForbiddenException(ATTENDANCE_LEARNER_OUT_OF_SCOPE);
+  if (!branches.length) {
+    throw new ForbiddenException(ATTENDANCE_READ_ROLE_REQUIRED);
+  }
+  const found = await prisma.students.findFirst({
+    where: {
+      id: studentId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: branches.map((branch) => studentBranchWhere(tenantId, branch)),
+    },
+    select: { organization_id: true },
+  });
+  if (!found) throw new NotFoundException(ATTENDANCE_LEARNER_NOT_FOUND);
   return found.organization_id;
 }
 

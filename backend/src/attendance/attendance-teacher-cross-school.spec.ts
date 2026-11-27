@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AttendanceStatsService } from './attendance-stats.service';
 
@@ -54,7 +54,7 @@ describe('attendance teacher dashboard — leadership-only cross-school scope', 
 
     await expect(
       service.getTeacherStats('principal-a', 'teacher-b', guardScope),
-    ).rejects.toThrow(ForbiddenException);
+    ).rejects.toThrow(NotFoundException);
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 

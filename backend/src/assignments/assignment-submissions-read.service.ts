@@ -140,7 +140,7 @@ export class AssignmentSubmissionsReadService {
     return this.mapRow(row, files.get(row.id) ?? [], graders);
   }
 
-  /** All of one student's submissions; INV-TENANCY-013 403 outside scope. */
+  /** All of one student's submissions; INV-TENANCY-013 404 outside scope. */
   async getForStudent(userId: string, studentId: string, roles: string[] = []) {
     const tenantId = await resolveSubmissionTenant(this.prisma, userId);
     if (!tenantId) return [];

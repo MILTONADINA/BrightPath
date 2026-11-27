@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -9,6 +9,7 @@ import {
   type SchoolCapabilityGrant,
 } from '../auth/role-grants/school-capability-grants.helper';
 import { resolveGrantedAttendanceCohort } from './attendance-grant-cohort.helper';
+import { ATTENDANCE_CLASS_NOT_FOUND } from './attendance-read-scope.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
 import { overlayCorrectedStatuses } from './attendance-roster-overlay.helper';
 import {
@@ -100,23 +101,52 @@ export async function readScopedSession(
     },
     select: CONFIGURED_SESSION_SELECT,
   });
-  if (!row) {
-    throw new DomainException(
+  const sessionNotFound = () =>
+    new DomainException(
       ErrorCode.ATTENDANCE_SESSION_NOT_FOUND,
       'Attendance session not found',
     );
-  }
-  const cohortSchool = await resolveGrantedAttendanceCohort(
+  if (!row) throw sessionNotFound();
+  // INV-TENANCY-013: a session of a cohort the caller may not read answers
+  // exactly like a missing session, never a 403 that confirms it exists.
+  const cohortSchool = await readableCohortSchool(
     prisma,
     actorId,
     tenantId,
     row.cohort_id,
     grants,
+    sessionNotFound,
   );
-  if (cohortSchool !== row.organization_id) {
-    throw new ForbiddenException('Attendance class is outside your scope');
-  }
+  if (cohortSchool !== row.organization_id) throw sessionNotFound();
   return row;
+}
+
+/**
+ * INV-TENANCY-013 for a configured-attendance READ keyed by a cohort id: a
+ * missing, sibling-school or unassigned cohort gets one `notFound()`. Writes
+ * keep resolveGrantedAttendanceCohort's own refusals; route authorization
+ * (no grant at all) is SchoolCapabilityGuard's 403 before this runs.
+ */
+async function readableCohortSchool(
+  prisma: PrismaService,
+  actorId: string,
+  tenantId: string,
+  cohortId: string,
+  grants: readonly SchoolCapabilityGrant[],
+  notFound: () => Error,
+): Promise<string> {
+  try {
+    return await resolveGrantedAttendanceCohort(
+      prisma,
+      actorId,
+      tenantId,
+      cohortId,
+      grants,
+    );
+  } catch (error) {
+    if (error instanceof ForbiddenException) throw notFound();
+    throw error;
+  }
 }
 
 export async function listConfiguredSessions(
@@ -126,12 +156,13 @@ export async function listConfiguredSessions(
   { grants }: AttendanceReadAuthority,
   query: ConfiguredSessionsQueryDto,
 ): Promise<CursorPage<ConfiguredSessionView>> {
-  const organizationId = await resolveGrantedAttendanceCohort(
+  const organizationId = await readableCohortSchool(
     prisma,
     actorId,
     tenantId,
     query.cohort_id,
     grants,
+    () => new NotFoundException(ATTENDANCE_CLASS_NOT_FOUND),
   );
   const limit = query.limit ?? 20;
   const rows = await prisma.attendance_sessions.findMany({

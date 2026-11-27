@@ -87,6 +87,7 @@ export class AttendanceConfiguredSessionController {
     description: 'Cursor page of sessions',
     type: ConfiguredSessionPageDto,
   })
+  @ApiResponse({ status: 404, description: 'Attendance class not found' })
   list(
     @Req() req: SchoolCapabilityRequest,
     @Query() query: ConfiguredSessionsQueryDto,

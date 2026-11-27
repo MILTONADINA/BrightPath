@@ -124,7 +124,7 @@ export class OrganizationDetailService {
 
   /**
    * Distinct guardians of students at a school. The school is resolved within
-   * the caller tenant first (cross-tenant, missing and sibling ids get one 403),
+   * the caller tenant first (cross-tenant, missing and sibling ids get one 404),
    * matched by the school's `organization_id` and de-duplicated by guardian.
    */
   async getSchoolParents(
@@ -145,7 +145,7 @@ export class OrganizationDetailService {
     });
     // INV-TENANCY-013: missing, foreign-tenant and sibling ids refuse alike.
     const organizationId = school?.organization_id;
-    assertScopeCoversResolvedOrganization(organizationScope, organizationId);
+    assertScopeCoversResolvedOrganization(organizationScope, organizationId, 'School not found'); // prettier-ignore
 
     const studentScope = {
       where: {

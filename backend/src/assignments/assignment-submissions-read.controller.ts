@@ -54,6 +54,7 @@ export class AssignmentSubmissionsReadController {
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Submissions returned' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   listForStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,

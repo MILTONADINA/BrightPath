@@ -1,5 +1,6 @@
 -- Fixture: a complete table whose RLS a later migration disables, and whose
--- policy a later migration drops (expected: RLS_DISABLED, POLICY_MISSING).
+-- policy a later migration drops (expected: RLS_DISABLED, POLICY_MISSING, and
+-- RLS_WEAKENED for the later file, whose end state leaves RLS off).
 -- Restore path: additive; the down path drops the table.
 CREATE TABLE public.fixture_disabled (
   id               uuid PRIMARY KEY,

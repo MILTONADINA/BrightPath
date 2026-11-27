@@ -90,6 +90,11 @@ export class ResearchProjectsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Research project deleted' })
   @ApiResponse({ status: 404, description: 'Research project not found' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Research project has recorded research results or examiner review receipts, which are retained',
+  })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,

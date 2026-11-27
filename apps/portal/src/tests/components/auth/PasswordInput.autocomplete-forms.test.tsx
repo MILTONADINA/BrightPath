@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every portal source file that renders PasswordInput so each form gets a rendered autocomplete case.
 /**
  * BP-BLUEPRINT-0145-R01-AC-001 (password-manager use) — every form that
  * renders the shared PasswordInput, with the REAL component, and the

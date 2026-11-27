@@ -20,6 +20,7 @@ import 'package:brightpath/offline/typed_outbox_author.dart'
 
 import '../../helpers/fake_secure_storage.dart';
 import '../../helpers/offline_admission_fixtures.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 class _FakeAuth extends AuthNotifier {
   @override
@@ -59,7 +60,7 @@ SyncOperation _arbitrary() => SyncOperation(
 Future<({ProviderContainer container, SyncQueueManager queue})> _context(
   NativeOfflineBoundary? boundary,
 ) async {
-  final queue = SyncQueueManager(storage: FakeSecureStorage());
+  final queue = isolatedSyncQueue(storage: FakeSecureStorage());
   await queue.init();
   final container = ProviderContainer(
     overrides: [

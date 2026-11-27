@@ -58,6 +58,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
+import '../../../helpers/isolated_sync_queue.dart';
 
 const _tenant = 'tenant-1';
 const _principal = 'teacher-a';
@@ -246,7 +247,7 @@ Future<_Env> _envWith({required _Kind kind, required bool relogin}) async {
     ..seed(syncUserIdKey, _principal)
     ..seed(syncTenantIdKey, _tenant)
     ..seed(nativeSessionPersistKey(), _sessionEntry('refresh-A', _genA));
-  final queue = SyncQueueManager(storage: storage);
+  final queue = isolatedSyncQueue(storage: storage);
   await queue.init();
   await queue.enqueue(kind.build());
   if (relogin) {

@@ -7,6 +7,7 @@ import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import '../../helpers/fake_secure_storage.dart';
+import '../../helpers/isolated_sync_queue.dart';
 
 // ---------------------------------------------------------------------------
 // Fakes — exercise the callbacks the first coverage suite never triggered:
@@ -48,7 +49,8 @@ class _RecordingQueueManager extends SyncQueueManager {
 
   _RecordingQueueManager({int pendingCount = 0, int failedCount = 0})
       : _pendingCount = pendingCount,
-        _failedCount = failedCount;
+        _failedCount = failedCount,
+        super(lock: testSyncQueueLock());
 
   @override
   int get pendingCount => _pendingCount;

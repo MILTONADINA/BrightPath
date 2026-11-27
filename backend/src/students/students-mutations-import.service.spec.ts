@@ -143,6 +143,32 @@ describe('StudentsMutationsService import options [PENDING MIGRATION — NOT DEP
     });
   });
 
+  it('writes under the school of the authorizing role row, not the profile home school (students-5, INV-TENANCY-002)', async () => {
+    // The actor's profile still points at school B, but its only role row is a
+    // school-scoped admin row for school A: the student belongs to school A.
+    prisma.profiles.findUnique.mockResolvedValueOnce({
+      id: 'actor-tag',
+      tenant_id: 'tenant-tag',
+      organization_id: 'org-home-b-tag',
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'admin', organization_id: 'org-role-a-tag' },
+    ]);
+
+    await service.create(dto, 'actor-tag');
+
+    expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+      where: { id: 'org-role-a-tag', tenant_id: 'tenant-tag' },
+      select: { id: true },
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: 'tenant-tag',
+        organization_id: 'org-role-a-tag',
+      }),
+    });
+  });
+
   it('preserves nationality and national ID through the bulk-create sink', async () => {
     const result = await service.bulkImport(
       [

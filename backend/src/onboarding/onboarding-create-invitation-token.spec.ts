@@ -81,6 +81,23 @@ describe('OnboardingService.createInvitation response body (INV-SEC-005)', () =>
     expect(result).not.toHaveProperty('invitation_url');
   });
 
+  it('does not return the raw token the invitation email carries, under any field', async () => {
+    // Feature 96 moved the token into the URL fragment (#t=), so the
+    // `token=` pattern above no longer catches a leak. Compare against the
+    // exact raw token delivered by email instead (INV-SEC-005).
+    const result = await service.createInvitation('tenant-1', 'admin-1', {
+      email: 'teacher@school.edu',
+      role: 'org_admin',
+    });
+
+    const [message] = mockEmailService.sendEmail.mock.calls[0];
+    const rawToken = /#t=([0-9a-f]{64})/.exec(
+      (message as { html: string }).html,
+    )?.[1];
+    expect(rawToken).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(result)).not.toContain(rawToken ?? '');
+  });
+
   it('returns the recipient and delivery status so the caller can resend instead of copying a link', async () => {
     const result = await service.createInvitation('tenant-1', 'admin-1', {
       email: 'Teacher@School.edu',

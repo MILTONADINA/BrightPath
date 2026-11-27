@@ -141,6 +141,9 @@ describe('ResetPassword', () => {
     expect(body.token).toBe(TOKEN);
     expect(body.new_password).toBe(STRONG);
     expect(Object.keys(body).sort()).toEqual(['intent_id', 'new_password', 'token']);
+    // WebCeremonyLinkCompleteDto.intent_id is @IsUUID('4'): a prefixed id is refused 400 VALIDATION.FIELD_INVALID
+    // (staging run 5, run-174436: every portal recovery completion failed this way).
+    expect(body.intent_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(mocks.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Password Saved' }),
     );

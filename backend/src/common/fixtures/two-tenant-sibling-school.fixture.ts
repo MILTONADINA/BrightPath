@@ -45,7 +45,8 @@ export const AUTHORIZED_SCOPE = Object.freeze({
   resourceId: RESOURCE_X,
 });
 
-export type FixtureActorKind = 'AUTHORIZED' | 'FORBIDDEN' | 'REVOKED' | 'CROSS_TENANT';
+export type FixtureActorKind =
+  'AUTHORIZED' | 'FORBIDDEN' | 'REVOKED' | 'CROSS_TENANT';
 
 export interface FixtureActor {
   kind: FixtureActorKind;
@@ -100,7 +101,10 @@ export function buildFixtureActors(): Record<FixtureActorKind, FixtureActor> {
 }
 
 /** Two application instances; correctness may not depend on either one. */
-export const FIXTURE_INSTANCES = Object.freeze(['instance-a', 'instance-b'] as const);
+export const FIXTURE_INSTANCES = Object.freeze([
+  'instance-a',
+  'instance-b',
+] as const);
 
 /** 2 tenants x 2 sibling schools x 2 resources = 8 rows. */
 export function buildTwoTenantSiblingSchoolRows(): ScopedFixtureRow[] {
@@ -127,14 +131,22 @@ export const AUTHORIZED_ROW_KEY = `${TENANT_A}/${SCHOOL_1}/${RESOURCE_X}`;
 type Where = Record<string, unknown>;
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v) && !(v instanceof Date);
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    !(v instanceof Date)
+  );
 }
 
 function fieldMatches(rowValue: unknown, filter: unknown): boolean {
-  if (typeof filter === 'string' || typeof filter === 'number') return rowValue === filter;
+  if (typeof filter === 'string' || typeof filter === 'number')
+    return rowValue === filter;
   if (isPlainObject(filter)) {
-    const keys = Object.keys(filter);
-    if (keys.length === 1 && keys[0] === 'equals') return rowValue === filter.equals;
+    // Undefined keys are ignored, exactly as scope-predicate.policy.ts does.
+    const keys = Object.keys(filter).filter((k) => filter[k] !== undefined);
+    if (keys.length === 1 && keys[0] === 'equals')
+      return rowValue === filter.equals;
   }
   throw new Error('Fixture evaluator supports only equality filters');
 }
@@ -145,25 +157,33 @@ export function rowMatchesWhere(row: ScopedFixtureRow, where: Where): boolean {
     if (filter === undefined) continue;
     if (key === 'AND') {
       const parts = Array.isArray(filter) ? filter : [filter];
-      if (!parts.every((p) => isPlainObject(p) && rowMatchesWhere(row, p))) return false;
+      if (!parts.every((p) => isPlainObject(p) && rowMatchesWhere(row, p)))
+        return false;
       continue;
     }
     if (key === 'OR' || key === 'NOT') {
       throw new Error('Fixture evaluator does not evaluate OR/NOT');
     }
-    if (!(key in row)) throw new Error(`Fixture evaluator: unknown field ${key}`);
-    if (!fieldMatches((row as unknown as Record<string, unknown>)[key], filter)) return false;
+    if (!(key in row))
+      throw new Error(`Fixture evaluator: unknown field ${key}`);
+    if (!fieldMatches(Reflect.get(row, key), filter)) return false;
   }
   return true;
 }
 
 /** findMany over the fixture: the row keys a read would disclose. */
-export function fixtureRead(rows: readonly ScopedFixtureRow[], where: Where): string[] {
+export function fixtureRead(
+  rows: readonly ScopedFixtureRow[],
+  where: Where,
+): string[] {
   return rows.filter((r) => rowMatchesWhere(r, where)).map((r) => r.row_key);
 }
 
 /** count over the fixture. */
-export function fixtureCount(rows: readonly ScopedFixtureRow[], where: Where): number {
+export function fixtureCount(
+  rows: readonly ScopedFixtureRow[],
+  where: Where,
+): number {
   return rows.filter((r) => rowMatchesWhere(r, where)).length;
 }
 

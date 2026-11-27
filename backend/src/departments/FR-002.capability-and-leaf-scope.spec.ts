@@ -191,7 +191,7 @@ function assertEveryCallScoped(calls: Call[], scope: DepartmentLeafScope) {
 }
 
 describe('FR-002 department routes authorize by capability plus tenant and leaf', () => {
-  it('BP-BLUEPRINT-0160-001 FR-002: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
+  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 this test never offers a grant of a different capability, so it still passes when DepartmentCapabilityGuard admits a grant of any capability (the capability match in leavesGranting removed); the explicit-capability clause is asserted only in other, untitled tests: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
     // No class- or method-level role list; the guard chain ends in the
     // capability guard and every handler declares its capability.
     expect(

@@ -34,7 +34,7 @@
 
 ### Cross-cutting Requirements
 
-- **FR-002** (`BP-BLUEPRINT-0160-001`): The departments module (`/departments`) MUST authorize by explicit capability plus tenant and school (leaf) predicates, not by a class-level role list; `HOD` is an assignment fact, not an authority (`docs/architecture/RBAC.md`).
+- **FR-002**: The departments module (`/departments`) MUST authorize by explicit capability plus tenant and school (leaf) predicates, not by a class-level role list; `HOD` is an assignment fact, not an authority (`docs/architecture/RBAC.md`).
 - **FR-003**: A department-family operation id that is absent from the active release profile MUST be absent from the router, OpenAPI and navigation (LB-06-F15) and MUST still be denied by the guard if it is compiled in.
 - **FR-004**: Department-family tables, jobs, exports and SDK operations MUST NOT be reachable through department ids, `department_delegations` or `staff_departments` memberships.
 

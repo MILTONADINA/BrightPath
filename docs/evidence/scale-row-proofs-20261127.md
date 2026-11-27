@@ -22,6 +22,17 @@ titled test covers all seven handlers). Feature 13 FR-003 and FR-004 stay
 NOT_PROVEN. Credited rows: feature 12 FR-002, FR-003, FR-004 and feature 13
 FR-002.
 
+Verifier correction (independent verification, 2026-11-27): feature 13 FR-002
+is NOT_PROVEN again. With `if (grant.capability !== required) continue;`
+removed from `leavesGranting` in
+`backend/src/departments/department-capability.guard.ts` (any grant of any
+capability admits), the titled test still passes; only two untitled FR-002
+tests fail (`Tests:       2 failed, 6 passed, 8 total`). The titled test never
+offers a grant of a different capability, so it does not prove the
+"explicit capability" clause. Its title carries `NOT_PROVEN` and the FR-002
+line no longer carries the id. Credited rows: feature 12 FR-002, FR-003 and
+FR-004.
+
 ## Limits
 
 - `.claude/skills/row-proof/SKILL.md` is not in this checkout. Running
@@ -126,16 +137,16 @@ The row requires the category list and verdict rule to be owned by a normative `
 
 | Row | Status |
 |-----|--------|
-| FR-002 | PROVEN (titled test now covers all seven handlers) |
+| FR-002 | NOT_PROVEN (titled test passes when the guard admits a grant of any capability; see the verifier correction) |
 | FR-003 | NOT_PROVEN (navigation not in the backend test; published OpenAPI contradicts the row) |
 | FR-004 | NOT_PROVEN (only DepartmentsService swept; no real family surface wired) |
 
-### FR-002: PROVEN (after extending the titled test)
+### FR-002: NOT_PROVEN (the titled test covers all seven handlers but not the explicit-capability match)
 
 - Was missing: the titled test asserted the tenant and leaf predicates only on
   `findOne`, `update` and `getStats`, and the sibling-leaf denial only on
   `findOne` and `remove`.
-- Title: `BP-BLUEPRINT-0160-001 FR-002: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing`
+- Title: `NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 this test never offers a grant of a different capability, ...: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing`
   (`backend/src/departments/FR-002.capability-and-leaf-scope.spec.ts`).
 - What it asserts, for all seven handlers (tables keyed by the handler list,
   checked equal to it):

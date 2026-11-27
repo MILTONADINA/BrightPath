@@ -9,9 +9,9 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { beforeEach, describe, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme } from '@/theme/muiTheme';
-import { expectFocusNotSuppressed, expectNoWcagViolations, expectReachableByTab } from './g56-helpers';
+import { expectFocusNotSuppressed, reachedByTab, wcagAxe } from './g56-helpers';
 
 const api = vi.hoisted(() => ({ getCurrentPolicy: vi.fn(), listMarkableCohortIds: vi.fn() }));
 const marking = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
@@ -79,30 +79,30 @@ describe('G5.6 configured attendance marking', () => {
     api.getCurrentPolicy.mockReturnValue(new Promise(() => undefined));
     const { container } = mount();
     await screen.findByRole('progressbar');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 
   it('error state has no violations', async () => {
     api.getCurrentPolicy.mockRejectedValue(new Error('down'));
     const { container } = mount();
     await screen.findByText(/could not be loaded/i);
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 
   it('empty state (no published policy) has no violations', async () => {
     api.getCurrentPolicy.mockResolvedValue(null);
     const { container } = mount();
     await screen.findByTestId('no-policy');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 
   it('populated roster has no violations; a mark action is keyboard reachable with visible focus', async () => {
     marking.state = OPEN;
     const { container } = mount();
     await screen.findByTestId('session-versions');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
     const present = screen.getAllByRole('button', { name: /present/i })[0];
-    await expectReachableByTab(present);
+    expect(await reachedByTab(present)).toBe(true);
     expectFocusNotSuppressed(present);
   });
 
@@ -110,6 +110,6 @@ describe('G5.6 configured attendance marking', () => {
     marking.state = { ...OPEN, phase: 'error', errorMessage: 'The commit failed.' };
     const { container } = mount();
     await screen.findByText('The commit failed.');
-    await expectNoWcagViolations(container);
+    expect(await wcagAxe(container)).toHaveNoViolations();
   });
 });

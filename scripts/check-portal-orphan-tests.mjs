@@ -152,31 +152,133 @@ function resolveSuiteSpecifier(specifier, filePath) {
   return null;
 }
 
+/** Specifiers a source replaces wholesale with vi.mock (no importActual). */
+function whollyMockedSpecifiers(source) {
+  return findMockCalls(source)
+    .filter((call) => !/\bimportActual\b/.test(call.body))
+    .map((call) => call.specifier);
+}
+
+/** Runtime (non-type-only) specifiers of a file on disk, or [] if unreadable. */
+function runtimeSpecifiersOf(file) {
+  let source;
+  try {
+    source = stripTypeOnlyImports(readFileSync(file, 'utf8'));
+  } catch {
+    return [];
+  }
+  const ownMocks = new Set(whollyMockedSpecifiers(source));
+  const specifiers = new RegExp(SPECIFIER.source, SPECIFIER.flags);
+  return [...source.matchAll(specifiers)].map((m) => m[1]).filter((s) => !ownMocks.has(s));
+}
+
+/**
+ * Does a TEST-ONLY module (fixture, render harness, test utils) reach the
+ * product at runtime?
+ *
+ * A sibling helper is not product code, but a suite whose `renderDirectory()`
+ * lives in `./directory-fixtures` — a module that imports and renders the real
+ * `@/pages/alumni/directory/AlumniDirectorySearch` — runs product bytes in
+ * every test. Reading only the suite's own specifiers called such suites
+ * orphans. Follow test-only modules transitively, and accept only a chain that
+ * ends in a runtime import of a NON-test first-party file which the suite has
+ * not wholly mocked. A helper that imports only vitest / Testing Library /
+ * jest-axe, only types, or only what the suite replaced with vi.mock still
+ * reaches nothing.
+ */
+function helperReachesProduct(helper, suiteMockedTargets, seen = new Set()) {
+  if (seen.has(helper)) return false;
+  seen.add(helper);
+  return runtimeSpecifiersOf(helper).some((spec) => {
+    if (spec.startsWith('@brightpath/')) return true;
+    const target = resolveSuiteSpecifier(spec, helper);
+    if (!target || suiteMockedTargets.has(target)) return false;
+    if (!TEST_ONLY_SEGMENT.test(target)) return true;
+    return helperReachesProduct(target, suiteMockedTargets, seen);
+  });
+}
+
+/** Does `file` import `target` at runtime, directly or through test-only modules? */
+function importsTransitively(file, target, seen = new Set()) {
+  if (seen.has(file)) return false;
+  seen.add(file);
+  return runtimeSpecifiersOf(file).some((spec) => {
+    const resolved = resolveSuiteSpecifier(spec, file);
+    if (!resolved) return false;
+    if (resolved === target) return true;
+    return TEST_ONLY_SEGMENT.test(resolved) && importsTransitively(resolved, target, seen);
+  });
+}
+
 function drivesRunningProduct(source) {
   return /\bfrom\s+['"]@playwright\/test['"]/.test(source) &&
-    /\b(?:[A-Za-z_$][\w$]*\.)?(?:goto|request\.(?:get|post|put|patch|delete))\s*\(/.test(source);
+    DRIVES_PRODUCT_CALL.test(source);
+}
+
+const DRIVES_PRODUCT_CALL =
+  /\b(?:[A-Za-z_$][\w$]*\.)?(?:goto|request\.(?:get|post|put|patch|delete))\s*\(/;
+
+/** Runtime imports of `file` that resolve to test-only modules (fixtures, e2e helpers). */
+function testOnlyImportsOf(file) {
+  return runtimeSpecifiersOf(file)
+    .map((spec) => resolveSuiteSpecifier(spec, file))
+    .filter((target) => target && TEST_ONLY_SEGMENT.test(target));
+}
+
+/** Does `file` load @playwright/test, itself or through a test-only fixture (auth.fixture.ts)? */
+function loadsPlaywright(file, seen = new Set()) {
+  if (seen.has(file)) return false;
+  seen.add(file);
+  if (runtimeSpecifiersOf(file).includes('@playwright/test')) return true;
+  return testOnlyImportsOf(file).some((target) => loadsPlaywright(target, seen));
+}
+
+/**
+ * Does a Playwright spec drive the running product, itself or through the
+ * journey modules it delegates to?
+ *
+ * `full-hr.spec.ts` only calls `declareLeaveJourney()`; the `page.goto` lives
+ * in `./full-hr-leave`, which takes `test` from `./auth.fixture` (a wrapper of
+ * @playwright/test). A navigation call counts only where Playwright is
+ * actually loaded, so a helper that merely mentions `goto(` reaches nothing.
+ */
+function fileDrivesRunningProduct(file, seen = new Set()) {
+  if (seen.has(file)) return false;
+  seen.add(file);
+  let source;
+  try {
+    source = stripTypeOnlyImports(readFileSync(file, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (DRIVES_PRODUCT_CALL.test(source) && loadsPlaywright(file)) return true;
+  return testOnlyImportsOf(file).some((target) => fileDrivesRunningProduct(target, seen));
 }
 
 function feedsRunningProductSuite(target) {
   if (!target.includes(`${sep}e2e${sep}`)) return false;
   const siblings = testFilesIn(dirname(target), /\.spec\.tsx?$/);
   return siblings.some((suite) => {
-    const suiteSource = readFileSync(suite, 'utf8');
-    if (!drivesRunningProduct(suiteSource)) return false;
-    const specifiers = new RegExp(SPECIFIER.source, SPECIFIER.flags);
-    return [...suiteSource.matchAll(specifiers)].some((match) =>
-      resolveSuiteSpecifier(match[1], suite) === target,
-    );
+    if (!fileDrivesRunningProduct(suite)) return false;
+    // Directly, or through the e2e fixtures the spec loads (auth.fixture.ts
+    // imports auth-principals.ts; the spec imports only the fixture).
+    return importsTransitively(suite, target);
   });
 }
 
 export function classify(source, filePath) {
   if (drivesRunningProduct(source)) return 'running-product';
+  if (filePath && /\.spec\.tsx?$/.test(filePath) && fileDrivesRunningProduct(resolve(filePath))) {
+    return 'running-product';
+  }
   source = stripTypeOnlyImports(source);
-  const whollyMocked = new Set(
-    findMockCalls(source)
-      .filter((call) => !/\bimportActual\b/.test(call.body))
-      .map((call) => call.specifier),
+  const whollyMocked = new Set(whollyMockedSpecifiers(source));
+  const mockedTargets = new Set(
+    filePath
+      ? [...whollyMocked]
+          .map((spec) => resolveSuiteSpecifier(spec, resolve(filePath)))
+          .filter(Boolean)
+      : [],
   );
   SPECIFIER.lastIndex = 0;
   let m;
@@ -193,6 +295,7 @@ export function classify(source, filePath) {
       // imports must resolve too; accepting `@/…` by spelling was the blind
       // spot that certified src/lib/test-helpers/rbac-fixtures.ts.
       if (target && !TEST_ONLY_SEGMENT.test(target)) return 'first-party';
+      if (target && helperReachesProduct(target, mockedTargets)) return 'first-party';
       if (target && feedsRunningProductSuite(target)) return 'repo-artifact';
     }
   }
@@ -306,7 +409,37 @@ const SELFTEST_CASES = [
   { want: 'orphan', file: 'tests/u.test.ts', name: 'type import AND a vi.mock still execute no product', src: "import type { A } from '@/lib/x';\nvi.mock('@/lib/x');\nit('y', () => expect(1).toBe(1));" },
   { want: 'orphan', file: 'tests/w.test.ts', name: 'alias import of test-only fixtures is not product code', src: "import { mockRoles } from '@/lib/test-helpers/rbac-fixtures';\nit('y', () => expect(mockRoles).toBeTruthy());" },
   { want: 'first-party', file: 'tests/v.test.ts', name: 'same module imported twice, once for values', src: "import type { A } from '@/lib/input-sanitization';\nimport { sanitizeInput as build } from '@/lib/input-sanitization';\nit('y', () => expect(build('x')).toBe('x'));" },
+  // Fixture-mediated suites: the suite imports only a sibling test module.
+  { want: 'first-party', file: 'tests/fx/a.test.tsx', name: 'sibling render harness that imports the real page is product code', src: "import { mount } from './harness-product';\nit('y', () => expect(mount().container.textContent).toBe('1'));" },
+  { want: 'first-party', file: 'tests/fx/b.test.tsx', name: 'harness chain (re-export) that ends at the real page', src: "import { mount } from './harness-chain';\nit('y', () => expect(mount().container.textContent).toBe('1'));" },
+  { want: 'orphan', file: 'tests/fx/c.test.tsx', name: 'TRUE ORPHAN: harness that wraps only Testing Library', src: "import { mount } from './harness-plumbing';\nit('y', () => expect(mount('x').container.textContent).toBe('x'));" },
+  { want: 'orphan', file: 'tests/fx/d.test.ts', name: 'harness whose only product reference is type-only', src: "import { make } from './harness-typeonly';\nit('y', () => expect(make()).toBeNull());" },
+  { want: 'orphan', file: 'tests/fx/e.test.ts', name: 'harness reaching only a module the suite wholly mocks', src: "vi.mock('../../lib/helper', () => ({ helper: () => 2 }));\nimport { h } from './harness-mocked';\nit('y', () => expect(h()).toBe(2));" },
+  { want: 'orphan', file: 'tests/fx/f.test.ts', name: 'harness import cycle that never reaches product', src: "import { a } from './cycle-a';\nit('y', () => expect(a).toBe(1));" },
+  { want: 'repo-artifact', file: 'tests/g.test.ts', name: 'e2e helper loaded by a product-driving spec through its fixture', src: "import { principals } from '../e2e/principals';\nit('y', () => expect(principals()).toEqual([]));" },
+  { want: 'orphan', file: 'tests/h2.test.ts', name: 'e2e helper no product-driving spec loads', src: "import { unused } from '../e2e/unused-helper';\nit('y', () => expect(unused()).toBe(1));" },
+  { want: 'running-product', file: 'e2e/delegating.spec.ts', name: 'Playwright spec whose journey module navigates through the auth fixture', src: "import { declareJourney } from './journey-module';\ndeclareJourney();\n" },
+  { want: 'orphan', file: 'e2e/delegating-idle.spec.ts', name: 'TRUE ORPHAN: spec delegating to a module that never navigates', src: "import { declareNothing } from './idle-module';\ndeclareNothing();\n" },
+  { want: 'orphan', file: 'e2e/delegating-noplaywright.spec.ts', name: 'spec delegating to a module that calls goto( without Playwright loaded', src: "import { fake } from './fake-goto-module';\nfake();\n" },
 ];
+
+/** Test-only modules the fixture-mediated selftest cases import. */
+const SELFTEST_HELPERS = {
+  'tests/fx/harness-product.tsx': "import { render } from '@testing-library/react';\nimport { helper } from '../../lib/helper';\nexport const mount = () => render(String(helper()));\n",
+  'tests/fx/harness-chain.ts': "export { mount } from './harness-product';\n",
+  'tests/fx/harness-plumbing.tsx': "import { render } from '@testing-library/react';\nexport const mount = (x) => render(x);\n",
+  'tests/fx/harness-typeonly.ts': "import type { Helper } from '../../lib/helper';\nexport const make = (): Helper | null => null;\n",
+  'tests/fx/harness-mocked.ts': "import { helper } from '../../lib/helper';\nexport const h = helper;\n",
+  'tests/fx/cycle-a.ts': "import { b } from './cycle-b';\nexport const a = b;\n",
+  'tests/fx/cycle-b.ts': "import { a } from './cycle-a';\nexport const b = 1;\nexport { a };\n",
+  'e2e/principals.ts': 'export const principals = () => [];\n',
+  'e2e/fixture.ts': "import { test } from '@playwright/test';\nimport { principals } from './principals';\nexport { test, principals };\n",
+  'e2e/journey.spec.ts': "import { test, expect } from '@playwright/test';\nimport { principals } from './fixture';\ntest('live', async ({ page }) => { await page.goto('/auth'); expect(principals()).toEqual([]); });\n",
+  'e2e/unused-helper.ts': 'export const unused = () => 1;\n',
+  'e2e/journey-module.ts': "import { test, expect } from './fixture';\nexport function declareJourney() { test('j', async ({ page }) => { await page.goto('/hr'); expect(page).toBeTruthy(); }); }\n",
+  'e2e/idle-module.ts': "import { test } from './fixture';\nexport function declareNothing() { test('j', async () => undefined); }\n",
+  'e2e/fake-goto-module.ts': "const router = { goto: (p) => p };\nexport function fake() { return router.goto('/hr'); }\n",
+};
 
 export function selftest() {
   const failures = [];
@@ -322,6 +455,10 @@ export function selftest() {
       join(root, 'tests', 'a11y', 'axe-helper.ts'),
       "export { axe } from 'jest-axe';\n",
     );
+    for (const [relative, contents] of Object.entries(SELFTEST_HELPERS)) {
+      mkdirSync(dirname(join(root, relative)), { recursive: true });
+      writeFileSync(join(root, relative), contents);
+    }
 
     for (const c of SELFTEST_CASES) {
       const file = join(root, c.file);

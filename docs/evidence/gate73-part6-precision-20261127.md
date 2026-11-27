@@ -25,6 +25,7 @@ shared Supabase stack, push or deploy was used. Restore notes were not touched (
 | `763e50639b` | merge of the guarded-history line (8 history tables, research delete fix) |
 | `bd193110b5` | `INV-TENANCY-030` states the `RLS_WEAKENED` rule |
 | `1ee6267629` | merge defect: duplicate version `20261127010000` resolved by renaming the incoming file |
+| (next) | FR-015 tests follow the merged guards; gate [73] test floors raised |
 
 Commits `0e1fbc0b09` to `fde1a3d215` were made by the earlier job in this clone (cut off by
 a provider rate limit); their commit messages hold the proofs run then. This document
@@ -198,8 +199,15 @@ with identical bytes (blob `b5ec8399e4`); it still runs after the other `010000`
       weakened-open: expected [fixture_open:RLS_WEAKENED] got []
     restored: PASS
 
-    scripts/fixtures/migration-review/FR-007.migration-review.test.mjs   39/39 (was 38; gate floor 16)
-    scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 17/17 (floor 17)
+    scripts/fixtures/migration-review/FR-007.migration-review.test.mjs   39/39 (was 38; gate [73] floor raised 16 -> 39)
+    scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 18/18 (gate [73] floor raised 17 -> 18)
+
+After the merge, three FR-015 tests failed (17 tests, 14 passing): they asserted that the eight
+HISTORY-BUT-MUTATED tables were still history findings, which the merged guards end. They now
+assert the post-merge state: no history finding remains, each of the eight is reviewed with no
+finding, removing the `grade_reviews` guard yields exactly `grade_reviews`, without the registry
+exactly the 18 registered tables return; and one test was added: removing the merged
+`grade_appeals_history_guard` trigger yields exactly `grade_appeals`.
     node scripts/check-migration-rls.mjs
     PASS: migration RLS lint — 1451 public tables in 681 migrations, 121 control-plane exemptions, 0 baselined violations
     node scripts/check-grant-before-rls.mjs

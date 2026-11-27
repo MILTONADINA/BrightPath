@@ -161,7 +161,8 @@ const GUARDED = [
   'university_exam_mark_entries', 'university_exam_result_approvals', 'university_exam_result_decisions',
   'webhook_mutation_intents',
 ];
-// Owned by the HISTORY-BUT-MUTATED follow-up: each needs a design change before a guard.
+// The former HISTORY-BUT-MUTATED tables: guarded since the guarded-history merge (20261127010050,
+// 20261127010100, 20261127010200 and 20261127010300; docs/evidence/gate73-part5-guarded-history-20261126.md).
 const MUTATED = [
   'grade_appeals', 'grade_publications', 'payouts', 'provider_callback_receipts', 'provider_callback_reconciliations',
   'research_results', 'research_review_receipts', 'webhook_outbox',
@@ -185,14 +186,27 @@ test('mutation: removing one guard from the migration returns that table to HIST
     '  FOR EACH ROW EXECUTE FUNCTION public.bp_domain_persistence_append_only_guard();';
   assert.ok(chain.find((f) => f.name === GUARDS_NAME)?.sql.includes(trigger), 'mutation anchor present');
   const files = chain.map((f) => (f.name === GUARDS_NAME ? { name: f.name, sql: f.sql.replace(trigger, '') } : f));
-  assert.deepEqual(historyOf(gate(REGISTRY, BASELINE, files)), [...MUTATED, 'grade_reviews'].sort());
+  assert.deepEqual(historyOf(gate(REGISTRY, BASELINE, files)), ['grade_reviews']);
 });
 
-test('gate 73: with the pinned registry only the eight HISTORY-BUT-MUTATED tables remain history findings', () => {
+test('mutation: removing a merged guarded-history trigger returns that table to HISTORY_NOT_APPEND_ONLY', () => {
+  const name = '20261127010050_gate73_guarded_history_grade_appeals_publications.sql';
+  const trigger = 'CREATE TRIGGER grade_appeals_history_guard\n  BEFORE UPDATE OR DELETE ON public.grade_appeals\n' +
+    '  FOR EACH ROW EXECUTE FUNCTION public.bp_grade_appeals_history_guard();';
+  assert.ok(chain.find((f) => f.name === name)?.sql.includes(trigger), 'mutation anchor present');
+  const files = chain.map((f) => (f.name === name ? { name: f.name, sql: f.sql.replace(trigger, '') } : f));
+  assert.deepEqual(historyOf(gate(REGISTRY, BASELINE, files)), ['grade_appeals']);
+});
+
+test('gate 73: with the pinned registry no history finding remains (the eight formerly mutated tables are guarded)', () => {
   const r = gate(REGISTRY);
   assert.equal(r.stateTables.size, 18);
   assert.deepEqual([...r.stateTables].sort(), REGISTRY.entries.map((e) => e.table).sort());
-  assert.deepEqual(historyOf(r), MUTATED);
+  assert.deepEqual(historyOf(r), []);
+  for (const table of MUTATED) {
+    assert.ok(r.reviewed.includes(table), `${table} is reviewed`);
+    assert.ok(!r.findings.some((f) => f.table === table), `${table} has no finding`);
+  }
   assert.ok(!r.problems.some((p) => /STATE registry/.test(p)), r.problems.filter((p) => /STATE/.test(p)).join('\n'));
   assert.deepEqual(BASELINE.historyClassification.count, REGISTRY.entries.length);
   assert.equal(BASELINE.historyClassification.sha256, historyClassificationPin(REGISTRY).sha256);
@@ -207,8 +221,9 @@ test('every registered STATE table matches a history pattern only by name and ci
   }
 });
 
-test('mutation: without the registry, or with a registry edit that is not re-pinned, all 26 tables are history again', () => {
-  const all = [...MUTATED, ...REGISTRY.entries.map((e) => e.table)].sort();
+test('mutation: without the registry, or with a registry edit that is not re-pinned, all 18 registered tables are history again', () => {
+  const all = REGISTRY.entries.map((e) => e.table).sort();
+  assert.equal(all.length, 18);
   assert.deepEqual(historyOf(gate(null)), all);
   const dropped = { ...REGISTRY, entries: REGISTRY.entries.slice(1) };
   const edited = gate(dropped);

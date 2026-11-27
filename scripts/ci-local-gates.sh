@@ -2212,9 +2212,9 @@ echo "     USING + WITH CHECK policies, a tenant/school access-path index, a res
 echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
 node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
+node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 39
 [ $? -ne 0 ] && fail=1
-node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 17
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 18
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[74] A local green artifact is never labelled release-ready."

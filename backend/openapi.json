@@ -2906,17 +2906,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "string",
-                "format": "binary"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -157058,7 +157047,7 @@
     },
     "/api/v1/integrations/video/webhooks/{accountRef}": {
       "post": {
-        "description": "Stores minimized join/leave participation evidence. Never marks attendance. Idempotent by provider event id; a callback for an unreconciled session is held, not applied. Body is the exact signed bytes, at most 16384 bytes.",
+        "description": "Stores minimized join/leave participation evidence. Never marks attendance. Idempotent by provider event id; a callback for an unreconciled session is held, not applied. Body is the exact signed bytes, at most 16384 bytes, read raw (never through the ValidationPipe) and validated as LmsVideoWebhookEventDto only after the signature verifies.",
         "operationId": "LmsVideoWebhookController_receive",
         "parameters": [
           {
@@ -157089,16 +157078,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LmsVideoWebhookEventDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Accepted, replay (no new effect) or held.",
@@ -177282,32 +177261,6 @@
         "deprecated": true,
         "operationId": "StorageController_upload",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/UploadBodyDto"
-                  },
-                  {
-                    "type": "object",
-                    "required": [
-                      "file"
-                    ],
-                    "properties": {
-                      "file": {
-                        "type": "string",
-                        "format": "binary"
-                      }
-                    }
-                  }
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "401": {
             "description": "Unauthorized"

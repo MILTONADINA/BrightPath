@@ -1,6 +1,5 @@
 import { Controller, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
 import {
-  ApiBody,
   ApiConsumes,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -54,7 +53,6 @@ export class ProviderCallbackController {
       'Verifies the provider signature over the raw bytes, records a durable receipt and only then acknowledges. Disabled unless the operation is admitted.',
   })
   @ApiConsumes('application/json')
-  @ApiBody({ schema: { type: 'string', format: 'binary' } })
   @ApiOkResponse({ type: ApiProviderObservabilityCallbackAckDto })
   @ApiUnauthorizedResponse({
     description: 'PROVIDER.CALLBACK.REJECTED (non-revealing)',

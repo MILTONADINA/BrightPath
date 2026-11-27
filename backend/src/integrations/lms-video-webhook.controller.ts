@@ -8,8 +8,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiConsumes,
+  ApiExtraModels,
   ApiHeader,
   ApiOkResponse,
   ApiOperation,
@@ -79,7 +79,8 @@ export class LmsVideoWebhookController {
     description:
       'Stores minimized join/leave participation evidence. Never marks attendance. ' +
       'Idempotent by provider event id; a callback for an unreconciled session is held, not applied. ' +
-      `Body is the exact signed bytes, at most ${LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES} bytes.`,
+      `Body is the exact signed bytes, at most ${LMS_VIDEO_WEBHOOK_MAX_BODY_BYTES} bytes, ` +
+      'read raw (never through the ValidationPipe) and validated as LmsVideoWebhookEventDto only after the signature verifies.',
   })
   @ApiParam({
     name: 'accountRef',
@@ -96,7 +97,7 @@ export class LmsVideoWebhookController {
     description: 'Signed Unix timestamp (seconds); outside the tolerance window is rejected.',
   })
   @ApiConsumes('application/json')
-  @ApiBody({ type: LmsVideoWebhookEventDto })
+  @ApiExtraModels(LmsVideoWebhookEventDto)
   @ApiOkResponse({ type: LmsVideoWebhookAckDto, description: 'Accepted, replay (no new effect) or held.' })
   @ApiUnauthorizedResponse({
     type: LmsVideoWebhookRejectedDto,

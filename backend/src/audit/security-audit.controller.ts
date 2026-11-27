@@ -55,8 +55,20 @@ export class SecurityAuditController {
     private readonly capabilities: SecurityAuditCapabilitySource,
   ) {}
 
-  private actor(req: SecurityAuditRequest, route: string, tenantId?: string, purpose?: string) {
-    return routes.securityAuditExportActor(this.prisma, this.capabilities, req, route, tenantId, purpose);
+  private actor(
+    req: SecurityAuditRequest,
+    route: string,
+    tenantId?: string,
+    purpose?: string,
+  ) {
+    return routes.securityAuditExportActor(
+      this.prisma,
+      this.capabilities,
+      req,
+      route,
+      tenantId,
+      purpose,
+    );
   }
 
   @Post()
@@ -68,8 +80,16 @@ export class SecurityAuditController {
   @ApiResponse(docs.CREATE_NOT_FOUND)
   @ApiResponse(docs.CREATE_CONFLICT)
   @ApiResponse(docs.CREATE_UNAVAILABLE)
-  async create(@Body() dto: SecurityAuditCreateExportDto, @Req() req: SecurityAuditRequest) {
-    const actor = await this.actor(req, 'POST /audit-logs/exports', dto.tenant_id, dto.purpose);
+  async create(
+    @Body() dto: SecurityAuditCreateExportDto,
+    @Req() req: SecurityAuditRequest,
+  ) {
+    const actor = await this.actor(
+      req,
+      'POST /audit-logs/exports',
+      dto.tenant_id,
+      dto.purpose,
+    );
     assertAuditExportScope(actor, dto.organization_id ?? null);
     return this.exports.createSnapshot(actor, dto);
   }
@@ -86,7 +106,11 @@ export class SecurityAuditController {
     @Query() query: SecurityAuditTenantQueryDto,
     @Req() req: SecurityAuditRequest,
   ) {
-    const actor = await this.actor(req, 'GET /audit-logs/exports/:id', query.tenant_id);
+    const actor = await this.actor(
+      req,
+      'GET /audit-logs/exports/:id',
+      query.tenant_id,
+    );
     return this.exports.getSnapshot(actor, id);
   }
 
@@ -106,7 +130,11 @@ export class SecurityAuditController {
     @Req() req: SecurityAuditRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const actor = await this.actor(req, 'GET /audit-logs/exports/:id/download', query.tenant_id);
+    const actor = await this.actor(
+      req,
+      'GET /audit-logs/exports/:id/download',
+      query.tenant_id,
+    );
     return routes.streamAuditExportDownload(this.exports, actor, id, res);
   }
 }

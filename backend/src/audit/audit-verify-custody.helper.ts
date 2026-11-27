@@ -18,7 +18,10 @@ export async function independentAuditCheckpoint(
   const held = await mirror.get(local.chain_scope, local.through_sequence);
   if (!held) return 'MISMATCH';
   const parsed = JSON.parse(held) as Omit<AuditCheckpointRef, 'id'>;
-  if (parsed.head_hash !== local.head_hash || parsed.signature !== local.signature) {
+  if (
+    parsed.head_hash !== local.head_hash ||
+    parsed.signature !== local.signature
+  ) {
     return 'MISMATCH';
   }
   return { ...parsed, id: local.id };
@@ -34,18 +37,35 @@ export async function verifyChainCustody(
   const head = await readChainHead(prisma, tenantId);
   const cp = await independentAuditCheckpoint(prisma, mirror, tenantId);
   if (cp === 'MISMATCH') {
-    return { status: 'BROKEN', break_class: 'CHECKPOINT_INVALID', sequence: null, index: null } as const;
+    return {
+      status: 'BROKEN',
+      break_class: 'CHECKPOINT_INVALID',
+      sequence: null,
+      index: null,
+    } as const;
   }
   if (cp && cp.through_sequence > head.lastSequence) {
-    return { status: 'BROKEN', break_class: 'ROLLBACK', sequence: head.lastSequence + 1, index: null } as const;
+    return {
+      status: 'BROKEN',
+      break_class: 'ROLLBACK',
+      sequence: head.lastSequence + 1,
+      index: null,
+    } as const;
   }
   return result;
 }
 
 /** The next bounded window of the scheduled pass, wrapping to the start. */
-export async function nextScheduledWindow(prisma: PrismaService, tenantId: string) {
+export async function nextScheduledWindow(
+  prisma: PrismaService,
+  tenantId: string,
+) {
   const lastRun = await prisma.audit_verification_runs.findFirst({
-    where: { chain_scope: auditChainScope(tenantId), tenant_id: tenantId, mode: 'SCHEDULED' },
+    where: {
+      chain_scope: auditChainScope(tenantId),
+      tenant_id: tenantId,
+      mode: 'SCHEDULED',
+    },
     orderBy: { created_at: 'desc' },
     select: { through_sequence: true },
   });

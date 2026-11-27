@@ -11,7 +11,10 @@ import {
 import type { AuditCheckpointSigner } from './audit-checkpoint.port';
 import { toCheckpointRef } from './audit-chain.helper';
 import { writeAuditDisclosureReceipt } from './audit-disclosure.helper';
-import { auditExportNdjson, verifyAuditCohort } from './audit-export-stream.helper';
+import {
+  auditExportNdjson,
+  verifyAuditCohort,
+} from './audit-export-stream.helper';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
 import {
   cohortScopeFor,
@@ -27,8 +30,14 @@ export function assertAuditExportRequest(
   windowStart: Date,
   windowEnd: Date,
 ) {
-  if (!(windowEnd > windowStart) || dto.irreversible_disclosure_acknowledged !== true) {
-    throw new DomainException(ErrorCode.VALIDATION_FIELD_INVALID, 'Invalid export request');
+  if (
+    !(windowEnd > windowStart) ||
+    dto.irreversible_disclosure_acknowledged !== true
+  ) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Invalid export request',
+    );
   }
 }
 
@@ -43,8 +52,14 @@ export async function replayPriorAuditExport(
     where: { tenant_id: actor.tenantId, intent_id: dto.intent_id },
   });
   if (prior) {
-    if (prior.request_digest !== requestDigest || prior.requested_by !== actor.userId) {
-      throw new DomainException(ErrorCode.AUDIT_INTENT_CONFLICT, 'Intent reused for another request');
+    if (
+      prior.request_digest !== requestDigest ||
+      prior.requested_by !== actor.userId
+    ) {
+      throw new DomainException(
+        ErrorCode.AUDIT_INTENT_CONFLICT,
+        'Intent reused for another request',
+      );
     }
     return snapshotView(prior);
   }
@@ -86,12 +101,21 @@ export async function releaseAuditExportDownload(
   manifest: AuditExportManifest,
   now: Date,
 ) {
-  const windowFrom = new Date(now.getTime() - AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs);
+  const windowFrom = new Date(
+    now.getTime() - AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs,
+  );
   const active = await prisma.audit_disclosure_receipts.count({
-    where: { tenant_id: actor.tenantId, kind: 'DOWNLOAD', granted_at: { gte: windowFrom } },
+    where: {
+      tenant_id: actor.tenantId,
+      kind: 'DOWNLOAD',
+      granted_at: { gte: windowFrom },
+    },
   });
   if (active >= AUDIT_EXPORT_LIMITS.maxConcurrentExportsPerTenant) {
-    throw new DomainException(ErrorCode.AUDIT_EXPORT_LIMIT_REACHED, 'Too many concurrent exports');
+    throw new DomainException(
+      ErrorCode.AUDIT_EXPORT_LIMIT_REACHED,
+      'Too many concurrent exports',
+    );
   }
   const scope = await cohortScopeFor(prisma, actor.tenantId, snapshot);
   const checkpoint = await prisma.audit_chain_checkpoints.findFirst({
@@ -106,10 +130,14 @@ export async function releaseAuditExportDownload(
   );
   if (result.status === 'BROKEN') {
     await alerts.recordBreak(actor.tenantId, 'EXPORT', result, manifest);
-    throw new DomainException(ErrorCode.AUDIT_INTEGRITY_BREAK, 'Audit integrity check failed', {
-      sequence: result.sequence,
-      class: result.break_class,
-    });
+    throw new DomainException(
+      ErrorCode.AUDIT_INTEGRITY_BREAK,
+      'Audit integrity check failed',
+      {
+        sequence: result.sequence,
+        class: result.break_class,
+      },
+    );
   }
   const capability = randomBytes(32).toString('hex');
   await writeAuditDisclosureReceipt(prisma, {
@@ -123,7 +151,9 @@ export async function releaseAuditExportDownload(
     snapshotId: snapshot.id,
     grantId: actor.grantId,
     capabilityHash: sha256Hex(capability),
-    capabilityExpiresAt: new Date(now.getTime() + AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs),
+    capabilityExpiresAt: new Date(
+      now.getTime() + AUDIT_EXPORT_LIMITS.downloadCapabilityTtlMs,
+    ),
     correlationId: actor.correlationId,
   });
   return {

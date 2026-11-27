@@ -16,7 +16,10 @@ import {
   type AuditCheckpointMirror,
   type AuditCheckpointSigner,
 } from './audit-checkpoint.port';
-import { sealPendingAuditFacts, writeAuditCheckpoint } from './audit-chain.helper';
+import {
+  sealPendingAuditFacts,
+  writeAuditCheckpoint,
+} from './audit-chain.helper';
 import { captureAuditCohort } from './security-audit.helper';
 import { AuditIntegrityAlertService } from './audit-integrity-alert.service';
 import {
@@ -46,28 +49,55 @@ import {
 export class AuditExportService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(AUDIT_CHECKPOINT_SIGNER) private readonly signer: AuditCheckpointSigner,
-    @Inject(AUDIT_CHECKPOINT_MIRROR) private readonly mirror: AuditCheckpointMirror,
+    @Inject(AUDIT_CHECKPOINT_SIGNER)
+    private readonly signer: AuditCheckpointSigner,
+    @Inject(AUDIT_CHECKPOINT_MIRROR)
+    private readonly mirror: AuditCheckpointMirror,
     private readonly alerts: AuditIntegrityAlertService,
   ) {}
 
-  async createSnapshot(actor: AuditExportActor, dto: SecurityAuditCreateExportDto) {
+  async createSnapshot(
+    actor: AuditExportActor,
+    dto: SecurityAuditCreateExportDto,
+  ) {
     const windowStart = new Date(dto.window_start);
     const windowEnd = new Date(dto.window_end);
     assertAuditExportRequest(dto, windowStart, windowEnd);
     const organizationId = dto.organization_id ?? null;
-    const requestDigest = exportRequestDigestFor(actor, dto, windowStart, windowEnd);
-    const replayed = await replayPriorAuditExport(this.prisma, actor, dto, requestDigest);
+    const requestDigest = exportRequestDigestFor(
+      actor,
+      dto,
+      windowStart,
+      windowEnd,
+    );
+    const replayed = await replayPriorAuditExport(
+      this.prisma,
+      actor,
+      dto,
+      requestDigest,
+    );
     if (replayed) return replayed;
     // Seal, then checkpoint, then capture: nothing sealed escapes the cohort.
     await sealPendingAuditFacts(this.prisma, actor.tenantId);
     const checkpoint = await auditCheckpointOrUnavailable(() =>
-      writeAuditCheckpoint(this.prisma, this.signer, this.mirror, actor.tenantId),
+      writeAuditCheckpoint(
+        this.prisma,
+        this.signer,
+        this.mirror,
+        actor.tenantId,
+      ),
     );
     const snapshotId = randomUUID();
     const cohort = await captureAuditCohort(
       this.prisma,
-      { snapshotId, tenantId: actor.tenantId, organizationId, purpose: dto.purpose, windowStart, windowEnd },
+      {
+        snapshotId,
+        tenantId: actor.tenantId,
+        organizationId,
+        purpose: dto.purpose,
+        windowStart,
+        windowEnd,
+      },
       checkpoint,
       (digest) => this.signer.sign(digest),
     );
@@ -88,7 +118,8 @@ export class AuditExportService {
           window_start: windowStart,
           window_end: windowEnd,
           chain_scope: auditChainScope(actor.tenantId),
-          first_sequence: cohort.firstSequence === null ? null : BigInt(cohort.firstSequence),
+          first_sequence:
+            cohort.firstSequence === null ? null : BigInt(cohort.firstSequence),
           upper_sequence: BigInt(cohort.upperSequence),
           declared_total: BigInt(cohort.declaredTotal),
           completeness: cohort.manifest.completeness,
@@ -97,18 +128,28 @@ export class AuditExportService {
           manifest_digest: cohort.manifest.digest,
           intent_id: dto.intent_id,
           request_digest: requestDigest,
-          expires_at: new Date(now.getTime() + AUDIT_EXPORT_LIMITS.snapshotTtlMs),
+          expires_at: new Date(
+            now.getTime() + AUDIT_EXPORT_LIMITS.snapshotTtlMs,
+          ),
           created_at: now,
         },
       });
-      await writeExportCreatedReceipt(tx, actor, dto, organizationId, snapshotId);
+      await writeExportCreatedReceipt(
+        tx,
+        actor,
+        dto,
+        organizationId,
+        snapshotId,
+      );
       return row;
     });
     return snapshotView(created);
   }
 
   async getSnapshot(actor: AuditExportActor, snapshotId: string) {
-    return snapshotView(await loadScopedSnapshot(this.prisma, actor, snapshotId));
+    return snapshotView(
+      await loadScopedSnapshot(this.prisma, actor, snapshotId),
+    );
   }
 
   /**
@@ -119,12 +160,29 @@ export class AuditExportService {
     const snapshot = await loadScopedSnapshot(this.prisma, actor, snapshotId);
     const now = new Date();
     if (snapshot.expires_at.getTime() <= now.getTime()) {
-      throw new DomainException(ErrorCode.AUDIT_SNAPSHOT_EXPIRED, 'This export has expired');
+      throw new DomainException(
+        ErrorCode.AUDIT_SNAPSHOT_EXPIRED,
+        'This export has expired',
+      );
     }
     const manifest = snapshot.manifest as unknown as AuditExportManifest;
-    if (snapshot.requested_by !== actor.userId || manifest.digest !== snapshot.manifest_digest) {
-      throw new DomainException(ErrorCode.AUDIT_EXPORT_NOT_FOUND, 'Export not found');
+    if (
+      snapshot.requested_by !== actor.userId ||
+      manifest.digest !== snapshot.manifest_digest
+    ) {
+      throw new DomainException(
+        ErrorCode.AUDIT_EXPORT_NOT_FOUND,
+        'Export not found',
+      );
     }
-    return releaseAuditExportDownload(this.prisma, this.signer, this.alerts, actor, snapshot, manifest, now);
+    return releaseAuditExportDownload(
+      this.prisma,
+      this.signer,
+      this.alerts,
+      actor,
+      snapshot,
+      manifest,
+      now,
+    );
   }
 }

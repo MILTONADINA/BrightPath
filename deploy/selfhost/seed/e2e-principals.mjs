@@ -392,9 +392,13 @@ function writeFixtures(container) {
     if (at < 1 || !FIXTURE_KEYS.includes(key) || !value || value.includes('\n')) continue;
     entries.push([key, value]);
   }
+  // The compose project the stack runs under (a non-secret name), so apps/portal/e2e/list-p3-bff.ts can find this
+  // stack's backend container without the runner exporting it. Written only when this run was given one.
+  const project = (process.env.COMPOSE_PROJECT_NAME ?? '').trim();
+  const projectLine = /^[a-z0-9][a-z0-9_-]*$/.test(project) ? [`COMPOSE_PROJECT_NAME=${project}`] : [];
   const tmp = `${FIXTURES}.${process.pid}.tmp`;
   const header = '# List A seeded values (seed/e2e-principals.mjs). Non-secret ids and names only; never a credential.';
-  writeFileSync(tmp, `${[header, ...entries.map(([k, v]) => `${k}=${v}`)].join('\n')}\n`, { mode: 0o644, flag: 'wx' });
+  writeFileSync(tmp, `${[header, ...entries.map(([k, v]) => `${k}=${v}`), ...projectLine].join('\n')}\n`, { mode: 0o644, flag: 'wx' });
   renameSync(tmp, FIXTURES);
   return entries.map(([key]) => key);
 }
@@ -1057,7 +1061,7 @@ psql(
 ${readFileSync(SQL_FILE, 'utf8')}`,
 );
 psql(container, readP7Sql(join(SELFHOST, 'seed')));
-log('P7 journey fixtures (admission application, dormitory, teacher-guardian conversation and message) written');
+log('P7 journey fixtures (admission application, dormitory, teacher-guardian conversation and message; conduct case and hearing, library copy, transport route and trip, asset, stock item) written');
 log('synthetic grantee, P3 guardian/payer/learner accounts and scope fixtures written; preconditions hold (no factor, no step-up account, no pending administrator invitation)');
 if (!grantTargetsPresent(container)) fail('the seeded teacher, finance preparer or finance approver profile is missing or inactive; run seed.sh first');
 if (!feeVersionPublished(container)) fail('the seeded fee-policy version is missing or not published; run seed.sh first');

@@ -14,9 +14,9 @@ import { listAMissing } from './list-a-gate';
  * NOT VERIFIED line names what is missing; an absent journey is never a passing one.
  *
  * The seeded values are NON-SECRET names and ids. A process environment value wins,
- * then the gitignored deploy/selfhost/e2e-fixtures.local.env. None of these keys is
- * written by the seed today (full-school-ops-b.spec.ts lists them as seed needs), so
- * until the seed writes them the journeys report them as missing instead of guessing.
+ * then the gitignored deploy/selfhost/e2e-fixtures.local.env, which seed/e2e-principals.mjs writes from
+ * seed/e2e-principals-p7.mjs (P7_OPS_B_FIXTURE_KEYS, kinds 40-44 of e2e-principals-p7.sql). The export names a
+ * value only while its row still fits the journey, so a consumed row is reported missing instead of guessed.
  * A file value describes the seeded administrator's school, which is always the school
  * of the principal these journeys sign in as (`seededAdmin`: SYNTH_ADMIN_* from the local
  * accounts file, never E2E_ADMIN_*), so the file applies whatever E2E_ADMIN_* names.

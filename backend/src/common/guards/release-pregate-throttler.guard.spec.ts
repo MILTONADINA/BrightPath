@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order puts the pre-gate throttler immediately before release admission.
 /**
  * RA-REV-LOW-pregate (INV-AUTHZ-043): the per-IP pre-gate budget runs before
  * ReleaseAdmissionGuard, on throttler storage, so an anonymous flood past the
@@ -74,6 +75,13 @@ describe('RA-REV-LOW-pregate per-IP budget before the release gate', () => {
     const order = [...src.matchAll(/provide: APP_GUARD, useClass: (\w+)/g)].map((m) => m[1]);
     expect(order.indexOf('ReleasePreGateThrottlerGuard')).toBe(order.indexOf('ReleaseAdmissionGuard') - 1);
     expect(order.indexOf('ReleasePreGateThrottlerGuard')).toBe(0);
+    // Both registered names are bound to the guard modules under test here.
+    expect(src).toContain(
+      "import { ReleasePreGateThrottlerGuard } from './common/guards/release-pregate-throttler.guard';",
+    );
+    expect(src).toContain(
+      "import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';",
+    );
   });
 
   it('RA-REV-LOW-pregate config: documented defaults, validated ranges, invalid never widens', () => {

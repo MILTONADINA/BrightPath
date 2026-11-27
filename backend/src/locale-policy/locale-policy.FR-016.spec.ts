@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every backend production source and asserts the dangerousness refusal appears only at the named refusal sites.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ForbiddenException, type ExecutionContext } from '@nestjs/common';

@@ -279,9 +279,12 @@ describe('FR-005 BFF auth adapter', () => {
   });
 
   it('keeps the session modules free of supabase-js and Web Storage', () => {
-    const dir = path.resolve(__dirname, '../../../lib/bff/web-session');
-    for (const file of ['client.ts', 'contract.ts', 'auth-adapter.ts', 'session-mode.ts']) {
-      const source = readFileSync(path.join(dir, file), 'utf8');
+    for (const source of [
+      readFileSync(path.resolve(__dirname, '../../../lib/bff/web-session/client.ts'), 'utf8'),
+      readFileSync(path.resolve(__dirname, '../../../lib/bff/web-session/contract.ts'), 'utf8'),
+      readFileSync(path.resolve(__dirname, '../../../lib/bff/web-session/auth-adapter.ts'), 'utf8'),
+      readFileSync(path.resolve(__dirname, '../../../lib/bff/web-session/session-mode.ts'), 'utf8'),
+    ]) {
       expect(source).not.toMatch(/from ['"][^'"]*supabase[^'"]*['"]/);
       expect(source).not.toMatch(/\b(localStorage|sessionStorage|indexedDB)\b/);
     }

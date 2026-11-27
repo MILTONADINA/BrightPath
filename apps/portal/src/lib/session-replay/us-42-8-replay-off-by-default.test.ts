@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the portal replay default mirrors the backend-published session-replay contract module and package manifest.
 /**
  * US-42.8 (privacy officer): session replay and screen capture are off by
  * default and allowlisted on the portal (web variant). Independent test: with
@@ -132,5 +133,8 @@ describe('US-42.8 allowlisted low-risk replay with consent and kill switch', () 
     const named = Object.values(REPLAY_PRIVACY_SIGNALS) as string[];
     for (const reason of REPLAY_DENIALS) expect(named).toContain(signalForDenial(reason));
     for (const signal of named) expect(backendPolicy).toContain(`'${signal}'`);
+    // Non-vacuous: the signals are the backend module's exported vocabulary.
+    expect(backendPolicy).toMatch(/export const REPLAY_PRIVACY_SIGNALS = Object\.freeze\(\{/);
+    expect(named.length).toBeGreaterThan(0);
   });
 });

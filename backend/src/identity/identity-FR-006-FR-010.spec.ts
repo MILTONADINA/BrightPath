@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every identity production source and DTO and asserts none filters or identifies a party by contact value.
 import * as fs from 'fs';
 import * as path from 'path';
 import { walk } from './identity-source-walk.helper';

@@ -1,3 +1,5 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies AppModule APP_GUARD registration order puts the release guard first.
+// INV-VERIFY-024-CLASS: Enumerates every backend controller and asserts each clinical-routed controller is on the release-guarded list.
 import { RELEASE_AUTHORITY_GATE } from '../release-authority/release-authority-gate.helper';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
@@ -248,6 +250,10 @@ describe('FR-009 clinical release gate', () => {
       'ReleasePreGateThrottlerGuard',
       'ReleaseAdmissionGuard',
     ]);
+    // The first-registered release guard is the class this spec exercises.
+    expect(appModule).toContain(
+      "import { ReleaseAdmissionGuard } from './common/guards/release-admission.guard';",
+    );
     // The guard holds no Prisma or domain dependency of its own: besides the
     // Reflector it takes only the three optional ADR-007 release-authority ports.
     expect(ReleaseAdmissionGuard.length).toBe(4);

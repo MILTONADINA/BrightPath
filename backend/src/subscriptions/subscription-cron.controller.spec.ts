@@ -21,6 +21,12 @@ import {
 } from './subscription-cron.controller';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 
+// The lifecycle run's last step (principal transfers) has its own spec; it is
+// isolated so the recorded run below sees every billing model it touches.
+jest.mock('../organization/principal-transfer-transition.helper', () => ({
+  activateDuePrincipalTransfers: jest.fn(async () => undefined),
+}));
+
 const admitted = { admitted: true, refusals: [] };
 
 function cronContext(): ExecutionContext {
@@ -141,11 +147,13 @@ describe('SubscriptionCronController', () => {
     expect(
       Reflect.getMetadata('design:paramtypes', SubscriptionCronController),
     ).toEqual([SubscriptionLifecycleService]);
-    for (const file of [
-      'subscription-cron.controller.ts',
-      'subscription-lifecycle.service.ts',
+    for (const src of [
+      readFileSync(join(__dirname, 'subscription-cron.controller.ts'), 'utf8'),
+      readFileSync(
+        join(__dirname, 'subscription-lifecycle.service.ts'),
+        'utf8',
+      ),
     ]) {
-      const src = readFileSync(join(__dirname, file), 'utf8');
       expect(src).not.toMatch(/subscription_terms|collection_intents/);
       expect(src).not.toMatch(/SaasRenewalService/);
     }
@@ -183,5 +191,39 @@ describe('SubscriptionCronController', () => {
     expect(second.collection_intent.id).toBe(first.collection_intent.id);
     expect(f.intents[0]).toMatchObject({ status: 'pending' });
     expect(f.intents[0].effect_id).toEqual(expect.any(String));
+  });
+
+  it('BP-SAAS-RENEW-AC-001 behaviour: a real cron run through the real lifecycle service touches no term or collection intent', async () => {
+    jest.spyOn(catalogue, 'admitOperation').mockReturnValue(admitted);
+    const touched = new Set<string>();
+    const db = {
+      tenant_subscription: {
+        count: jest.fn().mockResolvedValue(0),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    const recorded = new Proxy(db, {
+      get(target, key, receiver) {
+        if (typeof key === 'string') touched.add(key);
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const lifecycle = new SubscriptionLifecycleService(
+      recorded as never,
+      {} as never,
+      {
+        invalidateSubscriptionCaches: jest.fn().mockResolvedValue(undefined),
+      } as never,
+      {} as never,
+    );
+    const cron = new SubscriptionCronController(lifecycle);
+    await expect(cron.run()).resolves.toEqual({ ok: true });
+    expect(touched.has('tenant_subscription')).toBe(true);
+    expect(
+      [...touched].filter((name) =>
+        /subscription_terms|collection_intents/.test(name),
+      ),
+    ).toEqual([]);
   });
 });

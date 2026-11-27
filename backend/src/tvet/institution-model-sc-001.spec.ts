@@ -52,7 +52,8 @@ describe('SC-001 feature 62 D3/D4 anchors owned by g3 are present', () => {
   it.each(GROUP_G3_ANCHORS.map((a) => [`${a.file} :: ${a.ac}`, a] as const))(
     '%s',
     (_label, a) => {
-      const source = readFileSync(join(__dirname, '..', a.file), 'utf8');
+      const anchorSpecPath = join(__dirname, '..', a.file);
+      const source = readFileSync(anchorSpecPath, 'utf8');
       // Top-level describe (column 0) so no outer describe prefixes the fullName.
       expect(source).toMatch(new RegExp(`^describe\\('${escape(a.requirement)}', \\(\\) => \\{`, 'm'));
       expect(source).toContain(`it('${a.ac}: ${a.title}'`);

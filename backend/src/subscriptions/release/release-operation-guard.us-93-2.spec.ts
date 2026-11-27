@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies every prototype route binding is excluded from the OpenAPI route registration.
 import 'reflect-metadata';
 import { Reflector } from '@nestjs/core';
 import type { ExecutionContext } from '@nestjs/common';

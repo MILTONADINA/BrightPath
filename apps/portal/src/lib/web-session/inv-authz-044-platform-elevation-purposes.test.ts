@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies the portal step-up purposes mirror the backend-published session-elevation contract module.
 /**
  * INV-AUTHZ-044: a tenant-less platform operator steps up for the
  * platform-scope purposes the backend maps to /platform/* routes. The portal
@@ -27,6 +28,8 @@ function backendPurposes(): string[] {
     "../../../../../backend/src/auth/web-credentials/session-elevation.policy.ts",
   );
   const text = readFileSync(file, "utf8");
+  // Non-vacuous: the parsed list is the backend module's exported catalogue.
+  expect(text).toMatch(/export const ELEVATION_PURPOSES = \[/);
   const list = /ELEVATION_PURPOSES = \[([^\]]*)\]/.exec(text)?.[1] ?? "";
   return [...list.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
 }

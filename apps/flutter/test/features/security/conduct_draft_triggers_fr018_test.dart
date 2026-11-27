@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every Dart file under lib and asserts the conduct purge is called only from the four named custody paths.
 // FR-018 (BP-BLUEPRINT-0747-001), native half: conduct drafts live in the
 // encrypted Drift partition keyed by principal + tenant + school, the
 // emergency-routing prompt is on screen before any draft is saved, and the
@@ -391,7 +392,8 @@ void main() {
         r'(purgeConductDraftCustody|purgeConductDraftsOfOthers|'
         r'wipeOfflineDataAndConductDrafts)\(',
       );
-      for (final f in Directory('lib').listSync(recursive: true)) {
+      final productionSources = Directory('lib').listSync(recursive: true);
+      for (final f in productionSources) {
         if (f is! File || !f.path.endsWith('.dart')) continue;
         final src = f.readAsStringSync();
         if (purge.hasMatch(src)) callers.add(f.uri.pathSegments.last);

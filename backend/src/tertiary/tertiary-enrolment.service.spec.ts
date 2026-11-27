@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Enumerates every tertiary controller and asserts none accepts an admission number as a route input.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { plainToInstance } from 'class-transformer';

@@ -17,8 +17,15 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1' }, getCurrentOrganizationId: () => ORG_ID }),
 }));
 
+vi.mock('@/hooks/useConversations', () => ({
+  useConversationMessages: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
+  useSendMessage: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useMarkMessagesRead: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+}));
+
 import { backendApi } from '@/lib/api/backendApi';
 import EmergencyConsolePage from '@/pages/communication/emergency/EmergencyConsolePage';
+import { MessageThread } from '@/pages/messaging/MessageThread';
 
 const INCIDENT = '55555555-5555-4555-8555-555555555555';
 const R1 = '66666666-6666-4666-8666-666666666666';
@@ -135,5 +142,14 @@ describe('US-09.3 emergency console', () => {
   it('is not linked from the ordinary compose thread', () => {
     const thread = readFileSync(resolve(__dirname, '../../../pages/messaging/MessageThread.tsx'), 'utf8');
     expect(thread).not.toMatch(/communication\/emergency|EmergencyConsole/);
+  });
+
+  it('behaviour: the rendered compose thread offers no link, button or text into the emergency console', () => {
+    setOnline(true);
+    const { container } = renderWithProviders(<MessageThread conversationId="conversation-1" />);
+    expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
+    const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href') ?? '');
+    expect(hrefs.filter((href) => /communication\/emergency/.test(href))).toEqual([]);
+    expect(screen.queryByText(/emergency/i)).toBeNull();
   });
 });

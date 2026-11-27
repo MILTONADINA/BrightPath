@@ -1,3 +1,4 @@
+// INV-VERIFY-024-CLASS: Walks every non-spec academic source and asserts each grading_systems reader carries tenant_id and a concrete organization_id.
 // FR-004 (INV-TENANCY-001, ADR-006): grading_systems carries the school leaf
 // organization_id (migration 20261110081422_assessment_policy_definition_versions)
 // with a same-tenant composite FK to organizations. Legacy rows are tenant-level

@@ -1,3 +1,4 @@
+// INV-VERIFY-024-TOPOLOGY: Verifies app_bootstrap.dart textual delegation runs the reinstall purge before Supabase Auth initialisation.
 // ADR-012 falsifier F9 (reinstall purge), ADR-012 section 3 /
 // OWNER-NATIVE-001 item 3 (the install-marker clause is not minted yet).
 // Fakes only the platform secure-storage channel (the plugin's test
@@ -141,6 +142,8 @@ void main() {
     expect(purge, isNonNegative);
     expect(admission, isNonNegative);
     expect(purge, lessThan(admission));
+    // The delegated purge is the install-marker module's, not a look-alike.
+    expect(src, contains("import 'core/auth/install_marker.dart';"));
   });
 
   // The falsifier the ADR table names: fake Keychain with leftovers and no

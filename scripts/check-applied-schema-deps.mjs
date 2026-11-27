@@ -713,6 +713,10 @@ export function rawSqlTableRefsIn(sql) {
       /^pg_(?:catalog\.)?/.test(name) ||
       (/^UPDATE$/i.test(match[1]) && /\bFOR\s*$/i.test(before)) ||
       (/^FROM$/i.test(match[1]) && /\bDISTINCT\s*$/i.test(before)) ||
+      // EXTRACT(field FROM source) names a date/time field, never a table
+      // (a quoted field is already blanked by sqlCodeOnly).
+      (/^FROM$/i.test(match[1]) &&
+        /\bEXTRACT\s*\(\s*(?:[A-Za-z_]\w*\s*)?$/i.test(before)) ||
       (/^(?:FROM|JOIN)$/i.test(match[1]) && next === '(')
     )
       continue;
@@ -1445,6 +1449,18 @@ const SELFTEST = [
         SELECT * FROM delta JOIN "public"."epsilon" ON true;
       `).map(({ name }) => name);
       return refs.join(',') === 'alpha,beta,gamma,delta,epsilon';
+    },
+  },
+  {
+    name: 'raw SQL EXTRACT(field FROM column) is not a table, a real FROM after it still is',
+    run: () => {
+      const refs = rawSqlTableRefsIn(`
+        UPDATE public.alpha SET v = 1
+         WHERE floor(extract(epoch FROM updated_at) * 1000)::bigint = 2
+           AND EXTRACT( 'year' FROM created_at) = 3
+        RETURNING (SELECT EXTRACT(epoch FROM b.at) FROM beta b);
+      `).map(({ name }) => name);
+      return refs.join(',') === 'alpha,beta';
     },
   },
   {

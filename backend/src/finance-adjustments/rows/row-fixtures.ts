@@ -77,7 +77,7 @@ export function prismaMock(): PrismaMock {
       create: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
       groupBy: jest.fn().mockResolvedValue([]),
-      aggregate: jest.fn().mockResolvedValue({ _sum: {} }),
+      aggregate: jest.fn().mockResolvedValue({ _count: { _all: 0 }, _sum: {} }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
   }

@@ -72,6 +72,7 @@ function harness() {
       ),
       findMany: jest.fn(async ({ where }: { where: Row }) => approvedOn(where)),
       aggregate: jest.fn(async ({ where }: { where: Row }) => ({
+        _count: { _all: approvedOn(where).length },
         _sum: {
           amount_minor: approvedOn(where).reduce<bigint | null>(
             (acc, c) => (acc ?? 0n) + (c.amount_minor as bigint),

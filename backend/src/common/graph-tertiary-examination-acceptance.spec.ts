@@ -156,16 +156,22 @@ function scheduleWorld(slots: Row[], opts: ScheduleOptions = {}) {
       findFirst: jest.fn().mockResolvedValue(opts.venue ?? null),
     },
     university_exam_venue_evidence: {
-      findMany: jest.fn(({ where }: { where: Row }) =>
+      groupBy: jest.fn(({ where }: { where: Row }) =>
         Promise.resolve(
-          (opts.evidence ?? [])
-            .filter(
-              (e) =>
-                e.withdrawn_at === null &&
-                e.valid_from.getTime() <= where.valid_from.lte.getTime() &&
-                e.valid_until.getTime() >= where.valid_until.gte.getTime(),
-            )
-            .map((e) => ({ evidence_kind: e.evidence_kind })),
+          [
+            ...new Set(
+              (opts.evidence ?? [])
+                .filter(
+                  (e) =>
+                    e.withdrawn_at === null &&
+                    e.valid_from.getTime() <= where.valid_from.lte.getTime() &&
+                    e.valid_until.getTime() >=
+                      where.valid_until.gte.getTime() &&
+                    where.evidence_kind.in.includes(e.evidence_kind),
+                )
+                .map((e) => e.evidence_kind),
+            ),
+          ].map((evidence_kind) => ({ evidence_kind })),
         ),
       ),
     },

@@ -160,16 +160,21 @@ describe('FR-022 US-87.13 adverse cases', () => {
           if (row) row.withdrawn_at = new Date();
           return Promise.resolve({ count: row ? 1 : 0 });
         }),
-        findMany: jest.fn(({ where }: { where: Row }) =>
+        groupBy: jest.fn(({ where }: { where: Row }) =>
           Promise.resolve(
-            evidence
-              .filter(
-                (e) =>
-                  e.withdrawn_at === null &&
-                  e.valid_from <= where.valid_from.lte &&
-                  e.valid_until >= where.valid_until.gte,
-              )
-              .map((e) => ({ evidence_kind: e.evidence_kind })),
+            [
+              ...new Set(
+                evidence
+                  .filter(
+                    (e) =>
+                      e.withdrawn_at === null &&
+                      e.valid_from <= where.valid_from.lte &&
+                      e.valid_until >= where.valid_until.gte &&
+                      where.evidence_kind.in.includes(e.evidence_kind),
+                  )
+                  .map((e) => e.evidence_kind),
+              ),
+            ].map((evidence_kind) => ({ evidence_kind })),
           ),
         ),
         delete: jest.fn(),

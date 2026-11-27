@@ -17,9 +17,11 @@ import { ErrorCode } from '../common/errors/error-codes';
  * with mocked Prisma clients.
  *
  * NOT_PROVEN for the row (2026-11-27, docs/evidence/comms-row-proofs-20261127.md):
- * the direct-message send and both edit paths are sanitized, but announcement
- * content, communications-compose bodies and templates are stored without the
- * sanitizer; the attachment identity is still the caller-supplied signed storage
+ * the direct-message send and both edit paths are sanitized; announcement,
+ * communications-compose, template and legacy message bodies are sanitized since
+ * 2026-11-27 (src/communication/fr-025-stored-rich-content.spec.ts), but the HOD
+ * announcement path still stores raw content and the row has no requirement id;
+ * the attachment identity is still the caller-supplied signed storage
  * path (BP-BLUEPRINT-0062-R02-AC-001 rejects a caller bucket/path as identity);
  * there is no duplicate-link or record-revocation check (BP-FILE-ATTACH-AC-001);
  * and the attachment read path still returns a legacy stored URL and signs the
@@ -175,7 +177,7 @@ function legacyEditService() {
   return { prisma, service };
 }
 
-describe('NOT_PROVEN: BP-COMMS-MESSAGE-LIFECYCLE-001 FR-025 (announcement, communications-compose and template bodies are stored without the sanitizer): rich content on message send and edit passes the allowlisted versioned sanitizer', () => {
+describe('NOT_PROVEN: BP-COMMS-MESSAGE-LIFECYCLE-001 FR-025 (the row carries no requirement id, and the HOD announcement path in backend/src/hod stores raw content; announcement, compose, template and legacy message bodies are covered in src/communication/fr-025-stored-rich-content.spec.ts): rich content on message send and edit passes the allowlisted versioned sanitizer', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('stores message content through the versioned sanitizer, with active markup removed', async () => {

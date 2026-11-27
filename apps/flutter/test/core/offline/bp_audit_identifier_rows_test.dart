@@ -37,7 +37,13 @@ SyncOperation _op(String id) => SyncOperation(
     );
 
 SyncReplayBinding _binding(String id, {String tenant = 'tenant-a', String principal = 'teacher-a'}) =>
-    SyncReplayBinding(operationId: id, idempotencyKey: id, principal: principal, tenant: tenant);
+    SyncReplayBinding(
+      operationId: id,
+      idempotencyKey: id,
+      principal: principal,
+      tenant: tenant,
+      sessionGeneration: 'gen-A',
+    );
 
 void main() {
   group('BP-AUDIT-ATOMICITY-001 client', () {

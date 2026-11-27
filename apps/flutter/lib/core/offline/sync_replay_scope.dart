@@ -10,10 +10,15 @@ class SyncReplayScope {
   final String userId;
   final String tenantId;
 
+  /// ADR-012 F5: the session generation the operation was captured under
+  /// (empty for a legacy row, which then never replays after a 401).
+  final String sessionGeneration;
+
   const SyncReplayScope({
     required this.operationId,
     required this.userId,
     required this.tenantId,
+    required this.sessionGeneration,
   });
 }
 
@@ -34,6 +39,7 @@ Future<T> runInSyncReplayScope<T>(
         operationId: operation.id,
         userId: operation.userId,
         tenantId: operation.tenantId,
+        sessionGeneration: operation.captureGeneration,
       ),
     },
   );

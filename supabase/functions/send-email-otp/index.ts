@@ -16,14 +16,31 @@ import { serve } from "../_shared/release-contained-serve.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { retiredEdgeResponse } from "../_shared/retired-edge.ts";
 
-export function handleSendEmailOtp(req: Request): Response {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", {
-      headers: corsHeaders(req.headers.get("origin")),
-    });
-  }
-
-  return retiredEdgeResponse(req, "/auth/verification/generate");
+// The preflight's CORS origin policy is the handler's only injectable
+// dependency; the served handler is built through this seam so tests drive
+// exactly what is deployed (INV-VERIFY-024).
+export interface SendEmailOtpDependencies {
+  corsHeaders: (origin?: string | null) => Record<string, string>;
 }
+
+export function createSendEmailOtpHandler(
+  overrides: Partial<SendEmailOtpDependencies> = {},
+): (req: Request) => Response {
+  const dependencies: SendEmailOtpDependencies = {
+    corsHeaders,
+    ...overrides,
+  };
+  return (req: Request): Response => {
+    if (req.method === "OPTIONS") {
+      return new Response("ok", {
+        headers: dependencies.corsHeaders(req.headers.get("origin")),
+      });
+    }
+
+    return retiredEdgeResponse(req, "/auth/verification/generate");
+  };
+}
+
+export const handleSendEmailOtp = createSendEmailOtpHandler();
 
 if (import.meta.main) serve((req) => handleSendEmailOtp(req));

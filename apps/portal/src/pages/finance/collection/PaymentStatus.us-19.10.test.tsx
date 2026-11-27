@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PaymentStatusIndicator } from './PaymentStatusIndicator';
 import { derivePaymentDisplay } from './provider-status';
-import { formatMoney, moneyAccessibleName } from './collection-money';
+import { formatCollectionMoney, moneyAccessibleName } from './collection-money';
 import { MoneyText } from './CollectionStates';
 
 describe('US-19.10 overdue policy and payment status', () => {
@@ -35,18 +35,18 @@ describe('US-19.10 overdue policy and payment status', () => {
   it('shows exact amounts with their own currency and reads them for screen readers', () => {
     render(<MoneyText money={{ amount: '2000.50', currency: 'ZAR' }} />);
     expect(screen.getByLabelText('2000.50 Z A R')).toHaveTextContent(/^ZAR 2.000.50$/);
-    expect(formatMoney({ amount: '0.1', currency: 'TND' })).toMatch(/^TND 0.1$/);
+    expect(formatCollectionMoney({ amount: '0.1', currency: 'TND' })).toMatch(/^TND 0.1$/);
   });
 
   it('never invents a currency or an amount', () => {
-    expect(formatMoney({ amount: '12', currency: '' })).toBe('Amount unavailable');
-    expect(formatMoney({ amount: 'abc', currency: 'KES' })).toBe('Amount unavailable');
-    expect(formatMoney(null)).toBe('Amount unavailable');
+    expect(formatCollectionMoney({ amount: '12', currency: '' })).toBe('Amount unavailable');
+    expect(formatCollectionMoney({ amount: 'abc', currency: 'KES' })).toBe('Amount unavailable');
+    expect(formatCollectionMoney(null)).toBe('Amount unavailable');
     expect(moneyAccessibleName(undefined)).toBe('Amount unavailable');
   });
 
   it('keeps more digits than a float can hold', () => {
-    expect(formatMoney({ amount: '123456789012345678.99', currency: 'NGN' }, 'en')).toBe(
+    expect(formatCollectionMoney({ amount: '123456789012345678.99', currency: 'NGN' }, 'en')).toBe(
       'NGN 123,456,789,012,345,678.99',
     );
   });

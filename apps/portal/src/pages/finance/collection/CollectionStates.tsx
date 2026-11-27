@@ -16,7 +16,7 @@ import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import type { ReactNode } from 'react';
 import type { CollectionFailure } from './collection-errors';
 import type { CollectionMoney } from './collection-types';
-import { formatMoney, moneyAccessibleName } from './collection-money';
+import { formatCollectionMoney, moneyAccessibleName } from './collection-money';
 
 export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
 
@@ -114,7 +114,7 @@ export function MoneyText({
 }) {
   return (
     <Typography variant={variant} component="span" aria-label={moneyAccessibleName(money)}>
-      {formatMoney(money)}
+      {formatCollectionMoney(money)}
     </Typography>
   );
 }

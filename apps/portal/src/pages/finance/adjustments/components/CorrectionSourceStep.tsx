@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import type { SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
 import { LoadingState, ValueList } from './AdjustmentsStatus';
 import { TextInput } from './FormFields';
-import { formatMoney, UUID_V4 } from './money-format-helper';
+import { formatLedgerMoney, UUID_V4 } from './money-format-helper';
 
 export function CorrectionSourceStep(props: {
   source: SettlementRecord | null;
@@ -59,7 +59,7 @@ export function CorrectionSourceStep(props: {
             ['Method', props.source.kind],
             ['Reference', `${props.source.reference_namespace}: ${props.source.reference}`],
             ['Date received', props.source.captured_on],
-            ['Amount received', formatMoney(props.source.money)],
+            ['Amount received', formatLedgerMoney(props.source.money)],
             ['Payer ID', props.source.payer_ref],
             ['Learner ID', props.source.student_id],
           ]}

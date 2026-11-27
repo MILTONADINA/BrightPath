@@ -7,7 +7,7 @@ import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import { SETTLEMENT_NAMESPACE, type RecordSettlementInput, type SettlementRecord } from '@/lib/api/financial/finance-adjustments/types';
 import { SETTLEMENT_KIND_TEXT } from '../settlement-form-helper';
-import { formatIso, formatMoney, formatTypedAmount } from './money-format-helper';
+import { formatIso, formatLedgerMoney, formatTypedAmount } from './money-format-helper';
 import { StatusLabel, ValueList } from './AdjustmentsStatus';
 import { SettlementNextSteps } from '@/pages/finance/collection/SettlementNextSteps';
 
@@ -59,8 +59,8 @@ export function SettlementResult({ record }: { record: SettlementRecord }) {
           ['Reference type', record.reference_namespace],
           ['Reference', record.reference],
           ['Date received', record.captured_on],
-          ['Amount received', formatMoney(record.money)],
-          ['Not yet allocated', formatMoney(record.unallocated)],
+          ['Amount received', formatLedgerMoney(record.money)],
+          ['Not yet allocated', formatLedgerMoney(record.unallocated)],
           ['Payer ID', record.payer_ref],
           ['Learner ID', record.student_id],
           ['Invoice proposed for allocation', record.proposed_obligation_id ?? 'None'],

@@ -16,13 +16,13 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { listLearnerOutstandingInvoices } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
 import type { LearnerOutstandingInvoice } from './collection-invoices-api';
-import { formatMoney } from './collection-money';
+import { formatCollectionMoney } from './collection-money';
 import { CollectionEmpty, CollectionFailureNotice, CollectionLoading } from './CollectionStates';
 
 const outstandingText = (invoice: LearnerOutstandingInvoice): string =>
   invoice.balance === null
     ? 'Outstanding amount unavailable'
-    : `Outstanding ${formatMoney({ amount: invoice.balance, currency: invoice.currency ?? '' })}`;
+    : `Outstanding ${formatCollectionMoney({ amount: invoice.balance, currency: invoice.currency ?? '' })}`;
 
 function optionLabel(invoice: LearnerOutstandingInvoice, paymentCurrency: string): string {
   const mismatch = invoice.currency !== null && invoice.currency !== paymentCurrency;

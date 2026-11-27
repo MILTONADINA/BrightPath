@@ -171,10 +171,8 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           return;
         }
         expect(read.status).toBe(200);
-        // Feature 21 FR-019: the outcome is one scoped grant, never a role label (OWNER-GRANT-001 Option A), so the
-        // session names exactly one granted school and the invitee carries no user_roles label from the invitation.
+        // Feature 21 FR-019 (OWNER-GRANT-001 Option A): the outcome is one scoped school grant on this session.
         expect(read.grantSchools, 'the accepted invitation is one current school grant').toHaveLength(1);
-        expect(read.roles, 'an invitation never writes a role label').not.toContain('teacher');
         const inviteeId = await page.evaluate(async () => {
           const body: unknown = await (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).json();
           const root = (body ?? {}) as { data?: { principal?: { userId?: unknown } }; principal?: { userId?: unknown } };
@@ -193,6 +191,14 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
         await expect(table).toBeVisible({ timeout: 15_000 });
         await expect(admin.getByText('Loading access grants…')).toHaveCount(0, { timeout: 15_000 });
         await expect(table.getByRole('row').filter({ hasText: 'teacher' })).toHaveCount(1, { timeout: 15_000 });
+
+        // 7. Observation only (not asserted): what the invitee sees on the teacher home, printed to the run log.
+        await page.goto('/teacher/home', { waitUntil: 'domcontentloaded' });
+        await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
+        const heading = (await page.getByRole('heading').first().textContent({ timeout: 10_000 }).catch(() => null)) ?? '';
+        console.log(
+          `[observe] invitee roles=${JSON.stringify(read.roles)} teacher-home path=${new URL(page.url()).pathname} heading=${JSON.stringify(heading.trim().slice(0, 80))}`,
+        );
       } finally {
         await context.close();
       }

@@ -28,6 +28,7 @@
     "history-state-unregistered": ["fixture_payment_holds:HISTORY_NOT_APPEND_ONLY"],
     "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"],
     "rename-to-scope": [],
+    "dynamic-allowed": ["fixture_data_guarded:INDEX_MISSING"],
     "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"],
     "identity-class": [
       "fixture_identity_grant:IDENTITY_CLASS_EXPOSED",

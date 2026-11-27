@@ -19,7 +19,13 @@
  *                           end-event/release-label) without a BEFORE UPDATE and
  *                           BEFORE DELETE trigger whose function raises, and
  *                           without a superseding-version column (FR-015)
- *   DYNAMIC_DDL             a DO block or top-level EXECUTE in a reviewed file
+ *   DYNAMIC_DDL             a DO block or top-level EXECUTE in a reviewed file whose
+ *                           body contains what INV-TENANCY-030 forbids to be dynamic
+ *                           (DYNAMIC_FORBIDDEN: EXECUTE, CREATE TABLE, RLS changes,
+ *                           policies, GRANT/REVOKE, roles, DROP TABLE, ALTER TABLE
+ *                           ... RENAME, triggers, functions, SET ROLE, SECURITY
+ *                           DEFINER); assertions, RAISE, PERFORM, SELECT ... INTO and
+ *                           guarded ADD CONSTRAINT / ADD COLUMN are not
  *   IDENTITY_CLASS_EXPOSED  an IDENTITY_CONTROL_PLANE table without RLS, with a
  *                           policy admitting rows to anon/authenticated/public,
  *                           or with a table privilege for them (FR-014)
@@ -273,6 +279,102 @@ export function parseHeader(raw) {
   return { classes, history, restore };
 }
 
+/**
+ * INV-TENANCY-030: what may not be created dynamically. A DO block or top-level EXECUTE whose body (comments
+ * and string literals removed) contains one of these cannot be replayed and is DYNAMIC_DDL. A body with none
+ * (assertions, RAISE, PERFORM, SELECT ... INTO, IF around ALTER TABLE ... ADD CONSTRAINT / ADD COLUMN) is not.
+ */
+export const DYNAMIC_FORBIDDEN = Object.freeze([
+  ['EXECUTE', /\bexecute\b/],
+  ['CREATE TABLE', /\bcreate\s+(?:(?:global|local)\s+)?(?:(?:temp|temporary|unlogged)\s+)?table\b/],
+  ['ALTER TABLE ... ROW LEVEL SECURITY', /\balter\s+table\b[^;]*?\b(?:enable|disable|force|no\s+force)\s+row\s+level\s+security\b/],
+  ['CREATE/ALTER/DROP POLICY', /\b(?:create|alter|drop)\s+policy\b/],
+  ['GRANT', /\bgrant\b/],
+  ['REVOKE', /\brevoke\b/],
+  ['CREATE/ALTER/DROP ROLE', /\b(?:create|alter|drop)\s+(?:role|user|group)\b/],
+  ['DROP TABLE', /\bdrop\s+table\b/],
+  ['ALTER TABLE ... RENAME', /\balter\s+table\b[^;]*?\brename\b/],
+  ['CREATE/DROP TRIGGER', /\b(?:create|drop)\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\b/],
+  ['CREATE/REPLACE FUNCTION', /\b(?:create|replace)\s+(?:or\s+replace\s+)?(?:function|procedure)\b/],
+  ['SET ROLE', /\b(?:set|reset)\s+(?:(?:local|session)\s+)?role\b|\bset\s+(?:(?:local|session)\s+)?session\s+authorization\b/],
+  ['SECURITY DEFINER', /\bsecurity\s+definer\b/],
+]);
+
+/** Text of a PL/pgSQL body with comments, string literals and dollar-quoted strings blanked, lower-cased. */
+export function blankLiterals(body) {
+  let out = '';
+  let i = 0;
+  const n = body.length;
+  while (i < n) {
+    const two = body.slice(i, i + 2);
+    if (two === '--') { while (i < n && body[i] !== '\n') i += 1; out += ' '; continue; }
+    if (two === '/*') {
+      let depth = 1;
+      i += 2;
+      while (i < n && depth > 0) {
+        if (body.slice(i, i + 2) === '/*') { depth += 1; i += 2; } else if (body.slice(i, i + 2) === '*/') { depth -= 1; i += 2; } else i += 1;
+      }
+      out += ' ';
+      continue;
+    }
+    const c = body[i];
+    if (c === "'") {
+      const escapes = /[eE]/.test(body[i - 1] ?? '') && !/[\w$]/.test(body[i - 2] ?? ' ');
+      let j = i + 1;
+      while (j < n) {
+        if (escapes && body[j] === '\\') j += 2;
+        else if (body[j] === "'" && body[j + 1] === "'") j += 2;
+        else if (body[j] === "'") { j += 1; break; } else j += 1;
+      }
+      out += "''";
+      i = j;
+      continue;
+    }
+    if (c === '$' && !/[A-Za-z0-9_$]/.test(body[i - 1] ?? ' ')) {
+      const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(body.slice(i));
+      if (tag) {
+        const end = body.indexOf(tag[0], i + tag[0].length);
+        i = end === -1 ? n : end + tag[0].length;
+        out += "''";
+        continue;
+      }
+    }
+    out += c;
+    i += 1;
+  }
+  return out.replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The body of a DO statement ($tag$...$tag$ or '...'), or null when none can be read. */
+export function doBody(stmt) {
+  const rest = stmt.replace(/^do\s+(?:language\s+\S+\s+)?/i, '');
+  const tag = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(rest);
+  if (tag) {
+    const end = rest.indexOf(tag[0], tag[0].length);
+    return end === -1 ? null : rest.slice(tag[0].length, end);
+  }
+  const quoted = /^'((?:[^']|'')*)'/.exec(rest);
+  return quoted ? quoted[1].replace(/''/g, "'") : null;
+}
+
+const ABSENCE_GUARD = /\bif\s+not\s+exists\s*\(\s*select\b[\s\S]*?\b(?:pg_constraint|pg_attribute|pg_index(?:es)?|pg_class|information_schema\s*\.\s*\w+)\b/;
+
+/**
+ * DYNAMIC_DDL verdict for a DO block or top-level EXECUTE: { forbidden: [labels], alters: [ALTER TABLE ...],
+ * absenceGuarded }. A clean body's ALTER TABLE statements are replayed as if unconditional; their ADD facts
+ * count only behind an absence guard (IF NOT EXISTS over the catalogue), while DROP COLUMN always applies.
+ */
+export function dynamicVerdict(stmt) {
+  if (/^execute\b/i.test(stmt)) return { forbidden: ['EXECUTE'], alters: [], absenceGuarded: false };
+  const body = doBody(stmt);
+  if (body === null) return { forbidden: ['unreadable DO body'], alters: [], absenceGuarded: false };
+  const text = blankLiterals(body);
+  const forbidden = DYNAMIC_FORBIDDEN.filter(([, re]) => re.test(text)).map(([label]) => label);
+  const alters = text.split(';').map((part) => part.slice(part.search(/\balter\s+table\b/))).filter((part) => /^alter\s+table\b/.test(part))
+    .map((part) => part.trim());
+  return { forbidden, alters, absenceGuarded: ABSENCE_GUARD.test(text) };
+}
+
 /** Roles a browser or anonymous caller acts as; `public` is every role. */
 export const CLIENT_ROLES = Object.freeze(['anon', 'authenticated', 'public']);
 
@@ -438,6 +540,42 @@ export function replay(files) {
   const memberships = new Set();
   const get = (q) => (q.schema === 'public' ? tables.get(q.name) : undefined);
 
+  /**
+   * ALTER TABLE facts. `adds: false` applies only what removes facts (DROP COLUMN), for a DO body whose
+   * ADD is not behind an absence guard (erring strict: no fact is gained from a branch that may not run).
+   */
+  const applyAlterTable = (stmt, { adds = true } = {}) => {
+    const m = stmt.match(new RegExp(`^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})\\s+([\\s\\S]*)$`, 'i'));
+    if (!m) return false;
+    const t = get(qualified(m[1]));
+    const action = m[2];
+    if (!t) return true;
+    if (/\benable\s+row\s+level\s+security\b/i.test(action)) t.rls = true;
+    if (/\bdisable\s+row\s+level\s+security\b/i.test(action)) t.rls = false;
+    if (adds) {
+      for (const add of action.matchAll(new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
+        t.columns.add(unquote(add[1]));
+      }
+      for (const key of action.matchAll(/\badd\s+(?:constraint\s+\S+\s+)?(?:primary\s+key|unique(?:\s+nulls\s+(?:not\s+)?distinct)?)\s*\(([^)]*)\)/gi)) {
+        t.indexes.push(columnList(key[1]));
+      }
+    }
+    // RENAME [COLUMN] a TO b: PostgreSQL carries the column's indexes and keys with it.
+    const renameColumn = action.match(new RegExp(`^rename\\s+(?:column\\s+)?(?!to\\b|constraint\\b)(${IDENT})\\s+to\\s+(${IDENT})\\s*$`, 'i'));
+    if (renameColumn) renameTableColumn(t, unquote(renameColumn[1]), unquote(renameColumn[2]));
+    // DROP COLUMN a: the column and every index or key that contains it are gone.
+    for (const drop of action.matchAll(new RegExp(`(?:^|,)\\s*drop\\s+(?:column\\s+)?(?!(?:constraint|default|not|identity|expression)\\b)(?:if\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
+      dropTableColumn(t, unquote(drop[1]));
+    }
+    const rename = action.match(new RegExp(`^rename\\s+to\\s+(${IDENT})`, 'i'));
+    if (rename) {
+      tables.delete(t.name);
+      t.name = unquote(rename[1]);
+      tables.set(t.name, t);
+    }
+    return true;
+  };
+
   for (const file of files) {
     const header = parseHeader(file.sql);
     headers.set(file.name, header);
@@ -445,7 +583,12 @@ export function replay(files) {
     for (const stmt of splitStatements(stripComments(file.sql))) {
       const s = stmt.trim();
       let m;
-      if (/^do\b/i.test(s) || /^execute\b/i.test(s)) { dynamic.push({ file: file.name }); continue; }
+      if (/^do\b/i.test(s) || /^execute\b/i.test(s)) {
+        const verdict = dynamicVerdict(s);
+        if (verdict.forbidden.length) dynamic.push({ file: file.name, forbidden: verdict.forbidden });
+        else for (const alter of verdict.alters) applyAlterTable(alter, { adds: verdict.absenceGuarded });
+        continue;
+      }
 
       if ((m = s.match(new RegExp(`^create\\s+(?:or\\s+replace\\s+)?function\\s+(${QNAME})\\s*\\(`, 'i')))) {
         functions.set(qualified(m[1]).name, /\braise\s+exception\b/i.test(s));
@@ -479,34 +622,7 @@ export function replay(files) {
         for (const part of splitTopLevel(m[1])) tables.delete(qualified(part).name);
         continue;
       }
-      if ((m = s.match(new RegExp(`^alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:only\\s+)?(${QNAME})\\s+([\\s\\S]*)$`, 'i')))) {
-        const q = qualified(m[1]);
-        const t = get(q);
-        const action = m[2];
-        if (!t) continue;
-        if (/\benable\s+row\s+level\s+security\b/i.test(action)) t.rls = true;
-        if (/\bdisable\s+row\s+level\s+security\b/i.test(action)) t.rls = false;
-        for (const add of action.matchAll(new RegExp(`\\badd\\s+column\\s+(?:if\\s+not\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
-          t.columns.add(unquote(add[1]));
-        }
-        for (const key of action.matchAll(/\badd\s+(?:constraint\s+\S+\s+)?(?:primary\s+key|unique(?:\s+nulls\s+(?:not\s+)?distinct)?)\s*\(([^)]*)\)/gi)) {
-          t.indexes.push(columnList(key[1]));
-        }
-        // RENAME [COLUMN] a TO b: PostgreSQL carries the column's indexes and keys with it.
-        const renameColumn = action.match(new RegExp(`^rename\\s+(?:column\\s+)?(?!to\\b|constraint\\b)(${IDENT})\\s+to\\s+(${IDENT})\\s*$`, 'i'));
-        if (renameColumn) renameTableColumn(t, unquote(renameColumn[1]), unquote(renameColumn[2]));
-        // DROP COLUMN a: the column and every index or key that contains it are gone.
-        for (const drop of action.matchAll(new RegExp(`(?:^|,)\\s*drop\\s+(?:column\\s+)?(?!(?:constraint|default|not|identity|expression)\\b)(?:if\\s+exists\\s+)?(${IDENT})`, 'gi'))) {
-          dropTableColumn(t, unquote(drop[1]));
-        }
-        const rename = action.match(new RegExp(`^rename\\s+to\\s+(${IDENT})`, 'i'));
-        if (rename) {
-          tables.delete(t.name);
-          t.name = unquote(rename[1]);
-          tables.set(t.name, t);
-        }
-        continue;
-      }
+      if (applyAlterTable(s)) continue;
       if ((m = s.match(new RegExp(`^create\\s+(?:unique\\s+)?index\\s+(?:concurrently\\s+)?(?:if\\s+not\\s+exists\\s+)?(?:${IDENT}\\s+)?on\\s+(?:only\\s+)?(${QNAME})\\s*(?:using\\s+\\w+\\s*)?\\(`, 'i')))) {
         const t = get(qualified(m[1]));
         if (t) t.indexes.push(columnList(balanced(s, m.index + m[0].length - 1)));
@@ -835,7 +951,12 @@ export function evaluate(files, baseline, options = {}) {
   const ctx = { ...replayed, stateTables, identityAllowlist: identityAllowlisted(options.controlPlaneAllowlist) };
   const findings = [];
   for (const d of replayed.dynamic) {
-    if (reviewedFiles.has(d.file)) findings.push({ table: '*', file: d.file, reason: 'DYNAMIC_DDL', detail: 'DO block or EXECUTE; RLS and policies must be static' });
+    if (reviewedFiles.has(d.file)) {
+      findings.push({
+        table: '*', file: d.file, reason: 'DYNAMIC_DDL',
+        detail: `DO block or EXECUTE containing ${d.forbidden.join(', ')}; tables, RLS, policies, grants, roles, triggers and functions must be static`,
+      });
+    }
   }
   const reviewed = [];
   for (const t of replayed.tables.values()) {
@@ -921,6 +1042,75 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   }
   failures.push(...populationSelftest());
   failures.push(...historyClassificationSelftest());
+  failures.push(...dynamicDdlSelftest());
+  return failures;
+}
+
+/**
+ * DYNAMIC_DDL cases: every DYNAMIC_FORBIDDEN keyword in a DO body (or a top-level EXECUTE, or DDL hidden in a
+ * string passed to EXECUTE) is flagged; assertion-only and guarded ADD bodies are not.
+ */
+export function dynamicDdlSelftest() {
+  const failures = [];
+  const table = `-- Restore path: additive.
+CREATE TABLE public.fixture_dyn (id uuid PRIMARY KEY, tenant_id uuid NOT NULL);
+CREATE INDEX idx_fixture_dyn_tenant ON public.fixture_dyn (tenant_id);
+ALTER TABLE public.fixture_dyn ENABLE ROW LEVEL SECURITY;
+CREATE POLICY fixture_dyn_deny ON public.fixture_dyn FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+`;
+  const run = (block) => evaluate([{ name: '20990101000000_dyn.sql', sql: `${table}${block}\n` }],
+    { preexisting: null, ceiling: 0, entries: [] }).findings.map((f) => `${f.table}:${f.reason}`).sort().join(',');
+  const wrap = (body) => `DO $$\nBEGIN\n  ${body}\nEND\n$$;`;
+  const flagged = [
+    ['EXECUTE', wrap("EXECUTE 'SELECT 1';")],
+    ['DDL hidden in a string passed to EXECUTE', wrap("EXECUTE 'CREATE TABLE public.hidden (id uuid)';")],
+    ['DDL built by format() for EXECUTE', wrap("EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', 'fixture_dyn');")],
+    ['top-level EXECUTE', 'EXECUTE fixture_prepared_plan;'],
+    ['CREATE TABLE', wrap('CREATE TABLE public.dyn_made (id uuid);')],
+    ['CREATE UNLOGGED TABLE', wrap('CREATE UNLOGGED TABLE IF NOT EXISTS public.dyn_made (id uuid);')],
+    ['ENABLE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn ENABLE ROW LEVEL SECURITY;')],
+    ['DISABLE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn DISABLE ROW LEVEL SECURITY;')],
+    ['FORCE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn FORCE ROW LEVEL SECURITY;')],
+    ['NO FORCE ROW LEVEL SECURITY', wrap('ALTER TABLE public.fixture_dyn NO FORCE ROW LEVEL SECURITY;')],
+    ['CREATE POLICY', wrap('CREATE POLICY p ON public.fixture_dyn FOR SELECT USING (true);')],
+    ['ALTER POLICY', wrap('ALTER POLICY fixture_dyn_deny ON public.fixture_dyn USING (true);')],
+    ['DROP POLICY', wrap('DROP POLICY fixture_dyn_deny ON public.fixture_dyn;')],
+    ['GRANT', wrap('GRANT SELECT ON public.fixture_dyn TO anon;')],
+    ['REVOKE', wrap('REVOKE ALL ON public.fixture_dyn FROM service_role;')],
+    ['CREATE ROLE', wrap("IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'r') THEN CREATE ROLE r NOLOGIN; END IF;")],
+    ['ALTER ROLE', wrap('ALTER ROLE r BYPASSRLS;')],
+    ['DROP ROLE', wrap('DROP ROLE IF EXISTS r;')],
+    ['DROP TABLE', wrap('DROP TABLE IF EXISTS public.fixture_dyn;')],
+    ['ALTER TABLE ... RENAME TO', wrap('ALTER TABLE public.fixture_dyn RENAME TO fixture_dyn_old;')],
+    ['ALTER TABLE ... RENAME COLUMN', wrap('ALTER TABLE public.fixture_dyn RENAME COLUMN tenant_id TO t;')],
+    ['CREATE TRIGGER', wrap('CREATE TRIGGER t BEFORE UPDATE ON public.fixture_dyn FOR EACH ROW EXECUTE FUNCTION public.f();')],
+    ['DROP TRIGGER', wrap('DROP TRIGGER IF EXISTS t ON public.fixture_dyn;')],
+    ['CREATE FUNCTION', wrap('CREATE FUNCTION public.f() RETURNS int LANGUAGE sql AS $f$ SELECT 1 $f$;')],
+    ['CREATE OR REPLACE FUNCTION', wrap('CREATE OR REPLACE FUNCTION public.f() RETURNS int LANGUAGE sql AS $f$ SELECT 1 $f$;')],
+    ['SET ROLE', wrap('SET ROLE service_role;')],
+    ['SET LOCAL ROLE', wrap('SET LOCAL ROLE service_role;')],
+    ['SET SESSION AUTHORIZATION', wrap('SET SESSION AUTHORIZATION postgres;')],
+    ['SECURITY DEFINER', wrap('ALTER FUNCTION public.f() SECURITY DEFINER;')],
+    ['a single-quoted DO body', "DO 'BEGIN CREATE TABLE public.q (id uuid); END';"],
+    ['an unreadable DO body', 'DO $$ BEGIN PERFORM 1;'],
+  ];
+  for (const [label, block] of flagged) {
+    if (run(block) !== '*:DYNAMIC_DDL') failures.push(`dynamic DDL: ${label} must be DYNAMIC_DDL (got [${run(block)}])`);
+  }
+  const allowed = [
+    ['RAISE naming forbidden words', wrap("RAISE EXCEPTION 'CREATE TABLE, GRANT and DROP POLICY are refused';")],
+    ['an assertion', wrap("IF EXISTS (SELECT 1 FROM public.fixture_dyn WHERE tenant_id IS NULL) THEN RAISE EXCEPTION 'x'; END IF;")],
+    ['PERFORM', wrap('PERFORM pg_sleep(0);')],
+    ['SELECT ... INTO', `DO $$\nDECLARE n bigint;\nBEGIN\n  SELECT count(*) INTO n FROM public.fixture_dyn;\nEND\n$$;`],
+    ['a comment naming DDL', wrap('-- DROP TABLE public.fixture_dyn; GRANT ALL ON public.fixture_dyn TO anon;\n  PERFORM 1;')],
+    ['guarded ADD CONSTRAINT', wrap("IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'k') THEN ALTER TABLE public.fixture_dyn ADD CONSTRAINT k UNIQUE (tenant_id, id); END IF;")],
+    ['guarded ADD COLUMN', wrap("IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE column_name = 'note') THEN ALTER TABLE public.fixture_dyn ADD COLUMN note text; END IF;")],
+  ];
+  for (const [label, block] of allowed) {
+    if (run(block) !== '') failures.push(`dynamic DDL: ${label} must not be a finding (got [${run(block)}])`);
+  }
+  const dropped = run(wrap('ALTER TABLE public.fixture_dyn DROP COLUMN tenant_id;'));
+  if (dropped !== 'fixture_dyn:SCOPE_INVALID') failures.push(`dynamic DDL: a DROP COLUMN in a DO body is replayed (got [${dropped}])`);
   return failures;
 }
 

@@ -10,6 +10,8 @@ import test from 'node:test';
 import {
   SELFTEST_POPULATION_DIGEST,
   classifyPopulation,
+  dynamicDdlSelftest,
+  dynamicVerdict,
   evaluate,
   identityExposure,
   populationDigest,
@@ -366,4 +368,20 @@ test('identity class: the ten identity tables of the live chain are declared, al
   const result = evaluate(files, BASELINE, { controlPlaneAllowlist: ALLOWLIST, historyRegistry });
   assert.deepEqual(result.findings.filter((f) => IDENTITY_TABLES.includes(f.table) || f.table === 'audit_integrity_leases'), []);
   assert.equal(r.tables.get('audit_integrity_leases').declaredClass, 'CONTROL_PLANE');
+});
+
+// Gate [73] part 6, decision 4: DYNAMIC_DDL flags only what INV-TENANCY-030 forbids to be dynamic.
+test('dynamic DDL: every forbidden keyword is flagged, hidden EXECUTE strings too; assertion bodies are not', () => {
+  assert.deepEqual(dynamicDdlSelftest(), []);
+  assert.deepEqual(dynamicVerdict("DO $$ BEGIN EXECUTE 'GRANT ALL ON public.x TO anon'; END $$").forbidden, ['EXECUTE']);
+  assert.deepEqual(dynamicVerdict("DO $$ BEGIN RAISE EXCEPTION 'GRANT ALL ON public.x TO anon'; END $$").forbidden, []);
+});
+
+test('dynamic DDL: of the eight live DO blocks only the role block of 20261110124440 is still a finding', () => {
+  const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'));
+  const r = replay(files);
+  const reviewed = r.dynamic.filter((d) => !BASELINE.preexisting.files.some((p) => p.name === d.file));
+  assert.deepEqual(reviewed, [{ file: '20261110124440_40_ux_evidence_records.sql', forbidden: ['CREATE/ALTER/DROP ROLE'] }]);
+  // The guarded ADD CONSTRAINT of 20261110124010 is replayed as if unconditional.
+  assert.ok(r.tables.get('support_cues').indexes.some((idx) => JSON.stringify(idx) === JSON.stringify(['tenant_id', 'legacy_risk_alert_id'])));
 });

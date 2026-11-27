@@ -89,7 +89,8 @@ String? assetErrorCode(DioException error) {
   final data = error.response?.data;
   if (data is! Map) return null;
   final nested = data['error'];
-  if (nested is Map && nested['code'] is String)
+  if (nested is Map && nested['code'] is String) {
     return nested['code'] as String;
+  }
   return data['code'] is String ? data['code'] as String : null;
 }

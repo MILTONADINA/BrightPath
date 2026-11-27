@@ -144,7 +144,7 @@ void main() {
       final plan = planIntentStatusRestore([
         _op('p'),
         _op('c', status: SyncStatus.committed),
-      ], principalRevoked: true);
+      ], principalRevoked: true,);
       final byId = {for (final r in plan.records) r.intentId: r};
       expect(byId['p']!.statusKey, IntentStatusKey.quarantined);
       expect(

@@ -366,7 +366,7 @@ void main() {
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pump();
       expect(tester.widget<TextField>(find.byType(TextField)).controller?.text,
-          '');
+          '',);
       await tester.drag(find.byType(ListView), const Offset(0, -20000));
       await tester.pumpAndSettle();
       expect(find.text('Zed Other'), findsOneWidget);

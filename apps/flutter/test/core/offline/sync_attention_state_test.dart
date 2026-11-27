@@ -56,7 +56,7 @@ void main() {
       final items = attentionList([
         _op('1', status: SyncStatus.committed),
         _op('2'),
-      ], maxRetries: 8);
+      ], maxRetries: 8,);
       expect(items, isEmpty);
     });
   });

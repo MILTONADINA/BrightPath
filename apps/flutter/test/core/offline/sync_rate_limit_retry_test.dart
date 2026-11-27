@@ -284,7 +284,7 @@ void main() {
         final processed = await SyncService(
                 enabledLegacyOperations: kTestEnabledLegacyReplays,
                 api: api,
-                queue: queue)
+                queue: queue,)
             .processQueue();
 
         expect(api.calls, hasLength(2));
@@ -312,7 +312,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -334,7 +334,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -718,7 +718,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue();
 
       expect(api.calls, 2);
@@ -753,7 +753,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue(force: true);
 
       final after = DateTime.now().millisecondsSinceEpoch;
@@ -781,7 +781,7 @@ void main() {
       await SyncService(
               enabledLegacyOperations: kTestEnabledLegacyReplays,
               api: api,
-              queue: queue)
+              queue: queue,)
           .processQueue(force: true);
 
       expect(api.calls, isEmpty);

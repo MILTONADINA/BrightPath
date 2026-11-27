@@ -69,7 +69,7 @@ void main() {
       expect(find.byTooltip('Show password'), findsOneWidget);
       expect(
         tester.getSemantics(find.widgetWithText(FilledButton, 'Sign In')),
-        containsSemantics(label: 'Sign In', isButton: true),
+        isSemantics(label: 'Sign In', isButton: true),
       );
       handle.dispose();
     });
@@ -97,11 +97,11 @@ void main() {
 
       expect(
         tester.getSemantics(find.byType(FilledButton)),
-        containsSemantics(isButton: true, isEnabled: true),
+        isSemantics(isButton: true, isEnabled: true),
       );
       expect(
         tester.getSemantics(find.byType(TextButton)),
-        containsSemantics(isButton: true, isEnabled: true),
+        isSemantics(isButton: true, isEnabled: true),
       );
       await _expectNativeTapTargets(tester);
       handle.dispose();

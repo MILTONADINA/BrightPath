@@ -76,9 +76,9 @@ void main() {
           .pumpWidget(_host(SyncRepairPolicy.denyAll, _FakeRepairApi()));
       expect(find.text(_en.syncRepairUnsyncedCount(2)), findsOneWidget);
       expect(
-          find.byKey(const ValueKey('repair-recovery-point')), findsOneWidget);
+          find.byKey(const ValueKey('repair-recovery-point')), findsOneWidget,);
       expect(
-          find.byKey(const ValueKey('repair-rpo-statement')), findsOneWidget);
+          find.byKey(const ValueKey('repair-rpo-statement')), findsOneWidget,);
       expect(find.text(_en.syncRepairLocked(1)), findsOneWidget);
     });
 

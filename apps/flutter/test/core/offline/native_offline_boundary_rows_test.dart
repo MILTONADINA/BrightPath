@@ -94,7 +94,7 @@ void main() {
           (e) => e.reason,
           'reason',
           OfflineQueueRefusalReason.notAdmitted,
-        )),
+        ),),
         reason: id,
       );
     }
@@ -112,7 +112,7 @@ void main() {
       await tester.pumpWidget(_gate(_noSettlement, online: online));
       expect(find.byKey(const Key('pay-screen')), findsNothing);
       expect(find.byKey(const Key('native-operation-gate-absent')),
-          findsOneWidget);
+          findsOneWidget,);
     }
     await tester.pumpWidget(_gate(_withSettlement, online: false));
     expect(find.byKey(const Key('pay-screen')), findsNothing);

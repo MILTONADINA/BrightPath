@@ -7,13 +7,13 @@ class SecurityManualProcedureCopy {
   static const manualProcedure =
       "The app cannot confirm this. Follow your school's manual procedure.";
   static const notAnEmergencyControl =
-      "BrightPath records what staff did. It does not open doors, control "
+      'BrightPath records what staff did. It does not open doors, control '
       "access, run an evacuation or replace your school's physical entry, "
       'evacuation and emergency procedures.';
 }
 
 final RegExp _completionClaim = RegExp(
-  r"\ball[\s-]+clear\b|\b(?:evacuation|headcount|head count|roll call|lockdown|access control|patrol|round)s?\s+(?:is\s+|are\s+|was\s+)?(?:complete|completed|done|finished|secured?)\b|\beveryone\s+(?:is\s+)?(?:accounted|safe|out)\b|\bsite\s+(?:is\s+)?safe\b|\b(?:visitor\s+)?cleared\b",
+  r'\ball[\s-]+clear\b|\b(?:evacuation|headcount|head count|roll call|lockdown|access control|patrol|round)s?\s+(?:is\s+|are\s+|was\s+)?(?:complete|completed|done|finished|secured?)\b|\beveryone\s+(?:is\s+)?(?:accounted|safe|out)\b|\bsite\s+(?:is\s+)?safe\b|\b(?:visitor\s+)?cleared\b',
   caseSensitive: false,
 );
 
@@ -61,8 +61,8 @@ class SecurityManualProcedurePanel extends StatelessWidget {
                       const Icon(Icons.info_outline),
                       const SizedBox(width: 8),
                       Text(SecurityManualProcedureCopy.title,
-                          style: theme.textTheme.titleMedium),
-                    ]),
+                          style: theme.textTheme.titleMedium,),
+                    ],),
                     const SizedBox(height: 8),
                     const Text(SecurityManualProcedureCopy.manualProcedure),
                     if (procedure != null) ...[
@@ -75,7 +75,7 @@ class SecurityManualProcedurePanel extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           Text(SecurityManualProcedureCopy.notAnEmergencyControl,
-              style: theme.textTheme.bodySmall),
+              style: theme.textTheme.bodySmall,),
         ],
       ),
     );

@@ -56,7 +56,7 @@ void main() {
       await expectLater(
         svc.saveEntry(owner: _owner, placementId: _placement, content: _content),
         throwsA(isA<PlacementLogRefused>().having(
-            (e) => e.code, 'code', PlacementLogRefusal.journeyDisabled)),
+            (e) => e.code, 'code', PlacementLogRefusal.journeyDisabled,),),
       );
       expect(await store.countUnsynced(_owner), 0);
     });
@@ -65,12 +65,12 @@ void main() {
       final store = InMemoryPlacementLogStore();
       final svc = _service(store, bounds: PlacementLogBounds.unapproved);
       final call = svc.saveEntry(
-          owner: _owner, placementId: _placement, content: _content);
+          owner: _owner, placementId: _placement, content: _content,);
       await expectLater(
         call,
         throwsA(isA<PlacementLogRefused>()
             .having((e) => e.code, 'code', PlacementLogRefusal.boundsUnapproved)
-            .having((e) => e.saved, 'saved', isFalse)),
+            .having((e) => e.saved, 'saved', isFalse),),
       );
       expect(await store.countUnsynced(_owner), 0);
     });
@@ -80,9 +80,9 @@ void main() {
       final store = InMemoryPlacementLogStore();
       final svc = _service(store);
       final a = await svc.saveEntry(
-          owner: _owner, placementId: _placement, content: _content);
+          owner: _owner, placementId: _placement, content: _content,);
       final b = await svc.saveEntry(
-          owner: _owner, placementId: _placement, content: _content);
+          owner: _owner, placementId: _placement, content: _content,);
       expect(a.state, PlacementLogState.locallySaved);
       expect(a.deviceId, b.deviceId);
       expect(b.deviceSequence, a.deviceSequence + 1);
@@ -96,7 +96,7 @@ void main() {
           deviceId: a.deviceId,
           deviceSequence: a.deviceSequence,
           content: a.content,
-        )),
+        ),),
       );
     });
 
@@ -105,12 +105,12 @@ void main() {
       final svc = _service(store);
       for (var i = 0; i < 2; i++) {
         await svc.saveEntry(
-            owner: _owner, placementId: _placement, content: _content);
+            owner: _owner, placementId: _placement, content: _content,);
       }
       await expectLater(
         svc.saveEntry(owner: _owner, placementId: _placement, content: _content),
         throwsA(isA<PlacementLogRefused>().having(
-            (e) => e.code, 'code', PlacementLogRefusal.capacityReached)),
+            (e) => e.code, 'code', PlacementLogRefusal.capacityReached,),),
       );
       expect(await store.countUnsynced(_owner), 2);
     });
@@ -126,10 +126,10 @@ void main() {
           owner: _owner,
           placementId: _placement,
           content: const PlacementLogContent(
-              entryDate: '2026-02-31', activities: 'x'),
+              entryDate: '2026-02-31', activities: 'x',),
         ),
         throwsA(isA<PlacementLogRefused>().having(
-            (e) => e.code, 'code', PlacementLogRefusal.contentInvalid)),
+            (e) => e.code, 'code', PlacementLogRefusal.contentInvalid,),),
       );
     });
 
@@ -139,7 +139,7 @@ void main() {
       final store = InMemoryPlacementLogStore();
       final svc = _service(store);
       final saved = await svc.saveEntry(
-          owner: _owner, placementId: _placement, content: _content);
+          owner: _owner, placementId: _placement, content: _content,);
       expect(
         () => PlacementLogSubmitOperation.fromDraft(saved),
         throwsStateError,
@@ -153,7 +153,7 @@ void main() {
       expect(op.body().keys, isNot(contains('tenant_id')));
       expect(op.body().keys, containsAll(<String>[
         'client_entry_id', 'device_id', 'device_sequence', 'content_digest',
-      ]));
+      ]),);
     });
 
     test('disabled sync adapter sends nothing and leaves entries pending',
@@ -161,7 +161,7 @@ void main() {
       final store = InMemoryPlacementLogStore();
       final svc = _service(store);
       final saved = await svc.saveEntry(
-          owner: _owner, placementId: _placement, content: _content);
+          owner: _owner, placementId: _placement, content: _content,);
       await svc.markReadyToSend(_owner, saved);
       expect(svc.canSend, isFalse);
       expect(await svc.sendPending(_owner), 0);
@@ -173,14 +173,14 @@ void main() {
       final store = InMemoryPlacementLogStore();
       final svc = _service(store);
       final saved = await svc.saveEntry(
-          owner: _owner, placementId: _placement, content: _content);
+          owner: _owner, placementId: _placement, content: _content,);
       const other = PlacementLogOwner(
-          tenantId: 'tenant-a', organizationId: 'school-b', userId: 'learner-a');
+          tenantId: 'tenant-a', organizationId: 'school-b', userId: 'learner-a',);
       expect(await store.list(other, placementId: _placement), isEmpty);
       await expectLater(
         svc.markReadyToSend(other, saved),
         throwsA(isA<PlacementLogRefused>()
-            .having((e) => e.code, 'code', PlacementLogRefusal.notOwner)),
+            .having((e) => e.code, 'code', PlacementLogRefusal.notOwner),),
       );
     });
   });

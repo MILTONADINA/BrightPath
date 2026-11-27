@@ -25,7 +25,7 @@ void main() {
         recoveryStringsComplete: true,
       );
       expect(receiptDefects(machine, 'am'),
-          containsAll(<String>['machine_translation', 'inter_only_fonts']));
+          containsAll(<String>['machine_translation', 'inter_only_fonts']),);
 
       final invoice = isolateIdentifier('INV-2026-0001');
       await tester.pumpWidget(MaterialApp(
@@ -33,9 +33,9 @@ void main() {
           textDirection: TextDirection.rtl,
           child: Text('رقم الفاتورة $invoice'),
         ),
-      ));
+      ),);
       expect(find.textContaining('INV-2026-0001'), findsOneWidget);
-      expect(invoice.startsWith('⁨') && invoice.endsWith('⁩'), isTrue);
+      expect(invoice.startsWith('\u2068') && invoice.endsWith('\u2069'), isTrue);
     });
   });
 }

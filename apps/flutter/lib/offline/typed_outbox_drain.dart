@@ -49,7 +49,7 @@ class TypedOutboxDrain {
               OutboxState.locked,
               error: 'Authored under profile ${record.schemaProfileVersion}; '
                   'not sent under ${partition.schemaProfileVersion}.',
-            ));
+            ),);
           }
           continue;
         }

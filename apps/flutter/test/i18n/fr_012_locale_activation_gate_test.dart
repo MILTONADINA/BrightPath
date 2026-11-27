@@ -148,7 +148,7 @@ void main() {
       final en = _arb('en');
       for (final lang in ['am', 'ar', 'fr', 'ha', 'sw', 'yo']) {
         expect(File('lib/l10n/app_$lang.arb').existsSync(), isTrue,
-            reason: lang);
+            reason: lang,);
         // Key completeness alone is no activation proof: no receipt, no
         // reviewed font, and the profile is English-only.
         expect(missingStringKeys(en, _arb(lang)), isEmpty, reason: lang);

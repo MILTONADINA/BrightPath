@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import '../../i18n/locale_rendering.dart';
 
 /// ALM, LRM, RLM, LRE..RLO, LRI..PDI.
-final RegExp _bidiControls = RegExp('[؜‎‏‪-‮⁦-⁩]');
+final RegExp _bidiControls = RegExp('[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]');
 
 /// [raw] without bidi control characters, trimmed.
 String sanitizeIdentifier(String raw) =>

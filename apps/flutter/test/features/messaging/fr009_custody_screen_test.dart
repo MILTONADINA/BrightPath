@@ -53,7 +53,7 @@ void main() {
       expect(find.text(_en.messageCustodyRetained(1)), findsOneWidget);
       expect(
           find.textContaining(RegExp('[Dd]elivered|[Rr]ead by|[Cc]ommitted')),
-          findsNothing);
+          findsNothing,);
       expect(find.text(_en.messageCustodyOpenRepair), findsNothing);
     });
 
@@ -67,9 +67,9 @@ void main() {
     testWidgets('nothing queued renders nothing', (tester) async {
       await tester.pumpWidget(_host(retained: 0, locked: 0));
       expect(
-          find.byKey(const ValueKey('message-custody-retained')), findsNothing);
+          find.byKey(const ValueKey('message-custody-retained')), findsNothing,);
       expect(
-          find.byKey(const ValueKey('message-custody-locked')), findsNothing);
+          find.byKey(const ValueKey('message-custody-locked')), findsNothing,);
     });
   });
 

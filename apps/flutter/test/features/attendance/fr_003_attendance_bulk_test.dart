@@ -46,7 +46,7 @@ void main() {
       ),
     );
     expect(find.textContaining(RegExp('mark all', caseSensitive: false)),
-        findsNothing);
+        findsNothing,);
     expect(find.text('All Present'), findsNothing);
   });
 }

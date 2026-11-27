@@ -1129,7 +1129,7 @@ void main() {
       // The rejected correction is retained as a CONFLICTED intent for the
       // conflict screen (feature 57 FR-020); it never overwrote the server.
       expect((await _retainedIntents(ctx.container)).single.state,
-          IntentState.conflicted);
+          IntentState.conflicted,);
       expect(_state(ctx.container).error, isNotEmpty);
       expect(ctx.queue.pending, isEmpty);
     });
@@ -1192,7 +1192,7 @@ void main() {
       expect(state.error, isNotEmpty);
       expect(ctx.api.serverMarksFor(kStu1), 70);
       expect((await _retainedIntents(ctx.container)).single.state,
-          IntentState.conflicted);
+          IntentState.conflicted,);
       expect(ctx.queue.pending, isEmpty);
     });
 

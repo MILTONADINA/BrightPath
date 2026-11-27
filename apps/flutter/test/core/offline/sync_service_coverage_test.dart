@@ -38,7 +38,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -56,7 +56,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       await service.processQueue();
 
@@ -81,7 +81,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -103,7 +103,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -124,7 +124,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -157,7 +157,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
 
@@ -180,7 +180,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final first = service.processQueue();
       final second = service.processQueue(); // re-entrant → guarded
@@ -201,7 +201,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -219,7 +219,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       final processed = await service.processQueue();
       expect(processed, 0);
@@ -323,7 +323,7 @@ void main() {
       final failService = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
       await failService.processQueue();
 
       // Now add a conflicted op directly through the service path.
@@ -335,7 +335,7 @@ void main() {
       final conflictService = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: conflictApi,
-          queue: queue);
+          queue: queue,);
       await conflictService.processQueue();
 
       final container = ProviderContainer(
@@ -372,7 +372,7 @@ void main() {
       final service = SyncService(
           enabledLegacyOperations: kTestEnabledLegacyReplays,
           api: api,
-          queue: queue);
+          queue: queue,);
 
       expect(service.stopPeriodicSync, returnsNormally);
       expect(service.stopPeriodicSync, returnsNormally);

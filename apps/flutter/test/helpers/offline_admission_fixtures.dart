@@ -83,4 +83,4 @@ NativeOfflineBoundary admitOnly(String catalogueOperationId) =>
 /// one leaf school, for queue-mechanics tests. Production admits nothing.
 OfflineQueueGate admitAllOfflineGate([String organizationId = 'org-1']) =>
     OfflineQueueGate(admitAllCatalogueBoundary,
-        organizationId: () => organizationId);
+        organizationId: () => organizationId,);

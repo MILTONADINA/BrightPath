@@ -21,7 +21,11 @@ test('Lighthouse budgets use the root-array format required by LHCI', async () =
 
 test('performance workflow isolates collection and runs fail-closed assertions', async () => {
   const workflow = await readFile(resolve(repoRoot, '.github/workflows/performance.yml'), 'utf8');
-  const actionIndex = workflow.indexOf('uses: treosh/lighthouse-ci-action@v12');
+  // INV-SEC-084: third-party actions are pinned to a commit SHA with the tag
+  // in a trailing comment, so the collection action is recognised in that form.
+  const actionIndex = workflow.search(
+    /uses: treosh\/lighthouse-ci-action@[0-9a-f]{40} # v12\b/,
+  );
   const enforcementIndex = workflow.indexOf('node scripts/run-lighthouse-assertions.mjs');
   const functionalCheckIndex = workflow.indexOf('node scripts/check-preview.mjs');
 

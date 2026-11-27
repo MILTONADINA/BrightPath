@@ -2746,6 +2746,27 @@ null body). These specs
 are collected by the backend jest suite and cover the swept set only: the
 students, enrolments, classes, school-profile and subject by-id reads. A school-owned read in
 another module is not covered until its spec is added to this list.
+The attendance, assignment-submission, school-parents and student-timetable
+reads keyed by a learner, class or school id are added to the swept set by
+`backend/src/attendance/attendance-stats-scope.INV-TENANCY-013.spec.ts`
+(`GET /attendance/stats/student/:studentId`, `/stats/class/:classId` and
+`/attendance/student/:studentId/records`: the
+learner or class resolves in one predicate carrying tenant, the caller's
+attendance school/teaching branches and the id, and a sibling-school,
+other-tenant or missing id reads no school's policy),
+`backend/src/assignments/assignment-submissions-student-scope.INV-TENANCY-013.spec.ts`
+(`GET /assignments/submissions/student/:studentId`: a learner reads only their
+own submissions; staff only a learner of a school their staff role rows cover;
+the submission read carries tenant, learner and the learner's school),
+`backend/src/organization/organization-school-parents-scope.INV-TENANCY-013.spec.ts`
+(`GET /organization/schools/:schoolId/parents`) and
+`backend/src/timetable/timetable-student-scope.INV-TENANCY-013.spec.ts`
+(`GET /timetables/student/:studentId`). Each double answers only through the
+predicates the query carries, so a dropped predicate returns foreign rows. These
+routes refuse a sibling-school, other-tenant and missing id with one
+identical `403` (the refusal their modules already used for a sibling school),
+so the answer no longer tells an existing id from a missing one; moving them to
+the `404` this clause names is an open conformance item, not yet done.
 
 students, enrolments, classes and school-profile reads. A school-owned read in
 another module is not covered until its spec is added to this list. The caller-keyed permission check

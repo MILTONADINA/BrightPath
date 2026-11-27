@@ -16,13 +16,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getFeePolicy, getObligationBatch, issueObligationBatch, listObligationItems } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
 import type { FeePolicyVersion } from './collection-types';
-import {
-  CollectionEmpty,
-  CollectionFailureNotice,
-  CollectionLoading,
-  CollectionOfflineBanner,
-  TARGET_SX,
-} from './CollectionStates';
+import { CollectionEmpty, CollectionFailureNotice, CollectionLoading, CollectionOfflineBanner } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationBatchResults } from './ObligationBatchResults';
 import { useCollectionAction } from './use-collection-action';
 

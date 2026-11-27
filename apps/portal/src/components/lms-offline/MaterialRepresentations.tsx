@@ -25,12 +25,8 @@ import {
 import { LMS_OFFLINE_COPY } from './lms-offline-copy';
 import { toLmsOfflineError } from './lms-offline-errors';
 import { formatBytes, probeDecoders, type CanPlay } from './media-probe';
-import {
-  LmsOfflineErrorState,
-  LmsOfflineNeutral,
-  LmsOfflineSkeleton,
-  lmsTouchTarget,
-} from './LmsOfflineStates';
+import { LmsOfflineErrorState, LmsOfflineNeutral, LmsOfflineSkeleton } from './LmsOfflineStates';
+import { lmsTouchTarget } from './LmsOfflineStates.helpers';
 
 export interface MaterialRepresentationsProps {
   materialId: string;

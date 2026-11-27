@@ -20,8 +20,9 @@ import {
   type LibraryAssessedFine,
 } from '@/lib/api/library/fines-appeals';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
-import { isReference } from './DeskBorrowerFields';
-import { LIBRARY_TARGET_SX, LibraryFailureMessage, LibraryLoadingRows } from './LibraryViewStates';
+import { isReference } from './DeskBorrowerFields.helpers';
+import { LibraryFailureMessage, LibraryLoadingRows } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export function FineAssessPanel({ onFine }: { onFine: (fine: LibraryAssessedFine) => void }) {
   const online = useOnlineStatus();

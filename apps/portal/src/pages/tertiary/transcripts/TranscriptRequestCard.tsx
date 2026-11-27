@@ -21,12 +21,7 @@ import type {
 } from '@/lib/api/transcript-issuance';
 import { useTranscriptFeeObligation } from '@/hooks/useTranscriptIssuance';
 import { classifyTranscriptError } from './transcript-errors';
-import {
-  FEE_PROTECTED_RIGHT_NOTE,
-  deliveryClaimText,
-  feeObligationText,
-  type TranscriptLabelView,
-} from './transcript-labels';
+import { FEE_PROTECTED_RIGHT_NOTE, deliveryClaimText, feeObligationText } from './transcript-labels';
 import { TranscriptTypeChips } from './TranscriptTypeChips';
 import { TranscriptLabelsSummary } from './TranscriptLabelsSummary';
 import { DisclosureSelectionDialog } from './DisclosureSelectionDialog';
@@ -34,6 +29,7 @@ import { TranscriptLabelDialog } from './TranscriptLabelDialog';
 import { IssueTranscriptDialog } from './IssueTranscriptDialog';
 import { TranscriptDeliveryDialog } from './TranscriptDeliveryDialog';
 import { IssuanceVerificationPanel } from './IssuanceVerificationPanel';
+import { documentView } from './TranscriptRequestCard.helpers';
 
 export interface TranscriptQueueAbilities {
   canPrepare: boolean;
@@ -48,26 +44,6 @@ interface Props {
 }
 
 type DialogName = 'selection' | 'labels' | 'issue' | 'delivery' | null;
-
-/** The document view: authenticity is official only when the server issued it. */
-export function documentView(
-  labels: TranscriptLabelRecord | null,
-  issuance: TranscriptIssuance | null,
-): TranscriptLabelView | null {
-  if (!labels && !issuance) return null;
-  return {
-    scope: labels?.scope ?? null,
-    authenticity: issuance ? 'official' : (labels?.authenticity ?? null),
-    as_of: labels?.as_of ?? null,
-    pending_results: labels?.pending_results ?? [],
-    appealed_results: labels?.appealed_results ?? [],
-    omitted_results: labels?.omitted_results ?? [],
-    issuance: issuance
-      ? { issuer_id: issuance.issuer_id, key_version: issuance.key_version, issued_at: issuance.issued_at }
-      : null,
-    markers_reported: labels !== null,
-  };
-}
 
 function FeeLine({ requestId }: { requestId: string }) {
   const fee = useTranscriptFeeObligation(requestId);

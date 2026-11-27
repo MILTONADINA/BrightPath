@@ -14,13 +14,8 @@ const PROGRAMME = '55555555-5555-4555-8555-555555555555';
 const get = vi.fn();
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: (...a: unknown[]) => get(...a) } }));
 
-import {
-  AUTHORITY_REQUIRED,
-  CertificationBindingStatus,
-  CertificationText,
-  useCertificationBinding,
-  type CertificationSelection,
-} from './competency-certification-panel';
+import { CertificationBindingStatus, CertificationText, type CertificationSelection } from './competency-certification-panel';
+import { AUTHORITY_REQUIRED, useCertificationBinding } from './competency-certification-panel.helpers';
 import type { RegulatorVersion } from './authority-rules/authorityRulesApi';
 
 const base = { organization_id: ORG, supersedes_id: null, source_document_ref: 'src', created_at: '2026-11-12T00:00:00.000Z' };

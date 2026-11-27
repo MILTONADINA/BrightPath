@@ -21,7 +21,7 @@ import Typography from "@mui/material/Typography";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { elevateBffSession, type BffElevationPurpose } from "@/lib/web-session/bff-elevation";
 import { CEREMONY_COPY } from "@/lib/web-session/bff-ceremonies-client";
-import { CEREMONY_BUTTON_SX } from "./CeremonyShell";
+import { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";
 import { TotpCodeField } from "./TotpCodeField";
 
 export interface StepUpFactor {

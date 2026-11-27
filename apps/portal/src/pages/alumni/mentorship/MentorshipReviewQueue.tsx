@@ -20,14 +20,8 @@ import {
 import MentorshipProposalCard from './MentorshipProposalCard';
 import MentorshipReviewDialog from './MentorshipReviewDialog';
 import { classifyMentorshipError, MENTORSHIP_ERROR_TEXT, type MentorshipError } from './mentorship-errors';
-import {
-  MentorshipErrorAlert,
-  OfflineNotice,
-  ReleaseDisabledNotice,
-  TARGET_SX,
-  formatDate,
-  useFocusReturn,
-} from './mentorship-ui';
+import { MentorshipErrorAlert, OfflineNotice, ReleaseDisabledNotice } from './mentorship-ui';
+import { TARGET_SX, formatDate, useFocusReturn } from './mentorship-ui.helpers';
 
 type Notice =
   | { kind: 'decided'; outcome: MentorshipReviewOutcome }

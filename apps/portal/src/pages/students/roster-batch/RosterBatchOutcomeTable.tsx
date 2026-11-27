@@ -18,33 +18,12 @@ import TableHead from '@mui/material/TableHead';
 import TablePagination from '@mui/material/TablePagination';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import {
-  LEARNER_BATCH_PAGE_SIZES,
-  LEARNER_BATCH_RETRYABLE_CODES,
-  listLearnerBatchItems,
-  type LearnerBatchItem,
-  type LearnerBatchPageSize,
-  type LearnerBatchSummary,
-} from '@/lib/api/learner-batches';
+import { LEARNER_BATCH_PAGE_SIZES, listLearnerBatchItems, type LearnerBatchItem, type LearnerBatchPageSize, type LearnerBatchSummary } from '@/lib/api/learner-batches';
 import { classifyLearnerBatchError } from './roster-batch-session';
 import { RosterBatchOutcomeChip } from './RosterBatchOutcomeChip';
-import { SUPERSEDING_OUTCOME_LABELS } from './RosterBatchSupersedeDialog';
+import { SUPERSEDING_OUTCOME_LABELS } from './RosterBatchSupersedeDialog.helpers';
 import { useRosterBatchReason, type RosterBatchT } from './roster-batch.strings';
-
-const TERMINAL_BATCH_STATES = ['committed', 'completed_with_failures', 'cancelled'];
-
-export function isRetryableItem(item: LearnerBatchItem): boolean {
-  const code = item.error_code ?? item.validation_code;
-  return item.outcome !== 'pending' && item.outcome !== 'committed' && !!code && LEARNER_BATCH_RETRYABLE_CODES.includes(code);
-}
-
-export function isSupersedableItem(item: LearnerBatchItem, batchState: string): boolean {
-  return (
-    TERMINAL_BATCH_STATES.includes(batchState) &&
-    item.outcome !== 'pending' &&
-    item.superseding_outcome !== 'withdrawn'
-  );
-}
+import { TERMINAL_BATCH_STATES, isRetryableItem, isSupersedableItem } from './RosterBatchOutcomeTable.helpers';
 
 interface Props {
   summary: LearnerBatchSummary;

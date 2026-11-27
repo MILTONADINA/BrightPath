@@ -16,7 +16,8 @@ import TableRow from '@mui/material/TableRow';
 import { usePayrollCopy } from '../payrollCopy';
 import { parsePayrollError } from '../payrollErrors';
 import { useOwnPayslips } from '../payrollHooks';
-import { PayrollEmpty, PayrollErrorState, PayrollLoading, visuallyHidden } from './PayrollStates';
+import { PayrollEmpty, PayrollErrorState, PayrollLoading } from './PayrollStates';
+import { visuallyHidden } from './PayrollStates.helpers';
 
 export const MY_PAYSLIPS_PATH = '/staff/payroll/my-payslips';
 

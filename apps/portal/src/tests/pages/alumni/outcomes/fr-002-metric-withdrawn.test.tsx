@@ -6,7 +6,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
-import { MetricTile, tileLabel } from '@/pages/alumni/outcomes/MetricTile';
+import { MetricTile } from '@/pages/alumni/outcomes/MetricTile';
+import { tileLabel } from '@/pages/alumni/outcomes/MetricTile.helpers';
 import { MetricAdminActions } from '@/pages/alumni/outcomes/MetricAdminActions';
 import { AlumniOutcomeTilesSection } from '@/pages/alumni/outcomes/AlumniOutcomeTilesSection';
 import { authAdmin, envelopeError, metricFixture, METRIC, ORG, renderWithProviders } from './outcome-test-utils';

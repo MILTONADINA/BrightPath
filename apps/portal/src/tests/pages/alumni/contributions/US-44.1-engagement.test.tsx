@@ -7,11 +7,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import {
-  ContributionRowActions,
-  actionTriggerId,
-  availableRowActions,
-} from '@/pages/alumni/contributions/ContributionRowActions';
+import { ContributionRowActions } from '@/pages/alumni/contributions/ContributionRowActions';
+import { actionTriggerId, availableRowActions } from '@/pages/alumni/contributions/ContributionRowActions.helpers';
 import { classifyContributionError } from '@/lib/api/alumni-contribution-errors';
 import { offerAlumniContribution } from '@/lib/api/alumni-contributions';
 import {

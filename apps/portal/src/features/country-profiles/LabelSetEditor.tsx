@@ -30,7 +30,7 @@ import type { LabelSetDefinition } from './types';
 /** Candidate sensitive label sets named by FR-005; none is active by default. */
 const FALLBACK_LABEL_SETS = ['family', 'religion', 'gender', 'disability'];
 
-export function parseLabelValues(text: string): string[] {
+function parseLabelValues(text: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const line of text.split('\n')) {

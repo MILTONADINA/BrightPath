@@ -16,7 +16,8 @@ import {
   type AdmissionsApplicationReadModel,
   type IssueOfferBody,
 } from '@/lib/api/admissions-api';
-import { MutationOutcome, admissionsTargetSx } from './AdmissionsStatus';
+import { MutationOutcome } from './AdmissionsStatus';
+import { admissionsTargetSx } from './AdmissionsStatus.helpers';
 import { useAdmissionsIntent } from './useAdmissionsIntent';
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'device timezone';

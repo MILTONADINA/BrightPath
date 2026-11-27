@@ -24,20 +24,12 @@ import {
 } from '@/hooks/clinical/useClinicalScreening';
 import { isUuid, useIntentFlow, type ClinicalError } from '../emergency/clinicalActionShared';
 import { ClinicalErrorNotice, OutcomeRegion } from '../emergency/ClinicalActionNotices';
-import {
-  EMPTY_MEASUREMENT,
-  ScreeningMeasurementFields,
-  findProtocol,
-  isMeasurementComplete,
-  type MeasurementDraft,
-} from './ScreeningMeasurementFields';
-import {
-  HOLD_COPY,
-  ScreeningOutcome,
-  ScreeningVersionList,
-} from './ScreeningVersions';
+import { ScreeningMeasurementFields, type MeasurementDraft } from './ScreeningMeasurementFields';
+import { EMPTY_MEASUREMENT, findProtocol, isMeasurementComplete } from './ScreeningMeasurementFields.helpers';
+import { ScreeningOutcome, ScreeningVersionList } from './ScreeningVersions';
+import { HOLD_COPY } from './ScreeningVersions.helpers';
 
-export const SCREENING_MESSAGES = {
+const SCREENING_MESSAGES = {
   title: 'Screening observation',
   boundary:
     'A screening result is not a diagnosis and never excludes a learner automatically. Only authorized clinical staff can see it.',

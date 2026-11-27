@@ -36,10 +36,8 @@ import {
 import { classifyProgressionError, offlineFailure, type ProgressionFailure } from '../progression-errors';
 import { createBatchIntentKeeper } from '../progression-intent';
 import { ProgressionBatchOutcomeTable } from './ProgressionBatchOutcomeTable';
-import {
-  ProgressionActionFailure, ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner,
-  ProgressionUnsavedNotice, TARGET_SX, WRAP_SX,
-} from './ProgressionStateViews';
+import { ProgressionActionFailure, ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner, ProgressionUnsavedNotice } from './ProgressionStateViews';
+import { TARGET_SX, WRAP_SX } from './ProgressionStateViews.helpers';
 import { useProgressionAction, useProgressionLoad } from './useProgressionRequest';
 
 interface MorePages { rows: ProgressionDecision[]; next: string | null; complete: boolean }

@@ -13,9 +13,9 @@ import CloudOffIcon from '@mui/icons-material/CloudOff';
 import LockIcon from '@mui/icons-material/Lock';
 import InboxIcon from '@mui/icons-material/Inbox';
 import { plainErrorMessage } from './errorMessages';
+import { TOUCH_TARGET } from './SafetyStates.helpers';
 
 /** Minimum 48 x 48 CSS px touch target (UX_SPEC section 7). */
-export const TOUCH_TARGET = { minHeight: 48, minWidth: 48 } as const;
 
 export const OFFLINE_MESSAGE = 'Online required; nothing is saved here';
 

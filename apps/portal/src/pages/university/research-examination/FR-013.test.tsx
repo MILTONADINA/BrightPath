@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { ReviewReceiptsPanel, reviewStateLabel } from './ReviewReceiptsPanel';
+import { ReviewReceiptsPanel } from './ReviewReceiptsPanel';
+import { reviewStateLabel } from './ReviewReceiptsPanel.helpers';
 import { APPOINTMENT, MINIMISED, PROJECT, backendRefusal } from './examination-test-support';
 import type { ResearchReviewState } from '@/lib/api/university/research-examination';
 

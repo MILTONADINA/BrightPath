@@ -16,8 +16,10 @@ import Stack from '@mui/material/Stack';
 import { useContributionStaffAccess } from '@/hooks/queries/useAlumniContributions';
 import type { ContributionItem } from '@/lib/api/alumni-contributions';
 import { LEGACY_EMPTY_CAUSE, shortRef } from './contribution-labels';
-import { ContributionTable, contributionRowId } from './ContributionTable';
-import { actionTriggerId, type ContributionAction } from './ContributionRowActions';
+import { ContributionTable } from './ContributionTable';
+import { contributionRowId } from './ContributionTable.helpers';
+import type { ContributionAction } from './ContributionRowActions';
+import { actionTriggerId } from './ContributionRowActions.helpers';
 import { ContributionListDenied } from './ContributionListStates';
 import { AttachSettlementDialog } from './AttachSettlementDialog';
 

@@ -18,7 +18,8 @@ import { ICT_LIMITS, type IctIntegrationChange } from './ict-types';
 import { ICT_INTEGRATION_STATE_LABEL, labelOf, shortRef } from './ict-format';
 import { useIctIntent } from './ict-intent';
 import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
-import { IctErrorAlert, IctLoadMore, IctQueryState, ICT_TARGET_SX } from './IctViewStates';
+import { IctErrorAlert, IctLoadMore, IctQueryState } from './IctViewStates';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
 function ReviewRow({ change }: { change: IctIntegrationChange }) {
   const { profile } = useAuth();

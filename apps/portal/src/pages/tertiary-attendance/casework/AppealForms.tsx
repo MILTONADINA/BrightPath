@@ -14,9 +14,8 @@ import {
   type CaseworkAppealTarget,
   type CaseworkAppealView,
 } from '@/lib/api/tertiary-attendance-casework-api';
-import {
-  CaseworkError, StatusLabel, isUuid, useCaseworkAction, useCaseworkIntent,
-} from './CaseworkStates';
+import { CaseworkError, StatusLabel } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const TARGET_LABEL: Record<CaseworkAppealTarget, string> = {

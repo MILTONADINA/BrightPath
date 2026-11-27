@@ -18,12 +18,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { listPublishedVersions } from './collection-api';
 import { classifyCollectionError } from './collection-errors';
 import type { FeePolicyVersion } from './collection-types';
-import {
-  CollectionEmpty,
-  CollectionFailureNotice,
-  CollectionLoading,
-  TARGET_SX,
-} from './CollectionStates';
+import { CollectionEmpty, CollectionFailureNotice, CollectionLoading } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 
 const cohortText = (version: FeePolicyVersion): string =>
   version.cohort_all_grades

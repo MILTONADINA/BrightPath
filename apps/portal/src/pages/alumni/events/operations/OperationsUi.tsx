@@ -22,8 +22,7 @@ import TimerOffIcon from '@mui/icons-material/TimerOff';
 import type { AlumniGuestState } from '@/lib/api/alumni-event-operations';
 import type { AlumniOperationState, ClassifiedAlumniError } from './operation-state';
 import { conflictVersions, describeAlumniError } from './operation-state';
-
-export const TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
+import { TARGET_SX } from './OperationsUi.helpers';
 
 const CHIP: Record<AlumniGuestState, { label: string; icon: ReactElement; color: 'default' | 'success' | 'warning' | 'info' | 'error' }> = {
   requested: { label: 'Requested', icon: <HourglassEmptyIcon />, color: 'default' },

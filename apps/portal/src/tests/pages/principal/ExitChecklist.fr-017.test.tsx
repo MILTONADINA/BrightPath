@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => 'org-a' }) }));
 
-import { EXIT_ITEM_LABEL, EXIT_STATE_TEXT, ExitChecklistView } from '@/pages/principal/ExitChecklist';
+import { ExitChecklistView } from '@/pages/principal/ExitChecklist';
+import { EXIT_ITEM_LABEL, EXIT_STATE_TEXT } from '@/pages/principal/ExitChecklist.helpers';
 import type { ExitChecklist } from '@/pages/principal/accessCapabilities';
 
 const at = '2026-11-12T08:00:00.000Z';

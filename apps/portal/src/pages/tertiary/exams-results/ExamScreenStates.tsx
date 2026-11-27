@@ -3,17 +3,12 @@
  * staff screens (Screen Requirements: Loading / empty / error / denied /
  * offline). Status is always text plus icon, never colour only.
  */
-import { useCallback, useState } from 'react';
 import { Alert, AlertTitle, Box, Skeleton, Stack, Typography } from '@mui/material';
 import BlockIcon from '@mui/icons-material/Block';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import InboxIcon from '@mui/icons-material/Inbox';
 import PolicyIcon from '@mui/icons-material/Policy';
-import {
-  DENIED_MESSAGE,
-  newTertiaryExamIntentId,
-  type TertiaryExamApiError,
-} from '@/lib/api/tertiary-exams-results';
+import { DENIED_MESSAGE, type TertiaryExamApiError } from '@/lib/api/tertiary-exams-results';
 
 export function ExamLoadingSkeleton({ rows = 4 }: { rows?: number }) {
   return (
@@ -72,27 +67,4 @@ export function ExamErrorAlert({ error }: { error: TertiaryExamApiError }) {
       {error.correlationId ? ` Reference: ${error.correlationId}` : ''}
     </Alert>
   );
-}
-
-/**
- * Stable intent per user action: the same intent id is reused on retry and a
- * new one is minted only after the backend confirms success.
- */
-export function useExamIntent() {
-  const [intentId, setIntentId] = useState(() => newTertiaryExamIntentId());
-  const renew = useCallback(() => setIntentId(newTertiaryExamIntentId()), []);
-  return { intentId, renew };
-}
-
-export function asExamError(error: unknown): TertiaryExamApiError {
-  if (error && typeof error === 'object' && 'kind' in error && 'message' in error) {
-    return error as TertiaryExamApiError;
-  }
-  return {
-    kind: 'server',
-    code: null,
-    message: 'Something went wrong. Nothing was changed by this screen.',
-    correlationId: null,
-    status: null,
-  };
 }

@@ -16,11 +16,13 @@ import {
   type EventInventoryKill,
   type ProgrammeReport as Report,
 } from '@/lib/api/alumni-programme-report';
-import { formatDate, OfflineNotice, ReleaseDisabledNotice, TARGET_SX, useFocusReturn } from '../mentorship/mentorship-ui';
+import { OfflineNotice, ReleaseDisabledNotice } from '../mentorship/mentorship-ui';
+import { formatDate, TARGET_SX, useFocusReturn } from '../mentorship/mentorship-ui.helpers';
 import InventoryApproveDialog from './InventoryApproveDialog';
 import InventoryKillDialog from './InventoryKillDialog';
 import InventoryPanel from './InventoryPanel';
-import { classifyReportError, isDenied, MeasureCard, REPORT_ERROR_TEXT, type ReportError } from './programme-report-ui';
+import { MeasureCard, type ReportError } from './programme-report-ui';
+import { classifyReportError, isDenied, REPORT_ERROR_TEXT } from './programme-report-ui.helpers';
 
 type Notice = { kind: 'approved' } | { kind: 'killed' } | null;
 

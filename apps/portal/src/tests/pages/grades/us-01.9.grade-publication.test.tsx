@@ -15,10 +15,8 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-publication';
 import { GradeHistoryPanel } from '@/components/grades/lifecycle-publication/GradeHistoryPanel';
-import {
-  PUBLISHED_COLUMNS,
-  PublishedGradesTable,
-} from '@/components/grades/lifecycle-publication/PublishedGradesTable';
+import { PublishedGradesTable } from '@/components/grades/lifecycle-publication/PublishedGradesTable';
+import { PUBLISHED_COLUMNS } from '@/components/grades/lifecycle-publication/PublishedGradesTable.helpers';
 
 const ASSESSMENT_ID = '22222222-2222-4222-8222-222222222222';
 const LEARNER_ID = '33333333-3333-4333-8333-333333333333';

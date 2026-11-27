@@ -16,14 +16,8 @@ import {
 import { LeaveBalancePanel } from './LeaveBalancePanel';
 import { LeaveRequestForm } from './LeaveRequestForm';
 import { MyLeaveRequestList } from './MyLeaveRequestList';
-import {
-  DisabledOrDeniedState,
-  EMERGENCY_PROCEDURE_COPY,
-  LEAVE_ERROR_COPY,
-  LoadErrorState,
-  OfflineState,
-  TARGET_SX,
-} from './leave-ui';
+import { DisabledOrDeniedState, EMERGENCY_PROCEDURE_COPY, LoadErrorState, OfflineState } from './leave-ui';
+import { LEAVE_ERROR_COPY, TARGET_SX } from './leave-ui.helpers';
 import { useLeaveList } from './useLeaveList';
 
 type PolicyState = { status: 'loading' } | { status: 'ready'; types: LeavePolicyType[] | null } | { status: 'disabled' };

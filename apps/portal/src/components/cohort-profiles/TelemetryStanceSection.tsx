@@ -19,15 +19,13 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import {
-  OnlineOnlyNotice,
-  ProfileEvidenceGate,
-  profileLine,
-} from "./ProfileEvidenceGate";
-import { APPROVAL_STATUS_LABEL, EvidenceStatusChip } from "./EvidenceStatusChip";
+import { OnlineOnlyNotice, ProfileEvidenceGate } from "./ProfileEvidenceGate";
+import { profileLine } from "./ProfileEvidenceGate.helpers";
+import { EvidenceStatusChip } from "./EvidenceStatusChip";
+import { APPROVAL_STATUS_LABEL } from "./EvidenceStatusChip.helpers";
 import { EvidenceCellTable, type EvidenceRow } from "./EvidenceCellTable";
 
-export const TELEMETRY_INVENTORIES = [
+const TELEMETRY_INVENTORIES = [
   {
     subject: "OPERATIONS",
     label: "Operational telemetry",

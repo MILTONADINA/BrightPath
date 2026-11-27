@@ -13,17 +13,10 @@ import ScheduleIcon from "@mui/icons-material/Schedule";
 import CheckIcon from "@mui/icons-material/Check";
 import { asLmsModelError, useLmsLatenessFacts } from "@/hooks/useLmsAssignmentModel";
 import type { LmsConsequence, LmsLatenessFact } from "@/lib/api/lmsAssignmentModel";
-import { LmsErrorAlert, LmsSkeletonRows, TOUCH_TARGET_SX } from "./LmsModelStates";
+import { LmsErrorAlert, LmsSkeletonRows } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
 import { LatenessConsequenceForm } from "./LatenessConsequenceForm";
-
-export function formatLateBy(seconds: number): string {
-  const total = Math.max(0, Math.trunc(seconds));
-  const days = Math.floor(total / 86_400);
-  const hours = Math.floor((total % 86_400) / 3_600);
-  const minutes = Math.floor((total % 3_600) / 60);
-  const parts = [days ? `${days} d` : "", hours ? `${hours} h` : "", `${minutes} min`].filter(Boolean);
-  return parts.join(" ");
-}
+import { formatLateBy } from "./LatenessFactsPanel.helpers";
 
 function FactRow({ assignmentId, fact }: { assignmentId: string; fact: LmsLatenessFact }) {
   const [deciding, setDeciding] = useState(false);

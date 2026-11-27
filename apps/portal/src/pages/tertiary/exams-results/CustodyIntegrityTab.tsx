@@ -17,9 +17,11 @@ import {
   type TertiaryIncidentKind,
   type TertiaryIntegrityIncident,
 } from '@/lib/api/tertiary-exams-results';
-import { asExamError, ExamEmptyState, ExamErrorAlert, ExamLoadingSkeleton } from './ExamScreenStates';
+import { ExamEmptyState, ExamErrorAlert, ExamLoadingSkeleton } from './ExamScreenStates';
+import { asExamError } from './ExamScreenStates.helpers';
 import { ResultsIntentButton } from './ResultsIntentButton';
 import { isUuid } from './results-state';
+import { incidentStatusLabel } from './CustodyIntegrityTab.helpers';
 
 const KIND_LABEL: Record<TertiaryIncidentKind, string> = {
   suspicion: 'Integrity suspicion',
@@ -27,12 +29,6 @@ const KIND_LABEL: Record<TertiaryIncidentKind, string> = {
   learner_substitution: 'Learner substitution attempt',
   exam_version_substitution: 'Exam version substitution attempt',
 };
-
-export function incidentStatusLabel(status: string): string {
-  if (status === 'suspected') return 'Suspicion under review (not a finding)';
-  if (status === 'denied') return 'Substitution refused';
-  return 'Status not recognised';
-}
 
 export function CustodyIntegrityTab() {
   const [timetableId, setTimetableId] = useState('');

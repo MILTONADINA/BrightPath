@@ -15,7 +15,8 @@ import { useLibraryActiveAllocations } from '@/hooks/useLibraryReads';
 import type { LibraryAllocation } from '@/lib/api/library/reads';
 import { classifyLibraryError, formatLibraryInstant } from '@/lib/api/library/library-request';
 import { LibraryListSection } from './LibraryListSection';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage } from './LibraryViewStates';
+import { LibraryFailureMessage } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 export function DeskActiveReservations(props: { labels: Map<string, string> }) {
   const online = useOnlineStatus();

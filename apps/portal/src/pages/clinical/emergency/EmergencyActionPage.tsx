@@ -35,13 +35,8 @@ import {
   StateChip,
   type StateTone,
 } from './ClinicalActionNotices';
-import {
-  EMERGENCY_MESSAGES as M,
-  EmergencyReminder,
-  ManualProcedure,
-  OutageBanner,
-  useBrowserOffline,
-} from './EmergencyNotices';
+import { EmergencyReminder, ManualProcedure, OutageBanner } from './EmergencyNotices';
+import { EMERGENCY_MESSAGES as M, useBrowserOffline } from './EmergencyNotices.helpers';
 
 function dispatchChip(state: string): { label: string; tone: StateTone } {
   if (state === 'sent') return { label: M.notifySent, tone: 'waiting' };

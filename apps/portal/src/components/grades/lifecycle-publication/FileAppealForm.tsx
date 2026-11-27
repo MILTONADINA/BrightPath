@@ -11,18 +11,13 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import {
-  APPEAL_EVIDENCE_MAX_REFS,
-  APPEAL_EVIDENCE_REF_MAX,
-  APPEAL_GROUNDS_MAX,
-  fileGradeAppeal,
-  normaliseEvidenceRefs,
-  type GradeAppealView,
-} from '@/lib/api/academic-publication/grade-appeals';
+import { APPEAL_GROUNDS_MAX, fileGradeAppeal, normaliseEvidenceRefs, type GradeAppealView } from '@/lib/api/academic-publication/grade-appeals';
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-publication';
-import { formatGradeValue, LifecycleErrorAlert } from './LifecycleAlerts';
+import { LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';
 import type { LifecycleErrorView } from './lifecycle-errors';
+import { validateAppeal } from './FileAppealForm.helpers';
 
 interface Props {
   /** The current PUBLISHED version being appealed. */
@@ -36,19 +31,8 @@ interface AppealPayload {
   evidenceRefs: string[];
 }
 
-export function parseEvidenceLines(text: string): string[] {
+function parseEvidenceLines(text: string): string[] {
   return normaliseEvidenceRefs(text.split(/\r?\n/));
-}
-
-export function validateAppeal(grounds: string, refs: string[]) {
-  const errors: { grounds?: string; evidence?: string } = {};
-  if (!grounds.trim()) errors.grounds = 'State the grounds of the appeal';
-  else if (grounds.length > APPEAL_GROUNDS_MAX) errors.grounds = `At most ${APPEAL_GROUNDS_MAX} characters`;
-  if (refs.length > APPEAL_EVIDENCE_MAX_REFS)
-    errors.evidence = `At most ${APPEAL_EVIDENCE_MAX_REFS} evidence references`;
-  else if (refs.some((r) => r.length > APPEAL_EVIDENCE_REF_MAX))
-    errors.evidence = `Each reference is at most ${APPEAL_EVIDENCE_REF_MAX} characters`;
-  return errors;
 }
 
 function RefusalFacts({ error }: { error: LifecycleErrorView | null }) {

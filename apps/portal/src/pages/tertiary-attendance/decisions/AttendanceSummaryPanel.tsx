@@ -31,17 +31,17 @@ export const NOT_YET_MEASURABLE = 'Not yet measurable';
 export const POLICY_MISSING_TEXT =
   'No approved eligibility rule applies. This attendance creates no eligibility decision, warning or bar.';
 
-export function humanStatus(status: string): string {
+function humanStatus(status: string): string {
   const words = status.replace(/[_-]+/g, ' ').trim().toLowerCase();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Unknown';
 }
 
 /** "12 of 14 sessions recorded" style text; never a percentage. */
-export function countOfText(count: number, denominator: number): string {
+function countOfText(count: number, denominator: number): string {
   return `${count} of ${denominator} ${denominator === 1 ? 'session' : 'sessions'} recorded`;
 }
 
-export function completenessText(projection: TertiaryProjection): string {
+function completenessText(projection: TertiaryProjection): string {
   if (projection.denominator === 0) return NOT_YET_MEASURABLE;
   return projection.is_complete
     ? `${projection.denominator} sessions recorded. All sessions in this cohort are committed.`

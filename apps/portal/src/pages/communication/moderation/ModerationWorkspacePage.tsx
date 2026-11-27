@@ -19,14 +19,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { isDenied } from '@/lib/api/comm-safety';
 import { fetchModerationCases } from '@/lib/api/comm-moderation';
 import { useCommCapabilities, useOnline } from '@/components/communication-safety/hooks';
-import {
-  DeniedState,
-  EmptyState,
-  ErrorStateBox,
-  LoadingState,
-  OfflineBanner,
-  TOUCH_TARGET,
-} from '@/components/communication-safety/SafetyStates';
+import { DeniedState, EmptyState, ErrorStateBox, LoadingState, OfflineBanner } from '@/components/communication-safety/SafetyStates';
+import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { ModerationCaseDetail } from './ModerationCaseDetail';
 import { MODERATION_TABS, STATE_LABELS, humanize } from './moderationLabels';
 

@@ -6,7 +6,7 @@ import Select from '@mui/material/Select';
 import { listExamPeriods } from '@/lib/api/tertiary-exams-schedule';
 import { ErrorPanel, LoadingRows } from './ScheduleStates';
 
-export const periodsQueryKey = ['tertiary-exams-schedule', 'periods'] as const;
+const periodsQueryKey = ['tertiary-exams-schedule', 'periods'] as const;
 
 /** Exam period chooser shared by the scheduling screens. */
 export function PeriodSelect({

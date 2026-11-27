@@ -1,10 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import {
-  containsSecurityCompletionClaim,
-  SECURITY_MANUAL_PROCEDURE_COPY,
-  SecurityManualProcedurePanel,
-} from './SecurityManualProcedurePanel';
+import { SecurityManualProcedurePanel } from './SecurityManualProcedurePanel';
+import { containsSecurityCompletionClaim, SECURITY_MANUAL_PROCEDURE_COPY } from './SecurityManualProcedurePanel.helpers';
 
 describe('SecurityManualProcedurePanel (FR-008, FR-009)', () => {
   it('FR-008: an outage shows only the manual procedure and no completion language', () => {

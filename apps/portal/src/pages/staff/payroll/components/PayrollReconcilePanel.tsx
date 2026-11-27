@@ -20,21 +20,16 @@ import { isPayrollReconcileEnabled } from '../payrollGate';
 import { formatPayrollMoney, totalByCurrency } from '../payrollMoney';
 import type { PayrollReconciliationResponse, PayrollRecoveryInstruction } from '../payrollReconcileApi';
 import { usePayrollRecoveryInstructions } from '../payrollReconcileHooks';
-import { paymentStateLabelKey } from './PayrollPaymentBoard';
-import { PAYROLL_RECONCILABLE_STATES, PayrollReconcileRow } from './PayrollReconcileRow';
-import {
-  PayrollEmpty,
-  PayrollErrorState,
-  PayrollLoading,
-  PayrollMoney,
-  PayrollOffline,
-  visuallyHidden,
-} from './PayrollStates';
+import { paymentStateLabelKey } from './PayrollPaymentBoard.helpers';
+import { PayrollReconcileRow } from './PayrollReconcileRow';
+import { PAYROLL_RECONCILABLE_STATES } from './PayrollReconcileRow.helpers';
+import { PayrollEmpty, PayrollErrorState, PayrollLoading, PayrollMoney, PayrollOffline } from './PayrollStates';
+import { visuallyHidden } from './PayrollStates.helpers';
 
 /** Listed states: recordable ones plus UNRESOLVED (shown, never recordable here). */
 const LISTED_STATES: readonly string[] = [...PAYROLL_RECONCILABLE_STATES, 'UNRESOLVED'];
 
-export function unresolvedInstructions(items: PayrollRecoveryInstruction[]): PayrollRecoveryInstruction[] {
+function unresolvedInstructions(items: PayrollRecoveryInstruction[]): PayrollRecoveryInstruction[] {
   return items.filter((item) => LISTED_STATES.includes(item.state));
 }
 

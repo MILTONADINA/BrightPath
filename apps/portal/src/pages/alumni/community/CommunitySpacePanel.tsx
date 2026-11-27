@@ -26,7 +26,7 @@ import {
 } from '@/lib/api/alumni-community';
 import { COMMUNITY_MESSAGES, SPACE_LABELS, messageForCode } from './community-copy';
 
-export const communitySpaceQueryKey = (space: CommunitySpace) => ['alumni', 'community-space', space] as const;
+const communitySpaceQueryKey = (space: CommunitySpace) => ['alumni', 'community-space', space] as const;
 
 function SpaceCard({ space }: { space: CommunitySpace }) {
   const query = useQuery({

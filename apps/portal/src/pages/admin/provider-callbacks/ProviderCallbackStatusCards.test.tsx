@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import {
-  ProviderCallbackStatusCards,
-  V1_CALLBACK_PROVIDERS,
-} from './ProviderCallbackStatusCards';
+import { ProviderCallbackStatusCards } from './ProviderCallbackStatusCards';
+import { V1_CALLBACK_PROVIDERS } from './ProviderCallbackStatusCards.helpers';
 
 // Row US-55.1 (feature 55, Screen Requirements): V1 shows email as the only
 // callback provider; every other provider is "Not enabled". Unreported

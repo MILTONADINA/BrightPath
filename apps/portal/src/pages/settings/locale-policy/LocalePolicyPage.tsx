@@ -15,13 +15,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchLocalePolicyView } from '@/lib/api/locale-policy';
-import {
-  EmptyState,
-  FailureState,
-  LoadingState,
-  OfflineBanner,
-  useOnline,
-} from './LocalePolicyScreenState';
+import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
+import { useOnline } from './LocalePolicyScreenState.helpers';
 
 const RELATED_SCREENS = [
   { to: '/settings/locale-policy/level-structures', label: 'Level structure' },

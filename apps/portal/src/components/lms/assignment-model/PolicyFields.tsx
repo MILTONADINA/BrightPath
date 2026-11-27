@@ -11,7 +11,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { LMS_ENABLED_FORMATS, LMS_POLICY_RULE_FIELDS, type LmsPolicyDraft } from "./policy-inputs";
-import { TOUCH_TARGET_SX } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
 
 interface Props {
   value: LmsPolicyDraft;

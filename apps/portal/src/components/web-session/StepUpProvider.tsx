@@ -1,5 +1,5 @@
 /**
- * Feature 42 FR-009 / FR-010 / US-42.4: step-up provider and hook (BFF mode).
+ * Feature 42 FR-009 / FR-010 / US-42.4: step-up provider (BFF mode).
  *
  * StepUpProvider registers the step-up handler used by withStepUp
  * (lib/web-session/step-up-broker.ts). When a backend response carries code
@@ -10,31 +10,18 @@
  *
  * Active factor references are fetched from the cookie-session MFA API.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { BffElevationPurpose } from "@/lib/web-session/bff-elevation";
 import { isBffSessionMode } from "@/lib/web-session/session-mode";
 import { registerStepUpHandler, withStepUp } from "@/lib/web-session/step-up-broker";
 import { webSessionMfa } from "@/lib/api/auth/web-session";
 import { StepUpDialog, type StepUpFactor } from "./StepUpDialog";
+import { StepUpContext, passThrough, type StepUpContextValue } from "./stepUpContext";
 
 interface Pending {
   purpose: BffElevationPurpose;
   resolve: (granted: boolean) => void;
 }
-
-interface StepUpContextValue {
-  /** Run a backend call; on AUTH.ELEVATION.REQUIRED step up, then retry once. */
-  runWithStepUp: <T>(purpose: BffElevationPurpose, run: () => Promise<T>) => Promise<T>;
-  /** Ask for elevation directly; resolves true only after the server granted it. */
-  requestStepUp: (purpose: BffElevationPurpose) => Promise<boolean>;
-}
-
-const passThrough: StepUpContextValue = {
-  runWithStepUp: (purpose, run) => withStepUp(purpose, run),
-  requestStepUp: async () => false,
-};
-
-const StepUpContext = createContext<StepUpContextValue>(passThrough);
 
 interface ProviderProps {
   children: ReactNode;
@@ -111,8 +98,4 @@ export function StepUpProvider({ children, factors }: ProviderProps) {
       )}
     </StepUpContext.Provider>
   );
-}
-
-export function useStepUp(): StepUpContextValue {
-  return useContext(StepUpContext);
 }

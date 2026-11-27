@@ -28,13 +28,11 @@ import {
   type MentorshipReviewInput,
   type MentorshipReviewOutcome,
 } from '@/lib/api/alumni-mentorship';
-import MentorshipReviewChecklist, {
-  checklistAllPass,
-  unansweredChecklistItems,
-  type ChecklistAnswers,
-} from './MentorshipReviewChecklist';
-import { proposalRef } from './MentorshipProposalCard';
-import { CONTROL_SX, FactorList, MentorshipErrorAlert, TARGET_SX } from './mentorship-ui';
+import MentorshipReviewChecklist, { type ChecklistAnswers } from './MentorshipReviewChecklist';
+import { checklistAllPass, unansweredChecklistItems } from './MentorshipReviewChecklist.helpers';
+import { proposalRef } from './MentorshipProposalCard.helpers';
+import { FactorList, MentorshipErrorAlert } from './mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from './mentorship-ui.helpers';
 import { useMentorshipIntent } from './useMentorshipIntent';
 
 const REASON_MIN = 3;
@@ -54,7 +52,7 @@ function localDate(d: Date): string {
 }
 
 /** End of the chosen local day, as ISO-8601. */
-export function windowEndIso(date: string): string {
+function windowEndIso(date: string): string {
   return new Date(`${date}T23:59:59`).toISOString();
 }
 

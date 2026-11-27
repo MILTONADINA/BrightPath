@@ -11,13 +11,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DocumentUploadStatus,
-  OFFLINE_UPLOAD_MESSAGE,
-  UPLOAD_MESSAGES,
-  uploadPhaseFromError,
-  useDocumentUploadFlow,
-} from '@/pages/admin/document-upload-status';
+import { DocumentUploadStatus, OFFLINE_UPLOAD_MESSAGE } from '@/pages/admin/document-upload-status';
+import { UPLOAD_MESSAGES, uploadPhaseFromError, useDocumentUploadFlow } from '@/pages/admin/document-upload-status.helpers';
 import type { UploadDocumentInput } from '@/lib/api/documents';
 import DocumentManager from '@/pages/admin/DocumentManager';
 

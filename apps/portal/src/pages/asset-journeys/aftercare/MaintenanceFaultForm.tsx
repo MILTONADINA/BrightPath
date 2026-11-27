@@ -12,7 +12,8 @@ import {
   type FaultResult,
   type FaultRisk,
 } from '@/lib/api/asset-journeys-aftercare';
-import { MutationOutcome, useStableIntent } from './AftercareStates';
+import { MutationOutcome } from './AftercareStates';
+import { useStableIntent } from './AftercareStates.helpers';
 
 const RISKS: FaultRisk[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 

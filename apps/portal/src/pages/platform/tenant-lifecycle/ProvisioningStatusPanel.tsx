@@ -27,11 +27,8 @@ import {
 } from '@/lib/api/platform-tenant-lifecycle';
 import { intentFor, type IntentSlot } from '@/lib/domain-persistence/intent-id';
 import { COPY, classifyFailure, type LifecycleFailure } from './tenant-lifecycle-copy';
-import {
-  EMPTY_PROVISIONING_FORM,
-  ProvisioningRequestForm,
-  type ProvisioningFormValues,
-} from './ProvisioningRequestForm';
+import { ProvisioningRequestForm, type ProvisioningFormValues } from './ProvisioningRequestForm';
+import { EMPTY_PROVISIONING_FORM } from './ProvisioningRequestForm.helpers';
 import { ProvisioningStatusCard } from './ProvisioningStatusCard';
 
 const BLOCKING: readonly LifecycleFailure['kind'][] = ['denied', 'session'];

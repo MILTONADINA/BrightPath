@@ -30,15 +30,8 @@ import {
   isDenied,
   type QueueFilters,
 } from './admissions-api';
-import {
-  AdmissionStatusChip,
-  ConflictBadge,
-  DeniedState,
-  EmptyState,
-  LoadingRows,
-  RetryError,
-  caseStatusLabel,
-} from './AdmissionStates';
+import { AdmissionStatusChip, ConflictBadge, DeniedState, EmptyState, LoadingRows, RetryError } from './AdmissionStates';
+import { caseStatusLabel } from './AdmissionStates.helpers';
 
 const NO_FILTERS: QueueFilters = { offeringId: '', status: '', conflicted: '' };
 

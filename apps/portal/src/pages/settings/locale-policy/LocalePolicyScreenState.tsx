@@ -4,7 +4,7 @@
  * States are conveyed by text and icon, never colour alone, and announced to
  * screen readers through role="status" / role="alert".
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -13,22 +13,6 @@ import { localePolicyErrorKind, localePolicyRequestId } from '@/lib/api/locale-p
 
 export const OFFLINE_NOTICE =
   'You are offline. Nothing is saved or queued on this device. Unsaved changes are lost if you close this tab.';
-
-/** Online flag that follows the browser's online/offline events. */
-export function useOnline(): boolean {
-  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener('online', up);
-    window.addEventListener('offline', down);
-    return () => {
-      window.removeEventListener('online', up);
-      window.removeEventListener('offline', down);
-    };
-  }, []);
-  return online;
-}
 
 export function OfflineBanner({ online }: { online: boolean }) {
   if (online) return null;

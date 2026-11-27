@@ -17,10 +17,8 @@ import {
   correctGradeVersion,
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
-import {
-  CorrectGradeDialog,
-  validateCorrection,
-} from '@/components/grades/lifecycle-publication/CorrectGradeDialog';
+import { CorrectGradeDialog } from '@/components/grades/lifecycle-publication/CorrectGradeDialog';
+import { validateCorrection } from '@/components/grades/lifecycle-publication/CorrectGradeDialog.helpers';
 
 const VERSION_ID = '11111111-1111-4111-8111-111111111111';
 

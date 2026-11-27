@@ -27,10 +27,8 @@ import {
 } from '@/lib/api/learner-membership/progression';
 import { closedReasonLabel, formatSchoolDate, PROGRESSION_ROUTES, RELATIONSHIPS_NOT_COPIED_NOTICE } from '../progression-copy';
 import { reentryChecksPassed, reentryChecksRefused, type ReentryCheckView } from './reentry-revalidation';
-import {
-  ProgressionActionFailure, ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner,
-  ProgressionUnsavedNotice, TARGET_SX, WRAP_SX,
-} from './ProgressionStateViews';
+import { ProgressionActionFailure, ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner, ProgressionUnsavedNotice } from './ProgressionStateViews';
+import { TARGET_SX, WRAP_SX } from './ProgressionStateViews.helpers';
 import { checkDate, checkReason, checkRef, checkUuid, hasErrors, REASON_MAX, REF_HELP, UUID_HELP, type FieldErrors } from './progression-validation';
 import { useProgressionAction, useProgressionLoad } from './useProgressionRequest';
 

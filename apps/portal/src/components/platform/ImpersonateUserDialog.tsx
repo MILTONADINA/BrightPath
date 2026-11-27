@@ -28,10 +28,8 @@ import {
   isReleaseDisabledError,
   isStepUpRequiredCode,
 } from "@/lib/api/step-up-signal";
-import {
-  storeSupportElevation,
-  type SupportElevationStartResponse,
-} from "@/components/platform/SupportElevationBanner";
+import type { SupportElevationStartResponse } from "@/components/platform/SupportElevationBanner";
+import { storeSupportElevation } from "@/components/platform/SupportElevationBanner.helpers";
 
 /** Mirrors StartImpersonationDto.reason @MaxLength(2000). */
 export const IMPERSONATION_REASON_MAX_LENGTH = 2000;

@@ -10,16 +10,10 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
-import { useAuth } from '@/contexts/AuthContext';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import {
-  classifyAlumniOutcomesError,
-  type AlumniOutcomesError,
-  type MetricDefinitionElement,
-} from '@/lib/api/alumni-outcomes';
+import { classifyAlumniOutcomesError } from '@/lib/api/alumni-outcomes';
+import { stateForError } from './OutcomeStates.helpers';
 
 /** Roles the backend admits on every alumni-outcomes route (presentation only). */
-const ADMIN_ROLES = ['admin', 'principal'];
 
 export interface OutcomeScope {
   orgId: string | null;
@@ -27,42 +21,7 @@ export interface OutcomeScope {
   isOnline: boolean;
 }
 
-export function useOutcomeScope(): OutcomeScope {
-  const auth = useAuth();
-  const isOnline = useOnlineStatus();
-  const orgId = auth.getCurrentOrganizationId?.() ?? null;
-  const isAdmin = auth.hasAnyRole?.(ADMIN_ROLES) ?? false;
-  return { orgId, isAdmin, isOnline };
-}
-
-/** Plain-language names for each definition element (FR-001). */
-export const ELEMENT_LABELS: Record<MetricDefinitionElement, string> = {
-  event_inventory_ref: 'approved event and source inventory',
-  purpose: 'purpose',
-  legal_basis_ref: 'legal basis',
-  population: 'subject population',
-  denominator_rule: 'denominator rule',
-  nonresponse_rule: 'nonresponse rule',
-  window: 'effective window',
-  retention: 'retention and deletion',
-  min_cohort: 'minimum cohort (at least 10)',
-  access_rule: 'access rule',
-  correction_route: 'correction route',
-  kill_switch_owner_ref: 'kill switch owner',
-};
-
-export function nameElements(elements: readonly MetricDefinitionElement[]): string {
-  return elements.map((e) => ELEMENT_LABELS[e] ?? e).join(', ');
-}
-
 export type OutcomeViewState = 'loading' | 'empty' | 'error' | 'offline' | 'denied' | 'disabled' | 'no-scope';
-
-export function stateForError(error: AlumniOutcomesError): OutcomeViewState {
-  if (error.kind === 'OFFLINE') return 'offline';
-  if (error.kind === 'DENIED') return 'denied';
-  if (error.kind === 'DISABLED') return 'disabled';
-  return 'error';
-}
 
 const COPY: Record<Exclude<OutcomeViewState, 'loading'>, { severity: 'info' | 'warning' | 'error'; title: string; body: string }> = {
   empty: { severity: 'info', title: 'Nothing to show yet', body: 'No data has been reported for this view.' },
@@ -108,16 +67,4 @@ export function OutcomeStateNotice({
 /** One-call helper: render the state for a failed query. */
 export function OutcomeErrorNotice({ error, label, onRetry }: { error: unknown; label: string; onRetry?: () => void }) {
   return <OutcomeStateNotice state={stateForError(classifyAlumniOutcomesError(error))} label={label} onRetry={onRetry} />;
-}
-
-export function formatAsOf(value: string | null | undefined): string {
-  if (!value) return 'As of: not reported';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? 'As of: not reported' : `As of ${d.toLocaleDateString()}`;
-}
-
-export function formatDay(value: string | null | undefined): string {
-  if (!value) return 'not reported';
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? 'not reported' : d.toLocaleDateString();
 }

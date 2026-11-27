@@ -30,11 +30,8 @@ import {
   useProfileEvidenceCells,
   type ProfileEvidenceCells,
 } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import {
-  OnlineOnlyNotice,
-  ProfileEvidenceGate,
-  profileLine,
-} from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { OnlineOnlyNotice, ProfileEvidenceGate } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import {
   EvidenceCellTable,
   type EvidenceRow,
@@ -57,7 +54,7 @@ interface LanguageOption {
 }
 
 /** Profile language cells first, then tenant-listed languages without a cell. */
-export function languageRows(
+function languageRows(
   evidence: Pick<ProfileEvidenceCells, "cellsOf" | "statusOf">,
   tenantLocales: readonly LanguageOption[],
 ): EvidenceRow[] {

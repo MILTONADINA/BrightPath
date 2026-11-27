@@ -10,23 +10,13 @@ import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import type { CompetencyAwardDecision } from '../competency-attempts/competency-contract';
 import { DECISION_LABELS, shortRef } from '../competency-attempts/competency-copy';
+import { orderDecisions } from './AwardDecisionHistory.helpers';
 
 export interface AwardDecisionHistoryProps {
   decisions: CompetencyAwardDecision[];
   isPending: boolean;
   /** The history read is unavailable; only decisions recorded in this session are listed. */
   partial: boolean;
-}
-
-/** Newest first; the newest record is the base of the next decision. */
-export function orderDecisions(decisions: CompetencyAwardDecision[]): CompetencyAwardDecision[] {
-  return [...decisions].sort((a, b) => b.created_at.localeCompare(a.created_at));
-}
-
-export function latestDecisionId(decisions: CompetencyAwardDecision[]): string | null {
-  const superseded = new Set(decisions.map((d) => d.supersedes).filter(Boolean));
-  const heads = decisions.filter((d) => !superseded.has(d.id));
-  return orderDecisions(heads)[0]?.id ?? null;
 }
 
 function evidenceCount(evidence: unknown): number | null {

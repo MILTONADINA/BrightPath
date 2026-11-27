@@ -8,11 +8,8 @@ const post = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: (...a: unknown[]) => post(...a) } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => 'org-a' }) }));
 
-import {
-  RequireOperation,
-  RevokedEntitlementNavigation,
-  filterEntitledActions,
-} from '@/pages/principal/RevokedEntitlementNavigation';
+import { RequireOperation, RevokedEntitlementNavigation } from '@/pages/principal/RevokedEntitlementNavigation';
+import { filterEntitledActions } from '@/pages/principal/RevokedEntitlementNavigation.helpers';
 
 const actions = [
   { label: 'Approvals', to: '/principal/approvals', operationId: 'approvals.request.decide' },

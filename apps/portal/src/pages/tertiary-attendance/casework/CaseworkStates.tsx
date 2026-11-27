@@ -3,18 +3,14 @@
  * labels for the feature 86 casework panels. Status is always text plus an
  * icon, never colour alone; async results are announced through aria-live.
  */
-import { useCallback, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Alert, AlertTitle, Box, Chip, Skeleton, Stack, Typography } from '@mui/material';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import ErrorOutline from '@mui/icons-material/ErrorOutline';
 import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
-import {
-  CaseworkApiError,
-  newCaseworkIntent,
-  toCaseworkError,
-} from '@/lib/api/tertiary-attendance-casework-api';
+import { CaseworkApiError } from '@/lib/api/tertiary-attendance-casework-api';
 import { errorMessage, t } from './casework-messages';
 
 export type StatusTone = 'ok' | 'pending' | 'denied' | 'error' | 'info';
@@ -115,18 +111,6 @@ export function PanelSection({ title, children }: { title: string; children: Rea
   );
 }
 
-/**
- * One intent per logical request: the same intent id is reused on retry, and
- * renewed only after success or when the caller starts a new request.
- */
-export function useCaseworkIntent() {
-  const ref = useRef<string>(newCaseworkIntent());
-  const renew = useCallback(() => {
-    ref.current = newCaseworkIntent();
-  }, []);
-  return { current: () => ref.current, renew };
-}
-
 export interface CaseworkAction<T> {
   pending: boolean;
   error: CaseworkApiError | null;
@@ -135,31 +119,3 @@ export interface CaseworkAction<T> {
   reset: () => void;
   setResult: (value: T | null) => void;
 }
-
-export function useCaseworkAction<T>(): CaseworkAction<T> {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<CaseworkApiError | null>(null);
-  const [result, setResult] = useState<T | null>(null);
-  const run = useCallback(async (fn: () => Promise<T>) => {
-    setPending(true);
-    setError(null);
-    try {
-      const value = await fn();
-      setResult(value);
-      return value;
-    } catch (e) {
-      setError(toCaseworkError(e));
-      return null;
-    } finally {
-      setPending(false);
-    }
-  }, []);
-  const reset = useCallback(() => {
-    setError(null);
-    setResult(null);
-  }, []);
-  return { pending, error, result, run, reset, setResult };
-}
-
-export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (value: string) => UUID_PATTERN.test(value.trim());

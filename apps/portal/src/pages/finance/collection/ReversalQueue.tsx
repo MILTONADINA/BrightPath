@@ -25,13 +25,8 @@ import {
   type ReversalRecord,
 } from './collection-reversal-api';
 import { classifyCollectionError } from './collection-errors';
-import {
-  CollectionEmpty,
-  CollectionFailureNotice,
-  CollectionLoading,
-  MoneyText,
-  TARGET_SX,
-} from './CollectionStates';
+import { CollectionEmpty, CollectionFailureNotice, CollectionLoading, MoneyText } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
 function DecisionRow({

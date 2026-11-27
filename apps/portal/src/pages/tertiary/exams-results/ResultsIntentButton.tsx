@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { Button, type ButtonProps } from '@mui/material';
 import type { TertiaryExamApiError } from '@/lib/api/tertiary-exams-results';
-import { asExamError, useExamIntent } from './ExamScreenStates';
+import { asExamError, useExamIntent } from './ExamScreenStates.helpers';
 
 interface Props<T> extends Omit<ButtonProps, 'onClick' | 'onError'> {
   run: (intentId: string) => Promise<T>;

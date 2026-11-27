@@ -19,7 +19,8 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { getDeviceStatusBadge } from '@/pages/support/it/ITTabContent.helpers';
 import { ICT_CAPABILITIES, type IctDevice } from './ict-types';
 import { shortRef } from './ict-format';
-import { IctLoadMore, IctQueryState, ICT_TARGET_SX } from './IctViewStates';
+import { IctLoadMore, IctQueryState } from './IctViewStates';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 import { DeviceDialog } from './DeviceDialog';
 import { CustodyHistoryDrawer } from './CustodyHistoryDrawer';
 

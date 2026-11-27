@@ -17,7 +17,8 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import { getCaseWorkspace } from './employmentApi';
 import { classifyEmploymentError } from './employmentErrors';
-import { DeniedState, ErrorState, LoadingState, OfflineState, StatusChip, useOnline } from './components/PageStates';
+import { DeniedState, ErrorState, LoadingState, OfflineState, StatusChip } from './components/PageStates';
+import { useOnline } from './components/PageStates.helpers';
 import { CaseTabPanel } from './components/workspace/CaseTabPanel';
 import { TAB_LABELS, WORKSPACE_TABS, parseWorkspace, shortRef, type WorkspaceTab } from './components/workspace/workspaceModel';
 

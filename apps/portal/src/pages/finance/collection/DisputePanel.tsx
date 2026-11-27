@@ -22,18 +22,13 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { listDisputes } from './collection-adjustments-api';
 import { classifyCollectionError } from './collection-errors';
 import type { DisputeStatus } from './collection-types';
-import {
-  CollectionEmpty,
-  CollectionFailureNotice,
-  CollectionLoading,
-  MoneyText,
-  TARGET_SX,
-} from './CollectionStates';
+import { CollectionEmpty, CollectionFailureNotice, CollectionLoading, MoneyText } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { DisputeOpenForm, DisputeResolveForm } from './DisputeForms';
 
-export const DISPUTE_PANEL_KEY = ['finance-collection', 'disputes'] as const;
+const DISPUTE_PANEL_KEY = ['finance-collection', 'disputes'] as const;
 
-export const DISPUTE_STATUS_TEXT: Record<DisputeStatus, string> = {
+const DISPUTE_STATUS_TEXT: Record<DisputeStatus, string> = {
   open: 'Open, amount held',
   upheld: 'Upheld',
   rejected: 'Rejected',

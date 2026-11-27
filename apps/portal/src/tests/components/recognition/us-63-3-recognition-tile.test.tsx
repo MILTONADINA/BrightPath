@@ -16,10 +16,8 @@ const online = vi.hoisted(() => ({ value: true }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: mockGet } }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
-import {
-  REDUCED_MOTION_SX,
-  RecognitionBadgeTile,
-} from '@/components/recognition/RecognitionBadgeTile';
+import { RecognitionBadgeTile } from '@/components/recognition/RecognitionBadgeTile';
+import { REDUCED_MOTION_SX } from '@/components/recognition/RecognitionBadgeTile.helpers';
 import { RecognitionHistory } from '@/components/recognition/RecognitionHistory';
 import { StudentRecognitionSection } from '@/components/recognition/StudentRecognitionSection';
 import { recognitionVersionChain } from '@/lib/api/recognition';

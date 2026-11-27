@@ -16,21 +16,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import type { AlumniDirectoryFilters } from '@/lib/api/alumni-directory';
-import { useFocusReturn } from '../mentorship/mentorship-ui';
+import { useFocusReturn } from '../mentorship/mentorship-ui.helpers';
 import { AlumniDirectoryProfileDialog } from './AlumniDirectoryProfileDialog';
 import { DirectoryFilterChips } from './DirectoryFilterChips';
 import { DIRECTORY_ERROR_TEXT } from './directory-errors';
-import {
-  allowedFiltersFromServer,
-  DIRECTORY_TARGET_SX,
-  DIRECTORY_TEXT,
-  DirectoryCountLine,
-  DirectoryErrorNotice,
-  DirectoryNotice,
-  DirectoryPrivacyNote,
-  DirectoryResultCard,
-  pruneFilters,
-} from './directory-ui';
+import { DirectoryCountLine, DirectoryErrorNotice, DirectoryNotice, DirectoryPrivacyNote, DirectoryResultCard } from './directory-ui';
+import { allowedFiltersFromServer, DIRECTORY_TARGET_SX, DIRECTORY_TEXT, pruneFilters } from './directory-ui.helpers';
 import { useDirectorySearch, type DirectoryView } from './useDirectorySearch';
 
 export interface AlumniDirectorySearchProps {

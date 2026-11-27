@@ -21,7 +21,8 @@ import {
   type MessageVersion,
   type VersionsError,
 } from "./versionsApi";
-import { VersionsErrorAlert, formatTime } from "./versionsShared";
+import { VersionsErrorAlert } from "./versionsShared";
+import { formatTime } from "./versionsShared.helpers";
 
 const KIND_LABEL: Record<string, string> = {
   ORIGINAL: "Original",

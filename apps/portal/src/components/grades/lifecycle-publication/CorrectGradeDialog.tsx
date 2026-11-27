@@ -13,14 +13,11 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import {
-  ACADEMIC_DECIMAL_PATTERN,
-  ACADEMIC_REASON_MAX,
-  correctGradeVersion,
-  type GradeVersionView,
-} from '@/lib/api/academic-publication/grade-publication';
-import { formatGradeValue, LifecycleErrorAlert } from './LifecycleAlerts';
+import { ACADEMIC_REASON_MAX, correctGradeVersion, type GradeVersionView } from '@/lib/api/academic-publication/grade-publication';
+import { LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { useIntentAction } from './useIntentAction';
+import { validateCorrection } from './CorrectGradeDialog.helpers';
 
 interface Props {
   open: boolean;
@@ -36,19 +33,6 @@ interface CorrectionPayload {
   versionId: string;
   value: string;
   reason: string;
-}
-
-export function validateCorrection(value: string, reason: string, maxValue: string | null) {
-  const errors: { value?: string; reason?: string } = {};
-  const v = value.trim();
-  if (!v) errors.value = 'Enter the corrected value';
-  else if (!ACADEMIC_DECIMAL_PATTERN.test(v)) errors.value = 'Use a plain decimal, e.g. 47 or 47.5';
-  else if (maxValue !== null && Number(v) > Number(maxValue))
-    errors.value = `The value cannot exceed ${maxValue}`;
-  if (!reason.trim()) errors.reason = 'A reason is required for every correction';
-  else if (reason.length > ACADEMIC_REASON_MAX)
-    errors.reason = `At most ${ACADEMIC_REASON_MAX} characters`;
-  return errors;
 }
 
 export function CorrectGradeDialog({ open, version, onClose, onCorrected, onStale }: Props) {

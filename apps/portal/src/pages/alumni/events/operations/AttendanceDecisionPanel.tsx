@@ -26,7 +26,8 @@ import type {
   AlumniCheckIn,
 } from '@/lib/api/alumni-event-operations';
 import { useDecideAlumniAttendance } from '@/hooks/useAlumniEventOperations';
-import { EmptyState, OperationNotice, TARGET_SX } from './OperationsUi';
+import { EmptyState, OperationNotice } from './OperationsUi';
+import { TARGET_SX } from './OperationsUi.helpers';
 import { evidenceFor, type Participant } from './participants';
 
 const DECISION_LABEL: Record<AlumniAttendanceDecisionValue, string> = { ATTENDED: 'Present', NO_SHOW: 'No-show' };

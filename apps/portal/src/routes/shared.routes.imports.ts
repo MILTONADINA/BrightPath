@@ -3,6 +3,7 @@
  * Extracted from shared.routes.tsx to keep it under 300 lines.
  */
 
+import { lazy } from "react";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Dashboard & monitoring
@@ -203,3 +204,8 @@ export const ModerationWorkspacePage = lazyWithRetry(() => import("@/pages/commu
 export const EmergencyConsolePage = lazyWithRetry(() => import("@/pages/communication/emergency/EmergencyConsolePage"), "EmergencyConsolePage");
 export const DispatchStatusPage = lazyWithRetry(() => import("@/pages/communication/dispatch/DispatchStatusPage"), "DispatchStatusPage");
 export const CommunicationPreferencesPage = lazyWithRetry(() => import("@/pages/communication/preferences/CommunicationPreferencesPage"), "CommunicationPreferencesPage");
+
+// Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
+export const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
+// BP-LEARNER-ONBOARD-001 (list A row 50): single-learner onboarding.
+export const LearnerOnboardPage = lazy(() => import("@/pages/students/learner-onboard/LearnerOnboardPage"));

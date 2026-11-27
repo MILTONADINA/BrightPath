@@ -24,11 +24,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
 import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import {
-  OnlineOnlyNotice,
-  ProfileEvidenceGate,
-  profileLine,
-} from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { OnlineOnlyNotice, ProfileEvidenceGate } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import {
   CohortEmpty,
   CohortError,
@@ -42,7 +39,7 @@ interface PreferenceOption {
   icon: ElementType;
 }
 
-export const ACCESSIBILITY_OPTIONS: readonly PreferenceOption[] = [
+const ACCESSIBILITY_OPTIONS: readonly PreferenceOption[] = [
   { key: "large_text", label: "Large text", description: "Increase text size for readability", icon: TextFieldsIcon },
   { key: "high_contrast", label: "High contrast", description: "Use the high-contrast theme", icon: ContrastIcon },
   { key: "focus_indicators", label: "Stronger focus indicators", description: "Make the keyboard focus outline more visible", icon: AccessibilityNewIcon },

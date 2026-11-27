@@ -20,11 +20,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCountryPreset } from "@/hooks/useCountryPreset";
 import { classifyCohortError } from "@/hooks/cohort-profiles/cohort-profiles-api";
 import { useProfileEvidenceCells } from "@/hooks/cohort-profiles/useProfileEvidenceCells";
-import {
-  OnlineOnlyNotice,
-  ProfileEvidenceGate,
-  profileLine,
-} from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { OnlineOnlyNotice, ProfileEvidenceGate } from "@/components/cohort-profiles/ProfileEvidenceGate";
+import { profileLine } from "@/components/cohort-profiles/ProfileEvidenceGate.helpers";
 import { EvidenceStatusChip } from "@/components/cohort-profiles/EvidenceStatusChip";
 import {
   EvidenceCellTable,

@@ -24,14 +24,8 @@ import {
   type HrMatchClass,
 } from '@/lib/api/hr-employments';
 import { classifyEmploymentError, type EmploymentError } from './employmentErrors';
-import {
-  EmploymentDenied,
-  EmploymentDisabled,
-  EmploymentEmpty,
-  EmploymentErrorAlert,
-  EmploymentLoading,
-  wrapTextSx,
-} from './EmploymentStatePanels';
+import { EmploymentDenied, EmploymentDisabled, EmploymentEmpty, EmploymentErrorAlert, EmploymentLoading } from './EmploymentStatePanels';
+import { wrapTextSx } from './EmploymentStatePanels.helpers';
 import { useDraftIntent } from './useDraftIntent';
 import { isUuid, type FieldErrors } from './employmentForm';
 

@@ -17,11 +17,12 @@ import TableRow from '@mui/material/TableRow';
 import { usePayrollCopy } from '../payrollCopy';
 import type { PayrollRunSummary } from '../payrollTypes';
 import { formatPayrollMoney } from '../payrollMoney';
-import { PayrollMoney, visuallyHidden } from './PayrollStates';
+import { PayrollMoney } from './PayrollStates';
+import { visuallyHidden } from './PayrollStates.helpers';
 
 export const PAYROLL_BASE_PATH = '/staff/payroll';
 
-export function payrollRunPath(runId: string): string {
+function payrollRunPath(runId: string): string {
   return `${PAYROLL_BASE_PATH}/runs/${encodeURIComponent(runId)}`;
 }
 

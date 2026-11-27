@@ -24,16 +24,10 @@ import {
   type EnabledActivityOperations,
   type RecognitionState,
 } from './activitiesApi';
-import { OnlineOnlyNotice, StateChip, useSingleFlightIntent } from './ActivityPanelStates';
-import {
-  PublicationWithdrawDialog,
-  PublishBlockAlert,
-  publishBlockFor,
-  ReviewFactsView,
-  useReviewFacts,
-  type PublishBlock,
-  type ReviewFactsLoader,
-} from './publicationReview';
+import { OnlineOnlyNotice, StateChip } from './ActivityPanelStates';
+import { useSingleFlightIntent } from './ActivityPanelStates.helpers';
+import { PublicationWithdrawDialog, PublishBlockAlert, ReviewFactsView, type PublishBlock, type ReviewFactsLoader } from './publicationReview';
+import { publishBlockFor, useReviewFacts } from './publicationReview.helpers';
 
 interface Props {
   resultId: string;

@@ -47,6 +47,9 @@ export class BffSessionClient {
   /** Bumped by every local end of session; stale completions are discarded. */
   #epoch = 0;
   #lastPrincipalId: string | null = null;
+  /** Sign-ins STARTED on this client; a reply sent under an older one belongs to a replaced session. */
+  #signIns = 0;
+  readonly signInGeneration = (): number => this.#signIns;
 
   readonly #core;
   readonly #purge: SessionPurge;
@@ -146,6 +149,7 @@ export class BffSessionClient {
   }
 
   async login(email: string, password: string): Promise<BffLoginResult> {
+    this.#signIns += 1;
     // Never login over an in-flight end of session.
     if (this.#ending) await this.#ending.catch(() => undefined);
     // An unconfirmed earlier logout must be reconciled first, or it would revoke the new session.

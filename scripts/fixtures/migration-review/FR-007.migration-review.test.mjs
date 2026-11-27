@@ -209,7 +209,10 @@ test('the committed baseline pins the 264 pre-existing files of 68076acae8 by na
 // pin holds on the live chain and that every reported problem is a reviewed finding.
 test('the live migration chain matches the committed population; every problem is a reviewed finding', () => {
   const files = readMigrationDir(join(ROOT, 'supabase', 'migrations'));
-  const result = evaluate(files, BASELINE);
+  // The gate evaluates with the pinned STATE registry, as main() does.
+  const historyRegistry = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-history-classification.json'), 'utf8'));
+  const result = evaluate(files, BASELINE, { historyRegistry });
+  assert.equal(result.stateTables.size, 18);
   assert.equal(result.preexistingFiles.size, 264);
   assert.deepEqual(classifyPopulation(files, BASELINE.preexisting).problems, []);
   assert.equal(result.problems.length, result.findings.length - result.accepted.length);

@@ -1,5 +1,5 @@
 {
-  "note": "FR-007 / FR-015 fixtures for scripts/check-migration-review.mjs --selftest. Each case is a migration directory reviewed in full; the value is the exact set of table:REASON findings it must yield.",
+  "note": "FR-007 / FR-015 fixtures for scripts/check-migration-review.mjs --selftest. Each case is a migration directory reviewed in full; the value is the exact set of table:REASON findings it must yield. A case directory may hold history-classification.json {registry, pin}: the STATE registry and the baseline pin it is evaluated with.",
   "cases": {
     "good": [],
     "no-rls": ["fixture_no_rls:RLS_DISABLED"],
@@ -19,6 +19,13 @@
     ],
     "dynamic-ddl": ["*:DYNAMIC_DDL", "fixture_dynamic:POLICY_MISSING", "fixture_dynamic:RLS_DISABLED"],
     "later-fix": [],
-    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED"]
+    "disabled-later": ["fixture_disabled:POLICY_MISSING", "fixture_disabled:RLS_DISABLED"],
+    "history-state-registered": [],
+    "history-state-unpinned": [
+      "fixture_payment_holds:HISTORY_NOT_APPEND_ONLY",
+      "fixture_webhook_subscriptions:HISTORY_NOT_APPEND_ONLY"
+    ],
+    "history-state-unregistered": ["fixture_payment_holds:HISTORY_NOT_APPEND_ONLY"],
+    "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"]
   }
 }

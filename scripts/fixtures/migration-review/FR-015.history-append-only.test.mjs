@@ -13,9 +13,12 @@ import {
   FEATURE_14_HISTORY_TABLES,
   evaluate,
   historyClassOf,
+  historyClassificationPin,
+  historyClassificationSelftest,
   historyDebt,
   isAppendOnly,
   populationOf,
+  readMigrationDir,
   replay,
 } from '../../check-migration-review.mjs';
 
@@ -139,4 +142,101 @@ test('history debt counts pre-existing files by name and content: a changed or b
   assert.deepEqual(result.debt.map((d) => d.table), ['fee_payments']);
   assert.ok(result.findings.some((f) => f.table === 'ledger_lines' && f.reason === 'HISTORY_NOT_APPEND_ONLY'));
   assert.throws(() => historyDebt(replay([old]), '20261110184417'), TypeError);
+});
+
+// ------------------------------------------------------------ gate 73 part 4
+
+const MIGRATIONS = join(ROOT, 'supabase', 'migrations');
+const GUARDS_NAME = '20261127010000_history_append_only_guards.sql';
+const BASELINE = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-review-baseline.json'), 'utf8'));
+const REGISTRY = JSON.parse(readFileSync(join(ROOT, 'scripts', 'migration-history-classification.json'), 'utf8'));
+const GUARDED = [
+  'activity_results', 'alumni_regulator_correction_receipts', 'asset_receipts', 'assignment_result_reads',
+  'export_disclosure_receipts', 'finance_payment_dispute_events', 'grade_conflicts', 'grade_reviews',
+  'university_exam_mark_entries', 'university_exam_result_approvals', 'university_exam_result_decisions',
+  'webhook_mutation_intents',
+];
+// Owned by the HISTORY-BUT-MUTATED follow-up: each needs a design change before a guard.
+const MUTATED = [
+  'grade_appeals', 'grade_publications', 'payouts', 'provider_callback_receipts', 'provider_callback_reconciliations',
+  'research_results', 'research_review_receipts', 'webhook_outbox',
+];
+const chain = readMigrationDir(MIGRATIONS);
+const historyOf = (r) => r.findings.filter((f) => f.reason === 'HISTORY_NOT_APPEND_ONLY').map((f) => f.table).sort();
+const gate = (registry, baseline = BASELINE, files = chain) => evaluate(files, baseline, { historyRegistry: registry });
+
+test('gate 73: the twelve HISTORY tables are append-only after the guard migration, through the feature-14 guard', () => {
+  const r = replay(chain);
+  for (const table of GUARDED) {
+    const t = r.tables.get(table);
+    assert.ok(t, table);
+    assert.equal(isAppendOnly(t, r.functions), true, table);
+    assert.equal(t.triggers.get(`${table}_append_only`)?.fn, 'bp_domain_persistence_append_only_guard', table);
+  }
+});
+
+test('mutation: removing one guard from the migration returns that table to HISTORY_NOT_APPEND_ONLY', () => {
+  const trigger = 'CREATE TRIGGER grade_reviews_append_only\n  BEFORE UPDATE OR DELETE ON public.grade_reviews\n' +
+    '  FOR EACH ROW EXECUTE FUNCTION public.bp_domain_persistence_append_only_guard();';
+  assert.ok(chain.find((f) => f.name === GUARDS_NAME)?.sql.includes(trigger), 'mutation anchor present');
+  const files = chain.map((f) => (f.name === GUARDS_NAME ? { name: f.name, sql: f.sql.replace(trigger, '') } : f));
+  assert.deepEqual(historyOf(gate(REGISTRY, BASELINE, files)), [...MUTATED, 'grade_reviews'].sort());
+});
+
+test('gate 73: with the pinned registry only the eight HISTORY-BUT-MUTATED tables remain history findings', () => {
+  const r = gate(REGISTRY);
+  assert.equal(r.stateTables.size, 18);
+  assert.deepEqual([...r.stateTables].sort(), REGISTRY.entries.map((e) => e.table).sort());
+  assert.deepEqual(historyOf(r), MUTATED);
+  assert.ok(!r.problems.some((p) => /STATE registry/.test(p)), r.problems.filter((p) => /STATE/.test(p)).join('\n'));
+  assert.deepEqual(BASELINE.historyClassification.count, REGISTRY.entries.length);
+  assert.equal(BASELINE.historyClassification.sha256, historyClassificationPin(REGISTRY).sha256);
+});
+
+test('every registered STATE table matches a history pattern only by name and cites a feature specification', () => {
+  for (const e of REGISTRY.entries) {
+    assert.ok(historyClassOf(e.table), `${e.table} matches a history pattern`);
+    assert.ok(!Object.hasOwn(FEATURE_14_HISTORY_TABLES, e.table), `${e.table} is not feature-14 history`);
+    assert.match(e.spec, /^features\/feature-\d{2}-[a-z0-9-]+\.md/);
+    assert.ok(e.why.trim().length >= 40, e.table);
+  }
+});
+
+test('mutation: without the registry, or with a registry edit that is not re-pinned, all 26 tables are history again', () => {
+  const all = [...MUTATED, ...REGISTRY.entries.map((e) => e.table)].sort();
+  assert.deepEqual(historyOf(gate(null)), all);
+  const dropped = { ...REGISTRY, entries: REGISTRY.entries.slice(1) };
+  const edited = gate(dropped);
+  assert.deepEqual(historyOf(edited), all);
+  assert.match(edited.problems.join('\n'), /STATE registry does not match its pin/);
+  const reworded = { ...REGISTRY, entries: REGISTRY.entries.map((e, i) => (i === 0 ? { ...e, why: `${e.why} ` } : e)) };
+  assert.deepEqual(historyOf(gate(reworded)), all, 'a one-character edit of a why breaks the pin');
+  const { historyClassification, ...unpinned } = BASELINE;
+  assert.ok(historyClassification);
+  assert.deepEqual(historyOf(gate(REGISTRY, unpinned)), all);
+});
+
+test('mutation: a stale entry fails even when re-pinned (absent table, guarded table, no pattern)', () => {
+  for (const [table, fragment] of [
+    ['no_such_receipts', 'no such table'],
+    ['grade_reviews', 'already append-only'],
+    ['students', 'matches no history pattern'],
+  ]) {
+    const why = 'A stale entry the gate must refuse even with a matching pin.';
+    const reg = { entries: [...REGISTRY.entries, { table, class: 'STATE', spec: 'features/feature-14-domain-persistence.md:100', why }] };
+    const r = gate(reg, { ...BASELINE, historyClassification: historyClassificationPin(reg) });
+    assert.ok(r.problems.some((p) => p.startsWith(`stale STATE registry entry ${table}: `) && p.includes(fragment)), table);
+  }
+});
+
+test('a `-- history: x=none` header cannot declare a registered table not history', () => {
+  const extra = { name: '20991231000000_declare.sql', sql: '-- history: webhook_subscriptions=none\n' };
+  const r = gate(REGISTRY, BASELINE, [...chain, extra]);
+  assert.ok(historyOf(r).includes('webhook_subscriptions'));
+  assert.match(r.problems.join('\n'), /stale STATE registry entry webhook_subscriptions: history by declaration/);
+  assert.equal(historyClassOf('webhook_subscriptions', { webhook_subscriptions: 'none' }), 'none');
+});
+
+test('the STATE registry selftest cases pass', () => {
+  assert.deepEqual(historyClassificationSelftest(), []);
 });

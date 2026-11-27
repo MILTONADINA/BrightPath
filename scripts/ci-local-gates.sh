@@ -2214,7 +2214,7 @@ node scripts/check-migration-review.mjs --selftest && node scripts/check-migrati
 [ $? -ne 0 ] && fail=1
 node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
 [ $? -ne 0 ] && fail=1
-node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 17
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[74] A local green artifact is never labelled release-ready."

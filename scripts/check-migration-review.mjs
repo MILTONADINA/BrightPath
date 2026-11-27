@@ -35,11 +35,22 @@
  * Baseline `entries` accept a specific {table, reason} finding with a written
  * justification; the list is shrink-only (ceiling) and stale entries fail.
  *
+ * History is decided by the kinds INV-TENANCY-030 lists. A table whose name
+ * merely matches a history pattern may be classified mutable STATE only by an
+ * entry {table, class: "STATE", spec, why} in
+ * scripts/migration-history-classification.json, and only while
+ * baseline.historyClassification pins that list by count and sha256. A
+ * malformed or unpinned registry classifies nothing. A `-- history:` header can
+ * only add history; no declaration says a table is not history. Stale entries
+ * (table absent, no pattern match, history by declaration, not reviewed, or
+ * already append-only/superseding) fail.
+ *
  * Usage:
  *   node scripts/check-migration-review.mjs
  *   node scripts/check-migration-review.mjs --selftest
  *   node scripts/check-migration-review.mjs --migrations-dir <dir> [--review-all]
  *   node scripts/check-migration-review.mjs --print-history-debt
+ *   node scripts/check-migration-review.mjs --print-history-classification-pin
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
@@ -52,6 +63,8 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIGRATIONS_DIR = 'supabase/migrations';
 const BASELINE_FILE = 'scripts/migration-review-baseline.json';
 const FIXTURES_DIR = 'scripts/fixtures/migration-review';
+const HISTORY_CLASSIFICATION_FILE = 'scripts/migration-history-classification.json';
+const FIXTURE_REGISTRY_FILE = 'history-classification.json';
 const MIGRATION_NAME = /^\d{14}_[A-Za-z0-9_]+\.sql$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
@@ -385,6 +398,101 @@ export function hasSupersedingColumn(t) {
   return [...t.columns].some((c) => SUPERSEDING_COLUMN.test(c));
 }
 
+// ------------------------------------------------- STATE classification
+
+export const STATE_WHY_MIN = 40;
+const TABLE_NAME = /^[a-z_][a-z0-9_]*$/;
+const SPEC_CITATION = /^features\/feature-\d{2}-[a-z0-9-]+\.md(?::\d+|\s+FR-\d{3}\b)/;
+const ENTRY_KEYS = ['class', 'spec', 'table', 'why'];
+
+/** Order-independent digest of registry entries: sha256 over the table-sorted JSON [table, class, spec, why] lines. */
+export function historyClassificationDigest(entries) {
+  const lines = entries.map((e) => [e.table, `${JSON.stringify([e.table, e.class, e.spec, e.why])}\n`])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return createHash('sha256').update(lines.map(([, line]) => line).join('')).digest('hex');
+}
+
+/** The {count, sha256} pin of a registry's entries. */
+export function historyClassificationPin(registry) {
+  const entries = Array.isArray(registry?.entries) ? registry.entries : [];
+  return { count: entries.length, sha256: historyClassificationDigest(entries) };
+}
+
+/** True when the table is history by declaration (feature 14 or a `-- history:` header), not by name pattern. */
+function historyByDeclaration(table, declared) {
+  return Object.hasOwn(declared, table) || Object.hasOwn(FEATURE_14_HISTORY_TABLES, table);
+}
+
+/**
+ * FR-015: pattern-matching tables a pinned registry classifies STATE.
+ * `specExists(path)` optionally confirms that each cited specification file exists.
+ * Returns { stateTables: Set<table>, problems: string[] }; a malformed or unpinned registry classifies nothing.
+ */
+export function classifyHistoryRegistry(registry, pin, { specExists } = {}) {
+  const problems = [];
+  const none = () => ({ stateTables: new Set(), problems });
+  if (registry === undefined || registry === null) {
+    if (pin) problems.push('baseline.historyClassification is pinned but the STATE registry is missing; every pattern match is history');
+    return none();
+  }
+  if (!Array.isArray(registry.entries)) {
+    problems.push('STATE registry must list {table, class, spec, why} entries; every pattern match is history');
+    return none();
+  }
+  const seen = new Set();
+  for (const e of registry.entries) {
+    const keys = e && typeof e === 'object' ? Object.keys(e).sort() : [];
+    const ok = JSON.stringify(keys) === JSON.stringify(ENTRY_KEYS)
+      && typeof e.table === 'string' && TABLE_NAME.test(e.table) && !seen.has(e.table)
+      && e.class === 'STATE'
+      && typeof e.spec === 'string' && SPEC_CITATION.test(e.spec)
+      && typeof e.why === 'string' && e.why.trim().length >= STATE_WHY_MIN;
+    if (!ok) {
+      problems.push(`STATE registry has a malformed or duplicate entry ${JSON.stringify(e)} (needs table, class STATE, ` +
+        `a features/ citation with :line or FR-id, and a why of ${STATE_WHY_MIN}+ chars); every pattern match is history`);
+      return none();
+    }
+    if (specExists && !specExists(e.spec.split(/[:\s]/)[0])) {
+      problems.push(`STATE registry entry ${e.table} cites a missing specification ${e.spec}; every pattern match is history`);
+      return none();
+    }
+    seen.add(e.table);
+  }
+  if (!pin || typeof pin.count !== 'number' || typeof pin.sha256 !== 'string') {
+    problems.push('STATE registry is not pinned by baseline.historyClassification {count, sha256}; every pattern match is history');
+    return none();
+  }
+  const got = historyClassificationPin(registry);
+  if (got.count !== pin.count || got.sha256 !== pin.sha256) {
+    problems.push(`STATE registry does not match its pin (count ${got.count}, sha256 ${got.sha256}; pinned ` +
+      `${pin.count}, ${pin.sha256}); every pattern match is history`);
+    return none();
+  }
+  return { stateTables: seen, problems };
+}
+
+/** The history class of a table after the pinned STATE registry; declared history is never classified STATE. */
+export function historyKindOf(table, declared = {}, stateTables = new Set()) {
+  const cls = historyClassOf(table, declared);
+  if (cls && stateTables.has(table) && !historyByDeclaration(table, declared)) return null;
+  return cls;
+}
+
+/** Stale STATE entries: each must name a reviewed, pattern-matching, unguarded table. */
+export function staleStateEntries(stateTables, replayed, reviewedFiles) {
+  const problems = [];
+  for (const table of [...stateTables].sort()) {
+    const t = replayed.tables.get(table);
+    const stale = (why) => problems.push(`stale STATE registry entry ${table}: ${why} (delete it and re-pin)`);
+    if (!t) stale('no such table in the replayed schema');
+    else if (historyByDeclaration(table, replayed.declaredHistory)) stale('history by declaration cannot be classified STATE');
+    else if (!historyClassOf(table)) stale('its name matches no history pattern');
+    else if (!reviewedFiles.has(t.file)) stale(`created by pre-existing ${t.file}, not a reviewed migration`);
+    else if (isAppendOnly(t, replayed.functions) || hasSupersedingColumn(t)) stale('already append-only or superseding');
+  }
+  return problems;
+}
+
 /** Review one table; returns [{table, file, reason, detail}]. */
 export function reviewTable(t, ctx) {
   const out = [];
@@ -410,7 +518,7 @@ export function reviewTable(t, ctx) {
     if (!hasIndexLeading(t, path)) add('INDEX_MISSING', `no index leading with (${path.join(', ')})`);
   }
   if (!ctx.headers.get(t.file)?.restore) add('RESTORE_PATH_MISSING', `${t.file} declares no "-- Restore path:" or "-- Forward recovery:" note`);
-  const cls = historyClassOf(t.name, ctx.declaredHistory);
+  const cls = historyKindOf(t.name, ctx.declaredHistory, ctx.stateTables);
   if (cls && !isAppendOnly(t, ctx.functions) && !hasSupersedingColumn(t)) {
     add('HISTORY_NOT_APPEND_ONLY', `${cls} history needs a raising BEFORE UPDATE OR DELETE trigger or a superseding-version column`);
   }
@@ -502,9 +610,11 @@ export function classifyPopulation(files, preexisting) {
  * Full evaluation. `baseline` = {preexisting:{count, sha256, files:[{name, sha256}]}|null, ceiling, entries,
  * historyDebtCeiling}. `preexisting: null` reviews every file. The retired timestamp cutoff `reviewFrom`
  * is refused unless it is the legacy review-all value '0'.
- * Returns { problems: string[], findings, accepted, debt, reviewed, preexistingFiles }.
+ * Returns { problems: string[], findings, accepted, debt, reviewed, preexistingFiles, stateTables }.
+ * `options.historyRegistry` is the parsed STATE registry (absent: nothing is classified STATE), pinned by
+ * `baseline.historyClassification` {count, sha256}; `options.specExists` checks the registry's citations.
  */
-export function evaluate(files, baseline) {
+export function evaluate(files, baseline, options = {}) {
   const problems = [];
   if (Object.hasOwn(baseline, 'reviewFrom') && String(baseline.reviewFrom) !== '0') {
     problems.push('baseline.reviewFrom is retired: pre-existing migrations are identified by {name, sha256} pairs in baseline.preexisting.files, not by a timestamp cutoff');
@@ -515,6 +625,11 @@ export function evaluate(files, baseline) {
   const { preexistingFiles } = population;
   const replayed = replay(files);
   const reviewedFiles = new Set(names.filter((n) => !preexistingFiles.has(n)));
+  const registry = classifyHistoryRegistry(options.historyRegistry, baseline.historyClassification, options);
+  problems.push(...registry.problems);
+  const { stateTables } = registry;
+  problems.push(...staleStateEntries(stateTables, replayed, reviewedFiles));
+  const ctx = { ...replayed, stateTables };
   const findings = [];
   for (const d of replayed.dynamic) {
     if (reviewedFiles.has(d.file)) findings.push({ table: '*', file: d.file, reason: 'DYNAMIC_DDL', detail: 'DO block or EXECUTE; RLS and policies must be static' });
@@ -523,7 +638,7 @@ export function evaluate(files, baseline) {
   for (const t of replayed.tables.values()) {
     if (!reviewedFiles.has(t.file)) continue;
     reviewed.push(t.name);
-    findings.push(...reviewTable(t, replayed));
+    findings.push(...reviewTable(t, ctx));
   }
   const entries = Array.isArray(baseline.entries) ? baseline.entries : [];
   if (entries.length > Number(baseline.ceiling ?? 0)) {
@@ -547,7 +662,7 @@ export function evaluate(files, baseline) {
   if (typeof baseline.historyDebtCeiling === 'number' && debt.length > baseline.historyDebtCeiling) {
     problems.push(`FR-015 history debt grew to ${debt.length} above the pinned ceiling ${baseline.historyDebtCeiling}`);
   }
-  return { problems, findings, accepted, debt, reviewed, preexistingFiles };
+  return { problems, findings, accepted, debt, reviewed, preexistingFiles, stateTables };
 }
 
 // ------------------------------------------------------------------- io
@@ -568,13 +683,26 @@ function loadBaseline() {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+/** The parsed STATE registry, or null when the file is absent. Unparseable JSON throws. */
+function loadHistoryRegistry(path = join(REPO_ROOT, HISTORY_CLASSIFICATION_FILE)) {
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+}
+
+const specExists = (rel) => existsSync(join(REPO_ROOT, rel));
+
 /** Each fixture directory under scripts/fixtures/migration-review/ is reviewed in full against expected.json. */
 export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
   const failures = [];
   const expected = JSON.parse(readFileSync(join(fixturesRoot, 'expected.json'), 'utf8'));
   for (const [dir, want] of Object.entries(expected.cases)) {
     const files = readMigrationDir(join(fixturesRoot, dir));
-    const { findings } = evaluate(files, { preexisting: null, ceiling: 0, entries: [] });
+    // A case may carry {registry, pin}: the STATE registry and the pin its baseline would hold.
+    const fixture = loadHistoryRegistry(join(fixturesRoot, dir, FIXTURE_REGISTRY_FILE));
+    const { findings } = evaluate(
+      files,
+      { preexisting: null, ceiling: 0, entries: [], historyClassification: fixture?.pin },
+      { historyRegistry: fixture?.registry },
+    );
     const got = [...new Set(findings.map((f) => `${f.table}:${f.reason}`))].sort();
     const exp = [...want].sort();
     if (JSON.stringify(got) !== JSON.stringify(exp)) {
@@ -582,6 +710,7 @@ export function selftest(fixturesRoot = join(REPO_ROOT, FIXTURES_DIR)) {
     }
   }
   failures.push(...populationSelftest());
+  failures.push(...historyClassificationSelftest());
   return failures;
 }
 
@@ -624,6 +753,68 @@ export function populationSelftest() {
   return failures;
 }
 
+/** STATE registry cases: only a pinned, cited, non-stale entry takes a pattern match out of history. */
+export function historyClassificationSelftest() {
+  const failures = [];
+  const check = (label, ok) => { if (!ok) failures.push(`history classification: ${label}`); };
+  const table = (name) => `-- Restore path: additive.
+CREATE TABLE public.${name} (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, organization_id uuid NOT NULL);
+CREATE INDEX idx_${name}_scope ON public.${name} (tenant_id, organization_id);
+ALTER TABLE public.${name} ENABLE ROW LEVEL SECURITY;
+CREATE POLICY ${name}_deny ON public.${name} FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);\n`;
+  const files = [{ name: '20990101000000_state.sql', sql: table('fixture_webhook_subscriptions') + table('fixture_payment_holds') }];
+  const why = 'Subscription configuration that compare-and-set edits update by design.';
+  const entry = { table: 'fixture_webhook_subscriptions', class: 'STATE', spec: 'features/feature-76-provider-webhook-delivery.md:215', why };
+  const registry = { entries: [entry] };
+  const run = (reg, pin, more = []) => {
+    const r = evaluate([...files, ...more], { preexisting: null, ceiling: 0, entries: [], historyClassification: pin }, { historyRegistry: reg });
+    return { history: r.findings.filter((f) => f.reason === 'HISTORY_NOT_APPEND_ONLY').map((f) => f.table).sort(), problems: r.problems };
+  };
+  const none = run(null, undefined);
+  check('an unregistered pattern-matching table is HISTORY_NOT_APPEND_ONLY',
+    JSON.stringify(none.history) === JSON.stringify(['fixture_payment_holds', 'fixture_webhook_subscriptions']));
+  const pin = historyClassificationPin(registry);
+  const ok = run(registry, pin);
+  check('a pinned registry entry is not history; the unregistered table still is',
+    JSON.stringify(ok.history) === JSON.stringify(['fixture_payment_holds']) && !ok.problems.some((p) => /STATE registry/.test(p)));
+  const edited = run({ entries: [entry, { ...entry, table: 'fixture_payment_holds' }] }, pin);
+  check('a registry edit without a pin update classifies nothing', edited.history.length === 2
+    && edited.problems.some((p) => p.startsWith('STATE registry does not match its pin')));
+  const unpinned = run(registry, undefined);
+  check('an unpinned registry classifies nothing', unpinned.history.length === 2
+    && unpinned.problems.some((p) => p.startsWith('STATE registry is not pinned')));
+  for (const [label, bad] of [
+    ['a short why', { ...entry, why: 'mutable' }],
+    ['an entry without a specification citation', { ...entry, spec: 'trust me' }],
+    ['a class other than STATE', { ...entry, class: 'HISTORY' }],
+    ['an entry with an extra field', { ...entry, waiver: true }],
+  ]) {
+    const reg = { entries: [bad] };
+    check(`${label} classifies nothing`, run(reg, historyClassificationPin(reg)).history.length === 2);
+  }
+  const guard = `CREATE FUNCTION public.fx_guard() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'x'; END $$;
+CREATE TRIGGER fixture_guarded_receipts_append_only BEFORE UPDATE OR DELETE ON public.fixture_guarded_receipts
+  FOR EACH ROW EXECUTE FUNCTION public.fx_guard();\n`;
+  const staleCases = [
+    ['fixture_absent_receipts', [], 'no such table'],
+    ['fixture_bookmarks', [{ name: '20990101000001_plain.sql', sql: table('fixture_bookmarks') }], 'matches no history pattern'],
+    ['fixture_guarded_receipts', [{ name: '20990101000002_guarded.sql', sql: table('fixture_guarded_receipts') + guard }], 'already append-only'],
+  ];
+  for (const [name, more, fragment] of staleCases) {
+    const reg = { entries: [entry, { ...entry, table: name }] };
+    const r = run(reg, historyClassificationPin(reg), more);
+    check(`a stale entry (${fragment}) fails`, r.problems.some((p) => p.startsWith(`stale STATE registry entry ${name}: `) && p.includes(fragment)));
+  }
+  const declaredNone = { name: '20990101000003_declared.sql', sql: '-- history: fixture_webhook_subscriptions=none\n' };
+  const d = run(registry, pin, [declaredNone]);
+  check('`-- history: x=none` cannot declare a table not history, and outranks the registry',
+    d.history.includes('fixture_webhook_subscriptions')
+    && d.problems.some((p) => p.startsWith('stale STATE registry entry fixture_webhook_subscriptions: history by declaration')));
+  check('`-- history: x=none` alone keeps the table history',
+    run(null, undefined, [declaredNone]).history.includes('fixture_webhook_subscriptions'));
+  return failures;
+}
+
 function argValue(argv, flag) {
   const i = argv.indexOf(flag);
   return i >= 0 ? argv[i + 1] : undefined;
@@ -640,12 +831,15 @@ function main(argv = process.argv.slice(2)) {
     console.log('PASS: migration review selftest (every fixture yields exactly its named reasons; population is name and content)');
     return;
   }
+  if (argv.includes('--print-history-classification-pin')) {
+    console.log(JSON.stringify(historyClassificationPin(loadHistoryRegistry()), null, 2));
+    return;
+  }
   const dir = resolve(argValue(argv, '--migrations-dir') ?? join(REPO_ROOT, MIGRATIONS_DIR));
   const files = readMigrationDir(dir);
-  const baseline = argv.includes('--review-all')
-    ? { preexisting: null, ceiling: 0, entries: [] }
-    : loadBaseline();
-  const result = evaluate(files, baseline);
+  const reviewAll = argv.includes('--review-all');
+  const baseline = reviewAll ? { preexisting: null, ceiling: 0, entries: [] } : loadBaseline();
+  const result = evaluate(files, baseline, reviewAll ? {} : { historyRegistry: loadHistoryRegistry(), specExists });
   if (argv.includes('--print-history-debt')) {
     console.log(JSON.stringify({ count: result.debt.length, debt: result.debt }, null, 2));
     return;
@@ -661,7 +855,7 @@ function main(argv = process.argv.slice(2)) {
   }
   console.log(
     `PASS: migration review - ${result.reviewed.length} reviewed tables, ${result.accepted.length} baselined findings, ` +
-      `${result.debt.length} named FR-015 history debt tables`,
+      `${result.debt.length} named FR-015 history debt tables, ${result.stateTables.size} pinned STATE classifications`,
   );
 }
 

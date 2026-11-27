@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "note": "INV-TENANCY-030 / feature 14 FR-015 registry for scripts/check-migration-review.mjs. The checker names a table history when its name matches a history pattern (historyClassOf). A pattern-matching table created by a reviewed migration is treated as mutable STATE only when it is listed here AND scripts/migration-review-baseline.json historyClassification pins this list by count and sha256 (node scripts/check-migration-review.mjs --print-history-classification-pin). Each entry is {table, class: STATE, spec: <features/ file and :line or FR-id>, why: 40+ chars on what the table holds and what legitimately mutates it}. A malformed or unpinned registry classifies nothing. An entry fails as stale when its table is absent from the replay, matches no history pattern, is history by declaration, is not created by a reviewed migration, or is already append-only or superseding. A table the specification calls immutable, durable history or a receipt of record does not belong here. Reviewed against the specifications in docs/evidence/gate73-part4-history-state-20261126.md.",
+  "entries": [
+    {
+      "table": "audit_chain_heads",
+      "class": "STATE",
+      "spec": "features/feature-78-security-audit.md:44 FR-004",
+      "why": "One head pointer per audit chain scope (last_sequence, last_hash); every audit append updates it under a row lock (backend/src/audit/audit-chain.helper.ts:74). The chained audit facts are the history, the head is not."
+    },
+    {
+      "table": "audit_exceptional_grants",
+      "class": "STATE",
+      "spec": "features/feature-78-security-audit.md:172",
+      "why": "An exceptional audit-access grant with expires_at and revoked_at; approval and revocation update the row (backend/src/audit/audit-access-grant.service.ts:120, :151) and each transition writes an audit disclosure receipt."
+    },
+    {
+      "table": "audit_integrity_leases",
+      "class": "STATE",
+      "spec": "features/feature-78-security-audit.md:221",
+      "why": "A single-holder lease (holder, expires_at) for the scheduled audit integrity pass; acquired by INSERT ... ON CONFLICT DO UPDATE and released by UPDATE (backend/src/audit/audit-integrity-pass.helper.ts:109, :120)."
+    },
+    {
+      "table": "audit_search_snapshots",
+      "class": "STATE",
+      "spec": "features/feature-37-tenant-isolation.md:185",
+      "why": "An opaque, expiring search handle bound to principal, tenant and leaf school; the spec requires expiry to be enforced, so expired handles must be purgeable. It is a working handle over audit data, not an audit fact."
+    },
+    {
+      "table": "auth_mfa_code_receipts",
+      "class": "STATE",
+      "spec": "features/feature-05-auth-ceremonies.md:157 FR-015",
+      "why": "A one-use MFA code replay window (no codes or factor secrets); expired rows are deleted by design (backend/src/auth/web-ceremonies/mfa-replay-receipt.helper.ts:18). 'receipt' matches the financial pattern by name only."
+    },
+    {
+      "table": "finance_payment_disputes",
+      "class": "STATE",
+      "spec": "features/feature-19-finance-collection.md:146 FR-024",
+      "why": "Versioned dispute state (status, version) resolved by compare-and-set update (backend/src/finance-collection/finance-dispute.service.ts:140); the append-only history of the dispute is finance_payment_dispute_events."
+    },
+    {
+      "table": "grade_current_projections",
+      "class": "STATE",
+      "spec": "features/feature-01-academic-publication.md:187 FR-010",
+      "why": "The current-value projection of a grade, upserted on publication and correction and fenced through catch-up (backend/src/academic-publication/grade-projection.helper.ts:29); grade_versions is the immutable history."
+    },
+    {
+      "table": "lms_topic_view_marks",
+      "class": "STATE",
+      "spec": "features/feature-68-lms-forum-model.md:51 FR-002",
+      "why": "A per-viewer view-dedupe marker for bounded forum telemetry; last_counted_at is refreshed by INSERT ... ON CONFLICT DO UPDATE (backend/src/lms/lms-forum-topic-read.helper.ts:52). 'mark' matches the academic pattern by name only."
+    },
+    {
+      "table": "lms_video_callback_holds",
+      "class": "STATE",
+      "spec": "features/feature-72-lms-video-provider.md:70 FR-003",
+      "why": "A holding queue for authenticated video callbacks whose session is not reconciled yet; each hold settles from held to applied or rejected with settled_at (backend/src/lms/video-participation/lms-video-callback-store.helper.ts:193)."
+    },
+    {
+      "table": "native_offline_intent_receipts",
+      "class": "STATE",
+      "spec": "features/feature-25-native-offline-journeys.md:67 FR-009",
+      "why": "A per-intent status record (state received, committed, indeterminate or failed, plus updated_at) that a retry reads after a lost response; FR-009 keeps the intent identity while the outcome stays indeterminate until reconciliation."
+    },
+    {
+      "table": "payment_methods_tokens",
+      "class": "STATE",
+      "spec": "features/feature-75-provider-money-messages-identity.md:198",
+      "why": "A payer's tokenized payment-method reference (encrypted provider_token, masked last4), not a money movement; a token is reference data that needs revocation and rotation, so it is mutable state, not financial history."
+    },
+    {
+      "table": "provider_callback_accounts",
+      "class": "STATE",
+      "spec": "features/feature-55-api-provider-observability.md:59 FR-001",
+      "why": "Callback routing configuration per provider operation and account (environment, key_refs, enabled); FR-001 requires key rotation and disable/recovery, which change these rows. It records no callback event."
+    },
+    {
+      "table": "webhook_deliveries",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:220",
+      "why": "Lease and attempt state of one logical delivery (attempt, lease_owner, lease_expires_at, status); the worker updates it on every attempt and the FR-008 retention rule purges it (backend/src/queues/webhook-retention.service.ts:60)."
+    },
+    {
+      "table": "webhook_event_types",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:217",
+      "why": "A control-plane catalogue of subscribable event types with their approved data-class decision; it is reviewed configuration whose approval can change, not a record of delivered provider events."
+    },
+    {
+      "table": "webhook_retention_policies",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:66 FR-008",
+      "why": "Versioned retention configuration (outbox and history days, decision_ref, approved_at set on approval) that FR-008 makes explicit; the retention job reads it. It holds policy values, not provider history."
+    },
+    {
+      "table": "webhook_signing_keys",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:218",
+      "why": "Encrypted signing-key material with a lifecycle (state, valid_until); rotation and revocation update it (backend/src/integrations/integrations-webhooks-keys.service.ts:137, :141) and the tenant purge blanks the secret (backend/src/queues/webhook-retention.service.ts:30)."
+    },
+    {
+      "table": "webhook_subscriptions",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:215",
+      "why": "A tenant's webhook subscription configuration with a version for compare-and-set edits; key binding, enable/disable and revocation update it (backend/src/integrations/integrations-webhooks.service.ts:97, integrations-webhooks-mutations.helper.ts:63, :119)."
+    },
+    {
+      "table": "webhook_verification_challenges",
+      "class": "STATE",
+      "spec": "features/feature-76-provider-webhook-delivery.md:216",
+      "why": "A single-use, expiring verification challenge stored as a digest; consumption sets consumed_at (backend/src/integrations/integrations-webhooks-keys.service.ts:79) and the tenant purge deletes them (backend/src/queues/webhook-retention.service.ts:29)."
+    }
+  ]
+}

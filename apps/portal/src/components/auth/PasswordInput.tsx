@@ -28,7 +28,10 @@ interface PasswordInputProps {
   onClear?: () => void;
   error?: boolean;
   helperText?: string;
-  /** Defaults to "new-password"; the sign-in form passes "current-password". */
+  /**
+   * Defaults to "new-password". Sign-in and step-up re-authentication pass
+   * "current-password": they re-enter the existing password.
+   */
   autoCompleteMode?: PasswordAutocompleteMode;
 }
 

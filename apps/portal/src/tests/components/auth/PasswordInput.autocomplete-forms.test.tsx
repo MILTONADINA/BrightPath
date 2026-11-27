@@ -4,7 +4,7 @@
  * `autocomplete` value each password field actually carries:
  *
  *   sign-in (pages/Auth)                          current-password
- *   step-up re-authentication (StepUpDialog)      new-password (default, unchanged)
+ *   step-up re-authentication (StepUpDialog)      current-password
  *   link completion (LinkCompletionForm) x2       new-password
  *   recovery reset (pages/ResetPassword)          new-password
  *   forced change (ChangePasswordPrompt) x2       new-password
@@ -13,9 +13,12 @@
  *   school-admin personal info step               new-password
  *   new sign-up password step x2                  new-password
  *
- * Only sign-in asks a password manager to fill the saved password; set,
- * reset and change fields keep `new-password` so a manager offers to create
- * one. A missing form in this list is a form whose behaviour is unpinned.
+ * Sign-in and step-up re-enter the existing password, so a password manager
+ * must fill the saved one and must not offer to generate one; set, reset and
+ * change fields keep `new-password` so a manager offers to create one. A
+ * change form's "current password" field, if one is added, is
+ * `current-password`. A missing form in this list is a form whose behaviour
+ * is unpinned.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -129,7 +132,7 @@ describe('PasswordInput autocomplete in every form that uses it', () => {
     expect(passwordFieldModes()).toEqual(['current-password']);
   });
 
-  it('step-up re-authentication (StepUpDialog) keeps the default', () => {
+  it('step-up re-authentication (StepUpDialog) lets a password manager fill the saved password', () => {
     wrap(
       <StepUpDialog
         open
@@ -139,7 +142,8 @@ describe('PasswordInput autocomplete in every form that uses it', () => {
         onElevated={vi.fn()}
       />,
     );
-    expect(autocompleteOf('step-up-password')).toBe('new-password');
+    expect(autocompleteOf('step-up-password')).toBe('current-password');
+    expect(passwordFieldModes()).toEqual(['current-password']);
   });
 
   it.each(['recovery', 'setup'] as const)('link completion (%s) sets a new password in both fields', async (kind) => {

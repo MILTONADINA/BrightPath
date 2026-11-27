@@ -454,3 +454,17 @@ test('a .sql file whose name is not a migration name is a problem; the live dire
   assert.deepEqual(readMigrationDir(dir).map((f) => f.name), ['20990101000000_ok.sql']);
   assert.deepEqual(nonConformingMigrationNames(join(ROOT, 'supabase', 'migrations')), []);
 });
+
+// Gate [73] panel finding 8: CREATE TABLE ... AS / OF type / PARTITION OF are reviewed.
+test('CREATE TABLE ... AS and ... OF are reviewed with an unknown column set; PARTITION OF takes the parent columns', () => {
+  const head = '-- Restore path: additive.\n';
+  assert.deepEqual(findingsOf(`${head}CREATE TABLE public.ctas AS SELECT 1 AS tenant_id;`, '20990101000000_ctas.sql'),
+    ['ctas:POLICY_MISSING', 'ctas:RLS_DISABLED', 'ctas:SCOPE_INVALID']);
+  const r = replay([{ name: '20990101000000_part.sql', sql: `${head}CREATE TABLE public.par (id uuid, tenant_id uuid, k text, UNIQUE (tenant_id, id, k)) PARTITION BY LIST (k);
+CREATE TABLE public.par_a PARTITION OF public.par FOR VALUES IN ('a');` }]);
+  assert.deepEqual([...r.tables.get('par_a').columns].sort(), ['id', 'k', 'tenant_id']);
+  assert.equal(r.tables.get('par_a').columnsUnknown, undefined);
+  // The live chain has no table created in these forms today.
+  const live = replay(readMigrationDir(join(ROOT, 'supabase', 'migrations')));
+  assert.deepEqual([...live.tables.values()].filter((t) => t.columnsUnknown).map((t) => t.name), []);
+});

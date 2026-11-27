@@ -29,6 +29,11 @@
     "history-declared-none": ["fixture_notes:HISTORY_NOT_APPEND_ONLY"],
     "rename-to-scope": [],
     "dynamic-allowed": ["fixture_data_guarded:INDEX_MISSING"],
+    "table-forms": [
+      "fixture_ctas:POLICY_MISSING", "fixture_ctas:RLS_DISABLED", "fixture_ctas:SCOPE_INVALID",
+      "fixture_part:POLICY_MISSING", "fixture_part:RLS_DISABLED",
+      "fixture_typed:POLICY_MISSING", "fixture_typed:RLS_DISABLED", "fixture_typed:SCOPE_INVALID"
+    ],
     "rename-away-from-scope": ["fixture_dropped_scope:SCOPE_INVALID", "fixture_renamed_away:SCOPE_INVALID"],
     "identity-class": [
       "fixture_identity_grant:IDENTITY_CLASS_EXPOSED",

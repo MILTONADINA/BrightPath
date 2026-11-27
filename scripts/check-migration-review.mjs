@@ -628,6 +628,25 @@ export function replay(files) {
         tables.set(q.name, t);
         continue;
       }
+      // Panel finding 8: CREATE TABLE ... AS, ... OF <type> and ... PARTITION OF <parent> have no column list.
+      // A partition takes its parent's columns and keys; the other forms are reviewed with an unknown column set.
+      if ((m = s.match(new RegExp(`^create\\s+(?:unlogged\\s+)?table\\s+(?:if\\s+not\\s+exists\\s+)?(${QNAME})\\s+(as|partition\\s+of|of)\\s+(${QNAME})?`, 'i')))) {
+        const q = qualified(m[1]);
+        if (q.schema !== 'public') continue;
+        if (tables.has(q.name) && /if\s+not\s+exists/i.test(s)) continue;
+        const t = newTable(q.name, file.name);
+        const decl = header.classes[q.name];
+        if (decl) { t.declaredClass = decl.declaredClass; t.owner = decl.owner; }
+        const form = m[2].toLowerCase().replace(/\s+/g, ' ');
+        const parent = form === 'partition of' && m[3] ? get(qualified(m[3])) : undefined;
+        if (parent) {
+          for (const c of parent.columns) t.columns.add(c);
+          t.indexes.push(...parent.indexes.map((idx) => [...idx]));
+          if (parent.columnsUnknown) t.columnsUnknown = parent.columnsUnknown;
+        } else t.columnsUnknown = `CREATE TABLE ... ${form.toUpperCase()}`;
+        tables.set(q.name, t);
+        continue;
+      }
       if ((m = s.match(new RegExp(`^drop\\s+table\\s+(?:if\\s+exists\\s+)?([\\s\\S]+?)(?:\\s+(?:cascade|restrict))?$`, 'i')))) {
         for (const part of splitTopLevel(m[1])) tables.delete(qualified(part).name);
         continue;
@@ -896,7 +915,7 @@ export function reviewTable(t, ctx) {
   const hasTenantId = t.columns.has('tenant_id');
   const hasOrganizationId = t.columns.has('organization_id');
   const scope = classifyTableScope({ table: t.name, hasTenantId, hasOrganizationId, declaredClass: t.declaredClass, owner: t.owner });
-  if (!scope.ok) add('SCOPE_INVALID', scope.reason);
+  if (!scope.ok) add('SCOPE_INVALID', t.columnsUnknown ? `${scope.reason} (column set unknown: ${t.columnsUnknown})` : scope.reason);
   else if (scope.scopeClass === 'IDENTITY_CONTROL_PLANE') {
     if (!(ctx.identityAllowlist ?? new Set()).has(t.name)) {
       add('SCOPE_INVALID', 'IDENTITY_CLASS_NOT_ALLOWLISTED (scripts/migration-rls-control-plane-allowlist.json lists no IDENTITY_CONTROL_PLANE entry for it)');

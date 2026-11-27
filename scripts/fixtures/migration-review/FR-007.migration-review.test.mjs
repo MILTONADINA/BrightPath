@@ -226,3 +226,59 @@ test('reviewTable reports every reason for a bare table at once', () => {
   const reasons = reviewTable(r.tables.get('bare_audit_log'), r).map((f) => f.reason).sort();
   assert.deepEqual(reasons, ['HISTORY_NOT_APPEND_ONLY', 'INDEX_MISSING', 'POLICY_MISSING', 'RESTORE_PATH_MISSING', 'RLS_DISABLED']);
 });
+
+// Gate [73] declarations: scripts/add-migration-review-declarations.mjs adds the
+// restore note and scope classes the checker reads as whole comment lines only.
+const GEN = await import('../../add-migration-review-declarations.mjs');
+const GEN_SQL = [
+  '-- header comment',
+  'BEGIN;',
+  "CREATE FUNCTION public.g() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN",
+  '  -- CREATE TABLE public.decoy (id uuid);',
+  "  RAISE EXCEPTION 'x;'; END $$;",
+  'CREATE TABLE public.gen_catalogue (id uuid PRIMARY KEY);',
+  'ALTER TABLE public.gen_catalogue ENABLE ROW LEVEL SECURITY;',
+  'CREATE POLICY gen_catalogue_deny ON public.gen_catalogue FOR ALL TO anon USING (false) WITH CHECK (false);',
+  'COMMIT;',
+  '',
+].join('\n');
+const GEN_DECL = {
+  restore: ['Restore path: additive. Every object in this file is new.', 'Reversal is a new migration that removes the table gen_catalogue.'],
+  scope: { gen_catalogue: { class: 'PLATFORM_CATALOGUE', owner: 'platform operations (fixture)' } },
+};
+const GEN_NAME = '20990101000001_gen_catalogue.sql';
+
+test('declarations generator clears RESTORE_PATH_MISSING and SCOPE_INVALID with comment lines only', () => {
+  assert.deepEqual(findingsOf(GEN_SQL, GEN_NAME), ['gen_catalogue:RESTORE_PATH_MISSING', 'gen_catalogue:SCOPE_INVALID']);
+  const next = GEN.declareFile(GEN_NAME, GEN_SQL, GEN_DECL);
+  assert.deepEqual(findingsOf(next, GEN_NAME), []);
+  const added = next.split('\n').filter((l) => !GEN_SQL.split('\n').includes(l));
+  assert.ok(added.length >= 4 && added.every((l) => /^--(?: |$)/.test(l)), added.join('\n'));
+  assert.equal(GEN.stripGenerated(next), GEN_SQL);
+  const lines = next.split('\n');
+  assert.ok(lines.indexOf(GEN.BLOCK_BEGIN) < lines.indexOf('BEGIN;'), 'restore block sits above the first statement');
+  assert.equal(lines[lines.indexOf('CREATE TABLE public.gen_catalogue (id uuid PRIMARY KEY);') - 1],
+    `--   gen_catalogue  PLATFORM_CATALOGUE  owner: platform operations (fixture)${GEN.SCOPE_SUFFIX}`);
+});
+
+test('declarations generator is idempotent and ignores text inside a dollar-quoted body', () => {
+  const once = GEN.declareFile(GEN_NAME, GEN_SQL, GEN_DECL);
+  assert.equal(GEN.declareFile(GEN_NAME, once, GEN_DECL), once);
+  assert.throws(() => GEN.declareFile(GEN_NAME, GEN_SQL, { scope: { decoy: { class: 'CONTROL_PLANE', owner: 'x y z' } } }), /expected one top-level CREATE TABLE, found 0/);
+});
+
+test('declarations generator refuses a non-comment change, SQL-looking prose and a wrong form', () => {
+  assert.throws(() => GEN.verifyCommentOnly(GEN_NAME, GEN_SQL, GEN_SQL.replace('COMMIT;', 'COMMIT; ')), /non-comment|removed or changed/);
+  assert.throws(() => GEN.verifyCommentOnly(GEN_NAME, GEN_SQL, GEN_SQL.replace('BEGIN;', 'BEGIN;\nSELECT 1;')), /non-comment/);
+  assert.throws(() => GEN.declareFile(GEN_NAME, GEN_SQL, { restore: ['Restore path: run DROP TABLE public.gen_catalogue.'] }), /reads like SQL/);
+  assert.throws(() => GEN.declareFile(GEN_NAME, GEN_SQL, { restore: ['Rollback: remove the table.'] }), /must open with/);
+  assert.throws(() => GEN.declareFile(GEN_NAME, GEN_SQL, { scope: { gen_catalogue: { class: 'PLATFORM_CONTROL_PLANE', owner: 'x y z' } } }), /unknown scope class/);
+  assert.throws(() => GEN.declareFile(GEN_NAME, GEN_SQL, { scope: { gen_catalogue: { class: 'CONTROL_PLANE', owner: 'a; b' } } }), /owner must be one line/);
+});
+
+test('the reviewed declarations are present in the migrations (--check)', () => {
+  const out = [];
+  const { differ, files } = GEN.run({ check: true, log: (l) => out.push(l) });
+  assert.deepEqual(differ, [], out.join('\n'));
+  assert.ok(files >= 280, `declared files: ${files}`);
+});

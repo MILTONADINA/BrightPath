@@ -10,7 +10,10 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import type { Tx } from './employment-appeal.helper';
-import { custodyColumns, reporterProjection } from './employment-safeguarding.rules';
+import {
+  custodyColumns,
+  reporterProjection,
+} from './employment-safeguarding.rules';
 import {
   escalateInTransaction,
   reporterStaff,
@@ -22,7 +25,9 @@ import {
   EmploymentSafeguardingReportDto,
 } from './dto/employment-safeguarding.dto';
 
-const SERIALIZABLE = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+const SERIALIZABLE = {
+  isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+};
 const DEFAULT_LIMIT = 25;
 
 /**
@@ -35,12 +40,22 @@ const DEFAULT_LIMIT = 25;
 export class EmploymentSafeguardingService {
   constructor(private prisma: PrismaService) {}
 
-  submit(tenantId: string, dto: EmploymentSafeguardingReportDto, actorUserId: string) {
-    return this.run((tx) => submitReportInTransaction(tx, tenantId, dto, actorUserId));
+  submit(
+    tenantId: string,
+    dto: EmploymentSafeguardingReportDto,
+    actorUserId: string,
+  ) {
+    return this.run((tx) =>
+      submitReportInTransaction(tx, tenantId, dto, actorUserId),
+    );
   }
 
   /** The reporter's own reports, status only, keyset-paginated (default 25, max 100). */
-  async listMine(tenantId: string, query: EmploymentSafeguardingMineQueryDto, actorUserId: string) {
+  async listMine(
+    tenantId: string,
+    query: EmploymentSafeguardingMineQueryDto,
+    actorUserId: string,
+  ) {
     const reporter = await reporterStaff(this.prisma, tenantId, actorUserId);
     const limit = query.limit ?? DEFAULT_LIMIT;
     const where = {
@@ -58,20 +73,23 @@ export class EmploymentSafeguardingService {
       }),
       this.prisma.employment_safeguarding_reports.count({ where }),
     ]);
-    const escalated = await this.prisma.employment_safeguarding_escalations.findMany({
-      where: {
-        tenant_id: tenantId,
-        organization_id: reporter.organization_id,
-        report_id: { in: rows.map((row) => row.id) },
-      },
-      distinct: ['report_id'],
-      select: { report_id: true },
-      take: rows.length,
-    });
+    const escalated =
+      await this.prisma.employment_safeguarding_escalations.findMany({
+        where: {
+          tenant_id: tenantId,
+          organization_id: reporter.organization_id,
+          report_id: { in: rows.map((row) => row.id) },
+        },
+        distinct: ['report_id'],
+        select: { report_id: true },
+        take: rows.length,
+      });
     const escalatedIds = new Set(escalated.map((e) => e.report_id));
     const page = toCursorPage(rows, limit, total);
     return {
-      data: page.data.map((row) => reporterProjection(row, escalatedIds.has(row.id))),
+      data: page.data.map((row) =>
+        reporterProjection(row, escalatedIds.has(row.id)),
+      ),
       meta: page.meta,
     };
   }
@@ -85,7 +103,15 @@ export class EmploymentSafeguardingService {
   ) {
     const custody = custodyColumns(dto);
     return this.run((tx) =>
-      escalateInTransaction(tx, reportId, tenantId, scope, dto, actorUserId, custody),
+      escalateInTransaction(
+        tx,
+        reportId,
+        tenantId,
+        scope,
+        dto,
+        actorUserId,
+        custody,
+      ),
     );
   }
 
@@ -93,8 +119,14 @@ export class EmploymentSafeguardingService {
     try {
       return await this.prisma.$transaction(work, SERIALIZABLE);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new DomainException(ErrorCode.EMPLOYMENT_INTENT_CONFLICT, 'This intent was already recorded');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new DomainException(
+          ErrorCode.EMPLOYMENT_INTENT_CONFLICT,
+          'This intent was already recorded',
+        );
       }
       throw error;
     }

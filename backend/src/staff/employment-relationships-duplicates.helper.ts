@@ -18,7 +18,12 @@ export interface ScannedStaff {
   id: string;
   national_id: string | null;
   phone: string | null;
-  users: { email: string; first_name: string; last_name: string; phone: string | null } | null;
+  users: {
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone: string | null;
+  } | null;
 }
 
 /**
@@ -28,7 +33,10 @@ export interface ScannedStaff {
 function matchKeys(row: ScannedStaff): Record<EmploymentMatchClass, string[]> {
   const email = row.users?.email?.trim().toLowerCase();
   const tokens = `${row.users?.first_name ?? ''} ${row.users?.last_name ?? ''}`
-    .toLowerCase().split(/\s+/).filter(Boolean).sort();
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort();
   const phones = [row.phone, row.users?.phone]
     .map((p) => (p ?? '').replace(/\D/g, ''))
     .filter((p) => p.length >= 7);
@@ -60,7 +68,8 @@ export function duplicatePairs(rows: readonly ScannedStaff[]): {
     for (const ids of groups.values()) {
       for (let i = 0; i < ids.length; i += 1) {
         for (let j = i + 1; j < ids.length; j += 1) {
-          const pairKey = ids[i] < ids[j] ? `${ids[i]}:${ids[j]}` : `${ids[j]}:${ids[i]}`;
+          const pairKey =
+            ids[i] < ids[j] ? `${ids[i]}:${ids[j]}` : `${ids[j]}:${ids[i]}`;
           if (!pairs.has(pairKey) && pairs.size >= DUPLICATE_PAIR_MAX) {
             truncated = true;
             continue;
@@ -76,7 +85,12 @@ export function duplicatePairs(rows: readonly ScannedStaff[]): {
 }
 
 /** Keyset scan of one leaf's live staff; reads one row past the bound to detect truncation. */
-export async function scanLeafStaff(prisma: PrismaService, tenantId: string, scope: ActorOrganizationScope, organizationId: string) {
+export async function scanLeafStaff(
+  prisma: PrismaService,
+  tenantId: string,
+  scope: ActorOrganizationScope,
+  organizationId: string,
+) {
   const rows: ScannedStaff[] = [];
   let after: string | undefined;
   while (rows.length <= DUPLICATE_SCAN_MAX) {
@@ -87,14 +101,24 @@ export async function scanLeafStaff(prisma: PrismaService, tenantId: string, sco
         deleted_at: null,
         ...(after ? { id: { gt: after } } : {}),
         ...staffTenantRelationWhere(tenantId, {
-          AND: [{ organization_id: organizationId }, requiredOrganizationRecordScopeWhere(scope)],
+          AND: [
+            { organization_id: organizationId },
+            requiredOrganizationRecordScopeWhere(scope),
+          ],
         }),
       },
       select: {
         id: true,
         national_id: true,
         phone: true,
-        users: { select: { email: true, first_name: true, last_name: true, phone: true } },
+        users: {
+          select: {
+            email: true,
+            first_name: true,
+            last_name: true,
+            phone: true,
+          },
+        },
       },
       orderBy: { id: 'asc' },
       take,
@@ -103,5 +127,8 @@ export async function scanLeafStaff(prisma: PrismaService, tenantId: string, sco
     if (batch.length < take) break;
     after = batch[batch.length - 1].id;
   }
-  return { rows: rows.slice(0, DUPLICATE_SCAN_MAX), truncated: rows.length > DUPLICATE_SCAN_MAX };
+  return {
+    rows: rows.slice(0, DUPLICATE_SCAN_MAX),
+    truncated: rows.length > DUPLICATE_SCAN_MAX,
+  };
 }

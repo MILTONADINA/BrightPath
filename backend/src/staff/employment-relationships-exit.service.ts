@@ -41,7 +41,8 @@ export class EmploymentRelationshipsExitService {
   ) {
     try {
       return await this.prisma.$transaction(
-        (tx) => scheduleExitIn(tx, tenantId, scope, employmentId, dto, actorId, now),
+        (tx) =>
+          scheduleExitIn(tx, tenantId, scope, employmentId, dto, actorId, now),
         SERIALIZABLE,
       );
     } catch (error) {
@@ -59,11 +60,21 @@ export class EmploymentRelationshipsExitService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       const replay = await tx.hr_exit_transitions.findFirst({
-        where: { tenant_id: tenantId, cancel_intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+        where: {
+          tenant_id: tenantId,
+          cancel_intent_id: dto.intent_id,
+          ...requiredOrganizationRecordScopeWhere(scope),
+        },
       });
-      if (replay) return replayOrRefuse(replay, replay.employment_id === employmentId);
+      if (replay)
+        return replayOrRefuse(replay, replay.employment_id === employmentId);
 
-      const employment = await loadScopedEmployment(tx, tenantId, scope, employmentId);
+      const employment = await loadScopedEmployment(
+        tx,
+        tenantId,
+        scope,
+        employmentId,
+      );
       const scheduled = await tx.hr_exit_transitions.findFirst({
         where: {
           tenant_id: tenantId,
@@ -72,7 +83,13 @@ export class EmploymentRelationshipsExitService {
           state: 'scheduled',
         },
       });
-      if (!scheduled || !exitCancellable({ state: 'scheduled', effective_at: scheduled.effective_at }, now)) {
+      if (
+        !scheduled ||
+        !exitCancellable(
+          { state: 'scheduled', effective_at: scheduled.effective_at },
+          now,
+        )
+      ) {
         throw new DomainException(
           ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
           'There is no scheduled exit that can still be cancelled',
@@ -94,7 +111,10 @@ export class EmploymentRelationshipsExitService {
         },
       });
       if (moved.count !== 1) {
-        throw new DomainException(ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE, 'The exit changed; reload and try again');
+        throw new DomainException(
+          ErrorCode.EMPLOYMENT_EXIT_NOT_CANCELLABLE,
+          'The exit changed; reload and try again',
+        );
       }
       await writeEmploymentAudit(tx, {
         tenantId,
@@ -104,7 +124,12 @@ export class EmploymentRelationshipsExitService {
         resourceType: 'hr_exit_transition',
         resourceId: scheduled.id,
       });
-      return { ...scheduled, state: 'cancelled', cancelled_at: now, cancelled_by: actorId };
+      return {
+        ...scheduled,
+        state: 'cancelled',
+        cancelled_at: now,
+        cancelled_by: actorId,
+      };
     }, SERIALIZABLE);
   }
 }

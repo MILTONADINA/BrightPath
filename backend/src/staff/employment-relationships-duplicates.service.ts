@@ -44,14 +44,22 @@ export class EmploymentRelationshipsDuplicatesService {
     scope: ActorOrganizationScope,
     query: EmploymentRelationshipsDuplicateSignalsQueryDto,
   ) {
-    if (!scopeCoversOrganization(scope, query.organization_id)) throw employmentNotFound();
+    if (!scopeCoversOrganization(scope, query.organization_id))
+      throw employmentNotFound();
     const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
-    const scan = await scanLeafStaff(this.prisma, tenantId, scope, query.organization_id);
+    const scan = await scanLeafStaff(
+      this.prisma,
+      tenantId,
+      scope,
+      query.organization_id,
+    );
     const { pairs, truncated } = duplicatePairs(scan.rows);
     const signals = [...pairs.entries()]
-      .filter(([key, classes]) =>
-        (!query.cursor || key > query.cursor) &&
-        attributeMatchOutcome([...classes]).possibleDuplicate)
+      .filter(
+        ([key, classes]) =>
+          (!query.cursor || key > query.cursor) &&
+          attributeMatchOutcome([...classes]).possibleDuplicate,
+      )
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     const page = signals.slice(0, limit);
     const hasMore = signals.length > limit;
@@ -61,7 +69,9 @@ export class EmploymentRelationshipsDuplicatesService {
         return {
           left_staff_id: left,
           right_staff_id: right,
-          matching_classes: EMPLOYMENT_MATCH_CLASSES.filter((c) => classes.has(c)),
+          matching_classes: EMPLOYMENT_MATCH_CLASSES.filter((c) =>
+            classes.has(c),
+          ),
         };
       }),
       meta: {
@@ -79,7 +89,8 @@ export class EmploymentRelationshipsDuplicatesService {
     scope: ActorOrganizationScope,
     query: EmploymentRelationshipsLinkageListQueryDto,
   ) {
-    if (!scopeCoversOrganization(scope, query.organization_id)) throw employmentNotFound();
+    if (!scopeCoversOrganization(scope, query.organization_id))
+      throw employmentNotFound();
     const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
     if (query.state === 'pending') {
       return { data: [], meta: { limit, hasMore: false, nextCursor: null } };
@@ -87,10 +98,20 @@ export class EmploymentRelationshipsDuplicatesService {
     const rows = await this.prisma.hr_linkages.findMany({
       where: {
         tenant_id: tenantId,
-        AND: [{ organization_id: query.organization_id }, requiredOrganizationRecordScopeWhere(scope)],
+        AND: [
+          { organization_id: query.organization_id },
+          requiredOrganizationRecordScopeWhere(scope),
+        ],
         ...(query.cursor ? { id: { gt: query.cursor } } : {}),
       },
-      select: { id: true, kind: true, scope_kind: true, left_ref: true, right_ref: true, created_at: true },
+      select: {
+        id: true,
+        kind: true,
+        scope_kind: true,
+        left_ref: true,
+        right_ref: true,
+        created_at: true,
+      },
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
@@ -106,7 +127,11 @@ export class EmploymentRelationshipsDuplicatesService {
         state: 'verified' as const,
         created_at: r.created_at ? r.created_at.toISOString() : null,
       })),
-      meta: { limit, hasMore, nextCursor: hasMore ? page[page.length - 1].id : null },
+      meta: {
+        limit,
+        hasMore,
+        nextCursor: hasMore ? page[page.length - 1].id : null,
+      },
     };
   }
 }

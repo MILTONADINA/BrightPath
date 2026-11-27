@@ -60,7 +60,8 @@ export class EmploymentRelationshipsTermsService {
   ) {
     try {
       return await this.prisma.$transaction(
-        (tx) => appendVersionIn(tx, tenantId, scope, employmentId, dto, actorId),
+        (tx) =>
+          appendVersionIn(tx, tenantId, scope, employmentId, dto, actorId),
         SERIALIZABLE,
       );
     } catch (error) {
@@ -76,7 +77,11 @@ export class EmploymentRelationshipsTermsService {
     actorId: string,
   ) {
     const replay = await tx.hr_employments.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+      where: {
+        tenant_id: tenantId,
+        intent_id: dto.intent_id,
+        ...requiredOrganizationRecordScopeWhere(scope),
+      },
     });
     if (replay) {
       return replayOrRefuse(
@@ -85,7 +90,13 @@ export class EmploymentRelationshipsTermsService {
           replay.organization_id === dto.organization_id,
       );
     }
-    const staff = await loadLeafStaff(tx, tenantId, scope, dto.staff_id, dto.organization_id);
+    const staff = await loadLeafStaff(
+      tx,
+      tenantId,
+      scope,
+      dto.staff_id,
+      dto.organization_id,
+    );
     const period = employmentPeriod(dto.effective_from, dto.effective_to);
     await assertEmploymentTerms(tx, {
       tenantId,
@@ -123,7 +134,11 @@ export class EmploymentRelationshipsTermsService {
       }),
     });
     await tx.hr_employments.updateMany({
-      where: { id: employment.id, tenant_id: tenantId, organization_id: employment.organization_id },
+      where: {
+        id: employment.id,
+        tenant_id: tenantId,
+        organization_id: employment.organization_id,
+      },
       data: { current_version_id: version.id },
     });
     await writeEmploymentAudit(tx, {

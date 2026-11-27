@@ -23,7 +23,11 @@ export async function scheduleExitIn(
   now: Date,
 ) {
   const replay = await tx.hr_exit_transitions.findFirst({
-    where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+    where: {
+      tenant_id: tenantId,
+      intent_id: dto.intent_id,
+      ...requiredOrganizationRecordScopeWhere(scope),
+    },
   });
   const effectiveAt = new Date(dto.effective_at);
   if (replay) {
@@ -33,9 +37,17 @@ export async function scheduleExitIn(
         replay.effective_at.getTime() === effectiveAt.getTime(),
     );
   }
-  const employment = await loadScopedEmployment(tx, tenantId, scope, employmentId);
+  const employment = await loadScopedEmployment(
+    tx,
+    tenantId,
+    scope,
+    employmentId,
+  );
   if (employment.status !== 'active') throw notSchedulable();
-  if (Number.isNaN(effectiveAt.getTime()) || effectiveAt.getTime() < now.getTime()) {
+  if (
+    Number.isNaN(effectiveAt.getTime()) ||
+    effectiveAt.getTime() < now.getTime()
+  ) {
     throw new DomainException(
       ErrorCode.EMPLOYMENT_PERIOD_INVALID,
       'The exit instant must be now or in the future',

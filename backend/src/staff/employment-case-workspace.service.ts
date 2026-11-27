@@ -35,7 +35,12 @@ export class EmploymentCaseWorkspaceService {
   /** GET employment-complaints/:id/workspace: fields filtered by the caller's role. */
   workspace(caseId: string, tenantId: string, actorUserId: string) {
     return this.prisma.$transaction(async (tx) => {
-      const scope = await caseScopeForRoleHolder(tx, tenantId, caseId, actorUserId);
+      const scope = await caseScopeForRoleHolder(
+        tx,
+        tenantId,
+        caseId,
+        actorUserId,
+      );
       if (!scope) caseNotFound();
       const { role } = await requireCurrentCaseRole(
         tx,
@@ -45,7 +50,12 @@ export class EmploymentCaseWorkspaceService {
         EMPLOYMENT_CASE_ROLES,
         'not_found',
       );
-      const workspace = await loadWorkspace(tx, scope, caseId, role.role as EmploymentCaseRole);
+      const workspace = await loadWorkspace(
+        tx,
+        scope,
+        caseId,
+        role.role as EmploymentCaseRole,
+      );
       if (!workspace) caseNotFound();
       return workspace;
     });
@@ -101,7 +111,11 @@ export class EmploymentCaseWorkspaceService {
   }
 
   /** GET employment-complaints/mine: the complainant's own cases, status only. */
-  mine(tenantId: string, actorUserId: string, query: EmploymentCaseWorkspacePageQueryDto) {
+  mine(
+    tenantId: string,
+    actorUserId: string,
+    query: EmploymentCaseWorkspacePageQueryDto,
+  ) {
     const limit = query.limit ?? DEFAULT_LIMIT;
     return this.prisma.$transaction(async (tx) => {
       const staff = await callerStaffRows(tx, tenantId, actorUserId);

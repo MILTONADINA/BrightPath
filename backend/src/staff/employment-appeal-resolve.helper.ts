@@ -1,7 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { assertIndependentReviewer } from './employment-appeal.rules';
-import { auditAppealEvent, loadScopedAppeal, type Tx } from './employment-appeal.helper';
+import {
+  auditAppealEvent,
+  loadScopedAppeal,
+  type Tx,
+} from './employment-appeal.helper';
 import { requireAppealReviewerWhenCaseLinked } from './employment-case-effect.helper';
 import {
   appendAppealEvent,
@@ -20,18 +24,14 @@ export async function resolveAppealInTransaction(
 ) {
   const appeal = await loadScopedAppeal(tx, appealId, tenantId, scope);
   await requireAppealReviewerWhenCaseLinked(
-    tx, tenantId, appeal.organization_id, appeal.staff_id, actorUserId,
-  );
-  assertIndependentReviewer(
-    actorUserId,
-    appeal.decided_by,
-    appeal.opened_by,
-  );
-  const replayed = await findAppealEventByIntent(
     tx,
     tenantId,
-    dto.intent_id,
+    appeal.organization_id,
+    appeal.staff_id,
+    actorUserId,
   );
+  assertIndependentReviewer(actorUserId, appeal.decided_by, appeal.opened_by);
+  const replayed = await findAppealEventByIntent(tx, tenantId, dto.intent_id);
   if (replayed) {
     if (
       replayed.appeal_id === appeal.id &&

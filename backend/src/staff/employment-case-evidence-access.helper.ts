@@ -22,7 +22,13 @@ export async function evidenceAccess(
 } | null> {
   const scope = await caseScopeForRoleHolder(tx, tenantId, caseId, actorUserId);
   if (scope) {
-    const role = await evaluateCaseRole(tx, scope, caseId, actorUserId, EMPLOYMENT_CASE_ROLES);
+    const role = await evaluateCaseRole(
+      tx,
+      scope,
+      caseId,
+      actorUserId,
+      EMPLOYMENT_CASE_ROLES,
+    );
     if (role.status === 'current') {
       const investigation = await tx.employment_investigations.findFirst({
         where: {
@@ -39,7 +45,12 @@ export async function evidenceAccess(
       };
     }
   }
-  const subject = await investigationForSubject(tx, tenantId, caseId, actorUserId);
+  const subject = await investigationForSubject(
+    tx,
+    tenantId,
+    caseId,
+    actorUserId,
+  );
   if (!subject) return null;
   return {
     organizationId: subject.organization_id,

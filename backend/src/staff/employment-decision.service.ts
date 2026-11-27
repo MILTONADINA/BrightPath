@@ -45,7 +45,14 @@ export class EmploymentDecisionService {
     assertExactlyOneMatter(dto.finding_id, dto.redundancy_proposal_id);
     assertMatterFitsKind(dto.decision_kind, dto.redundancy_proposal_id);
     return this.run((tx) =>
-      commitDecisionInTransaction(tx, staffId, tenantId, scope, dto, actorUserId),
+      commitDecisionInTransaction(
+        tx,
+        staffId,
+        tenantId,
+        scope,
+        dto,
+        actorUserId,
+      ),
     );
   }
 

@@ -26,7 +26,11 @@ export async function appendVersionIn(
   actorId: string,
 ) {
   const replay = await tx.hr_employment_versions.findFirst({
-    where: { tenant_id: tenantId, intent_id: dto.intent_id, ...requiredOrganizationRecordScopeWhere(scope) },
+    where: {
+      tenant_id: tenantId,
+      intent_id: dto.intent_id,
+      ...requiredOrganizationRecordScopeWhere(scope),
+    },
   });
   if (replay) {
     return replayOrRefuse(
@@ -35,7 +39,12 @@ export async function appendVersionIn(
         replay.version === dto.expected_version + 1,
     );
   }
-  const employment = await loadScopedEmployment(tx, tenantId, scope, employmentId);
+  const employment = await loadScopedEmployment(
+    tx,
+    tenantId,
+    scope,
+    employmentId,
+  );
   if (employment.current_version !== dto.expected_version) {
     throw employmentVersionConflict();
   }
@@ -62,7 +71,10 @@ export async function appendVersionIn(
     action: 'employment.version',
     resourceType: 'hr_employment',
     resourceId: employment.id,
-    changes: { version: version.version, prior_version_id: employment.current_version_id },
+    changes: {
+      version: version.version,
+      prior_version_id: employment.current_version_id,
+    },
   });
   return version;
 }

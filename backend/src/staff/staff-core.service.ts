@@ -85,12 +85,19 @@ export class StaffCoreService {
     }
     const saga = begun.saga;
     // FR-002: hold the seat before the provider effect; a denial sends no invite.
-    const seatReservationId = await this.seats.holdOrCloseSaga(context.tenantId, saga);
-    const identity = await this.seats.guardEffect(context.tenantId, seatReservationId, saga.id, () =>
-      inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
-        full_name: createStaffDto.fullName,
-        tenant_id: context.tenantId,
-      }),
+    const seatReservationId = await this.seats.holdOrCloseSaga(
+      context.tenantId,
+      saga,
+    );
+    const identity = await this.seats.guardEffect(
+      context.tenantId,
+      seatReservationId,
+      saga.id,
+      () =>
+        inviteProvisionedIdentity(this.prisma, this.supabase, saga, {
+          full_name: createStaffDto.fullName,
+          tenant_id: context.tenantId,
+        }),
     );
     const userId = identity.user.id;
     // Completion mutates the in-memory saga after its UPDATE succeeds inside
@@ -139,7 +146,11 @@ export class StaffCoreService {
         );
       } finally {
         // FR-002: release only on saga proof of 'failed'; ambiguity keeps the hold.
-        await this.seats.settleQuietly(context.tenantId, seatReservationId, saga.id);
+        await this.seats.settleQuietly(
+          context.tenantId,
+          seatReservationId,
+          saga.id,
+        );
       }
       rethrowStaffCreateFailure(error);
     }

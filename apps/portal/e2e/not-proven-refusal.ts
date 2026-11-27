@@ -38,6 +38,13 @@ export async function expectSentHome(page: Page, route: string, home: string, pr
  */
 export const RELEASE_DISABLED_CODES = ['RELEASE.OPERATION.DISABLED', 'RELEASE.AUTHORITY.UNAVAILABLE', 'RELEASE_AUTHORITY_UNAVAILABLE'];
 
+/** Each registered disabled code has exactly one status (O-53-4: 404 disabled, 503 authority unavailable). */
+const RELEASE_DISABLED_STATUS: Readonly<Record<string, number>> = {
+  'RELEASE.OPERATION.DISABLED': 404,
+  'RELEASE.AUTHORITY.UNAVAILABLE': 503,
+  RELEASE_AUTHORITY_UNAVAILABLE: 503,
+};
+
 /**
  * The server answers `path` with the registered disabled response, never data. This is the answer the feature specs
  * name for an operation no profile admits ("disabled and denied at the server"). A runtime whose release gate only
@@ -47,8 +54,8 @@ export const RELEASE_DISABLED_CODES = ['RELEASE.OPERATION.DISABLED', 'RELEASE.AU
 export async function expectReleaseDisabled(page: Page, path: string): Promise<BffRead> {
   const read = await bffRead(page, path);
   const code = errorCodeOf(read.json);
-  expect(read.status, `GET ${path} answered ${read.status} ${code ?? '(no code)'}`).toBeGreaterThanOrEqual(400);
   expect(RELEASE_DISABLED_CODES, `GET ${path} answered ${read.status} ${code ?? '(no code)'}`).toContain(code);
+  expect(read.status, `GET ${path} answered ${read.status} ${code ?? '(no code)'}`).toBe(RELEASE_DISABLED_STATUS[code ?? '']);
   return read;
 }
 

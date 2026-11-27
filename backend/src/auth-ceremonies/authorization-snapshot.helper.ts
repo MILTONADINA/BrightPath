@@ -79,7 +79,7 @@ export async function buildAuthorizationSnapshot(
     keys: () => caps.keys(),
     values: () => caps.values(),
     [Symbol.iterator]: () => caps.values(),
-  }) as ReadonlySet<string>;
+  });
   return Object.freeze({
     subjectId: session.subjectId,
     tenantId,

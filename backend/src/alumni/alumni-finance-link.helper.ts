@@ -172,7 +172,7 @@ export async function linkFinanceContribution(
       code: 'finance_reference_unreconciled',
     });
   }
-  const settledAt = (settlement as FinanceSettlementFacts).settled_at;
+  const settledAt = settlement.settled_at;
 
   // One settlement backs one contribution. The same alumnus repeating the
   // link is a replay (same record); another alumnus is a conflict.

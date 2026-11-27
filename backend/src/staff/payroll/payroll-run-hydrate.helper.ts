@@ -312,7 +312,7 @@ export async function loadRunRows(
         take: payeeIds.length,
       })
     : [];
-  const ruleSet = await loadRuleSet(db, scope, run.rule_set_id as string);
+  const ruleSet = await loadRuleSet(db, scope, run.rule_set_id);
   return {
     run,
     ruleSet,
@@ -483,10 +483,10 @@ function hydrateCalculation(
     lines,
   };
   if (payrollDigest(body) !== c.content_digest) throw payrollStoreIntegrity();
-  return deepFreeze({
+  return deepFreeze<PayrollCalculationResult>({
     ...body,
     contentDigest: c.content_digest,
-  }) as PayrollCalculationResult;
+  });
 }
 
 function hydrateApprovals(rows: PayrollRunRows): PayrollApproval[] {

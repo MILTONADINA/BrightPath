@@ -16,7 +16,6 @@ import {
   OPT_OUTS_UNSET,
 } from './notification-fanout-policy.helper';
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
-import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { DependentProcessingGate } from '../privacy-rights/dependent-processing-gate.helper';
 import {
   enqueueChannelJobs,

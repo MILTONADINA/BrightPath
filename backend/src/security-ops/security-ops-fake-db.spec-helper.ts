@@ -84,13 +84,9 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
     for (const spec of specs) {
       const [field, dir] = Object.entries(spec)[0];
       const av =
-        a[field] instanceof Date
-          ? (a[field] as Date).getTime()
-          : (a[field] as never);
+        a[field] instanceof Date ? a[field].getTime() : (a[field] as never);
       const bv =
-        b[field] instanceof Date
-          ? (b[field] as Date).getTime()
-          : (b[field] as never);
+        b[field] instanceof Date ? b[field].getTime() : (b[field] as never);
       if (av === bv) continue;
       const cmp = av < bv ? -1 : 1;
       return dir === 'desc' ? -cmp : cmp;

@@ -11,7 +11,6 @@ import {
 } from './lms-analytics-recognition.helper';
 import {
   CueScope,
-  SUPPORT_CUE_STORE,
   SupportCueRow,
   SupportCueStore,
   SupportCuesService,

@@ -194,7 +194,7 @@ export function createPrismaGrantStore(client: GrantClient): GrantStore {
     },
     async createGrant(grant) {
       const row = await client.access_grants.create({
-        data: grant as unknown as Prisma.access_grantsUncheckedCreateInput,
+        data: grant,
       });
       return row as unknown as GrantRecord;
     },

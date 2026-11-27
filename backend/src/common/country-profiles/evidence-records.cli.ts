@@ -190,7 +190,7 @@ export function validatorRefusals(
     case 'PROFILE_RECOVERY_EXERCISE':
       // The validator is defensive about shape; an odd record is EXERCISE_MALFORMED.
       return validateProfileRecoveryExercise(
-        envelope.record as unknown as ProfileRecoveryExercise,
+        envelope.record as ProfileRecoveryExercise,
       ).errors;
   }
 }

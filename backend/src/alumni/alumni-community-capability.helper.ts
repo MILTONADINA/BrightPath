@@ -194,7 +194,7 @@ export function withoutImplicitRecognition<T extends object>(
   if (public_acknowledgment === true) {
     throw communityRefusal('no_current_consent', 'recognition');
   }
-  return rest as Omit<T, 'public_acknowledgment'>;
+  return rest;
 }
 
 /** Read path: strip every phone-like field from one alumni row. */

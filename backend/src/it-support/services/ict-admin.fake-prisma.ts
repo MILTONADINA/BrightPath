@@ -141,7 +141,7 @@ export function createIctAdminFakePrisma() {
     name: string,
     defaults: () => Row,
     check?: (row: Row) => void,
-  ) => new FakeModel(name, store as never, defaults, check);
+  ) => new FakeModel(name, store, defaults, check);
   const prisma = {
     ict_service_records: model('ict_service_records', () => ({
       id: randomUUID(),

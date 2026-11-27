@@ -9,16 +9,13 @@ import { scopeCoversOrganization } from '../common/organization-scope.helper';
  * FR-007 / BP-BLUEPRINT-0507-001 pure checks for a registration commit. No I/O:
  * the service loads rows under lock and passes them here before any write.
  */
-const REGISTRATION_COMMIT_REFUSALS = [
-  'offering_not_found',
-  'offering_scope_missing',
-  'mixed_school_scope',
-  'school_scope_refused',
-  'capacity_undefined',
-] as const;
-
+/** The REGISTRATION_COMMIT_REFUSALS vocabulary (module-private values). */
 export type RegistrationCommitRefusal =
-  (typeof REGISTRATION_COMMIT_REFUSALS)[number];
+  | 'offering_not_found'
+  | 'offering_scope_missing'
+  | 'mixed_school_scope'
+  | 'school_scope_refused'
+  | 'capacity_undefined';
 
 export interface CommitOfferingRow {
   id: string;

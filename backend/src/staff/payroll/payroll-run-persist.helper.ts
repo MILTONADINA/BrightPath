@@ -207,7 +207,7 @@ async function createRunRoot(
       { kind: 'BASE', ref: undefined as unknown, ...m.base },
       ...m.adjustments.map((a) => ({
         kind: 'ADJUSTMENT',
-        ref: a.id as unknown,
+        ref: a.id,
         ...a,
       })),
     ].map((input, ordinal) => {
@@ -253,7 +253,7 @@ async function writeCalculation(
     tenant_id: next.tenantId,
     organization_id: next.organizationId,
   };
-  const ruleSetId = (prevRows?.run.rule_set_id as string | undefined) ?? null;
+  const ruleSetId = prevRows?.run.rule_set_id ?? null;
   if (!ruleSetId) throw payrollStoreIntegrity();
   const created = await db.payroll_calculations.create({
     data: {
@@ -318,9 +318,7 @@ async function writeApprovals(
     organization_id: next.organizationId,
   };
   const separation =
-    (prevRows?.run.separation_required as boolean | undefined) ??
-    next.separationRequired ??
-    true;
+    prevRows?.run.separation_required ?? next.separationRequired ?? true;
   for (const [index, approval] of next.approvals.entries()) {
     const old = before[index];
     if (old) {

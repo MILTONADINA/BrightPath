@@ -90,14 +90,8 @@ export function createFakePrisma(
     if (!orderBy) return list;
     const [[key, dir]] = Object.entries(orderBy);
     return [...list].sort((a, b) => {
-      const l =
-        a[key] instanceof Date
-          ? (a[key] as Date).getTime()
-          : (a[key] as number);
-      const r =
-        b[key] instanceof Date
-          ? (b[key] as Date).getTime()
-          : (b[key] as number);
+      const l = a[key] instanceof Date ? a[key].getTime() : (a[key] as number);
+      const r = b[key] instanceof Date ? b[key].getTime() : (b[key] as number);
       return dir === 'desc' ? r - l : l - r;
     });
   };

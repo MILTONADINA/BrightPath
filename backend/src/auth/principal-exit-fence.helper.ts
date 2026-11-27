@@ -215,7 +215,7 @@ export async function runExitFence(
         // Sessions are tenant-wide; another school's live grant keeps them, and
         // the fenced grants already deny at this school's next boundary.
         if (remaining === 0) {
-          await revokeAllUserSessions(tx as never, fence.principal_id, {
+          await revokeAllUserSessions(tx, fence.principal_id, {
             tenantId: fence.tenant_id,
             now,
             transactionClient: true,

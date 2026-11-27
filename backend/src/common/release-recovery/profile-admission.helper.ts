@@ -20,7 +20,6 @@ import {
   PROFILE_INVALID_OR_EXPIRED_TOTAL,
   PROFILE_ROLLBACK_REFUSED_TOTAL,
   ProfileSignatureVerifier,
-  ReleaseArtifactDescriptor,
   ReleaseControlPlaneObservation,
   ReleaseRecoveryMetricName,
   runSignatureVerifier,
@@ -128,10 +127,7 @@ export function evaluateExecutableOperations(
     return refuse('PROFILE_SEQUENCE_NOT_COMMITTED');
   }
 
-  const incompatibility = checkPairCompatibility(
-    artifact as ReleaseArtifactDescriptor,
-    envelope,
-  );
+  const incompatibility = checkPairCompatibility(artifact, envelope);
   if (incompatibility) return refuse(incompatibility);
 
   const verdict = runSignatureVerifier(verifier, envelope);
@@ -139,9 +135,7 @@ export function evaluateExecutableOperations(
 
   // Intersect again so the result can never exceed the artifact catalogue,
   // even if a future edit loosens checkPairCompatibility.
-  const catalogue = new Set(
-    (artifact as ReleaseArtifactDescriptor).catalogue_operation_ids,
-  );
+  const catalogue = new Set(artifact.catalogue_operation_ids);
   return Object.freeze({
     admitted: true as const,
     executable_operations: freezeOperationSet(

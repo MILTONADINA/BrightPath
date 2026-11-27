@@ -19,9 +19,7 @@ const obj = (v: unknown, p: string): Json =>
     ? (v as Json)
     : bad(p);
 const strs = (v: unknown, p: string): string[] =>
-  Array.isArray(v) && v.every((s) => typeof s === 'string')
-    ? (v as string[])
-    : bad(p);
+  Array.isArray(v) && v.every((s) => typeof s === 'string') ? v : bad(p);
 const bool = (v: unknown, p: string): boolean =>
   typeof v === 'boolean' ? v : bad(p);
 const str = (v: unknown, p: string): string =>

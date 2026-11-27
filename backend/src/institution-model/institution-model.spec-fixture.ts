@@ -78,13 +78,9 @@ export function createFakePrisma(options: FakeOptions = {}) {
     return [...rows].sort((a, b) => {
       for (const [key, dir] of keys) {
         const left =
-          a[key] instanceof Date
-            ? (a[key] as Date).getTime()
-            : String(a[key] ?? '');
+          a[key] instanceof Date ? a[key].getTime() : String(a[key] ?? '');
         const right =
-          b[key] instanceof Date
-            ? (b[key] as Date).getTime()
-            : String(b[key] ?? '');
+          b[key] instanceof Date ? b[key].getTime() : String(b[key] ?? '');
         if (left !== right) {
           const asc = left < right ? -1 : 1;
           return dir === 'desc' ? -asc : asc;

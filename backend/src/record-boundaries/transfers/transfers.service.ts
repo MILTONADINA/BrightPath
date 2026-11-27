@@ -22,7 +22,6 @@ import {
   INTERNAL_TRANSFERS_MIGRATION,
   transferDestinationView,
   transferSourceView,
-  type InternalTransferRow,
 } from './transfer-record.helper';
 import {
   assertLearnerAtSource,
@@ -76,7 +75,7 @@ export class TransfersService {
           });
           if (replay) {
             assertSameRecordIntent(replay.request_digest, digest);
-            return transferSourceView(replay as InternalTransferRow);
+            return transferSourceView(replay);
           }
           await assertSiblingLeafSchools(
             tx,
@@ -127,7 +126,7 @@ export class TransfersService {
               intent_id: dto.intent_id,
             },
           });
-          return transferSourceView(row as InternalTransferRow);
+          return transferSourceView(row);
         },
       ),
     );

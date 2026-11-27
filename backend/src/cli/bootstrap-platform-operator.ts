@@ -174,7 +174,7 @@ if (require.main === module) {
         adapter: new PrismaPg(pool, { schema: 'public' }),
       });
       return {
-        client: prisma as unknown as PlatformGrantRoot,
+        client: prisma,
         close: async () => {
           await prisma.$disconnect();
           await pool.end();

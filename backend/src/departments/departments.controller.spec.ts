@@ -13,7 +13,6 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLES_KEY } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import {
   ApplicabilityRow,
   DepartmentAdverseCategory,

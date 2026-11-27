@@ -141,9 +141,7 @@ export class LmsAssignmentGraderList {
       policyVersions.map((v, i) => [v, bounds[i]]),
     );
     const fileRows = page.flatMap((r, i) =>
-      facts[i].fileId
-        ? [{ attempt_id: r.id, file_id: facts[i].fileId as string }]
-        : [],
+      facts[i].fileId ? [{ attempt_id: r.id, file_id: facts[i].fileId }] : [],
     );
     const fileStates = await this.fileStates(
       scope,

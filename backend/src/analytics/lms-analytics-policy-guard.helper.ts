@@ -164,20 +164,17 @@ export function assertCollectionActive(state: CollectionAvailability): void {
   });
 }
 
-/** Engagement signal use categories (FR-006). */
-const ENGAGEMENT_HIGH_IMPACT_USES = [
-  'AT_RISK_STATE',
-  'SUSPENSION',
-  'GRADE_CHANGE',
-  'PLACEMENT',
-  'REFERRAL',
-  'FEE_ACTION',
-  'LEARNER_NOTIFICATION',
-  'GUARDIAN_NOTIFICATION',
-] as const;
-
+/** Engagement signal use categories (FR-006): the high-impact uses plus CUE_SUGGEST. */
 export type EngagementUse =
-  (typeof ENGAGEMENT_HIGH_IMPACT_USES)[number] | 'CUE_SUGGEST';
+  | 'AT_RISK_STATE'
+  | 'SUSPENSION'
+  | 'GRADE_CHANGE'
+  | 'PLACEMENT'
+  | 'REFERRAL'
+  | 'FEE_ACTION'
+  | 'LEARNER_NOTIFICATION'
+  | 'GUARDIAN_NOTIFICATION'
+  | 'CUE_SUGGEST';
 
 export interface EngagementUseRequest {
   origin: 'AUTOMATIC' | 'HUMAN_REVIEW';

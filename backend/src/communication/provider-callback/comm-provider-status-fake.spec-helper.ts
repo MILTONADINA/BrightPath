@@ -25,7 +25,7 @@ export interface StatusFake {
 
 export function withProviderStatusTables(fake: Fake): StatusFake {
   const events: Row[] = [];
-  const prisma = fake.prisma as Record<string, unknown>;
+  const prisma = fake.prisma;
   prisma.comm_provider_status_events = {
     create: jest.fn(async (args: { data: Row }) => {
       const duplicate = events.some(

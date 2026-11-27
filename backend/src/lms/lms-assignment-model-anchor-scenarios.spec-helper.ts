@@ -398,7 +398,7 @@ export async function scenario0635() {
     .update(
       'u-teacher',
       'asg-d',
-      { due_date: '2026-11-27T11:00:00Z', base_version: 2 } as never,
+      { due_date: '2026-11-27T11:00:00Z', base_version: 2 },
       ADMIN_ROWS,
     )
     .catch((e) => e);

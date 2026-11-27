@@ -165,7 +165,7 @@ export class SupportHandoffsService {
         organization_id: dto.organization_id,
         intent_id: dto.intent_id,
       },
-    }) as Promise<SupportHandoffRow | null>;
+    });
   }
 
   private view(row: SupportHandoffRow): UxJourneysSupportHandoffDto {

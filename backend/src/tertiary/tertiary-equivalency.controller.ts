@@ -23,10 +23,7 @@ import { rolesForTertiaryCapability } from '../common/capabilities/tertiary-admi
 import { TertiaryEquivalencyDecisionDto } from './dto/tertiary-admission.dto';
 import { TertiaryEquivalencyService } from './tertiary-equivalency.service';
 import { tertiaryActor } from './tertiary-scope.helper';
-import {
-  TERTIARY_RESPONDER_THROTTLE,
-  TERTIARY_STAFF_THROTTLE,
-} from './tertiary-throttle';
+import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
 
 /** Credential equivalency decisions (FR-004); corrections append, never edit. */
 @ApiTags('Tertiary')

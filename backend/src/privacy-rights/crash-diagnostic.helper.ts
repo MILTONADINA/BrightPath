@@ -251,7 +251,7 @@ export function replayQueuedCrashes<T>(
 
 function objectKeys(value: unknown): string[] {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? Object.keys(value as Record<string, unknown>)
+    ? Object.keys(value)
     : [];
 }
 
@@ -380,7 +380,7 @@ export class CrashCaptureGate {
   filterEvent(
     event: Readonly<Record<string, unknown>>,
   ): Record<string, unknown> | null {
-    const minimised = minimiseSentryEvent(event as Record<string, unknown>);
+    const minimised = minimiseSentryEvent(event);
     const diagnostic = crashDiagnosticFromSentryEvent(minimised);
     const verdict = crashCollectionAdmitted(
       diagnostic,

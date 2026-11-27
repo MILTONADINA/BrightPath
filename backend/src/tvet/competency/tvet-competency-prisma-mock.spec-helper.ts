@@ -83,7 +83,7 @@ export function tvetActor(
     roles: ['any'],
     scope: { tenantWide: false, organizationIds: ['org1'] },
     ...over,
-  } as TvetCompetencyActor;
+  };
 }
 
 export function uniqueViolation() {

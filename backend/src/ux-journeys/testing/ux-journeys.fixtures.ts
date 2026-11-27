@@ -18,15 +18,14 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
   const audits: Array<Record<string, unknown>> = [];
   const matches = (row: SupportHandoffRow, where: Record<string, unknown>) =>
     Object.entries(where).every(([k, v]) => {
-      if (v && typeof v === 'object' && 'in' in (v as object)) {
+      if (v && typeof v === 'object' && 'in' in v) {
         return (v as { in: unknown[] }).in.includes(
           (row as unknown as Record<string, unknown>)[k],
         );
       }
-      if (v && typeof v === 'object' && 'gt' in (v as object)) {
+      if (v && typeof v === 'object' && 'gt' in v) {
         return (
-          String((row as unknown as Record<string, unknown>)[k]) >
-          String((v as { gt: unknown }).gt)
+          String((row as unknown as Record<string, unknown>)[k]) > String(v.gt)
         );
       }
       return (row as unknown as Record<string, unknown>)[k] === v;

@@ -1,5 +1,4 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuditSearchService,
@@ -103,7 +102,7 @@ export class AuditSearchSnapshotService {
         principal_id: caller.principalId,
         intent_id: body.intent_id,
         request_digest: digest,
-        filter: filters as Prisma.InputJsonValue,
+        filter: filters,
         filter_digest: canonicalDigest(filters),
         scope_digest: scopeDigest(scope),
         order_digest: AUDIT_SEARCH_ORDER_DIGEST,

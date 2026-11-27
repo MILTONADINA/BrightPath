@@ -491,9 +491,7 @@ export function validateLabelSet(
   if (!nonEmpty(input.purpose_ref)) reasons.push('LABEL_PURPOSE_REQUIRED');
   if (input.values.length === 0) {
     reasons.push('LABEL_VALUES_EMPTY');
-  } else if (
-    !input.values.every((v) => nonEmpty(v) && [...(v as string)].length <= 100)
-  ) {
+  } else if (!input.values.every((v) => nonEmpty(v) && [...v].length <= 100)) {
     reasons.push('LABEL_VALUES_INVALID');
   } else {
     const values = input.values as string[];

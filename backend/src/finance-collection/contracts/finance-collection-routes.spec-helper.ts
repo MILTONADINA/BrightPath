@@ -82,7 +82,7 @@ export function financeRoutes(): FinanceRouteRecord[] {
     const mod = require(file) as Record<string, unknown>;
     for (const exported of Object.values(mod)) {
       if (typeof exported !== 'function') continue;
-      const controller = exported as Function;
+      const controller = exported;
       if (Reflect.getMetadata('path', controller) === undefined) continue;
       const proto = controller.prototype as Record<string, unknown>;
       for (const name of Object.getOwnPropertyNames(proto)) {
@@ -141,7 +141,7 @@ export function financeDtoClasses(): Array<{
         out.push({
           file: path.relative(FINANCE_COLLECTION_ROOT, file),
           name,
-          cls: value as Function,
+          cls: value,
         });
       }
     }

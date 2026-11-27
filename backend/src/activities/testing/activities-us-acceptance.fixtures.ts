@@ -283,23 +283,26 @@ export function inMemoryActivityStore(seed: Record<string, Row[]> = {}) {
   /** A client view; a transaction view carries its own undo list. */
   const makeClient = (undo: Undo): Record<string, unknown> => {
     const delegates = new Map<string, ReturnType<typeof delegateFor>>();
-    return new Proxy({} as Record<string, unknown>, {
-      get(_target, property) {
-        if (typeof property !== 'string') return undefined;
-        if (property === '$transaction') return transaction;
-        // Prisma model delegates are snake_case; anything else (then,
-        // constructor, Nest lifecycle hooks, jest matchers) is not a model.
-        if (!/^[a-z][a-z0-9_]*$/.test(property) || NOT_MODELS.has(property))
-          return undefined;
-        accessed.add(property);
-        let delegate = delegates.get(property);
-        if (!delegate) {
-          delegate = delegateFor(property, undo);
-          delegates.set(property, delegate);
-        }
-        return delegate;
+    return new Proxy(
+      {},
+      {
+        get(_target, property) {
+          if (typeof property !== 'string') return undefined;
+          if (property === '$transaction') return transaction;
+          // Prisma model delegates are snake_case; anything else (then,
+          // constructor, Nest lifecycle hooks, jest matchers) is not a model.
+          if (!/^[a-z][a-z0-9_]*$/.test(property) || NOT_MODELS.has(property))
+            return undefined;
+          accessed.add(property);
+          let delegate = delegates.get(property);
+          if (!delegate) {
+            delegate = delegateFor(property, undo);
+            delegates.set(property, delegate);
+          }
+          return delegate;
+        },
       },
-    });
+    );
   };
 
   /** Serialized transactions; a throw rolls back only this transaction's writes. */

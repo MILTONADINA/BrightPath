@@ -40,7 +40,7 @@ export const MFA_REQUIRED_PRINCIPAL_ROLES: ReadonlySet<string> = Object.freeze(
     'school_owner',
     'org_admin',
   ]),
-) as ReadonlySet<string>;
+);
 
 function normalise(label: unknown): string {
   return typeof label === 'string' ? label.trim().toLowerCase() : '';

@@ -38,7 +38,7 @@ export function offerRow(
     request_digest: 'x',
     created_at: new Date('2026-11-01T00:00:00Z'),
     ...over,
-  } as CommercialOfferRow;
+  };
 }
 
 export function presented(offer: CommercialOfferRow, intent = 'intent-1') {

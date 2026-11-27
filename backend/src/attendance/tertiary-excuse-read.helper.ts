@@ -92,10 +92,10 @@ export class ExcuseReads {
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       take: EVIDENCE_PAGE,
     });
-    return rows.map((r) => ({
-      scanState: (r.scan_state === 'CLEAN' ? 'CLEAN' : 'QUARANTINED') as
-        'CLEAN' | 'QUARANTINED',
-      reference: r.evidence_ref,
-    }));
+    return rows.map((r) => {
+      const scanState: 'CLEAN' | 'QUARANTINED' =
+        r.scan_state === 'CLEAN' ? 'CLEAN' : 'QUARANTINED';
+      return { scanState, reference: r.evidence_ref };
+    });
   }
 }

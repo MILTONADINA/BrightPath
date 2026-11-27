@@ -736,8 +736,7 @@ export async function detailsOf(promise: Promise<unknown>): Promise<Row> {
   try {
     await promise;
   } catch (err) {
-    return ((err as { response?: { details?: Row } }).response?.details ??
-      {}) as Row;
+    return (err as { response?: { details?: Row } }).response?.details ?? {};
   }
   throw new Error('expected a refusal, but the operation succeeded');
 }

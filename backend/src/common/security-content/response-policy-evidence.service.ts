@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -57,9 +56,10 @@ export class ResponsePolicyEvidenceService {
         response_kind: captured.kind,
         headers_digest: headersDigest(captured.headers),
         result: decision.outcome,
-        violations: (decision.outcome === 'fail'
-          ? decision.violations.map((v) => ({ ...v }))
-          : []) as Prisma.InputJsonValue,
+        violations:
+          decision.outcome === 'fail'
+            ? decision.violations.map((v) => ({ ...v }))
+            : [],
         captured_at: captured.capturedAt,
       },
       select: { id: true },

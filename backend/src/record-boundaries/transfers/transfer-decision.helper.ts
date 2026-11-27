@@ -183,5 +183,5 @@ export async function loadTransfer(
     },
   });
   if (!row) throw recordNotFound();
-  return row as InternalTransferRow;
+  return row;
 }

@@ -41,17 +41,16 @@ const MODELS = [
   'audit_logs',
 ] as const;
 
-const METHODS = [
-  'findFirst',
-  'findFirstOrThrow',
-  'findMany',
-  'create',
-  'createMany',
-  'updateMany',
-  'count',
-] as const;
+type ModelMethod =
+  | 'findFirst'
+  | 'findFirstOrThrow'
+  | 'findMany'
+  | 'create'
+  | 'createMany'
+  | 'updateMany'
+  | 'count';
 
-type ModelMock = Record<(typeof METHODS)[number], jest.Mock>;
+type ModelMock = Record<ModelMethod, jest.Mock>;
 export type PrismaMock = Record<(typeof MODELS)[number], ModelMock> & {
   $transaction: jest.Mock;
   $queryRaw: jest.Mock;

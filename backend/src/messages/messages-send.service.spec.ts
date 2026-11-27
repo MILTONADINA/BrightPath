@@ -209,6 +209,8 @@ describe('MessagesSendService', () => {
         uploaded_by: senderId,
         category: 'chat_attachment',
         deleted_at: null,
+        // FR-025: only a USABLE file-lifecycle object may be attached.
+        lifecycle_state: 'USABLE',
       },
       select: { id: true, path: true },
     });

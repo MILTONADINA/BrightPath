@@ -1,0 +1,298 @@
+import { CommOutboxService } from './comm-outbox.service';
+import { CommOutboxWorkerService } from './comm-outbox-worker.service';
+import type { SmsProviderAdapter } from '../sms/sms-provider-adapter';
+import {
+  ACTOR,
+  ENQUEUE_INTENT,
+  GUARDIAN_A,
+  LEARNER_A,
+  LEARNER_B,
+  LINK_A,
+  LINK_B,
+  SCHOOL,
+  TENANT,
+  USER_A,
+  buildFake,
+  type Fake,
+  type Row,
+} from './comm-outbox-fake.spec-helper';
+
+/**
+ * features/feature-09 FR-023 (BP-COMMS-PROVIDER-CHANNEL-001; acceptance
+ * BP-BLUEPRINT-0301-R02-AC-001 and BP-BLUEPRINT-0478-R04-AC-001). Message and
+ * audience acceptance, with its audit and outbox rows, commits before dispatch;
+ * the worker claims with a lease and compare-and-set, keeps an ambiguous effect
+ * indeterminate (operation-specific retry and reconciliation, never a blind
+ * resend), and rechecks every mutable gate the row lists (relationship,
+ * preference, quiet hours, budget, entitlement, block, restriction) immediately
+ * before the provider effect, so a gate that turned refusing after acceptance
+ * stops the send. Real CommOutboxService, CommOutboxWorkerService and
+ * recheckOutboxRow; only the database (in-memory fake) and the provider adapter
+ * are doubles.
+ */
+
+const MESSAGE = 'f0f0f0f0-f0f0-40f0-80f0-f0f0f0f0f0f0';
+const REPORT = 'e1e1e1e1-e1e1-41e1-81e1-e1e1e1e1e1e1';
+const STEP = 'e2e2e2e2-e2e2-42e2-82e2-e2e2e2e2e2e2';
+
+function adapter(
+  impl: () => Promise<{ accepted: boolean; providerReference: string }>,
+): SmsProviderAdapter & { send: jest.Mock } {
+  return { provider: 'sandbox', send: jest.fn(impl) } as never;
+}
+const accepting = () => {
+  let n = 0;
+  return adapter(async () => ({
+    accepted: true,
+    providerReference: `prov-${(n += 1)}`,
+  }));
+};
+
+const worker = (fake: Fake, a: SmsProviderAdapter) =>
+  new CommOutboxWorkerService(fake.prisma as never, { current: () => a });
+
+async function accepted(): Promise<Fake> {
+  const fake = buildFake();
+  await new CommOutboxService(fake.prisma as never, {
+    isGranted: async () => true,
+  }).enqueue(TENANT, ACTOR, {
+    intent_id: ENQUEUE_INTENT,
+    organization_id: SCHOOL,
+    purpose: 'guardian_messaging',
+    body: 'Meeting at 9 tomorrow',
+    learner_refs: [LEARNER_A, LEARNER_B],
+  });
+  return fake;
+}
+
+const row = (fake: Fake, link: string): Row =>
+  fake.outbox.find((r) => r.recipient_relationship_id === link)!;
+
+/** Moderation tables for the restriction gate: one message-scope restriction. */
+function withRestriction(fake: Fake, messageId: string): void {
+  const restrictions: Row[] = [
+    {
+      tenant_id: TENANT,
+      scope: 'message',
+      message_id: messageId,
+      report_id: REPORT,
+      step_id: STEP,
+      starts_at: new Date(Date.now() - 60_000),
+      expires_at: new Date(Date.now() + 3_600_000),
+    },
+  ];
+  fake.prisma.comm_moderation_restrictions = {
+    findMany: jest.fn(
+      async ({
+        where,
+      }: {
+        where: {
+          tenant_id: string;
+          scope: string;
+          message_id: { in: string[] };
+          starts_at: { lte: Date };
+          expires_at: { gt: Date };
+        };
+      }) =>
+        restrictions.filter(
+          (r) =>
+            r.tenant_id === where.tenant_id &&
+            r.scope === where.scope &&
+            where.message_id.in.includes(r.message_id as string) &&
+            (r.starts_at as Date) <= where.starts_at.lte &&
+            (r.expires_at as Date) > where.expires_at.gt,
+        ),
+    ),
+  };
+  fake.prisma.comm_moderation_steps = {
+    findMany: jest.fn(async () => [
+      { id: STEP, report_id: REPORT, seq: 1, kind: 'RESTRICTION' },
+    ]),
+  };
+}
+
+/**
+ * Turns one gate refusing for LINK_A after acceptance, drains, and returns the
+ * outcome. LINK_B stays admissible, so it shows the gate refused only its row.
+ */
+async function refuseAfterAcceptance(
+  turn: (fake: Fake) => void,
+): Promise<{ fake: Fake; send: jest.Mock }> {
+  const fake = await accepted();
+  turn(fake);
+  const sandbox = accepting();
+  await worker(fake, sandbox).drain();
+  return { fake, send: sandbox.send };
+}
+
+const quietNow = (): Row => {
+  const now = new Date();
+  const minute = now.getUTCHours() * 60 + now.getUTCMinutes();
+  return {
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    channel: 'sms',
+    version: 2,
+    window_kind: 'daily',
+    start_minute: minute,
+    end_minute: (minute + 2) % 1440,
+    timezone: 'UTC',
+    effective_from: new Date('2000-01-01T00:00:00.000Z'),
+    effective_to: null,
+  };
+};
+
+describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-time gate recheck', () => {
+  it('BP-BLUEPRINT-0301-R02-AC-001 FR-023: acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
+    // 1. Durable acceptance before dispatch: the outbox rows and the acceptance audit
+    // fact are written in the one acceptance transaction; no provider is called.
+    const fake = await accepted();
+    const sandbox = accepting();
+    expect(fake.prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(fake.outbox.map((r) => r.state)).toEqual(['queued', 'queued']);
+    expect(fake.audit).toContainEqual(
+      expect.objectContaining({
+        action: 'CREATE',
+        resource_type: 'comm_outbox_batch',
+        resource_id: ENQUEUE_INTENT,
+      }),
+    );
+    expect(sandbox.send).not.toHaveBeenCalled();
+
+    // 2. Lease and compare-and-set: two workers draining at once claim each row once
+    // and produce exactly one provider effect per recipient.
+    await Promise.all([
+      worker(fake, sandbox).drain(),
+      worker(fake, sandbox).drain(),
+    ]);
+    expect(sandbox.send).toHaveBeenCalledTimes(2);
+    expect(fake.outbox.map((r) => r.state)).toEqual(['accepted', 'accepted']);
+    const claimSql = (fake.prisma.$queryRaw as jest.Mock).mock.calls
+      .map(([arg]) => (arg as { sql?: string }).sql ?? '')
+      .find((sql) => sql.includes('WITH picked'));
+    expect(claimSql).toContain('FOR UPDATE SKIP LOCKED');
+    expect(claimSql).toContain('generation = o.generation + 1');
+    // The claim hands the recheck the row's message, so the restriction gate below
+    // is reachable from a real claim, not only from a hand-built row.
+    expect(claimSql).toContain('o.message_id');
+
+    // 3. Operation-specific retry and reconciliation: an ambiguous provider outcome
+    // stays indeterminate and a later drain never resends it.
+    const ambiguous = await accepted();
+    const timeout = adapter(async () => {
+      throw new Error('ETIMEDOUT');
+    });
+    await worker(ambiguous, timeout).drain();
+    await worker(ambiguous, timeout).drain();
+    expect(timeout.send).toHaveBeenCalledTimes(2);
+    expect(row(ambiguous, LINK_A)).toMatchObject({
+      state: 'indeterminate',
+      suppression_reason: 'PROVIDER_OUTCOME_UNKNOWN',
+    });
+
+    // 4. Every mutable gate the row lists, each turned refusing after acceptance.
+    // Relationship: revoked while queued.
+    const relationship = await refuseAfterAcceptance((f) => {
+      f.links.find((l) => l.id === LINK_A)!.state = 'revoked';
+    });
+    expect(row(relationship.fake, LINK_A)).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: 'RELATIONSHIP_NOT_CURRENT',
+    });
+    expect(row(relationship.fake, LINK_B).state).toBe('accepted');
+    expect(relationship.send).toHaveBeenCalledTimes(1);
+
+    // Preference: an opt-out for this purpose and channel recorded while queued.
+    const preference = await refuseAfterAcceptance((f) => {
+      f.preferences.push({
+        tenant_id: TENANT,
+        person_ref: GUARDIAN_A,
+        purpose: 'guardian_messaging',
+        channel: 'sms',
+        state: 'opted_out',
+        effective_at: new Date(Date.now() - 1000),
+        version: 1,
+      });
+    });
+    expect(row(preference.fake, LINK_A).suppression_reason).toBe(
+      'PREFERENCE_OPTED_OUT',
+    );
+    expect(preference.send).toHaveBeenCalledTimes(1);
+
+    // Quiet hours: the school's window now covers dispatch time; nothing is sent and
+    // the row waits for the window end, then is rechecked in full again.
+    const quiet = await refuseAfterAcceptance((f) => {
+      f.quietHours.splice(0, f.quietHours.length, quietNow());
+    });
+    const deferred = row(quiet.fake, LINK_A);
+    expect(deferred.state).toBe('queued');
+    expect((deferred.not_before as Date).getTime()).toBeGreaterThan(Date.now());
+    expect(quiet.fake.audit).toContainEqual(
+      expect.objectContaining({
+        resource_id: deferred.id,
+        changes: expect.objectContaining({ reason: 'QUIET_HOURS_DEFERRED' }),
+      }),
+    );
+    expect(quiet.send).not.toHaveBeenCalled();
+
+    // Budget: no budget covers dispatch time any more.
+    const budget = await refuseAfterAcceptance((f) => {
+      f.budgets.splice(0, f.budgets.length);
+    });
+    expect(row(budget.fake, LINK_A).suppression_reason).toBe(
+      'BUDGET_NOT_CURRENT',
+    );
+    expect(budget.send).not.toHaveBeenCalled();
+
+    // Entitlement: the plan no longer admits a send.
+    const entitlement = await refuseAfterAcceptance((f) => {
+      f.entitlement.allowed = false;
+    });
+    expect(row(entitlement.fake, LINK_A).suppression_reason).toBe(
+      'SMS_NOT_ENTITLED',
+    );
+    expect(entitlement.send).not.toHaveBeenCalled();
+
+    // Block: the recipient blocked the sender while queued.
+    const block = await refuseAfterAcceptance((f) => {
+      f.blocks.push({
+        tenant_id: TENANT,
+        state: 'active',
+        blocker_id: USER_A,
+        blockee_id: ACTOR,
+      });
+    });
+    expect(row(block.fake, LINK_A).suppression_reason).toBe(
+      'RECIPIENT_BLOCKED',
+    );
+    expect(block.send).toHaveBeenCalledTimes(1);
+
+    // Restriction: the row's message came under a moderation restriction in force.
+    const restriction = await refuseAfterAcceptance((f) => {
+      row(f, LINK_A).message_id = MESSAGE;
+      withRestriction(f, MESSAGE);
+    });
+    expect(row(restriction.fake, LINK_A)).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: 'MODERATION_RESTRICTED',
+    });
+    expect(row(restriction.fake, LINK_B).state).toBe('accepted');
+    expect(restriction.send).toHaveBeenCalledTimes(1);
+
+    // 5. A retry effect is rechecked too: a worker died before the effect marker, the
+    // relationship was revoked meanwhile, and the reclaimed row is suppressed.
+    const retry = await accepted();
+    const dead = row(retry, LINK_A);
+    dead.state = 'leased';
+    dead.generation = 1;
+    dead.lease_expires_at = new Date(Date.now() - 1000);
+    retry.links.find((l) => l.id === LINK_A)!.state = 'revoked';
+    const retrySandbox = accepting();
+    await worker(retry, retrySandbox).drain();
+    expect(dead).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: 'RELATIONSHIP_NOT_CURRENT',
+    });
+    expect(retrySandbox.send).toHaveBeenCalledTimes(1);
+  });
+});

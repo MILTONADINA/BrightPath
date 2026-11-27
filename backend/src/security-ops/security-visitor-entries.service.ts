@@ -3,17 +3,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
-  bindVisitorIdentity,
-  visitorExpiryInstant,
-} from '../common/graph-security-operations-policy-helper';
-import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timezone.util';
-import {
   afterSecurityCursor,
-  assertSameIntent,
   auditSecurityOperation,
   decodeSecurityCursor,
-  isUniqueViolation,
-  securityIntentDigest,
   securityPage,
   securityPageLimit,
   securityRecordNotFound,
@@ -22,12 +14,14 @@ import {
 import {
   expireDueVisitorEntries,
   findVisitorEntry,
-  latestVisitorProcedure,
   projectVisitorEntry,
-  visitorCorrectionChanges,
   visitorCorrections,
   type VisitorEntryRow,
 } from './security-visitor-entries.helper';
+import {
+  correctVisitor,
+  registerVisitor,
+} from './security-visitor-entries-write.helper';
 import type {
   SecurityOpsCursorQueryDto,
   SecurityOpsVisitorCorrectionDto,
@@ -47,72 +41,26 @@ import type {
 export class SecurityVisitorEntriesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async register(actor: SecurityActor, dto: SecurityOpsVisitorEntryCreateDto, now = new Date()) {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
-    const digest = securityIntentDigest('security.visitor.register', actor, dto);
-    const prior = await findVisitorEntry(this.prisma, actor, dto.id);
-    if (prior) {
-      assertSameIntent(prior.request_digest, digest);
-      return this.view(actor, prior, now);
-    }
-    const procedure = await latestVisitorProcedure(this.prisma, actor);
-    if (!procedure) {
-      throw new DomainException(
-        ErrorCode.SECURITY_VISITOR_PROCEDURE_UNCONFIGURED,
-        'The school has no entry procedure with a retention class; nothing is collected',
-      );
-    }
-    const identity = bindVisitorIdentity(dto, procedure);
-    if (!identity.ok) {
-      throw new DomainException(
-        identity.refusal === 'identity_required'
-          ? ErrorCode.SECURITY_VISITOR_IDENTITY_REQUIRED
-          : ErrorCode.SECURITY_VISITOR_FIELD_NOT_PERMITTED,
-        'The visitor identity does not match the school entry procedure',
-        { fields: identity.fields },
-      );
-    }
-    const tz = await resolveTenantTimezone(this.prisma, actor.tenantId);
-    const expiresAt = visitorExpiryInstant(now, tenantDayStartUtc(tz, now), procedure.dayBoundaryMinutes);
-    try {
-      const row = await this.prisma.$transaction(async (tx) => {
-        const entry = await tx.security_visitor_entries.create({
-          data: {
-            id: dto.id,
-            ...scope,
-            visitor_name: dto.visitor_name.trim(),
-            purpose: dto.purpose.trim(),
-            host_name: dto.host_name?.trim() || null,
-            id_document_number: identity.fields.id_document_number ?? null,
-            phone: identity.fields.phone ?? null,
-            email: identity.fields.email ?? null,
-            procedure_version: procedure.version,
-            retention_class: procedure.retentionClass,
-            staff_performed_procedure: true,
-            recorded_by: actor.userId,
-            entered_at: now,
-            expires_at: expiresAt,
-            request_digest: digest,
-          },
-        });
-        await tx.security_visitor_entry_events.create({
-          data: { ...scope, entry_id: dto.id, event_type: 'registered', actor_id: actor.userId, changes: { procedure_version: procedure.version }, occurred_at: now },
-        });
-        await auditSecurityOperation(tx, actor, { action: 'security.visitor.registered', resourceType: 'SecurityVisitorEntry', resourceId: dto.id });
-        return entry;
-      });
-      return projectVisitorEntry(row, [], now);
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      const winner = await findVisitorEntry(this.prisma, actor, dto.id);
-      if (!winner) throw securityRecordNotFound();
-      assertSameIntent(winner.request_digest, digest);
-      return this.view(actor, winner, now);
-    }
+  async register(
+    actor: SecurityActor,
+    dto: SecurityOpsVisitorEntryCreateDto,
+    now = new Date(),
+  ) {
+    return registerVisitor(this.prisma, actor, dto, now, (a, e, n) =>
+      this.view(a, e, n),
+    );
   }
 
-  async exit(actor: SecurityActor, id: string, dto: SecurityOpsVisitorExitDto, now = new Date()) {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
+  async exit(
+    actor: SecurityActor,
+    id: string,
+    dto: SecurityOpsVisitorExitDto,
+    now = new Date(),
+  ) {
+    const scope = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+    };
     await expireDueVisitorEntries(this.prisma, actor, now);
     const entry = await findVisitorEntry(this.prisma, actor, id);
     if (!entry) throw securityRecordNotFound();
@@ -130,63 +78,71 @@ export class SecurityVisitorEntriesService {
       });
       if (res.count !== 1) return;
       await tx.security_visitor_entry_events.create({
-        data: { ...scope, entry_id: id, event_type: 'exited', intent_id: dto.intent_id, actor_id: actor.userId, changes: {}, occurred_at: now },
+        data: {
+          ...scope,
+          entry_id: id,
+          event_type: 'exited',
+          intent_id: dto.intent_id,
+          actor_id: actor.userId,
+          changes: {},
+          occurred_at: now,
+        },
       });
-      await auditSecurityOperation(tx, actor, { action: 'security.visitor.exited', resourceType: 'SecurityVisitorEntry', resourceId: id });
+      await auditSecurityOperation(tx, actor, {
+        action: 'security.visitor.exited',
+        resourceType: 'SecurityVisitorEntry',
+        resourceId: id,
+      });
     });
     const after = await findVisitorEntry(this.prisma, actor, id);
     if (!after) throw securityRecordNotFound();
     return this.view(actor, after, now);
   }
 
-  async correct(actor: SecurityActor, id: string, dto: SecurityOpsVisitorCorrectionDto, now = new Date()) {
-    const scope = { tenant_id: actor.tenantId, organization_id: actor.schoolId };
-    const entry = await findVisitorEntry(this.prisma, actor, id);
-    if (!entry) throw securityRecordNotFound();
-    const digest = securityIntentDigest('security.visitor.correct', actor, { id, ...dto });
-    const replay = await this.prisma.security_visitor_entry_events.findFirst({
-      where: { ...scope, intent_id: dto.intent_id },
-    });
-    if (replay) {
-      assertSameIntent(replay.request_digest ?? 'non-correction-intent', digest);
-      return this.view(actor, entry, now);
-    }
-    const procedure = await latestVisitorProcedure(this.prisma, actor);
-    const changes = visitorCorrectionChanges(dto, procedure);
-    if (!changes.ok) {
-      throw new DomainException(
-        ErrorCode.SECURITY_VISITOR_FIELD_NOT_PERMITTED,
-        'The correction names identity fields the entry procedure does not require',
-        { fields: changes.fields },
-      );
-    }
-    try {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.security_visitor_entry_events.create({
-          data: { ...scope, entry_id: id, event_type: 'corrected', intent_id: dto.intent_id, actor_id: actor.userId, reason: dto.reason, changes: changes.changes, request_digest: digest, occurred_at: now },
-        });
-        await auditSecurityOperation(tx, actor, { action: 'security.visitor.corrected', resourceType: 'SecurityVisitorEntry', resourceId: id, changes: { fields: Object.keys(changes.changes).length } });
-      });
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-    }
-    return this.view(actor, entry, now);
+  async correct(
+    actor: SecurityActor,
+    id: string,
+    dto: SecurityOpsVisitorCorrectionDto,
+    now = new Date(),
+  ) {
+    return correctVisitor(this.prisma, actor, id, dto, now, (a, e, n) =>
+      this.view(a, e, n),
+    );
   }
 
-  async list(actor: SecurityActor, query: SecurityOpsCursorQueryDto, now = new Date()) {
+  async list(
+    actor: SecurityActor,
+    query: SecurityOpsCursorQueryDto,
+    now = new Date(),
+  ) {
     await expireDueVisitorEntries(this.prisma, actor, now);
     const limit = securityPageLimit(query.limit);
     const rows = (await this.prisma.security_visitor_entries.findMany({
-      where: { tenant_id: actor.tenantId, organization_id: actor.schoolId, ...afterSecurityCursor(decodeSecurityCursor(query.cursor)) },
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.schoolId,
+        ...afterSecurityCursor(decodeSecurityCursor(query.cursor)),
+      },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: limit + 1,
     })) as VisitorEntryRow[];
     const page = securityPage(rows, limit);
-    const corrections = await visitorCorrections(this.prisma, actor, page.data.map((r) => r.id));
-    return { ...page, data: page.data.map((r) => projectVisitorEntry(r, corrections, now)) };
+    const corrections = await visitorCorrections(
+      this.prisma,
+      actor,
+      page.data.map((r) => r.id),
+    );
+    return {
+      ...page,
+      data: page.data.map((r) => projectVisitorEntry(r, corrections, now)),
+    };
   }
 
   private async view(actor: SecurityActor, entry: VisitorEntryRow, now: Date) {
-    return projectVisitorEntry(entry, await visitorCorrections(this.prisma, actor, [entry.id]), now);
+    return projectVisitorEntry(
+      entry,
+      await visitorCorrections(this.prisma, actor, [entry.id]),
+      now,
+    );
   }
 }

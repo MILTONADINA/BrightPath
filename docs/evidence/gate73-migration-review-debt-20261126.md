@@ -1310,3 +1310,21 @@ Each mutation was caught, and the file was restored and confirmed with `cmp`.
 5. Load note: one gate [17] run failed with a Prisma "expired transaction" timeout (13221 ms
    against 10000 ms) at load average 111. The re-run at lower load passed. Nothing was
    changed between the two runs.
+
+### Final verification after the dev merge (`39086ca60c`)
+
+The independent verifier found two checks that pass on `origin/dev` and on this line
+alone but failed on the merge. Both are fixed in one `fix(verify)` commit:
+
+- `scripts/r122-verification-wiring.test.mjs` test 16 failed with `166 !== 163`. Dev pins
+  163 migration suites; this line adds three. `MINIMUM_MIGRATION_FILES` was raised from
+  163 to 166, and `restore_note_dependencies` and `scoped_access_path_indexes` are now
+  pinned in `REQUIRED_MIGRATION_FILES`. Item 2 above is therefore closed.
+- `scripts/check-migration-review.system-email.test.mjs` (a `run_proof` in
+  `workflow-guard-tests.yml`) failed 2 of 5. It reviewed `system_email_audit` without the
+  chain's later TRUNCATE guard (`20261127020000`). The test now reads that file, as the
+  FR-007 suite does. That also keeps the immutability-removal case from passing
+  vacuously.
+
+A pre-existing `require-await` lint error in `grade-appeal.service.ts` was also removed,
+with no change in behaviour.

@@ -6,6 +6,7 @@
 import { RouteObject } from "react-router-dom";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { rbacRoute } from "./route-helpers";
+import { routesInBuild } from "./release-profile-routes";
 
 // Existing nurse/counselor route modules (spread into protected routes)
 import { nurseRoutes } from "./nurse.routes";
@@ -185,16 +186,19 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/warden/dashboard", WardenDashboard),
   rbacRoute("/librarian/dashboard", LibrarianDashboard),
   rbacRoute("/bursar/dashboard", BursarDashboard),
-  rbacRoute("/alumni/dashboard", AlumniDashboard),
-  rbacRoute("/alumni/mentorship/review", MentorshipReviewQueue),
-  rbacRoute("/alumni/mentorship/relationships/:id", MentorshipRelationshipDetail),
-  rbacRoute("/alumni/directory", AlumniDirectorySearchPage),
-  rbacRoute("/alumni/mentorship/programme-report", ProgrammeReport),
-  rbacRoute("/alumni/success-stories", SuccessStoryEditor),
-  rbacRoute("/alumni/outcomes/employment", EmploymentOutcomesReport),
-  rbacRoute("/alumni/outcomes/geography", AlumniGeographyView),
-  rbacRoute("/alumni/journeys", AlumniJourneyEvidence),
-  rbacRoute("/alumni/international", AlumniInternationalTransfers),
+  // Features 44-50: alumni is outside FIRST_SCHOOL_PORTAL_V1 (release-profile-routes.ts).
+  ...routesInBuild([
+    rbacRoute("/alumni/dashboard", AlumniDashboard),
+    rbacRoute("/alumni/mentorship/review", MentorshipReviewQueue),
+    rbacRoute("/alumni/mentorship/relationships/:id", MentorshipRelationshipDetail),
+    rbacRoute("/alumni/directory", AlumniDirectorySearchPage),
+    rbacRoute("/alumni/mentorship/programme-report", ProgrammeReport),
+    rbacRoute("/alumni/success-stories", SuccessStoryEditor),
+    rbacRoute("/alumni/outcomes/employment", EmploymentOutcomesReport),
+    rbacRoute("/alumni/outcomes/geography", AlumniGeographyView),
+    rbacRoute("/alumni/journeys", AlumniJourneyEvidence),
+    rbacRoute("/alumni/international", AlumniInternationalTransfers),
+  ]),
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),

@@ -33,6 +33,7 @@ const FIRST_SCHOOL_PORTAL_V1_REACHABLE_CODES: readonly string[] = [
   'ACCESS.GRANT.NOT_FOUND',
   'ACCESS.GRANT.SELF_ESCALATION',
   'ACCESS.GRANT.VERSION_CONFLICT',
+  'ALUMNI.EVENT.CAPABILITY_REQUIRED',
   'ATTENDANCE.DATE.INVALID',
   'ATTENDANCE_COMMIT_NOT_FOUND',
   'ATTENDANCE_MARK_NOT_FOUND',
@@ -337,6 +338,8 @@ describe(`${REQ} FIRST_SCHOOL_PORTAL_V1 reachable codes`, () => {
     for (const code of [
       'AUTH.MFA.VERIFICATION_FAILED',
       'IDENTITY.INVITATION.NOT_ISSUED',
+      // 2026-11-26 re-record: the administrator's alumni events read.
+      'ALUMNI.EVENT.CAPABILITY_REQUIRED',
     ]) {
       expect(registryEntryFor(code)?.message_key).toBe(v1MessageKey(code));
     }

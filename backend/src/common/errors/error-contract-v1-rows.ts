@@ -222,6 +222,11 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ACCESS_GRANT_DUTY_CONFLICT, 'fail_safe'),
     v1(ErrorCode.ACCESS_GRANT_LAST_ADMINISTRATOR, 'fail_safe'),
     v1(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'fail_safe'),
+    // Reachable from the V1 build although alumni is outside list A: the
+    // alumni events read is compiled, and every first-school principal that
+    // calls it is refused by AlumniEventCapabilityGuard (local staging
+    // 2026-11-26: logged registry_unknown_code). No details are passed.
+    v1(ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED, 'fail_safe'),
     v1(ErrorCode.AUDIT_CORRECTION_LINK_INVALID, 'fail_safe'),
     v1(ErrorCode.AUDIT_EXPORT_NOT_AUTHORIZED, 'fail_safe'),
     v1(ErrorCode.AUDIT_INTEGRITY_TAMPERED, 'fail_safe'),

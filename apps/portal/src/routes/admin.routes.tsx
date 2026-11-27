@@ -5,6 +5,7 @@
 
 import { RouteObject, Navigate, useLocation } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
+import { routesInBuild } from "./release-profile-routes";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { workLeaveRoutes } from "./work-leave.routes";
 // Feature 16 FR-001 / feature 43: prototype HR leave paths are not admitted.
@@ -197,7 +198,8 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/academic-years", AcademicYearManagement),
   rbacRoute("/admin/grade-levels", GradeLevelManagement),
   rbacRoute("/admin/classes", ClassesManagement),
-  rbacRoute("/admin/alumni", AlumniManagement),
+  // Feature 50: /admin/alumni is absent from the FIRST_SCHOOL_PORTAL_V1 build.
+  ...routesInBuild([rbacRoute("/admin/alumni", AlumniManagement)]),
   rbacRoute("/admin/announcements", AnnouncementsManagement),
   rbacRoute("/admin/student-import", StudentBulkImport),
   rbacRoute("/admin/documents", DocumentManager),

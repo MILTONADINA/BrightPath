@@ -11,9 +11,11 @@ import {
 import { Reflector } from '@nestjs/core';
 import { type RoleScopedRequest } from '../auth/roles.guard';
 import { type AlumniEventCapability } from '../common/capabilities/alumni-events.capabilities';
+import { ErrorCode } from '../common/errors/error-codes';
 
+/** BP-ERROR-CONTRACT-001: the registered refusal code (403, fail-safe row). */
 export const ALUMNI_EVENT_CAPABILITY_REQUIRED =
-  'ALUMNI.EVENT.CAPABILITY_REQUIRED';
+  ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED;
 const ALUMNI_EVENT_CAPABILITY_KEY = 'alumni-event:capabilities';
 const ALUMNI_EVENT_DENY_AS_NOT_FOUND_KEY = 'alumni-event:deny-as-404';
 
@@ -91,7 +93,10 @@ export class AlumniEventCapabilityGuard implements CanActivate {
         this.logger.warn('signal=accommodation_disclosure_denied');
         throw new NotFoundException({ code: 'ALUMNI.EVENT.NOT_FOUND' });
       }
-      throw new ForbiddenException({ code: ALUMNI_EVENT_CAPABILITY_REQUIRED });
+      throw new ForbiddenException({
+        code: ALUMNI_EVENT_CAPABILITY_REQUIRED,
+        message: 'This alumni event operation is not granted',
+      });
     };
     if (!required?.length || !tenantId || !principalId) {
       return deny('no capability policy or identity');

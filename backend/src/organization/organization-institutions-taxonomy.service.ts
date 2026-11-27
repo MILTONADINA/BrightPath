@@ -22,16 +22,15 @@ import {
 import {
   type LeafContext,
   type SetupActor,
-  auditSetup,
   authorizeSetup,
-  idempotencyConflict,
-  isUniqueViolation,
   keysetPage,
   loadLeaf,
-  semanticDigest,
   taxonomyView,
-  versionConflict,
 } from './organization-institutions-scope.helper';
+import {
+  appendTaxonomyVersion,
+  latestTaxonomyVersion,
+} from './organization-institutions-taxonomy-append.helper';
 import {
   InstitutionModelAppendTaxonomyDto,
   InstitutionModelKeysetQueryDto,
@@ -72,10 +71,7 @@ export class OrganizationInstitutionsTaxonomyService {
   }
 
   private latest(ctx: LeafContext) {
-    return this.prisma.institution_taxonomy_versions.findFirst({
-      where: { tenant_id: ctx.tenantId, organization_id: ctx.organizationId },
-      orderBy: { version_no: 'desc' },
-    });
+    return latestTaxonomyVersion(this.prisma, ctx);
   }
 
   async append(
@@ -85,58 +81,7 @@ export class OrganizationInstitutionsTaxonomyService {
     idempotencyKey: string,
   ) {
     const ctx = await this.enter(actor, organizationId, CAP.TAXONOMY_APPEND, dto.institution_type);
-    const digest = semanticDigest(CAP.TAXONOMY_APPEND, {
-      organization_id: organizationId,
-      base_version_no: dto.base_version_no,
-      institution_type: dto.institution_type,
-      local_label: dto.local_label ?? null,
-    });
-    const scope = { tenant_id: ctx.tenantId, organization_id: ctx.organizationId };
-    return requireAppliedSchema(feature, migration, async () => {
-      const findPrior = () =>
-        this.prisma.institution_taxonomy_versions.findFirst({
-          where: { ...scope, intent_id: dto.intent_id },
-        });
-      const prior = await findPrior();
-      if (prior) {
-        if (prior.intent_digest !== digest) throw idempotencyConflict();
-        return { ...taxonomyView(prior), enabled_operations: [] as string[] };
-      }
-      const current = await this.latest(ctx);
-      if ((current?.version_no ?? null) !== dto.base_version_no) {
-        throw versionConflict(current?.version_no ?? null);
-      }
-      try {
-        return await this.prisma.$transaction(async (tx) => {
-          const row = await tx.institution_taxonomy_versions.create({
-            data: {
-              ...scope,
-              version_no: dto.base_version_no + 1,
-              institution_type: dto.institution_type,
-              local_label: dto.local_label ?? null,
-              operation_id: CAP.TAXONOMY_APPEND,
-              intent_id: dto.intent_id,
-              intent_digest: digest,
-              idempotency_key: idempotencyKey,
-              created_by: ctx.userId,
-            },
-          });
-          await auditSetup(tx, ctx, 'taxonomy.version.appended', 'institution_taxonomy_version', row.id, {
-            version_no: row.version_no,
-            institution_type: row.institution_type,
-          });
-          return { ...taxonomyView(row), enabled_operations: [] as string[] };
-        });
-      } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
-        const raced = await findPrior();
-        if (raced && raced.intent_digest === digest) {
-          return { ...taxonomyView(raced), enabled_operations: [] as string[] };
-        }
-        if (raced) throw idempotencyConflict();
-        throw versionConflict((await this.latest(ctx))?.version_no ?? null);
-      }
-    });
+    return appendTaxonomyVersion(this.prisma, ctx, organizationId, dto, idempotencyKey);
   }
 
   async list(

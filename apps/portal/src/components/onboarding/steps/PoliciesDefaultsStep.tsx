@@ -1,7 +1,7 @@
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { useToast } from "@/hooks/useToast";
 import { setupGradingSystems } from "@/lib/api/grades";
@@ -41,7 +41,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   const { toast } = useToast();
 
   const form = useForm<PoliciesForm>({
-    resolver: zodResolver(policiesSchema),
+    resolver: zodFormResolver(policiesSchema),
     defaultValues: {
       gradingSystems: ["percentage"],
       passingGrade: 50,

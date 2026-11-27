@@ -91,6 +91,22 @@ describe('auth principals: seeded teacher and finance accounts', () => {
     expect(resolvePrincipalCredentials(env, {}).gradeApprover).toBeNull();
     expect(requirementLabels.gradeApprover).toMatch(/SYNTH_GRADE_APPROVER_EMAIL/);
   });
+
+  it('the full-*.spec.ts seeded administrator is always seed.sh\'s SYNTH_ADMIN_* triple, never the E2E_ADMIN_* step-up administrator', () => {
+    const adminSeed = {
+      SYNTH_ADMIN_EMAIL: 'synthetic.admin@example.org',
+      SYNTH_ADMIN_PASSWORD: 'seed-admin-password',
+      SYNTH_ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
+    };
+    const env = { E2E_ADMIN_EMAIL: 'synthetic.stepup@example.org', E2E_ADMIN_PASSWORD: 'stepup-password' };
+    expect(resolvePrincipalCredentials(env, adminSeed).seededAdmin).toEqual({
+      email: 'synthetic.admin@example.org',
+      password: 'seed-admin-password',
+      totpSecret: 'JBSWY3DPEHPK3PXP',
+    });
+    expect(resolvePrincipalCredentials(env, {}).seededAdmin).toBeNull();
+    expect(requirementLabels.seededAdmin).toMatch(/never E2E_ADMIN_\*/);
+  });
 });
 
 /**

@@ -5,7 +5,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { getUser, updateUser } from "@/lib/auth/authService";
 import { updateMyConsents } from "@/lib/api/profile";
@@ -49,7 +49,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
         setValue,
         formState: { errors },
     } = useForm<ConsentForm>({
-        resolver: zodResolver(consentSchema),
+        resolver: zodFormResolver(consentSchema),
         defaultValues: {
             termsAccepted: false,
             privacyAccepted: false,

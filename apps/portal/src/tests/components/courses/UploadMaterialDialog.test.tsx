@@ -26,8 +26,8 @@ vi.mock('@/lib/services/storageService', () => storageMocks);
 // Passthrough resolver so handleSubmit always reaches onSubmit with the current
 // form values — lets us exercise the upload mutation's onSuccess (cache-key
 // invalidation) without wiring real react-hook-form fields.
-vi.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: () => async (values: Record<string, unknown>) => ({ values, errors: {} }),
+vi.mock('@/lib/forms/zodFormResolver', () => ({
+  zodFormResolver: () => async (values: Record<string, unknown>) => ({ values, errors: {} }),
 }));
 
 vi.mock('@/lib/backend-api', () => ({

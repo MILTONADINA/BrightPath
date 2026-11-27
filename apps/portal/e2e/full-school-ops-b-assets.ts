@@ -23,7 +23,7 @@ export function declareAssetJourneys(): void {
     () =>
       test.describe('school operations B: asset assignment and handover', () => {
         test('BP-BLUEPRINT-0758-001: the administrator reserves an available asset for a recipient and hands it over once; the card then waits for the recipient to confirm', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           await page.goto('/admin/asset-journeys', { waitUntil: 'domcontentloaded' });
           await expectAuthenticatedView(page, '/admin/asset-journeys', /^assets and stock$/i);
@@ -55,7 +55,7 @@ export function declareAssetJourneys(): void {
   declareOpsBJourney('stock advisories', {}, () =>
     test.describe('school operations B: stock advisories', () => {
       test('BP-BLUEPRINT-0761-001: stock advisories are read-only; the tab says nothing was ordered or charged and offers no order action', async ({
-        adminPage: page,
+        seededAdminPage: page,
       }) => {
         await page.goto('/admin/asset-journeys', { waitUntil: 'domcontentloaded' });
         await expectAuthenticatedView(page, '/admin/asset-journeys', /^assets and stock$/i);
@@ -76,7 +76,7 @@ export function declareAssetJourneys(): void {
     () =>
       test.describe('school operations B: stock count', () => {
         test('BP-BLUEPRINT-0755-001: a physical count is recorded beside the ledger and opens a variance; the on-hand balance does not change', async ({
-          adminPage: page,
+          seededAdminPage: page,
         }) => {
           const route = `/admin/inventory/stock/${STOCK_ITEM}`;
           await page.goto(route, { waitUntil: 'domcontentloaded' });

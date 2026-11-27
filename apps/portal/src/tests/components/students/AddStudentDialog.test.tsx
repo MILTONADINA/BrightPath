@@ -151,8 +151,8 @@ vi.mock('@/components/ui/textarea', () => ({
   ),
 }));
 
-vi.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: () => async () => ({ values: {}, errors: {} }),
+vi.mock('@/lib/forms/zodFormResolver', () => ({
+  zodFormResolver: () => async () => ({ values: {}, errors: {} }),
 }));
 
 import { AddStudentDialog } from '@/components/students/AddStudentDialog';

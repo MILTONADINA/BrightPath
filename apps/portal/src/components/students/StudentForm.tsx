@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Box from "@mui/material/Box";
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodFormResolver } from '@/lib/forms/zodFormResolver';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -60,7 +60,7 @@ export function StudentForm({
 }: StudentFormProps) {
     const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
     const form = useForm<StudentFormValues>({
-        resolver: zodResolver(studentFormSchema),
+        resolver: zodFormResolver(studentFormSchema),
         defaultValues: {
             organization_id: organizationId,
             gender: 'male',

@@ -4,7 +4,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -54,7 +54,7 @@ export function MTNMoMoIntegration({
         control,
         formState: { errors },
     } = useForm<MTNMoMoForm>({
-        resolver: zodResolver(mtnMomoSchema),
+        resolver: zodFormResolver(mtnMomoSchema),
         defaultValues: {
             environment: "sandbox",
             product: "collection",

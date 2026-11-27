@@ -4,7 +4,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodFormResolver } from "@/lib/forms/zodFormResolver";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -54,7 +54,7 @@ export function AirtelMoneyIntegration({
         control,
         formState: { errors },
     } = useForm<AirtelMoneyForm>({
-        resolver: zodResolver(airtelMoneySchema),
+        resolver: zodFormResolver(airtelMoneySchema),
         defaultValues: {
             environment: "sandbox",
         },

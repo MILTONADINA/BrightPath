@@ -8,8 +8,14 @@ import { LmsVideoWebhookService } from '../../integrations/lms-video-webhook.ser
 import { PrismaService } from '../../prisma/prisma.service';
 import type * as D from './dto/lms-video-lessons.dto';
 import * as L from './lms-video-lessons.helper';
-import { joinVideoLesson, listVideoLessons } from './lms-video-lessons-access.helper';
-import { scheduleVideoLesson, type LmsVideoLessonDeps } from './lms-video-lessons-schedule.helper';
+import {
+  joinVideoLesson,
+  listVideoLessons,
+} from './lms-video-lessons-access.helper';
+import {
+  scheduleVideoLesson,
+  type LmsVideoLessonDeps,
+} from './lms-video-lessons-schedule.helper';
 
 /** FR-002 / US-72.2: one provider room per lesson version; personal joins only. */
 @Injectable()
@@ -19,12 +25,19 @@ export class LmsVideoLessonsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    @Inject(VIDEO_PROVIDER_ADAPTER) private readonly adapter: VideoProviderAdapter,
+    @Inject(VIDEO_PROVIDER_ADAPTER)
+    private readonly adapter: VideoProviderAdapter,
     private readonly callbacks: LmsVideoWebhookService,
   ) {}
 
   private deps(): LmsVideoLessonDeps {
-    return { prisma: this.prisma, audit: this.audit, adapter: this.adapter, callbacks: this.callbacks, logger: this.logger };
+    return {
+      prisma: this.prisma,
+      audit: this.audit,
+      adapter: this.adapter,
+      callbacks: this.callbacks,
+      logger: this.logger,
+    };
   }
 
   async schedule(
@@ -35,7 +48,10 @@ export class LmsVideoLessonsService {
     return scheduleVideoLesson(this.deps(), actor, idempotencyKey, dto);
   }
 
-  async list(actor: L.LmsVideoActor, query: D.LmsVideoLessonsListQueryDto): Promise<D.LmsVideoLessonsPageResponseDto> {
+  async list(
+    actor: L.LmsVideoActor,
+    query: D.LmsVideoLessonsListQueryDto,
+  ): Promise<D.LmsVideoLessonsPageResponseDto> {
     return listVideoLessons(this.deps(), actor, query);
   }
 

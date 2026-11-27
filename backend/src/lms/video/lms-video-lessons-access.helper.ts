@@ -28,19 +28,31 @@ export async function listVideoLessons(
   query: D.LmsVideoLessonsListQueryDto,
 ): Promise<D.LmsVideoLessonsPageResponseDto> {
   const limit = query.limit ?? 25;
-  const assignments = await loadEffectiveTeachingAssignments(deps.prisma, actor.tenantId, actor.actorId, actor.scope);
+  const assignments = await loadEffectiveTeachingAssignments(
+    deps.prisma,
+    actor.tenantId,
+    actor.actorId,
+    actor.scope,
+  );
   const pairs = assignments.filter(
     (a): a is typeof a & { parentClassId: string; organizationId: string } =>
       !!a.parentClassId &&
       !!a.organizationId &&
-      isLmsVideoProviderGranted(OPS.LESSON_LIST, rolesIn(actor.roleRows, a.organizationId)),
+      isLmsVideoProviderGranted(
+        OPS.LESSON_LIST,
+        rolesIn(actor.roleRows, a.organizationId),
+      ),
   );
   if (pairs.length === 0) return emptyCursorPage(limit);
   const organizationIds = [...new Set(pairs.map((p) => p.organizationId))];
   const where = {
     tenant_id: actor.tenantId,
     organization_id: { in: organizationIds },
-    OR: pairs.map((p) => ({ organization_id: p.organizationId, class_id: p.parentClassId, subject_id: p.subjectId })),
+    OR: pairs.map((p) => ({
+      organization_id: p.organizationId,
+      class_id: p.parentClassId,
+      subject_id: p.subjectId,
+    })),
   };
   const [total, rows] = await Promise.all([
     deps.prisma.lms_lessons.count({ where }),
@@ -53,8 +65,16 @@ export async function listVideoLessons(
     }),
   ]);
   const page = toCursorPage(rows, limit, total);
-  const stateOf = await L.loadLessonStates(deps.prisma, actor.tenantId, organizationIds, page.data);
-  return { data: page.data.map((row) => L.toLessonView(row, stateOf(row), null)), meta: page.meta };
+  const stateOf = await L.loadLessonStates(
+    deps.prisma,
+    actor.tenantId,
+    organizationIds,
+    page.data,
+  );
+  return {
+    data: page.data.map((row) => L.toLessonView(row, stateOf(row), null)),
+    meta: page.meta,
+  };
 }
 
 /** Body of LmsVideoLessonsService.join. */
@@ -66,12 +86,29 @@ export async function joinVideoLesson(
 ): Promise<D.LmsVideoLessonsJoinHandoffResponseDto> {
   const { tenantId, actorId } = actor;
   const lesson = await deps.prisma.lms_lessons.findFirst({
-    where: { id: lessonId, tenant_id: tenantId, status: 'scheduled', ...L.organizationScopeWhere(actor.scope) },
-    select: { id: true, organization_id: true, class_id: true, subject_id: true, lesson_version: true, ends_at: true },
+    where: {
+      id: lessonId,
+      tenant_id: tenantId,
+      status: 'scheduled',
+      ...L.organizationScopeWhere(actor.scope),
+    },
+    select: {
+      id: true,
+      organization_id: true,
+      class_id: true,
+      subject_id: true,
+      lesson_version: true,
+      ends_at: true,
+    },
   });
   if (!lesson) throw L.lmsVideoNotFound();
   const organizationId = lesson.organization_id;
-  const scope = { tenantId, organizationId, classId: lesson.class_id, subjectId: lesson.subject_id };
+  const scope = {
+    tenantId,
+    organizationId,
+    classId: lesson.class_id,
+    subjectId: lesson.subject_id,
+  };
   const [facts, participant, session] = await Promise.all([
     L.loadVideoProfileFacts(deps.prisma, tenantId, organizationId, 'join'),
     J.isCurrentParticipant(deps.prisma, scope, actorId),
@@ -81,9 +118,13 @@ export async function joinVideoLesson(
   const refusal = evaluateJoin({
     operationEnabled:
       evaluateVideoOperation('join', facts).enabled &&
-      isLmsVideoProviderGranted(OPS.LESSON_JOIN, rolesIn(actor.roleRows, organizationId)),
+      isLmsVideoProviderGranted(
+        OPS.LESSON_JOIN,
+        rolesIn(actor.roleRows, organizationId),
+      ),
     isCurrentParticipant: participant,
-    sessionState: (session?.reconciliation_state ?? null) as ProviderSessionState | null,
+    sessionState: (session?.reconciliation_state ??
+      null) as ProviderSessionState | null,
     lessonEndsAt: lesson.ends_at,
     now,
   });
@@ -94,8 +135,16 @@ export async function joinVideoLesson(
     throw J.joinDenied(reason);
   }
   const expiresAt = J.joinExpiry(now);
-  const sessionRef = { ...session, provider_session_ref: session.provider_session_ref };
-  const handoffToken = await J.requestHandoff(deps.adapter, sessionRef, actorId, expiresAt);
+  const sessionRef = {
+    ...session,
+    provider_session_ref: session.provider_session_ref,
+  };
+  const handoffToken = await J.requestHandoff(
+    deps.adapter,
+    sessionRef,
+    actorId,
+    expiresAt,
+  );
   await J.persistJoinGrant(deps.prisma, deps.audit, {
     tenantId,
     organizationId,
@@ -107,5 +156,10 @@ export async function joinVideoLesson(
     issuedAt: now,
     expiresAt,
   });
-  return { lesson_id: lesson.id, handoff_token: handoffToken, expires_at: expiresAt.toISOString(), single_use: true };
+  return {
+    lesson_id: lesson.id,
+    handoff_token: handoffToken,
+    expires_at: expiresAt.toISOString(),
+    single_use: true,
+  };
 }

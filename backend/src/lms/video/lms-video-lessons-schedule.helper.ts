@@ -39,8 +39,18 @@ export async function scheduleVideoLesson(
   dto: D.LmsVideoLessonsScheduleDto,
 ): Promise<D.LmsVideoLessonsLessonResponseDto> {
   const { tenantId, actorId } = actor;
-  const organizationId = await L.resolveClassSchool(deps.prisma, tenantId, actor.scope, dto.class_id);
-  const scope = { tenantId, organizationId, classId: dto.class_id, subjectId: dto.subject_id };
+  const organizationId = await L.resolveClassSchool(
+    deps.prisma,
+    tenantId,
+    actor.scope,
+    dto.class_id,
+  );
+  const scope = {
+    tenantId,
+    organizationId,
+    classId: dto.class_id,
+    subjectId: dto.subject_id,
+  };
   const [facts, assignments, timezone] = await Promise.all([
     L.loadVideoProfileFacts(deps.prisma, tenantId, organizationId, 'schedule'),
     J.currentAssignmentsFor(deps.prisma, scope, actorId),
@@ -49,23 +59,46 @@ export async function scheduleVideoLesson(
   const interval = L.lessonIntervalFromLocal(timezone, dto);
   const refusal = evaluateScheduleAuthority({
     operationEnabled: evaluateVideoOperation('schedule', facts).enabled,
-    hasCapability: isLmsVideoProviderGranted(OPS.LESSON_SCHEDULE, rolesIn(actor.roleRows, organizationId)),
+    hasCapability: isLmsVideoProviderGranted(
+      OPS.LESSON_SCHEDULE,
+      rolesIn(actor.roleRows, organizationId),
+    ),
     assignmentCurrent: assignments.length > 0,
     ...interval,
   });
   if (refusal || !facts?.account_ref) {
-    L.auditScheduleDenied(deps.audit, tenantId, actorId, refusal ?? 'operation_disabled');
+    L.auditScheduleDenied(
+      deps.audit,
+      tenantId,
+      actorId,
+      refusal ?? 'operation_disabled',
+    );
     throw L.scheduleRefusal(refusal ?? 'operation_disabled');
   }
   const providerAccountRef = facts.account_ref;
   const digest = L.scheduleRequestDigest({ idempotencyKey, actorId, dto });
-  const versionKey = lessonVersionKey({ ...scope, classSectionId: dto.class_id, ...interval, timezone });
+  const versionKey = lessonVersionKey({
+    ...scope,
+    classSectionId: dto.class_id,
+    ...interval,
+    timezone,
+  });
   let lesson: L.ExistingLesson | null = null;
   // Two passes: a concurrent duplicate that wins the unique key is re-read and replayed.
   for (let attempt = 0; attempt < 2 && !lesson; attempt += 1) {
-    const existing = await L.findExistingLesson(deps.prisma, tenantId, organizationId, dto.intent_id, versionKey);
-    const verdict = decideScheduleReplay(existing, { intent_id: dto.intent_id, request_digest: digest });
-    if (verdict === 'already_scheduled' && existing) throw L.lessonAlreadyScheduled(existing.id);
+    const existing = await L.findExistingLesson(
+      deps.prisma,
+      tenantId,
+      organizationId,
+      dto.intent_id,
+      versionKey,
+    );
+    const verdict = decideScheduleReplay(existing, {
+      intent_id: dto.intent_id,
+      request_digest: digest,
+    });
+    if (verdict === 'already_scheduled' && existing)
+      throw L.lessonAlreadyScheduled(existing.id);
     lesson =
       verdict === 'replay'
         ? existing
@@ -77,13 +110,20 @@ export async function scheduleVideoLesson(
             versionKey,
             interval,
             timezone,
-            assignmentVersion: L.assignmentVersion(assignments.map((a) => a.classSectionId), dto.subject_id),
+            assignmentVersion: L.assignmentVersion(
+              assignments.map((a) => a.classSectionId),
+              dto.subject_id,
+            ),
             providerAccountRef,
           });
   }
   if (!lesson) throw L.lessonAlreadyScheduled('unknown');
   const state = await reconcileVideoLesson(deps, lesson, tenantId);
-  return L.toLessonView(lesson, state, await J.countAudience(deps.prisma, scope));
+  return L.toLessonView(
+    lesson,
+    state,
+    await J.countAudience(deps.prisma, scope),
+  );
 }
 
 /** Create-or-reconcile through the durable effect; a timeout stays indeterminate; reconciled releases held callbacks. */
@@ -95,8 +135,23 @@ export async function reconcileVideoLesson(
   const session = await L.loadLessonSession(deps.prisma, lesson, tenantId);
   if (!session) return null;
   const interval = { startsAt: lesson.starts_at, endsAt: lesson.ends_at };
-  const state = await L.driveProviderEffect(deps.prisma, deps.adapter, session, interval);
-  if (state === 'indeterminate') deps.logger.warn(`${VIDEO_SIGNALS.sessionIndeterminateAge} session=${session.id}`);
-  if (state === 'reconciled') await releaseHeldAfterReconcile(deps.prisma, deps.audit, deps.callbacks, deps.logger, session);
+  const state = await L.driveProviderEffect(
+    deps.prisma,
+    deps.adapter,
+    session,
+    interval,
+  );
+  if (state === 'indeterminate')
+    deps.logger.warn(
+      `${VIDEO_SIGNALS.sessionIndeterminateAge} session=${session.id}`,
+    );
+  if (state === 'reconciled')
+    await releaseHeldAfterReconcile(
+      deps.prisma,
+      deps.audit,
+      deps.callbacks,
+      deps.logger,
+      session,
+    );
   return state;
 }

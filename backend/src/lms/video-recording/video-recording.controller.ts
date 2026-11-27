@@ -42,7 +42,8 @@ export function recordingIdentity(req: Request): RecordingIdentity {
 const KEY_HEADER = {
   name: 'Idempotency-Key',
   required: true,
-  description: 'Required; bound to actor, scope and body by the IdempotencyInterceptor.',
+  description:
+    'Required; bound to actor, scope and body by the IdempotencyInterceptor.',
 };
 
 /**

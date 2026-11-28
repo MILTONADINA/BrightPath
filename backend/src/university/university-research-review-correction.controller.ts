@@ -27,6 +27,10 @@ import {
 } from './dto/university-research-review-correction.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { PANEL_ROLES } from './university-research-review.controller';
+import {
+  UniversityResearchReviewCorrectionPageView,
+  UniversityResearchReviewCorrectionResultView,
+} from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchReviewCorrectionController - FR-006 / US-77.3. Corrections
@@ -50,7 +54,11 @@ export class UniversityResearchReviewCorrectionController {
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiParam({ name: 'reviewId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Correction or appeal recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchReviewCorrectionResultView,
+    description: 'Correction or appeal recorded',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or reason required',
@@ -84,6 +92,7 @@ export class UniversityResearchReviewCorrectionController {
   @ApiParam({ name: 'reviewId', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: UniversityResearchReviewCorrectionPageView,
     description: 'Corrections and appeals (max 100 per page)',
   })
   @ApiResponse({ status: 404, description: 'Research project not found' })

@@ -24,6 +24,7 @@ import {
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityResearchEthicsApprovalView } from './dto/university-research-data-response.dto';
 
 /**
  * UniversityResearchEthicsController - FR-007 / US-77.4. Records and revokes
@@ -45,7 +46,11 @@ export class UniversityResearchEthicsController {
       'Record an effective-dated ethics and safety scope (subject classes and sites)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Ethics approval recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchEthicsApprovalView,
+    description: 'Ethics approval recorded',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or window invalid',

@@ -16,6 +16,8 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
   const rows: SupportHandoffRow[] = [...seed];
   const events: Array<Record<string, unknown>> = [];
   const audits: Array<Record<string, unknown>> = [];
+  const field = (row: SupportHandoffRow, k: string): unknown =>
+    Object.getOwnPropertyDescriptor(row, k)?.value;
   const matches = (row: SupportHandoffRow, where: Record<string, unknown>) =>
     Object.entries(where).every(([k, v]) => {
       if (v && typeof v === 'object' && 'in' in v) {
@@ -24,9 +26,7 @@ export function handoffPrisma(seed: SupportHandoffRow[] = []) {
         );
       }
       if (v && typeof v === 'object' && 'gt' in v) {
-        return (
-          String((row as unknown as Record<string, unknown>)[k]) > String(v.gt)
-        );
+        return String(field(row, k)) > String(v.gt);
       }
       return (row as unknown as Record<string, unknown>)[k] === v;
     });

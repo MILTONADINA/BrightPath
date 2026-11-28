@@ -58,7 +58,7 @@ function readPrisma(store: MemoryGrantStore) {
   const items = prisma.access_exit_work_items;
   items.findMany = jest.fn((args: { where: Row }) =>
     Promise.resolve(prisma.items.filter((r) => matches(r, args.where))),
-  ) as unknown as typeof items.findMany;
+  ) as never;
   Object.assign(prisma, { access_exit_fences: fenceTable });
   const seed = (overrides: Row = {}) => {
     const fence = {

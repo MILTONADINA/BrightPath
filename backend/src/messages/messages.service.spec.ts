@@ -54,6 +54,8 @@ describe('RealTime MessagesService', () => {
     comm_moderation_restrictions: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // FR-016: no report, so no restored version is projected.
+    comm_message_reports: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn((fn) => fn(mockPrismaService)),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(1),

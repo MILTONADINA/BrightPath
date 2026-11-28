@@ -12,8 +12,10 @@ import {
   VISIBILITY_LOOKUP_CAP,
   hiddenCounterpartIds,
   moderatedMessageIds,
+  withRestoredContent,
   type HiddenCounterparts,
 } from './message-visibility.helper';
+import { restoredVersionContents } from './message-restored-version.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001): the counterparts hidden from the
@@ -178,11 +180,10 @@ export async function listConversationPage(
     unreadByConversation(prisma, tenantId, userId, ids, visibility),
   ]);
   // FR-006: a restricted last message is shown only as its moderated projection.
-  const moderated = await moderatedMessageIds(
-    prisma,
-    tenantId,
-    [...lastMessages.values()].map((message) => message.id),
-  );
+  const lastIds = [...lastMessages.values()].map((message) => message.id);
+  const moderated = await moderatedMessageIds(prisma, tenantId, lastIds);
+  // FR-016: a last message whose upheld appeal restored a version previews it.
+  const restored = await restoredVersionContents(prisma, tenantId, lastIds);
   const data = await Promise.all(
     page.data.map(async (conversation) => {
       const last = lastMessages.get(conversation.id);
@@ -204,9 +205,9 @@ export async function listConversationPage(
         ),
         lastMessage: last
           ? await messages.toMessageResponse(
-              last,
+              withRestoredContent(last, restored.contents),
               tenantId,
-              moderated.has(last.id),
+              !restored.complete || moderated.has(last.id),
             )
           : null,
         lastMessageAt: conversation.last_message_at?.toISOString() ?? null,

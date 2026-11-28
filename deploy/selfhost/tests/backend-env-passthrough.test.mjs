@@ -6,24 +6,36 @@
 //   node --test deploy/selfhost/tests/backend-env-passthrough.test.mjs
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob, relative, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BACKEND_SRC = join(SELFHOST, '..', '..', 'backend', 'src');
+const BACKEND = join(SELFHOST, '..', '..', 'backend');
+const BACKEND_SRC = join(BACKEND, 'src');
 
 /** Names a deployment never sets, each with the reason. Every entry must still be declared. */
-const NOT_DEPLOYMENT_SETTINGS = {
-  BP_EVENT_FEED_POSTGRES_URL:
-    'admission for the local two-instance event-feed proof fixture; never set in a deployment',
-};
+const NOT_DEPLOYMENT_SETTINGS = {};
+
+/**
+ * The production build's exclusions (backend/tsconfig.build.json). A constant declared only in
+ * an excluded file (a spec helper, a fixture) is not in the image, so the container can never
+ * read it and it is not a deployment setting. Read from the build config, never restated here.
+ */
+const BUILD_EXCLUDE = JSON.parse(readFileSync(join(BACKEND, 'tsconfig.build.json'), 'utf8')).exclude;
+
+export function excludedFromBuild(relativePath, patterns = BUILD_EXCLUDE) {
+  return patterns.some(
+    (p) => matchesGlob(relativePath, p) || relativePath === p || relativePath.startsWith(`${p}/`),
+  );
+}
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return walk(path);
-    return path.endsWith('.ts') && !path.endsWith('.spec.ts') ? [path] : [];
+    if (!path.endsWith('.ts')) return [];
+    return excludedFromBuild(relative(BACKEND, path).split(sep).join('/')) ? [] : [path];
   });
 }
 
@@ -67,6 +79,27 @@ const documented = new Set(
 test('the scan finds the backend settings (a vacuous scan cannot pass)', () => {
   assert.ok(declared.size >= 10, `only ${declared.size} *_ENV constants found under backend/src`);
   assert.ok(passed.size >= 30, `only ${passed.size} backend environment keys parsed from compose`);
+});
+
+test('only files the production build excludes leave the scan; a built source file never does', () => {
+  assert.ok(BUILD_EXCLUDE.includes('**/*.spec-helper.ts'), 'tsconfig.build.json no longer excludes spec helpers');
+  for (const p of [
+    'src/common/guarded-history-postgres.spec-helper.ts',
+    'src/events/event-feed-two-instance.fixture.ts',
+    'src/staff/x.service.spec.ts',
+    'src/a/testing/harness.ts',
+    'test/app.e2e-spec.ts',
+  ]) {
+    assert.equal(excludedFromBuild(p), true, `${p} should be outside the build`);
+  }
+  for (const p of [
+    'src/common/idempotency/api-replay.config.ts',
+    'src/main.ts',
+    'src/staff/spec-helper-names.service.ts',
+    'src/testing-policy/testing.service.ts',
+  ]) {
+    assert.equal(excludedFromBuild(p), false, `${p} is built, so its settings must be scanned`);
+  }
 });
 
 test('every declared backend setting reaches the self-hosted backend container', () => {

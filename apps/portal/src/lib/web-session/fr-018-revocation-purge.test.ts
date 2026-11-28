@@ -73,6 +73,8 @@ describe("FR-018 local private state purge on revocation", () => {
     localStorage.setItem(`onboarding_draft_${USER_A}_teacher`, "{}");
     localStorage.setItem("sb-abc-auth-token", "{}");
     localStorage.setItem("csrf_token", "legacy");
+    localStorage.setItem("rate_limit_payment_inv-1", "UAK+legacy-ciphertext");
+    localStorage.setItem("session_draft", "legacy-ciphertext");
     localStorage.setItem("brightpath:offline-sync-lock:x", "1");
     localStorage.setItem("accessibility-preferences", "{}");
     const queryClient = { clear: vi.fn() };
@@ -86,6 +88,8 @@ describe("FR-018 local private state purge on revocation", () => {
     expect(localStorage.getItem(`onboarding_draft_${USER_A}_teacher`)).toBeNull();
     expect(localStorage.getItem("sb-abc-auth-token")).toBeNull();
     expect(localStorage.getItem("csrf_token")).toBeNull();
+    expect(localStorage.getItem("rate_limit_payment_inv-1")).toBeNull();
+    expect(localStorage.getItem("session_draft")).toBeNull();
     expect(localStorage.getItem("brightpath:offline-sync-lock:x")).toBeNull();
     expect(localStorage.getItem("accessibility-preferences")).toBe("{}");
     expect(idb.deleted.sort()).toEqual([...LEGACY_OFFLINE_DB_NAMES].sort());

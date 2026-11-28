@@ -1081,7 +1081,6 @@ for PORTAL_SHARD_INDEX in $(seq 1 "$PORTAL_SHARDS"); do
     FORCE_COLOR=0 \
     VITE_SUPABASE_URL=http://localhost:54321 \
     VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-    VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
     VITE_SUPABASE_PROJECT_ID=test-project \
     VITE_ENABLE_PWA=false \
     VITE_SANDBOX=1 \
@@ -1499,11 +1498,10 @@ PORTAL_SECURITY_BUILD_OUT=$(env \
   VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
   VITE_SUPABASE_URL=http://127.0.0.1:54321 \
   VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-  VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
   VITE_SUPABASE_PROJECT_ID=test-project \
   VITE_SENTRY_DSN= \
   VITE_POSTHOG_KEY= \
-  VITE_RECAPTCHA_SITE_KEY= \
+  VITE_RECAPTCHA_SITE_PUBLIC_KEY= \
   VITE_ENABLE_ANALYTICS=false \
   VITE_ENABLE_PWA=false \
   VITE_ENV=production \
@@ -1549,11 +1547,10 @@ else
       VITE_API_BASE_URL=http://127.0.0.1:1/api/v1 \
       VITE_SUPABASE_URL=http://127.0.0.1:54321 \
       VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-      VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
       VITE_SUPABASE_PROJECT_ID=test-project \
       VITE_SENTRY_DSN= \
       VITE_POSTHOG_KEY= \
-      VITE_RECAPTCHA_SITE_KEY= \
+      VITE_RECAPTCHA_SITE_PUBLIC_KEY= \
       VITE_ENABLE_ANALYTICS=false \
       VITE_ENABLE_PWA=false \
       VITE_ENV=production \
@@ -1879,8 +1876,12 @@ echo "     INV-CONC-005: auth-js and functions-js resolve ordinary failures as"
 echo "     { error }; rejection-only catch blocks cannot see them. The detector"
 echo "     parses every Portal and marketing production source, rejects unknown"
 echo "     SDK spellings and corpus shrinkage, and ratchets unchecked sites at zero."
+echo "     The recorded population is zero since ADR-005, so an independent text"
+echo "     witness fails if it finds an Auth/Functions call or client import there."
 node scripts/check-browser-supabase-resolved-errors.mjs --selftest \
-  && node scripts/check-browser-supabase-resolved-errors.mjs
+  && node scripts/check-browser-supabase-resolved-errors.mjs \
+  && node scripts/check-browser-supabase-zero-witness.mjs --selftest \
+  && node scripts/check-browser-supabase-zero-witness.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[46] Whole Nest request objects use runtime-validatable DTO classes."

@@ -387,6 +387,33 @@ test('the invitation re-issue PostgreSQL proof is floored by its owning runner (
   assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
 });
 
+test('the ledger headroom PostgreSQL proof is floored by its owning runner on the writer database (G4.4)', () => {
+  assert.match(
+    financePostgresRunner,
+    /LEDGER_HEADROOM_JEST_TEST_FILE="src\/finance-collection\/ledger\/ledger-headroom\.postgres\.integration\.spec\.ts"/
+  );
+  assert.match(financePostgresRunner, /LEDGER_HEADROOM_JEST_TEST_FLOOR=8\b/);
+  assert.match(financePostgresRunner, /"backend\/\$LEDGER_HEADROOM_JEST_TEST_FILE"/);
+  assert.match(
+    financePostgresRunner,
+    /R124_WRITER_POSTGRES_URL="\$WRITER_POSTGRES_URL"[\s\S]*--runTestsByPath "\$LEDGER_HEADROOM_JEST_TEST_FILE"/
+  );
+  assert.match(
+    financePostgresRunner,
+    /require_jest_floor \\\s*\n\s*"ledger headroom PostgreSQL proof \(G4\.4\)"/
+  );
+  assert.match(financePostgresRunner, /ledger headroom Jest floor rejected a complete suite/);
+  const proof = readFileSync(
+    new URL(
+      '../backend/src/finance-collection/ledger/ledger-headroom.postgres.integration.spec.ts',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  assert.match(proof, /brightpath_r124_lock_/);
+  assert.doesNotMatch(proof, /(?:test|describe|it)\.skip|(?:test|describe|it)\.only|SKIP:/);
+});
+
 test('the full-schema PostgreSQL proof executes every high-risk production finance writer with an exact floor', () => {
   assert.match(
     financePostgresRunner,

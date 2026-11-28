@@ -217,3 +217,42 @@ requirement owns in-app, WhatsApp and voice. The first needs a register and
 `docs/product/PRODUCT_SPEC.md` change; the second needs a decision-log amendment.
 Either way, a proof then needs per-channel admission evidence that is not modelled
 today: channels are settings flags.
+
+## FR-024 (no requirement id on the row)
+
+Kind: (b). This is a specification gap: no single registered id covers the row. No
+id was added and no code changed.
+
+Row (`features/feature-09-communication-moderation.md:99`): "Every send, block,
+report, moderation step, preference change and emergency action MUST be authorized
+by an explicit capability plus current relationship, resource and purpose (never a
+role label); the legacy `communication_role_permissions` role matrix MUST NOT be the
+authority."
+
+BLUEPRINT source (`BLUEPRINT.md:843-846`): authorization "resolves the exact
+operation, tenant, leaf school, resource/relationship, purpose, time, entitlement and
+elevation conditions. A role label, token claim, client guard, plan string or RLS
+policy is never complete authorization."
+
+Candidates found:
+
+- `BP-BLUEPRINT-0479-R02-AC-001` (line 703): "ordinary priority and role labels
+  grant neither authority". This covers moderation and emergency only, not send,
+  block, report or preference.
+- `BP-COMMS-*-AC-001` as a family (conflict C3, line 620). This is one per action,
+  not one id.
+- No id names the retirement of `communication_role_permissions` (sentence 2).
+
+The CTO decision at line 400 already records that "FR-024 sentence 1 ... and
+sentence 2 (retirement of `communication_role_permissions` as authority) map to no
+registered id". The row stays uncredited.
+
+Open question (owner/CTO): register one cross-cutting id for "capability plus
+relationship, resource and purpose for every communication action; the role matrix
+is not authority". That needs a register and PRODUCT_SPEC change. The measured gap
+in `row-gaps-v2.py` (2026-11-19) says role-label permissions remain and the
+relationship and purpose predicates are incomplete. Today
+`backend/src/communication/comm-send-permission.guard.ts:43-50` requires a
+capability first and lets the `communication_role_permissions` matrix only narrow
+a send. This change did not re-measure the other actions (block, report,
+preference, emergency), so a whole-row proof still needs that audit.

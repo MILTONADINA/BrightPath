@@ -157,6 +157,91 @@ describe('FR-024 research data grant routes (issue, revoke, participant-data che
       expect(audits('research.grant.denied')).toHaveLength(1);
     });
 
+    describe('holder validation (FR-024: a member of the same tenant covering the school)', () => {
+      const holderRefusal = async (holderId: string) => {
+        const error = await refused(
+          service.createGrant(ISSUER_CTX, PROJECT, {
+            ...issue(),
+            holder_user_id: holderId,
+          }),
+        );
+        return error;
+      };
+      const refusalBody = (error: unknown) => {
+        const e = error as DomainException;
+        return JSON.stringify({
+          code: e.code,
+          message: e.message,
+          status: e.getStatus(),
+        });
+      };
+
+      it('a tenant-wide member of the same tenant may hold a grant', async () => {
+        db.user_roles.rows.push({
+          id: 'r-3',
+          user_id: 'user-wide',
+          tenant_id: TENANT,
+          organization_id: null,
+          role: 'admin',
+        });
+        await expect(
+          service.createGrant(ISSUER_CTX, PROJECT, {
+            ...issue(),
+            holder_user_id: 'user-wide',
+          }),
+        ).resolves.toMatchObject({ holder_user_id: 'user-wide' });
+      });
+
+      it('an unknown holder, another tenant and a sibling-school-only member get one identical 404', async () => {
+        db.user_roles.rows.push(
+          {
+            id: 'r-4',
+            user_id: 'user-foreign',
+            tenant_id: OTHER_TENANT,
+            organization_id: ORG,
+            role: 'lecturer',
+          },
+          {
+            id: 'r-5',
+            user_id: 'user-sibling',
+            tenant_id: TENANT,
+            organization_id: SIBLING,
+            role: 'lecturer',
+          },
+        );
+        const bodies: string[] = [];
+        for (const holderId of [
+          'user-unknown',
+          'user-foreign',
+          'user-sibling',
+        ]) {
+          const error = await holderRefusal(holderId);
+          expect(code(error)).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+          bodies.push(refusalBody(error));
+        }
+        expect(new Set(bodies).size).toBe(1);
+        expect(db.research_data_grants.rows).toHaveLength(0);
+        const denials = audits('research.grant.denied');
+        expect(denials).toHaveLength(3);
+        for (const d of denials) {
+          expect(d).toMatchObject({
+            resource_id: null,
+            school_id: ORG,
+            changes: { reason: 'HOLDER_NOT_ELIGIBLE' },
+          });
+          expect(JSON.stringify(d)).not.toMatch(
+            /user-(unknown|foreign|sibling)/,
+          );
+        }
+      });
+
+      it('the holder is checked before any grant is read or written', async () => {
+        await holderRefusal('user-unknown');
+        expect(db.research_data_grants.findFirst).not.toHaveBeenCalled();
+        expect(db.$transaction).not.toHaveBeenCalled();
+      });
+    });
+
     it('stores an issuer-set future valid_to and refuses one that is not in the future', async () => {
       const future = new Date(Date.now() + 3_600_000).toISOString();
       const grant = await service.createGrant(

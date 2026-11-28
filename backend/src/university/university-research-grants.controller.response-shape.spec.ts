@@ -50,6 +50,8 @@ describe('INV-CONTRACT-023 university research grant responses match their publi
         revoked_at: null,
       },
     ]);
+    // FR-024: the holder is a member of the tenant in ORG.
+    fake.user_roles.findFirst.mockResolvedValue({ id: OTHER_ID });
     const prisma = asPrisma(fake);
     return {
       fake,

@@ -17,6 +17,7 @@ import {
   revokeDataGrant,
 } from './research-data-grant-lifetime.helper';
 import {
+  assertGrantHolder,
   insertDataGrant,
   refuseGrant,
 } from './research-data-grant-issue.helper';
@@ -43,8 +44,9 @@ export class UniversityResearchGrantsService {
    * research.grant.issue capability in the project's school (a role label is
    * no authority; with none configured every issuance is refused,
    * OWNER-GRANT-001), and a grant may never name its issuer as the holder, so
-   * no caller manufactures the purpose access the partition then accepts.
-   * Both refusals are audited before any effect, without the holder or project.
+   * no caller manufactures the purpose access the partition then accepts. The
+   * holder must be a member of the same tenant covering the school (FR-024).
+   * Every refusal is audited before any effect, without the holder or project.
    */
   async createGrant(
     context: UniversityAuthorizationContext,
@@ -65,6 +67,12 @@ export class UniversityResearchGrantsService {
         project.organizationId,
         'SELF_GRANT',
       );
+    await assertGrantHolder(
+      this.prisma,
+      context,
+      project.organizationId,
+      dto.holder_user_id,
+    );
     const now = new Date();
     const validTo = grantValidTo(dto.valid_to, now);
     const committed = await this.prisma.research_data_grants.findFirst({

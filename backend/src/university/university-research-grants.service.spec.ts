@@ -30,6 +30,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
     staff: { findFirst: jest.fn() },
     research_data_grants: { findFirst: jest.fn(), findMany: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
+    user_roles: { findFirst: jest.fn() },
     audit_logs: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -66,6 +67,8 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
     prisma.staff.findFirst.mockResolvedValue({ id: 'staff-sup' });
     prisma.research_data_grants.findFirst.mockResolvedValue(null);
     prisma.research_capability_grants.findMany.mockResolvedValue([issuerGrant]);
+    // FR-024: the holder is a member of this tenant in the project's school.
+    prisma.user_roles.findFirst.mockResolvedValue({ id: 'role-holder' });
     prisma.$transaction.mockImplementation(
       async (fn: (t: unknown) => unknown) => fn(tx),
     );

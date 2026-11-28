@@ -71,6 +71,42 @@ export async function insertDataGrant(
 }
 
 /**
+ * Feature 77 FR-024: the holder must be a principal with a role membership in
+ * the same tenant covering the project's school (a row in that school, or a
+ * tenant-wide row). The role label is not read: role rank grants nothing
+ * (FR-022), the grant itself is the authority. An unknown id and a principal of
+ * another tenant or school get the same audited 404, so the refusal never
+ * tells them apart.
+ */
+export async function assertGrantHolder(
+  prisma: PrismaService,
+  context: UniversityAuthorizationContext,
+  organizationId: string,
+  holderUserId: string,
+): Promise<void> {
+  const membership = await prisma.user_roles.findFirst({
+    where: {
+      user_id: holderUserId,
+      tenant_id: context.tenantId,
+      OR: [{ organization_id: organizationId }, { organization_id: null }],
+    },
+    select: { id: true },
+  });
+  if (!membership)
+    await refuseGrant(prisma, context, organizationId, 'HOLDER_NOT_ELIGIBLE');
+}
+
+const REFUSALS = {
+  SELF_GRANT: () =>
+    new DomainException(
+      ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
+      'A research data grant cannot be issued to its own issuer',
+    ),
+  HOLDER_NOT_ELIGIBLE: () =>
+    new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Grant holder not found'),
+} as const;
+
+/**
  * Audited grant refusal before any effect. The record names a reason only,
  * never the holder or the project.
  */
@@ -78,7 +114,7 @@ export async function refuseGrant(
   prisma: PrismaService,
   context: UniversityAuthorizationContext,
   organizationId: string,
-  reason: 'SELF_GRANT',
+  reason: keyof typeof REFUSALS,
 ): Promise<never> {
   await prisma.audit_logs.create({
     data: {
@@ -92,8 +128,5 @@ export async function refuseGrant(
       status: 'denied',
     },
   });
-  throw new DomainException(
-    ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
-    'A research data grant cannot be issued to its own issuer',
-  );
+  throw REFUSALS[reason]();
 }

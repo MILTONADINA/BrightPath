@@ -395,9 +395,10 @@ following, all still open:
   TEE from StrongBox.
 - An existing entry on a software-only phone. The software-only leg ran on an
   emulator only, and no physical software-only phone was tested.
-- iOS on a physical device (Keychain, oslog, encrypted-backup restore). No
-  iOS Simulator record is on dev either: `docs/evidence/native/` holds only
-  the S23, Nokia, D4, emulator and runbook files.
+- iOS on a physical device (Keychain, oslog, encrypted-backup restore). The
+  iOS Simulator record (`docs/evidence/native/adr-012-ios-simulator-20261127.md`,
+  PR #819) covers a Simulator only: no Secure Enclave, no passcode events, no
+  encrypted backup or device transfer.
 - Store signing and the signed `native-release-profile-approval.json`.
 - F17, F18 and D7 (above); the native logout port wired in the app; the
   refresh-token-host leg of F16.

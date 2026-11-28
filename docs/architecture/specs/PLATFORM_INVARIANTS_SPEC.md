@@ -14739,6 +14739,40 @@ an escape at the sink removes that dependency.
 **Enforced by:** `backend/src/auth/signup-intents-resume-email.spec.ts` (markup is
 sent as escaped text, and an ordinary name stays readable).
 
+### INV-SEC-088 — Every end of a native-bound session MUST write exactly one custody event in the same transaction
+
+**Applies to:** backend, database
+
+**Normative:** A native-bound session is a `user_sessions` row that has a
+`native_session_revocations` row. Every code path that ends one (sets
+`is_active = false` or `ended_at`) MUST, in the same database transaction as
+that update, append exactly one row to `native_session_custody_events` for
+that session, carrying the session id, the session's own tenant and user, an
+outcome, the time and an actor class from the table's closed set
+(`NATIVE_SESSION_HOLDER`, `CAPABILITY_PRESENTER`, `SESSION_OWNER`,
+`TENANT_ADMINISTRATOR`, `SERVER_POLICY`, `IDENTITY_PROVIDER`). If the event
+cannot be written, the end MUST NOT commit. Re-ending an ended session MUST
+NOT write a second row. A session that is not native-bound MUST NOT get a row
+from these paths. No row or log line may hold a token, a capability or a
+capability digest. The actor class is how the caller proved itself, never a
+role label and never authority.
+
+**Falsified by:** any route or helper that ends a native-bound session and
+commits with zero custody rows, two rows, or a row written outside the
+ending transaction (an injected failure after the row leaves the session
+ended or the row present); an actor class outside the closed set accepted by
+the database.
+
+**Why:** ADR-012 F18 and threat T11 (insider revoke). The 2026-11-28
+verification found the security console routes ending native-bound sessions
+with no custody row.
+
+**Enforced by:** `backend/src/auth/adr012-f18-custody-audit.repo-contract.test.ts`
+(whole-chain PGlite falsifier, gate [84]): the native routes, the security
+console routes, the bulk paths, the replay, rollback and portal-only cases
+and the actor CHECKs; `backend/src/auth/native-custody-session-end.helper.spec.ts`
+(statement shape and transaction order, canonical mount).
+
 ### INV-VERIFY-086 — The self-host deploy tests MUST run in a local gate
 
 **Applies to:** every `*.test.mjs` and `*.sh` file directly under `deploy/selfhost/tests/`,

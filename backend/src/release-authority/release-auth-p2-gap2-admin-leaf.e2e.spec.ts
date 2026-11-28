@@ -149,7 +149,9 @@ function stagedRow(variant: string): SelectableManifest {
     manifest_digest: manifestDigest(body),
     target_key: practice.PRACTICE_TARGET_KEY,
     state: 'STAGED',
-    cohort: { ...body.cohort },
+    // ProfileManifestBody.cohort is nullable; a null cohort stays null (a
+    // spread of null would be `{}`, a row naming no cohort_id or revision).
+    cohort: body.cohort ? { ...body.cohort } : null,
     // The stand-in row's own window is open, as standin-<variant>.sql writes it.
     effective_from: new Date(Date.now() - DAY),
     effective_to: new Date(Date.now() + 30 * DAY),

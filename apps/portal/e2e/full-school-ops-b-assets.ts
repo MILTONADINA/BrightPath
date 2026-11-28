@@ -1,6 +1,7 @@
 import { test, expect } from './auth.fixture';
 import { expectAuthenticatedView } from './authenticated-view';
 import { declareOpsBJourney, opsBFixture } from './full-school-ops-b-gate';
+import { errorCodeOf } from './full-school-ops-a-helpers';
 import { ADMIN_HOME, expectRefused, expectSentHome } from './not-proven-refusal';
 
 /**
@@ -63,7 +64,12 @@ export function declareAssetJourneys(): void {
     { E2E_STOCK_ITEM_ID: STOCK_ITEM, E2E_STOCK_COUNTED_QUANTITY: COUNTED },
     () =>
       test.describe('school operations B: stock count', () => {
-        test('BP-BLUEPRINT-0755-001: a physical count is recorded beside the ledger and opens a variance; the on-hand balance does not change', async ({
+        // Feature 59 Release Status: BP-BLUEPRINT-0755-001 is "Not in list A, B or C of FIRST_SCHOOL_PORTAL_V1 ...
+        // Disabled; routes absent or denied", so no count may be recorded on this profile. The seeded store item has
+        // no asset class, and a missing class fails closed (backend asset-class-enablement.helper.ts, FR-012): the
+        // server refuses the count with 403 ASSET.CLASS.NOT_ENABLED (run 4 run-105901, run 5b). The stock item screen
+        // itself is owned by the `admin` label, so the journey opens it and proves the count has no effect.
+        test('NOT_PROVEN: BP-BLUEPRINT-0755-001 recording a physical count beside the ledger and opening a variance (feature 59 Release Status: not in FIRST_SCHOOL_PORTAL_V1, "Disabled; routes absent or denied"). Proven here only: the server refuses the count of the seeded unclassified store item with 403 ASSET.CLASS.NOT_ENABLED, the dialog stays open with "This class is not enabled for your school.", and after a reload the on-hand balance is unchanged and no count is listed', async ({
           seededAdminPage: page,
         }) => {
           const route = `/admin/inventory/stock/${STOCK_ITEM}`;
@@ -78,18 +84,23 @@ export function declareAssetJourneys(): void {
           await page.getByRole('button', { name: 'Record count' }).click();
           const dialog = page.getByRole('dialog', { name: 'Record count' });
           await dialog.getByLabel('Counted quantity').fill(COUNTED);
+          const answer = page.waitForResponse(
+            (response) =>
+              response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/assets/stores/counts')
+          );
           await dialog.getByRole('button', { name: 'Record count' }).click();
-          await expect(dialog).toBeHidden({ timeout: 15_000 });
-
-          await page.getByRole('tab', { name: 'Counts & Variances' }).click();
-          const counts = page.getByRole('table', { name: 'physical counts' });
-          await expect(counts.getByRole('cell', { name: new RegExp(`^${escapeRegExp(COUNTED)}(\\.0+)? `) }).first()).toBeVisible({
-            timeout: 15_000,
-          });
-          await expect(page.getByRole('table', { name: 'variances' }).getByText('Under investigation').first()).toBeVisible();
+          const refused = await answer;
+          const body: unknown = await refused.json().catch(() => null);
+          expect(refused.status(), 'POST /assets/stores/counts status').toBe(403);
+          expect(errorCodeOf(body), 'POST /assets/stores/counts refusal code').toBe('ASSET.CLASS.NOT_ENABLED');
+          await expect(dialog.getByRole('alert')).toHaveText('This class is not enabled for your school.');
+          await expect(dialog).toBeVisible();
 
           await page.reload({ waitUntil: 'domcontentloaded' });
           await expect(onHand).toHaveText(before as string, { timeout: 15_000 });
+          await page.getByRole('tab', { name: 'Counts & Variances' }).click();
+          const counts = page.getByRole('table', { name: 'physical counts' });
+          await expect(counts.getByRole('cell', { name: new RegExp(`^${escapeRegExp(COUNTED)}(\\.0+)? `) })).toHaveCount(0);
         });
       })
   );

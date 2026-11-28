@@ -119,5 +119,22 @@ host). Every result line below was printed by a command run in this job.
 
 ## G5.3: gates [19] and [21]
 
-- Gate [19], extracted and run: `PASS (3/3)`.
-- Gate [21]: see the G5.3 evidence cell.
+- Run 2026-11-28 after merging dev `63ed790268` (merge `59b08573d3`), each
+  gate extracted verbatim from `scripts/ci-local-gates.sh` and run alone. The
+  only deviation: gate [21]'s portal Vitest call got `--maxWorkers=3` (host
+  rule). Host load average was about 40 to 75 throughout, so this is not the
+  unloaded runner the row asks for.
+- Gate [19]: `PASS (3/3)`.
+- Gate [21]: overall FAIL (`gate21 exit fail=1`). Lines:
+  `PASS: Vitest discovers all 3206 portal tests (488 colocated outside src/tests)`;
+  `FAIL: portal Vitest (exit 1, 27696 passed across 3 shards, floor 22591):`;
+  `PASS: portal production-PWA — 2 contract + 2 browser tests`;
+  `PASS: marketing typecheck`; `PASS: marketing zero-warning lint`;
+  `PASS: marketing production build`; `PASS: marketing — 60 contract + 24 E2E tests`.
+- The portal failures were 13 tests in 6 files (shard 1: 1, shard 2: 11,
+  shard 3: 1), all `Test timed out in 30000ms` or a `findBy` that saw only the
+  loading spinner. Re-run alone with the gate's environment, 5 of the 6 files
+  pass (`Tests  1 failed | 27 passed (28)`); `src/tests/FR-004.test.tsx`
+  (50-learner register) still times out at 30000ms at load about 50. None of
+  the 6 files is touched by this branch. Not fixed here (no timeout was
+  raised); needs a run on an unloaded runner to tell load from defect.

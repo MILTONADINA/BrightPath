@@ -96,16 +96,25 @@ export function declareAssetJourneys(): void {
           await expect(dialog.getByRole('alert')).toHaveText('This class is not enabled for your school.');
           await expect(dialog).toBeVisible();
 
+          // The count list itself is refused for this caller (403 AUTH.ROLE.INSUFFICIENT, stack B run-011604), so the screen can never show
+          // "no count was recorded": while the read is pending, or once it is refused, the tab has no table at all and
+          // "no such cell" would hold vacuously. What CAN be observed is asserted: the list read is answered by the
+          // server with the registered refusal, the tab shows no table, and the on-hand balance is unchanged after a
+          // reload (above). Whether a count row exists server-side is proven by the backend's own tests, not here.
+          const countsRead = page.waitForResponse(
+            (response) =>
+              response.request().method() === 'GET' && /\/counts$/.test(new URL(response.url()).pathname),
+            { timeout: 30_000 }
+          );
           await page.reload({ waitUntil: 'domcontentloaded' });
           await expect(onHand).toHaveText(before as string, { timeout: 15_000 });
           await page.getByRole('tab', { name: 'Counts & Variances' }).click();
-          const counts = page.getByRole('table', { name: 'physical counts' });
-          await expect(counts.getByRole('cell', { name: new RegExp(`^${escapeRegExp(COUNTED)}(\\.0+)? `) })).toHaveCount(0);
+          const listAnswer = await countsRead;
+          const listBody: unknown = await listAnswer.json().catch(() => null);
+          expect(listAnswer.status(), 'GET counts status').toBe(403);
+          expect(errorCodeOf(listBody), 'GET counts refusal code').toBe('AUTH.ROLE.INSUFFICIENT');
+          await expect(page.getByRole('table', { name: 'physical counts' })).toHaveCount(0);
         });
       })
   );
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

@@ -340,3 +340,22 @@ Corrections to the reading above:
    amount. Both still read server state; neither is a render-only pass.
 
 Verifier's numbers: 33 of the 36 never-run journeys and 142 of the 161 staging journeys have a recorded pass.
+
+## Correction after review (2026-11-28, 01:17 CST): the stock count journey, and the count of 142
+
+A review comment on the pull request pointed out that the stock count journey asserted "no count is listed" right
+after switching tabs, before the count list had been read. It was right, and worse than a timing gap: on stack B the
+list read itself is refused (`GET .../counts` answers 403 `AUTH.ROLE.INSUFFICIENT`, run-011501 and run-011604), so the
+tab never shows a table and the old assertion held without observing anything. Its pass in run-185054 was vacuous.
+
+The journey now asserts what can be observed (commit below, stack B run-011651: 1 passed): the count is refused with
+403 `ASSET.CLASS.NOT_ENABLED`, the dialog shows the refusal, the on-hand balance is unchanged after a reload, the
+list read is refused by the server with 403 `AUTH.ROLE.INSUFFICIENT`, and the tab shows no table. Whether a count row
+exists server-side is not something this journey can see.
+
+Effect on the totals: the journey is titled NOT_PROVEN and proves a refusal, not the requirement, so it does not
+count as a staging journey with a recorded pass. **141 of the 161 staging journeys have a recorded pass** (run 4's 107,
+the 33 never-run journeys that passed on stack B, and the generic-label tertiary journey), not 142.
+
+Also noted for a backend check: the list read's refusal carries `AUTH.ROLE.INSUFFICIENT`, while the role-refusal rule
+(INV-AUTHZ-048) names `OPERATION.NOT_PERMITTED` as the registered code.

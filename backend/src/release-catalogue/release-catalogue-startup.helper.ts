@@ -13,6 +13,7 @@ import {
   type CatalogueFinding,
   type CompiledBinding,
 } from '../common/release-operation-catalogue.helper';
+import { authenticationClassFindings } from '../common/release-operation-authentication-class.helper';
 
 export interface CatalogueTotalityReport {
   ok: boolean;
@@ -39,6 +40,8 @@ export function evaluateCatalogueTotality(
   const missingKinds = missingBootRouteKinds(completeEntries);
   const findings = [
     ...verdict.findings,
+    // ADR-007 §3: the authentication class is required metadata.
+    ...authenticationClassFindings(completeEntries),
     ...missingKinds.map((k): CatalogueFinding => ({
       defect: 'BOOT_ROUTE_UNCLASSED',
       subject: `boot-kind:${k}`,

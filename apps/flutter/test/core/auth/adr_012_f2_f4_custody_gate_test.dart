@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
 import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
@@ -99,6 +100,7 @@ void main() {
           await a.localStorage().persistSession(_sdkJson('at-1', 'rt-1'));
           final options = nativeAuthClientOptions(
             activation: activation,
+            keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
             secureAdapter: a.localStorage(),
           );
           expect(options.localStorage, isA<EmptyLocalStorage>());
@@ -131,11 +133,17 @@ void main() {
       'session in SDK memory only; an enabled switch uses the secure adapter',
       () {
         expect(
-          nativeSessionPersistence(_releaseNoProfile),
+          nativeSessionPersistence(
+            _releaseNoProfile,
+            keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
+          ),
           NativeSessionPersistence.memoryOnly,
         );
         expect(
-          nativeSessionPersistence(NativeCustodyActivation.enabledForTesting),
+          nativeSessionPersistence(
+            NativeCustodyActivation.enabledForTesting,
+            keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
+          ),
           NativeSessionPersistence.secureAdapter,
         );
       },
@@ -258,6 +266,7 @@ void main() {
       () {
         final options = nativeAuthClientOptions(
           activation: NativeCustodyActivation.enabledForTesting,
+          keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
           secureAdapter: authority(NativeCustodyActivation.enabledForTesting)
               .localStorage(),
         );
@@ -265,6 +274,7 @@ void main() {
         expect(
           nativeAuthClientOptions(
             activation: _releaseNoProfile,
+            keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
             secureAdapter: authority(_releaseNoProfile).localStorage(),
           ).autoRefreshToken,
           isFalse,
@@ -278,6 +288,7 @@ void main() {
         final a = await signedIn('rt-1');
         final sdkPort = nativeAuthClientOptions(
           activation: NativeCustodyActivation.enabledForTesting,
+          keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
           secureAdapter: a.localStorage(),
         ).localStorage!;
         expect(await sdkPort.hasAccessToken(), isFalse);

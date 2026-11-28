@@ -53,6 +53,7 @@ function build(
           { source_id: 'b', source_version: 'v1', member_organization_id: S },
         ],
       ),
+      count: jest.fn().mockResolvedValue((opts.members ?? [0, 0]).length),
       createMany: jest.fn().mockResolvedValue({ count: 2 }),
     },
     export_artifacts: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -306,6 +307,38 @@ describe('CohortExportGenerationService.runOnce', () => {
       job: { ...baseJob, state: 'GENERATING', as_of: null },
     });
     await expect(svc.runOnce(T, 'job-1')).resolves.toBe('READY');
+  });
+
+  it('FR-010 (INV-TRUTH-004) an unbound cohort larger than the row cap is counted by the database and ends PARTIAL, never READY on a capped read', async () => {
+    const { svc, prisma } = build({
+      job: { ...baseJob, state: 'GENERATING', row_limit: 2 },
+    });
+    // The member read is capped at row_limit (2 rows); the cohort holds 5.
+    prisma.export_snapshot_members.count.mockResolvedValue(5);
+    await expect(svc.runOnce(T, 'job-1')).resolves.toBe('PARTIAL');
+    expect(prisma.export_snapshot_members.count).toHaveBeenCalledWith({
+      where: { tenant_id: T, organization_id: S, export_id: 'job-1' },
+    });
+    expect(prisma.export_jobs.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          state: 'PARTIAL',
+          truncation_evidence: {
+            cohort_row_count: 5,
+            rendered_row_count: 2,
+            row_cap: 2,
+          },
+        }),
+      }),
+    );
+  });
+
+  it('FR-010 (INV-TRUTH-004) a bound cohort count is used as recorded, without a recount', async () => {
+    const { svc, prisma } = build({
+      job: { ...baseJob, state: 'GENERATING', cohort_row_count: 2 },
+    });
+    await expect(svc.runOnce(T, 'job-1')).resolves.toBe('READY');
+    expect(prisma.export_snapshot_members.count).not.toHaveBeenCalled();
   });
 
   it('issues VERIFIED (not READY) for an official document', async () => {

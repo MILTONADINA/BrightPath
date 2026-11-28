@@ -416,4 +416,37 @@ describe('FR-012 atomic immutable schedule publication', () => {
     expect(badIntent.length).toBeGreaterThan(0);
     expect(valid).toHaveLength(0);
   });
+  it('FR-012 (INV-TRUTH-004) slot_count is every requested slot: the slot read is bounded by the request, not by a fixed cap', async () => {
+    // Fewer ids than the DTO maximum, so a fixed take of 100 is visible.
+    const ids = Array.from(
+      { length: 37 },
+      (_, i) => `11111111-1111-4111-8111-${String(i).padStart(12, '0')}`,
+    );
+    // The double honours `take`, as the database does.
+    tx.university_exam_timetable.findMany.mockImplementation(
+      ({ where, take }: { where: { id: { in: string[] } }; take: number }) =>
+        Promise.resolve(where.id.in.map((id) => slot(id)).slice(0, take)),
+    );
+    tx.university_exam_timetable.updateMany.mockImplementation(
+      ({ where }: { where: { id: { in: string[] } } }) =>
+        Promise.resolve({ count: where.id.in.length }),
+    );
+    const result = await service.publishVersion(
+      context,
+      dto({ slot_ids: ids }),
+    );
+    expect(tx.university_exam_timetable.findMany.mock.calls[0][0]).toEqual({
+      where: { id: { in: ids }, tenant_id: TENANT },
+      take: ids.length,
+    });
+    expect(result).toMatchObject({ slot_count: ids.length });
+    expect(
+      tx.university_exam_schedule_versions.create.mock.calls[0][0].data
+        .slot_count,
+    ).toBe(ids.length);
+    expect(
+      tx.university_exam_schedule_version_slots.createMany.mock.calls[0][0]
+        .data,
+    ).toHaveLength(ids.length);
+  });
 });

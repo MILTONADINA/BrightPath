@@ -51,7 +51,9 @@ export async function assertWithinApprovalPolicy(
   const since = new Date(
     now.getTime() - policy.aggregation_window_days * DAY_MS,
   );
-  const prior = await db.ledger_corrections.findMany({
+  // A database sum over every approved correction in the window: a capped
+  // read summed only a prefix, so enough small pieces could evade the limit.
+  const prior = await db.ledger_corrections.aggregate({
     where: {
       ...leafWhere(p),
       payer_ref: correction.payer_ref,
@@ -59,13 +61,9 @@ export async function assertWithinApprovalPolicy(
       id: { not: correction.id },
       decision: { is: { decision: 'approved', created_at: { gte: since } } },
     },
-    select: { amount_minor: true },
-    take: 1000,
+    _sum: { amount_minor: true },
   });
-  const aggregate = prior.reduce(
-    (acc, r) => acc + r.amount_minor,
-    correction.amount_minor,
-  );
+  const aggregate = (prior._sum.amount_minor ?? 0n) + correction.amount_minor;
   if (aggregate > policy.single_approver_limit_minor) {
     throw new DomainException(
       ErrorCode.FINANCE_APPROVAL_LIMIT_EXCEEDED,

@@ -29,12 +29,20 @@ import { StudentsImportRowService } from './students-import-row.service';
 import { StudentsImportRowController } from './students-import-row.controller';
 import { StudentSeatReservation } from './student-seat-reservation.helper';
 import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
+import { CounselingAuthorityModule } from '../counseling/counseling-authority.module';
 
 @Module({
   // FR-002: the canonical student sink holds seats through
   // QuotaReservationService, exported by TenancyLifecycleModule (which imports
   // neither students nor staff, so no forwardRef is needed).
-  imports: [GuardiansModule, EntitlementsModule, TenancyLifecycleModule],
+  // CounselingAuthorityModule (FR-007) supplies the counseling capability
+  // source and assignment predicate; it registers no controller.
+  imports: [
+    GuardiansModule,
+    EntitlementsModule,
+    TenancyLifecycleModule,
+    CounselingAuthorityModule,
+  ],
   providers: [
     StudentsService,
     StudentsCreateWithProfileService,

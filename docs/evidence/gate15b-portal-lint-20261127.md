@@ -79,6 +79,13 @@ The gate still exits 1 (`ESLint found too many warnings (maximum: 0).`).
 
 ## Cleanup in this continuation
 
+The earlier commits had also edited three files in excluded paths (an import
+path only): StepUpDialog.tsx and pages/library/LibraryCirculationDesk.tsx and
+LibraryCopiesLicences.tsx. All three are now byte-identical to origin/dev;
+CeremonyShell.tsx and components/library/LibraryViewStates.tsx re-export the
+moved style constant so those imports still resolve (ESLint reports no
+warning for the re-export).
+
 The export-move codemod had written 90 empty `<Component>.helpers.ts` files
 (where an export was only used locally, it removed the `export` keyword but
 still created the sibling file). None was imported; all 90 are deleted

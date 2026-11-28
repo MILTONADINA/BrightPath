@@ -216,3 +216,7 @@ export function LibraryFailureMessage(props: {
       );
   }
 }
+
+// The library pages (outside this change's lane) still import the target style from
+// here; new code imports it from ./LibraryViewStates.helpers.
+export { LIBRARY_TARGET_SX } from "./LibraryViewStates.helpers";

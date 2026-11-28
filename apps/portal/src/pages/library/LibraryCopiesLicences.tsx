@@ -23,10 +23,10 @@ import { CopyCustodyHistory } from '@/components/library/CopyCustodyHistory';
 import { RegisterCopyDialog, RetireCopyDialog } from '@/components/library/LibraryCopyDialogs';
 import { RegisterLicenceDialog } from '@/components/library/LibraryLicenceDialog';
 import {
+  LIBRARY_TARGET_SX,
   LibraryOfflineBanner,
   LibraryOutcome,
 } from '@/components/library/LibraryViewStates';
-import { LIBRARY_TARGET_SX } from '@/components/library/LibraryViewStates.helpers';
 
 export default function LibraryCopiesLicences() {
   const online = useOnlineStatus();

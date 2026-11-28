@@ -163,6 +163,7 @@ describe('FR-014 identity-opaque recovery', () => {
         deliverLink: jest.fn().mockRejectedValue(new Error('provider down')),
       },
       sessions: { revokeAll: jest.fn() },
+      revokeBearerSessions: jest.fn(),
       signals: { emit: jest.fn() },
       origin: 'https://portal.example.test',
     };
@@ -279,6 +280,7 @@ describe('BP-SESSION-REFRESH-001 FR-014 biometric and opaque recovery', () => {
         },
         provider: { deliverLink: jest.fn().mockResolvedValue(undefined) },
         sessions: { revokeAll: jest.fn() },
+        revokeBearerSessions: jest.fn(),
         signals: { emit: jest.fn() },
         origin: 'https://portal.example.test',
       };

@@ -31,6 +31,12 @@ export interface RecoveryCeremonyDeps {
   readonly links: CeremonyLinkStore;
   readonly provider: WebCeremonyProviderPort;
   readonly sessions: Pick<BffSessionStore, 'revokeAll'>;
+  /**
+   * Feature 42 FR-016 / feature 05 FR-003: the per-principal cutoff of every
+   * other session store (tracked device rows and the bearer cutoff marker that
+   * rejects any provider token issued before it, revokeAllUserSessions).
+   */
+  readonly revokeBearerSessions: (userId: string) => Promise<unknown>;
   readonly signals: CeremonySignalSink;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
@@ -43,7 +49,8 @@ export interface RecoveryCeremonyDeps {
  * account exists, whether the issue budget is spent or whether delivery
  * failed. complete() answers one generic invalid-link error for every link
  * failure. Neither ever issues a session or a cookie (a fresh sign-in is
- * required), and a completed reset revokes every BFF session of the account.
+ * required), and a completed reset revokes every session of the account on
+ * every session store: BFF (portal cookie) and bearer (native) alike.
  */
 export class RecoveryCeremony {
   private readonly now: () => number;
@@ -179,12 +186,17 @@ export class RecoveryCeremony {
   }
 
   /**
-   * FR-016: a password reset revokes the account's BFF sessions. Revocation is
-   * an epoch bump, so repeating it is safe. A failed revocation is a storage
-   * outage, never a silent success.
+   * Feature 42 FR-016 / feature 05 FR-003 ("all other sessions end"): a
+   * password reset revokes the account's BFF sessions (an epoch bump) and its
+   * bearer sessions (a per-principal cutoff). Both are idempotent, so a replay
+   * repeats them safely. A failed revocation is a storage outage, never a
+   * silent success.
    */
   private async revokeSessions(userId: string): Promise<void> {
     await this.deps.sessions.revokeAll(userId).catch(() => {
+      throw ceremonyUnavailable();
+    });
+    await this.deps.revokeBearerSessions(userId).catch(() => {
       throw ceremonyUnavailable();
     });
   }

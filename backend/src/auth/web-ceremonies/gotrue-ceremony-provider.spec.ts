@@ -373,6 +373,7 @@ describe('recovery ceremony through the production provider (single use)', () =>
         links: links as never,
         provider: provider(transport, { serviceRoleKey: SERVICE_ROLE, mail }),
         sessions,
+        revokeBearerSessions: jest.fn().mockResolvedValue({}),
         signals: { emit: jest.fn() },
         origin: PORTAL,
         now: () => clock.now,

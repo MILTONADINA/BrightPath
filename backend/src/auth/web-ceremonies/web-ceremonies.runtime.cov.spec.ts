@@ -304,6 +304,7 @@ describe('RecoveryCeremony remaining branches', () => {
         setPassword: jest.fn().mockResolvedValue(undefined),
       },
       sessions: { revokeAll: jest.fn().mockResolvedValue(undefined) },
+      revokeBearerSessions: jest.fn().mockResolvedValue({}),
       signals: { emit: jest.fn() },
       origin: ORIGIN,
       now: () => NOW,

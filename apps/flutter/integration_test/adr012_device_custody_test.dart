@@ -249,6 +249,7 @@ Future<void> d2RotateKill() async {
   final provider = FakeProvider(
     {t.refresh('k', 1): (t.access('k', 2), t.refresh('k', 2))},
     beforeReply: (_) async {
+      if (Platform.isIOS) return iosHostKillWindow();
       phaseLine('d2-rotate-kill', 'provider rotated; SIGKILL before persist');
       Process.killPid(pid, ProcessSignal.sigkill);
       await Future<void>.delayed(const Duration(seconds: 30));

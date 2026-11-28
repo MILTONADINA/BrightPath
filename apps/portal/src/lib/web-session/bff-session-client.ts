@@ -17,6 +17,7 @@ import { SignInFlight } from "./sign-in-flight";
 import { sessionFlag } from "./pending-logout";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
 import { sendRevocation } from "./session-revocation";
+import { boundedFetch } from "./bounded-fetch";
 import { newIntentId, parseSessionStatus, unavailableReasonFor, type FetchLike, type ParsedSessionStatus } from "./bff-session-http";
 import type { BffLoginResult, BffPrincipal, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
 import { purgeLocalPrivateState, type PurgeReason } from "./local-private-state";
@@ -43,9 +44,12 @@ export class BffSessionClient {
 
   readonly #core;
   readonly #purge: SessionPurge;
+  /** deps.fetch bounded by the API timeout: a hung session request ends as a lost response (bounded-fetch.ts). */
+  readonly #fetch: FetchLike;
 
   constructor(private readonly deps: BffSessionClientDeps) {
-    this.#core = createCoreSessionWire(deps.fetch);
+    this.#fetch = boundedFetch(deps.fetch);
+    this.#core = createCoreSessionWire(this.#fetch);
     this.#purge = new SessionPurge(deps.purge);
   }
 
@@ -259,7 +263,7 @@ export class BffSessionClient {
         return gone ? "revoked" : "unconfirmed";
       }
     }
-    const outcome = await sendRevocation(this.deps.fetch, path, intentId);
+    const outcome = await sendRevocation(this.#fetch, path, intentId);
     if (outcome === "disabled") {
       this.deps.pendingLogout.set(false);
       this.#set(priorState);

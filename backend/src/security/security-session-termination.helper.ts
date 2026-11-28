@@ -40,28 +40,3 @@ export function terminateOtherSessions(
     return ended;
   });
 }
-
-/** Self-service: keep the caller's session by its Supabase session_id claim. */
-export function terminateOtherSessionsByToken(
-  prisma: PrismaService,
-  userId: string,
-  currentSessionToken: string,
-) {
-  const endedAt = new Date();
-  return prisma.$transaction(async (tx) => {
-    const ended = await tx.user_sessions.updateMany({
-      where: {
-        user_id: userId,
-        session_token: { not: currentSessionToken },
-        is_active: true,
-      },
-      data: { is_active: false, ended_at: endedAt },
-    });
-    await recordNativeSessionEnds(tx, {
-      userId,
-      endedAt,
-      actor: 'SESSION_OWNER',
-    });
-    return ended;
-  });
-}

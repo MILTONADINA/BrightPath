@@ -6,10 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import {
-  terminateOtherSessions,
-  terminateOtherSessionsByToken,
-} from './security-session-termination.helper';
+import { terminateOtherSessions } from './security-session-termination.helper';
 import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import {
@@ -82,11 +79,24 @@ export class SecuritySessionsService {
     userId: string,
     currentSessionToken: string,
   ) {
-    return terminateOtherSessionsByToken(
-      this.prisma,
-      userId,
-      currentSessionToken,
-    );
+    const endedAt = new Date();
+    // ADR-012 F18: the end and its custody row commit or roll back together.
+    return this.prisma.$transaction(async (tx) => {
+      const ended = await tx.user_sessions.updateMany({
+        where: {
+          user_id: userId,
+          session_token: { not: currentSessionToken },
+          is_active: true,
+        },
+        data: { is_active: false, ended_at: endedAt },
+      });
+      await recordNativeSessionEnds(tx, {
+        userId,
+        endedAt,
+        actor: 'SESSION_OWNER',
+      });
+      return ended;
+    });
   }
 
   async terminateAllSessions(userId: string) {

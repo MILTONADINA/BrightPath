@@ -51,6 +51,12 @@ esac`);
   return dir;
 }
 
+// spawnSync's default maxBuffer is 1 MiB. The unallow-listed pull prints a FORWARD line for
+// every Prisma column (over 1 MiB since #623; 1,551,842 bytes on 2026-11-27), so the default
+// buffer SIGTERMed the script before its DRIFT line (ENOBUFS). Give the child a bounded but
+// ample buffer, and refuse any spawn error so a truncated run never reads as the script's output.
+const RUN_MAX_BUFFER = 64 * 1024 * 1024;
+
 function run(env = {}) {
   const bin = fakeBin();
   const log = join(bin, 'calls.log');
@@ -58,8 +64,10 @@ function run(env = {}) {
   const r = spawnSync('bash', [SCRIPT], {
     cwd: ROOT,
     encoding: 'utf8',
+    maxBuffer: RUN_MAX_BUFFER,
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_WANT: String(FILES), FAKE_LOG: log, BP_STACK_LOCK_DIR: join(bin, 'stack.lock'), ...env },
   });
+  assert.equal(r.error, undefined, `check-migration-replay.sh did not run to completion: ${r.error?.code} (signal ${r.signal})`);
   return { ...r, out: `${r.stdout}${r.stderr}` };
 }
 

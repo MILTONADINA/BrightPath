@@ -148,6 +148,19 @@ not that threat model.
 - T6 logs, crash reports, diagnostics, screenshots.
 - T7 stale-generation use by a background worker, push wake-up, deep link or
   transport replay.
+- T8 network attacker: observes or blocks traffic; with a certificate the device trusts, intercepts it. No pinning by project rule.
+- T9 different-UID malicious app: launches, overlays, phishes, or reads the screen through a granted accessibility service. Cannot read the sandbox or keystore.
+- T10 compromised backend session: a live access or refresh token used by someone other than the device, from T3, T8 or T11.
+- T11 insider: provider-console, database or log access used to mint, read or revoke sessions.
+
+Threats added by amendment A1 (accepted by the owner 2026-11-28; see "Amendment A1" at the end of this ADR):
+
+| # | Threat | Likelihood | Impact | Control that exists | Evidence for that control | Residual risk |
+| --- | --- | --- | --- | --- | --- | --- |
+| T8 | Network attacker: observes, blocks or, with a device-trusted certificate, intercepts Auth and NestJS traffic | Low for interception, High for blocking | High on interception; Low on blocking | HTTPS-only endpoints; Android system anchors only, no cleartext; iOS ATS defaults; bearer-host rule (4.6); same-origin-only header copy on redirect; outage keeps credentials and queue (`INV-SEC-025`) | F16; F19; F6; D7 | A device-trusted certificate gives full interception until a pinning ADR exists; recovery depends on revocation (D5). |
+| T9 | Different-UID malicious app: launches, overlays, phishes, reads the screen through granted accessibility | Medium | Medium; no token exposed | OS sandbox and keystore isolation; no custom scheme or native auth deep link; deep links carry no credentials (7.8) | NONE | Accepted residual: phishing, overlay and accessibility reading are not custody controls. Reopen when a native auth deep link or scheme is added. |
+| T10 | Compromised backend session: a live access or refresh token used by someone other than the device | Medium | High until revoked | NestJS derives the principal per request and enforces `INV-SEC-012` cutoffs; native bind, logout and capability revoke; cutoff before the provider call | F10; D5 | A stolen refresh token lives until provider revocation or the O2 bound; the access token also reaches Supabase APIs under RLS until it expires. Acceptable only under O1, once D5 passes. |
+| T11 | Insider: provider-console, database or log access used to mint, read or revoke sessions | Low | High | Capability stored as a digest; no token in device logs (D1); backend authorization (`INV-SEC-012`) | D1 (device logs only); F18 | Provider-console access is governed outside this ADR (accepted residual). The custody audit trail is required (F18). |
 
 Under T3 the refresh token is readable. OWNER-NATIVE-001 item 1 records this
 as a residual risk under delegation, conditional on prerequisites that do not
@@ -515,6 +528,10 @@ custody.
 | F13 | Android backup exclusion | Manifest test. Fail if `dataExtractionRules` or `fullBackupContent` is missing or does not exclude the secure-storage file. |
 | F14 | Verifier stays honest | Existing `verify-session-custody-claims.test.mjs` cases: a Proposed ADR, or an Accepted ADR without the custody marker, is not custody evidence. |
 | F15 | Rejected sync is visible | Server rejects a synced intent after scope removal. Fail if the intent disappears without a user-visible conflict. |
+| F16 | Bearer only to the NestJS origin (4.6) | `apps/flutter/test/core/api/adr012_bearer_host_rule_test.dart`: real `AuthInterceptor` requests to a storage host, the provider Auth host, a look-alike suffix, a subdomain, the parent domain, an `http` downgrade, another port and a userinfo URL, each paired with a same-origin control; a foreign 401; a cross-origin redirect over the real `dart:io` adapter. Fail if the token reaches any non-NestJS target or a foreign 401 causes a refresh or retry. Mutation: remove the origin guard, the test fails. |
+| F17 | Push stops at logout or switch | With an admitted push profile: an online logout sends the device-token delete with A's bearer before the credential is cleared and deletes the FCM token; a switch registers a different token for B; after A's session cutoff or revoke the backend selects no token bound to that session. Fail on any other order, a missing call, or a token reused across principals. |
+| F18 | Custody events are audited | Backend jest: bind, native logout, capability revoke (accepted, rejected, replay), device-session revoke and server-observed provider rejection each write exactly one append-only audit row with actor class, session id, outcome and time. Fail on a missing row, or if any row or log line holds a token, a capability or its digest. |
+| F19 | Platform TLS only | `scripts/check-flutter-transport-trust.mjs`, `apps/flutter/test/core/api/api_endpoint_test.dart`, `apps/flutter/test/core/auth/supabase_build_config_test.dart` and F16's redirect case. Fail if any build accepts cleartext, an extra trust root, a certificate override or a non-HTTPS endpoint. |
 
 ### Device tier (release-profile evidence on real OS and package versions)
 
@@ -526,6 +543,7 @@ custody.
 | D4 | Hardware-backed key | Low-end Android with and without secure hardware. Fail if a software-only device persists a refresh token against the owner decision. Report StrongBox or TEE. |
 | D5 | Residual-risk mitigation works | Rooted device: show the refresh token is extractable, then revoke server-side. Fail if the token still works after one refresh attempt. |
 | D6 | Shared phone | User A offline with queued work; user B signs in. Fail if B sees or sends anything of A's, if A's work is deleted, or (with O10) if A's work is not delivered after A signs in again with the same scope. Without O10, fail unless the profile's RPO counts A's undeliverable work. |
+| D7 | Network attacker | Dedicated test phone behind an intercepting proxy whose CA is a user CA (Android) or a full-trust profile (iOS); sign-in, refresh, sync, logout. Fail on Android if any NestJS or Supabase request succeeds through the proxy, or if the TLS failure signs the user out. On iOS the interception is expected and is recorded as the T8 residual. Fail on either platform if a credential reaches a host other than the NestJS or Supabase origin. |
 
 ## Rejected alternatives
 
@@ -590,18 +608,47 @@ decision, not a delegated one. Each item above is decided at its recommended def
   (`Custody-Evidence: INV-SEC-022`). The marker is added only in the same
   change that records the owner's acceptance.
 - Activation needs all of these, in order:
-  1. a native threat model under `docs/security/threat-models/` with an
-     Accepted status;
+  1. a native threat model at `docs/security/threat-models/TM-<ID>.md`, whose file name matches `^TM-[A-Z0-9-]+\.md$` and whose first Status value begins with "Accepted", because `scripts/verify-session-custody-claims.mjs:161-166` counts no other file, and whose id (`TM-<ID>`, the file name without `.md`) is the `session_custody_threat_model` cited in `native-release-profile-approval.json`;
   2. the owner's acceptance of this ADR and of
      `OWNER-IDENTITY-001-NATIVE-CUSTODY`;
   3. ADR-011 built, so the offline store is encrypted;
   4. O10 decided; if Yes, its clause and re-bind built; if No, the profile
      states that captured work is undeliverable after any re-authentication
      and counts it in the RPO;
-  5. the CI falsifiers F1-F15 passing and the device evidence D1-D6 recorded
-     against real OS and package versions;
+  5. the CI falsifiers F1-F16, F18 and F19 passing and the device evidence
+     D1-D7 recorded against real OS and package versions. F17 must pass for
+     every profile that admits a push provider; a profile that admits none
+     must instead show that push is inert in that build (no provider
+     configured, no device token registered or sent);
   6. the signed `native-release-profile-approval.json` passing
      `scripts/check-native-release-approval.sh` and
      `scripts/verify-session-custody-claims.mjs`.
 - If any falsifier later fails, the profile goes back to disabled and the
   failing claim is reopened.
+
+## Amendment A1 (accepted 2026-11-28)
+
+Amendment A1 answers items 1 to 3 of section 9 of the native threat model
+(`docs/security/threat-models/TM-NATIVE-SESSION-CUSTODY.md`). Its reasoning,
+the evidence for each row and the list of what stays open are in
+`ADR-012-AMENDMENT-A1-DRAFT.md`, kept as the record of what was proposed.
+
+- **What it added, as proposed and without rewording:** threats T8 to T11 and
+  their table (section 1), falsifiers F16 to F19 (CI tier), device test D7
+  (device tier), and Activation step 1 naming the threat-model file pattern
+  that `scripts/verify-session-custody-claims.mjs` counts.
+- **The one open question in the draft, as accepted:** F18, F19 and D7 are
+  Activation prerequisites. F17 is a prerequisite for every profile that
+  admits a push provider; a profile without push shows instead that push is
+  inert (Activation step 5).
+- **Acceptance:** the owner, in chat on 2026-11-28. At 4:00 AM CST the owner
+  wrote "i approve and accept." before the CTO's recommendation on the open
+  question had been shown. The CTO's reply then stated what had been
+  accepted, including that recommendation and that it could be reversed, and
+  the owner answered "ok" at 4:06 AM CST. Recorded by the CTO under the
+  owner's delegation; like every policy answer in this ADR it is the owner's
+  to confirm or reverse.
+- **What it does not do:** the Status of this ADR stays Proposed, the threat
+  model's status is unchanged, no custody-evidence marker is added, and the
+  native release profile stays disabled. F17, F18 and D7 are not built or run
+  yet; F16 is written and passing; F19's checks exist.

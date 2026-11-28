@@ -2017,7 +2017,12 @@ fixed; the identity must be absent) and `IDENTITY_LIFECYCLE` (must also be a
 sanctioned allowlist entry). The triage is content-addressed
 (`TRIAGE_SIZE`/`TRIAGE_SHA256`), a `BASELINE` row that stops occurring fails, and
 a `FIX` row that comes back fails — that is what keeps the record from becoming a
-wildcard. The enrollment update
+wildcard. Each row's first `file:line` citation must also name the query it
+justifies (`triageCitationProblems`): the citation must be in the identity's own
+file and the cited line, or one of the three after it, must hold the
+`model.method` call on the AST (a `FIX` row may instead cite the predicate it
+added, inside that now-scoped call; a `TENANCY-003` row must cite its
+declaration), so a citation left behind when code moves fails the gate. The enrollment update
 write keyed by tenant and id is
 proven by `backend/src/grades/grades-enrollments-tenancy.spec.ts`; the
 soft-delete write carries the tenant and live-row predicates and is covered by
@@ -4677,10 +4682,23 @@ generation.
 
 **Enforced by:** `scripts/scan-query-contract-drift.mjs` (gate
 `[53]`) joins controller bindings, class-validator metadata and
-`backend/openapi.json` with non-vacuity floors and positive/negative self-tests;
-behavioral proofs in
-`backend/src/enrollments/enrollments-query-validation.spec.ts` and
-`backend/src/finance/list-filter-validation.spec.ts`
+`backend/openapi.json` with non-vacuity floors and positive/negative self-tests.
+The key-coverage floor counts the published query keys the scan read from the
+code, whichever way each is declared: an `@ApiQuery` name on the handler or
+controller, or a class-validator-whitelisted property of the bound query DTO,
+once per (handler, key) pair. It is `publishedKeysReadFromCode: 1880` (84
+decorator-only, 1794 DTO-property-only, 2 both). It replaced the decorator-only
+`apiQueryNames: 90` floor after query DTOs replaced 20 `@ApiQuery` names, each
+still read and verified from its DTO. The `@ApiQuery` reader itself is proven
+by a self-test fixture, not a production count. Behavioral proofs:
+`backend/src/enrollments/enrollments-query-validation.spec.ts`,
+`backend/src/finance/list-filter-validation.spec.ts` and
+`backend/src/grades/grades-detailed-query.integration.spec.ts`
+
+The floor re-key (old count 94 at c29d40b099, the 20 named moves, the new
+total and the reader mutations) is recorded in
+`docs/evidence/gate-53-floor-rekey-20261127.md`; that record is evidence, not
+an enforcement path.
 
 ### INV-CONTRACT-010 — A literal route MUST outrank a matching parameter route
 
@@ -14890,7 +14908,7 @@ ci-local-gates receipt blocks Tier A.
 
 ### INV-VERIFY-095 — Every setting the backend declares MUST reach the self-hosted backend container
 
-**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration under `backend/src` (excluding specs), the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
+**Applies to:** every `export const <NAME>_ENV = '<VAR>'` declaration in a `backend/src` file the production build ships — a file `backend/tsconfig.build.json` does not exclude, plus every excluded file (a `*.fixture.ts`, a spec helper) that a shipped file imports, because tsc's `exclude` only removes roots and an imported file still compiles into the image — the `backend` service's `environment:` mapping in `deploy/selfhost/docker-compose.yml`, and `deploy/selfhost/.env.example`.
 
 **Normative:** Each declared setting MUST be passed to the self-hosted backend container by the compose `environment:` mapping and MUST be documented in `.env.example`, unless it is listed, with a reason, as not a deployment setting. Each listed exception MUST still be declared by the backend. Each pass-through MUST use the value-less form (`NAME:`), so a setting absent from the deployment's environment stays unset in the container and is never handed an empty string.
 
@@ -14898,7 +14916,7 @@ ci-local-gates receipt blocks Tier A.
 
 **Why:** Measured on local staging 2026-11-19 (dev 81d94b430e): the compose file passed neither `BP_API_REPLAY_WINDOW_MS` nor `BP_API_REPLAY_RETENTION_MS`, so every idempotent write failed closed with 503 `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`, and the roster batch journey could not validate one row. The same sweep found eight more declared settings with no pass-through, including the transcript TTLs, which refuse every transcript with 422 when unset. A fail-closed setting that a deployment cannot set is an outage, not a safeguard. The first fix passed them as `${NAME:-}`; staging then restart-looped because the boot schema refuses an empty `PURPOSE_KEY_LEGACY_DIGEST_UNTIL`, so an absent setting must stay absent.
 
-**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails).
+**Enforced by:** `deploy/selfhost/tests/backend-env-passthrough.test.mjs`, run by gate `[71]` of `scripts/ci-local-gates.sh` under INV-VERIFY-086 (mutation-proved: with dev's compose file the pass-through test fails and names all ten settings; with `${NAME:-}` values the value-less test fails). The shipped set equals the file list of `tsc -p backend/tsconfig.build.json --listFilesOnly` under `backend/src` (7,523 files on 2026-11-28); a setting planted in `full-platform-coverage-register.fixture.ts`, an excluded file a service imports, fails the pass-through test, and the same constant in a spec-only helper does not.
 
 ### INV-VERIFY-097 — A backend jest test MUST NOT read a path outside `backend/`
 

@@ -48,7 +48,7 @@ export class BffSessionClient {
   /** Bumped by every local end of session; stale completions are discarded. */
   #epoch = 0;
   #lastPrincipalId: string | null = null;
-  readonly signIns = new SignInFlight(); // counted from their start, and the one in flight
+  readonly signIns = new SignInFlight(); // the one in flight, and how many replaced the session
 
   readonly #core;
   readonly #purge: SessionPurge;
@@ -171,10 +171,10 @@ export class BffSessionClient {
     return { ok: false, reason: "rejected" };
   }
 
-  /** Single-flight rotation; during a sign-in (it replaces the handle) callers share its outcome, never a fence. */
+  /** Single-flight rotation; during a sign-in callers share its outcome if it replaces the handle, else refresh. */
   refresh(): Promise<BffRefreshOutcome> {
     if (this.#state.kind === "reauth_required") return Promise.resolve("reauth_required");
-    const shared = this.signIns.sharedRefresh(this.#lastPrincipalId);
+    const shared = this.signIns.sharedRefresh(this.#lastPrincipalId, () => this.refresh());
     if (shared) return shared;
     if (this.#refreshing) return this.#refreshing;
     const run = this.#refreshOnce().finally(() => {

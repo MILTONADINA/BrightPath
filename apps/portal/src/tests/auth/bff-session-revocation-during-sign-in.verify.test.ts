@@ -5,12 +5,17 @@
  *
  * Titles starting "BROKEN (characterization)" pin what the code does TODAY where the verifier judges it wrong; the
  * verification report names each one. A fix must flip that expectation, never delete it.
+ *
+ * Fix (CTO, 2026-11-27): a sign-in that fails or rejects no longer absorbs the refresh; the real refresh runs after
+ * it. Titles starting "fixed (was BROKEN)" are the flipped expectations. The one still marked OPEN is the same on
+ * dev with no sign-in in flight (a refresh has never known which principal a refused request was sent as); its
+ * fix belongs where the transport replays the request and is queued, not part of this change.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
 import { SignInFlight } from '@/lib/web-session/sign-in-flight';
 import { clearCsrfProof } from '@/lib/web-session/csrf-proof';
-import type { BffLoginResult } from '@/lib/web-session/bff-session-types';
+import type { BffLoginResult, BffRefreshOutcome } from '@/lib/web-session/bff-session-types';
 
 const holder = { userId: '20000000-0000-4000-8000-000000000021', tenantId: '30000000-0000-4000-8000-000000000001',
   role: 'teacher', mustChangePassword: false };
@@ -66,7 +71,7 @@ describe('verify: revocation answered while a sign-in is in flight', () => {
     expect(purge).toHaveBeenCalledWith('reauth', holder.userId);
   });
 
-  it('BROKEN (characterization): a FAILED sign-in in flight absorbs the revoked refresh; no fence, no purge, the holder stays signed in', async () => {
+  it('fixed (was BROKEN): a FAILED sign-in in flight does not absorb the revoked refresh; it is sent, fenced and the holder purged', async () => {
     const { wire, purge, client } = await signedInThenSecondLogin([[401]]);
     const attempt = client.login('teacher@school.test', 'wrong-password'); // e.g. reauth.ts step-up, wrong password
     await vi.waitFor(() => expect(sentTo(wire.fetch, '/login')).toBe(2));
@@ -74,13 +79,13 @@ describe('verify: revocation answered while a sign-in is in flight', () => {
     wire.release();
     await expect(attempt).resolves.toMatchObject({ ok: false, reason: 'invalid' });
     await expect(refresh).resolves.toBe('reauth_required');
-    // Before 3b3c82e95b this refresh was sent, refused and fenced. Now nothing is sent and nothing is purged:
-    expect(sentTo(wire.fetch, '/refresh')).toBe(0);
-    expect(purge).not.toHaveBeenCalled();
-    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: holder.userId } });
+    // The failed sign-in replaced nothing, so the refresh ran for real once it settled: sent, refused, fenced.
+    expect(sentTo(wire.fetch, '/refresh')).toBe(1);
+    expect(purge).toHaveBeenCalledWith('reauth', holder.userId);
+    expect(client.getState().kind).toBe('reauth_required');
   });
 
-  it('the next refresh after that failed sign-in fences and purges (the revocation is handled, one request late)', async () => {
+  it('after that failed sign-in the client stays fenced: a further refresh sends nothing and reports reauth_required', async () => {
     const { wire, purge, client } = await signedInThenSecondLogin([[401]]);
     const attempt = client.login('teacher@school.test', 'wrong-password');
     await vi.waitFor(() => expect(sentTo(wire.fetch, '/login')).toBe(2));
@@ -89,6 +94,8 @@ describe('verify: revocation answered while a sign-in is in flight', () => {
     await attempt;
     await absorbed;
     await expect(client.refresh()).resolves.toBe('reauth_required');
+    expect(sentTo(wire.fetch, '/refresh')).toBe(1);
+    expect(purge).toHaveBeenCalledTimes(1);
     expect(purge).toHaveBeenCalledWith('reauth', holder.userId);
     expect(client.getState().kind).toBe('reauth_required');
   });
@@ -116,7 +123,7 @@ describe('verify: revocation answered while a sign-in is in flight', () => {
     await expect(refresh).resolves.toBe('reauth_required');
   });
 
-  it('BROKEN (characterization): holderId is the CURRENT holder, not the principal the refused request was sent as', async () => {
+  it('OPEN (characterization, same on dev): holderId is the CURRENT holder, not the principal the refused request was sent as', async () => {
     // P holds; Q signs in (completes, P is purged); Q signs in again (step-up). A request still in flight from P's
     // cookie is refused during Q's second sign-in: it is reported refreshed and the transport would replay it as Q.
     const { wire, client } = await signedInThenSecondLogin([[200, other], [200, other]]);
@@ -132,20 +139,38 @@ describe('verify: revocation answered while a sign-in is in flight', () => {
 });
 
 describe('verify: an in-flight sign-in that REJECTS', () => {
-  it('BROKEN (characterization): sharedRefresh rejects instead of resolving an outcome string', async () => {
+  it('fixed (was BROKEN): sharedRefresh resolves an outcome: the real refresh runs after the rejected sign-in', async () => {
     const flight = new SignInFlight();
     const failure = new Error('purge failed');
+    const realRefresh = vi.fn(async (): Promise<BffRefreshOutcome> => 'reauth_required');
     const signIn = flight.track(Promise.reject<BffLoginResult>(failure));
-    const shared = flight.sharedRefresh(holder.userId);
+    const shared = flight.sharedRefresh(holder.userId, realRefresh);
+    expect(realRefresh).not.toHaveBeenCalled();
     await expect(signIn).rejects.toBe(failure);
-    await expect(shared).rejects.toBe(failure);
+    await expect(shared).resolves.toBe('reauth_required');
+    expect(realRefresh).toHaveBeenCalledTimes(1);
   });
 
-  it('the generation counts the rejected sign-in from its start, and the flight clears once it settles', async () => {
+  it('a rejected sign-in replaced nothing: the generation stays, settled() resolves and the flight clears', async () => {
     const flight = new SignInFlight();
     const signIn = flight.track(Promise.reject<BffLoginResult>(new Error('x')));
-    expect(flight.generation()).toBe(1);
+    await expect(flight.settled()).resolves.toBeUndefined();
     await signIn.catch(() => undefined);
-    expect(flight.sharedRefresh(holder.userId)).toBeNull();
+    expect(flight.generation()).toBe(0);
+    expect(flight.sharedRefresh(holder.userId, async () => 'reauth_required')).toBeNull();
+  });
+
+  it('only a sign-in that resolves ok counts, and it counts before anyone waiting on it continues', async () => {
+    const flight = new SignInFlight();
+    let answer: (result: BffLoginResult) => void = () => undefined;
+    const refused = flight.track(Promise.resolve<BffLoginResult>({ ok: false, reason: 'invalid' }));
+    await refused;
+    expect(flight.generation()).toBe(0);
+    const accepted = flight.track(new Promise<BffLoginResult>((resolve) => { answer = resolve; }));
+    const waiting = flight.settled().then(() => flight.generation());
+    expect(flight.generation()).toBe(0); // in flight: nothing is replaced yet
+    answer({ ok: true, principal: holder });
+    await expect(waiting).resolves.toBe(1);
+    await expect(accepted).resolves.toMatchObject({ ok: true });
   });
 });

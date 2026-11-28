@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Independent verification (b16) of 3d35abc682: the terminal 401 handler ignores an answer stamped with an OLDER
  * sign-in generation, and abandons a purge when a sign-in starts during it. Feature 42 FR-018: a revoked session must
- * still be purged. The generation advances when a sign-in STARTS (SignInFlight.track), including attempts that fail.
+ * still be purged. At verification the generation advanced when a sign-in STARTED, including attempts that failed.
+ * Fix (CTO, 2026-11-27): it now counts only sign-ins that replaced the session, and the handler waits for a sign-in
+ * in flight before it decides. In this file `webSession.signIns` is that count; a failed attempt leaves it alone.
  *
  * Titles starting "BROKEN (characterization)" pin today's behaviour where the verifier judges it wrong.
  */
@@ -52,22 +54,23 @@ describe('verify: terminal 401 sequences around a sign-in', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
   });
 
-  it('BROKEN (characterization): a FAILED sign-in attempt after revocation makes the revoked answer stale; nothing is purged', async () => {
+  it('fixed (was BROKEN): a FAILED sign-in attempt after revocation does not make the revoked answer stale; it is purged at once', async () => {
     webSession.signIns = 1;
     webSession.principal = { userId: 'teacher-1' };
     webSession.listener?.('SIGNED_IN', { userId: 'teacher-1' });
     const read = await send('/students'); // sent on the session that is then revoked
-    webSession.signIns = 2; // a sign-in attempt starts (step-up with a wrong password) and fails; teacher-1 still held
+    // A sign-in attempt starts (step-up with a wrong password) and fails: it replaced nothing, signIns stays 1.
     const { error, promise } = terminal(read);
     await expect(promise).rejects.toBe(error);
-    expect(flushClientSessionData).not.toHaveBeenCalled();
-    expect(webSession.logout).not.toHaveBeenCalled();
-    expect(assign).not.toHaveBeenCalled();
+    expect(flushClientSessionData).toHaveBeenCalledTimes(1);
+    expect(webSession.logout).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith('/auth');
   });
 
-  it('holds (one request late): the next request, stamped with the new generation, purges, signs out and redirects', async () => {
-    webSession.signIns = 2;
-    webSession.principal = null; // its refresh fenced the client
+  it('holds: after a real sign-in, a request of that session answered 401 purges, signs out and redirects again', async () => {
+    webSession.signIns = 2; // a sign-in replaced the session ...
+    webSession.listener?.('SIGNED_IN', { userId: 'teacher-1' }); // ... which re-arms the handler
+    webSession.principal = null; // then its refresh fenced the client
     const { error, promise } = terminal(await send('/students'));
     await expect(promise).rejects.toBe(error);
     expect(flushClientSessionData).toHaveBeenCalledTimes(1);
@@ -105,7 +108,7 @@ describe('verify: a purge abandoned because a sign-in started during it', () => 
     flushClientSessionData.mockReset();
     let flushed = 0;
     flushClientSessionData.mockImplementation(async () => {
-      if (flushed === 0) webSession.signIns = 11; // a different principal starts signing in mid-flush
+      if (flushed === 0) webSession.signIns = 11; // a different principal's sign-in replaces the session mid-flush
       flushed += 1;
     });
     webSession.signIns = 10;

@@ -76,22 +76,25 @@ describe('refresh requested while a sign-in is in flight', () => {
     await expect(refresh).resolves.toBe('reauth_required');
   });
 
-  it('a refused sign-in is shared as reauth_required', async () => {
+  it('a refused sign-in is not shared: the refresh then runs for real and fences', async () => {
     const fetch = vi.fn(async () => json(401));
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag() });
     const signIn = client.login('invitee@school.test', 'wrong');
     const refresh = client.refresh();
     await expect(signIn).resolves.toMatchObject({ ok: false, reason: 'invalid' });
     await expect(refresh).resolves.toBe('reauth_required');
+    // Shared, it would have left the client untouched. Run for real it fences (with no session there is nothing to send).
+    expect(client.getState().kind).toBe('reauth_required');
   });
 
-  it('counts a sign-in from its start, and a refresh with no sign-in in flight still rotates and fences as before', async () => {
+  it('counts a sign-in once it has replaced the session, and a refresh with no sign-in in flight still rotates and fences as before', async () => {
     const fetch = vi.fn(async (url: string) => (String(url).endsWith('/refresh') ? json(401) : json()));
     const client = createBffSessionClient({ fetch, purge, pendingLogout: flag() });
     expect(client.signIns.generation()).toBe(0);
     const signIn = client.login('staff@school.test', 'password');
-    expect(client.signIns.generation()).toBe(1);
+    expect(client.signIns.generation()).toBe(0);
     await signIn;
+    expect(client.signIns.generation()).toBe(1);
     await expect(client.refresh()).resolves.toBe('reauth_required');
     expect(sentTo(fetch, '/refresh')).toBe(1);
     expect(client.getState().kind).toBe('reauth_required');

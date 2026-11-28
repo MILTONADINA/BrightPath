@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { getRedeemableInvitationEmail } from "@/lib/invitations/invitationEmail";
-// The BFF ceremony DTOs take intent_id as a bare UUID v4 (@IsUUID('4')), never the prefixed web-session id.
-import { newIntentId } from "@/lib/web-session/bff-session-http";
+import { newIntentId } from "@/lib/api/auth/web-session";
 import {
   completeSetupAndAcceptInvitation,
   InvitationFlowError,

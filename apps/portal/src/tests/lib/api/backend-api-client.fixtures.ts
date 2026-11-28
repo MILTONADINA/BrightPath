@@ -17,8 +17,10 @@ const webSession = vi.hoisted(() => ({
   refresh: vi.fn(async () => ({ userId: 'user-1' })),
   logout: vi.fn(async () => undefined),
   principal: null as { userId: string } | null,
-  /** Sign-ins started on this tab (BffSessionClient.signInGeneration). */
+  /** Sign-ins that replaced this tab's session (BffSessionClient.signIns.generation). */
   signIns: 0,
+  /** The sign-in in flight, if a test holds one open; the handler waits for it. */
+  signInInFlight: null as Promise<void> | null,
   listener: undefined as ((event: string, principal?: { userId: string } | null) => void) | undefined,
 }));
 
@@ -40,6 +42,7 @@ vi.mock('@/lib/api/auth/web-session', () => ({
   currentCsrfToken: () => webSession.csrf,
   currentWebSessionPrincipal: () => webSession.principal,
   currentSignInGeneration: () => webSession.signIns,
+  webSessionSignInSettled: () => webSession.signInInFlight ?? Promise.resolve(),
   webSessionStatus: (...args: Parameters<typeof webSession.status>) => webSession.status(...args),
   webSessionRefresh: (...args: Parameters<typeof webSession.refresh>) => webSession.refresh(...args),
   webSessionLogout: (...args: Parameters<typeof webSession.logout>) => webSession.logout(...args),

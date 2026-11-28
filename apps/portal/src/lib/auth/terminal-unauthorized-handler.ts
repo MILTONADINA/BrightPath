@@ -4,13 +4,14 @@ import {
   currentWebSessionPrincipal,
   onWebSessionChange,
   webSessionLogout,
+  webSessionSignInSettled,
 } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { isCeremonyLinkPath, isPublicRoutePath } from "@/lib/auth/public-route-paths";
 
 declare module "axios" {
   interface AxiosRequestConfig {
-    /** Sign-in generation at the FIRST send of this request (kept across its refresh replay). */
+    /** Sign-ins that had replaced the session at the FIRST send of this request (kept across its replay). */
     _signInGeneration?: number;
   }
 }
@@ -61,15 +62,16 @@ function isTerminalUnauthorized(
 }
 
 /**
- * A sign-in started after this request was sent: its 401 belongs to the session that sign-in replaces (the
- * invitation rebind, feature 21 FR-019), so it must not purge or sign out the replacement. Unstamped: current.
+ * A sign-in REPLACED the session after this request was sent: its 401 belongs to the replaced session (the
+ * invitation rebind, feature 21 FR-019), so it must not purge or sign out the replacement. A sign-in that failed
+ * replaced nothing: the answer is still a revocation of the session held (feature 42 FR-018). Unstamped: current.
  */
 function isReplacedSessionAnswer(error: RetriedUnauthorizedError): boolean {
   const sent = error.config?._signInGeneration;
   return typeof sent === "number" && sent !== currentSignInGeneration();
 }
 
-/** Resolves false when abandoned because a sign-in started during the purge (nothing of the new session ends). */
+/** Resolves false when abandoned because a sign-in replaced the session meanwhile (nothing of the new one ends). */
 async function purgeRevokedSession(generation: number): Promise<boolean> {
   try {
     // Dynamic import avoids auth-helpers -> backendApi -> this interceptor
@@ -83,6 +85,8 @@ async function purgeRevokedSession(generation: number): Promise<boolean> {
     );
   }
 
+  // A sign-in in flight decides: signing out under it would end the session it is creating.
+  await webSessionSignInSettled();
   if (generation !== currentSignInGeneration()) {
     terminalCleanup = null;
     return false;
@@ -150,6 +154,9 @@ backendApi.interceptors.response.use(undefined, async (error: unknown) => {
   }
 
   handledErrors.add(error);
+  // While a sign-in is in flight nobody knows yet whether it replaces the session this answer came from.
+  await webSessionSignInSettled();
+  if (isReplacedSessionAnswer(error)) return Promise.reject(error);
   const cleanup = (terminalCleanup ??= purgeRevokedSession(currentSignInGeneration()));
   if (await cleanup) leaveForSignIn();
 

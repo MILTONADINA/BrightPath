@@ -212,3 +212,28 @@ these bounds; and "Staging may move only these" could be read as fixing the
 issuance values at 3 per 3600 s. Should both readers enforce one bound table,
 and should the issuance values be pinned? Yes for either needs an owner or CTO
 call; this change bounds only what the decision states as a bound.
+
+## Follow-up 3 (2026-11-28): one vocabulary
+
+Answers the first open question above with Answer A (decision: the owner
+decision's names are canonical). Feature 34's `SECURITY_PARAMETER_ENV`
+(`backend/src/common/session-custody/security-profile.helper.ts`) now maps
+`bff.ceremony.recovery_link_seconds` to `BFF_RECOVERY_LINK_SECONDS` and
+`bff.ceremony.setup_link_seconds` to `BFF_SETUP_LINK_SECONDS`, the names
+AUTH-CEREMONY-LIFETIMES records and the reader reads. The catalogue keys
+(`bff.ceremony.*`) are unchanged. `features/feature-34-session-custody.md`
+names neither old variable (its FR-175 abuse-limits text gives values and
+`BFF_CEREMONY_ISSUE_LIMIT` / `BFF_CEREMONY_CLAIM_ATTEMPTS`, already the shared
+names), so no requirement text changed.
+
+Sweep: after the change `git grep -n
+"BFF_CEREMONY_RECOVERY_LINK_SECONDS\|BFF_CEREMONY_SETUP_LINK_SECONDS"` finds
+only the two lines of this record's earlier open question (kept as the
+historical question; no code, config or reader accepts either name).
+
+Proof: `security-profile.helper.spec.ts` "FR-004: the BFF ceremony keys compare
+the variables the ceremony reader reads" asserts the four `bff.ceremony.*`
+entries equal the reader's `WEB_CEREMONY_ENV` names and that no backend `.ts`
+source holds a retired name. Before the rename it failed (`Received`
+`"BFF_CEREMONY_RECOVERY_LINK_SECONDS"`, `"BFF_CEREMONY_SETUP_LINK_SECONDS"`);
+after it `src/common/session-custody`: `Tests:       171 passed, 171 total`.

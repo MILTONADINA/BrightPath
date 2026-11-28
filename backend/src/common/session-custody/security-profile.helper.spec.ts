@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { WEB_CEREMONY_ENV } from '../../auth/web-ceremonies/ceremony-limits.config';
 import {
   parseSecurityProfileParameters,
   readEffectiveSecurityParameters,
@@ -54,6 +57,38 @@ describe('BPA-SESSION-CUSTODY FR-004 versioned configuration, no compiled defaul
     const names = Object.values(SECURITY_PARAMETER_ENV);
     expect(new Set(names).size).toBe(names.length);
     expect(SECURITY_PARAMETER_KEYS.length).toBe(names.length);
+  });
+
+  it('FR-004: the BFF ceremony keys compare the variables the ceremony reader reads (one vocabulary, AUTH-CEREMONY-LIFETIMES)', () => {
+    expect([
+      SECURITY_PARAMETER_ENV['bff.ceremony.recovery_link_seconds'],
+      SECURITY_PARAMETER_ENV['bff.ceremony.setup_link_seconds'],
+      SECURITY_PARAMETER_ENV['bff.ceremony.issue_limit'],
+      SECURITY_PARAMETER_ENV['bff.ceremony.claim_attempts'],
+    ]).toEqual([
+      WEB_CEREMONY_ENV.recoveryLinkSeconds,
+      WEB_CEREMONY_ENV.setupLinkSeconds,
+      WEB_CEREMONY_ENV.ceremonyIssueLimit,
+      WEB_CEREMONY_ENV.ceremonyClaimAttempts,
+    ]);
+    // The retired names are accepted by no reader: no backend source holds
+    // them (built from parts so this file does not hold them either).
+    const retired = ['RECOVERY', 'SETUP'].map(
+      (link) => `BFF_CEREMONY_${link}_LINK_SECONDS`,
+    );
+    const sources = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return sources(full);
+        return entry.name.endsWith('.ts') ? [full] : [];
+      });
+    const files = sources(path.resolve(__dirname, '..', '..'));
+    expect(files.length).toBeGreaterThan(100);
+    const holders = files.filter((file) => {
+      const text = fs.readFileSync(file, 'utf8');
+      return retired.some((name) => text.includes(name));
+    });
+    expect(holders).toEqual([]);
   });
 
   it('FR-004: a missing variable reads as unset with a null value, never a default', () => {

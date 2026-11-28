@@ -100,6 +100,7 @@ ADR-007's status line is untouched by the patch and stays `Proposed` (INV-AUTHZ-
 3. Their answers carry an opaque subject reference, the CSRF token and the outcome: no tenant, school or role.
 4. Each school's list goes STAGED only while that deployment target's baseline is ENABLED.
 5. No manifest reaches ENABLED anywhere, practice and staging included, without its own owner receipt.
+   You also accept that the decision receipts behind this gate (TRUST-R2 and D10-1 to D10-9, which R1 provides) are already complete. Production is still stopped until the key ceremony and its root-signed boot-installation receipt, in text this amendment does not touch.
 6. This commit replaces TRUST-R2's digest for this one file only; nothing is enabled, trusted or approved.
 7. Cost: administrators and the operator can sign in but do nothing protected until MFA is admitted.
 8. Cost: no password setup, invitation acceptance or password recovery yet.

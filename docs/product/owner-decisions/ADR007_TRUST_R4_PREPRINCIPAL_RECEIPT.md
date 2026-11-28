@@ -26,6 +26,20 @@ It supersedes, for this file only, the digest TRUST-R2 bound (`ADR007_TRUST_R2_R
 5. The baseline's existing `surface_channel` field is fixed to `PORTAL`/`web-production`; no field is added (sheet:16).
 6. Refresh includes no separate CSRF read; the status read runs at stage two; no new operation id (sheet:17).
 
+## What this amendment says about the receipts behind AC-012, stated plainly
+
+The new AC-012 text (T5) says that "all owner decisions at the top of this ADR" are TRUST-R2 acceptance and the LB-10 decisions D10-1 to D10-9, and that their receipts exist (R1 provides the LB-10 receipts, as OD:1110 records; TRUST-R2 was accepted on 2026-11-24). By signing, the owner accepts that reading: the decision gate of AC-012 is treated as already open, and what stops anything from going live is the receipt each manifest needs for its own `ENABLED` step, in every environment.
+
+What still stops a PRODUCTION activation before the key ceremony, in text this amendment does not touch: a production boot policy is trusted only through the owner's boot-installation receipt, signed with the root key (ADR-007 "Boot-installation receipt contract", BR-3, BR-23, BR-24; "the owner's signature on the actual AC-012 boot-installation receipt ... Neither is performed here"), and the root key exists only after the custody ceremony (BR-22). AC-012's own failing observation stays: "a real target booted with a boot policy whose verifier, key, target or manifest digest differs from its receipt fails readiness". So production cannot boot ready, admit or enable anything before that ceremony and receipt, with or without this amendment (checked by the CTO on 2026-11-28 against the signed text; review 4's worst-case section was written before T5 took its final form).
+
+## Review history, stated as it happened
+
+- Three option-style drafts (versions 1 to 3) were each found NOT READY by an independent review (reviews 1, 2 and 3). Drafting then stopped; the readings were decided in the answer sheet; a single-path text (version 4) was written from it.
+- Review 4 of version 4: NOT READY, with four wording fixes (exact sentences) and two missing decisions. The CTO decided the two (the AC-012 receipts; what "the outcome" carries); version 5 applied all six. The CTO added two fail-closed sentences that review 4 had named (a missing key; a tenant link gone at refresh).
+- Check 5 of version 5 (only the changes since review 4): every fix present, T5 and the CTO's two sentences consistent with the signed text, the pasted ADR passing the ADR's contract test; NOT READY on exactly one point, with the exact sentence to add as the last sentence of T5. The CTO added that sentence verbatim (version 6). **No independent reviewer re-read the text after that last sentence was added.**
+- The CTO then checked the bytes mechanically: every line the patch adds to ADR-007 is verbatim from the reviewed blocks of version 6; the amended digest equals the value above; the ADR's contract test, spec traceability and the custody-claims check pass on the patched tree.
+- The automatic reviewer's answer on the pull request that carries this package is recorded there, before the signature.
+
 ## What it grants
 
 Nothing is authorised. No key is trusted; no boot policy is installed; no manifest is admitted, staged or enabled on any target; no profile is approved; nothing is activated (RELEASE-AUTH-AC-012). ADR-007's status stays `Proposed` (INV-AUTHZ-028).

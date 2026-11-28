@@ -73,6 +73,15 @@ const ADMIT_TITLE =
 const ALLOW_ASSERT =
   /\.not\.toThrow\(|\.(?:toBe|toEqual|toStrictEqual)\(\s*true\s*\)|\.resolves\.not\.toThrow\(\)|\.resolves\.toBeUndefined\(\)|\.toBeUndefined\(\)|\.toBeNull\(\)|\.resolves\.toBeNull\(\)|\.(?:resolves\.)?toEqual\(\s*\{\s*\}\s*\)/;
 
+/**
+ * Layout-free text of an assertion chain, so a formatter cannot change the verdict:
+ * prettier wraps `.toBe(true)` as `.toBe(\n  true,\n)` and may break a chain across
+ * lines. Whitespace and a trailing argument comma carry no meaning here.
+ */
+export function assertionText(text) {
+  return text.replace(/\s+/g, "").replace(/,\)/g, ")");
+}
+
 function sourceFile(path, source) {
   return ts.createSourceFile(
     path,
@@ -302,6 +311,9 @@ function assertionChain(node) {
   return top;
 }
 
+/** A CONSTANT_CASE module export (`OPERATION_KEY`, `DISABLED_BODY`): data, never the guard. */
+const MODULE_CONSTANT = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/;
+
 /**
  * Admission evidence in one companion spec. The allowing assertion must be made
  * on the guard's own result: an `expect(<expr naming the guard or a value
@@ -310,8 +322,12 @@ function assertionChain(node) {
  * beside a rejection) is not evidence.
  *  - declared: such an assertion inside a test whose title names the allow.
  *  - observed: such an assertion in any test.
+ * A CONSTANT_CASE export of the guard module (a metadata key, a refusal body) is
+ * data the guard reads, not the guard: a value looked up with it, such as
+ * `Reflect.getMetadata(OPERATION_KEY, handler)`, says nothing about an allow.
  */
-export function admissionEvidence(sf, names, file = "<spec>") {
+export function admissionEvidence(sf, allNames, file = "<spec>") {
+  const names = new Set([...allNames].filter((name) => !MODULE_CONSTANT.test(name)));
   const aliases = guardAliases(sf, names);
   const namesGuard = (text) => namesBinding(text, names) || namesBinding(text, aliases, 1);
   let declared = false;
@@ -325,7 +341,7 @@ export function admissionEvidence(sf, names, file = "<spec>") {
         node.expression.getText(sf) === "expect" &&
         node.arguments.length >= 1 &&
         namesGuard(node.arguments[0].getText(sf)) &&
-        ALLOW_ASSERT.test(assertionChain(node).getText(sf))
+        ALLOW_ASSERT.test(assertionText(assertionChain(node).getText(sf)))
       ) {
         bound = true;
         return;
@@ -709,6 +725,63 @@ it('returns quietly for a principal who also holds hod', async () => {
   {
     name: "a guard with no companion spec is a violation",
     run: () => classifyGuard("backend/src/x/x.guard.ts", []).admits === false,
+  },
+  {
+    name: "a prettier-wrapped allow assertion (`.toBe(\\n true,\\n)`) is still evidence",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+describe('XGuard', () => {
+  it('admits an owner', async () => {
+    const g = new XGuard();
+    const ok = await g.canActivate(ctx);
+    expect(ok).toBe(
+      true,
+    );
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === true;
+    },
+  },
+  {
+    name: "a prettier-wrapped false or look-alike value is not evidence",
+    run: () => {
+      const spec = `import { XGuard } from './x.guard';
+describe('XGuard', () => {
+  it('admits an owner', async () => {
+    const g = new XGuard();
+    const ok = await g.canActivate(ctx);
+    expect(ok).toBe(
+      false,
+    );
+    expect(ok).toEqual(
+      trueish,
+    );
+    expect(ok).toEqual(
+      { a: 1 },
+    );
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [{ file: "spec.ts", source: spec, names: ["XGuard"] }]);
+      return r.admits === false;
+    },
+  },
+  {
+    name: "an allow asserted on a value looked up with a guard-module CONSTANT is not evidence",
+    run: () => {
+      const spec = `import { XGuard, X_OPERATION_KEY } from './x.guard';
+describe('XGuard', () => {
+  it('admits nothing: every route is refused', () => {
+    const op = Reflect.getMetadata(X_OPERATION_KEY, handler);
+    expect(ids.has(op)).toBe(true);
+    expect(() => new XGuard().canActivate(ctx)).toThrow(NotFoundException);
+  });
+});`;
+      const r = classifyGuard("backend/src/x/x.guard.ts", [
+        { file: "spec.ts", source: spec, names: ["XGuard", "X_OPERATION_KEY"] },
+      ]);
+      return r.admits === false;
+    },
   },
   {
     name: "a spec whose allow assertion names no guard of the module is not evidence",

@@ -20,6 +20,9 @@ export function currentWebSessionPrincipal(): WebSessionPrincipal | null {
   return state.kind === 'authenticated' ? project(state.principal) : null;
 }
 export const currentCsrfToken = (): string | null => getPortalSessionMode() === 'unavailable' ? null : getCsrfProof();
+/** Sign-ins started in this tab (BffSessionClient.signIns); 0 when the BFF session is unavailable. */
+export const currentSignInGeneration = (): number =>
+  getPortalSessionMode() === 'unavailable' ? 0 : getBffSessionClient().signIns.generation();
 
 export function onWebSessionChange(listener: Listener): () => void {
   if (!unsubscribe) {

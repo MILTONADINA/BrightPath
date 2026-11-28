@@ -14,7 +14,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
-import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import type { ExecutionContext } from '@nestjs/common';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -51,12 +51,6 @@ const LEGACY_GRADE_READER_SERVICES =
  * each with the reason it reads no legacy grade for a learner-only session.
  */
 const LEARNER_ROUTES_WITHOUT_GUARD: Record<string, string> = {
-  'GradesAcademicStandingController.myGpaRecords':
-    'reads student_program_enrollments.cumulative_gpa, not the grades table',
-  'GradesAcademicStandingController.gpaRecords':
-    'reads student_program_enrollments.cumulative_gpa, not the grades table',
-  'GradesAcademicStandingController.currentGpa':
-    'reads student_program_enrollments.cumulative_gpa, not the grades table',
   'StudentsPagesController.activities':
     'learner-only: the grade source is never read (asserted in this file)',
   'StudentsPagesController.classSection': 'reads no grade',
@@ -83,12 +77,22 @@ function learnerHandlers(file: string) {
     const controller = value as { name: string; prototype: object };
     const classRoles: string[] =
       Reflect.getMetadata(ROLES_KEY, controller) ?? [];
+    const classPath = String(
+      Reflect.getMetadata(PATH_METADATA, controller) ?? '',
+    );
     return Object.getOwnPropertyNames(controller.prototype)
       .filter((key) => key !== 'constructor')
-      .map((key) => ({
-        id: `${controller.name}.${key}`,
-        handler: (controller.prototype as Record<string, Handler>)[key],
-      }))
+      .map((key) => {
+        const handler = (controller.prototype as Record<string, Handler>)[key];
+        const handlerPath = String(
+          Reflect.getMetadata(PATH_METADATA, handler) ?? '',
+        );
+        return {
+          id: `${controller.name}.${key}`,
+          handler,
+          path: `${classPath}/${handlerPath}`,
+        };
+      })
       .filter(({ handler }) => {
         const roles: string[] =
           Reflect.getMetadata(ROLES_KEY, handler) ?? classRoles;
@@ -247,6 +251,9 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
     expect(uncontained).toEqual([]);
     expect(contained.sort()).toEqual([
       'GradesAcademicReportsController.withAssessments',
+      'GradesAcademicStandingController.currentGpa',
+      'GradesAcademicStandingController.gpaRecords',
+      'GradesAcademicStandingController.myGpaRecords',
       'GradesAcademicStandingController.performance',
       'GradesReadController.calculateAverage',
       'GradesReadController.findAll',
@@ -255,6 +262,33 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
       'GradesStudentReportController.studentStats',
       'GradesStudentReportController.studentSubjectPerformance',
       'ReportCardsController.generateReportCard',
+    ]);
+  });
+
+  it('refuses every learner-admitting GPA route of any controller before ParentChildGuard (FR-014 follow-up)', () => {
+    // A GPA is derived from grades, whatever table it is read from: a new
+    // learner-reachable GPA route without the guard first fails here.
+    const gpaRoutes: string[] = [];
+    const uncontained: string[] = [];
+    const gpaControllers = controllerFiles(SRC).filter((file) =>
+      /gpa/i.test(readFileSync(file, 'utf8')),
+    );
+    for (const file of gpaControllers) {
+      for (const { id, handler, path } of learnerHandlers(file)) {
+        if (!/gpa/i.test(path)) continue;
+        gpaRoutes.push(id);
+        const guards: unknown[] =
+          Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+        if (guards[0] !== LearnerGradeChannelClosedGuard) {
+          uncontained.push(`${relative(SRC, file)} ${id} ${path}`);
+        }
+      }
+    }
+    expect(uncontained).toEqual([]);
+    expect(gpaRoutes.sort()).toEqual([
+      'GradesAcademicStandingController.currentGpa',
+      'GradesAcademicStandingController.gpaRecords',
+      'GradesAcademicStandingController.myGpaRecords',
     ]);
   });
 

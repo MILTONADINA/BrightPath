@@ -285,6 +285,52 @@ already fails Prettier at HEAD and formatting it would take it over the
 150-line cap, so its report-card route is contained in
 `assertReportCardStudentAccess` instead of by the guard.
 
+### Follow-ups: GPA, notifications, export
+
+Open items (1)-(3) of "F-1 resolved by containment" above, decided by the CTO
+under the owner's delegation. The rule stays: the legacy `verified_at` /
+`is_published` facts are never a publication fact; a learner or guardian
+learns a grade only through the academic-publication published model under
+the release gate. Feature 01 sentences applied: FR-014 (line 209)
+"publication MUST be an explicit act to the school's authorized staff only
+(no learner or guardian sees it through BrightPath in the first profile)";
+FR-009 (line 179) "no list, aggregate, export, notification, event, file or
+cached/offline channel MAY expose an unpublished value"; line 304 "Legacy
+`/grades/**`, `/assessments/**` and `/attendance/**` routes stay behind the
+release gate and are not extended with these semantics"; O-01-2 (line 461)
+"Release 1 publishes to authorised staff only; no learner or guardian sees
+grades through BrightPath."
+
+#### 1. GPA reads: learner, guardian and payer refused
+
+`GET /grades/me/gpa`, `GET /grades/students/:studentId/gpa` and
+`GET /grades/students/:studentId/gpa/current`
+(`backend/src/grades/grades-academic-standing.controller.ts`) now list
+`LearnerGradeChannelClosedGuard` first (before `ParentChildGuard`), so a
+learner-only session (all route-authorized roles in `parent`/`student`; a
+payer reaches these routes holding only `parent`) is refused with
+`OPERATION.NOT_PERMITTED` (403) before any read, with the same body for every
+target. This holds until the published model offers a GPA computed from
+published grades only. Staff with the role are unchanged (roles, ParentChild
+order and service untouched). `POST .../gpa/calculate`,
+`grades/gpa-rules/**` and `grades/gpa-projections/**` admit no learner role.
+
+Census (`learner-grade-channel.F-1.spec.ts`): the three GPA exemptions were
+removed from `LEARNER_ROUTES_WITHOUT_GUARD` and are now in the contained list,
+and a new test walks every controller that mentions GPA and fails when any
+learner-admitting handler whose route path contains `gpa` does not list the
+guard first. Behaviour: `learner-gpa-channel.FR-014.spec.ts` (guard order,
+student/guardian/payer/guardian-student refusals identical across own, other
+and missing targets, teacher/HOD/registrar/admin/staff-guardian pass, and the
+staff GPA service read still returns the stored GPA).
+
+Mutation proofs (controller copied aside, mutated, both specs run, restored):
+
+| Mutation | Expected failing run |
+| --- | --- |
+| guard removed from `GET /grades/students/:studentId/gpa` | 12 failed, 31 passed |
+| guard removed from `GET /grades/me/gpa` | 7 failed, 36 passed |
+
 ### F-2 — sync grade writes need the direct routes' grant: FIXED
 
 Decision applied: the sync path has no authority of its own. Spec sentences:

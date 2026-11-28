@@ -56,7 +56,9 @@ describe('verifier probe: rich-content allowlist', () => {
 
   it.each(payloads)('stored: %j leaves only bare allowed tags', (p) => {
     const out = sanitizeStoredRichContent(p);
-    for (const tag of tagsIn(out)) expect(tag).toMatch(BARE_TAG);
+    // Unconditional: a payload that leaves no tag at all must still be asserted on.
+    expect(tagsIn(out).filter((tag) => !BARE_TAG.test(tag))).toEqual([]);
+    expect(out).not.toMatch(/javascript\s*:|data\s*:|vbscript\s*:/i);
   });
 
   it.each(payloads)('sms: %j has no angle bracket', (p) => {

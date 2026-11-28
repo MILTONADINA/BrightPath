@@ -215,7 +215,7 @@ export async function softDeleteClinicVisitWithIntent(
   intent: ClinicVisitIntent,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await tx.clinic_visits.updateMany({
+    const removed = await tx.clinic_visits.updateMany({
       where: {
         id: visitId,
         tenant_id: tenantId,
@@ -225,6 +225,11 @@ export async function softDeleteClinicVisitWithIntent(
       },
       data: { deleted_at: new Date() },
     });
+    // The visit was deleted, moved or erasure-restricted after the live
+    // lookup: answer exactly like an absent visit and write no ledger row.
+    if (removed.count === 0) {
+      throw new NotFoundException(`Clinic visit ${visitId} not found`);
+    }
     await tx.clinic_visit_intents.create({
       data: clinicVisitIntentData(intent, visitId),
     });

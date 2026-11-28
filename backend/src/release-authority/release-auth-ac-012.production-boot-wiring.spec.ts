@@ -18,6 +18,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { BOOT_INSTALLATION_RECEIPT_SCHEMA } from './boot-installation-receipt.helper';
 import {
@@ -36,7 +37,10 @@ import {
   type ProductionProbeOptions,
 } from './production-boot-probe.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { bootReleaseAuthority } from './release-authority-boot.provider';
+import {
+  bootLogLine,
+  bootReleaseAuthority,
+} from './release-authority-boot.provider';
 import {
   ReleaseAuthorityBootInstallationStore,
   type BootInstallationRow,
@@ -233,6 +237,37 @@ describe('RELEASE-AUTH-AC-012 production boot wiring (disposable keys only)', ()
         boot_policy_digest: policyDigest,
       }),
     ]);
+  });
+
+  it('an installed boot logs which stack booted, and an uninstalled one logs only its first finding code', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    try {
+      const { env } = world();
+      const { store } = fakeStore();
+      await bootReleaseAuthority(dbClock() as never, store, env);
+      expect(log.mock.calls.map((c) => String(c[0]))).toEqual([
+        'release_authority_boot_installed{stack=production}',
+      ]);
+    } finally {
+      log.mockRestore();
+    }
+    // The line itself: finding code only (nothing after the colon), and the
+    // practice namespace named only for the exact marker value.
+    expect(bootLogLine(['BOOT_POLICY_DIGEST_MISMATCH: /secret/path'], {})).toBe(
+      'release_authority_boot_uninstalled{finding=BOOT_POLICY_DIGEST_MISMATCH}',
+    );
+    const marker = 'BRIGHTPATH_RELEASE_PRACTICE_STACK';
+    expect(
+      bootLogLine([], { [marker]: 'practice-evidence-only-never-ac-012' }),
+    ).toBe(
+      'release_authority_boot_installed{stack=practice,evidence_only=true}',
+    );
+    expect(bootLogLine([], { [marker]: 'practice' })).toBe(
+      'release_authority_boot_installed{stack=production}',
+    );
+    expect(bootLogLine([], {})).toBe(
+      'release_authority_boot_installed{stack=production}',
+    );
   });
 
   it('the module factory wires the probe and the durable store into RELEASE_AUTHORITY_BOOT', async () => {

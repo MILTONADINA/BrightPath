@@ -66,6 +66,13 @@ function parseArgs(argv) {
 /** Never inside a git work tree: nothing generated here may be committed. */
 function privateOutput(path) {
   const output = resolve(path);
+  // Checked from the nearest existing ancestor BEFORE anything is created, so a refusal leaves nothing behind.
+  let existing = output;
+  while (!existsSync(existing) && dirname(existing) !== existing) existing = dirname(existing);
+  for (let dir = realpathSync.native(existing); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, '.git'))) refuse('Refusing a practice release root inside a git tree');
+    if (dirname(dir) === dir) break;
+  }
   if (existsSync(output)) {
     const info = statSync(output);
     if (!info.isDirectory() || readdirSync(output).length > 0) refuse('Refusing an existing non-empty output directory');

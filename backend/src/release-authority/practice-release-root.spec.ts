@@ -9,7 +9,7 @@
  * never satisfies RELEASE-AUTH-AC-012 (ADR-007 BR-16, TRUST-R2 item 4).
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { LIST_A_OPERATION_IDS } from '../auth/role-grants/first-school-role.catalogue';
@@ -279,11 +279,13 @@ describe('practice release root: production format, refused unless the stack is 
     expect(read('standin-good.sql')).toContain('PRACTICE STAND-IN');
   });
 
-  it('refuses to write inside a git tree', () => {
-    const run = generate(join(BACKEND, 'practice-root-must-not-exist'));
+  it('refuses to write inside a git tree, and leaves nothing behind', () => {
+    const target = join(BACKEND, 'practice-root-must-not-exist');
+    const run = generate(target);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain(
       'Refusing a practice release root inside a git tree',
     );
+    expect(existsSync(target)).toBe(false);
   });
 });

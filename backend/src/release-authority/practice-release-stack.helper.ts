@@ -55,6 +55,10 @@ function policyNames(policy: BootPolicy): {
   return { any, all };
 }
 
+/** True only for the exact marker value; any other value is itself refused below. */
+export const practiceStackMarked = (env: Env): boolean =>
+  env[PRACTICE_STACK_MARKER] === PRACTICE_STACK_MARKER_VALUE;
+
 /** Typed refusals for a verified boot policy and the observed target. */
 export function practiceStackFindings(
   policy: BootPolicy,
@@ -62,7 +66,7 @@ export function practiceStackFindings(
   env: Env,
 ): string[] {
   const marker = env[PRACTICE_STACK_MARKER];
-  const marked = marker === PRACTICE_STACK_MARKER_VALUE;
+  const marked = practiceStackMarked(env);
   const hosted = env.VERCEL === '1' || env.VERCEL_ENV !== undefined;
   const names = policyNames(policy);
   const findings: string[] = [];

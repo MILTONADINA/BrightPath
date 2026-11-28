@@ -164,8 +164,12 @@ portal halves were not run: no one can sign in to the portal in production mode 
    need a pre-principal adapter before any real school can use the portal. This run kept sessions made in the
    seeding phase.
 2. **An invited school administrator serves nothing.** `synthetic.stepup` holds a live school_administrator grant
-   but its profile names no school (`organization_id` and `school_id` empty), so the ADR-007 execution identity has
-   no leaf school and every school-scoped operation is refused. The label administrator has a leaf but no grant.
+   but the ADR-007 execution identity has no leaf school for it, so every school-scoped operation is refused. The
+   leaf school comes from exactly one `user_roles.organization_id` (`resolveLeafSchool`); the profile's organization
+   can only veto a mismatch. The invited administrator has no single `user_roles` row naming the school (its profile
+   also names none: `organization_id` and `school_id` empty, which is a symptom, not the cause). Corrected
+   2026-11-28 after independent verification (`p2-practice-stack-verification-20261128.md`, item 7). The label
+   administrator has a leaf but no grant.
    No administrator operation served in production mode. (ADR-007 §2a already notes the grant-only administrator
    gap on staging, `:453-457`.)
 3. **Build-absent routes answer a generic `404 NOT_FOUND`**, not the registered `404 RELEASE.OPERATION.DISABLED`

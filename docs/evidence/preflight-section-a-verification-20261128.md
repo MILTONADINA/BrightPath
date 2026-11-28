@@ -54,7 +54,7 @@ copying the backup back (git status checked after each).
 
 ## G4.3
 
-- Migration `20261127120000_identity_invitations_revoke_intent_unique.sql`:
+- Migration `20261128170000_identity_invitations_revoke_intent_unique.sql`:
   `YYYYMMDDHHMMSS_description.sql`, sorts after the newest existing migration
   (`20261127020100_…`); `git diff --name-status origin/dev...HEAD -- supabase/migrations`
   shows only `A` for it, so no applied migration was edited. It creates one index

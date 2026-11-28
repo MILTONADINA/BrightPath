@@ -79,11 +79,11 @@ import {
   LEARNER_A,
 } from './p2-gap2-admin-world.spec-helper';
 
-/** Ceremony settings of this test world (a spec file: FR-025 forbids lifetime literals in source, helpers included). */
+/** Ceremony settings of this test world: plain test values, not the product's lifetimes (FR-025: those come from validated configuration only). */
 const INVITATION_ENV: Record<string, string> = {
   ENCRYPTION_KEY: 'test-only-key',
-  BFF_INVITATION_EXPIRY_SECONDS: String(72 * 3600),
-  BFF_SETUP_LINK_SECONDS: String(72 * 3600),
+  BFF_INVITATION_EXPIRY_SECONDS: '3600',
+  BFF_SETUP_LINK_SECONDS: '3600',
   BFF_CEREMONY_ISSUE_LIMIT: '3',
   BFF_CEREMONY_ISSUE_WINDOW_SECONDS: String(3600),
   BFF_CEREMONY_CLAIM_ATTEMPTS: '3',

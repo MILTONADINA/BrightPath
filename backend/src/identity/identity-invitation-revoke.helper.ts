@@ -38,7 +38,7 @@ const changed = () =>
  * commits, so a concurrent retry replays the first outcome instead of losing
  * the CAS, and an intent already spent on ANOTHER invitation is refused as a
  * reused key instead of revoking a second invitation. The partial unique index
- * `identity_invitations_revoke_intent_key` (migration 20261127120000) makes the
+ * `identity_invitations_revoke_intent_key` (migration 20261128170000) makes the
  * database the arbiter for any writer that skips the lock: its violation is
  * the same reused-key refusal, and the transaction writes nothing.
  */

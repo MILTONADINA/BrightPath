@@ -5,13 +5,13 @@ import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
 
-// ADR-012 F18 follow-up: 20261128130000 widens the closed actor set of
+// ADR-012 F18 follow-up: 20261128172000 widens the closed actor set of
 // native_session_custody_events by TENANT_ADMINISTRATOR and SERVER_POLICY and
 // limits both to an accepted DEVICE_SESSION_REVOKE, without loosening any
-// guard of 20261128120000. Run on a whole-chain PGlite replay.
+// guard of 20261128171000. Run on a whole-chain PGlite replay.
 const here = dirname(fileURLToPath(import.meta.url));
 const migrations = join(here, '..');
-const FILE = '20261128130000_native_session_custody_actor_classes.sql';
+const FILE = '20261128172000_native_session_custody_actor_classes.sql';
 const TABLE = 'public.native_session_custody_events';
 
 const run = replayChain(migrations);
@@ -33,7 +33,7 @@ async function insert(db, event, outcome, actor) {
 test('the migration is in the chain, sorted after the table it alters, and replays cleanly', async () => {
   const files = readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort();
   assert.ok(files.includes(FILE));
-  assert.ok(files.indexOf(FILE) > files.indexOf('20261128120000_native_session_custody_events.sql'));
+  assert.ok(files.indexOf(FILE) > files.indexOf('20261128171000_native_session_custody_events.sql'));
   const { failures } = await run;
   assert.deepEqual(failures, []);
 });

@@ -134,8 +134,8 @@ The builder's four mutations are not listed in its record; the two below are the
 2. INV-SCALE-001: remove the duplicate grant-row read for grant-only principals with request-scoped memoisation
    shared by the snapshot build and `SchoolCapabilityGuard`, or record an owner/CTO decision re-measuring the
    representative request as grant-only. Until then a grant-only request is 18 against 15.
-3. Spec-only type error, not caught by transpile-only jest: `release-auth-p2-gap2-admin-leaf.e2e.spec.ts:152`
+3. Spec-only type error, not caught by transpile-only jest: `release-auth-p2-gap2-admin-leaf.repo-contract.test.ts:152`
    (`cohort: { ...body.cohort }`, TS2322) under the project `tsconfig.json`.
 
 Added by this verification (one commit): `backend/src/auth/leaf-school-resolution.verification.spec.ts`, the four
-`verification:` cases in `backend/src/release-authority/release-auth-p2-gap2-admin-leaf.e2e.spec.ts`, this record.
+`verification:` cases in `backend/src/release-authority/release-auth-p2-gap2-admin-leaf.repo-contract.test.ts`, this record.

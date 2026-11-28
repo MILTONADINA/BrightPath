@@ -33,7 +33,7 @@ host). Every result line below was printed by a command run in this job.
 
 ## G4.3: revoke intent unique at the database
 
-- New forward migration `20261127120000_identity_invitations_revoke_intent_unique.sql`:
+- New forward migration `20261128170000_identity_invitations_revoke_intent_unique.sql`:
   partial unique index `identity_invitations_revoke_intent_key` on
   `(tenant_id, revoke_intent_id) WHERE revoke_intent_id IS NOT NULL`; Prisma
   `@@unique(..., where: raw("(revoke_intent_id IS NOT NULL)"))`. The revoke

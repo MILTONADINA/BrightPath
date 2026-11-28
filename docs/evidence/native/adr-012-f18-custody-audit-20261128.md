@@ -79,7 +79,7 @@ accepts custody or enables a native release.
 
 ### What was built
 
-- `supabase/migrations/20261128120000_native_session_custody_events.sql`:
+- `supabase/migrations/20261128171000_native_session_custody_events.sql`:
   `native_session_custody_events(id, tenant_id, user_id, session_id, event,
   outcome, actor_class, occurred_at)`. RLS on, constant-deny policy for
   `anon`/`authenticated`, all client grants revoked, `service_role` limited to

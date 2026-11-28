@@ -28,14 +28,14 @@
 -- stays append-only (the UPDATE/DELETE row trigger and the TRUNCATE statement
 -- trigger are untouched), RLS stays enabled with its constant-deny policy, the
 -- grants stay service_role SELECT and INSERT only, and the tenant scope
--- declaration of 20261128120000 is unchanged (tenant_id is the ended session's
+-- declaration of 20261128171000 is unchanged (tenant_id is the ended session's
 -- own tenant, read from the row, never from a request field).
 --
 -- history: native_session_custody_events=audit
 --
 -- Restore path: forward recovery. A new migration replaces
 -- native_session_custody_events_actor_check with the four-value list of
--- 20261128120000 and removes native_session_custody_events_admin_actor_check.
+-- 20261128171000 and removes native_session_custody_events_admin_actor_check.
 -- That replacement fails while any row carries TENANT_ADMINISTRATOR or
 -- SERVER_POLICY, and those rows cannot be removed (the table is append-only),
 -- so the backend writers must be reverted first and the restore is only

@@ -12,7 +12,7 @@ import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
  * child process; Jest cannot load PGlite in-process). The table is built from
  * the checked-in DDL only: the identity_invitations CREATE TABLE of
  * 20261110124421_21_identity_relationships_invitations.sql, then the whole of
- * 20261127120000_identity_invitations_revoke_intent_unique.sql. The PRODUCTION
+ * 20261128170000_identity_invitations_revoke_intent_unique.sql. The PRODUCTION
  * revoke helper runs on it; the adapter below translates its Prisma calls to
  * the SQL Prisma emits (equality predicates, the compare-and-set UPDATE, the
  * audit INSERT) inside a real BEGIN/COMMIT, rolls back when the callback
@@ -63,7 +63,7 @@ function invitationsDdl(): string {
 const UNIQUE_MIGRATION = readFileSync(
   join(
     MIGRATIONS,
-    '20261127120000_identity_invitations_revoke_intent_unique.sql',
+    '20261128170000_identity_invitations_revoke_intent_unique.sql',
   ),
   'utf8',
 );

@@ -222,7 +222,7 @@ of 15; the label request stays at 15.
 - Test-only: `requestSnapshotReads` (`backend/src/auth/request-snapshot-prisma.spec-helper.ts`) gains an
   `organizations.findMany` answering like its existing `findFirst`, and its three `async` stubs became
   `Promise.resolve` returns (eslint `require-await`). New: `leaf-school-resolution.helper.spec.ts`,
-  `release-authority/p2-gap2-admin-world.spec-helper.ts`, `release-authority/release-auth-p2-gap2-admin-leaf.e2e.spec.ts`.
+  `release-authority/p2-gap2-admin-world.spec-helper.ts`, `release-authority/release-auth-p2-gap2-admin-leaf.repo-contract.test.ts`.
 
 ## 6. Proof (commands and results are in the worker's final report)
 
@@ -231,7 +231,7 @@ of 15; the label request stays at 15.
   a not-yet-effective and a status-fenced grant resolve none; the veto refuses; another tenant's grant, a group-root,
   an inactive or archived school and another principal's grant name nothing; label principals are unchanged and the
   all-roles grant read is not issued for them; client-supplied tenant, school and principal fields are ignored.
-- `backend/src/release-authority/release-auth-p2-gap2-admin-leaf.e2e.spec.ts`, production mode
+- `backend/src/release-authority/release-auth-p2-gap2-admin-leaf.repo-contract.test.ts`, production mode
   (`NODE_ENV=production`) on a freshly generated throwaway practice release root (outside the git tree), real boot
   loader, receipt installation, registry, gate and fence; three administrators created only by the operator's
   invitation and acceptance helpers: the cohort-school administrator reads one published row of its own school

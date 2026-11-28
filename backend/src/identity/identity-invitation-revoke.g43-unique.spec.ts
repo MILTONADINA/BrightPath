@@ -4,7 +4,7 @@ import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
 
 /*
  * PREFLIGHT G4.3 (BP-INVITATION-REVOKE-001): the partial unique index
- * identity_invitations_revoke_intent_key (migration 20261127120000) is the
+ * identity_invitations_revoke_intent_key (migration 20261128170000) is the
  * database arbiter. Its violation (Prisma P2002) on the compare-and-set is the
  * same reused-key refusal as the spent-intent lookup, and no audit row is
  * written; any other database error is not rewritten. The real-engine proof is

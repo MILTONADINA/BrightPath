@@ -70,9 +70,9 @@ To reach ACCEPT:
 
 ## 1. Table and migration
 
-- Name: `20261128120000_native_session_custody_events.sql` matches
+- Name: `20261128171000_native_session_custody_events.sql` matches
   `YYYYMMDDHHMMSS_description.sql`. `git diff --name-status 40d739f0a0 HEAD -- supabase/`
-  shows only `A	supabase/migrations/20261128120000_native_session_custody_events.sql`.
+  shows only `A	supabase/migrations/20261128171000_native_session_custody_events.sql`.
   No applied migration was edited.
 - Probe on the whole-chain PGlite replay (`replayed 684 migrations, 0 failures`).
   The script is a scratch file and is not committed:

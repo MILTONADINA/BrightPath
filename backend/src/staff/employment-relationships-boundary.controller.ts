@@ -10,22 +10,17 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantId } from '../common/require-tenant-id';
+import { requireActorId } from '../common/require-actor-id';
 import {
   EMPLOYMENT_CAPABILITIES,
   EMPLOYMENT_OPERATIONS,
 } from '../common/capabilities/employment-relationships.capabilities';
+import { NO_STAFF_ORGANIZATION_SCOPE } from './staff-organization-scope.helper';
 import {
   EmploymentAdmissionGuard,
   EmploymentCapabilityGuard,
@@ -35,9 +30,14 @@ import {
 import { EmploymentRelationshipsReadService } from './employment-relationships-read.service';
 import { EmploymentRelationshipsExitService } from './employment-relationships-exit.service';
 import { EmploymentRelationshipsLinkageService } from './employment-relationships-linkage.service';
-import * as dtos from './dto/employment-relationships.dto';
-import * as doc from './employment-relationships-boundary.controller.swagger';
-import * as routes from './employment-relationships-boundary.controller.routes';
+import {
+  EmploymentRelationshipsCancelExitDto,
+  EmploymentRelationshipsExitDto,
+  EmploymentRelationshipsLinkageDto,
+  EmploymentRelationshipsPartitionParamsDto,
+  EmploymentRelationshipsPartitionQueryDto,
+} from './dto/employment-relationships.dto';
+import * as Docs from './employment-relationships-docs.helper';
 
 /**
  * feature-17 boundary operations: one-partition staff data reads
@@ -48,9 +48,7 @@ import * as routes from './employment-relationships-boundary.controller.routes';
  */
 @ApiTags('HR Employment')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse(doc.CLASS_UNAUTHORIZED)
-@ApiForbiddenResponse(doc.CLASS_FORBIDDEN)
-@ApiNotFoundResponse(doc.CLASS_NOT_FOUND)
+@Docs.ApiEmploymentRefusals()
 @Controller('hr')
 @UseGuards(
   EmploymentAdmissionGuard,
@@ -71,14 +69,20 @@ export class EmploymentRelationshipsBoundaryController {
     EMPLOYMENT_OPERATIONS.PARTITION_READ,
     PARTITION_CAPABILITY,
   )
-  @ApiOperation(doc.READ_PARTITION_OPERATION)
-  @ApiResponse(doc.READ_PARTITION_200)
+  @Docs.ApiPartitionReadOk()
   readPartition(
-    @Param() params: dtos.EmploymentRelationshipsPartitionParamsDto,
-    @Query() query: dtos.EmploymentRelationshipsPartitionQueryDto,
+    @Param() params: EmploymentRelationshipsPartitionParamsDto,
+    @Query() query: EmploymentRelationshipsPartitionQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return routes.readPartition(this.reads, params, query, req);
+    return this.reads.readPartition(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      params.id,
+      params.partition,
+      query.purpose,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Post('employments/:id/exit')
@@ -86,15 +90,19 @@ export class EmploymentRelationshipsBoundaryController {
     EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE,
     EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
   )
-  @ApiOperation(doc.SCHEDULE_EXIT_OPERATION)
-  @ApiResponse(doc.SCHEDULE_EXIT_201)
-  @ApiResponse(doc.SCHEDULE_EXIT_409)
+  @Docs.ApiExitScheduleCreated()
   scheduleExit(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: dtos.EmploymentRelationshipsExitDto,
+    @Body() dto: EmploymentRelationshipsExitDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return routes.scheduleExit(this.exits, id, dto, req);
+    return this.exits.schedule(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      id,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Delete('employments/:id/exit')
@@ -102,15 +110,19 @@ export class EmploymentRelationshipsBoundaryController {
     EMPLOYMENT_OPERATIONS.EXIT_CANCEL,
     EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
   )
-  @ApiOperation(doc.CANCEL_EXIT_OPERATION)
-  @ApiResponse(doc.CANCEL_EXIT_200)
-  @ApiResponse(doc.CANCEL_EXIT_409)
+  @Docs.ApiExitCancelOk()
   cancelExit(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: dtos.EmploymentRelationshipsCancelExitDto,
+    @Body() dto: EmploymentRelationshipsCancelExitDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return routes.cancelExit(this.exits, id, dto, req);
+    return this.exits.cancel(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      id,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 
   @Post('linkages')
@@ -118,13 +130,16 @@ export class EmploymentRelationshipsBoundaryController {
     EMPLOYMENT_OPERATIONS.LINKAGE_RECORD,
     EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY,
   )
-  @ApiOperation(doc.RECORD_LINKAGE_OPERATION)
-  @ApiResponse(doc.RECORD_LINKAGE_201)
-  @ApiResponse(doc.RECORD_LINKAGE_422)
+  @Docs.ApiLinkageCreated()
   recordLinkage(
-    @Body() dto: dtos.EmploymentRelationshipsLinkageDto,
+    @Body() dto: EmploymentRelationshipsLinkageDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return routes.recordLinkage(this.linkages, dto, req);
+    return this.linkages.record(
+      requireTenantId(req.user?.tenant_id),
+      req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
+      dto,
+      requireActorId(req.user?.sub),
+    );
   }
 }

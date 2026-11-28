@@ -19,16 +19,27 @@ import 'package:brightpath_api/src/model/create_employment_restoration_dto.dart'
 import 'package:brightpath_api/src/model/create_employment_transition_dto.dart';
 import 'package:brightpath_api/src/model/create_exit_custody_item_dto.dart';
 import 'package:brightpath_api/src/model/create_staff_dto.dart';
+import 'package:brightpath_api/src/model/employment_appeal_controller_open_appeal201_response.dart';
+import 'package:brightpath_api/src/model/employment_appeal_controller_record_restoration201_response.dart';
 import 'package:brightpath_api/src/model/employment_case_role_assign_dto.dart';
 import 'package:brightpath_api/src/model/employment_case_role_controller_assign201_response.dart';
 import 'package:brightpath_api/src/model/employment_case_workspace_controller_evidence200_response.dart';
 import 'package:brightpath_api/src/model/employment_case_workspace_controller_mine200_response.dart';
 import 'package:brightpath_api/src/model/employment_case_workspace_controller_workspace200_response.dart';
+import 'package:brightpath_api/src/model/employment_complaint_case_controller_route201_response.dart';
+import 'package:brightpath_api/src/model/employment_complaint_controller_list_for_supervisor200_response.dart';
+import 'package:brightpath_api/src/model/employment_complaint_controller_submit201_response.dart';
 import 'package:brightpath_api/src/model/employment_decision_commit_dto.dart';
 import 'package:brightpath_api/src/model/employment_decision_controller_commit201_response.dart';
 import 'package:brightpath_api/src/model/employment_decision_controller_respond201_response.dart';
 import 'package:brightpath_api/src/model/employment_decision_controller_waive201_response.dart';
+import 'package:brightpath_api/src/model/employment_exit_custody_controller_list_items200_response.dart';
+import 'package:brightpath_api/src/model/employment_exit_custody_controller_open_item201_response.dart';
+import 'package:brightpath_api/src/model/employment_finding_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/employment_investigation_controller_complete200_response.dart';
+import 'package:brightpath_api/src/model/employment_investigation_controller_open201_response.dart';
+import 'package:brightpath_api/src/model/employment_investigation_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/employment_redundancy_controller_propose201_response.dart';
 import 'package:brightpath_api/src/model/employment_response_submit_dto.dart';
 import 'package:brightpath_api/src/model/employment_response_waiver_dto.dart';
 import 'package:brightpath_api/src/model/employment_restoration_remedy_controller_reconcile200_response.dart';
@@ -40,6 +51,8 @@ import 'package:brightpath_api/src/model/employment_safeguarding_escalation_dto.
 import 'package:brightpath_api/src/model/employment_safeguarding_report_dto.dart';
 import 'package:brightpath_api/src/model/employment_transfer_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/employment_transfer_record_dto.dart';
+import 'package:brightpath_api/src/model/employment_transition_controller_publish_policy201_response.dart';
+import 'package:brightpath_api/src/model/employment_transition_controller_record_transition201_response.dart';
 import 'package:brightpath_api/src/model/open_employment_investigation_dto.dart';
 import 'package:brightpath_api/src/model/record_evidence_item_dto.dart';
 import 'package:brightpath_api/src/model/record_redundancy_proposal_dto.dart';
@@ -69,9 +82,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentAppealControllerOpenAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentAppealControllerOpenAppeal({
+  Future<Response<EmploymentAppealControllerOpenAppeal201Response>>
+  employmentAppealControllerOpenAppeal({
     required String id,
     required CreateEmploymentAppealDto createEmploymentAppealDto,
     CancelToken? cancelToken,
@@ -126,7 +140,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentAppealControllerOpenAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentAppealControllerOpenAppeal201Response,
+              ),
+            ) as EmploymentAppealControllerOpenAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentAppealControllerOpenAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a restoration linked to an upheld appeal; does not recreate revoked grants
@@ -142,9 +187,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentAppealControllerRecordRestoration201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentAppealControllerRecordRestoration({
+  Future<Response<EmploymentAppealControllerRecordRestoration201Response>>
+  employmentAppealControllerRecordRestoration({
     required String appealId,
     required CreateEmploymentRestorationDto createEmploymentRestorationDto,
     CancelToken? cancelToken,
@@ -204,7 +250,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentAppealControllerRecordRestoration201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentAppealControllerRecordRestoration201Response,
+              ),
+            ) as EmploymentAppealControllerRecordRestoration201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentAppealControllerRecordRestoration201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record the independent reviewer outcome of an employment appeal (once)
@@ -220,9 +297,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentAppealControllerOpenAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentAppealControllerResolveAppeal({
+  Future<Response<EmploymentAppealControllerOpenAppeal201Response>>
+  employmentAppealControllerResolveAppeal({
     required String appealId,
     required ResolveEmploymentAppealDto resolveEmploymentAppealDto,
     CancelToken? cancelToken,
@@ -282,7 +360,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentAppealControllerOpenAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentAppealControllerOpenAppeal201Response,
+              ),
+            ) as EmploymentAppealControllerOpenAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentAppealControllerOpenAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Assign a case-level role on a protected complaint; the assignee is conflict-checked at effect time and no case state advances
@@ -698,9 +807,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentComplaintCaseControllerRoute201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentComplaintCaseControllerRoute({
+  Future<Response<EmploymentComplaintCaseControllerRoute201Response>>
+  employmentComplaintCaseControllerRoute({
     required String id,
     required RouteEmploymentComplaintDto routeEmploymentComplaintDto,
     CancelToken? cancelToken,
@@ -760,7 +870,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentComplaintCaseControllerRoute201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentComplaintCaseControllerRoute201Response,
+              ),
+            ) as EmploymentComplaintCaseControllerRoute201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentComplaintCaseControllerRoute201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List complaints in scope for a supervisor: permitted minimum only, at most 100 per page
@@ -776,9 +917,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentComplaintControllerListForSupervisor200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentComplaintControllerListForSupervisor({
+  Future<Response<EmploymentComplaintControllerListForSupervisor200Response>>
+  employmentComplaintControllerListForSupervisor({
     num? limit = 50,
     num? offset = 0,
     CancelToken? cancelToken,
@@ -825,7 +967,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentComplaintControllerListForSupervisor200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentComplaintControllerListForSupervisor200Response,
+              ),
+            ) as EmploymentComplaintControllerListForSupervisor200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentComplaintControllerListForSupervisor200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// File a protected complaint as one case per intake intent; creates no finding, sanction or external report
@@ -840,9 +1013,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentComplaintControllerSubmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentComplaintControllerSubmit({
+  Future<Response<EmploymentComplaintControllerSubmit201Response>>
+  employmentComplaintControllerSubmit({
     required CreateEmploymentComplaintDto createEmploymentComplaintDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -891,7 +1065,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentComplaintControllerSubmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentComplaintControllerSubmit201Response,
+              ),
+            ) as EmploymentComplaintControllerSubmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentComplaintControllerSubmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Commit a human-chosen high-impact decision once every gate is met; ends no employment
@@ -1221,9 +1426,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentExitCustodyControllerOpenItem201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentExitCustodyControllerCompleteItem({
+  Future<Response<EmploymentExitCustodyControllerOpenItem201Response>>
+  employmentExitCustodyControllerCompleteItem({
     required String itemId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1263,7 +1469,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentExitCustodyControllerOpenItem201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentExitCustodyControllerOpenItem201Response,
+              ),
+            ) as EmploymentExitCustodyControllerOpenItem201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentExitCustodyControllerOpenItem201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List one exit&#39;s custody items separately with their status, so interrupted items resume (at most 100 per page)
@@ -1281,9 +1518,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentExitCustodyControllerListItems200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentExitCustodyControllerListItems({
+  Future<Response<EmploymentExitCustodyControllerListItems200Response>>
+  employmentExitCustodyControllerListItems({
     required String id,
     required String transitionId,
     num? limit = 50,
@@ -1352,7 +1590,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentExitCustodyControllerListItems200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentExitCustodyControllerListItems200Response,
+              ),
+            ) as EmploymentExitCustodyControllerListItems200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentExitCustodyControllerListItems200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Open one resumable custody work item for an effective exit; record-only, never a wage hold
@@ -1369,9 +1638,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentExitCustodyControllerOpenItem201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentExitCustodyControllerOpenItem({
+  Future<Response<EmploymentExitCustodyControllerOpenItem201Response>>
+  employmentExitCustodyControllerOpenItem({
     required String id,
     required String transitionId,
     required CreateExitCustodyItemDto createExitCustodyItemDto,
@@ -1442,7 +1712,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentExitCustodyControllerOpenItem201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentExitCustodyControllerOpenItem201Response,
+              ),
+            ) as EmploymentExitCustodyControllerOpenItem201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentExitCustodyControllerOpenItem201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a finding as a separate human act citing an evidence version and notice; never created by an investigation or score
@@ -1458,9 +1759,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentFindingControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentFindingControllerRecord({
+  Future<Response<EmploymentFindingControllerRecord201Response>>
+  employmentFindingControllerRecord({
     required String id,
     required CreateEmploymentFindingDto createEmploymentFindingDto,
     CancelToken? cancelToken,
@@ -1515,7 +1817,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentFindingControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentFindingControllerRecord201Response,
+              ),
+            ) as EmploymentFindingControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentFindingControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Mark an investigation complete; only the assigned, conflict-checked investigator; creates no finding
@@ -1642,9 +1975,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentInvestigationControllerOpen201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentInvestigationControllerOpen({
+  Future<Response<EmploymentInvestigationControllerOpen201Response>>
+  employmentInvestigationControllerOpen({
     required String id,
     required OpenEmploymentInvestigationDto openEmploymentInvestigationDto,
     CancelToken? cancelToken,
@@ -1704,7 +2038,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentInvestigationControllerOpen201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentInvestigationControllerOpen201Response,
+              ),
+            ) as EmploymentInvestigationControllerOpen201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentInvestigationControllerOpen201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one attributable evidence, response or accommodation item; only the assigned investigator may record
@@ -1720,9 +2085,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentInvestigationControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentInvestigationControllerRecord({
+  Future<Response<EmploymentInvestigationControllerRecord201Response>>
+  employmentInvestigationControllerRecord({
     required String id,
     required RecordEvidenceItemDto recordEvidenceItemDto,
     CancelToken? cancelToken,
@@ -1782,7 +2148,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentInvestigationControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentInvestigationControllerRecord201Response,
+              ),
+            ) as EmploymentInvestigationControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentInvestigationControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a redundancy proposal only with a published selection policy and all gates attached; never a decision, role label, cost or score
@@ -1798,9 +2195,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRedundancyControllerPropose201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRedundancyControllerPropose({
+  Future<Response<EmploymentRedundancyControllerPropose201Response>>
+  employmentRedundancyControllerPropose({
     required String id,
     required RecordRedundancyProposalDto recordRedundancyProposalDto,
     CancelToken? cancelToken,
@@ -1860,7 +2258,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRedundancyControllerPropose201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRedundancyControllerPropose201Response,
+              ),
+            ) as EmploymentRedundancyControllerPropose201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentRedundancyControllerPropose201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reconcile one restoration remedy; an access remedy never recreates a revoked grant and a payroll remedy moves no pay
@@ -2410,9 +2839,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentTransitionControllerPublishPolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentTransitionControllerPublishPolicy({
+  Future<Response<EmploymentTransitionControllerPublishPolicy201Response>>
+  employmentTransitionControllerPublishPolicy({
     required CreateEmploymentPolicyDto createEmploymentPolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2461,7 +2891,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentTransitionControllerPublishPolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentTransitionControllerPublishPolicy201Response,
+              ),
+            ) as EmploymentTransitionControllerPublishPolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentTransitionControllerPublishPolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an attributable employment exit transition (resignation, contract end, retirement, death closure)
@@ -2477,9 +2938,10 @@ class StaffApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentTransitionControllerRecordTransition201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentTransitionControllerRecordTransition({
+  Future<Response<EmploymentTransitionControllerRecordTransition201Response>>
+  employmentTransitionControllerRecordTransition({
     required String id,
     required CreateEmploymentTransitionDto createEmploymentTransitionDto,
     CancelToken? cancelToken,
@@ -2534,7 +2996,38 @@ class StaffApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentTransitionControllerRecordTransition201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentTransitionControllerRecordTransition201Response,
+              ),
+            ) as EmploymentTransitionControllerRecordTransition201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentTransitionControllerRecordTransition201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Assign a subject to a staff member

@@ -39,6 +39,7 @@ import {
   WorkLeavePrepareTimesheetDto,
 } from './dto/work-leave-timesheet.dto';
 import * as WLRes from './dto/work-leave-route-response.dto';
+import * as WLCmd from './dto/work-leave-command-response.dto';
 
 /** Timesheets (FR-010) and payroll time input admission (FR-015). */
 @ApiTags('Staff Work and Leave')
@@ -80,7 +81,11 @@ export class WorkLeaveTimesheetController {
   @ApiUnprocessableEntityResponse({
     description: 'Disputed, unresolved or leave-overlap entries not reviewed',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: WLCmd.StaffWorkLeaveTimesheetDecisionDto,
+    description: 'OK',
+  })
   approve(
     @Param('id', ParseUUIDPipe) timesheetId: string,
     @Body() body: WorkLeaveApproveTimesheetDto,
@@ -95,7 +100,11 @@ export class WorkLeaveTimesheetController {
     summary: 'Human correction as a new linked version (FR-010)',
   })
   @ApiConflictResponse({ description: 'Stale version or conflicted approver' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: WLCmd.StaffWorkLeaveTimesheetDecisionDto,
+    description: 'Created',
+  })
   correct(
     @Param('id', ParseUUIDPipe) timesheetId: string,
     @Body() body: WorkLeaveCorrectTimesheetDto,
@@ -113,7 +122,11 @@ export class WorkLeaveTimesheetController {
   @ApiUnprocessableEntityResponse({
     description: 'Unapproved source or conflicting versions',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: WLCmd.StaffWorkLeavePayrollTimeInputRowDto,
+    description: 'Created',
+  })
   admit(@Body() body: WorkLeavePayrollTimeInputDto, @Req() req: Request) {
     return admitPayrollTimeInput(this.ctx.deps, actorOf(req), body);
   }

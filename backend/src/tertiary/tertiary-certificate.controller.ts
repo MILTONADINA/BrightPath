@@ -31,6 +31,10 @@ import {
 } from './dto/tertiary-graduation.dto';
 import { TertiaryCertificateRevocationService } from './tertiary-certificate-revocation.service';
 import { TertiaryCertificateService } from './tertiary-certificate.service';
+import {
+  TertiaryCertificateRevocationView,
+  TertiaryCertificateView,
+} from './dto/tertiary-graduation-response.dto';
 
 /** Certificate issue and revocation (issuer authority, separate from ceremony and registrar). */
 @ApiTags('Tertiary')
@@ -54,6 +58,7 @@ export class TertiaryCertificateController {
       'Issue content-addressed signed certificate bytes from the authoritative award',
   })
   @ApiCreatedResponse({
+    type: TertiaryCertificateView,
     description: 'Certificate issued; a retry returns the original bytes',
   })
   issue(
@@ -68,7 +73,10 @@ export class TertiaryCertificateController {
   @Roles(...rolesForTertiaryCapability('tertiary.certificate.issue'))
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Revoke a certificate (append-only lineage)' })
-  @ApiOkResponse({ description: 'Certificate revoked (or already revoked)' })
+  @ApiOkResponse({
+    type: TertiaryCertificateRevocationView,
+    description: 'Certificate revoked (or already revoked)',
+  })
   revoke(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

@@ -9,7 +9,14 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/employment_relationships_boundary_controller_read_partition200_response.dart';
+import 'package:brightpath_api/src/model/employment_relationships_boundary_controller_record_linkage201_response.dart';
+import 'package:brightpath_api/src/model/employment_relationships_boundary_controller_schedule_exit201_response.dart';
 import 'package:brightpath_api/src/model/employment_relationships_cancel_exit_dto.dart';
+import 'package:brightpath_api/src/model/employment_relationships_controller_add_version201_response.dart';
+import 'package:brightpath_api/src/model/employment_relationships_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/employment_relationships_controller_find_one200_response.dart';
+import 'package:brightpath_api/src/model/employment_relationships_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/employment_relationships_create_dto.dart';
 import 'package:brightpath_api/src/model/employment_relationships_exit_dto.dart';
 import 'package:brightpath_api/src/model/employment_relationships_linkage_controller_list_linkages200_response.dart';
@@ -37,9 +44,12 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerScheduleExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRelationshipsBoundaryControllerCancelExit({
+  Future<
+    Response<EmploymentRelationshipsBoundaryControllerScheduleExit201Response>
+  >
+  employmentRelationshipsBoundaryControllerCancelExit({
     required String id,
     required EmploymentRelationshipsCancelExitDto
     employmentRelationshipsCancelExitDto,
@@ -95,7 +105,41 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsBoundaryControllerScheduleExit201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
+              ),
+            ) as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      EmploymentRelationshipsBoundaryControllerScheduleExit201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read one purpose partition of a staff member (audited)
@@ -112,9 +156,11 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerReadPartition200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>>
+  Future<
+    Response<EmploymentRelationshipsBoundaryControllerReadPartition200Response>
+  >
   employmentRelationshipsBoundaryControllerReadPartition({
     required String id,
     required String partition,
@@ -176,7 +222,41 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsBoundaryControllerReadPartition200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsBoundaryControllerReadPartition200Response,
+              ),
+            ) as EmploymentRelationshipsBoundaryControllerReadPartition200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      EmploymentRelationshipsBoundaryControllerReadPartition200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a verified person/account/employment link with proof
@@ -191,9 +271,11 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerRecordLinkage201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>>
+  Future<
+    Response<EmploymentRelationshipsBoundaryControllerRecordLinkage201Response>
+  >
   employmentRelationshipsBoundaryControllerRecordLinkage({
     required EmploymentRelationshipsLinkageDto
     employmentRelationshipsLinkageDto,
@@ -244,7 +326,41 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsBoundaryControllerRecordLinkage201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsBoundaryControllerRecordLinkage201Response,
+              ),
+            ) as EmploymentRelationshipsBoundaryControllerRecordLinkage201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      EmploymentRelationshipsBoundaryControllerRecordLinkage201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Schedule an exit at an effective instant (fences nothing now)
@@ -260,9 +376,12 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsBoundaryControllerScheduleExit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRelationshipsBoundaryControllerScheduleExit({
+  Future<
+    Response<EmploymentRelationshipsBoundaryControllerScheduleExit201Response>
+  >
+  employmentRelationshipsBoundaryControllerScheduleExit({
     required String id,
     required EmploymentRelationshipsExitDto employmentRelationshipsExitDto,
     CancelToken? cancelToken,
@@ -317,7 +436,41 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsBoundaryControllerScheduleExit201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsBoundaryControllerScheduleExit201Response,
+              ),
+            ) as EmploymentRelationshipsBoundaryControllerScheduleExit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      EmploymentRelationshipsBoundaryControllerScheduleExit201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append an effective-dated terms version (compare-and-set)
@@ -333,9 +486,10 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerAddVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRelationshipsControllerAddVersion({
+  Future<Response<EmploymentRelationshipsControllerAddVersion201Response>>
+  employmentRelationshipsControllerAddVersion({
     required String id,
     required EmploymentRelationshipsVersionDto
     employmentRelationshipsVersionDto,
@@ -391,7 +545,38 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsControllerAddVersion201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsControllerAddVersion201Response,
+              ),
+            ) as EmploymentRelationshipsControllerAddVersion201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentRelationshipsControllerAddVersion201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create an employment relationship (grants no access)
@@ -406,9 +591,10 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRelationshipsControllerCreate({
+  Future<Response<EmploymentRelationshipsControllerCreate201Response>>
+  employmentRelationshipsControllerCreate({
     required EmploymentRelationshipsCreateDto employmentRelationshipsCreateDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -457,7 +643,38 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsControllerCreate201Response,
+              ),
+            ) as EmploymentRelationshipsControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentRelationshipsControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read one employment (assignment projection only)
@@ -472,9 +689,10 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerFindOne200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRelationshipsControllerFindOne({
+  Future<Response<EmploymentRelationshipsControllerFindOne200Response>>
+  employmentRelationshipsControllerFindOne({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -509,7 +727,38 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsControllerFindOne200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsControllerFindOne200Response,
+              ),
+            ) as EmploymentRelationshipsControllerFindOne200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentRelationshipsControllerFindOne200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List employments (minimized projection, keyset page &lt;&#x3D; 100)
@@ -525,9 +774,10 @@ class HREmploymentApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [EmploymentRelationshipsControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> employmentRelationshipsControllerList({
+  Future<Response<EmploymentRelationshipsControllerList200Response>>
+  employmentRelationshipsControllerList({
     String? after,
     num? limit = 25,
     CancelToken? cancelToken,
@@ -574,7 +824,38 @@ class HREmploymentApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    EmploymentRelationshipsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                EmploymentRelationshipsControllerList200Response,
+              ),
+            ) as EmploymentRelationshipsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<EmploymentRelationshipsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Keyset page of recorded links of one school

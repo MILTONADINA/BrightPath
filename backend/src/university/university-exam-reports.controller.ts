@@ -28,6 +28,10 @@ import {
 } from './dto/university-exam-report.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamReportPolicyView,
+  UniversityExamReportView,
+} from './dto/university-exam-results-response.dto';
 
 /** Suppression policy is set by senior authority only (FR-020). */
 const REPORT_POLICY_ROLES = [UserRole.VICE_CHANCELLOR, UserRole.DEAN] as const;
@@ -48,7 +52,11 @@ export class UniversityExamReportsController {
   @ApiOperation({
     summary: 'Record a versioned small-cohort suppression policy (FR-020)',
   })
-  @ApiResponse({ status: 201, description: 'Policy version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamReportPolicyView,
+    description: 'Policy version recorded',
+  })
   recordPolicy(
     @Body() dto: RecordReportPolicyDto,
     @Req() req: RoleScopedRequest,
@@ -62,7 +70,11 @@ export class UniversityExamReportsController {
     summary:
       'Exam report of a closed kind with scope, source version, denominator, completeness and suppression (FR-020)',
   })
-  @ApiResponse({ status: 200, description: 'Report envelope' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamReportView,
+    description: 'Report envelope',
+  })
   @ApiResponse({
     status: 400,
     description: 'Kind is not in the report catalogue',

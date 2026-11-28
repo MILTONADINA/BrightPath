@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SubmitThesisDto } from './dto/university-research-submission.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityResearchThesisSubmissionView } from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchSubmissionController - FR-011 / US-77.6. The enrolled student
@@ -43,6 +44,7 @@ export class UniversityResearchSubmissionController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchThesisSubmissionView,
     description: 'Version created or replayed, with its version-bound receipt',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })

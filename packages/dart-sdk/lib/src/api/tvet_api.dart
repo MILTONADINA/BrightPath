@@ -42,11 +42,20 @@ import 'package:brightpath_api/src/model/publish_plan_obligations_dto.dart';
 import 'package:brightpath_api/src/model/record_placement_evidence_dto.dart';
 import 'package:brightpath_api/src/model/start_attachment_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_approve_accommodation_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_approve_accommodation201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_open_attempt201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_record_outcome201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_award_decision_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_awards_controller_decide201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_awards_controller_get_eligibility200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_awards_controller_get_progress200_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_create_programme_reference_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_create_unit_version_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_open_attempt_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_programmes_controller_create_reference201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_record_outcome_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_units_controller_create_version201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_units_controller_list_unit_versions200_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_attest_controller_attest_entry201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_attach_evidence201_response.dart';
 import 'package:brightpath_api/src/model/tvet_logbook_evidence_controller_correct_entry201_response.dart';
@@ -1237,9 +1246,12 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAttemptsControllerApproveAccommodation201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAttemptsControllerApproveAccommodation({
+  Future<
+    Response<TvetCompetencyAttemptsControllerApproveAccommodation201Response>
+  >
+  tvetCompetencyAttemptsControllerApproveAccommodation({
     required TvetCompetencyApproveAccommodationDto
     tvetCompetencyApproveAccommodationDto,
     CancelToken? cancelToken,
@@ -1289,7 +1301,41 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAttemptsControllerApproveAccommodation201Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyAttemptsControllerApproveAccommodation201Response,
+              ),
+            ) as TvetCompetencyAttemptsControllerApproveAccommodation201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetCompetencyAttemptsControllerApproveAccommodation201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Open an assessment attempt under the reassessment policy
@@ -1306,9 +1352,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAttemptsControllerOpenAttempt201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAttemptsControllerOpenAttempt({
+  Future<Response<TvetCompetencyAttemptsControllerOpenAttempt201Response>>
+  tvetCompetencyAttemptsControllerOpenAttempt({
     required String studentId,
     required String unitKey,
     required TvetCompetencyOpenAttemptDto tvetCompetencyOpenAttemptDto,
@@ -1379,7 +1426,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAttemptsControllerOpenAttempt201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyAttemptsControllerOpenAttempt201Response,
+              ),
+            ) as TvetCompetencyAttemptsControllerOpenAttempt201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAttemptsControllerOpenAttempt201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one immutable component outcome in the rule vocabulary
@@ -1395,9 +1473,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAttemptsControllerRecordOutcome201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAttemptsControllerRecordOutcome({
+  Future<Response<TvetCompetencyAttemptsControllerRecordOutcome201Response>>
+  tvetCompetencyAttemptsControllerRecordOutcome({
     required String attemptId,
     required TvetCompetencyRecordOutcomeDto tvetCompetencyRecordOutcomeDto,
     CancelToken? cancelToken,
@@ -1456,7 +1535,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAttemptsControllerRecordOutcome201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyAttemptsControllerRecordOutcome201Response,
+              ),
+            ) as TvetCompetencyAttemptsControllerRecordOutcome201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAttemptsControllerRecordOutcome201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a human award decision; corrections and withdrawals supersede
@@ -1472,9 +1582,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAwardsControllerDecide201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAwardsControllerDecide({
+  Future<Response<TvetCompetencyAwardsControllerDecide201Response>>
+  tvetCompetencyAwardsControllerDecide({
     required String studentId,
     required TvetCompetencyAwardDecisionDto tvetCompetencyAwardDecisionDto,
     CancelToken? cancelToken,
@@ -1534,7 +1645,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAwardsControllerDecide201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyAwardsControllerDecide201Response,
+              ),
+            ) as TvetCompetencyAwardsControllerDecide201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAwardsControllerDecide201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Award eligibility under the rule in force, or no_rule (never issues)
@@ -1553,9 +1695,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAwardsControllerGetEligibility200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAwardsControllerGetEligibility({
+  Future<Response<TvetCompetencyAwardsControllerGetEligibility200Response>>
+  tvetCompetencyAwardsControllerGetEligibility({
     required String studentId,
     required String organizationId,
     required String programId,
@@ -1621,7 +1764,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAwardsControllerGetEligibility200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyAwardsControllerGetEligibility200Response,
+              ),
+            ) as TvetCompetencyAwardsControllerGetEligibility200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAwardsControllerGetEligibility200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Competency projection: denominator, rule versions, per-state counts, formula
@@ -1640,9 +1814,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyAwardsControllerGetProgress200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyAwardsControllerGetProgress({
+  Future<Response<TvetCompetencyAwardsControllerGetProgress200Response>>
+  tvetCompetencyAwardsControllerGetProgress({
     required String studentId,
     required String organizationId,
     required String programId,
@@ -1708,7 +1883,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyAwardsControllerGetProgress200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyAwardsControllerGetProgress200Response,
+              ),
+            ) as TvetCompetencyAwardsControllerGetProgress200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyAwardsControllerGetProgress200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reference an exact unit version from a programme
@@ -1724,9 +1930,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyProgrammesControllerCreateReference201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyProgrammesControllerCreateReference({
+  Future<Response<TvetCompetencyProgrammesControllerCreateReference201Response>>
+  tvetCompetencyProgrammesControllerCreateReference({
     required String programId,
     required TvetCompetencyCreateProgrammeReferenceDto
     tvetCompetencyCreateProgrammeReferenceDto,
@@ -1787,7 +1994,40 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyProgrammesControllerCreateReference201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyProgrammesControllerCreateReference201Response,
+              ),
+            ) as TvetCompetencyProgrammesControllerCreateReference201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TvetCompetencyProgrammesControllerCreateReference201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create or supersede an immutable competency-unit version
@@ -1803,9 +2043,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyUnitsControllerCreateVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyUnitsControllerCreateVersion({
+  Future<Response<TvetCompetencyUnitsControllerCreateVersion201Response>>
+  tvetCompetencyUnitsControllerCreateVersion({
     required String unitKey,
     required TvetCompetencyCreateUnitVersionDto
     tvetCompetencyCreateUnitVersionDto,
@@ -1866,7 +2107,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyUnitsControllerCreateVersion201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyUnitsControllerCreateVersion201Response,
+              ),
+            ) as TvetCompetencyUnitsControllerCreateVersion201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyUnitsControllerCreateVersion201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List the versions of one competency unit (paged, max 100)
@@ -1884,9 +2156,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyUnitsControllerListUnitVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyUnitsControllerListUnitVersions({
+  Future<Response<TvetCompetencyUnitsControllerListUnitVersions200Response>>
+  tvetCompetencyUnitsControllerListUnitVersions({
     required String unitKey,
     required String organizationId,
     num? page = 1,
@@ -1946,7 +2219,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyUnitsControllerListUnitVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyUnitsControllerListUnitVersions200Response,
+              ),
+            ) as TvetCompetencyUnitsControllerListUnitVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyUnitsControllerListUnitVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List competency-unit versions of a school (empty catalogue is valid)
@@ -1963,9 +2267,10 @@ class TVETApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TvetCompetencyUnitsControllerListUnitVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tvetCompetencyUnitsControllerListVersions({
+  Future<Response<TvetCompetencyUnitsControllerListUnitVersions200Response>>
+  tvetCompetencyUnitsControllerListVersions({
     required String organizationId,
     num? page = 1,
     num? limit = 50,
@@ -2014,7 +2319,38 @@ class TVETApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TvetCompetencyUnitsControllerListUnitVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TvetCompetencyUnitsControllerListUnitVersions200Response,
+              ),
+            ) as TvetCompetencyUnitsControllerListUnitVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TvetCompetencyUnitsControllerListUnitVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a competency unit

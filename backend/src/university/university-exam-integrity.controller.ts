@@ -29,6 +29,10 @@ import {
 } from './dto/university-exam-integrity.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamCustodyGapView,
+  UniversityExamIntegrityIncidentView,
+} from './dto/university-exam-integrity-response.dto';
 
 /** Integrity incidents are restricted to senior authority (FR-018). */
 const INCIDENT_READ_ROLES = [UserRole.VICE_CHANCELLOR, UserRole.DEAN] as const;
@@ -49,7 +53,11 @@ export class UniversityExamIntegrityController {
   @ApiOperation({
     summary: 'Record an integrity suspicion or a denied substitution (FR-018)',
   })
-  @ApiResponse({ status: 201, description: 'Incident recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamIntegrityIncidentView,
+    description: 'Incident recorded',
+  })
   recordIncident(
     @Body() dto: RecordIntegrityIncidentDto,
     @Req() req: RoleScopedRequest,
@@ -67,6 +75,7 @@ export class UniversityExamIntegrityController {
   })
   @ApiResponse({
     status: 200,
+    type: [UniversityExamIntegrityIncidentView],
     description: 'Incident projections, no evidence',
   })
   listIncidents(
@@ -88,7 +97,11 @@ export class UniversityExamIntegrityController {
     summary:
       'Record an attributable custody gap for an interrupted handover (FR-018)',
   })
-  @ApiResponse({ status: 201, description: 'Custody gap recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamCustodyGapView,
+    description: 'Custody gap recorded',
+  })
   recordCustodyGap(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordCustodyGapDto,

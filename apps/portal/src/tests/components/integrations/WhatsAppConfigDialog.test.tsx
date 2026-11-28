@@ -200,4 +200,15 @@ describe('WhatsAppConfigDialog', () => {
     expect(screen.queryByLabelText('Webhook Verify Token')).not.toBeInTheDocument();
     expect(screen.queryByText('Sandbox Mode')).not.toBeInTheDocument();
   });
+
+  it('shows no Edge Function callback URL to paste into the Meta console (O-55-6)', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    expect(await screen.findByText(/no callback URL is issued/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    const text = screen.getByTestId('dialog').textContent ?? '';
+    expect(text).not.toMatch(/functions\/v1|whatsapp-webhook/);
+    expect(text).not.toMatch(/configure (the )?webhook URL/i);
+  });
 });

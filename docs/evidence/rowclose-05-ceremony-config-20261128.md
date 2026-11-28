@@ -222,7 +222,7 @@ decision's names are canonical). Feature 34's `SECURITY_PARAMETER_ENV`
 `bff.ceremony.setup_link_seconds` to `BFF_SETUP_LINK_SECONDS`, the names
 AUTH-CEREMONY-LIFETIMES records and the reader reads. The catalogue keys
 (`bff.ceremony.*`) are unchanged. `features/feature-34-session-custody.md`
-names neither old variable (its FR-175 abuse-limits text gives values and
+names neither old variable (its abuse-limits text at line 175 gives values and
 `BFF_CEREMONY_ISSUE_LIMIT` / `BFF_CEREMONY_CLAIM_ATTEMPTS`, already the shared
 names), so no requirement text changed.
 
@@ -237,3 +237,22 @@ entries equal the reader's `WEB_CEREMONY_ENV` names and that no backend `.ts`
 source holds a retired name. Before the rename it failed (`Received`
 `"BFF_CEREMONY_RECOVERY_LINK_SECONDS"`, `"BFF_CEREMONY_SETUP_LINK_SECONDS"`);
 after it `src/common/session-custody`: `Tests:       171 passed, 171 total`.
+
+## Verification of the three follow-ups (run in this session)
+
+- `npx tsc --noEmit -p tsconfig.build.json`: exit 0.
+- `npx jest src/auth src/identity src/common/security-content --maxWorkers=3`:
+  `Tests:       2 failed, 4632 passed, 4634 total` under host load; the two
+  failures are the FR-026 refusal-timing p95 tests
+  (`identity-feature-21-invitation-rows.spec.ts`,
+  `identity-FR-026-timing.spec.ts`), which this change does not touch. Run
+  alone: `Tests:       8 passed, 8 total` and `Tests:       4 passed, 4 total`.
+- prettier and `npx eslint --max-warnings=0` on the changed backend files: clean.
+- Deploy tests (touched files plus the other node-only ones):
+  `ℹ tests 57`, `ℹ pass 57`, `ℹ fail 0`.
+- `row-gaps-v2.py 05`: `rows not credited: 0`.
+- Assertion-free spec ratchet: `assertion-free spec blocks: 2384 (baseline 2384)`, `PASS`.
+- `gitleaks git --redact --log-opts "origin/dev..HEAD"`: `no leaks found`.
+- Not completed here: `deploy/selfhost/tests/regression.sh` (stopped by this
+  session's command timeout) and the Semgrep ratchet (did not finish within the
+  timeout); neither is claimed.

@@ -9616,22 +9616,36 @@ read nothing printed the same success as a clean one.
 native profile exists) (Feature 80 FR-022, O-80-6)
 
 **Normative:** Each deployable surface MUST produce a CycloneDX 1.5 JSON SBOM
-from its committed lockfile with the exact pinned `@cyclonedx/cyclonedx-npm`
-version, stamped with that lockfile's sha256. Verification MUST fail when an
-SBOM is missing, is not CycloneDX 1.5, has zero components, or claims a lockfile
-digest different from the committed lockfile, and MUST fail when fewer than the
-floor of surfaces is produced. The SBOM digest MUST be recorded in the build
-provenance record.
+from its committed lockfile alone (never from an installed `node_modules`
+tree) by an exact pinned generator that reads that lockfile format: the npm
+lockfile surface (backend, `backend/package-lock.json`) with the exact pinned
+`@cyclonedx/cyclonedx-npm` in `--package-lock-only --omit dev` mode, and the
+pnpm workspace surfaces (portal, marketing, `pnpm-lock.yaml`) with the exact
+pinned pnpm release's `pnpm sbom --lockfile-only --prod`, whose tarball MUST
+match the recorded sha512 integrity before it runs. Each SBOM is stamped with
+its lockfile's sha256. Verification MUST fail when an SBOM is missing, is not
+CycloneDX 1.5, has zero components, claims a lockfile digest different from
+the committed lockfile, omits a package that every production install of the
+surface contains according to the committed lockfile, or lists a component the
+surface's production dependency graph in that lockfile cannot reach; and MUST
+fail when fewer than the floor of surfaces is produced. The SBOM digest MUST be
+recorded in the build provenance record.
 
 **Falsified by:** a surface dropped from the SBOM run with the run still
 passing; an SBOM generated before a lockfile change being accepted after it; a
-generator range instead of an exact version.
+generator range instead of an exact version; an SBOM produced by suppressing
+generator errors whose component list omits or invents packages relative to
+the committed lockfile while verification passes; a generator tarball whose
+integrity differs from the recorded value being run.
 
 **Why:** No SBOM generator existed in the repository, so a release could not
 say which components it shipped, and a stale SBOM was indistinguishable from a
-current one.
+current one. The first generator, `@cyclonedx/cyclonedx-npm`, reads an npm
+tree through `npm ls` and failed (ELSPROBLEMS) on the pnpm workspace layout,
+so a format-and-digest check alone could not tell a correct SBOM from a
+partial one.
 
-**Enforced by:** gate `[79]` — `scripts/sbom.mjs` in its `all` mode, with its row test and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the dependency-audit job of `.github/workflows/security.yml`.
+**Enforced by:** gate `[79]` — `scripts/sbom.mjs` in its `all` mode with the lockfile closure check in `scripts/sbom-lockfile-closure.mjs`, with its row test `scripts/feature-80-fr-022-sbom.test.mjs` and `scripts/feature-80-supply-chain.test.mjs` (gate `[80]`); also the dependency-audit job of `.github/workflows/security.yml`.
 
 ### INV-SEC-069 — A provenance record MUST bind exact artifact digests to protected-branch source
 

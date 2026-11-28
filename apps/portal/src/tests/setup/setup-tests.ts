@@ -46,7 +46,6 @@ afterEach(async () => {
 });
 
 // Set up test environment variables using Vitest's approach
-vi.stubEnv('VITE_STORAGE_ENCRYPTION_KEY', 'dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItdmlxdGVzdC10ZXN0cw==');
 vi.stubEnv('VITE_SUPABASE_URL', 'https://test.supabase.co');
 vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'test-anon-key');
 vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-anon-key');

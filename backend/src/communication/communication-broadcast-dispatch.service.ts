@@ -12,6 +12,7 @@ import {
   type BroadcastClaimKey,
 } from './communication-broadcast-claim.helper';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 
 interface BroadcastInput {
   tenant_id: string;
@@ -68,6 +69,7 @@ export class CommunicationBroadcastDispatchService {
     // MUST be part of the key: all_parents and all_staff both arrive as type
     // 'role' distinguished only by filter_ids, so keying without it would
     // suppress a staff broadcast sent right after an identical-text parent one.
+    const message = sanitizeStoredRichContent(data.message);
     const key: BroadcastClaimKey = {
       tenantId,
       organizationId,
@@ -76,7 +78,9 @@ export class CommunicationBroadcastDispatchService {
         data.recipient_type || 'all',
         data.filter_ids ?? [],
       ),
-      content: data.message,
+      // feature-09 FR-025: the log, the replay key and the fan-out all carry
+      // the sanitized body, never the submitted markup.
+      content: message,
       initiatedBy: data.sender_id || null,
     };
     const existing = await findRecentBroadcast(this.prisma, key);
@@ -131,7 +135,7 @@ export class CommunicationBroadcastDispatchService {
           tenant_id: tenantId,
           user_id: uid,
           title: 'Announcement',
-          message: data.message,
+          message,
           type: 'info' as const,
           // Carry the category so a recipient who set announcement_notifications
           // = false is honored — without it applyPreferences never consults the

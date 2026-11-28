@@ -1,5 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { writeRecordAudit } from '../record-boundary-common.helper';
+import { sanitizeStoredRichContent } from '../../common/rich-content-allowlist.helper';
+import { linkAcceptedAttachments } from './message-attachment-accept.helper';
 import type {
   RecordBoundariesMessageRecipientOperationDto,
   RecordBoundariesMessageSnapshotDto,
@@ -92,7 +94,8 @@ export async function insertSnapshot(
       sender_user_id: input.senderId,
       target_class_id: input.classId,
       target_user_id: input.targetUserId,
-      body: input.body,
+      // feature-09 FR-025: the shared allowlisted versioned sanitizer.
+      body: sanitizeStoredRichContent(input.body),
       attachment_file_ids: input.attachmentFileIds,
       audience_digest: input.audienceDigest,
       estimated_count: input.recipientUserIds.length + input.excludedCount,
@@ -104,6 +107,17 @@ export async function insertSnapshot(
     },
     select: SNAPSHOT_SELECT,
   });
+  await linkAcceptedAttachments(
+    tx,
+    {
+      tenantId: input.tenantId,
+      organizationId: input.organizationId,
+      senderId: input.senderId,
+      fileIds: input.attachmentFileIds,
+    },
+    'message_audience_snapshot',
+    snapshot.id,
+  );
   await tx.message_recipient_operations.createMany({
     data: input.recipientUserIds.map((recipientUserId) => ({
       tenant_id: input.tenantId,

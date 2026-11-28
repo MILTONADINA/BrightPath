@@ -1,6 +1,6 @@
 // integration_test/adr012_device_custody_test.dart
 //
-// ADR-012 device tier, D1 / D2 / D3 / D5 / D6, as phases of ONE app on ONE
+// ADR-012 device tier, D1 / D2 / D3 / D4 / D5 / D6, as phases of ONE app on ONE
 // device. Each phase is a separate process launch; the host runs the OS-level
 // steps between phases (force-stop, PIN change, uninstall, root pull, logcat
 // scan). See docs/evidence/native/adr-012-real-device-runbook.md.
@@ -22,17 +22,24 @@ import 'dart:io';
 
 import 'package:brightpath/core/api/auth_session_clear.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
+import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/auth_sign_out.dart';
 import 'package:brightpath/core/auth/install_marker.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_logout.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
+import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/revocation_tombstone.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
 import 'package:brightpath/core/auth/unsynced_intent_count.dart';
 import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
+import 'package:brightpath/core/database/local_store_key.dart'
+    show localStoreKeyEntryName;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/native_operation_catalogue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
@@ -245,6 +252,7 @@ Future<void> d2RotateKill() async {
   final provider = FakeProvider(
     {t.refresh('k', 1): (t.access('k', 2), t.refresh('k', 2))},
     beforeReply: (_) async {
+      if (Platform.isIOS) return iosHostKillWindow();
       phaseLine('d2-rotate-kill', 'provider rotated; SIGKILL before persist');
       Process.killPid(pid, ProcessSignal.sigkill);
       await Future<void>.delayed(const Duration(seconds: 30));
@@ -350,7 +358,13 @@ Future<void> d2Verify() async {
 }
 
 /// D3 after uninstall + reinstall: nothing travels.
+///
+/// Android: uninstall removes the Keystore entries, so no secure-storage key
+/// may exist before the purge. iOS (ADR-012 T5: Keychain items can survive an
+/// uninstall) is decided on the state AFTER the reinstall purge, see
+/// [d3AfterReinstallIos].
 Future<void> d3AfterReinstall() async {
+  if (Platform.isIOS) return d3AfterReinstallIos();
   final leftover = (await appSecureStorage.readAll()).keys.toList();
   final dbFile = File('${(await getApplicationDocumentsDirectory()).path}'
       '/brightpath.sqlite');
@@ -370,6 +384,77 @@ Future<void> d3AfterReinstall() async {
   expect(purged, isTrue);
   expect(await entry(), isNull);
   expect(rows, 0);
+}
+
+/// D3 on iOS. The Keychain items that survived the uninstall are recorded
+/// (count and key names, never values; T5 itself), then the D3 row is
+/// asserted on the post-purge state: the purge ran; no entry of either
+/// accessibility is left; the session entry is gone and the background path
+/// has no session; the old database key is gone and the new install's key is
+/// a different one, so nothing the new install holds opens old data; no queue
+/// row of the old install is visible; a sign-in starts a new generation.
+Future<void> d3AfterReinstallIos() async {
+  final survivors = await appSecureStorage.readAll();
+  final legacySurvivors =
+      await appSecureStorage.readAll(iOptions: legacyWhenUnlockedIOSOptions);
+  final dbFile = File('${(await getApplicationDocumentsDirectory()).path}'
+      '/brightpath.sqlite');
+  final dbSurvived = await dbFile.exists();
+  final stateSurvived = (await loadPhaseState()).isNotEmpty;
+  final purged = await reinstallPurge();
+  final afterPurge = await appSecureStorage.readAll();
+  final afterPurgeLegacy =
+      await appSecureStorage.readAll(iOptions: legacyWhenUnlockedIOSOptions);
+  final sessionAfterPurge = await entry();
+  final provider = FakeProvider({});
+  final auth = deviceAuthority(provider);
+  final transport = await auth.accessTokenForTransport();
+  final (db, queue) = await openQueue();
+  final rows = queue.all.length;
+  await db.close();
+  final oldKey = survivors[localStoreKeyEntryName];
+  final newKey = await appSecureStorage.read(key: localStoreKeyEntryName);
+  final oldKeyUsable = oldKey != null && oldKey == newKey;
+  final t = SyntheticTokens();
+  await deviceSignIn(
+    auth,
+    userId: teacherA,
+    tenantId: tenant,
+    access: t.access('r', 1),
+    refresh: t.refresh('r', 1),
+  );
+  final oldGeneration = sessionGeneration(survivors[persistKey]);
+  final newGeneration = sessionGeneration(await entry());
+  phaseLine(
+      'd3-after-reinstall',
+      'leftover_secure_keys=${survivors.length} '
+          'leftover_legacy_keys=${legacySurvivors.length} '
+          'db_survived=$dbSurvived phase_state_survived=$stateSurvived '
+          'reinstall_purge=$purged after_purge_keys=${afterPurge.length} '
+          'after_purge_legacy_keys=${afterPurgeLegacy.length} '
+          'entry=${sessionAfterPurge != null} '
+          'transport_session=${transport != null} '
+          'provider_calls=${provider.calls} queue_rows=$rows '
+          'old_db_key_survived=${oldKey != null} new_db_key=${newKey != null} '
+          'old_db_key_usable=$oldKeyUsable '
+          'old_generation_survived=${oldGeneration != null} '
+          'new_generation_differs=${newGeneration != oldGeneration}');
+  phaseLine(phase, 'survivor_keys=${survivors.keys.toList()..sort()}');
+  await clearLocalAuthSession(appSecureStorage, authority: auth);
+  final remaining = (await appSecureStorage.readAll()).keys.toList()..sort();
+  phaseLine(phase, 'after_sign_out_keys=$remaining');
+  expect(purged, isTrue);
+  expect(afterPurge, isEmpty);
+  expect(afterPurgeLegacy, isEmpty);
+  expect(sessionAfterPurge, isNull);
+  expect(transport, isNull);
+  expect(provider.calls, 0);
+  expect(dbSurvived, isFalse);
+  expect(rows, 0);
+  expect(newKey, isNotNull);
+  expect(oldKeyUsable, isFalse);
+  expect(newGeneration, isNotNull);
+  expect(newGeneration, isNot(oldGeneration));
 }
 
 /// D5 (extraction leg only): code running as the app UID reads the refresh
@@ -481,6 +566,73 @@ Future<void> d6AAgain() async {
   expect(aRows, hasLength(1), reason: 'A\'s work must never be deleted');
 }
 
+/// Host-read device facts for the D4 line (adb getprop / pm list features).
+const hostSdk = String.fromEnvironment('BP_ADR012_SDK', defaultValue: '?');
+const hostStrongbox = String.fromEnvironment(
+  'BP_ADR012_STRONGBOX',
+  defaultValue: '?',
+);
+
+/// D4 (ADR-012 section 3, owner decision O4): the REAL platform probe reads
+/// KeyInfo of the flutter_secure_storage Keystore key, then a synthetic
+/// sign-in runs through the real admission and bridge. Passes only when the
+/// persistence outcome agrees with the rule for whatever level the device
+/// reports: hardware-backed -> the session persists; software or unknown ->
+/// refused with keyHardwareNotAdmitted, nothing persisted, also when the
+/// awaited admission is bypassed and the bridge is driven directly.
+Future<void> d4KeyHardware() async {
+  expect(await reinstallPurge(), isTrue, reason: 'd4 starts fresh');
+  final t = SyntheticTokens();
+  final auth = NativeSessionAuthority(
+    appSecureStorage,
+    activation: NativeCustodyActivation.enabledForTesting,
+    authClient: () => null,
+    keyHardware: PlatformKeyHardwareProbe(),
+  );
+  final level = await auth.sdkBridge.keyHardwareLevel();
+  // The bootstrap decision (app_bootstrap.dart initCritical): the SDK options
+  // built for the boot-time level report their store to the sign-in admission.
+  nativeAuthClientOptions(
+    activation: NativeCustodyActivation.enabledForTesting,
+    keyHardware: await bootKeyHardwareLevel(
+      NativeCustodyActivation.enabledForTesting,
+      auth.sdkBridge.keyHardwareLevel,
+    ),
+    secureAdapter: auth.localStorage(),
+    reportStore: auth.sdkBridge.sdkStartedOnSecureStore,
+  );
+  final session = jsonEncode(
+    syntheticSession(teacherA, t.access('a', 1), t.refresh('a', 1)).toJson(),
+  );
+  NativeSignInRefusal? refusal;
+  try {
+    await gatedPrimaryAuthentication(
+      auth,
+      () => auth.localStorage().persistSession(session),
+    );
+  } on NativeSignInUnavailable catch (e) {
+    refusal = e.reason;
+  }
+  if (refusal != null) {
+    auth.sdkBridge.beginSignIn();
+    await auth.sdkBridge.persistFromSdk(session);
+  }
+  final persisted = persistedRefreshToken(await entry()) == t.refresh('a', 1);
+  final anyEntry = await entry() != null;
+  phaseLine(
+      'd4',
+      'security_level=${level.wire} sdk=$hostSdk '
+          'strongbox_feature=$hostStrongbox persisted_refresh=$persisted '
+          'proxy_key=false refusal=${refusal?.name ?? 'none'}');
+  expect(persisted, level.admitsPersistence);
+  expect(anyEntry, level.admitsPersistence);
+  expect(
+    refusal,
+    level.admitsPersistence ? isNull : NativeSignInRefusal.keyHardwareNotAdmitted,
+  );
+  if (persisted) await auth.clear();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final phases = <String, Future<void> Function()>{
@@ -491,6 +643,7 @@ void main() {
     'd2-after-kill': d2AfterKill,
     'd2-verify': d2Verify,
     'd3-after-reinstall': d3AfterReinstall,
+    'd4': d4KeyHardware,
     'd5-extract': d5Extract,
     'd6-a-offline': d6AOffline,
     'd6-b-signin': d6BSignIn,

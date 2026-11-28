@@ -191,7 +191,6 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
           VITE_SUPABASE_URL: http://localhost:54321
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
-          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_SUPABASE_PROJECT_ID: test-project
           VITE_ENABLE_PWA: false
           VITE_SANDBOX: 1
@@ -234,7 +233,6 @@ jobs:
           VITE_SUPABASE_URL: https://test-project.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing
           VITE_SUPABASE_PROJECT_ID: test-project
-          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: false
           VITE_ENV: production
       - name: Check bundle size
@@ -401,7 +399,6 @@ jobs:
           # require-api.ts's honest "NOT VERIFIED" path and are visibly not
           # verified, rather than either lying or blocking every merge. Turning
           # them on is one owner action — see docs/OWNER_ACTIONS.md.
-          VITE_STORAGE_ENCRYPTION_KEY: dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc=
           VITE_ENABLE_PWA: "false"
           VITE_ENV: test
 

@@ -25,6 +25,7 @@ import { CreateDelegationDto } from './dto/create-delegation.dto';
 import { VerifyGradesDto } from './dto/verify-grades.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { gradeVerifierPrincipalId } from './hod-grade-verify-capability.helper';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
@@ -115,7 +116,7 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: RoleScopedRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const verifierId = requireActorId(req.user?.sub);
+    const verifierId = gradeVerifierPrincipalId(req);
     return req.authorizedRoleRows === undefined
       ? this.hodService.verifyGrades(
           dto.gradeIds,

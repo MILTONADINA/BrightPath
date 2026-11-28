@@ -104,13 +104,32 @@ test('the fixtures add rows only to the fixture tables, and write no grant, role
   // An exact set: any grant, role, purpose-grant, capability or HR table that changed would be listed here.
   // realtime_events is the database's own insert trigger on the conversation message (not a seed statement).
   const grew = [...firstRun].filter(([table, print]) => beforeFixtures.get(table) !== print).map(([table]) => table).sort();
+  // The three *_versions tables are the learner-onboarding prerequisites (BP-LEARNER-ONBOARD-001): a published
+  // enrolment prerequisite policy, a published calendar version and one published class. They are school
+  // configuration, not authority, and their scope is asserted by the next test.
   assert.deepEqual(grew, [
+    'academic_calendar_versions', 'academic_cohort_versions',
     'admission_applications', 'asset_categories', 'assets', 'behavior_incidents', 'conduct_allegations',
     'conduct_protective_measures', 'conversation_messages', 'conversation_participants', 'conversations',
-    'disciplinary_hearings', 'dormitories', 'library_copies', 'library_copy_custody', 'library_titles',
+    'disciplinary_hearings', 'dormitories', 'enrolment_prerequisite_policy_versions',
+    'library_copies', 'library_copy_custody', 'library_titles',
     'realtime_events', 'route_stops', 'stock_movements', 'store_items', 'transport_handover_authorities',
     'transport_routes', 'transport_trips', 'transport_vehicles',
   ]);
+});
+
+test('the learner-onboarding prerequisite rows carry the synthetic tenant and school, and nothing else was published', async () => {
+  // Fixture ids of kind 45 (0x2d). A school that already has a published policy or calendar keeps its own:
+  // the seed inserts these only where none exists, so each table holds at most the fixture's rows here.
+  for (const table of ['enrolment_prerequisite_policy_versions', 'academic_calendar_versions', 'academic_cohort_versions']) {
+    const { rows } = await db.query(
+      `SELECT count(*)::int AS n FROM public.${table} WHERE id::text ~ '^5e1f002d-'
+         AND (tenant_id IS DISTINCT FROM '${TENANT_ID}'::uuid OR organization_id IS DISTINCT FROM '${SCHOOL_ID}'::uuid)`,
+    );
+    assert.equal(rows[0].n, 0, `${table} has a fixture row outside the synthetic tenant or school`);
+    const { rows: own } = await db.query(`SELECT count(*)::int AS n FROM public.${table} WHERE id::text ~ '^5e1f002d-'`);
+    assert.ok(own[0].n > 0, `${table} has no fixture row`);
+  }
 });
 
 test('every school operations row carries the synthetic tenant, and the school where its table has one', async () => {

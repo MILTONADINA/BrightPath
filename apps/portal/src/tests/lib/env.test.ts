@@ -50,7 +50,7 @@ describe('lib/env.ts', () => {
         VITE_SUPABASE_PUBLISHABLE_KEY: _key,
         VITE_SUPABASE_PROJECT_ID: _id,
         ...rest
-      } = baseEnv({ MODE: 'production', PROD: true, VITE_STORAGE_ENCRYPTION_KEY: 'k'.repeat(44) });
+      } = baseEnv({ MODE: 'production', PROD: true });
       const result = envSchema.safeParse(rest);
       expect(result.success).toBe(true);
     });
@@ -175,18 +175,13 @@ describe('lib/env.ts', () => {
 
   // ===== production refinements (logic only) =====
   describe('production env refinements', () => {
-    it('requires encryption key length >= 32 in PROD', () => {
+    // Gate [75]: the portal ships no storage key, so a production build with
+    // no key at all must validate and boot.
+    it('accepts a production env that carries no storage key', () => {
       const production = { MODE: 'production', DEV: false, PROD: true };
-      const short = envSchema.safeParse(baseEnv({
-        ...production,
-        VITE_STORAGE_ENCRYPTION_KEY: 'short',
-      }));
-      const valid = envSchema.safeParse(baseEnv({
-        ...production,
-        VITE_STORAGE_ENCRYPTION_KEY: 'a'.repeat(32),
-      }));
-      expect(short.success).toBe(false);
-      expect(valid.success).toBe(true);
+      const result = envSchema.safeParse(baseEnv(production));
+      expect(result.success).toBe(true);
+      expect(Object.keys(result.success ? result.data : {}).some((k) => k.includes('ENCRYPTION'))).toBe(false);
     });
 
     it('HTTPS check logic skips when VITE_SANDBOX=true', () => {
@@ -195,7 +190,6 @@ describe('lib/env.ts', () => {
         DEV: false,
         PROD: true,
         VITE_SUPABASE_URL: 'http://localhost:54321',
-        VITE_STORAGE_ENCRYPTION_KEY: 'a'.repeat(32),
       };
       expect(envSchema.safeParse(baseEnv({ ...production, VITE_SANDBOX: 'true' })).success).toBe(true);
       expect(envSchema.safeParse(baseEnv({ ...production, VITE_SANDBOX: '1' })).success).toBe(true);

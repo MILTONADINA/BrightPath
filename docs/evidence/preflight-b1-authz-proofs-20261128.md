@@ -149,3 +149,74 @@ Gap list: replace the G3.3 "Next:" with
 FinanceAdjustmentsAdmissionGuard and FinanceCollectionCapabilityGuard (42
 operations); then the canonical receipt for Gate [28]."
 
+## G2.5 / 64
+
+Before: PARTIAL. 43 `@Public()` routes pinned; no-tenant-effect proven for 9;
+NOT_PROVEN ledger at 34 (`public-surface-allowlist.G25.spec.ts`). Re-measure:
+the cited specs pass (see the re-measure block above).
+
+Scope note: the five TOKEN_BOUND routes in the pin are the token-bound
+pre-principal routes. Invitation ACCEPTANCE is not public:
+`grep -c "@Public" src/identity/identity-invitations.controller.ts` printed `0`
+(the controller is `@UseGuards(SupabaseGuard, RolesGuard)`), and the legacy
+`POST /onboarding/invitation/accept` answers the registered disabled refusal.
+
+Built: `backend/src/auth/public-surface-token-bound.G25.spec.ts` (11 tests),
+through the real controllers and services over a Prisma double that records
+every model, operation and `where`:
+
+- `GET /onboarding/invitation/:token`: answers RELEASE.OPERATION.DISABLED; the
+  controller has no constructor dependency;
+- `POST /onboarding/invitation/preview`: a forged token makes one lookup by the
+  keyed digest (the raw token is in no call), writes nothing, generic body; a
+  valid token reads only its invitation and that invitation's school under
+  the invitation's own `tenant_id`, returns no full address, writes nothing;
+- `GET /auth/signup-intents/:token`: one lookup, 404 for an unknown token,
+  no write; `signup_intents` has no tenant/school/organization column (schema);
+- `POST /auth/signup-intents/send-resume`: unknown email: one lookup, no write,
+  no email; pending intent: exactly one write, `signup_intents.updateMany`
+  `{id, status: 'pending'}` with data `updated_at` only, one email to the row's
+  own address;
+- `GET /tertiary/certificates/:hash/verification`: a non-address hash reads
+  nothing; an unknown address makes one scoped read; a known certificate is
+  assessed through `tertiary_*` reads only, each carrying the certificate
+  scope; no write.
+
+`public-surface-allowlist.G25.spec.ts`: TOKEN_BOUND joins the proven classes,
+so the NOT_PROVEN ledger assertion tightens from 34 to 29 (it was not removed).
+
+Commands and result lines:
+
+    npx jest src/auth/public-surface-token-bound.G25.spec.ts --maxWorkers=2
+    Tests:       11 passed, 11 total
+    npx jest src/auth/public-surface-token-bound.G25.spec.ts \
+      src/auth/public-surface-allowlist.G25.spec.ts \
+      src/auth/public-surface-effects.G25.spec.ts --maxWorkers=2
+    Tests:       29 passed, 29 total
+
+Mutation proof (`tenant_id: invitation.tenant_id` removed from the preview's
+school lookup in `invitation-preview-body.service.ts`, then restored):
+
+    Tests:       1 failed, 10 passed, 11 total   (mutated)
+    Tests:       29 passed, 29 total             (restored, three G2.5 specs)
+
+Proposed evidence cell (status PARTIAL):
+
+> 2026-11-28 (`docs/evidence/preflight-b1-authz-proofs-20261128.md`):
+> `backend/src/auth/public-surface-token-bound.G25.spec.ts` (11 tests,
+> mutation-proved) proves the 5 TOKEN_BOUND public routes write no
+> tenant-scoped model (the only write is the tenant-less signup_intents resend
+> stamp of the matched pending row), a forged secret reads only its one lookup,
+> the raw invitation token reaches no query, and tenant reads carry the bound
+> row's own tenant. The pin's NOT_PROVEN ledger is now 29 (from 34): 23
+> identity ceremonies and 6 machine callbacks. Still open: no approved
+> public/pre-auth enumeration to compare against (OWNER-SIGNATURE); the
+> no-tenant-effect property for the 29 ceremony and machine routes;
+> release-authority meta-control operations; an HTTP-ingress run. Closer: ENG
+> for the remaining classes, OWNER-SIGNATURE for the approved enumeration.
+
+Gap list: replace the G2.5 line's "34 public routes" with "29 public routes
+(identity ceremonies and machine callbacks)" and its "Next:" with
+"Next: an effects spec for the 6 MACHINE_CALLBACK routes (bearer/signature
+refused before any write, settlement only inside the bound tenant)."
+

@@ -99,3 +99,78 @@ Open questions:
   before this change. Should a restored version also carry the attachment set it
   had? Today a version stores no attachments, so answering yes needs a migration.
 - Retire the decision-log sentence quoted above.
+
+## FR-023 (BP-BLUEPRINT-0301-R02-AC-001, BP-BLUEPRINT-0478-R04-AC-001)
+
+Kind: (b). The dispatch operation's inputs are undecided, so nothing was built that
+would pre-empt the decision. The NOT_PROVEN reason now names the exact gap.
+
+Sentences relied on:
+
+- `features/feature-09-communication-moderation.md:215` (API table): "`POST` |
+  `/communication/dispatches` | `DispatchDto {message_ref, audience_ref, channels[],
+  intent_id}` | `202 {operation_refs[]}` | `communication.dispatch` per channel;
+  entitlement and budget".
+- `features/feature-09-communication-moderation.md:98` (the row): "Message and
+  audience acceptance, with its audit and outbox rows, MUST commit durably before
+  dispatch; ... recheck every mutable gate (relationship, preference, quiet hours,
+  budget, entitlement, block, restriction) before the effect."
+- `features/feature-09-communication-moderation.md:166`: "The audience is
+  server-derived from current relationship, resource and purpose; a caller-supplied
+  recipient list ... never expands it."
+- `features/feature-09-communication-moderation.md:242`: every tenant-scoped table
+  carries `tenant_id` and the ADR-006 leaf `organization_id`; "a `NULL`
+  `organization_id` is never a wildcard".
+- `BLUEPRINT.md:3864-3866` (17.7): "Conversation/message acceptance and the
+  server-derived audience snapshot commit durably before per-recipient/channel
+  dispatch. Each operation revalidates current relationship, purpose,
+  preference/legal basis, provider and budget at effect time."
+
+Why the operation cannot be built from the documents:
+
+1. `audience_ref` is named only in the DTO cell of line 215. No spec sentence, data
+   model row or BLUEPRINT clause says what it refers to: a learner, a conversation,
+   a stored audience snapshot or a relationship set. (`grep -n audience_ref` finds
+   only line 215.)
+2. A conversation message has no school and no purpose. `conversation_messages` and
+   `conversations` (`backend/prisma/schema.prisma:1688`, `:2253`) have no
+   `organization_id` and no `purpose` column. Every `comm_outbox` row requires
+   `organization_id`, `purpose` and `recipient_relationship_id`
+   (`backend/prisma/schema.prisma:1908-1939`). So the school predicate, the purpose
+   and the recipient relationship of a conversation dispatch would have to be
+   invented.
+3. Conversation recipients are participant user ids. The outbox recipient is a
+   purpose-specific guardian relationship. No document maps one to the other.
+
+Proof tests (`backend/src/communication/outbox/fr-023-gate-recheck.spec.ts`):
+
+- The existing whole-row title keeps `NOT_PROVEN`; its reason is rewritten to the
+  gap above. Its body is unchanged.
+- New: `NOT_PROVEN: BP-BLUEPRINT-0478-R04-AC-001 FR-023 (POST
+  /communication/dispatches needs an owner decision on audience_ref, school scope
+  and purpose of a conversation dispatch): the communication/dispatches controller
+  declares only the GET state read, so no conversation dispatch can be accepted`.
+  It asserts what is true today, from Nest route metadata.
+
+Mutation: not applicable. The row stays uncredited, and the new test asserts that
+an operation is absent.
+
+CTO regeneration: none.
+
+Open question for the owner (one line): for `POST /communication/dispatches`, what
+does `audience_ref` denote, and from which school, purpose and recipient
+relationship is a conversation message dispatched, given that conversations have
+no school or purpose?
+
+- If the answer is "the conversation's current participants under a school and
+  purpose fixed on the conversation", it needs a forward migration adding
+  `organization_id` and `purpose` to conversations (or a dispatch audience snapshot
+  table). It also needs a participant-to-recipient-relationship rule, the catalogue
+  admission of `communication.dispatch`, and the endpoint with a DTO, response DTO,
+  idempotency and per-channel capability.
+- If the answer is "a learner's purpose relationships", it needs a rule that ties
+  the message's conversation to that learner and school (otherwise any message
+  could be sent to any learner's guardians), then the same endpoint work.
+- If the answer is "a stored audience snapshot", it needs that table (the spec's
+  data model has none) with RLS and a real-engine test, then the endpoint work.
+

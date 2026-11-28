@@ -1,3 +1,7 @@
+import 'reflect-metadata';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { CommDispatchStateController } from './comm-dispatch-state.controller';
 import { CommOutboxService } from './comm-outbox.service';
 import { CommOutboxWorkerService } from './comm-outbox-worker.service';
 import type { SmsProviderAdapter } from '../sms/sms-provider-adapter';
@@ -161,8 +165,9 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
   // gate stays unproven: it applies only to a row carrying a conversation message, and
   // no production path enqueues such a row (the only enqueue is a raw-body SMS batch;
   // see docs/evidence/comms-row-proofs-20261127.md), so it is reached here only
-  // through a hand-set outbox message_id.
-  it('NOT_PROVEN: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 (the conversation dispatch operation POST /communication/dispatches {message_ref} of the feature-09 API table is not built, so no production enqueue path carries a conversation message through the outbox and the restriction gate is reached only on a hand-set message_id; the BP-BLUEPRINT-0478-R04-AC-001 crash between message acceptance and dispatch with distinct provider and read states is therefore not exercised for a message): acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, which only an authenticated provider status of the same operation reconciles, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
+  // through a hand-set outbox message_id. 2026-11-28: the dispatch operation is
+  // blocked on undecided inputs (docs/evidence/rowclose-09-comms-appeal-dispatch-20261128.md).
+  it('NOT_PROVEN: BP-BLUEPRINT-0301-R02-AC-001 BP-BLUEPRINT-0478-R04-AC-001 FR-023 (the conversation dispatch operation POST /communication/dispatches {message_ref, audience_ref, channels[], intent_id} of the feature-09 API table is not built because its inputs are undecided: no spec or BLUEPRINT sentence defines audience_ref, and a conversation message carries no organization_id and no purpose while every comm_outbox row requires organization_id, purpose and recipient_relationship_id, so the school scope, purpose and recipient relationship of a conversation dispatch need an owner decision; until then no production enqueue path carries a conversation message, the restriction gate is reached only on a hand-set message_id, and the BP-BLUEPRINT-0478-R04-AC-001 crash between message acceptance and dispatch with distinct provider and read states is not exercised for a message): acceptance with its audit and outbox rows commits before any provider call, the worker claims with a lease and compare-and-set and never resends an indeterminate effect, which only an authenticated provider status of the same operation reconciles, and relationship, preference, quiet hours, budget, entitlement, block and restriction are each rechecked before the effect so a gate turned refusing stops the send', async () => {
     // 1. Durable acceptance before dispatch: the outbox rows and the acceptance audit
     // fact are written in the one acceptance transaction; no provider is called.
     const fake = await accepted();
@@ -449,5 +454,23 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
       suppression_reason: 'RELATIONSHIP_NOT_CURRENT',
     });
     expect(retrySandbox.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('NOT_PROVEN: BP-BLUEPRINT-0478-R04-AC-001 FR-023 (POST /communication/dispatches needs an owner decision on audience_ref, school scope and purpose of a conversation dispatch): the communication/dispatches controller declares only the GET state read, so no conversation dispatch can be accepted', () => {
+    const proto: object = CommDispatchStateController.prototype;
+    const routes = Object.getOwnPropertyNames(proto)
+      .map(
+        (name): unknown => Object.getOwnPropertyDescriptor(proto, name)?.value,
+      )
+      .filter(
+        (fn): fn is object =>
+          typeof fn === 'function' &&
+          Reflect.getMetadata(METHOD_METADATA, fn) !== undefined,
+      )
+      .map((fn) => [
+        Reflect.getMetadata(PATH_METADATA, CommDispatchStateController),
+        Reflect.getMetadata(METHOD_METADATA, fn),
+      ]);
+    expect(routes).toEqual([['communication/dispatches', RequestMethod.GET]]);
   });
 });

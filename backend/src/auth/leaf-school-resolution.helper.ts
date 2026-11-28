@@ -17,8 +17,9 @@ import type { SchoolGrantRead } from './role-grants/school-capability-grants.hel
  *
  * The server selects a leaf only when those facts name exactly one
  * organization, that organization is an active non-group organization of the
- * same tenant, and the profile (when it names one) agrees. Anything else is
- * null, and null is never a wildcard. Nothing is read from the request.
+ * same tenant, and the profile (when it names one) agrees. A grant read that
+ * hit its row cap is incomplete and names no leaf. Anything else is null, and
+ * null is never a wildcard. Nothing is read from the request.
  *
  * INV-SCALE-001: the grant read is returned with the leaf and remembered
  * for the request snapshot, so SchoolCapabilityGuard derives its
@@ -62,9 +63,13 @@ export async function resolveLeafSchool(
     labelled.length > 0
       ? null
       : await currentSchoolGrantRead(prisma, tenantId, principalId);
-  const named = schoolGrants
-    ? [...new Set(schoolGrants.rows.map((g) => g.organizationId))]
-    : labelled;
+  // A read that hit its row cap is not the principal's complete set of
+  // schools (revocations are filtered after the cap): it names no leaf.
+  const granted =
+    schoolGrants && schoolGrants.complete
+      ? [...new Set(schoolGrants.rows.map((g) => g.organizationId))]
+      : [];
+  const named = schoolGrants ? granted : labelled;
   return {
     leafSchoolId: await leafOf(prisma, tenantId, named, profileOrganizationId),
     schoolGrants,

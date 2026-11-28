@@ -121,7 +121,7 @@ Sentences relied on:
 - `features/feature-09-communication-moderation.md:242`: every tenant-scoped table
   carries `tenant_id` and the ADR-006 leaf `organization_id`; "a `NULL`
   `organization_id` is never a wildcard".
-- `BLUEPRINT.md:3864-3866` (17.7): "Conversation/message acceptance and the
+- `BLUEPRINT.md:3863-3866` (17.7): "Conversation/message acceptance and the
   server-derived audience snapshot commit durably before per-recipient/channel
   dispatch. Each operation revalidates current relationship, purpose,
   preference/legal basis, provider and budget at effect time."
@@ -174,3 +174,46 @@ no school or purpose?
 - If the answer is "a stored audience snapshot", it needs that table (the spec's
   data model has none) with RLS and a real-engine test, then the endpoint work.
 
+## FR-022 (no requirement id on the row)
+
+Kind: (b). This is a specification gap: several candidate ids exist and none covers
+the whole row. No id was added and no code changed.
+
+Row (`features/feature-09-communication-moderation.md:97`): "In-app, push, SMS,
+email, WhatsApp and voice MUST be independent capabilities with their own provider,
+legal, privacy, accessibility, cost and outcome semantics; installing an SDK or
+naming a provider MUST NOT enable a channel or make it a fallback (BLUEPRINT.md
+chapter 10 preamble)."
+
+BLUEPRINT source (`BLUEPRINT.md:2237-2240`): "In-app, push, SMS, email, WhatsApp and
+voice are independent capabilities with different provider, legal, privacy,
+accessibility, cost and outcome semantics. None is currently enabled or a universal
+fallback merely because it is popular, installed or named."
+
+Candidates found:
+
+- `features/feature-09-communication-moderation.md:583` maps that preamble span
+  (`BP-CAND-0281`, L2233-2241) to two parents, `BP-COMMS-EMERGENCY-001` and
+  `BP-COMMS-PROVIDER-CHANNEL-001`.
+- `BP-BLUEPRINT-0281-R01-AC-001` (line 834) and `BP-BLUEPRINT-0281-R02-AC-001`
+  (line 770) both read "installing SMS or push does not enable it or make it a
+  fallback". They cover only SMS and push, and only the second clause.
+- `BP-BLUEPRINT-0289-R01-AC-001` (line 867) covers the SMS account and email
+  contract.
+- No id covers in-app, WhatsApp or voice, or the per-channel provider, legal,
+  privacy, accessibility, cost and outcome semantics of sentence 1.
+
+So several ids fit, each only in part. Under the task rule ("if none or several
+fit, do not invent or pick") and the CTO decision SUMMARY ROW IDS
+(`features/feature-09-communication-moderation.md:400`: "FR-022 and FR-024 carry no
+ids: FR-022 sentence 1 ... map to no registered id"), the row keeps no id and stays
+uncredited.
+
+Open question (owner/CTO): register one requirement id for chapter 10's per-channel
+independence (all six channels, each with its own provider, legal, privacy,
+accessibility, cost and outcome contract), or accept that FR-022 cites both
+`BP-BLUEPRINT-0281-R01-AC-001` and `BP-BLUEPRINT-0281-R02-AC-001` and say which
+requirement owns in-app, WhatsApp and voice. The first needs a register and
+`docs/product/PRODUCT_SPEC.md` change; the second needs a decision-log amendment.
+Either way, a proof then needs per-channel admission evidence that is not modelled
+today: channels are settings flags.

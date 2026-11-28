@@ -8224,6 +8224,7 @@
 "backend/src/grades/dto/save-rubric-score.dto.ts",
 "backend/src/grades/dto/save-scale-settings.dto.ts",
 "backend/src/grades/dto/setup-grading-systems.dto.ts",
+"backend/src/grades/dto/student-grades-detailed-query.dto.ts",
 "backend/src/grades/dto/student-grades-detailed-response.dto.ts",
 "backend/src/grades/dto/student-stats-query.dto.ts",
 "backend/src/grades/dto/support-grant-response.dto.ts",

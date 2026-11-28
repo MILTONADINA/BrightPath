@@ -2044,10 +2044,10 @@ class GradesApi {
   ///
   /// Parameters:
   /// * [studentId]
-  /// * [termId]
-  /// * [learnerOnly]
-  /// * [page]
-  /// * [limit]
+  /// * [termId] - Filter by term
+  /// * [learnerOnly] - Only learner-visible (published) grades
+  /// * [page] - Page number (1-based) for offset pagination
+  /// * [limit] - Number of grades per page
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2060,10 +2060,10 @@ class GradesApi {
   Future<Response<GradesControllerGetStudentDetailed200Response>>
   gradesControllerGetStudentDetailed({
     required String studentId,
-    JsonObject? termId,
-    JsonObject? learnerOnly,
-    JsonObject? page,
-    JsonObject? limit,
+    String? termId,
+    String? learnerOnly,
+    int? page,
+    int? limit,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2098,25 +2098,21 @@ class GradesApi {
         r'termId': encodeQueryParameter(
           _serializers,
           termId,
-          const FullType(JsonObject),
+          const FullType(String),
         ),
       if (learnerOnly != null)
         r'learnerOnly': encodeQueryParameter(
           _serializers,
           learnerOnly,
-          const FullType(JsonObject),
+          const FullType(String),
         ),
       if (page != null)
-        r'page': encodeQueryParameter(
-          _serializers,
-          page,
-          const FullType(JsonObject),
-        ),
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (limit != null)
         r'limit': encodeQueryParameter(
           _serializers,
           limit,
-          const FullType(JsonObject),
+          const FullType(int),
         ),
     };
 

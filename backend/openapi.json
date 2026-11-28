@@ -63871,28 +63871,45 @@
             "name": "termId",
             "required": false,
             "in": "query",
+            "description": "Filter by term",
             "schema": {
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
             }
           },
           {
             "name": "learnerOnly",
             "required": false,
             "in": "query",
-            "schema": {}
+            "description": "Only learner-visible (published) grades",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
           },
           {
             "name": "page",
             "required": false,
             "in": "query",
-            "schema": {}
+            "description": "Page number (1-based) for offset pagination",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
+            }
           },
           {
             "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Number of grades per page",
             "schema": {
-              "maximum": 100
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
             }
           }
         ],
@@ -63930,7 +63947,7 @@
             }
           },
           "400": {
-            "description": "Malformed studentId, termId, page or limit (mapped from a Prisma validation error)"
+            "description": "Invalid or unknown query key (termId, learnerOnly, page, limit 1-100), or a malformed studentId"
           },
           "401": {
             "description": "Unauthorized"

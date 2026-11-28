@@ -733,8 +733,10 @@ export const TRIAGE_CLASSES = Object.freeze([
 // 2026-11-27: 306 rows, 305 BASELINE. Two rows added for the invitation
 // account-setup ceremony (pre-membership token lookup and tenant-less profile
 // create), reviewed independently before merge; see the triage file preamble.
+// 2026-11-27: still 306 rows. 20 BASELINE citations re-pointed (line number
+// only) to where their query now is; triageCitationProblems keeps them there.
 export const TRIAGE_SIZE = 306;
-export const TRIAGE_SHA256 = '873022a5bd504f5b5703e0f65a37f83ac3248d9e045e730c7fd8f0a2baa3d9cb';
+export const TRIAGE_SHA256 = 'd61e670cae00b4d55a453de3197a1aa92bce06d2cf169b8cd0fb312fc3a8afd1';
 const MIN_TRIAGE_REASON = 60;
 const TRIAGE_ROW = /^(TENANCY-00[123]\|[^|\n]+\|[^|\n]+\|[^|\n]+) \| ([A-Z_]+) \| (.+)$/;
 const TRIAGE_CITATION = /\b[\w./-]+\.(?:ts|tsx|dart|mjs):\d+\b/;
@@ -804,6 +806,109 @@ export function blindspotTriageCatalogueProblems(entries, allowlist) {
       problems.push(
         `triage row ${entry.identity}: already sanctioned by the identity-lifecycle catalogue; drop the triage row`,
       );
+    }
+  }
+  return problems;
+}
+
+/**
+ * A row's first `<file>:<line>` citation must point at the query the row
+ * accepts, so a reviewer who follows it reads the right code. The citation
+ * must be in the identity's own file, and:
+ *   TENANCY-001/002  a `<delegate>.<model>.<method>(` call (decided on the AST,
+ *                    so a comment naming the query never matches) whose method
+ *                    token is on the cited line or up to CITATION_SPAN lines
+ *                    after it (a call split by formatting). A FIX row names
+ *                    the predicate it added, so its citation may instead lie
+ *                    inside such a call whose filter now carries tenant scope.
+ *   TENANCY-003      the declaration: the function label (or, for an
+ *                    anonymous function, the dropped parameter) on the cited
+ *                    line or up to CITATION_SPAN lines after it.
+ * `readSource` returns the file text, or null when it is gone.
+ */
+const CITATION_SPAN = 3;
+const TRIAGE_CITATION_PARTS = /\b([\w./-]+\.(?:ts|tsx|dart|mjs)):(\d+)\b/;
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function queryCallsIn(path, text, model, method) {
+  const source = parseSource(path, text);
+  const lineOf = (position) => source.getLineAndCharacterOfPosition(position).line + 1;
+  const calls = [];
+  const visit = (node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === method &&
+      ts.isPropertyAccessExpression(node.expression.expression) &&
+      node.expression.expression.name.text === model
+    ) {
+      const argument = node.arguments[0];
+      const filter =
+        argument && ts.isObjectLiteralExpression(argument)
+          ? propertyNamed(argument, CREATE_METHODS.has(method) ? 'data' : 'where', source)
+          : undefined;
+      calls.push({
+        nameLine: lineOf(node.expression.name.getStart(source)),
+        startLine: lineOf(node.getStart(source)),
+        endLine: lineOf(node.getEnd()),
+        scoped: Boolean(filter && filterCarriesTenantScope(filter.initializer)),
+      });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return calls;
+}
+
+export function triageCitationProblems(entries, readSource) {
+  const problems = [];
+  for (const entry of entries) {
+    const where = `triage row ${entry.identity}`;
+    const [probe, path, subject, shape] = entry.identity.split('|');
+    const match = TRIAGE_CITATION_PARTS.exec(entry.reason);
+    if (!match) {
+      problems.push(`${where}: triage citation does not name the query (no <file>:<line>)`);
+      continue;
+    }
+    const [citation, file, lineText] = match;
+    if (file !== path) {
+      problems.push(
+        `${where}: triage citation does not name the query: ${citation} is not in ${path}`,
+      );
+      continue;
+    }
+    const text = readSource(file);
+    if (text === null) {
+      problems.push(`${where}: triage citation does not name the query: ${file} does not exist`);
+      continue;
+    }
+    const line = Number(lineText);
+    const lines = text.split('\n');
+    if (!Number.isSafeInteger(line) || line < 1 || line > lines.length) {
+      problems.push(`${where}: triage citation does not name the query: ${citation} is outside ${file}`);
+      continue;
+    }
+    let named = false;
+    if (probe === 'TENANCY-003') {
+      const label = subject === '<anonymous>' ? shape.replace(/^param:/, '') : subject;
+      const window = lines.slice(line - 1, line + CITATION_SPAN).join('\n');
+      named = new RegExp(`(?<![\\w$])${escapeRegExp(label)}(?![\\w$])`).test(window);
+    } else if (/\.(?:ts|tsx)$/.test(file)) {
+      const [model, method] = subject.split('.');
+      named = queryCallsIn(file, text, model, method).some(
+        (call) =>
+          (call.nameLine >= line && call.nameLine <= line + CITATION_SPAN) ||
+          (entry.class === TRIAGE_FIX &&
+            call.scoped &&
+            line >= call.startLine &&
+            line <= call.endLine),
+      );
+    }
+    if (!named) {
+      problems.push(`${where}: triage citation does not name the query: ${citation} does not hold ${subject}`);
     }
   }
   return problems;
@@ -1373,6 +1478,59 @@ const SELFTEST = [
       );
     },
   },
+  {
+    name: 'a triage citation must name the query it justifies',
+    run: () => {
+      const files = {
+        'x.ts': [
+          'async function resolveTenant(prisma, userId) {',
+          '  // profiles.findUnique is named in this comment only',
+          '  const profile = await prisma.profiles',
+          '    .findUnique({',
+          '      where: { id: userId },',
+          '    });',
+          '  return profile;',
+          '}',
+          'async function fixed(prisma, tenantId, id) {',
+          '  return prisma.user_roles.findMany({',
+          '    where: { user_id: id, tenant_id: tenantId },',
+          '  });',
+          '}',
+        ].join('\n'),
+        'y.ts': 'async function g(prisma, id) { return prisma.profiles.findUnique({ where: { id } }); }',
+        'c.ts': '// prisma.profiles.findUnique({ where: { id } })\nexport const unrelated = 1;\n',
+      };
+      const readSource = (path) => files[path] ?? null;
+      const row = (reason, klass = TRIAGE_BASELINE, identity = 'TENANCY-001|x.ts|profiles.findUnique|where:id') => ({
+        identity,
+        class: klass,
+        reason,
+      });
+      const problems = (entry) => triageCitationProblems([entry], readSource);
+      const fix = 'TENANCY-001|x.ts|user_roles.findMany|where:user_id';
+      return (
+        // The call starts on the cited line and its method is split onto the next.
+        problems(row('x.ts:3 resolveTenant() reads the caller profile by its global id key.')).length === 0 &&
+        // A line without the query, a query only named in a comment, or a line
+        // past the file end fails.
+        problems(row('x.ts:7 resolveTenant() reads the caller profile by its global id key.')).length === 1 &&
+        problems(
+          row('c.ts:1 resolveTenant() reads the caller profile by its global id key.', TRIAGE_BASELINE, 'TENANCY-001|c.ts|profiles.findUnique|where:id'),
+        ).length === 1 &&
+        problems(row('x.ts:99 resolveTenant() reads the caller profile by its global id key.')).length === 1 &&
+        // The same query in a different file is not this row's query.
+        problems(row('y.ts:1 g() reads the caller profile by its global id key, same shape.')).length === 1 &&
+        problems(row('z.ts:1 a citation into a file that does not exist at all, long enough.')).length === 1 &&
+        // A FIX row may cite the predicate it added, inside the now-scoped call.
+        problems(row('x.ts:11 the role catalogue now carries tenant_id: tenantId here.', TRIAGE_FIX, fix)).length === 0 &&
+        problems(row('x.ts:11 the role catalogue now carries tenant_id: tenantId here.', TRIAGE_BASELINE, fix)).length === 1 &&
+        problems(row('x.ts:5 the role catalogue now carries tenant_id: tenantId here.', TRIAGE_FIX, fix)).length === 1 &&
+        // TENANCY-003 names the declaration.
+        problems(row('x.ts:1 the declaration drops it.', TRIAGE_BASELINE, 'TENANCY-003|x.ts|resolveTenant|param:schoolId')).length === 0 &&
+        problems(row('x.ts:9 the declaration drops it.', TRIAGE_BASELINE, 'TENANCY-003|x.ts|resolveTenant|param:schoolId')).length === 1
+      );
+    },
+  },
 ];
 
 function expectIdentities(findings, expected) {
@@ -1521,6 +1679,10 @@ function main(argv) {
   const triageProblems = [
     ...blindspotTriagePinProblems(triage),
     ...blindspotTriageCatalogueProblems(triage, allowlist),
+    ...triageCitationProblems(triage, (path) => {
+      const absolute = resolve(root, path);
+      return existsSync(absolute) ? readFileSync(absolute, 'utf8') : null;
+    }),
   ];
   if (triageProblems.length > 0) {
     console.error('FAIL: blind-spot triage');

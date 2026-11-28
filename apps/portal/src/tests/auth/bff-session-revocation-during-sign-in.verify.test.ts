@@ -167,10 +167,16 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     await refused;
     expect(flight.generation()).toBe(0);
     const accepted = flight.track(new Promise<BffLoginResult>((resolve) => { answer = resolve; }));
-    const waiting = flight.settled().then(() => flight.generation());
-    expect(flight.generation()).toBe(0); // in flight: nothing is replaced yet
+    let seen: number | null = null;
+    const waiting = flight.settled().then(() => {
+      seen = flight.generation();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(seen).toBeNull(); // settled() is still waiting: the sign-in is on the wire
+    expect(flight.generation()).toBe(0); // and nothing is replaced yet
     answer({ ok: true, principal: holder });
-    await expect(waiting).resolves.toBe(1);
+    await waiting;
+    expect(seen).toBe(1);
     await expect(accepted).resolves.toMatchObject({ ok: true });
   });
 });

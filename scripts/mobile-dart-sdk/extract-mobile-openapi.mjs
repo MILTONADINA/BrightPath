@@ -8,6 +8,35 @@ const eventRoute = '/api/v1/events';
 const attendanceRoute = '/api/v1/attendance/configured-sessions/{id}/commits';
 // Committed-effect identity read: reconciles an indeterminate attendance commit.
 const commitReadRoute = '/api/v1/attendance/configured-sessions/{id}/commit';
+// ADR-012 7.1 native session lifecycle. Bind and logout carry the native
+// Bearer; revoke is authenticated ONLY by its capability and must publish no
+// security requirement (no Bearer, no cookie).
+const nativeSessionRoutes = {
+  bind: {
+    route: '/api/v1/auth/native/session/bind',
+    operationId: 'NativeSessionController_bind',
+    request: 'NativeBindDto',
+    required: [],
+    response: 'NativeBindResponseDto',
+    bearer: true,
+  },
+  logout: {
+    route: '/api/v1/auth/native/session/logout',
+    operationId: 'NativeSessionController_logout',
+    request: 'NativeLogoutDto',
+    required: ['sessionId'],
+    response: 'NativeRevocationResponseDto',
+    bearer: true,
+  },
+  revoke: {
+    route: '/api/v1/auth/native/session/revoke',
+    operationId: 'NativeSessionController_revoke',
+    request: 'NativeRevocationDto',
+    required: ['sessionId', 'capability'],
+    response: 'NativeRevocationResponseDto',
+    bearer: false,
+  },
+};
 // Component schemas the mobile client needs without an operation referencing
 // them. Each entry must exist in the canonical spec (checked below).
 const MOBILE_SCHEMA_ROOTS = { AppRole: 'AppRole' };
@@ -92,6 +121,30 @@ function validateCommitReadOperation(source) {
   return operation;
 }
 
+function validateNativeSessionOperation(source, spec) {
+  const label = `POST ${spec.route}`;
+  const operation = operationAt(source, spec.route, 'post', spec.operationId);
+  const request = operation.requestBody?.content?.['application/json']?.schema;
+  if (operation.requestBody?.required !== true ||
+      request?.$ref !== `#/components/schemas/${spec.request}`) {
+    throw new Error(`${label} must require the ${spec.request} body`);
+  }
+  const published = source.components?.schemas?.[spec.request]?.required ?? [];
+  if (spec.required.some((field) => !published.includes(field))) {
+    throw new Error(`${label} ${spec.request} must require ${spec.required.join(', ')}`);
+  }
+  const response = operation.responses?.['200']?.content?.['application/json']?.schema;
+  if (response?.properties?.data?.$ref !== `#/components/schemas/${spec.response}`) {
+    throw new Error(`${label} must return the ${spec.response} envelope`);
+  }
+  if (spec.bearer) {
+    assertBearer(source, operation, label);
+  } else if ((operation.security ?? source.security ?? []).length !== 0) {
+    throw new Error(`${label} is capability-only and must publish no security requirement`);
+  }
+  return operation;
+}
+
 function schemaNameFromRef(ref) {
   const prefix = '#/components/schemas/';
   if (!ref.startsWith(prefix)) {
@@ -108,7 +161,13 @@ export function extractMobileOpenApi(source) {
   );
   assertBearer(source, attendance, `POST ${attendanceRoute}`);
   const commitRead = validateCommitReadOperation(source);
-  const operations = [grade, events, attendance, commitRead];
+  const native = Object.fromEntries(
+    Object.entries(nativeSessionRoutes).map(([name, spec]) => [
+      name,
+      validateNativeSessionOperation(source, spec),
+    ]),
+  );
+  const operations = [grade, events, attendance, commitRead, ...Object.values(native)];
   const schemaNames = new Set();
   const pending = [];
 
@@ -163,6 +222,12 @@ export function extractMobileOpenApi(source) {
       [clientRoute(eventRoute)]: { get: events },
       [clientRoute(attendanceRoute)]: { post: attendance },
       [clientRoute(commitReadRoute)]: { get: commitRead },
+      ...Object.fromEntries(
+        Object.entries(nativeSessionRoutes).map(([name, spec]) => [
+          clientRoute(spec.route),
+          { post: native[name] },
+        ]),
+      ),
     },
     components: { schemas, securitySchemes },
     ...(tags.length > 0 ? { tags } : {}),

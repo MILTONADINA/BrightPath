@@ -13,6 +13,9 @@ test('mobile slice contains bounded authenticated grades and event contracts', (
   assert.deepEqual(Object.keys(mobile.paths).sort(), [
     '/attendance/configured-sessions/{id}/commit',
     '/attendance/configured-sessions/{id}/commits',
+    '/auth/native/session/bind',
+    '/auth/native/session/logout',
+    '/auth/native/session/revoke',
     '/events',
     '/grades/bulk-upsert',
   ]);
@@ -33,6 +36,9 @@ test('mobile slice adds no operation for the AppRole schema root', () => {
   assert.deepEqual(Object.keys(mobile.paths).sort(), [
     '/attendance/configured-sessions/{id}/commit',
     '/attendance/configured-sessions/{id}/commits',
+    '/auth/native/session/bind',
+    '/auth/native/session/logout',
+    '/auth/native/session/revoke',
     '/events',
     '/grades/bulk-upsert',
   ]);
@@ -113,4 +119,63 @@ test('mobile slice rejects a committed-effect read without the receipt envelope'
   get.responses['200'].content['application/json'].schema.properties.data.$ref =
     '#/components/schemas/PageMetaDto';
   assert.throws(() => extractMobileOpenApi(mutated), /CommittedSessionViewDto envelope/);
+});
+
+const nativeRoutes = {
+  bind: ['/auth/native/session/bind', 'NativeSessionController_bind'],
+  logout: ['/auth/native/session/logout', 'NativeSessionController_logout'],
+  revoke: ['/auth/native/session/revoke', 'NativeSessionController_revoke'],
+};
+
+test('ADR-012 7.1 mobile slice preserves the canonical native session operations', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  for (const [route, operationId] of Object.values(nativeRoutes)) {
+    assert.deepEqual(mobile.paths[route].post, canonical.paths[`/api/v1${route}`].post);
+    assert.equal(mobile.paths[route].post.operationId, operationId);
+  }
+  for (const name of [
+    'NativeBindDto', 'NativeBindResponseDto', 'NativeCaptureLeaseDto',
+    'NativeLogoutDto', 'NativeRevocationDto', 'NativeRevocationResponseDto',
+  ]) {
+    assert.ok(mobile.components.schemas[name], name);
+  }
+});
+
+test('ADR-012 4.6 bind and logout carry the Bearer; revoke publishes no security', () => {
+  const mobile = extractMobileOpenApi(canonical);
+  assert.deepEqual(mobile.paths[nativeRoutes.bind[0]].post.security, [{ 'supabase-jwt': [] }]);
+  assert.deepEqual(mobile.paths[nativeRoutes.logout[0]].post.security, [{ 'supabase-jwt': [] }]);
+  assert.equal(mobile.paths[nativeRoutes.revoke[0]].post.security, undefined);
+});
+
+test('ADR-012 7.1 mobile slice rejects an unauthenticated native logout', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/auth/native/session/logout'].post.security = [];
+  assert.throws(() => extractMobileOpenApi(mutated), /no longer protected by supabase-jwt/);
+});
+
+test('ADR-012 7.1 mobile slice rejects a Bearer-protected capability revoke', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/auth/native/session/revoke'].post.security = [{ 'supabase-jwt': [] }];
+  assert.throws(() => extractMobileOpenApi(mutated), /capability-only/);
+});
+
+test('ADR-012 7.1 mobile slice rejects a native operation identity change', () => {
+  const mutated = structuredClone(canonical);
+  mutated.paths['/api/v1/auth/native/session/bind'].post.operationId = 'Other';
+  assert.throws(() => extractMobileOpenApi(mutated), /operationId changed/);
+});
+
+test('ADR-012 7.1 mobile slice rejects a logout DTO that no longer requires sessionId', () => {
+  const mutated = structuredClone(canonical);
+  mutated.components.schemas.NativeLogoutDto.required = [];
+  assert.throws(() => extractMobileOpenApi(mutated), /must require sessionId/);
+});
+
+test('ADR-012 7.1 mobile slice rejects a revoke without the receipt envelope', () => {
+  const mutated = structuredClone(canonical);
+  const post = mutated.paths['/api/v1/auth/native/session/revoke'].post;
+  post.responses['200'].content['application/json'].schema.properties.data.$ref =
+    '#/components/schemas/PageMetaDto';
+  assert.throws(() => extractMobileOpenApi(mutated), /NativeRevocationResponseDto envelope/);
 });

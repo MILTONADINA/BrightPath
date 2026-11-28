@@ -5948,9 +5948,9 @@
       "status": "CLOSED",
       "artifact": "backend/src/students/students-profile.service.ts:112 [5e24a24b9] The by-profile read returns every students scalar, including legacy notes that the detail read deliberately excludes. | pre-fix reproducing evidence: backend/src/students/students-read-bounds.repro.spec.ts:148 -> 'Expected path: not \"notes\"' / 'Received value: \"legacy free-text note\"' (getByProfile uses include, so legacy notes come back; findOne uses an allowlist for this reason per students-core.service.ts:75-76). | fixed by merged PR #495",
       "regression_test": {
-        "path": "backend/src/students/students-profile.controller.spec.ts",
-        "body_sha256": "b9641ddcbfa5e475b311115cdf8df6215c5af4705f7e53c39154d24f914935a5",
-        "revert_proof": "PR #495 body revert->fail->restore->pass evidence (Transcript page reverted | 2 failed; Certificates / achievements reverted | 5 / 5 failed; Primary-guardian filter removed | 2 failed; Allowlist removed (`notes` returned) | 1 failed). Pinned spec: students/students-profile.controller.spec.ts."
+        "path": "backend/src/students/students-read-bounds.spec.ts",
+        "body_sha256": "335a8a9453d304fc1e2df9f873ba79e4ff9dc173317ab597c2a0bacb1ff38ed6",
+        "revert_proof": "PR #495 body revert->fail->restore->pass evidence (Transcript page reverted | 2 failed; Certificates / achievements reverted | 5 / 5 failed; Primary-guardian filter removed | 2 failed; Allowlist removed (`notes` returned) | 1 failed). Pinned spec: students/students-profile.controller.spec.ts. | re-pinned 2026-11-28 on dev 4dfb101826 (RE-PINNED_TO_DETECTING_SPEC: the earlier pin students-profile.controller.spec.ts never references getByProfile and passes with the defect re-introduced; docs/evidence/gate66/proofs-replay-students.json): mutation backend/src/students/student-by-profile-select.ts (`notes: true` re-added to the allowlist); reverted: Tests:       1 failed, 4 passed, 5 total; mutation backend/src/students/students-profile.service.ts (getByProfile back to `include`, the pre-fix form); reverted: Tests:       1 failed, 4 passed, 5 total; restored 3x in fresh processes: Tests:       5 passed, 5 total. Pinned spec: students/students-read-bounds.spec.ts."
       },
       "owner_decision_id": null
     },

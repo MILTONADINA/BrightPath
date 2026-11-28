@@ -8,7 +8,7 @@ by `docs/evidence/p2-practice-stack-verification-20261128.md`, item 7): `synthet
 `school_administrator` grant, but the ADR-007 execution identity has no leaf school for it, so every school-scoped
 operation answers 503 `EXECUTION_IDENTITY_UNRESOLVED` (practice run 4.2, rows S1, S3/S4).
 
-## 1. The sentences that decide this gap
+## 1. The sentences that bear on this gap (they do not decide it: section 1a)
 
 ADR-007 (`docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md`, read only, not edited):
 
@@ -57,6 +57,30 @@ Feature-spec rows that name the operations involved (`features/feature-21-identi
   administrator (live grant, no user_roles row)" as a legitimate principal whose journeys must complete.
 - The served operation used for the proof: BP-GRADE-PUBLISH-001 `publication.grade.published.read`
   (GET /academic-publication/grades/published), list A, the S1 row of the practice run.
+
+### 1a. What the ADRs do not decide (correction, after the independent verification)
+
+Neither ADR defines "durable relationship". The phrase appears in ADR-007 at exactly two places and in ADR-006 not at
+all (ADR-006 contains no occurrence of "durable"):
+
+- ADR-007 `:646-648`: "Tenant or school switching and resource movement recompute the context from current durable
+  relationships; stale cohort membership or a former scope cannot follow the actor."
+- ADR-007 `:705-706`: "AND the exact TENANT(tenant_id) or SCHOOL(tenant_id, leaf_school_id) scope matches the
+  authenticated principal's durable relationship".
+
+Neither sentence names a table or a fact. ADR-006 `:41-47` ("School-scoped `user_roles`, staff, students, ... use the
+leaf `organization_id`. ... A null `organization_id` alone is never a wildcard or a grant.") says which organization a
+school-scoped `user_roles` row carries; it does not say that the ADR-007 leaf is selected from `user_roles`, and it
+does not mention grants. The ADR text therefore does not decide whether a live SCHOOL grant is "the authenticated
+principal's durable relationship".
+
+So this change is NOT ADR-006/ADR-007 conformance, and an earlier wording of this record that read as if it were is
+withdrawn. Treating the principal's live SCHOOL grant as that durable relationship is a reading of OWNER-GRANT-001
+(`OWNER_DECISIONS_2026-10-07.md:699`: "Role names are labels: authority is per catalogued operation, scope and
+effective dates in each grant, with no wildcard or rank."). OWNER-GRANT-001 is a delegated decision, treated by
+feature 21 as a proposal until the PROFILE/TRUST receipts are signed, so the reading is the owner's to confirm; it is
+put to the owner in section 7 below. Until the owner answers, the rule is an implementation of a proposed owner
+reading, not an accepted ADR rule.
 
 ## 2. Which durable fact names an invited administrator's school, who writes it, when
 
@@ -144,11 +168,23 @@ Why the first draft was narrowed. The union rule failed the pinned INV-SCALE-001
 (`backend/src/auth/scale-request-query-count.spec.ts`, ceiling 15: the representative label-holding teacher request
 issued 18 operations), and the ceiling may not be raised. Reading the grant store only for a principal with no label
 school leaves that representative request at its measured count and leaves every label principal's leaf exactly as
-before. Cost that remains, derived from the code and not measured: a grant-only principal's request issues up to
-three more reads in the snapshot build (`access_grants`, `access_grant_revocations` when a row is found,
-`organizations.findMany`). The pinned representative request does not cover a grant-only principal, although every
-first-school account is created by invitation (OWNER-IDENTITY-001 cutover); whether the measured ceiling should be
-re-measured for that shape is recorded as an open question, not changed here.
+before.
+
+Correction (follow-up, after the independent verification section 7): the grant-only request was not measured in the
+first commit. Measured with the real guard chain it issued 18 operations against the ceiling of 15, because the
+snapshot build read the principal's grant rows (`access_grants.findMany`, `access_grant_revocations.findMany`,
+`organizations.findMany`) for the leaf and `SchoolCapabilityGuard` then read the same three again. INV-SCALE-001: "The
+same row MUST NOT be read twice in one request"; "A duplicate MAY be removed only by memoisation whose lifetime is the
+one request". The follow-up reads them once: the snapshot build keeps its one current-grant read
+(`currentSchoolGrantRead`, the same predicate: ACTIVE, effective now, no revocation fact, explicit tenant predicate,
+active unarchived leaf school), remembered for that request's snapshot object only (a WeakMap keyed by the frozen
+snapshot, `rememberSchoolGrants` / `schoolGrantsOf` in `leaf-school-resolution.helper.ts`; the snapshot type is
+unchanged), the leaf is derived from it, and `SchoolCapabilityGuard`
+derives its capability grants from the same rows (`requestSchoolCapabilityGrants` /
+`schoolCapabilityGrantsFrom`) only for the same subject and tenant and only when that read was complete and covered
+every role holding the capability; otherwise it reads live as before. The grant-only principal is now a measured
+case (`SCALE-1-grant-only` in `backend/src/auth/scale-request-query-count.spec.ts`) at 15, under the unchanged ceiling
+of 15; the label request stays at 15.
 
 ## 4. What stays decided elsewhere, and the questions left open
 
@@ -161,8 +197,8 @@ re-measured for that shape is recorded as an open question, not changed here.
   change leaves that principal exactly as before (leaf A from the label; on a grant-guarded route the registry still
   refuses because the route's granted school scope {B} does not cover A). Owner question: is a `user_roles` label
   still a durable relationship for the ADR-007 SCHOOL scope once OWNER-GRANT-001 is signed, or only the grant?
-- Owner/CTO question: should the INV-SCALE-001 representative request be a grant-only principal (the first school's
-  only account shape)? Not changed here; the ceiling is untouched.
+- The INV-SCALE-001 question is closed by measurement, not by a ceiling change: the grant-only request is pinned as
+  its own measured case at or under the same ceiling of 15 (section 3, correction). The ceiling is untouched.
 - Not in scope: finding 1 (pre-principal sign-in adapter), finding 3 (build-absent route code), finding 4 (finance
   PENDING cells), the staging-navigation limitation of ADR-007 section 2a. MFA assurance (MfaPolicyGuard) is not
   exercised by the production-mode test below.
@@ -205,3 +241,28 @@ re-measured for that shape is recorded as an open question, not changed here.
   grant, a disagreeing profile school, an unsigned, tampered, expired or wrong-key profile, an unmarked stack all
   refuse with the registered code; a staging release variable stops the restricted runtime from starting; no
   session is 401.
+- Follow-up: every negative case of that e2e now pins the REASON, not only the status, through a spy on
+  `ReleaseAuthorityGate.deny`: sibling-school and other-tenant administrators (also with forged headers) `NO_MATCH`
+  (they resolve their own leaf; profile selection finds no manifest for it), revoked, expired and vetoed
+  `EXECUTION_IDENTITY_UNRESOLVED`, the omitted operation and the unsigned, tampered, expired and wrong-key profiles
+  `NOT_ENABLED` (no trusted profile enables the operation), the unmarked stack `BOOT_POLICY_NOT_INSTALLED`; the
+  sibling assessment 404 and the no-session 401 pin that the gate recorded no refusal. Under the pre-fix rule the
+  builder's sibling and other-tenant cases would now fail (they would refuse `EXECUTION_IDENTITY_UNRESOLVED`).
+
+## 7. Owner question
+
+Question: Is a principal's live SCHOOL grant (OWNER-GRANT-001) "the authenticated principal's durable relationship"
+from which ADR-007 selects its SCHOOL(tenant_id, leaf_school_id) scope, when that principal holds no school-scoped
+`user_roles` row?
+
+- Answer YES (the grant is that relationship). The rule as implemented stands. In production mode an administrator
+  created by invitation and acceptance, whose only fact is its live SCHOOL grant at one school, resolves that school as
+  its ADR-007 leaf and is served the operations its own grant and the signed cohort profile enable; a revoked, expired
+  or second-school grant, or a disagreeing profile school, resolves no leaf and is refused
+  `EXECUTION_IDENTITY_UNRESOLVED`. The follow-on question stays open: whether a legacy `user_roles` label remains a
+  durable relationship at all once OWNER-GRANT-001 is signed (the label at A plus grant at B case, section 4).
+- Answer NO (only some other fact, e.g. a `user_roles` row, is that relationship). The grant fallback in
+  `resolveLeafSchool` has to be removed. In production mode every invited administrator, i.e. every first-school
+  account (they are all created by invitation, which writes only the grant), has no leaf and every SCHOOL-scoped
+  operation answers 503 `RELEASE_AUTHORITY_UNAVAILABLE` (`EXECUTION_IDENTITY_UNRESOLVED`) until some path writes the
+  fact the owner names; FR-019/FR-020 name no such write today, so that would be a new product decision.

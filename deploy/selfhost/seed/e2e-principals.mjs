@@ -205,8 +205,13 @@ function writeCredentials(entries) {
 //                                         "Synthetic Grade 7 A" (grade level set), as /students/roster-batch lists them
 //   E2E_WITHDRAW_ENROLMENT_ID             learner 60's still-enrolled enrolment (8, 60), class section C, so the
 //                                         withdrawal never shrinks the class A roster the other journeys use
-//   E2E_TEACHER_GRADE_ASSESSMENT_ID       "Synthetic Grade 7B Mathematics CAT 1" (21, 7): taught by the seeded
-//                                         teacher (class_subjects), max 30, and only while no grade version exists
+//   E2E_TEACHER_GRADE_ASSESSMENT_ID       the first class 7B assessment of synthetic-seed.sql, in the fixed order
+//                                         (21, 7) Mathematics CAT 1, (21, 9) English CAT 1, (21, 11) Kiswahili CAT 1,
+//                                         (21, 8), (21, 10), (21, 12) End-Term Exams, that is taught by the seeded
+//                                         teacher (class_subjects), has max >= 1 and has no grade version yet. A grades
+//                                         run consumes one (it writes grade versions), so a reseed after a run names
+//                                         the next one instead of leaving the journey undeclared; a reseed with no run
+//                                         in between names the same one (run 5b, docs/evidence)
 //   E2E_GRADE_ASSESSMENT_ID / _NAME       the SAME assessment and its name: the grade review journey consumes the
 //                                         teacher journey's submission (both run serially in list-a-grades.spec.ts,
 //                                         teacher first), so the review never needs pre-seeded grade versions
@@ -263,13 +268,15 @@ WITH ids AS (
          '5e1f0003-0000-4000-8000-000000000001'::uuid AS year_id,
          '5e1f0006-0000-4000-8000-000000000001'::uuid AS section_id,
          '5e1f0008-0000-4000-8000-00000000003c'::uuid AS enrolment_id,
-         '5e1f0015-0000-4000-8000-000000000007'::uuid AS assessment_id,
+         ARRAY['5e1f0015-0000-4000-8000-000000000007', '5e1f0015-0000-4000-8000-000000000009',
+               '5e1f0015-0000-4000-8000-00000000000b', '5e1f0015-0000-4000-8000-000000000008',
+               '5e1f0015-0000-4000-8000-00000000000a', '5e1f0015-0000-4000-8000-00000000000c']::uuid[] AS assessment_ids,
          '5e1f000d-0000-4000-8000-000000000003'::uuid AS teacher_id,
          '5e1f000d-0000-4000-8000-000000000007'::uuid AS grantee_id
 ),
 grade_assessment AS (
   SELECT a.id, a.name, a.class_section_id AS class_id FROM ids JOIN public.assessments a
-    ON a.id = ids.assessment_id AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
+    ON a.id = ANY (ids.assessment_ids) AND a.tenant_id = ids.t AND a.organization_id = ids.s AND a.deleted_at IS NULL
    AND a.max_marks_exact >= 1
    WHERE EXISTS (SELECT 1 FROM public.class_subjects cs JOIN public.class_sections sec
                    ON sec.id = cs.class_section_id AND sec.tenant_id = ids.t
@@ -277,6 +284,8 @@ grade_assessment AS (
                     AND sec.class_id = a.class_section_id)
      AND NOT EXISTS (SELECT 1 FROM public.grade_versions g
                       WHERE g.tenant_id = ids.t AND g.organization_id = ids.s AND g.assessment_id = a.id)
+   ORDER BY array_position(ids.assessment_ids, a.id)
+   LIMIT 1
 ),
 grade_learners AS (
   SELECT r.student_id, row_number() OVER (ORDER BY r.student_id) AS n FROM (
@@ -320,7 +329,11 @@ SELECT 'E2E_PLATFORM_GRANTEE_ID=' || p.id FROM ids JOIN public.profiles p
   ON p.id = ids.grantee_id AND p.tenant_id = ids.t AND p.status = 'active' AND p.archived_at IS NULL
  WHERE NOT EXISTS (SELECT 1 FROM public.access_grants g
                     WHERE g.principal_id = p.id AND g.scope_kind = 'PLATFORM' AND g.status = 'ACTIVE'
-                      AND (g.effective_to IS NULL OR g.effective_to > now()))
+                      AND (g.effective_to IS NULL OR g.effective_to > now())
+                      -- A PLATFORM grant is revoked by a platform_grant_revocations fact and its row is never
+                      -- rewritten (backend platform-grant-revoke.helper.ts; livePlatformRoleGrants honours it), so a
+                      -- grant the operator journey issued and revoked is not live and the grantee fits a rerun.
+                      AND NOT EXISTS (SELECT 1 FROM public.platform_grant_revocations r WHERE r.grant_id = g.id))
 UNION ALL
 (SELECT 'E2E_STATEMENT_ADMISSION_NUMBER=' || st.admission_number FROM ids JOIN public.students st
    ON st.tenant_id = ids.t AND st.organization_id = ids.s AND st.deleted_at IS NULL

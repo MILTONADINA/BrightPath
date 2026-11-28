@@ -82,7 +82,11 @@ UNION ALL
 SELECT 'E2E_CONDUCT_HEARING_ID=' || h.id FROM public.disciplinary_hearings h
   WHERE h.id = '5e1f0028-0000-4000-8000-000000000006'::uuid AND h.tenant_id = '${tenantId}'::uuid
     AND h.incident_id = '5e1f0028-0000-4000-8000-000000000001'::uuid
-    AND h.is_final IS NOT TRUE AND h.hearing_date >= current_date
+    -- No hearing_date predicate: e2e-principals-p7.sql writes the hearing once with current_date (ON CONFLICT DO
+    -- NOTHING), so "hearing_date >= current_date" dropped the key from the day after the seed on, and the four
+    -- conduct hearing journeys went undeclared (staging B, run 5b). They only open the checklist URL and assert the
+    -- refusal (full-school-ops-b-conduct.ts), so a past, non-final hearing with no receipt still fits them.
+    AND h.is_final IS NOT TRUE
     AND NOT EXISTS (SELECT 1 FROM public.conduct_hearing_receipts r
                      WHERE r.hearing_id = h.id AND r.tenant_id = h.tenant_id)
 UNION ALL

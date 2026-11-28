@@ -18,6 +18,7 @@ import {
   DepartmentReleaseProfileGuard,
 } from './department-release-profile.guard';
 import type { DepartmentLeafScope } from './department-scope.helper';
+import type { DepartmentCapability } from '../common/capabilities/department-policy.capabilities';
 import { ErrorCode } from '../common/errors/error-codes';
 
 /**
@@ -191,7 +192,7 @@ function assertEveryCallScoped(calls: Call[], scope: DepartmentLeafScope) {
 }
 
 describe('FR-002 department routes authorize by capability plus tenant and leaf', () => {
-  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-002 this test never offers a grant of a different capability, so it still passes when DepartmentCapabilityGuard admits a grant of any capability (the capability match in leavesGranting removed); the explicit-capability clause is asserted only in other, untitled tests: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by an explicit capability plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
+  it('BP-BLUEPRINT-0160-001 FR-002: every department handler (create, createBulk, findAll, findOne, update, remove, getStats) authorizes by its own explicit capability (a grant of any other capability is refused) plus tenant and school-leaf predicates and denies a sibling leaf, never by a role list, and an HOD assignment is a fact that grants nothing', async () => {
     // No class- or method-level role list; the guard chain ends in the
     // capability guard and every handler declares its capability.
     expect(
@@ -246,6 +247,35 @@ describe('FR-002 department routes authorize by capability plus tenant and leaf'
         own.canActivate(contextFor(proto[name], ownReq)),
       ).resolves.toBe(true);
       expect(ownReq.departmentScope).toEqual(SCOPE);
+    }
+    // The capability is explicit: a grant of every OTHER capability at the
+    // same leaf (the other department capability, a family capability, a role
+    // label) admits no handler.
+    const OTHER_CAPABILITIES = [
+      'department.read',
+      'department.manage',
+      'counseling.case.read',
+      'HOD',
+    ];
+    for (const [name, [, capability]] of Object.entries(HANDLERS)) {
+      const others = OTHER_CAPABILITIES.filter((c) => c !== capability);
+      expect(others.length).toBe(OTHER_CAPABILITIES.length - 1);
+      const wrong = new DepartmentCapabilityGuard(new Reflector(), {
+        grantsFor: async () =>
+          others.map((other): DepartmentCapabilityGrant => ({
+            capability: other as DepartmentCapability,
+            organization_id: LEAF_1,
+          })),
+      });
+      const wrongReq: Record<string, unknown> = {
+        user: labelledPrincipal('HOD'),
+      };
+      await expect(
+        wrong.canActivate(contextFor(proto[name], wrongReq)),
+      ).rejects.toMatchObject({
+        code: ErrorCode.DEPARTMENT_CAPABILITY_REQUIRED,
+      });
+      expect(wrongReq).not.toHaveProperty('departmentScope');
     }
 
     // Every handler, in scope: each of its queries predicates tenant_id and

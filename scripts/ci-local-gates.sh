@@ -2537,7 +2537,7 @@ echo "     verify fails on a missing SBOM, wrong format, zero components, a lock
 echo "     digest different from the committed lockfile, or components that do not"
 echo "     cover the surface's production closure in that lockfile."
 node_test_floor 'FR-022 SBOM evaluation, lockfile binding, closure coverage and surface floor' \
-  scripts/feature-80-fr-022-sbom.test.mjs 12
+  scripts/feature-80-fr-022-sbom.test.mjs 13
 [ $? -ne 0 ] && fail=1
 SC_SBOM_DIR=$(sc_scratch sbom)
 if [ -z "$SC_SBOM_DIR" ]; then

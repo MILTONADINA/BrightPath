@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ADR-012 device tier host runner (D1, D2, D3, D5, D6) for one Android device.
+# ADR-012 device tier host runner (D1-D6) for one Android device.
 #
-#   bash apps/flutter/tool/adr012_device_tier.sh <adb-serial> <evidence-dir> <d1|d2|d3|d5|d6|all|phase:NAME>
+#   bash apps/flutter/tool/adr012_device_tier.sh <adb-serial> <evidence-dir> <d1|d2|d3|d4|d5|d6|all|phase:NAME>
 #
 # Runs integration_test/adr012_device_custody_test.dart one phase per process
 # and performs the OS-level steps between phases (force-stop, PIN set/clear,
@@ -18,12 +18,13 @@ set -uo pipefail
 
 SERIAL="${1:?adb serial}"
 EV="${2:?evidence dir}"
-WHAT="${3:?d1|d2|d3|d5|d6|all}"
+WHAT="${3:?d1|d2|d3|d4|d5|d6|all}"
 PKG="school.brightpath.brightpath"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$EV"
 SUMMARY="$EV/SUMMARY.txt"
 ADB=(adb -s "$SERIAL")
+EXTRA_DEFINES=()
 JWT_RE='eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*'
 
 note() { echo "$*" | tee -a "$SUMMARY"; }
@@ -35,7 +36,8 @@ phase() {
     --dart-define=BP_ADR012_PHASE="$name" \
     --dart-define=SUPABASE_URL=https://bp-staging.localhost:18443 \
     --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key \
-    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1) >"$log" 2>&1
+    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1 \
+    ${EXTRA_DEFINES[@]+"${EXTRA_DEFINES[@]}"}) >"$log" 2>&1
   rc=$?
   note "phase $name rc=$rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
   grep -h 'ADR012-DEVICE' "$log" | sed 's/^/  /' | tee -a "$SUMMARY"
@@ -44,7 +46,20 @@ phase() {
 
 kill_app() { "${ADB[@]}" shell am force-stop "$PKG"; note "host: am force-stop $PKG (process kill)"; }
 
-rooted() { "${ADB[@]}" root >/dev/null 2>&1; sleep 2; "${ADB[@]}" wait-for-device; [ "$("${ADB[@]}" shell id -u | tr -d '\r')" = "0" ]; }
+# Root comes one of two ways: adbd itself runs as root (emulator images), or a
+# rooted phone answers `su` (Magisk) while adbd stays the shell user.
+ROOT_MODE=""
+rooted() {
+  "${ADB[@]}" root >/dev/null 2>&1; sleep 2; "${ADB[@]}" wait-for-device
+  if [ "$("${ADB[@]}" shell id -u | tr -d '\r')" = "0" ]; then ROOT_MODE=adbd
+  elif [ "$("${ADB[@]}" shell "su -c 'id -u'" 2>/dev/null | tr -d '\r')" = "0" ]; then ROOT_MODE=su
+  else ROOT_MODE=""; fi
+  [ -n "$ROOT_MODE" ]
+}
+# as_root <command without single quotes>: binary-safe stdout, run as root.
+as_root() {
+  if [ "$ROOT_MODE" = "su" ]; then "${ADB[@]}" exec-out "su -c '$1'"; else "${ADB[@]}" exec-out "sh -c '$1'"; fi
+}
 
 host_scan() {
   local label="$1" dir="$EV/pull-$1-$(date +%H%M%S)"
@@ -54,8 +69,9 @@ host_scan() {
   note "host scan $label: dropbox(crash/anr) jwt_shaped=$(grep -Eoc "$JWT_RE" "$EV/dropbox-$label.txt") synthetic_refresh=$(grep -c bpdevrt "$EV/dropbox-$label.txt")"
   if rooted; then
     mkdir -p "$dir"
-    "${ADB[@]}" exec-out tar -C /data/data -cf - "$PKG" 2>/dev/null | tar -xf - -C "$dir" 2>/dev/null
-    "${ADB[@]}" exec-out sh -c 'cat /data/tombstones/* 2>/dev/null' >"$EV/tombstones-$label.txt"
+    as_root "tar -C /data/data -cf - $PKG" 2>/dev/null | tar -xf - -C "$dir" 2>/dev/null
+    as_root "cat /data/tombstones/* 2>/dev/null" >"$EV/tombstones-$label.txt"
+    note "host scan $label: root via $ROOT_MODE"
     # app_flutter/flutter_assets/ is the debug (JIT) Dart kernel: program code
     # holding source literals, not stored data; absent in profile/release.
     local hits fis
@@ -116,14 +132,28 @@ d3() {
   phase d3-after-reinstall
 }
 
+d4() {
+  # No root and no lock change: KeyInfo is read by the app through public
+  # Keystore APIs. The phase passes only when the level and the persistence
+  # outcome agree with owner decision O4.
+  note "== D4 hardware-backed key (KeyInfo security level, O4 rule)"
+  fresh
+  local sdk sb
+  sdk=$("${ADB[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
+  sb=$("${ADB[@]}" shell pm list features | grep -c strongbox_keystore)
+  EXTRA_DEFINES=(--dart-define=BP_ADR012_SDK="$sdk" --dart-define=BP_ADR012_STRONGBOX="$sb")
+  phase d4
+  EXTRA_DEFINES=()
+}
+
 d5() {
   note "== D5 extraction leg (rooted device)"
   fresh
   phase d1-login
   if rooted; then
     local x="$EV/d5-FlutterSecureStorage.xml"
-    "${ADB[@]}" exec-out cat "/data/data/$PKG/shared_prefs/FlutterSecureStorage.xml" >"$x"
-    note "host(root): FlutterSecureStorage.xml bytes=$(wc -c <"$x" | tr -d ' ') plaintext_refresh=$(grep -c bpdevrt "$x") jwt_shaped=$(grep -Eoc "$JWT_RE" "$x") (ciphertext at rest)"
+    as_root "cat /data/data/$PKG/shared_prefs/FlutterSecureStorage.xml" >"$x"
+    note "host(root via $ROOT_MODE):FlutterSecureStorage.xml bytes=$(wc -c <"$x" | tr -d ' ') plaintext_refresh=$(grep -c bpdevrt "$x") jwt_shaped=$(grep -Eoc "$JWT_RE" "$x") (ciphertext at rest)"
   else
     note "host: root SKIPPED (device not rootable)"
   fi
@@ -142,8 +172,8 @@ d6() {
 note "---- run $(date '+%Y-%m-%d %H:%M:%S %Z') commit $(git -C "$HERE" rev-parse --short HEAD) what=$WHAT"
 profile
 case "$WHAT" in
-  d1) d1 ;; d2) d2 ;; d3) d3 ;; d5) d5 ;; d6) d6 ;;
-  all) d1; d2; d3; d5; d6 ;;
+  d1) d1 ;; d2) d2 ;; d3) d3 ;; d4) d4 ;; d5) d5 ;; d6) d6 ;;
+  all) d1; d2; d3; d4; d5; d6 ;;
   phase:*) phase "${WHAT#phase:}" ;;
   *) echo "unknown: $WHAT" >&2; exit 2 ;;
 esac

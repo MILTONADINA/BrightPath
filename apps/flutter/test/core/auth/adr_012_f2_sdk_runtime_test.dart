@@ -25,6 +25,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
 import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
@@ -139,6 +140,7 @@ void main() {
   GoTrueClient sdkClient() {
     final options = nativeAuthClientOptions(
       activation: NativeCustodyActivation.enabledForTesting,
+      keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
       secureAdapter: authority.localStorage(),
     );
     return GoTrueClient(

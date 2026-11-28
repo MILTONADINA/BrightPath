@@ -86,9 +86,9 @@ Each command appends to `$EV/SUMMARY.txt` and writes one log per phase
 | D3 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d3` | `phase d3-after-reinstall rc=0 :: All tests passed!` with `leftover_secure_keys=0 db_survived=false phase_state_survived=false reinstall_purge=true entry=false queue_rows=0`; the `allowBackup flag count:` line shows `0` and `bmgr backupnow` does not report a successful backup of the package. |
 | D5 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d5` | On the unrooted S23: `root SKIPPED`, then `phase d5-extract rc=0` with `same_uid_read=true` and equal hash prefixes (code running as the app UID reads the refresh token; that is the T3 residual risk). The revocation leg prints `NOT RUN`: D5 stays open. |
 | D6 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d6` | `d6-a-offline rc=0` with `discarded=false a_rows_kept=1`; `d6-b-signin rc=0` with `b_sees_unsynced=0 sent_before_own=0 sent_own=1 posts=1 a_rows_kept=1 brightpath_violations=0`; `d6-a-again rc=0` with `a_rows_kept=1`. `o10_delivered=false` means A's work is retained but not delivered: the O10 leg of D6 is open (see the evidence record). |
-| D4 | No command | Not runnable: the app has no `KeyInfo` security-level probe yet (ADR-012 section 3), and the S23 is not a low-end device. The `device:` line records `strongbox_feature=` for information only. |
+| D4 | `bash apps/flutter/tool/adr012_device_tier.sh <serial> $EV d4` | `phase d4 rc=0 :: All tests passed!` and one line `ADR012-DEVICE d4 security_level=<value> sdk=<n> strongbox_feature=<0\|1> persisted_refresh=<true\|false> proxy_key=false refusal=<none\|keyHardwareNotAdmitted>`. The phase passes only when the level and the outcome agree with owner decision O4: `strongbox`, `trusted_environment` or `secure_hardware_unspecified` with `persisted_refresh=true refusal=none`; `software` or `unknown` with `persisted_refresh=false refusal=keyHardwareNotAdmitted`. No root and no lock change. The S23 is not a low-end device; its result is information, not the D4 cohort evidence. |
 
-All of D1 to D6 except D4 in one go (about 10 phases):
+All of D1 to D6 in one go (about 11 phases):
 `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV all`, then do the
 manual D2 lock change above.
 

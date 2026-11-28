@@ -10,7 +10,6 @@ import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
-import { AuditService } from '../audit/audit.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { DisciplinaryController } from './disciplinary.controller';
 import { DisciplinaryActionsController } from './disciplinary-actions.controller';
@@ -263,7 +262,7 @@ describe('FR-020 legacy discipline: tenant AND school-leaf predicates', () => {
     const scopeA = { tenantWide: false, organizationIds: [SCHOOL_A] };
     const access = new CounselingLegacyAccessService(asPrisma(prisma), {
       log: jest.fn(),
-    } as unknown as AuditService);
+    } as never);
     const service = new DisciplinaryCounselingService(asPrisma(prisma), access);
     await service.findCounselingSessions(actor, scopeA);
     expect(

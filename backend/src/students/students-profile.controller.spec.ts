@@ -45,7 +45,7 @@ describe('StudentsProfileController', () => {
     ({
       user: { sub, tenant_id: tenantId },
       organizationScope: CAPABILITY_SCOPE,
-    }) as any;
+    }) as never;
 
   const noTenantReq = { user: { sub: 'u1' } } as any;
 
@@ -299,7 +299,7 @@ describe('StudentsProfileController', () => {
     });
 
     it('refuses a request with no counseling capability scope (403)', () => {
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
       expect(() => controller.getCounselingSessions(req, {})).toThrow(
         ForbiddenException,
       );
@@ -369,7 +369,7 @@ describe('StudentsProfileController', () => {
           'Counseling sessions are assigned to their own counselor.',
         ),
       );
-      const data = { student_id: 's1', counselor_id: 'other-staff' } as any;
+      const data = { student_id: 's1', counselor_id: 'other-staff' } as never;
       await expect(
         controller.createCounselingSession(data, mockReq()),
       ).rejects.toThrow(ForbiddenException);

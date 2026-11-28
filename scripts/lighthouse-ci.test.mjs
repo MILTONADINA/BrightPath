@@ -59,7 +59,8 @@ test('performance workflow isolates collection and runs fail-closed assertions',
     functionalCheckIndex >= 0 && functionalCheckIndex < actionIndex,
     'the portal must prove it is functional before Lighthouse audits it'
   );
-  assert.match(workflow, /VITE_STORAGE_ENCRYPTION_KEY:\s*\S{32,}/);
+  // Gate [75]: the portal reads no storage key, so the build must not get one.
+  assert.doesNotMatch(workflow, /VITE_STORAGE_ENCRYPTION_KEY/);
   assert.doesNotMatch(workflow, /VITE_SUPABASE_PUBLISHABLE_KEY:\s*test-key(?:\s|$)/);
   assert.match(
     workflow,

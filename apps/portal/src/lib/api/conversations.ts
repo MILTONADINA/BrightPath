@@ -67,7 +67,8 @@ export async function sendMessage(
     conversation_id: string;
     content: string;
     message_type?: 'text' | 'file' | 'image';
-    attachment_url?: string;
+    /** A confirmed file-lifecycle upload (feature 15). The server refuses a URL here. */
+    attachment_file_id?: string;
     clientMessageId?: string;
   },
   _senderId?: string
@@ -167,24 +168,28 @@ export async function createPTConversation(
   return data;
 }
 
+/** What a sender attaches: the id of a confirmed upload, never a URL. */
+export type OutgoingAttachment = { name: string; fileId: string; type: string };
+
 export async function sendPTMessage(
   _tenantId: string,
   conversationId: string,
   _senderId: string,
   message: string,
-  attachments: { name: string; url: string; type: string }[] = [],
+  attachments: OutgoingAttachment[] = [],
   clientMessageId: string = crypto.randomUUID()
 ): Promise<PTConversationMessage> {
   // Generic POST /conversations/:id/messages (SendConversationMessageDto) — the
   // parent-teacher message route was never routed. The DTO carries a single
-  // optional attachment_url, so forward the first attachment's URL when present.
+  // optional attachment_file_id (a confirmed file-lifecycle upload; the server
+  // refuses a client-supplied URL), so forward the first attachment's file id.
   const { data } = await backendApi.post<PTConversationMessage>(
     `/conversations/${conversationId}/messages`,
     {
       conversation_id: conversationId,
       content: message,
       clientMessageId,
-      ...(attachments[0]?.url ? { attachment_url: attachments[0].url } : {}),
+      ...(attachments[0]?.fileId ? { attachment_file_id: attachments[0].fileId } : {}),
     }
   );
   return data;

@@ -105,6 +105,7 @@ export class RecordBoundariesMessageDirectService {
             tenantId,
             actorId,
             dto.attachment_file_ids,
+            organizationId,
           );
           const recipientUserIds = [dto.recipient_user_id];
           return this.prisma.$transaction(

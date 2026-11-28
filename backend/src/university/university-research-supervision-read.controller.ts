@@ -27,6 +27,7 @@ import {
   UniversityResearchSupervisionCapacityViewDto,
 } from './dto/university-research-supervision-read.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 
 /**
  * UniversityResearchSupervisionReadController - FR-018 / FR-022 / US-77.2.
@@ -78,10 +79,6 @@ export class UniversityResearchSupervisionReadController {
     @Query() query: UniversityResearchSupervisionCapacityQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.capacity(
-      universityAuthorizationContext(req),
-      id,
-      query,
-    );
+    return this.service.capacity(researchAuthorityContext(req), id, query);
   }
 }

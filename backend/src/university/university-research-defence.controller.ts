@@ -25,6 +25,7 @@ import {
   RecordDefenceDto,
 } from './dto/university-research-defence.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 import {
   UniversityResearchDefenceView,
   UniversityResearchExaminationDecisionView,
@@ -73,7 +74,7 @@ export class UniversityResearchDefenceController {
     @Body() dto: RecordDefenceDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.defences.record(universityAuthorizationContext(req), id, dto);
+    return this.defences.record(researchAuthorityContext(req), id, dto);
   }
 
   @Post(':id/decisions')

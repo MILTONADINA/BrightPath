@@ -23,7 +23,7 @@ import {
   RecordEthicsApprovalDto,
   RevokeEthicsApprovalDto,
 } from './dto/university-research-ethics.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 import { UniversityResearchEthicsApprovalView } from './dto/university-research-data-response.dto';
 
 /**
@@ -62,11 +62,7 @@ export class UniversityResearchEthicsController {
     @Body() dto: RecordEthicsApprovalDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.recordApproval(
-      universityAuthorizationContext(req),
-      id,
-      dto,
-    );
+    return this.service.recordApproval(researchAuthorityContext(req), id, dto);
   }
 
   @Post(':id/ethics-approvals/:approvalId/revoke')
@@ -91,7 +87,7 @@ export class UniversityResearchEthicsController {
     @Req() req: RoleScopedRequest,
   ) {
     return this.service.revokeApproval(
-      universityAuthorizationContext(req),
+      researchAuthorityContext(req),
       id,
       approvalId,
       dto,

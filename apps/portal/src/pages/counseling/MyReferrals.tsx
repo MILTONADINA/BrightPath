@@ -20,10 +20,8 @@ import {
   CounselingQueryState,
   CounselingStatusChip,
   CursorPagerControls,
-  TOUCH_TARGET,
-  useCursorPager,
-  useOnlineStatus,
 } from './CounselingStates';
+import { TOUCH_TARGET, useCursorPager, useOnlineStatus } from './counseling-states.shared';
 
 /** In-feature link only; no navigation menu entry exists (FR-009). */
 export const REFERRAL_FORM_PATH = '/portal/counseling/referrals/new';

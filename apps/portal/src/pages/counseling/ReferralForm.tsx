@@ -31,16 +31,9 @@ import {
   CounselingLoading,
   CounselingStatusChip,
   OfflineBanner,
-  TOUCH_TARGET,
-  useOnlineStatus,
 } from './CounselingStates';
-
-/**
- * Provisional category codes. The spec requires a closed list approved with
- * the policy version; none is approved yet (open question), so only the code
- * the backend DTO documents is offered.
- */
-export const REFERRAL_CATEGORIES = [{ code: 'wellbeing', label: 'Wellbeing' }] as const;
+import { TOUCH_TARGET, useOnlineStatus } from './counseling-states.shared';
+import { REFERRAL_CATEGORIES } from './referral-categories';
 
 /** In-feature link only; no navigation menu entry exists (FR-009). */
 export const MY_REFERRALS_PATH = '/portal/counseling/referrals/mine';

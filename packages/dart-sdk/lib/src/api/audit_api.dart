@@ -9,14 +9,17 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/audit_access_grants_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/audit_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/audit_controller_search200_response.dart';
 import 'package:brightpath_api/src/model/audit_integrity_controller_search200_response.dart';
 import 'package:brightpath_api/src/model/audit_integrity_controller_verify200_response.dart';
 import 'package:brightpath_api/src/model/audit_search_snapshot_controller_create_snapshot201_response.dart';
 import 'package:brightpath_api/src/model/audit_search_snapshot_controller_search200_response.dart';
+import 'package:brightpath_api/src/model/audit_verify_controller_verify200_response.dart';
 import 'package:brightpath_api/src/model/create_audit_log_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_approve_grant_dto.dart';
+import 'package:brightpath_api/src/model/security_audit_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/security_audit_create_export_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_request_grant_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_verify_dto.dart';
@@ -42,9 +45,10 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuditAccessGrantsControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> auditAccessGrantsControllerApprove({
+  Future<Response<AuditAccessGrantsControllerRequest201Response>>
+  auditAccessGrantsControllerApprove({
     required String id,
     required SecurityAuditApproveGrantDto securityAuditApproveGrantDto,
     CancelToken? cancelToken,
@@ -99,7 +103,38 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuditAccessGrantsControllerRequest201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuditAccessGrantsControllerRequest201Response,
+              ),
+            ) as AuditAccessGrantsControllerRequest201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuditAccessGrantsControllerRequest201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request a time-limited exceptional disclosure grant
@@ -114,9 +149,10 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuditAccessGrantsControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> auditAccessGrantsControllerRequest({
+  Future<Response<AuditAccessGrantsControllerRequest201Response>>
+  auditAccessGrantsControllerRequest({
     required SecurityAuditRequestGrantDto securityAuditRequestGrantDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -165,7 +201,38 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuditAccessGrantsControllerRequest201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuditAccessGrantsControllerRequest201Response,
+              ),
+            ) as AuditAccessGrantsControllerRequest201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuditAccessGrantsControllerRequest201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Revoke a grant; delivered bytes are not recalled
@@ -181,9 +248,10 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuditAccessGrantsControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> auditAccessGrantsControllerRevoke({
+  Future<Response<AuditAccessGrantsControllerRequest201Response>>
+  auditAccessGrantsControllerRevoke({
     required String id,
     required SecurityAuditApproveGrantDto securityAuditApproveGrantDto,
     CancelToken? cancelToken,
@@ -238,7 +306,38 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuditAccessGrantsControllerRequest201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuditAccessGrantsControllerRequest201Response,
+              ),
+            ) as AuditAccessGrantsControllerRequest201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuditAccessGrantsControllerRequest201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an audit-log entry for the current tenant
@@ -1033,9 +1132,10 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AuditVerifyControllerVerify200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> auditVerifyControllerVerify({
+  Future<Response<AuditVerifyControllerVerify200Response>>
+  auditVerifyControllerVerify({
     required SecurityAuditVerifyDto securityAuditVerifyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1084,7 +1184,38 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AuditVerifyControllerVerify200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AuditVerifyControllerVerify200Response,
+              ),
+            ) as AuditVerifyControllerVerify200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AuditVerifyControllerVerify200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create an audit evidence snapshot (captures the upper sequence)
@@ -1099,9 +1230,10 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityAuditControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityAuditControllerCreate({
+  Future<Response<SecurityAuditControllerCreate201Response>>
+  securityAuditControllerCreate({
     required SecurityAuditCreateExportDto securityAuditCreateExportDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1150,7 +1282,38 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityAuditControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityAuditControllerCreate201Response,
+              ),
+            ) as SecurityAuditControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityAuditControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Stream the redacted NDJSON artifact (receipt committed first)
@@ -1230,9 +1393,10 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [SecurityAuditControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> securityAuditControllerGet({
+  Future<Response<SecurityAuditControllerCreate201Response>>
+  securityAuditControllerGet({
     required String id,
     String? tenantId,
     CancelToken? cancelToken,
@@ -1278,6 +1442,37 @@ class AuditApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    SecurityAuditControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                SecurityAuditControllerCreate201Response,
+              ),
+            ) as SecurityAuditControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SecurityAuditControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

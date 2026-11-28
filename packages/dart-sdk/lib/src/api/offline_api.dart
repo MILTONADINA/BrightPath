@@ -10,6 +10,7 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_controller_manifest200_response.dart';
+import 'package:brightpath_api/src/model/offline_preload_dataset_controller_describe_dataset200_response.dart';
 import 'package:brightpath_api/src/model/offline_recovery_controller_admissions200_response.dart';
 import 'package:brightpath_api/src/model/offline_recovery_controller_boundary200_response.dart';
 
@@ -120,9 +121,10 @@ class OfflineApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [OfflinePreloadDatasetControllerDescribeDataset200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> offlinePreloadDatasetControllerDescribeDataset({
+  Future<Response<OfflinePreloadDatasetControllerDescribeDataset200Response>>
+  offlinePreloadDatasetControllerDescribeDataset({
     required String datasetId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -161,7 +163,38 @@ class OfflineApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    OfflinePreloadDatasetControllerDescribeDataset200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                OfflinePreloadDatasetControllerDescribeDataset200Response,
+              ),
+            ) as OfflinePreloadDatasetControllerDescribeDataset200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OfflinePreloadDatasetControllerDescribeDataset200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Operator read of admitted offline-recovery tuples

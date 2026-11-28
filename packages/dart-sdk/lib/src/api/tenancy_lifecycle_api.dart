@@ -9,6 +9,8 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/commercial_offer_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/commercial_offer_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/deletion_plan_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/domain_claim_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/entitlement_suspension_controller_suspend201_response.dart';
@@ -32,6 +34,9 @@ import 'package:brightpath_api/src/model/tenancy_lifecycle_slug_transition_dto.d
 import 'package:brightpath_api/src/model/tenancy_lifecycle_suspend_entitlements_dto.dart';
 import 'package:brightpath_api/src/model/tenancy_lifecycle_verify_domain_dto.dart';
 import 'package:brightpath_api/src/model/tenant_cancellation_controller_cancel201_response.dart';
+import 'package:brightpath_api/src/model/tenant_restriction_controller_restrict201_response.dart';
+import 'package:brightpath_api/src/model/tenant_subscription_terms_controller_activate201_response.dart';
+import 'package:brightpath_api/src/model/tenant_subscription_terms_controller_start_trial201_response.dart';
 
 class TenancyLifecycleApi {
   final Dio _dio;
@@ -130,9 +135,10 @@ class TenancyLifecycleApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CommercialOfferControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> commercialOfferControllerCreate({
+  Future<Response<CommercialOfferControllerCreate201Response>>
+  commercialOfferControllerCreate({
     required TenancyLifecycleCreateOfferDto tenancyLifecycleCreateOfferDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -181,7 +187,38 @@ class TenancyLifecycleApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CommercialOfferControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CommercialOfferControllerCreate201Response,
+              ),
+            ) as CommercialOfferControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CommercialOfferControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List versioned offers (keyset, at most 100 per page)
@@ -197,9 +234,10 @@ class TenancyLifecycleApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [CommercialOfferControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> commercialOfferControllerList({
+  Future<Response<CommercialOfferControllerList200Response>>
+  commercialOfferControllerList({
     num? limit = 25,
     String? cursor,
     CancelToken? cancelToken,
@@ -246,7 +284,38 @@ class TenancyLifecycleApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    CommercialOfferControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                CommercialOfferControllerList200Response,
+              ),
+            ) as CommercialOfferControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CommercialOfferControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a dry-run deletion plan (TENANT_DELETE_PLAN)
@@ -2003,9 +2072,10 @@ class TenancyLifecycleApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TenantRestrictionControllerRestrict201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tenantRestrictionControllerRestrict({
+  Future<Response<TenantRestrictionControllerRestrict201Response>>
+  tenantRestrictionControllerRestrict({
     required String tenantId,
     required TenancyLifecycleRestrictTenantDto
     tenancyLifecycleRestrictTenantDto,
@@ -2066,7 +2136,38 @@ class TenancyLifecycleApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TenantRestrictionControllerRestrict201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TenantRestrictionControllerRestrict201Response,
+              ),
+            ) as TenantRestrictionControllerRestrict201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TenantRestrictionControllerRestrict201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Activate terms from an approved offer (SAAS_ACTIVATE)
@@ -2082,9 +2183,10 @@ class TenancyLifecycleApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TenantSubscriptionTermsControllerActivate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tenantSubscriptionTermsControllerActivate({
+  Future<Response<TenantSubscriptionTermsControllerActivate201Response>>
+  tenantSubscriptionTermsControllerActivate({
     required String tenantId,
     required TenancyLifecycleActivateDto tenancyLifecycleActivateDto,
     CancelToken? cancelToken,
@@ -2144,7 +2246,38 @@ class TenancyLifecycleApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TenantSubscriptionTermsControllerActivate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TenantSubscriptionTermsControllerActivate201Response,
+              ),
+            ) as TenantSubscriptionTermsControllerActivate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TenantSubscriptionTermsControllerActivate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Start a trial from an approved offer&#39;s trial terms (SAAS_TRIAL_START)
@@ -2160,9 +2293,10 @@ class TenancyLifecycleApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TenantSubscriptionTermsControllerStartTrial201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tenantSubscriptionTermsControllerStartTrial({
+  Future<Response<TenantSubscriptionTermsControllerStartTrial201Response>>
+  tenantSubscriptionTermsControllerStartTrial({
     required String tenantId,
     required TenancyLifecyclePresentOfferDto tenancyLifecyclePresentOfferDto,
     CancelToken? cancelToken,
@@ -2221,6 +2355,37 @@ class TenancyLifecycleApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TenantSubscriptionTermsControllerStartTrial201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TenantSubscriptionTermsControllerStartTrial201Response,
+              ),
+            ) as TenantSubscriptionTermsControllerStartTrial201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TenantSubscriptionTermsControllerStartTrial201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

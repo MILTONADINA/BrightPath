@@ -993,7 +993,36 @@
         ],
         "responses": {
           "200": {
-            "description": "History rows and next_cursor; no payloads or secrets"
+            "description": "History rows and next_cursor; no payloads or secrets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookDeliveryHistoryPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -1103,7 +1132,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Expected and observed outcome per case"
+            "description": "Expected and observed outcome per case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProviderSandboxRecordPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7244,7 +7302,36 @@
         },
         "responses": {
           "201": {
-            "description": "Restriction recorded (replay returns it)"
+            "description": "Restriction recorded (replay returns it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenantRestrictionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7364,7 +7451,36 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of offers"
+            "description": "One page of offers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommercialOfferPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7401,7 +7517,36 @@
         },
         "responses": {
           "201": {
-            "description": "Draft recorded (replay returns it)"
+            "description": "Draft recorded (replay returns it)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommercialOfferView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7485,7 +7630,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "{ status: \"unavailable\" } or { status: \"available\", offers }"
+            "description": "{ status: \"unavailable\" } or { status: \"available\", offers }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenantOffersView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7534,7 +7708,36 @@
         },
         "responses": {
           "201": {
-            "description": "Terms active, or pending_evidence for a charged offer"
+            "description": "Terms active, or pending_evidence for a charged offer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenantSubscriptionTermsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7589,7 +7792,36 @@
         },
         "responses": {
           "201": {
-            "description": "Trial started (replay returns the same trial)"
+            "description": "Trial started (replay returns the same trial)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TenantTrialView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -7645,7 +7877,36 @@
         },
         "responses": {
           "201": {
-            "description": "Version appended (replay returns the same version)"
+            "description": "Version appended (replay returns the same version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolNameVersionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -57689,7 +57950,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Cursor page of admissions"
+            "description": "Cursor page of admissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WorkflowAdmissionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -57802,7 +58092,36 @@
         },
         "responses": {
           "200": {
-            "description": "Itemised admission result; never enables transmission"
+            "description": "Itemised admission result; never enables transmission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiagnosticsAdmissionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -57844,7 +58163,36 @@
         },
         "responses": {
           "200": {
-            "description": "Kill switch engaged"
+            "description": "Kill switch engaged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiagnosticsKillSwitchView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -60414,7 +60762,36 @@
         },
         "responses": {
           "201": {
-            "description": "Award published or replayed"
+            "description": "Award published or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecognitionAwardRefView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -60472,7 +60849,36 @@
         },
         "responses": {
           "201": {
-            "description": "Corrected version appended"
+            "description": "Corrected version appended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecognitionAwardRefView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -60538,7 +60944,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Audience-filtered awards; withdrawn audiences excluded"
+            "description": "Audience-filtered awards; withdrawn audiences excluded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecognitionAudiencePageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -60580,7 +61015,36 @@
         },
         "responses": {
           "201": {
-            "description": "Unapproved definition created"
+            "description": "Unapproved definition created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecognitionDefinitionCreatedView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Activation flags (for example is_public) are refused"
@@ -60635,7 +61099,36 @@
         },
         "responses": {
           "201": {
-            "description": "SUGGESTED cue created or replayed"
+            "description": "SUGGESTED cue created or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SupportCueGeneratedView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -60945,7 +61438,36 @@
         },
         "responses": {
           "201": {
-            "description": "ACTIVE version recorded or replayed"
+            "description": "ACTIVE version recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsCollectionPolicyResultView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -60987,7 +61509,36 @@
         },
         "responses": {
           "201": {
-            "description": "WITHDRAWN version recorded with purge counts"
+            "description": "WITHDRAWN version recorded with purge counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AnalyticsCollectionPolicyResultView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61089,7 +61640,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Page of indicator values (<= 100 rows)"
+            "description": "Page of indicator values (<= 100 rows)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParticipationIndicatorPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61134,7 +61714,36 @@
         },
         "responses": {
           "201": {
-            "description": "Contest recorded or replayed"
+            "description": "Contest recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParticipationContestRaisedView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -61189,7 +61798,36 @@
         },
         "responses": {
           "200": {
-            "description": "Review recorded"
+            "description": "Review recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParticipationContestReviewView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62271,7 +62909,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalMedicationOrderView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62500,7 +63167,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalEncounterCorrectionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62548,7 +63244,36 @@
         },
         "responses": {
           "201": {
-            "description": "Policy version published"
+            "description": "Policy version published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalConsentPolicyVersionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62590,7 +63315,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalEmergencyActionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62635,7 +63389,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalScreeningObservationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62689,7 +63472,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalScreeningObservationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62734,7 +63546,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalReferralView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62788,7 +63629,36 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalReferralView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62833,7 +63703,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalObligationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -62887,7 +63786,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalMedicationAdministrationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121042,7 +121970,36 @@
         },
         "responses": {
           "200": {
-            "description": "Every named claim is evidenced"
+            "description": "Every named claim is evidenced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProfileClaimsCheckView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121084,7 +122041,36 @@
         },
         "responses": {
           "201": {
-            "description": "Recorded or replayed"
+            "description": "Recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProfilePerformanceBudgetView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121139,7 +122125,36 @@
         },
         "responses": {
           "201": {
-            "description": "Admitted or replayed"
+            "description": "Admitted or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProfileLocaleAdmissionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121184,7 +122199,36 @@
         },
         "responses": {
           "201": {
-            "description": "Approved or replayed"
+            "description": "Approved or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OpsSignalInventoryView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121228,7 +122272,36 @@
         ],
         "responses": {
           "200": {
-            "description": "UNKNOWN or MISSING states are alerting, never healthy"
+            "description": "UNKNOWN or MISSING states are alerting, never healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OpsJourneySignalsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121270,7 +122343,36 @@
         },
         "responses": {
           "201": {
-            "description": "Admitted or replayed"
+            "description": "Admitted or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseManifestView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121324,7 +122426,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page of manifests with transition receipts and recent verification-failure reason codes (no bytes or signatures)"
+            "description": "Keyset page of manifests with transition receipts and recent verification-failure reason codes (no bytes or signatures)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ReleaseManifestPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121428,7 +122559,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page of cohort members"
+            "description": "Keyset page of cohort members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortMemberPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -160720,7 +161880,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Page of cases"
+            "description": "Page of cases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRightsCasePageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -166637,7 +167826,36 @@
         },
         "responses": {
           "201": {
-            "description": "Snapshot created or replayed for the same intent"
+            "description": "Snapshot created or replayed for the same intent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditExportSnapshotView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -166692,7 +167910,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Snapshot (completeness PARTIAL is not an error)"
+            "description": "Snapshot (completeness PARTIAL is not an error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditExportSnapshotView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -166792,7 +168039,36 @@
         },
         "responses": {
           "200": {
-            "description": "{ status: VERIFIED } or { status: BROKEN, sequence, break_class }"
+            "description": "{ status: VERIFIED } or { status: BROKEN, sequence, break_class }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditVerificationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -166831,7 +168107,36 @@
         },
         "responses": {
           "201": {
-            "description": "Grant pending second-person approval"
+            "description": "Grant pending second-person approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditAccessGrantView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -166883,7 +168188,36 @@
         },
         "responses": {
           "200": {
-            "description": "Grant active until its expiry"
+            "description": "Grant active until its expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditAccessGrantView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -166938,7 +168272,36 @@
         },
         "responses": {
           "200": {
-            "description": "Grant revoked"
+            "description": "Grant revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AuditAccessGrantView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -175905,7 +177268,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Both retained versions (FR-021)"
+            "description": "Both retained versions (FR-021)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SyncConflictView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -175957,7 +177349,36 @@
         },
         "responses": {
           "201": {
-            "description": "Resolution appended (FR-021)"
+            "description": "Resolution appended (FR-021)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SyncConflictResolutionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -176348,7 +177769,36 @@
         },
         "responses": {
           "201": {
-            "description": "First (or replayed) advisory"
+            "description": "First (or replayed) advisory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SyncRepairAdvisoryView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -177135,7 +178585,39 @@
         },
         "responses": {
           "201": {
-            "description": "Per-item SyncBatchItemResult (FR-012)"
+            "description": "Per-item SyncBatchItemResult (FR-012)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SyncBatchItemView"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation failed"
@@ -177204,7 +178686,36 @@
         ],
         "responses": {
           "200": {
-            "description": "COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY"
+            "description": "COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SyncIntentStatusView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -183581,7 +185092,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Dataset policy (FR-001)"
+            "description": "Dataset policy (FR-001)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PreloadDatasetPolicyView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -202999,7 +204539,36 @@
         },
         "responses": {
           "200": {
-            "description": "Updated case"
+            "description": "Updated case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRightsCaseViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "409": {
             "description": "RIGHTS.CASE.VERSION_STALE or RIGHTS.CASE.TRANSITION_INVALID"
@@ -203048,7 +204617,36 @@
         },
         "responses": {
           "200": {
-            "description": "Updated case"
+            "description": "Updated case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRightsCaseViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "409": {
             "description": "RIGHTS.CASE.VERSION_STALE or RIGHTS.CASE.TRANSITION_INVALID"
@@ -203097,7 +204695,36 @@
         },
         "responses": {
           "200": {
-            "description": "Updated case"
+            "description": "Updated case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRightsCaseViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -203163,7 +204790,36 @@
         },
         "responses": {
           "200": {
-            "description": "Work-item state after the attempt"
+            "description": "Work-item state after the attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyWorkItemAttemptView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "404": {
             "description": "RIGHTS.SUBJECT.UNRESOLVED"
@@ -203212,7 +204868,36 @@
         },
         "responses": {
           "200": {
-            "description": "Closure receipt"
+            "description": "Closure receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRightsCaseClosureView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "409": {
             "description": "RIGHTS.CASE.NOT_CLOSABLE while a work item is open"
@@ -203261,7 +204946,36 @@
         },
         "responses": {
           "201": {
-            "description": "The appended link"
+            "description": "The appended link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyCorrectionLinkView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "422": {
             "description": "RIGHTS.CORRECTION.NOT_APPEND"
@@ -203497,7 +205211,36 @@
         },
         "responses": {
           "201": {
-            "description": "The restriction"
+            "description": "The restriction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRestrictionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -203551,7 +205294,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Page of restrictions"
+            "description": "Page of restrictions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRestrictionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -203597,7 +205369,36 @@
         },
         "responses": {
           "200": {
-            "description": "The lifted restriction"
+            "description": "The lifted restriction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrivacyRestrictionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "409": {
             "description": "RIGHTS.RESTRICTION.ALREADY_LIFTED or RIGHTS.CASE.VERSION_STALE"
@@ -204498,6 +206299,88 @@
           "reason"
         ]
       },
+      "WebhookDeliveryHistoryRowView": {
+        "type": "object",
+        "properties": {
+          "delivery_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_type": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "IN_FLIGHT",
+              "DELIVERED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "status_class": {
+            "type": "string",
+            "nullable": true
+          },
+          "indeterminate": {
+            "type": "boolean"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "nullable": true
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "signing_key_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "delivery_id",
+          "event_id",
+          "event_type",
+          "attempt",
+          "status",
+          "status_class",
+          "indeterminate",
+          "latency_ms",
+          "next_attempt_at",
+          "signing_key_id"
+        ]
+      },
+      "WebhookDeliveryHistoryPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookDeliveryHistoryRowView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ]
+      },
       "WebhookReplayDeliveriesDto": {
         "type": "object",
         "properties": {
@@ -204522,6 +206405,76 @@
           "organization_id",
           "delivery_ids",
           "intent_id"
+        ]
+      },
+      "ProviderSandboxRecordView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "expected_outcome": {
+            "type": "string"
+          },
+          "observed_outcome": {
+            "type": "string"
+          },
+          "reason_class": {
+            "type": "string"
+          },
+          "matched": {
+            "type": "boolean"
+          },
+          "real_effect": {
+            "type": "boolean"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "case_id",
+          "environment",
+          "expected_outcome",
+          "observed_outcome",
+          "reason_class",
+          "matched",
+          "real_effect",
+          "recorded_at"
+        ]
+      },
+      "ProviderSandboxRecordPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderSandboxRecordView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
         ]
       },
       "ApiReplayIntentStatusDto": {
@@ -208980,6 +210933,71 @@
           "intent_id"
         ]
       },
+      "TenantRestrictionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "restricted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lift_effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lift_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "lifted_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "kind",
+          "state",
+          "effective_at",
+          "reason",
+          "restricted_by",
+          "lift_effective_at",
+          "lift_reason",
+          "lifted_by",
+          "version",
+          "created_at"
+        ]
+      },
       "TenancyLifecycleLiftRestrictionDto": {
         "type": "object",
         "properties": {
@@ -209001,6 +211019,150 @@
           "effective_at",
           "reason",
           "intent_id"
+        ]
+      },
+      "CommercialOfferView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "plan_code": {
+            "type": "string"
+          },
+          "eligible_tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort": {
+            "type": "string",
+            "nullable": true
+          },
+          "country_code": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "price_amount": {
+            "type": "string",
+            "nullable": true,
+            "description": "numeric(14,2) as a decimal string; null is unpriced"
+          },
+          "billing_period": {
+            "type": "string"
+          },
+          "tax_code": {
+            "type": "string"
+          },
+          "tax_rate": {
+            "type": "string",
+            "description": "numeric(6,4) as a decimal string"
+          },
+          "entitlements": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "trial_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "trial_conversion": {
+            "type": "string",
+            "nullable": true
+          },
+          "terms_ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "authored_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "offer_key",
+          "version",
+          "plan_code",
+          "eligible_tenant_id",
+          "cohort",
+          "country_code",
+          "currency",
+          "price_amount",
+          "billing_period",
+          "tax_code",
+          "tax_rate",
+          "entitlements",
+          "trial_days",
+          "trial_conversion",
+          "terms_ref",
+          "state",
+          "authored_by",
+          "approved_by",
+          "approved_at",
+          "valid_from",
+          "valid_to",
+          "intent_id",
+          "request_digest",
+          "created_at"
+        ]
+      },
+      "CommercialOfferPageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommercialOfferView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "TenancyLifecycleCreateOfferDto": {
@@ -209102,6 +211264,43 @@
           "intent_id"
         ]
       },
+      "TenantOfferEntryView": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/CommercialOfferView"
+          },
+          "terms_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer",
+          "terms_digest"
+        ]
+      },
+      "TenantOffersView": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "unavailable",
+              "available"
+            ]
+          },
+          "offers": {
+            "description": "Present only when status is available",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantOfferEntryView"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
       "TenancyLifecycleActivateDto": {
         "type": "object",
         "properties": {
@@ -209132,6 +211331,70 @@
           "intent_id"
         ]
       },
+      "TenantSubscriptionTermsView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_version": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "effect_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "activated_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "offer_id",
+          "offer_version",
+          "state",
+          "evidence_ref",
+          "effect_id",
+          "intent_id",
+          "request_digest",
+          "activated_by",
+          "activated_at",
+          "created_at"
+        ]
+      },
       "TenancyLifecyclePresentOfferDto": {
         "type": "object",
         "properties": {
@@ -209158,6 +211421,68 @@
           "intent_id"
         ]
       },
+      "TenantTrialView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_version": {
+            "type": "integer"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "conversion": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "started_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "offer_id",
+          "offer_version",
+          "starts_at",
+          "ends_at",
+          "conversion",
+          "state",
+          "intent_id",
+          "request_digest",
+          "started_by",
+          "created_at"
+        ]
+      },
       "TenancyLifecycleRenameSchoolDto": {
         "type": "object",
         "properties": {
@@ -209180,6 +211505,58 @@
           "display_name",
           "base_version",
           "intent_id"
+        ]
+      },
+      "SchoolNameVersionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "previous_name": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "version",
+          "display_name",
+          "previous_name",
+          "intent_id",
+          "request_digest",
+          "actor_id",
+          "created_at"
         ]
       },
       "TenancyLifecycleCreateSchoolDto": {
@@ -241165,6 +243542,24 @@
           "subject_transition_id"
         ]
       },
+      "WorkflowAdmissionPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAdmissionViewDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "ProviderDataExchangeDiagnosticsEnvironmentDto": {
         "type": "object",
         "properties": {
@@ -241175,6 +243570,88 @@
         },
         "required": [
           "environment"
+        ]
+      },
+      "DiagnosticsAdmissionView": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "kill_switch": {
+            "type": "boolean"
+          },
+          "sampling": {
+            "type": "number",
+            "description": "Sampling rate 0..1 (numeric(4,3) sent as a number)"
+          },
+          "region": {
+            "type": "string",
+            "nullable": true
+          },
+          "retention_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "field_allowlist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "admitted": {
+            "type": "boolean"
+          },
+          "missing": {
+            "description": "Admission items not yet evidenced",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "environment",
+          "provider",
+          "enabled",
+          "kill_switch",
+          "sampling",
+          "region",
+          "retention_days",
+          "field_allowlist",
+          "admitted",
+          "missing",
+          "blockers"
+        ]
+      },
+      "DiagnosticsKillSwitchView": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string"
+          },
+          "kill_switch": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "environment",
+          "kill_switch"
         ]
       },
       "DashboardStatsResponseDto": {
@@ -242131,6 +244608,22 @@
           "studentRef"
         ]
       },
+      "RecognitionAwardRefView": {
+        "type": "object",
+        "properties": {
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "awardId",
+          "version"
+        ]
+      },
       "CorrectRecognitionAwardDto": {
         "type": "object",
         "properties": {
@@ -242146,6 +244639,69 @@
         "required": [
           "intent_id",
           "reason"
+        ]
+      },
+      "RecognitionAudienceAwardView": {
+        "type": "object",
+        "properties": {
+          "awardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "altText": {
+            "type": "string",
+            "nullable": true
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "supersedesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "awardId",
+          "definitionId",
+          "altText",
+          "versionNo",
+          "corrected",
+          "supersedesId"
+        ]
+      },
+      "RecognitionAudiencePageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecognitionAudienceAwardView"
+            }
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "hasMore",
+          "nextCursor"
         ]
       },
       "CreateRecognitionDefinitionDto": {
@@ -242201,6 +244757,22 @@
           "effectiveFrom"
         ]
       },
+      "RecognitionDefinitionCreatedView": {
+        "type": "object",
+        "properties": {
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionNo": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "definitionId",
+          "versionNo"
+        ]
+      },
       "GenerateSupportCueDto": {
         "type": "object",
         "properties": {
@@ -242212,6 +244784,25 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "SupportCueGeneratedView": {
+        "type": "object",
+        "properties": {
+          "cueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SUGGESTED"
+            ]
+          }
+        },
+        "required": [
+          "cueId",
+          "state"
         ]
       },
       "LmsAnalyticsSupportCueQueueRowDto": {
@@ -242364,6 +244955,41 @@
           "policy_ref"
         ]
       },
+      "AnalyticsCollectionPolicyResultView": {
+        "type": "object",
+        "properties": {
+          "collectionCode": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "WITHDRAWN"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "purged": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Rows removed or reconciled per projection by this write; empty on a replay or a configure"
+          }
+        },
+        "required": [
+          "collectionCode",
+          "versionNo",
+          "state",
+          "replayed",
+          "purged"
+        ]
+      },
       "WithdrawCollectionPolicyDto": {
         "type": "object",
         "properties": {
@@ -242390,6 +245016,109 @@
           "policy_ref"
         ]
       },
+      "ParticipationIndicatorCompletenessView": {
+        "type": "object",
+        "properties": {
+          "present": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stale": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "present",
+          "missing",
+          "stale"
+        ]
+      },
+      "ParticipationIndicatorRowView": {
+        "type": "object",
+        "properties": {
+          "definitionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Raw count sum; null when no source has data (never zero)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETE",
+              "PARTIAL",
+              "NO_DATA"
+            ]
+          },
+          "windowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/ParticipationIndicatorCompletenessView"
+          },
+          "valueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "definitionId",
+          "version",
+          "value",
+          "status",
+          "windowStart",
+          "windowEnd",
+          "completeness",
+          "valueId",
+          "studentId"
+        ]
+      },
+      "ParticipationIndicatorPageView": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipationIndicatorRowView"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "rows",
+          "nextCursor"
+        ]
+      },
       "RaiseParticipationContestDto": {
         "type": "object",
         "properties": {
@@ -242414,6 +245143,18 @@
           "intent_id"
         ]
       },
+      "ParticipationContestRaisedView": {
+        "type": "object",
+        "properties": {
+          "contestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "contestId"
+        ]
+      },
       "ReviewParticipationContestDto": {
         "type": "object",
         "properties": {
@@ -242427,6 +245168,30 @@
           }
         },
         "required": [
+          "outcome"
+        ]
+      },
+      "ParticipationContestReviewView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "REVIEWED"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "UPHELD",
+              "REJECTED",
+              "NEEDS_INFO"
+            ]
+          }
+        },
+        "required": [
+          "state",
           "outcome"
         ]
       },
@@ -243693,6 +246458,121 @@
           "reason"
         ]
       },
+      "ClinicalEncounterCorrectionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "visit_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "visit_time": {
+            "type": "string",
+            "description": "HH:MM:SS",
+            "nullable": true
+          },
+          "complaint": {
+            "type": "string"
+          },
+          "temperature": {
+            "type": "number",
+            "nullable": true
+          },
+          "blood_pressure": {
+            "type": "string",
+            "nullable": true
+          },
+          "weight": {
+            "type": "number",
+            "nullable": true
+          },
+          "referred_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "return_to_class": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "attended_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "consent_policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "student_id",
+          "organization_id",
+          "version_no",
+          "visit_date",
+          "visit_time",
+          "complaint",
+          "temperature",
+          "blood_pressure",
+          "weight",
+          "referred_to",
+          "return_to_class",
+          "attended_by",
+          "notes",
+          "status",
+          "deleted_at",
+          "created_at",
+          "updated_at",
+          "consent_policy_version_id",
+          "replayed"
+        ]
+      },
       "PublishConsentPolicyDto": {
         "type": "object",
         "properties": {
@@ -243715,6 +246595,40 @@
           "organization_id",
           "policy_ref",
           "intent_id"
+        ]
+      },
+      "ClinicalConsentPolicyVersionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "policy_ref": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "version_no",
+          "policy_ref",
+          "published_at",
+          "replayed"
         ]
       },
       "RecordEmergencyActionDto": {
@@ -243746,6 +246660,30 @@
           "intent_id",
           "reason",
           "disclosure_scope"
+        ]
+      },
+      "ClinicalEmergencyActionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "review_state": {
+            "type": "string"
+          },
+          "dispatch_state": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "review_state",
+          "dispatch_state",
+          "replayed"
         ]
       },
       "RecordScreeningObservationDto": {
@@ -243789,6 +246727,42 @@
           "protocol_version",
           "measured_value",
           "measured_unit"
+        ]
+      },
+      "ClinicalScreeningObservationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observation_group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "review_state": {
+            "type": "string"
+          },
+          "review_reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "observation_group_id",
+          "version_no",
+          "review_state",
+          "review_reason_codes",
+          "replayed"
         ]
       },
       "CorrectScreeningObservationDto": {
@@ -243870,6 +246844,34 @@
           "recipient_ref",
           "purpose_code",
           "minimum_summary"
+        ]
+      },
+      "ClinicalReferralView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "dispatch_state": {
+            "type": "string"
+          },
+          "follow_up_state": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "version_no",
+          "dispatch_state",
+          "follow_up_state",
+          "replayed"
         ]
       },
       "UpdateClinicalReferralDto": {
@@ -243959,6 +246961,47 @@
           "payer_ref"
         ]
       },
+      "ClinicalObligationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "service_item_ref": {
+            "type": "string"
+          },
+          "currency_code": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Two-decimal money string"
+          },
+          "payer_ref": {
+            "type": "string"
+          },
+          "obligation_state": {
+            "type": "string"
+          },
+          "dispatch_state": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "service_item_ref",
+          "currency_code",
+          "amount",
+          "payer_ref",
+          "obligation_state",
+          "dispatch_state",
+          "replayed"
+        ]
+      },
       "RecordMedicationOrderDto": {
         "type": "object",
         "properties": {
@@ -243994,6 +247037,43 @@
           "medication_ref",
           "dose_instruction_ref",
           "safety_review_ref"
+        ]
+      },
+      "ClinicalMedicationOrderView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "order_group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "medication_ref": {
+            "type": "string"
+          },
+          "dose_instruction_ref": {
+            "type": "string"
+          },
+          "safety_review_ref": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "order_group_id",
+          "version_no",
+          "medication_ref",
+          "dose_instruction_ref",
+          "safety_review_ref",
+          "replayed"
         ]
       },
       "MedicationSafetyCheckDto": {
@@ -244046,6 +247126,29 @@
           "intent_id",
           "order_version",
           "checks"
+        ]
+      },
+      "ClinicalMedicationAdministrationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "administered"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "outcome",
+          "replayed"
         ]
       },
       "CreateImmunizationDto": {
@@ -288264,6 +291367,47 @@
           "blocks"
         ]
       },
+      "ProfileUnsupportedClaimView": {
+        "type": "object",
+        "properties": {
+          "block_index": {
+            "type": "integer"
+          },
+          "term": {
+            "type": "string"
+          },
+          "dimension": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "block_index",
+          "term",
+          "dimension",
+          "subject"
+        ]
+      },
+      "ProfileClaimsCheckView": {
+        "type": "object",
+        "properties": {
+          "checked_blocks": {
+            "type": "integer"
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileUnsupportedClaimView"
+            }
+          }
+        },
+        "required": [
+          "checked_blocks",
+          "unsupported"
+        ]
+      },
       "CohortProfilesBudgetDeviceDto": {
         "type": "object",
         "properties": {
@@ -288378,6 +291522,52 @@
           "unit",
           "owner",
           "evidence_ref"
+        ]
+      },
+      "ProfilePerformanceBudgetView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profile_key": {
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "percentile": {
+            "type": "integer"
+          },
+          "sample_size": {
+            "type": "integer"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "profile_key",
+          "metric",
+          "value",
+          "unit",
+          "percentile",
+          "sample_size",
+          "request_digest",
+          "created_at"
         ]
       },
       "CohortProfilesLocaleChecksDto": {
@@ -288533,6 +291723,43 @@
           "journeys"
         ]
       },
+      "ProfileLocaleAdmissionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "translation_key_version": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "locale",
+          "surface",
+          "outcome",
+          "translation_key_version",
+          "request_digest",
+          "created_at"
+        ]
+      },
       "CohortProfilesSignalFieldDto": {
         "type": "object",
         "properties": {
@@ -288670,6 +291897,156 @@
           "missing_signal_after_seconds"
         ]
       },
+      "OpsSignalInventoryView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inventory_type": {
+            "type": "string"
+          },
+          "journey": {
+            "type": "string"
+          },
+          "signal_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "inventory_type",
+          "journey",
+          "signal_name",
+          "status",
+          "request_digest",
+          "created_at"
+        ]
+      },
+      "OpsSignalOutcomeCountView": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outcome",
+          "count"
+        ]
+      },
+      "OpsJourneySignalView": {
+        "type": "object",
+        "properties": {
+          "signal_name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "alert_owner": {
+            "type": "string"
+          },
+          "runbook_ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OBSERVED",
+              "MISSING",
+              "UNKNOWN"
+            ]
+          },
+          "alerting": {
+            "type": "boolean"
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "state_age_seconds": {
+            "type": "integer",
+            "nullable": true
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsSignalOutcomeCountView"
+            }
+          }
+        },
+        "required": [
+          "signal_name",
+          "unit",
+          "alert_owner",
+          "runbook_ref",
+          "state",
+          "alerting",
+          "last_seen",
+          "state_age_seconds",
+          "outcomes"
+        ]
+      },
+      "OpsSignalDropCountView": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "count"
+        ]
+      },
+      "OpsJourneySignalsView": {
+        "type": "object",
+        "properties": {
+          "journey": {
+            "type": "string"
+          },
+          "window_seconds": {
+            "type": "integer"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsJourneySignalView"
+            }
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsSignalDropCountView"
+            }
+          }
+        },
+        "required": [
+          "journey",
+          "window_seconds",
+          "signals",
+          "drops"
+        ]
+      },
       "CohortProfilesSignatureDto": {
         "type": "object",
         "properties": {
@@ -288716,6 +292093,65 @@
           "signatures"
         ]
       },
+      "ReleaseManifestView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "manifest_digest": {
+            "type": "string"
+          },
+          "predecessor_digest": {
+            "type": "string",
+            "nullable": true
+          },
+          "cohort_key": {
+            "type": "string"
+          },
+          "profile_key": {
+            "type": "string"
+          },
+          "profile_version": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state_changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "sequence",
+          "manifest_digest",
+          "predecessor_digest",
+          "cohort_key",
+          "profile_key",
+          "profile_version",
+          "state",
+          "created_at",
+          "state_changed_at",
+          "request_digest"
+        ]
+      },
       "CohortProfilesTransitionDto": {
         "type": "object",
         "properties": {
@@ -288755,6 +292191,190 @@
           "target_state",
           "expected_state",
           "signatures"
+        ]
+      },
+      "ReleaseManifestHistoryEntryView": {
+        "type": "object",
+        "properties": {
+          "from_state": {
+            "type": "string",
+            "nullable": true
+          },
+          "to_state": {
+            "type": "string"
+          },
+          "receipt_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "from_state",
+          "to_state",
+          "receipt_digest",
+          "created_at"
+        ]
+      },
+      "ReleaseManifestListItemView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "manifest_digest": {
+            "type": "string"
+          },
+          "predecessor_digest": {
+            "type": "string",
+            "nullable": true
+          },
+          "cohort_key": {
+            "type": "string"
+          },
+          "profile_key": {
+            "type": "string"
+          },
+          "profile_version": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state_changed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseManifestHistoryEntryView"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "environment",
+          "sequence",
+          "manifest_digest",
+          "predecessor_digest",
+          "cohort_key",
+          "profile_key",
+          "profile_version",
+          "state",
+          "created_at",
+          "state_changed_at",
+          "transitions"
+        ]
+      },
+      "ReleaseVerificationFailureView": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "outcome_code": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "action",
+          "outcome_code",
+          "created_at"
+        ]
+      },
+      "ReleaseManifestPageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseManifestListItemView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "verification_failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseVerificationFailureView"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "verification_failures"
+        ]
+      },
+      "CohortMemberView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cohort_key": {
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "cohort_key",
+          "tenant_id",
+          "status",
+          "created_at"
+        ]
+      },
+      "CohortMemberPageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CohortMemberView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "AssetStockMovementDto": {
@@ -317022,6 +320642,90 @@
           "irreversible_disclosure_acknowledged"
         ]
       },
+      "AuditExportSnapshotView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "READY",
+              "EXPIRED"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "TENANT"
+            ]
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "upper_sequence": {
+            "type": "integer"
+          },
+          "declared_total": {
+            "type": "integer"
+          },
+          "completeness": {
+            "type": "string"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "manifest_digest": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The signed export manifest as stored"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "purpose",
+          "scope_kind",
+          "organization_id",
+          "window_start",
+          "window_end",
+          "upper_sequence",
+          "declared_total",
+          "completeness",
+          "policy_version",
+          "manifest_digest",
+          "manifest",
+          "expires_at",
+          "created_at"
+        ]
+      },
       "SecurityAuditVerifyDto": {
         "type": "object",
         "properties": {
@@ -317048,6 +320752,54 @@
             "description": "Live range end (at most 100,000 facts per call)"
           }
         }
+      },
+      "AuditVerificationView": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "BROKEN"
+            ]
+          },
+          "fact_count": {
+            "type": "integer",
+            "description": "VERIFIED only: facts covered"
+          },
+          "head_hash": {
+            "type": "string",
+            "description": "VERIFIED only: chain head hash"
+          },
+          "break_class": {
+            "type": "string",
+            "enum": [
+              "MUTATION",
+              "INSERTION",
+              "DELETION",
+              "REORDER",
+              "TRUNCATION_TAIL",
+              "TRUNCATION_HEAD",
+              "ROLLBACK",
+              "CHECKPOINT_INVALID",
+              "MANIFEST_MISMATCH"
+            ],
+            "description": "BROKEN only: class of the first break"
+          },
+          "sequence": {
+            "type": "integer",
+            "nullable": true,
+            "description": "BROKEN only: sequence of the first break, when known"
+          },
+          "index": {
+            "type": "integer",
+            "nullable": true,
+            "description": "BROKEN only: position in the manifest, when known"
+          }
+        },
+        "required": [
+          "status"
+        ]
       },
       "SecurityAuditRequestGrantDto": {
         "type": "object",
@@ -317092,6 +320844,64 @@
           "purpose",
           "purpose_reference",
           "duration_minutes"
+        ]
+      },
+      "AuditAccessGrantView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grantee_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_APPROVAL",
+              "ACTIVE",
+              "EXPIRED",
+              "REVOKED"
+            ]
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "grantee_id",
+          "purpose",
+          "status",
+          "requested_at",
+          "approved_at",
+          "expires_at",
+          "revoked_at"
         ]
       },
       "SecurityAuditApproveGrantDto": {
@@ -322507,6 +326317,120 @@
           "message"
         ]
       },
+      "SyncConflictResolutionEntryView": {
+        "type": "object",
+        "properties": {
+          "resolution_version": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resolver_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authored_version": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "server_version": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "resolution_version",
+          "action",
+          "resolver_id",
+          "intent_id",
+          "authored_version",
+          "server_version",
+          "resolved_at"
+        ]
+      },
+      "SyncConflictView": {
+        "type": "object",
+        "properties": {
+          "conflict_version": {
+            "type": "string",
+            "enum": [
+              "FR-021.v1"
+            ]
+          },
+          "conflict_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_class": {
+            "type": "string"
+          },
+          "authored_version": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "server_version": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "server_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED"
+            ]
+          },
+          "resolution_version": {
+            "type": "integer"
+          },
+          "resolutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncConflictResolutionEntryView"
+            }
+          }
+        },
+        "required": [
+          "conflict_version",
+          "conflict_id",
+          "intent_id",
+          "operation_id",
+          "record_id",
+          "conflict_class",
+          "authored_version",
+          "server_version",
+          "server_updated_at",
+          "state",
+          "resolution_version",
+          "resolutions"
+        ]
+      },
       "SyncConflictResolutionDto": {
         "type": "object",
         "properties": {
@@ -322541,6 +326465,71 @@
           "intent_id",
           "idempotency_key",
           "action"
+        ]
+      },
+      "SyncConflictResolutionView": {
+        "type": "object",
+        "properties": {
+          "conflict_version": {
+            "type": "string",
+            "enum": [
+              "FR-021.v1"
+            ]
+          },
+          "conflict_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resolution_version": {
+            "type": "integer"
+          },
+          "next_resolution_version": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resolver_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authored_version": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "server_version": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published": {
+            "type": "boolean",
+            "enum": [
+              false
+            ],
+            "description": "A resolution never publishes a grade"
+          }
+        },
+        "required": [
+          "conflict_version",
+          "conflict_id",
+          "resolution_version",
+          "next_resolution_version",
+          "action",
+          "resolver_id",
+          "intent_id",
+          "authored_version",
+          "server_version",
+          "resolved_at",
+          "published"
         ]
       },
       "NativeOfflineJourneysErrorBodyDto": {
@@ -322932,6 +326921,47 @@
           "repair_kind",
           "unsynced_count",
           "disclosed_rpo"
+        ]
+      },
+      "SyncRepairAdvisoryView": {
+        "type": "object",
+        "properties": {
+          "advisory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repair_kind": {
+            "type": "string"
+          },
+          "unsynced_count": {
+            "type": "integer"
+          },
+          "disclosed_rpo": {
+            "type": "string"
+          },
+          "acknowledged_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recovery_of_lost_bytes": {
+            "type": "string",
+            "enum": [
+              "NOT_CLAIMED"
+            ]
+          }
+        },
+        "required": [
+          "advisory_id",
+          "intent_id",
+          "repair_kind",
+          "unsynced_count",
+          "disclosed_rpo",
+          "acknowledged_at",
+          "recovery_of_lost_bytes"
         ]
       },
       "SyncDatasetCapacityDto": {
@@ -324013,6 +328043,72 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "SyncBatchItemView": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REJECTED",
+              "PENDING",
+              "CONFLICTED",
+              "INDETERMINATE",
+              "UNAUTHORIZED",
+              "UNSUPPORTED_VERSION",
+              "CHANGED_AUTHORITY"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable error code of a refused item"
+          }
+        },
+        "required": [
+          "intent_id",
+          "status"
+        ]
+      },
+      "SyncIntentStatusView": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "PENDING",
+              "CONFLICTED",
+              "CHANGED_AUTHORITY"
+            ]
+          },
+          "operation_id": {
+            "type": "string"
+          },
+          "record_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Present only when status is CONFLICTED"
+          }
+        },
+        "required": [
+          "intent_id",
+          "status",
+          "operation_id",
+          "record_id"
         ]
       },
       "ReleaseControlAdmitManifestDto": {
@@ -328547,6 +332643,54 @@
           "pwa_mode",
           "retains_nothing",
           "journeys"
+        ]
+      },
+      "PreloadDatasetPolicyView": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "integer"
+          },
+          "max_age_hours": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Owner-decided maximum age in hours; null while unset"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_AUTHORIZED_SCOPE",
+                "CAPACITY_CAP_REACHED",
+                "EXPIRY_POLICY_UNSET",
+                "PARTIAL_PAGE",
+                "LEASE_UNAVAILABLE",
+                "SCOPE_REVOKED",
+                "SCOPE_NARROWED",
+                "CURSOR_GAP",
+                "LEASE_EXPIRED",
+                "LEASE_REVOKED"
+              ]
+            }
+          }
+        },
+        "required": [
+          "dataset_id",
+          "schema_version",
+          "max_age_hours",
+          "status",
+          "reasons"
         ]
       },
       "ImportHistoryItemDto": {
@@ -341747,6 +345891,194 @@
           "complete"
         ]
       },
+      "PrivacyRightsCaseViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "case_type": {
+            "type": "string",
+            "enum": [
+              "ACCESS",
+              "PORTABILITY",
+              "CORRECTION",
+              "RESTRICTION",
+              "OBJECTION",
+              "ERASURE"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "IDENTITY_VERIFIED",
+              "DECIDED",
+              "FULFILLING",
+              "CLOSED",
+              "APPEALED"
+            ]
+          },
+          "intake_channel": {
+            "type": "string",
+            "enum": [
+              "SCHOOL_OFFICE",
+              "WRITTEN_LETTER",
+              "EMAIL",
+              "PHONE",
+              "ASSISTED_IN_PERSON",
+              "SELF_SERVICE"
+            ]
+          },
+          "requester_authority": {
+            "type": "string",
+            "enum": [
+              "SUBJECT",
+              "REPRESENTATIVE",
+              "CONTROLLER_INSTRUCTION",
+              "UNRELATED",
+              "UNVERIFIED"
+            ]
+          },
+          "subject_ref": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "intake_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Reason the subject gave at intake (self-service)"
+          },
+          "jurisdiction_policy_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "intake_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "identity_verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "clock_origin_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "PARTIAL",
+              "DENIED"
+            ],
+            "nullable": true
+          },
+          "decision_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "appeal_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "number"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "case_type",
+          "status",
+          "intake_channel",
+          "requester_authority",
+          "subject_ref",
+          "intake_reason",
+          "jurisdiction_policy_version",
+          "intake_at",
+          "identity_verified_at",
+          "clock_origin_at",
+          "deadline_at",
+          "decision",
+          "decision_reason",
+          "appeal_reason",
+          "version",
+          "created_at",
+          "updated_at",
+          "closed_at"
+        ]
+      },
+      "PrivacyIdCursorPageMetaView": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "PrivacyRightsCasePageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRightsCaseViewDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PrivacyIdCursorPageMetaView"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
       "PrivacyVerifyRightsCaseDto": {
         "type": "object",
         "properties": {
@@ -341909,6 +346241,47 @@
           "outcome"
         ]
       },
+      "PrivacyWorkItemAttemptView": {
+        "type": "object",
+        "properties": {
+          "store": {
+            "type": "string",
+            "enum": [
+              "DATABASE",
+              "AUTH",
+              "STORAGE",
+              "SEARCH",
+              "CACHE",
+              "DEVICE",
+              "PROVIDER",
+              "BACKUP",
+              "TOMBSTONE"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "DONE",
+              "FAILED",
+              "EXCEPTED"
+            ]
+          },
+          "retries": {
+            "type": "integer"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "False when the attempt id was already recorded (replay)"
+          }
+        },
+        "required": [
+          "store",
+          "state",
+          "retries",
+          "changed"
+        ]
+      },
       "PrivacyCloseRightsCaseDto": {
         "type": "object",
         "properties": {
@@ -341932,6 +346305,57 @@
           "expected_version",
           "notice",
           "appeal_path"
+        ]
+      },
+      "PrivacyClosureCopyView": {
+        "type": "object",
+        "properties": {
+          "store": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "lawful_exception_ref": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "store",
+          "state",
+          "lawful_exception_ref"
+        ]
+      },
+      "PrivacyRightsCaseClosureView": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CLOSED"
+            ]
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyClosureCopyView"
+            }
+          }
+        },
+        "required": [
+          "case_id",
+          "status",
+          "closed_at",
+          "copies"
         ]
       },
       "PrivacyCorrectionPropagationDto": {
@@ -342001,6 +346425,57 @@
           "superseded_fact_ref",
           "new_fact_ref",
           "reason"
+        ]
+      },
+      "PrivacyCorrectionPropagationView": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "state"
+        ]
+      },
+      "PrivacyCorrectionLinkView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fact_domain": {
+            "type": "string"
+          },
+          "superseded_fact_ref": {
+            "type": "string"
+          },
+          "new_fact_ref": {
+            "type": "string"
+          },
+          "propagation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyCorrectionPropagationView"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "fact_domain",
+          "superseded_fact_ref",
+          "new_fact_ref",
+          "propagation",
+          "created_at"
         ]
       },
       "PrivacyRightsExportWithholdingDto": {
@@ -342325,6 +346800,97 @@
           "data_classes"
         ]
       },
+      "PrivacyRestrictionExceptionView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "operation"
+        ]
+      },
+      "PrivacyRestrictionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "case_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "data_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRestrictionExceptionView"
+            }
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lifted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lift_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "case_id",
+          "subject_ref",
+          "purpose",
+          "data_classes",
+          "exceptions",
+          "effective_from",
+          "lifted_at",
+          "lift_reason",
+          "version",
+          "created_at"
+        ]
+      },
       "PrivacyLiftRestrictionDto": {
         "type": "object",
         "properties": {
@@ -342341,6 +346907,24 @@
         "required": [
           "expected_version",
           "reason"
+        ]
+      },
+      "PrivacyRestrictionPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRestrictionView"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PrivacyIdCursorPageMetaView"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "PrivacyCheckRestrictionDto": {

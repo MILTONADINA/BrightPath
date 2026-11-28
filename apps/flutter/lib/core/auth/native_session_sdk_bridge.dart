@@ -138,6 +138,14 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
 
   @override
   Future<void> removeFromSdk() async {}
+
+  /// D4 / O4: the legacy plaintext migration creates the entry, so it is held
+  /// to the sign-in rule. A disabled build makes no channel call and adopts
+  /// nothing; software or unknown adopts nothing (the plaintext is still
+  /// scrubbed by the caller).
+  @override
+  Future<bool> admitsLegacyAdoption() async =>
+      _activation.enabled && (await keyHardwareLevel()).admitsPersistence;
 }
 
 /// Why a native sign-in is refused. Both route the user to the portal/PWA.

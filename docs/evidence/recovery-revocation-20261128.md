@@ -1,0 +1,198 @@
+# Recovery revocation: every other session ends, provider sessions included (2026-11-28)
+
+Follows section 4 of `live-defects-from-old-reviews-20261128.md` and the
+verifier's findings on fix 4. Lanes: `backend/**`, `docs/**`. No controller or
+DTO changed, so `backend/openapi.json` needs no regeneration.
+
+## What the specs require
+
+- `features/feature-42-web-native-credentials.md:110` (FR-016): "Password
+  reset or change, account or tenant suspension, role removal and recovery
+  MUST revoke or fence the applicable provider and BFF sessions at the
+  configured scope without deleting unrelated principal history".
+- `features/feature-42-web-native-credentials.md:689` (AC
+  BP-BLUEPRINT-0124-R01-AC-001): "subsequent protected actions on web and
+  native observe the configured revocation scope".
+- `features/feature-05-auth-ceremonies.md:187`: "the winner gets one coherent
+  session rotation and all other sessions end".
+- `docs/architecture/ADR/ADR-012-NATIVE-SESSION-CUSTODY.md:525` (F10):
+  "native logout sets the cutoff and calls provider revoke; a token minted by
+  refresh after the cutoff is rejected".
+
+## 1. Provider sessions end, and a refreshed older session is fenced
+
+Wrong: the identity-wide cutoff compared the token's `iat`. A native session
+the backend never recorded could refresh at the provider after the cutoff and
+get a token with a newer `iat`, which the cutoff accepted.
+
+Fence: a cutoff now compares the session's authentication time,
+`sessionAuthenticatedAtSeconds` in `backend/src/auth/session-tracking.helper.ts`.
+That is the minimum of `iat` and every `amr[].timestamp`. A refresh issues a
+new `iat` but keeps the session's `amr` timestamps. The value is used by the
+pre-scope gate (`bearer-pre-scope-revocation.helper.ts`), by the strategy
+principal (`supabase.strategy.ts`) and by both snapshot-principal paths
+(`request-authorization-snapshot.helper.ts`; `SnapshotPrincipal.iat` carries
+it, so the triaged `profiles.findUnique` stays at line 209).
+
+Provider revoke: `endAllProviderSessions`
+(`backend/src/auth/provider-session-revocation.helper.ts`) runs
+`DELETE FROM auth.sessions WHERE user_id = $1`. The native logout adapter
+(`NativeOnlineProviderRevoker`, `POST /auth/v1/logout?scope=local`) cannot be
+reused here, for two reasons:
+
+- It needs the session's own access token.
+- GoTrue's logout is JWT-bound: auth-js `GoTrueAdminApi.js:67`,
+  `async signOut(jwt, scope = ...)`. The admin API has no route that signs out
+  another identity, and BrightPath holds no native token.
+
+Deleting `auth.sessions` is what GoTrue's global logout does, and the GDPR
+erasure path already does it (`gdpr-identity-erasure.helper.ts:106`). The
+refresh tokens go with the sessions through `ON DELETE CASCADE`. That cascade
+comes from GoTrue's schema. The PGlite fixture reproduces it, but it was not
+checked against a live GoTrue in this session.
+
+If the provider revoke fails, recovery still completes. It emits
+`ceremony provider revocation pending` / `PROVIDER_REVOCATION_FAILED`, and the
+authentication-time fence keeps refusing the older sessions.
+
+Behaviour change to review: every `revokeAllUserSessions` cutoff now refuses
+refreshed tokens of older sessions. That covers sign-out-everywhere, lockout,
+offboarding, role removal, factor removal and password change. Before this
+change, a refresh brought any of those sessions back.
+
+## 2. Fence first
+
+`RecoveryCeremony.complete` now runs these steps in order:
+
+1. claim
+2. fence: BFF `revokeAll`, then `fenceCredentialChange`
+3. `setPassword`
+4. fence again
+5. consume the link
+6. provider revoke
+
+If the first fence fails, the claim fails. The password is never written and
+the link is not consumed.
+
+Why this order cannot lock a user out permanently:
+
+- The fence only ends sessions. It does not change the credential, disable the
+  account, ban the identity or consume the link.
+- If the password write then fails, the account keeps its old password. The
+  link stays claimable by the same intent: `CeremonyLinkStore.claim` accepts
+  the same `claim_intent_id`, up to 3 attempts. A new link can also be issued.
+- So the user can retry, or sign in with the old password. Both paths are
+  proved below.
+
+The second fence ends any session opened with the old password between the
+first fence and the write.
+
+## 3. Trusted devices (deny by default)
+
+No document defines what recovery does to `trusted_devices`. The command
+`grep -c -i "trusted_devices\|trusted device\|remembered device"` returns 0
+for `SECURITY_SPEC.md`, `feature-05` and `feature-42`. The closest sentences:
+
+- `feature-42-web-native-credentials.md:109` (FR-015): "Revocation of one or
+  all selected sessions and device registrations MUST be a durable backend
+  transition".
+- `feature-05-auth-ceremonies.md:106` (FR-004): "replay, downgrade, factor
+  loss, clock/device change, ... MUST revoke elevation predictably".
+
+Choice: the fence deletes the identity's trusted devices in the same
+transaction as the cutoff (`backend/src/auth/credential-change-fence.helper.ts`).
+A device trusted to skip the second factor must not keep doing so after the
+credential it was trusted with has been recovered. This is a deny-by-default
+decision, not a documented requirement.
+
+## 4. The recovering user's new session survives
+
+The link is consumed only after both fences have committed. A `REPLAYED` claim
+(lost response) therefore reconciles without revoking anything. Revoking again
+would end the session the user opened with the new password. An overlapping
+same-intent call that loses the completion also returns before the provider
+revoke.
+
+The verifier's unit case "a replay ... re-runs the bearer cutoff" now asserts
+the opposite, and the reason is written in the test.
+
+## 5. Sweep of the other FR-016 triggers (INV-VERIFY-013)
+
+| Trigger | Provider sessions | BFF sessions | Evidence / change |
+|---|---|---|---|
+| Password change | Fixed: ended (`endAllProviderSessions`) and fenced on authentication time | Fixed: revoked before and after the write | `users.service.ts:184` calls `changePasswordBehindFence` (`security/factor-removal-revocation.helper.ts`). It wrote the password first before this change. |
+| Account suspension | Fenced by status on every request (`supabase.strategy.ts:208`); provider ban after commit on deprovision (`users-deprovision.helper.ts:265`) | Revoked on deprovision (`users-deprovision.helper.ts:254` → `revokeBffSessionsForScope`) | The suspension edge itself is disabled: `identity-account-status.rules.ts:23-25` `ALLOWED_STATUS_EDGES = Object.freeze([])`; `identity-account.service.ts:142` "Unreachable while ALLOWED_STATUS_EDGES is empty". No change. |
+| Tenant suspension | Fenced: lifecycle state on every request (`supabase.strategy.ts:144`, `:223`; LifecycleBoundaryGuard) | Fenced: BFF tokens pass the same strategy | `fr-016-password-change-role-removal-revokes.spec.ts:106` "FR-016 \"revoke or fence\" is met by that fence". No change. |
+| Role removal | Fenced by the tenant cutoff, now compared on authentication time | Revoked in the tenant (`session-elevation.store.ts:159` → `revokeTenantBffSessionsInTransaction`) | Callers: `principal-hod-assignment.helper.ts:121`, `principal-transfer-role.helper.ts:81`, `role-context-delete.helper.ts:40`, `user-role-set-replacement.helper.ts:137`. Provider sessions are not ended because the identity keeps its other tenants. No change. |
+
+Left as is, recorded: the feature-05 recovery path
+`auth-ceremonies/recovery-completion.service.ts` has the same flaw. It sets
+the password first (`:132`), then runs `bff_revoke_all` (`:159`), then the
+provider revoke (`:170`), and has no bearer cutoff. It cannot run in this
+build: `auth-ceremonies.module.ts:58` binds `UnavailableIdentityProvider`, so
+`setPassword` always answers `unavailable`. It must go through
+`fenceCredentialChange` before any adapter is bound.
+
+## Proof
+
+Real PGlite runs in a child process (`fr-016-recovery-revocation.pglite-runner.cjs`,
+driven by `fr-016-recovery-revocation.pglite.spec.ts`). It uses:
+
+- the production runtime wiring and the real `CeremonyLinkStore`, with the
+  real link table from the migration;
+- the real BFF store on `20260906020000_durable_bff_sessions.sql`;
+- real `revokeAllUserSessions`, the pre-scope gate and `recordUserSession`.
+
+GoTrue is faked only at its HTTP edge (the `GoTrueCeremonyProvider` transport)
+and by its own session tables. Cases:
+
+- every pre-recovery session (recorded bearer, unrecorded native, BFF) is
+  refused, and the native refresh is refused;
+- a failed provider revoke still leaves the fence holding: the refreshed
+  token has `iat` after the cutoff and is refused;
+- a refresh in flight during recovery (native and BFF) ends refused;
+- the new session works, and survives a replay of the completed recovery;
+- a fence failure before the password change leaves `auth.users` unchanged,
+  `setPassword` is never called, and the same intent then completes;
+- a password-write failure leaves no session, the old password still signs
+  in, and the user retries;
+- a session opened with the old password during the change ends;
+- trusted devices are cleared.
+
+Mutation proofs, each restored with `git show HEAD:path > path`:
+
+- Provider revoke and authentication-time fence both removed: "every
+  pre-recovery session ..." fails with "native refresh refused at the
+  provider".
+- Fence alone removed: "a provider revoke that fails still leaves the fence
+  holding" fails with "refreshed token of the older session refused".
+- First fence removed (order swapped back): "a revocation failure before the
+  password change leaves the old password unchanged" fails with "the provider
+  password write never ran".
+- Replay revokes again: "the session the recovered user opens survives a
+  replay ..." fails with "This session has been signed out."
+
+Assertions changed because they pinned the old, wrong behaviour:
+
+- `fr-016-recovery-revokes-every-session-store.spec.ts`: bearer cutoff called
+  1 → 2 times; the replay case inverted.
+- `bp-identity-recovery-001-no-mfa-bypass.spec.ts`: `revokeAll` 1 → 2 times.
+- `web-ceremonies.runtime.cov.spec.ts`: three cases now expect the fence
+  before the write.
+- `users.service.cov.spec.ts`: asserts the fenced helper.
+
+## Residual risk
+
+- An access token issued before recovery still reaches Supabase APIs directly
+  under RLS until it expires. The NestJS cutoff does not stop that; see
+  ADR-012 T10.
+- The fence relies on GoTrue keeping `amr` timestamps across a refresh. The
+  fixture models this. It was not observed against a live GoTrue here.
+- Second resolution: `iat`/`amr` are whole seconds and the cutoff is in
+  milliseconds, so a session that authenticates in the same second as the
+  cutoff is refused. This was already true of `iat`.
+- Open question: the `users.controller.ts:136` comment says to keep "the CALLER'S
+  OWN session alive" after a forced password change. Since
+  `endAssuranceAfterPasswordChange`, the identity-wide fence has ended the
+  caller's session too, and this change keeps that. FR-016 has no exception
+  for the caller.

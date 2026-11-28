@@ -9,14 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiConflictResponse,
-  ApiHeader,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -26,17 +19,24 @@ import { ReleaseControlRoute } from '../common/decorators/release-control-route.
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { requestActorId } from '../common/request-identity';
 import { ReleaseControlService } from './release-control.service';
-import { ReleaseControlOperation, requireReleaseControlCapability } from './release-control-capability.helper';
+import {
+  ReleaseControlOperation,
+  requireReleaseControlCapability,
+} from './release-control-capability.helper';
 import {
   ReleaseControlActivateDto,
   ReleaseControlAdmitManifestDto,
-  ReleaseControlDisableResultDto,
   ReleaseControlEmergencyDisableDto,
-  ReleaseControlReceiptDto,
-  ReleaseControlReceiptPageDto,
   ReleaseControlReceiptQueryDto,
   ReleaseControlRollbackDto,
 } from './dto/release-control.dto';
+import {
+  ActivateDocs,
+  AdmitDocs,
+  EmergencyDisableDocs,
+  ListReceiptsDocs,
+  RollbackDocs,
+} from './release-control.controller.swagger';
 
 type OperatorRequest = {
   user?: { sub?: string | null; tenant_id?: string | null };
@@ -65,28 +65,33 @@ export class ReleaseControlController {
   @Post('admissions')
   @HttpCode(200)
   @Throttle(SHORT_TIER)
-  @ApiOperation({ summary: 'Validate and admit a signed release manifest (catalogue op release.control.admit)' })
-  @ApiOkResponse({ type: ReleaseControlReceiptDto })
-  @ApiConflictResponse({ description: 'Intent reused with different content.' })
-  admit(@Req() req: OperatorRequest, @Body() dto: ReleaseControlAdmitManifestDto) {
+  @AdmitDocs()
+  admit(
+    @Req() req: OperatorRequest,
+    @Body() dto: ReleaseControlAdmitManifestDto,
+  ) {
     return this.service.admit(dto, operatorId(req, 'admit'));
   }
 
   @Post('activations')
   @HttpCode(200)
   @Throttle(SHORT_TIER)
-  @ApiOperation({ summary: 'Activate an admitted manifest (release.control.activate); fails closed without the TCB' })
-  @ApiOkResponse({ type: ReleaseControlReceiptDto })
-  activate(@Req() req: OperatorRequest, @Body() dto: ReleaseControlActivateDto) {
+  @ActivateDocs()
+  activate(
+    @Req() req: OperatorRequest,
+    @Body() dto: ReleaseControlActivateDto,
+  ) {
     return this.service.activate(dto, operatorId(req, 'activate'));
   }
 
   @Post('rollbacks')
   @HttpCode(200)
   @Throttle(SHORT_TIER)
-  @ApiOperation({ summary: 'Re-activate a previous compatible manifest (release.control.rollback)' })
-  @ApiOkResponse({ type: ReleaseControlReceiptDto })
-  rollback(@Req() req: OperatorRequest, @Body() dto: ReleaseControlRollbackDto) {
+  @RollbackDocs()
+  rollback(
+    @Req() req: OperatorRequest,
+    @Body() dto: ReleaseControlRollbackDto,
+  ) {
     return this.service.rollback(dto, operatorId(req, 'rollback'));
   }
 
@@ -94,18 +99,25 @@ export class ReleaseControlController {
   @HttpCode(200)
   @ReleaseControlRoute()
   @Throttle(SHORT_TIER)
-  @ApiOperation({ summary: 'Emergency disable (release.control.disable); pre-admitted local policy' })
-  @ApiOkResponse({ type: ReleaseControlDisableResultDto })
-  emergencyDisable(@Req() req: OperatorRequest, @Body() dto: ReleaseControlEmergencyDisableDto) {
-    return this.service.emergencyDisable(dto, operatorId(req, 'emergencyDisable'));
+  @EmergencyDisableDocs()
+  emergencyDisable(
+    @Req() req: OperatorRequest,
+    @Body() dto: ReleaseControlEmergencyDisableDto,
+  ) {
+    return this.service.emergencyDisable(
+      dto,
+      operatorId(req, 'emergencyDisable'),
+    );
   }
 
   @Get('receipts')
   @ReleaseControlRoute()
   @Throttle(SHORT_TIER)
-  @ApiOperation({ summary: 'List redacted release-control receipts (keyset, max 100)' })
-  @ApiOkResponse({ type: ReleaseControlReceiptPageDto })
-  listReceipts(@Req() req: OperatorRequest, @Query() query: ReleaseControlReceiptQueryDto) {
+  @ListReceiptsDocs()
+  listReceipts(
+    @Req() req: OperatorRequest,
+    @Query() query: ReleaseControlReceiptQueryDto,
+  ) {
     operatorId(req, 'listReceipts');
     return this.service.listReceipts(query);
   }
@@ -116,7 +128,10 @@ export class ReleaseControlController {
  * the role label never grants the operation, its capability does (deny by
  * default until OWNER-GRANT-001 is decided).
  */
-function operatorId(req: OperatorRequest, operation: ReleaseControlOperation): string {
+function operatorId(
+  req: OperatorRequest,
+  operation: ReleaseControlOperation,
+): string {
   if (!hasValidatedBffPrincipal(req)) {
     throw new ForbiddenException({
       code: 'AUTH.ROLE.INSUFFICIENT',

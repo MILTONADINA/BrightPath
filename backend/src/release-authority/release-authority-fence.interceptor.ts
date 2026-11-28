@@ -43,7 +43,9 @@ export class ReleaseAuthorityFenceInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
-    const request = context.switchToHttp().getRequest();
+    const request = context
+      .switchToHttp()
+      .getRequest<Record<string, unknown>>();
     // One flag per subscription: stage two is the authoritative admission, so
     // only an error thrown after the handler starts is a handler error.
     return defer(() => {

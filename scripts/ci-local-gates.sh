@@ -1879,8 +1879,12 @@ echo "     INV-CONC-005: auth-js and functions-js resolve ordinary failures as"
 echo "     { error }; rejection-only catch blocks cannot see them. The detector"
 echo "     parses every Portal and marketing production source, rejects unknown"
 echo "     SDK spellings and corpus shrinkage, and ratchets unchecked sites at zero."
+echo "     The recorded population is zero since ADR-005, so an independent text"
+echo "     witness fails if it finds an Auth/Functions call or client import there."
 node scripts/check-browser-supabase-resolved-errors.mjs --selftest \
-  && node scripts/check-browser-supabase-resolved-errors.mjs
+  && node scripts/check-browser-supabase-resolved-errors.mjs \
+  && node scripts/check-browser-supabase-zero-witness.mjs --selftest \
+  && node scripts/check-browser-supabase-zero-witness.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[46] Whole Nest request objects use runtime-validatable DTO classes."

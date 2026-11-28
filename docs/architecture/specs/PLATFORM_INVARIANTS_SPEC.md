@@ -5813,7 +5813,8 @@ result of `refreshSession()`; attaching only a promise rejection handler to
 before correctness-relevant work is recorded; or lowering the detector's call
 floor after deleting source, while unchecked/unknown sites remain, or against a
 stale method-inventory digest; or contracting a source-file floor by more than
-the files a reviewed ancestor revision holds and HEAD lost.
+the files a reviewed ancestor revision holds and HEAD lost; or a detector that
+sees no calls passing while a production source still holds one.
 
 **Why:** R122 found a revoked
 refresh token reported as refreshed, failed analytics delivery with an
@@ -5823,7 +5824,13 @@ increment during an Auth service failure.
 **Enforced by:**
 `scripts/check-browser-supabase-resolved-errors.mjs` with the identity-bound
 zero-debt ratchet in
-`scripts/.browser-supabase-resolved-errors-baseline` (gate `[45a]`), plus the
+`scripts/.browser-supabase-resolved-errors-baseline` (gate `[45a]`); a relevant
+call population that grows past its recorded floor fails until `--update`
+records it. Since ADR-005 both surfaces record zero relevant calls, and
+`scripts/check-browser-supabase-zero-witness.mjs` (gate `[45a]`) proves that
+zero independently: its own file walk and plain-text search fail the gate when
+the detector reports zero while an Auth or Functions call, namespace alias or
+Supabase client import exists in production sources. Plus the
 behavioral resolved-error cases collected by the Portal Vitest suite, including
 `apps/portal/src/tests/contexts/AuthContext.test.tsx`,
 `apps/portal/src/tests/lib/analytics.test.ts`, and

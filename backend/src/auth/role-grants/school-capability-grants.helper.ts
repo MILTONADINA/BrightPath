@@ -174,6 +174,10 @@ export async function schoolCapabilityGrants(
   const roles = holderRoles(rolesByCapability);
   if (roles.length === 0) return [];
   const read = await liveSchoolGrantRows(client, { ...input, roles });
+  // The answer carries no completeness flag and its callers decide sets from
+  // it ("exactly one leaf", the request organization scope): a read that hit
+  // its row cap (revocations are filtered after the cap) answers no grant.
+  if (!read.complete) return [];
   return expandGrants(read.rows, rolesByCapability);
 }
 

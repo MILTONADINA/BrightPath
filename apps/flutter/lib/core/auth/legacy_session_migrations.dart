@@ -74,14 +74,20 @@ Future<void> migrateLegacyPolicyEntry(NativeSessionEntryWriter writer) async {
 /// and scrub the plaintext copy. A failed transfer leaves its source intact so
 /// the explicit startup retry can recover; a plaintext copy that cannot be
 /// removed blocks admission.
+///
+/// D4 / O4: [admitsAdoption] (asked only when a plaintext copy exists) false
+/// means the copy is scrubbed but NOT adopted, so a software-only or unknown
+/// Keystore key never receives a refresh token from this migration.
 Future<void> migrateLegacyPlaintextSession({
   required SharedPreferences preferences,
   required String persistSessionKey,
   required NativeSessionEntryWriter writer,
+  Future<bool> Function()? admitsAdoption,
 }) async {
   final legacy = preferences.getString(persistSessionKey);
   if (legacy == null) return;
-  if (await writer.read() == null) {
+  final adopt = await admitsAdoption?.call() ?? true;
+  if (adopt && await writer.read() == null) {
     try {
       await writer.writeVerified(toRefreshOnlyRepresentation(legacy));
     } on StateError {

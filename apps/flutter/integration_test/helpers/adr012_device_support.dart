@@ -116,6 +116,8 @@ class FakeProvider implements HttpClientAdapter {
 }
 
 /// The authority over the REAL appSecureStorage, background (no-SDK) path.
+/// D1-D3/D5/D6 run on the test factory's fixed TEE key-level stand-in; only
+/// phase d4 builds its authority with the real PlatformKeyHardwareProbe.
 NativeSessionAuthority deviceAuthority(FakeProvider provider) =>
     NativeSessionAuthority(
       appSecureStorage,

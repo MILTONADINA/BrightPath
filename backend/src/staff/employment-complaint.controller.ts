@@ -27,6 +27,10 @@ import {
   CreateEmploymentComplaintDto,
   ListEmploymentComplaintsQueryDto,
 } from './dto/employment-complaint.dto';
+import {
+  EmploymentComplaintSupervisorPageView,
+  EmploymentComplaintView,
+} from './dto/employment-case-response.dto';
 
 /**
  * feature-16 FR-003: complaint intake and the supervisor minimum view. Intake is
@@ -51,7 +55,11 @@ export class EmploymentComplaintController {
   })
   @ApiResponse({ status: 400, description: 'Invalid input or no staff record' })
   @ApiResponse({ status: 409, description: 'Intake intent reuse conflict' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: EmploymentComplaintView,
+    description: 'Created',
+  })
   submit(
     @Body() dto: CreateEmploymentComplaintDto,
     @Req() req: RoleScopedRequest,
@@ -70,7 +78,11 @@ export class EmploymentComplaintController {
       'List complaints in scope for a supervisor: permitted minimum only, at most 100 per page',
   })
   @ApiResponse({ status: 400, description: 'Invalid pagination' })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: EmploymentComplaintSupervisorPageView,
+    description: 'OK',
+  })
   listForSupervisor(
     @Query() query: ListEmploymentComplaintsQueryDto,
     @Req() req: RoleScopedRequest,

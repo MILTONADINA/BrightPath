@@ -34,6 +34,11 @@ import { TertiaryWaitlistReleaseService } from './tertiary-waitlist-release.serv
 import { TertiaryWaitlistService } from './tertiary-waitlist.service';
 import { tertiaryActor } from './tertiary-scope.helper';
 import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
+import {
+  TertiaryWaitlistJoinView,
+  TertiaryWaitlistReleaseView,
+  TertiaryWaitlistResponseView,
+} from './dto/tertiary-admission-response.dto';
 
 /** Bounded waitlist offers under an explicit fairness policy (FR-006). */
 @ApiTags('Tertiary')
@@ -57,6 +62,7 @@ export class TertiaryWaitlistController {
     summary: 'Place a waitlisted application on the offering waitlist',
   })
   @ApiCreatedResponse({
+    type: TertiaryWaitlistJoinView,
     description: 'Waitlist position recorded (or replayed)',
   })
   join(
@@ -75,6 +81,7 @@ export class TertiaryWaitlistController {
     summary: 'Release one place: at most one current bounded offer',
   })
   @ApiOkResponse({
+    type: TertiaryWaitlistReleaseView,
     description:
       'Offer issued, or the winning offer when another worker issued it',
   })
@@ -100,6 +107,7 @@ export class TertiaryWaitlistController {
       'Record the response to a waitlist offer (idempotent; 409 when expired)',
   })
   @ApiOkResponse({
+    type: TertiaryWaitlistResponseView,
     description: 'Waitlist offer response recorded (or replayed)',
   })
   @ApiResponse({ status: 409, description: 'TERTIARY.OFFER.EXPIRED' })

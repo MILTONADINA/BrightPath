@@ -66,8 +66,7 @@ export class SaasPastDueService {
         providerHealth: await this.providerHealth.health(sub.tenant_id),
         nonCollectionEvidenceRef: dto.evidence_ref,
       });
-      if (!decision.allowed)
-        return { sub, refusals: decision.refusals as string[] };
+      if (!decision.allowed) return { sub, refusals: decision.refusals };
       const toVersion = await advanceSubscription(
         tx,
         sub,

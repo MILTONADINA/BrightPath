@@ -12,13 +12,11 @@ import {
 /** The release guard's own refusal, used as the reference response. */
 function guardRefusal(): DomainException {
   const reflector = { getAllAndOverride: () => 'ALUMNI_DIRECTORY_SEARCH' };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const guard = new AlumniDmOperationGuard(
     reflector as any,
     DEFAULT_ALUMNI_DM_ENABLED_OPERATIONS,
   );
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     guard.canActivate({ getHandler: () => null, getClass: () => null } as any);
   } catch (e) {
     return e as DomainException;
@@ -36,14 +34,12 @@ function refusalOf(fn: () => unknown): DomainException {
 }
 
 function controllerWith(findAllAlumni: jest.Mock) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return new AlumniController({ findAllAlumni } as any);
 }
 
 const REQ = {
   user: { tenant_id: 'tenant-1' },
   organizationScope: { tenantId: 'tenant-1', organizationIds: ['school-1'] },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as any;
 
 describe('alumni legacy directory (feature 45 FR-001 FR-002 US-45.1)', () => {
@@ -112,7 +108,6 @@ describe('alumni legacy directory (feature 45 FR-001 FR-002 US-45.1)', () => {
     );
     // refused even without a tenant: the refusal precedes every read.
     expect(() =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       controller.findAllAlumni({ user: {} } as any, { search: 'x' }),
     ).toThrow(
       expect.objectContaining({ code: ErrorCode.RELEASE_OPERATION_DISABLED }),

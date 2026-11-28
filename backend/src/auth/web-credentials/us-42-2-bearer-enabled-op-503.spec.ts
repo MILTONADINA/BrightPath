@@ -11,7 +11,6 @@ jest.mock('../bff-request-intake.guard', () => {
     __markBff: (req: object) => validated.add(req),
   };
 });
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { __markBff } = require('../bff-request-intake.guard') as {
   __markBff: (req: object) => void;
 };

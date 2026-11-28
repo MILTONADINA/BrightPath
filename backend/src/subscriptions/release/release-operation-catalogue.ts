@@ -191,8 +191,8 @@ export const ADR_007_ACCEPTED = false;
  */
 export const ACTIVE_RELEASE_PROFILE: ReleaseProfileSnapshot = Object.freeze({
   profile_id: 'NONE',
-  enabled_operation_ids: Object.freeze([]) as readonly string[],
-  granted_groups: Object.freeze([]) as readonly ReleaseAuthorityGroup[],
+  enabled_operation_ids: Object.freeze([]),
+  granted_groups: Object.freeze([]),
   signed_decision: false,
 });
 

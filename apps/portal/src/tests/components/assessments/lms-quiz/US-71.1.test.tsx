@@ -15,7 +15,7 @@ vi.mock('@/lib/api/subjects', () => ({ fetchSubjects: vi.fn(async () => [{ id: '
 vi.mock('@/lib/api/course-offering-api', () => ({ fetchCourseOfferingPage: vi.fn(async () => ({ data: [{ id: 'off1', course_code: 'BIO101', course_name: 'Cells' }] })) }));
 
 import QuizAuthoringPanel from '@/components/assessments/lms-quiz/QuizAuthoringPanel';
-import { anchorBody, anchorComplete } from '@/components/assessments/lms-quiz/QuizAnchorChooser';
+import { anchorBody, anchorComplete } from '@/components/assessments/lms-quiz/QuizAnchorChooser.helpers';
 import { policyFormErrors, toPolicyInput, EMPTY_POLICY_FORM } from '@/components/assessments/lms-quiz/quiz-policy-form';
 
 function wrap(ui: React.ReactElement) {

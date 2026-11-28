@@ -45,7 +45,7 @@ export async function resolveIctLeaves(
   }
   const scope = resolveIctCapabilityScope(
     await grants.listGrants(actor.tenantId, actor.actorId),
-    operation.capability as IctCapability,
+    operation.capability,
   );
   if (scopeIsEmpty(scope)) {
     logIctDenial(operation.operationId, 'capability_missing');

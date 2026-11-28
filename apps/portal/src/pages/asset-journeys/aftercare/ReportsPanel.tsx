@@ -29,8 +29,8 @@ import {
   OnlineOnlyBanner,
   PanelEmpty,
   PanelSkeleton,
-  isDenial,
 } from './AftercareStates';
+import { isDenial } from './AftercareStates.helpers';
 import { CustodyReportTable, StockReportUnavailable } from './CustodyReportTable';
 import { RegisterTable } from './RegisterTable';
 import { ReportFilters, type ReportFilterValues } from './ReportFilters';

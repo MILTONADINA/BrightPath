@@ -39,7 +39,6 @@ const valid = {
   },
   grade_levels: { findFirst: jest.fn().mockResolvedValue({ id: 'g1' }) },
 };
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const m = (p: unknown, model: string): any => (p as any)[model];
 const unique = () =>
   new Prisma.PrismaClientKnownRequestError('dup', {

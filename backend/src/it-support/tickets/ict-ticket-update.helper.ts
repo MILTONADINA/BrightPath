@@ -89,10 +89,11 @@ async function runTicketMutation(
     ? leafScopeWhere(ictScope(ctx, op.capability))
     : null;
   if (!granted) throw ictNotFound(op.operationId);
-  const ticket = (await prisma.ict_support_tickets.findFirst({
-    where: { id: ticketId, tenant_id: ctx.tenantId, AND: [granted] },
-    select: ICT_TICKET_SELECT,
-  })) as IctTicketRow | null;
+  const ticket: IctTicketRow | null =
+    await prisma.ict_support_tickets.findFirst({
+      where: { id: ticketId, tenant_id: ctx.tenantId, AND: [granted] },
+      select: ICT_TICKET_SELECT,
+    });
   if (!ticket) throw ictNotFound(op.operationId);
   const leafId = ticket.organization_id;
   const binding = {

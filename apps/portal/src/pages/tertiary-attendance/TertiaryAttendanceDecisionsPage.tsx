@@ -47,7 +47,7 @@ interface TabDef {
   render: (context: TertiaryDecisionContext) => JSX.Element;
 }
 
-export const TERTIARY_DECISION_TABS: TabDef[] = [
+const TERTIARY_DECISION_TABS: TabDef[] = [
   { key: 'summary', label: 'Summary', render: (c) => <AttendanceSummaryPanel context={c} /> },
   { key: 'decisions', label: 'Decisions', render: (c) => <EligibilityDecisionForm context={c} /> },
   { key: 'late-policy', label: 'Late policy', render: (c) => <LatePolicyPanel context={c} /> },

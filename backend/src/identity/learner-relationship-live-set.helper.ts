@@ -169,7 +169,7 @@ export async function resolveLiveLearnerSet(
         learner_id: row.learner_id,
         party_type: row.party_type as RelationshipPartyType,
         party_id: row.party_id,
-        purpose: row.purpose as RelationshipPurpose,
+        purpose: row.purpose,
         state: row.state as RelationshipState,
         effective_from: row.effective_from,
         effective_to: row.effective_to,

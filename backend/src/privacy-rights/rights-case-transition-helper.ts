@@ -52,7 +52,7 @@ export function planRightsWorkItems(
   dto: PrivacyDecideRightsCaseDto,
 ): PlannedRightsWorkItem[] {
   const holds = (dto.holds ?? []).map((h) => ({
-    store: h.store as RightsStore,
+    store: h.store,
     basisRef: h.basis_ref,
   }));
   if (caseType === 'ERASURE') return buildErasurePlan(holds);

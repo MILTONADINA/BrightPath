@@ -754,7 +754,6 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const scopes = { holds: jest.fn().mockResolvedValue(false) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return {
       svc: new AlumniMentorshipMeasuresService(prisma as any, scopes as any),
       prisma,
@@ -775,7 +774,6 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       },
       alumni_contributions: { groupBy: jest.fn() },
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const stats = await new AlumniStatsService(
       statsPrisma as any,
     ).getStatistics('t-1', TENANT_WIDE);

@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Query, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -11,24 +23,20 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { requireActorId } from '../common/require-actor-id';
-import { requireTenantId } from '../common/require-tenant-id';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { LMS_QUIZ_STAFF_ROLES, requireLmsIdempotencyKey, type LmsQuizJourneyRequest } from './lms-quiz-journey.helper';
+import {
+  LMS_QUIZ_STAFF_ROLES,
+  requireLmsIdempotencyKey,
+  type LmsQuizJourneyRequest,
+} from './lms-quiz-journey.helper';
 import { LmsQuizJourneyPublishService } from './lms-quiz-journey-publish.service';
 import { LmsQuizJourneyReadService } from './lms-quiz-journey-read.service';
 import { LmsQuizJourneyStaffService } from './lms-quiz-journey-staff.service';
-import {
-  LmsQuizJourneyAttemptDto,
-  LmsQuizJourneyAttemptListQueryDto,
-  LmsQuizJourneyExtensionDto,
-  LmsQuizJourneyListQueryDto,
-  LmsQuizJourneyPublicationDto,
-  LmsQuizJourneyPublishDto,
-  LmsQuizJourneyReconcileDto,
-} from './dto/lms-quiz-journey.dto';
+import * as dtos from './dto/lms-quiz-journey.dto';
+import * as doc from './lms-quiz-journey.controller.swagger';
+import * as routes from './lms-quiz-journey.controller.routes';
 
 /**
  * BPB-LMS-QUIZ-JOURNEY staff routes (feature 70), relative to /api/v1. Capability grants are
@@ -37,7 +45,7 @@ import {
  */
 @ApiTags('LMS Quiz Journey')
 @ApiBearerAuth('supabase-jwt')
-@ApiNotFoundResponse({ description: 'Unknown, foreign or unauthorized record (identical body)' })
+@ApiNotFoundResponse(doc.NOT_FOUND)
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(...LMS_QUIZ_STAFF_ROLES)
@@ -49,79 +57,72 @@ export class LmsQuizJourneyController {
   ) {}
 
   @Get('quizzes')
-  @ApiOperation({ summary: 'Staff list of published quizzes for assigned offerings (keyset, <= 100)' })
-  @ApiOkResponse({ description: 'Keyset page of LmsQuizJourneyQuizSummaryDto' })
-  listQuizzes(@Request() req: LmsQuizJourneyRequest, @Query() query: LmsQuizJourneyListQueryDto) {
-    return this.reads.listQuizzes(
-      requireActorId(req.user.sub), query, req.organizationScope, requireTenantId(req.user.tenant_id),
-    );
+  @ApiOperation(doc.LIST_QUIZZES_OPERATION)
+  @ApiOkResponse(doc.LIST_QUIZZES_OK)
+  listQuizzes(
+    @Request() req: LmsQuizJourneyRequest,
+    @Query() query: dtos.LmsQuizJourneyListQueryDto,
+  ) {
+    return routes.listQuizzes(this.reads, req, query);
   }
 
   @Get('quizzes/:id/attempts')
-  @ApiOperation({ summary: 'Attempts of one published version: state and timing, no answers' })
-  @ApiOkResponse({ description: 'Keyset page of LmsQuizJourneyAttemptDto' })
+  @ApiOperation(doc.LIST_ATTEMPTS_OPERATION)
+  @ApiOkResponse(doc.LIST_ATTEMPTS_OK)
   listAttempts(
     @Request() req: LmsQuizJourneyRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: LmsQuizJourneyAttemptListQueryDto,
+    @Query() query: dtos.LmsQuizJourneyAttemptListQueryDto,
   ) {
-    return this.reads.listAttempts(
-      requireActorId(req.user.sub), id, query, req.organizationScope, requireTenantId(req.user.tenant_id),
-    );
+    return routes.listAttempts(this.reads, req, id, query);
   }
 
   @Post('quizzes/:id/publish')
   @Throttle({ long: { ttl: 60_000, limit: 10 } })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Publish an immutable quiz version to the server-derived cohort (FR-001)' })
-  @ApiCreatedResponse({ type: LmsQuizJourneyPublicationDto })
-  @ApiUnprocessableEntityResponse({ description: 'LMS.QUIZ.NOT_PUBLISHABLE with every failing reason' })
-  @ApiConflictResponse({ description: 'STALE_BASE_VERSION or intent reused with a different request' })
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOperation(doc.PUBLISH_OPERATION)
+  @ApiCreatedResponse(doc.PUBLISH_CREATED)
+  @ApiUnprocessableEntityResponse(doc.PUBLISH_UNPROCESSABLE)
+  @ApiConflictResponse(doc.PUBLISH_CONFLICT)
   publish(
     @Request() req: LmsQuizJourneyRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsQuizJourneyPublishDto,
+    @Body() dto: dtos.LmsQuizJourneyPublishDto,
     @Headers('idempotency-key') key?: string,
-  ): Promise<LmsQuizJourneyPublicationDto> {
+  ): Promise<dtos.LmsQuizJourneyPublicationDto> {
     requireLmsIdempotencyKey(key);
-    return this.publishing.publish(
-      requireActorId(req.user.sub), id, dto, req.organizationScope, requireTenantId(req.user.tenant_id),
-    );
+    return routes.publish(this.publishing, req, id, dto);
   }
 
   @Post('attempts/:id/extensions')
   @Throttle({ long: { ttl: 60_000, limit: 10 } })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Reasoned, attributed accommodation extension; moves the deadline only by this record' })
-  @ApiCreatedResponse({ type: LmsQuizJourneyAttemptDto })
-  @ApiConflictResponse({ description: 'LMS.ATTEMPT.ALREADY_FINAL' })
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOperation(doc.EXTEND_OPERATION)
+  @ApiCreatedResponse(doc.EXTEND_CREATED)
+  @ApiConflictResponse(doc.EXTEND_CONFLICT)
   extend(
     @Request() req: LmsQuizJourneyRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsQuizJourneyExtensionDto,
+    @Body() dto: dtos.LmsQuizJourneyExtensionDto,
     @Headers('idempotency-key') key?: string,
-  ): Promise<LmsQuizJourneyAttemptDto> {
+  ): Promise<dtos.LmsQuizJourneyAttemptDto> {
     requireLmsIdempotencyKey(key);
-    return this.staff.extend(
-      requireActorId(req.user.sub), id, dto, req.organizationScope, requireTenantId(req.user.tenant_id),
-    );
+    return routes.extend(this.staff, req, id, dto);
   }
 
   @Post('attempts/:id/reconcile')
   @HttpCode(200)
   @Throttle({ long: { ttl: 60_000, limit: 10 } })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Reconcile an expired or indeterminate attempt to its original identity' })
-  @ApiOkResponse({ type: LmsQuizJourneyAttemptDto })
+  @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
+  @ApiOperation(doc.RECONCILE_OPERATION)
+  @ApiOkResponse(doc.RECONCILE_OK)
   reconcile(
     @Request() req: LmsQuizJourneyRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: LmsQuizJourneyReconcileDto,
+    @Body() dto: dtos.LmsQuizJourneyReconcileDto,
     @Headers('idempotency-key') key?: string,
-  ): Promise<LmsQuizJourneyAttemptDto> {
+  ): Promise<dtos.LmsQuizJourneyAttemptDto> {
     requireLmsIdempotencyKey(key);
-    return this.staff.reconcile(
-      requireActorId(req.user.sub), id, dto, req.organizationScope, requireTenantId(req.user.tenant_id),
-    );
+    return routes.reconcile(this.staff, req, id, dto);
   }
 }

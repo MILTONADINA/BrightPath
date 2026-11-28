@@ -27,9 +27,9 @@ export const GRANTED_ROLE = 'admin';
 
 /** Capability module with the four transfer grants given and no profile denial. */
 export function grantedCapabilitiesModule() {
-  const actual = jest.requireActual(
-    '../../common/capabilities/record-boundaries.capabilities',
-  );
+  const actual = jest.requireActual<
+    typeof import('../../common/capabilities/record-boundaries.capabilities')
+  >('../../common/capabilities/record-boundaries.capabilities');
   const grants: Record<string, string[]> = {};
   for (const op of Object.values(
     actual.RECORD_BOUNDARY_OPERATIONS as Record<string, string>,
@@ -192,37 +192,43 @@ export function makeTransferWorld(
     },
   };
 
-  const client: Row = new Proxy({} as Row, {
-    get(_target, delegate: string) {
-      if (delegate === 'then') return undefined;
-      if (delegate === '$executeRaw') return async () => 0;
-      if (delegate === '$transaction') {
-        return async (fn: (tx: unknown) => Promise<unknown>) => {
-          const snapshot = {
-            transfers: state.transfers.map((t) => ({ ...t })),
-            audits: [...state.audits],
+  const client: Row = new Proxy(
+    {},
+    {
+      get(_target, delegate: string) {
+        if (delegate === 'then') return undefined;
+        if (delegate === '$executeRaw') return () => Promise.resolve(0);
+        if (delegate === '$transaction') {
+          return async (fn: (tx: unknown) => Promise<unknown>) => {
+            const snapshot = {
+              transfers: state.transfers.map((t) => ({ ...t })),
+              audits: [...state.audits],
+            };
+            try {
+              return await fn(client);
+            } catch (error) {
+              state.transfers = snapshot.transfers;
+              state.audits = snapshot.audits;
+              throw error;
+            }
           };
-          try {
-            return await fn(client);
-          } catch (error) {
-            state.transfers = snapshot.transfers;
-            state.audits = snapshot.audits;
-            throw error;
-          }
-        };
-      }
-      return new Proxy({} as Row, {
-        get(_t, method: string) {
-          return async (args: Row = {}) => {
-            if (WRITE_METHODS.has(method))
-              state.writes.push([delegate, method]);
-            const impl = known[delegate]?.[method];
-            return impl ? impl(args) : null;
-          };
-        },
-      });
+        }
+        return new Proxy(
+          {},
+          {
+            get(_t, method: string) {
+              return (args: Row = {}) => {
+                if (WRITE_METHODS.has(method))
+                  state.writes.push([delegate, method]);
+                const impl = known[delegate]?.[method];
+                return Promise.resolve(impl ? impl(args) : null);
+              };
+            },
+          },
+        );
+      },
     },
-  });
+  );
   return { prisma: client, state };
 }
 
@@ -249,7 +255,7 @@ export async function codeOf(promise: Promise<unknown>): Promise<string> {
     await promise;
   } catch (error) {
     const response = (error as { getResponse?: () => unknown }).getResponse?.();
-    return ((response as { code?: string })?.code ?? String(error)) as string;
+    return (response as { code?: string })?.code ?? String(error);
   }
   return 'RESOLVED';
 }

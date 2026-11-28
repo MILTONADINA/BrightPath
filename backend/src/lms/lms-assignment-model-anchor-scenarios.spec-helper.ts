@@ -1,6 +1,11 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import type {
+  LmsAssignmentModelAttemptDto,
+  LmsAssignmentModelSubmitDto,
+  LmsAssignmentModelWithdrawDto,
+} from './dto/lms-assignment-model.dto';
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { LmsAssignmentPublishService } from './lms-assignment-publish.service';
 import { LmsAssignmentExtensionService } from './lms-assignment-extension.service';
@@ -66,7 +71,7 @@ export const FILE_POLICY = {
 };
 
 /** Staff side: a draft assignment in school X, an admin creator, publish and extend. */
-export async function staffWorld(opts: { filesEnabled?: boolean } = {}) {
+export function staffWorld(opts: { filesEnabled?: boolean } = {}) {
   const { prisma, tables } = buildFakePrisma();
   const classes = new FakeTable('classes');
   const subjects = new FakeTable('subjects');
@@ -125,7 +130,7 @@ export async function staffWorld(opts: { filesEnabled?: boolean } = {}) {
     tables.lms_assignments.rows.push(row);
     return row;
   };
-  return {
+  return Promise.resolve({
     prisma,
     tables,
     profile,
@@ -133,7 +138,7 @@ export async function staffWorld(opts: { filesEnabled?: boolean } = {}) {
     publish: new LmsAssignmentPublishService(prisma as never, profile),
     extension: new LmsAssignmentExtensionService(prisma as never, profile),
     assignments: new LmsAssignmentsService(prisma as never),
-  };
+  });
 }
 
 export const publishBody = (n: number, extra: Record<string, unknown> = {}) =>
@@ -144,15 +149,20 @@ export interface LmsLearnerPort {
   createDraft(
     u: string,
     a: string,
-    body: any,
+    body: LmsAssignmentModelAttemptDto,
     key: string,
   ): Promise<LmsSubmitView>;
-  submit(u: string, a: string, body: any, key: string): Promise<LmsSubmitView>;
+  submit(
+    u: string,
+    a: string,
+    body: LmsAssignmentModelSubmitDto,
+    key: string,
+  ): Promise<LmsSubmitView>;
   withdraw(
     u: string,
     a: string,
     attemptId: string,
-    body: any,
+    body: LmsAssignmentModelWithdrawDto,
     key: string,
   ): Promise<LmsSubmitView>;
 }
@@ -194,11 +204,41 @@ export function learnerWorld(
   };
 }
 
+/** The typed code of a refusal, or the class name of an untyped one. */
 const codeOf = async (p: Promise<unknown>) =>
   p.then(
     () => undefined,
-    (e: any) => e?.code ?? e?.constructor?.name,
+    (e: unknown) =>
+      typeof e === 'object' && e !== null
+        ? (('code' in e ? e.code : undefined) ?? e.constructor.name)
+        : undefined,
   );
+
+/** The DomainException a refused call raises; anything else fails the scenario. */
+const refusalOf = (p: Promise<unknown>): Promise<DomainException> =>
+  p.then(
+    () => {
+      throw new Error('expected a DomainException refusal');
+    },
+    (e: unknown) => {
+      if (e instanceof DomainException) return e;
+      throw e;
+    },
+  );
+
+/** What a call throws synchronously (undefined when it does not throw). */
+const thrown = (fn: () => unknown): unknown => {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+};
+
+/** FR rows: a policy refusal lists every failing input with its reason. */
+const failingInputs = (e: DomainException) =>
+  e.details?.failing_inputs as Array<{ input: string; reason: string }>;
 
 // ---------------------------------------------------------------- 0634
 export type LmsCreatePort = (
@@ -220,7 +260,7 @@ export async function scenario0634(
     .mockImplementation(() => undefined);
   try {
     const D = new Date('2026-11-01T00:00:00Z');
-    const prisma: any = {
+    const prisma = {
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
       },
@@ -246,28 +286,28 @@ export async function scenario0634(
         }),
       },
       lms_assignments: {
-        create: jest.fn(async ({ data }: any) => ({
-          id: 'asg-new',
-          created_at: D,
-          updated_at: D,
-          is_published: false,
-          allow_late_submission: false,
-          late_penalty_percent: null,
-          assignment_version: 1,
-          policy_version: null,
-          ...data,
-        })),
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({
+            id: 'asg-new',
+            created_at: D,
+            updated_at: D,
+            is_published: false,
+            allow_late_submission: false,
+            late_penalty_percent: null,
+            assignment_version: 1,
+            policy_version: null,
+            ...data,
+          }),
+        ),
       },
     };
-    const service = new LmsAssignmentsService(prisma);
+    const service = new LmsAssignmentsService(prisma as never);
     const body = {
       title: 'Forces homework',
       description: 'Private note about Amina',
     };
     const attempt = (dto: Record<string, unknown>, rows = TEACHER_X) =>
-      create(service, { ...body, ...dto }, rows).catch(
-        (e) => e,
-      ) as Promise<any>;
+      refusalOf(create(service, { ...body, ...dto }, rows));
 
     // When I create an assignment with class 7A and subject "Physics".
     const crossSchool = await attempt({
@@ -309,13 +349,15 @@ export async function scenario0634(
       .filter((line) => line.includes('assignment_anchor_invalid'));
     expect(lines).toHaveLength(3);
     for (const line of lines) {
-      const logged = JSON.parse(line);
+      const logged: unknown = JSON.parse(line);
+      if (typeof logged !== 'object' || logged === null)
+        throw new Error('the denial log line is not a JSON object');
       expect(Object.keys(logged).sort()).toEqual([
         'reason',
         'signal',
         'tenant_id',
       ]);
-      expect(logged.tenant_id).toBe('t1');
+      expect(logged).toHaveProperty('tenant_id', 't1');
       expect(line).not.toMatch(/Forces|Amina|homework|cl-7a|sub-physics/);
     }
 
@@ -329,7 +371,7 @@ export async function scenario0634(
     prisma.class_subjects.findMany.mockResolvedValue([
       { id: 'cs-7a-maths', updated_at: D, effective_to: null },
     ]);
-    const created: any = await create(
+    const created = await create(
       service,
       { ...body, class_id: 'cl-7a', subject_id: 'sub-maths' },
       ADMIN_ROWS,
@@ -394,23 +436,23 @@ export async function scenario0635() {
   const original = { ...w.tables.lms_assignment_policy_versions.rows[0] };
 
   // When an authorized teacher tries to edit the due window or the plan binding in place.
-  const edit = await w.assignments
-    .update(
+  const edit = await refusalOf(
+    w.assignments.update(
       'u-teacher',
       'asg-d',
-      { due_date: '2026-11-27T11:00:00Z', base_version: 2 } as never,
+      { due_date: '2026-11-27T11:00:00Z', base_version: 2 },
       ADMIN_ROWS,
-    )
-    .catch((e) => e);
+    ),
+  );
   expect(edit).toMatchObject({ code: 'ASSIGNMENT_PUBLISHED_IMMUTABLE' });
-  const republish = await w.publish
-    .publish(
+  const republish = await refusalOf(
+    w.publish.publish(
       'u-teacher',
       'asg-d',
       publishBody(2, { base_version: 2, due_local: '2026-11-27T14:00' }),
       ADMIN_ROWS,
-    )
-    .catch((e) => e);
+    ),
+  );
   expect(republish).toMatchObject({ code: 'ASSIGNMENT_PUBLISHED_IMMUTABLE' });
 
   // Then the original policy remains retrievable and unchanged.
@@ -452,7 +494,7 @@ export async function scenario0635() {
   });
   expect(w.tables.lms_assignment_policy_versions.rows[0]).toEqual(original);
   const transition = w.tables.lms_assignment_transitions.rows.find(
-    (t: any) => t.kind === 'extension',
+    (t) => t.kind === 'extension',
   );
   expect(transition).toMatchObject({
     base_version: 2,
@@ -461,7 +503,7 @@ export async function scenario0635() {
     authority: 'lms.assignment.extend',
     reason: 'power outage on the due day',
   });
-  expect((transition as any).created_at).toBeInstanceOf(Date);
+  expect(transition?.created_at).toBeInstanceOf(Date);
 
   // And no mutable late-penalty or percentage field is read or written.
   for (const row of [
@@ -477,8 +519,8 @@ export async function scenario0635() {
 
   // Continued: an invalid draft policy is refused with the list of failing inputs.
   await w.addDraft('asg-bad');
-  const invalid = await w.publish
-    .publish(
+  const invalid = await refusalOf(
+    w.publish.publish(
       'u-teacher',
       'asg-bad',
       publishBody(5, {
@@ -492,11 +534,11 @@ export async function scenario0635() {
         appeal_rule_ref: undefined,
       }),
       ADMIN_ROWS,
-    )
-    .catch((e) => e);
+    ),
+  );
   expect(invalid).toMatchObject({ code: 'ASSIGNMENT_POLICY_INVALID' });
   expect(invalid.getStatus()).toBe(422);
-  const failing = invalid.details.failing_inputs.map((f: any) => f.input);
+  const failing = failingInputs(invalid).map((f) => f.input);
   for (const input of [
     'max_score',
     'score_unit',
@@ -511,7 +553,7 @@ export async function scenario0635() {
   }
   expect(
     w.tables.lms_assignment_policy_versions.rows.filter(
-      (r: any) => r.assignment_id === 'asg-bad',
+      (r) => r.assignment_id === 'asg-bad',
     ),
   ).toHaveLength(0);
   // And a valid draft binds the immutable plan component on publication.
@@ -565,7 +607,7 @@ export async function scenario0636(
   });
 
   // When a learner reserves an executable renamed to .pdf, or one above the byte limit.
-  const uploadsPrisma: any = {
+  const uploadsPrisma = {
     profiles: { findUnique: jest.fn() },
     submission_files: { create: jest.fn(), count: jest.fn() },
     assignment_files: { create: jest.fn(), count: jest.fn() },
@@ -583,7 +625,7 @@ export async function scenario0636(
     }),
   };
   const uploads = new AssignmentFileUploadsService(
-    uploadsPrisma,
+    uploadsPrisma as never,
     supabase as never,
     enabled,
   );
@@ -623,7 +665,7 @@ export async function scenario0636(
     });
   expect(reserve({})).not.toThrow();
   const refused = (over: Record<string, unknown>, code: string) =>
-    expect(reserve(over)).toThrow(expect.objectContaining({ code }));
+    expect(thrown(reserve(over))).toMatchObject({ code });
   refused({ byte_size: 1024 * 1024 + 1 }, 'FILE.SIZE_EXCEEDED');
   refused({ leading_bytes: Uint8Array.from(mz) }, 'FILE.TYPE_NOT_ALLOWED');
   refused({ accepted_count: 1 }, 'FILE.COUNT_EXCEEDED');
@@ -638,27 +680,27 @@ export async function scenario0636(
     },
     'FILE.TYPE_NOT_ALLOWED',
   );
-  expect(() =>
-    assertLmsFileReservation(
-      enabled,
-      { ...FILE_POLICY, accessibility_text_required: true },
-      {
-        declared_name: 'homework.pdf',
-        declared_mime: 'application/pdf',
-        byte_size: 2048,
-        leading_bytes: Uint8Array.from(pdf),
-        accepted_count: 0,
-        transfer_mode: 'reserved_upload',
-      },
+  expect(
+    thrown(() =>
+      assertLmsFileReservation(
+        enabled,
+        { ...FILE_POLICY, accessibility_text_required: true },
+        {
+          declared_name: 'homework.pdf',
+          declared_mime: 'application/pdf',
+          byte_size: 2048,
+          leading_bytes: Uint8Array.from(pdf),
+          accepted_count: 0,
+          transfer_mode: 'reserved_upload',
+        },
+      ),
     ),
-  ).toThrow(
-    expect.objectContaining({ code: 'FILE.ACCESSIBILITY_TEXT_REQUIRED' }),
-  );
+  ).toMatchObject({ code: 'FILE.ACCESSIBILITY_TEXT_REQUIRED' });
   // The separate acceptance step: a scan failure is terminal and never attachable.
   const failedScan = nextLmsFileObjectState('transferred', 'scan_failed');
-  expect(() => assertLmsFileAttachable(failedScan)).toThrow(
-    expect.objectContaining({ code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE' }),
-  );
+  expect(thrown(() => assertLmsFileAttachable(failedScan))).toMatchObject({
+    code: 'LMS.ASSIGNMENT.FILE_NOT_USABLE',
+  });
 
   // And a creator whose staff assignment went stale cannot publish the assignment.
   await w.addDraft('asg-stale');
@@ -678,11 +720,8 @@ export async function scenario0636(
     ),
   ).toBe('ASSIGNMENT_CREATOR_STALE');
   expect(
-    (
-      w.tables.lms_assignments.rows.find(
-        (r: any) => r.id === 'asg-stale',
-      ) as any
-    ).lifecycle_state,
+    w.tables.lms_assignments.rows.find((r) => r.id === 'asg-stale')
+      ?.lifecycle_state,
   ).toBe('draft');
 
   // Continued: a wrong payload type bound to each enabled format, or a stale creator, is
@@ -712,19 +751,18 @@ export async function scenario0636(
   for (const [i, [format, extra, input, reason]] of wrong.entries()) {
     const id = `asg-fmt-${i}`;
     await v.addDraft(id);
-    const error = await v.publish
-      .publish(
+    const error = await refusalOf(
+      v.publish.publish(
         'u-teacher',
         id,
         publishBody(10 + i, { submission_format: format, ...extra }),
         ADMIN_ROWS,
-      )
-      .catch((e) => e);
+      ),
+    );
     expect(error).toMatchObject({ code: 'ASSIGNMENT_POLICY_INVALID' });
-    expect(error.details.failing_inputs).toContainEqual({ input, reason });
+    expect(failingInputs(error)).toContainEqual({ input, reason });
     expect(
-      (v.tables.lms_assignments.rows.find((r: any) => r.id === id) as any)
-        .lifecycle_state,
+      v.tables.lms_assignments.rows.find((r) => r.id === id)?.lifecycle_state,
     ).toBe('draft');
   }
   expect(v.tables.lms_assignment_policy_versions.rows).toHaveLength(0);
@@ -732,7 +770,7 @@ export async function scenario0636(
   // Continued: with the shipped profile (no BP-FILE-* row) every file reservation or attach
   // route answers the disabled-operation denial and no object, row or capability exists.
   const shipped = new AssignmentFileUploadsService(
-    uploadsPrisma,
+    uploadsPrisma as never,
     supabase as never,
   );
   const valid = { ...renamed, buffer: pdf, size: pdf.length };
@@ -852,10 +890,10 @@ export async function scenario0637(port?: LmsLearnerPortFactory) {
     );
     const versions = w.tables.lms_attempt_versions.rows;
     const superseded = versions.find(
-      (v: any) => v.attempt_id === r1.attempt.id && v.state === 'superseded',
+      (v) => v.attempt_id === r1.attempt.id && v.state === 'superseded',
     );
     const withdrawn = versions.find(
-      (v: any) => v.attempt_id === a2.attempt.id && v.state === 'withdrawn',
+      (v) => v.attempt_id === a2.attempt.id && v.state === 'withdrawn',
     );
     expect(superseded).toMatchObject({
       actor_id: 'u-student',
@@ -868,14 +906,12 @@ export async function scenario0637(port?: LmsLearnerPortFactory) {
     // Every earlier version is still present: versions are added, never rewritten.
     expect(
       versions
-        .filter((v: any) => v.attempt_id === r1.attempt.id)
-        .map((v: any) => v.state),
+        .filter((v) => v.attempt_id === r1.attempt.id)
+        .map((v) => v.state),
     ).toEqual(['draft', 'submitted', 'superseded']);
 
     // And marking the work graded or returned does not change the submission lifecycle.
-    const before = w.tables.lms_assignment_attempts.rows.map(
-      (r: any) => r.state,
-    );
+    const before = w.tables.lms_assignment_attempts.rows.map((r) => r.state);
     const grading = new AssignmentSubmissionsService(
       {
         assignment_submissions: {
@@ -908,9 +944,9 @@ export async function scenario0637(port?: LmsLearnerPortFactory) {
     ]) {
       expect(await codeOf(call())).toBe('SUBMISSION_RESULT_COLUMNS_FORBIDDEN');
     }
-    expect(
-      w.tables.lms_assignment_attempts.rows.map((r: any) => r.state),
-    ).toEqual(before);
+    expect(w.tables.lms_assignment_attempts.rows.map((r) => r.state)).toEqual(
+      before,
+    );
     for (const table of [
       w.tables.lms_assignment_attempts,
       w.tables.lms_attempt_versions,
@@ -963,7 +999,7 @@ export async function scenario0639(
     const fact = { ...w.tables.lms_lateness_facts.rows[0] };
 
     // When a teacher or script tries to write a penalized score into the submission.
-    const legacyPrisma: any = {
+    const legacyPrisma = {
       assignment_submissions: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'legacy-row',
@@ -979,7 +1015,10 @@ export async function scenario0639(
         updateMany: jest.fn(),
       },
     };
-    const legacy = new AssignmentSubmissionsService(legacyPrisma, {} as never);
+    const legacy = new AssignmentSubmissionsService(
+      legacyPrisma as never,
+      {} as never,
+    );
     // Then the request is refused ...
     expect(await codeOf(grade(legacy, 85))).toBe(
       'SUBMISSION_RESULT_COLUMNS_FORBIDDEN',
@@ -1008,7 +1047,7 @@ export async function scenario0639(
     const decided = await w.consequence.decide(
       'u-teacher',
       'asg-1',
-      fact.id,
+      String(fact.id),
       {
         intent_id: intentId(639, 2),
         decision: 'deduction',
@@ -1038,7 +1077,7 @@ export async function scenario0639(
         w.consequence.decide(
           'u-teacher',
           'asg-1',
-          fact.id,
+          String(fact.id),
           {
             intent_id: intentId(639, 3),
             decision: 'deduction',
@@ -1084,8 +1123,8 @@ export async function scenario0640(port?: LmsLearnerPortFactory) {
   );
   expect(draft.attempt.state).toBe('draft');
   const refusal = (n: number, payload: Record<string, unknown>) =>
-    w.learner
-      .submit(
+    refusalOf(
+      w.learner.submit(
         'u-student',
         'asg-1',
         {
@@ -1094,8 +1133,8 @@ export async function scenario0640(port?: LmsLearnerPortFactory) {
           ...payload,
         },
         `idem-640-${n}`,
-      )
-      .catch((e) => e);
+      ),
+    );
   // When the learner submits text plus a file reference plus an external link together.
   const composite = await refusal(2, {
     text: 'my essay',
@@ -1145,14 +1184,14 @@ export async function scenario0640(port?: LmsLearnerPortFactory) {
   });
   const link = learnerWorld({ submission_format: 'external_link' }, { port });
   expect(
-    await link.learner
-      .submit(
+    await refusalOf(
+      link.learner.submit(
         'u-student',
         'asg-1',
         { intent_id: intentId(640, 6), text: 'x', link: 'https://example.org' },
         'idem-640-6',
-      )
-      .catch((e) => e),
+      ),
+    ),
   ).toMatchObject({ details: { reason: 'competing_payloads' } });
   expect(link.tables.lms_assignment_attempts.rows).toHaveLength(0);
 }
@@ -1193,15 +1232,12 @@ export async function scenario0641(port?: LmsLearnerPortFactory) {
     // Then the latest projection reflects the withdrawal.
     expect(withdrawn.attempt.state).toBe('withdrawn');
     const latest = [...w.tables.lms_assignment_attempts.rows].sort(
-      (x: any, y: any) => y.attempt_no - x.attempt_no,
+      (x, y) => Number(y.attempt_no) - Number(x.attempt_no),
     )[0];
     expect(latest).toMatchObject({ attempt_no: 2, state: 'withdrawn' });
     expect(
-      (
-        w.tables.lms_assignment_attempts.rows.find(
-          (r: any) => r.attempt_no === 1,
-        ) as any
-      ).state,
+      w.tables.lms_assignment_attempts.rows.find((r) => r.attempt_no === 1)
+        ?.state,
     ).toBe('superseded');
 
     // And C1 and C2 and their outcome provenance remain retrievable by an auditor and are
@@ -1230,8 +1266,8 @@ export async function scenario0641(port?: LmsLearnerPortFactory) {
     ]);
     expect(w.tables.lms_submission_receipts.rows).toHaveLength(2);
     expect(
-      w.tables.lms_submission_receipts.rows.map((r: any) =>
-        r.received_at.toISOString(),
+      w.tables.lms_submission_receipts.rows.map((r) =>
+        r.received_at instanceof Date ? r.received_at.toISOString() : r,
       ),
     ).toEqual(['2026-11-20T09:00:00.000Z', '2026-11-20T09:30:00.000Z']);
     expect(w.tables.lms_lateness_facts.rows).toHaveLength(2);

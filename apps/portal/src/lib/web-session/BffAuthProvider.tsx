@@ -27,7 +27,7 @@ import { purgeLegacyProviderSession } from "./local-private-state";
 import { useBffSessionState } from "./use-bff-session";
 
 /** Minimal identity object for `useAuth().user`; carries no token or metadata. */
-export function bffUserOf(principal: BffPrincipal): User {
+function bffUserOf(principal: BffPrincipal): User {
   return {
     id: principal.userId,
     aud: "authenticated",

@@ -22,7 +22,7 @@ import {
 import { NoPermissionGranted } from './CheckInDialogs';
 import { OpsDialog } from './OpsDialog';
 import { OpsOutcome } from './OpsOutcome';
-import { useAlumniEventOpsContext } from './ops-shared';
+import { useAlumniEventOpsContext } from './ops-shared.helpers';
 import { useOpsAction } from './useOpsAction';
 
 interface AttendanceDecisionDialogProps {

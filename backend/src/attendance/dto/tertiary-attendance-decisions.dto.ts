@@ -105,11 +105,11 @@ export class TertiaryRecordEligibilityDecisionDto {
   base_version!: number;
 
   @ApiProperty({ enum: TERTIARY_ELIGIBILITY_STATES })
-  @IsIn(TERTIARY_ELIGIBILITY_STATES as unknown as string[])
+  @IsIn(TERTIARY_ELIGIBILITY_STATES)
   state!: (typeof TERTIARY_ELIGIBILITY_STATES)[number];
 
   @ApiProperty({ enum: TERTIARY_DECISION_KINDS })
-  @IsIn(TERTIARY_DECISION_KINDS as unknown as string[])
+  @IsIn(TERTIARY_DECISION_KINDS)
   kind!: (typeof TERTIARY_DECISION_KINDS)[number];
 
   @ApiProperty({ maxLength: 2000 })

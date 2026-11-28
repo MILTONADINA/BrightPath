@@ -12,7 +12,7 @@ import {
   type StoryClaimInput,
   type StoryClaimVerification,
 } from '@/lib/api/alumni-success-stories';
-import { TARGET_SX, formatDate } from '../mentorship/mentorship-ui';
+import { TARGET_SX, formatDate } from '../mentorship/mentorship-ui.helpers';
 import type { StoryError } from './story-errors';
 import { claimCurrent, type StoryEditorState } from './story-state';
 import { IntentFeedback } from './story-ui';

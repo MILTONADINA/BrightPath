@@ -49,9 +49,7 @@ describe('FR-015 journey is online-only and disabled by default', () => {
 });
 
 describe('FR-015 every journey route answers RELEASE.OPERATION.DISABLED until admitted', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Reflector } = require('@nestjs/core');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const guardModule = require('./lms-assignment-journey-admission.guard');
   const context = (operation: string | undefined) => {
     const handler = () => undefined;

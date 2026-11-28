@@ -5,6 +5,7 @@ import {
   type CompiledBinding,
 } from '../common/release-operation-catalogue.helper';
 import { admittedReleaseEntries } from './adr007-release-exclusion.helper';
+import { isReadonlyArray } from '../common/readonly-array.helper';
 
 /** Observations must come from the built artifact, not the development inventory. */
 export interface ReleaseBuildObservation {
@@ -108,7 +109,7 @@ export function verifyReleaseBuild(
     if (!['NONE', 'INTENT_ID'].includes(entry.idempotency))
       findings.push(`INVALID_IDEMPOTENCY:${id}`);
     if (
-      !Array.isArray(entry.effect_time_revalidation) ||
+      !isReadonlyArray(entry.effect_time_revalidation) ||
       entry.effect_time_revalidation.some(
         (value) =>
           !['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE', 'PROVIDER_GATE'].includes(

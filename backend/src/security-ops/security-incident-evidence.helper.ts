@@ -101,7 +101,7 @@ export async function findIncidentInSchool(
     },
   });
   if (!row) throw securityRecordNotFound();
-  return row as IncidentRow;
+  return row;
 }
 
 /**

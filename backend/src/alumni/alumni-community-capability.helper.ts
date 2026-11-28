@@ -67,7 +67,7 @@ export interface CommunityConsentSource {
 
 /** Deny-by-default source: there is no community consent store yet. */
 export const NO_COMMUNITY_CONSENT_SOURCE: CommunityConsentSource = {
-  consentsFor: async () => [],
+  consentsFor: () => Promise.resolve([]),
 };
 
 export function communityRefusal(
@@ -194,7 +194,7 @@ export function withoutImplicitRecognition<T extends object>(
   if (public_acknowledgment === true) {
     throw communityRefusal('no_current_consent', 'recognition');
   }
-  return rest as Omit<T, 'public_acknowledgment'>;
+  return rest;
 }
 
 /** Read path: strip every phone-like field from one alumni row. */

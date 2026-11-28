@@ -79,11 +79,7 @@ async function replay(
     where: { grant_id: prior.id },
     select: { revoked_at: true },
   });
-  return toRoleGrantView(
-    prior as RoleGrantRow,
-    revoked?.revoked_at ?? null,
-    true,
-  );
+  return toRoleGrantView(prior, revoked?.revoked_at ?? null, true);
 }
 
 export async function issuePlatformGrant(

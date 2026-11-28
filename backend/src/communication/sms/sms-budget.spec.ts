@@ -162,7 +162,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: SMS send is refused without an approve
   });
 
   it('fails closed when the budget cannot be read', async () => {
-    const { prisma, sender, send, reservation } = harness({
+    const { sender, send, reservation } = harness({
       budgets: [{ version: 1, period_segment_allowance: 10 }],
       budgetLookupFails: true,
     });
@@ -192,7 +192,7 @@ describe('FR-017 BP-COMMS-SMS-BUDGET-001: a set budget bounds each send', () => 
 
   it('accepts a send within budget through the sandbox adapter', async () => {
     // One segment to two recipients is two segments against a budget of three.
-    const { prisma, sender, send, reservation } = harness({
+    const { sender, send, reservation } = harness({
       budgets: [{ version: 1, period_segment_allowance: 3 }],
     });
 

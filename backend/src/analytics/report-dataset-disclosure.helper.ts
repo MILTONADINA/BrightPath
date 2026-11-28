@@ -67,7 +67,7 @@ export interface ReportDisclosureQueryLedger {
 
 /** Deny-by-default: no independently reviewed analysis exists today. */
 export const NO_REVIEWED_DISCLOSURE_ANALYSES: ReportDisclosureAnalysisSource = {
-  find: async () => null,
+  find: () => Promise.resolve(null),
 };
 
 export const ATTENDANCE_STATUS_PROJECTION = {

@@ -9,7 +9,8 @@ import { render, screen } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { lightTheme } from '@/theme/muiTheme';
-import { SignInMfaStep, SIGN_IN_MFA_COPY } from '@/components/auth-ceremonies/mfa/SignInMfaStep';
+import { SignInMfaStep } from '@/components/auth-ceremonies/mfa/SignInMfaStep';
+import { SIGN_IN_MFA_COPY } from '@/components/auth-ceremonies/mfa/SignInMfaStep.helpers';
 import { expectFocusNotSuppressed, reachedByTab, wcagAxe } from './g56-helpers';
 
 const FACTOR = { factor_id: 'f-1', friendly_name: 'Phone app', verified: true };

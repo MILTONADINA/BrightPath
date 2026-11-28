@@ -26,7 +26,8 @@ import {
   CONTRIBUTION_REFUSAL_CODES,
   engagementFailureMessage,
 } from '@/lib/api/alumni-contribution-errors';
-import { ContributionDetailStatus, ContributionDialogShell, TARGET_SX } from './ContributionDialogShell';
+import { ContributionDetailStatus, ContributionDialogShell } from './ContributionDialogShell';
+import { TARGET_SX } from './ContributionDialogShell.helpers';
 import { ContributionDialogFeedback } from './ContributionDialogFeedback';
 import { ContributionStateChip } from './ContributionStateChip';
 import { useContributionConflictView } from './useContributionConflictView';

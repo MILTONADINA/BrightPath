@@ -58,6 +58,8 @@ export const TCB_MODULES: Readonly<
   ],
   ADMISSION_ACTIVATION_CAS_ENGINE: [
     'release-authority-admission.service',
+    // Split out of the admission service (same code, same component): it must stay measured.
+    'release-authority-admission-run.helper',
     'release-authority-store.service',
     'release-authority-transition.helper',
     'release-authority-boot-installation.service',

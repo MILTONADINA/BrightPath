@@ -1,13 +1,9 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,7 +11,6 @@ import {
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -35,6 +30,10 @@ import {
 } from './dto/tertiary-progression.dto';
 import { TertiaryClearanceService } from './tertiary-clearance.service';
 import { TertiaryProgressionService } from './tertiary-progression.service';
+import {
+  TertiaryClearanceView,
+  TertiaryProgressionDecisionView,
+} from './dto/tertiary-progression-response.dto';
 
 /** Standing, probation, discontinuation (separate authority) and clearance records. */
 @ApiTags('Tertiary')
@@ -57,7 +56,10 @@ export class TertiaryProgressionController {
     summary:
       'Record a standing or probation decision under the approved rule version',
   })
-  @ApiCreatedResponse({ description: 'Decision recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryProgressionDecisionView,
+    description: 'Decision recorded (or replayed)',
+  })
   @ApiResponse({
     status: 409,
     description:
@@ -80,7 +82,10 @@ export class TertiaryProgressionController {
   @ApiOperation({
     summary: 'Record a discontinuation decision (its own authority)',
   })
-  @ApiCreatedResponse({ description: 'Decision recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryProgressionDecisionView,
+    description: 'Decision recorded (or replayed)',
+  })
   discontinue(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryProgressionDecisionDto,
@@ -99,6 +104,7 @@ export class TertiaryProgressionController {
       'Record or clear an administrative obligation (never touches academic results)',
   })
   @ApiCreatedResponse({
+    type: TertiaryClearanceView,
     description: 'Clearance record appended (or replayed)',
   })
   clearance(@Req() req: RoleScopedRequest, @Body() dto: TertiaryClearanceDto) {
@@ -113,7 +119,10 @@ export class TertiaryProgressionController {
     summary:
       'Restrict access for an obligation: needs the exact policy, notice and appeal',
   })
-  @ApiCreatedResponse({ description: 'Restriction appended (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryClearanceView,
+    description: 'Restriction appended (or replayed)',
+  })
   restrict(
     @Req() req: RoleScopedRequest,
     @Body() dto: TertiaryClearanceRestrictionDto,

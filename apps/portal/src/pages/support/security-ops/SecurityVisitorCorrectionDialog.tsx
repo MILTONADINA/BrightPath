@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useSecurityOperations';
 import { newSecurityOpsIntentId } from './security-ops-shared';
 import { SecurityOpsRefusal } from './SecurityOpsStates';
-import { VISITOR_FIELD_LABELS } from './SecurityVisitorEntryForm';
+import { VISITOR_FIELD_LABELS } from './SecurityVisitorEntryForm.helpers';
 
 /**
  * FR-015: a reasoned correction is APPENDED to the entry's history; the

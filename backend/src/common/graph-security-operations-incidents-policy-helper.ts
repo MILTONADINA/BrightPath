@@ -492,7 +492,7 @@ export function scrubDeviceStatusFields<T>(
     if (Array.isArray(v)) return v.map((x) => walk(x, depth + 1));
     // Only plain records are rebuilt; Errors, Dates and class instances keep
     // their identity (their fields are not enumerable payload keys).
-    const proto = Object.getPrototypeOf(v);
+    const proto: unknown = Object.getPrototypeOf(v);
     if (proto !== Object.prototype && proto !== null) return v;
     const out: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) {

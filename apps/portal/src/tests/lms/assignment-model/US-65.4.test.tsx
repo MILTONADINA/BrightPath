@@ -10,7 +10,8 @@ import { render, screen } from "@testing-library/react";
 const get = vi.fn();
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: (...a: unknown[]) => get(...a), post: vi.fn(), patch: vi.fn() } }));
 
-import { AttemptReceiptView, attemptStateLabel } from "@/components/lms/assignment-model/AttemptReceiptView";
+import { AttemptReceiptView } from "@/components/lms/assignment-model/AttemptReceiptView";
+import { attemptStateLabel } from "@/components/lms/assignment-model/AttemptReceiptView.helpers";
 import { fetchLmsAttemptVersions } from "@/lib/api/lmsAssignmentModel";
 
 const receipt = {

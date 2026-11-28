@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/model/dispatch_thank_you_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_controller_outcome_access200_response.dart';
 import 'package:brightpath_api/src/model/institution_model_controller_record_approval201_response.dart';
 import 'package:brightpath_api/src/model/institution_model_controller_record_claim201_response.dart';
+import 'package:brightpath_api/src/model/institution_model_controller_replay_claims200_response.dart';
 import 'package:brightpath_api/src/model/institution_model_messaging_controller_queue201_response.dart';
 import 'package:brightpath_api/src/model/institution_model_messaging_controller_set_consent201_response.dart';
 import 'package:brightpath_api/src/model/queue_thank_you_dto.dart';
@@ -322,9 +323,10 @@ class InstitutionModelApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [InstitutionModelControllerReplayClaims200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> institutionModelControllerReplayClaims({
+  Future<Response<InstitutionModelControllerReplayClaims200Response>>
+  institutionModelControllerReplayClaims({
     required String organizationId,
     num? limit = 50,
     num? page = 1,
@@ -368,7 +370,38 @@ class InstitutionModelApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    InstitutionModelControllerReplayClaims200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                InstitutionModelControllerReplayClaims200Response,
+              ),
+            ) as InstitutionModelControllerReplayClaims200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<InstitutionModelControllerReplayClaims200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Dispatch a queued thank-you after rechecking consent, recipient and disclosure; a denial is 409 with the refusal

@@ -23,7 +23,8 @@ const online = { value: true };
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 
 import PlatformSecurityPosture from './PlatformSecurityPosture';
-import { SecretInventoryPanel, toInventoryRow } from './SecretInventoryPanel';
+import { SecretInventoryPanel } from './SecretInventoryPanel';
+import { toInventoryRow } from './SecretInventoryPanel.helpers';
 import { summariseKeys } from './security-posture-model';
 import type { KeyVersion } from './security-posture-api';
 

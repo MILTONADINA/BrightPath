@@ -21,7 +21,7 @@ export const UX_ADDRESS_LINE_MAX_LENGTH = 120;
 
 export type UxContentVerdict = { ok: true } | { ok: false; reason: string };
 
-const CONTROL = /[\u0000-\u001f\u007f]/;
+const CONTROL = /(?=\p{ASCII})\p{Cc}/u;
 
 /** A person's display name: one part or many, any script. */
 export function validatePersonName(name: string): UxContentVerdict {

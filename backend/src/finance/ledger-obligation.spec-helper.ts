@@ -35,16 +35,18 @@ export function ledgerObligationRow(o: LedgerObligationFixture) {
 export function ledgerHeadroomMocks(o: { credited?: Prisma.Decimal.Value }) {
   const none = { _sum: { amount: null } };
   return {
-    ledger_allocations: { aggregate: jest.fn(async () => none) },
+    ledger_allocations: { aggregate: jest.fn(() => Promise.resolve(none)) },
     ledger_adjustments: {
-      aggregate: jest.fn(async ({ where }: { where: { kind?: string } }) =>
-        where.kind === 'credit' && o.credited !== undefined
-          ? { _sum: { amount: new Prisma.Decimal(o.credited) } }
-          : none,
+      aggregate: jest.fn(({ where }: { where: { kind?: string } }) =>
+        Promise.resolve(
+          where.kind === 'credit' && o.credited !== undefined
+            ? { _sum: { amount: new Prisma.Decimal(o.credited) } }
+            : none,
+        ),
       ),
-      create: jest.fn(async () => ({ id: 'adj-1' })),
+      create: jest.fn(() => Promise.resolve({ id: 'adj-1' })),
     },
-    finance_waivers: { aggregate: jest.fn(async () => none) },
-    audit_logs: { create: jest.fn(async () => ({})) },
+    finance_waivers: { aggregate: jest.fn(() => Promise.resolve(none)) },
+    audit_logs: { create: jest.fn(() => Promise.resolve({})) },
   };
 }

@@ -32,15 +32,15 @@ export interface ScreeningProtocolPort {
 /** Fail closed: no consent source is configured, so no learner is consented. */
 @Injectable()
 export class UnconfiguredScreeningConsent implements ScreeningConsentPort {
-  async hasScreeningConsent(): Promise<null> {
-    return null;
+  hasScreeningConsent(): Promise<null> {
+    return Promise.resolve(null);
   }
 }
 
 /** Fail closed: no protocol registry is configured, so no version is approved. */
 @Injectable()
 export class UnconfiguredScreeningProtocols implements ScreeningProtocolPort {
-  async approvedUnits(): Promise<null> {
-    return null;
+  approvedUnits(): Promise<null> {
+    return Promise.resolve(null);
   }
 }

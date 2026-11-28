@@ -23,6 +23,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamModesService } from './university-exam-modes.service';
 import { SetExamModeDto } from './dto/university-exam-mode.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamModeActivationView } from './dto/university-exam-integrity-response.dto';
 
 /** FR-001 examination mode activation (written, practical, oral, competency, external). */
 @ApiTags('University')
@@ -37,7 +38,11 @@ export class UniversityExamModesController {
   @ApiOperation({
     summary: 'List examination mode activation history (max 100)',
   })
-  @ApiResponse({ status: 200, description: 'Activations returned' })
+  @ApiResponse({
+    status: 200,
+    type: [UniversityExamModeActivationView],
+    description: 'Activations returned',
+  })
   listModes(@Req() req: RoleScopedRequest) {
     return this.modes.listModes(universityAuthorizationContext(req));
   }
@@ -47,7 +52,11 @@ export class UniversityExamModesController {
   @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Approve or withdraw one examination mode' })
-  @ApiResponse({ status: 201, description: 'Mode decision recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamModeActivationView,
+    description: 'Mode decision recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'Decision conflicts with mode state',

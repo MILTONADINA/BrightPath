@@ -411,9 +411,11 @@ export interface RegistrationItemFacts {
   readonly requiresVerified: boolean;
   readonly evidence: {
     readonly learnerId: string;
-    /** Only an institution record can be verified; uploads and dates cannot. */
-    readonly source:
-      'institution_record' | 'uploaded_certificate' | 'elapsed_dates' | string;
+    /**
+     * Only an institution record can be verified; uploads and dates cannot.
+     * Known values: institution_record, uploaded_certificate, elapsed_dates.
+     */
+    readonly source: string;
     readonly state: RegistrationEvidenceState;
     readonly expiresAt: Date | null;
   } | null;
@@ -433,7 +435,8 @@ export interface RegistrationReadinessFacts {
     readonly jurisdictionCode: string;
     readonly routeRef: string;
     readonly checklistVersionRef: string;
-    readonly state: 'open' | 'stale' | string;
+    /** Known values: open, stale. */
+    readonly state: string;
   };
   readonly request: {
     readonly learnerId: string;

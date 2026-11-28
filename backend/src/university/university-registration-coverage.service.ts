@@ -22,7 +22,9 @@ export class UniversityRegistrationCoverageService {
     dto: ClassifyRegistrationCoverageDto,
   ): RegistrationCoverageResult {
     const mappings: Partial<Record<RegistrationCoverageFamily, boolean>> = {};
-    for (const [family, value] of Object.entries(dto.mappings ?? {})) {
+    const proposed: Partial<Record<RegistrationCoverageFamily, boolean>> =
+      dto.mappings ?? {};
+    for (const [family, value] of Object.entries(proposed)) {
       if (value !== undefined) {
         mappings[family as RegistrationCoverageFamily] = value;
       }

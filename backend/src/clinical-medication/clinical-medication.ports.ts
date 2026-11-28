@@ -43,15 +43,15 @@ export interface MedicationAdministrationPolicyPort {
 /** Fail closed: no prescriber authority policy is configured. */
 @Injectable()
 export class UnconfiguredMedicationPrescribers implements MedicationPrescriberPort {
-  async prescriberHasAuthority(): Promise<boolean> {
-    return false;
+  prescriberHasAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
 /** Fail closed: no administration policy is configured, so nothing is administered. */
 @Injectable()
 export class UnconfiguredMedicationAdministrationPolicy implements MedicationAdministrationPolicyPort {
-  async administrationPolicy(): Promise<MedicationAdministrationPolicy | null> {
-    return null;
+  administrationPolicy(): Promise<MedicationAdministrationPolicy | null> {
+    return Promise.resolve(null);
   }
 }

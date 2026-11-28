@@ -26,6 +26,11 @@ import {
   RecordSchoolTimePolicyDto,
 } from './dto/university-research-calendar.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityResearchCalendarIntervalView,
+  UniversityResearchDeadlineStateView,
+  UniversityResearchSchoolTimePolicyView,
+} from './dto/university-research-schedule-response.dto';
 
 const PROGRAMME_ROLES = [
   UserRole.ADMIN,
@@ -63,7 +68,11 @@ export class UniversityResearchCalendarController {
   @ApiOperation({
     summary: 'Record a school timezone policy version (no default timezone)',
   })
-  @ApiResponse({ status: 201, description: 'School timezone policy recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchSchoolTimePolicyView,
+    description: 'School timezone policy recorded',
+  })
   @ApiResponse({ status: 400, description: 'RESEARCH.INTERVAL.INVALID' })
   @ApiResponse({ status: 404, description: 'School not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
@@ -83,6 +92,7 @@ export class UniversityResearchCalendarController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchCalendarIntervalView,
     description: 'Interval recorded with school-local days',
   })
   @ApiResponse({ status: 400, description: 'RESEARCH.INTERVAL.INVALID' })
@@ -112,6 +122,7 @@ export class UniversityResearchCalendarController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 200,
+    type: UniversityResearchDeadlineStateView,
     description: 'Deadline state for the latest deadline',
   })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })

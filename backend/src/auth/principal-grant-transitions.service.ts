@@ -1,10 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  GRANT_MANAGEMENT_OPERATION,
-  type GrantManagementAction,
-} from '../common/capabilities/principal-capabilities.capabilities';
-import { evaluatePrincipalAuthority } from '../common/graph-principal-capabilities-policy-helper';
+import { type GrantManagementAction } from '../common/capabilities/principal-capabilities.capabilities';
 import { refuse, requestDigest } from './principal-capabilities.helper';
 import { type GrantRecord, type GrantStore } from './principal-grant.store';
 import {
@@ -21,6 +17,10 @@ import {
   type PrincipalCapabilitiesReinstateGrantDto,
   type PrincipalCapabilitiesRevokeGrantDto,
 } from './dto/principal-capabilities.dto';
+import {
+  authorizeOnGrantFor,
+  transitionInput,
+} from './principal-grant-authorize.helper';
 
 const toDate = (value?: string | null) => (value ? new Date(value) : null);
 
@@ -44,32 +44,8 @@ export class PrincipalGrantTransitionsService {
     action: GrantManagementAction,
     now: Date,
   ): Promise<GrantRecord> {
-    const grant = await store.findGrant(actor.tenantId, grantId);
-    if (!grant) refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
-    const decision = await evaluatePrincipalAuthority(store, {
-      tenantId: actor.tenantId,
-      principalId: actor.principalId,
-      organizationId: grant.organization_id,
-      operationId: GRANT_MANAGEMENT_OPERATION[grant.scope_kind][action],
-      at: now,
-      context: { path: 'request', mfaVerified: actor.mfaVerified },
-    });
-    if (!decision.allowed) {
-      this.logger.warn(`grant ${action} denied: ${decision.reason}`);
-      refuse(ErrorCode.ACCESS_GRANT_NOT_FOUND, 'Not found');
-    }
-    const delegable = await this.grants.delegableSet(
-      actor,
-      grant.scope_kind,
-      grant.organization_id,
-      store,
-      now,
-    );
-    const ownOps = new Set(delegable.operations.map((o) => o.operationId));
-    if (!grant.operations.every((o) => ownOps.has(o))) {
-      refuse(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'This grant exceeds your own authority');
-    }
-    return grant;
+    const deps = { grants: this.grants, logger: this.logger };
+    return authorizeOnGrantFor(deps, store, actor, grantId, action, now);
   }
 
   private input(
@@ -79,63 +55,124 @@ export class PrincipalGrantTransitionsService {
     digest: string,
     now: Date,
   ): TransitionInput {
-    return {
-      tenantId: actor.tenantId,
-      actorId: actor.principalId,
-      grant,
-      expectedVersion: dto.expected_version,
-      intentId: dto.intent_id,
-      digest,
-      reason: dto.reason ?? null,
-      now,
-    };
+    return transitionInput(actor, grant, dto, digest, now);
   }
 
-  async revoke(actor: PrincipalActor, grantId: string, dto: PrincipalCapabilitiesRevokeGrantDto) {
+  async revoke(
+    actor: PrincipalActor,
+    grantId: string,
+    dto: PrincipalCapabilitiesRevokeGrantDto,
+  ) {
     const digest = requestDigest({ grantId, ...dto, action: 'revoke' });
     return this.grants.store().transaction(async (s) => {
-      const replay = await replayTransition(s, actor.tenantId, dto.intent_id, digest);
+      const replay = await replayTransition(
+        s,
+        actor.tenantId,
+        dto.intent_id,
+        digest,
+      );
       if (replay) return replay;
       const now = new Date();
-      const grant = await this.authorizeOnGrant(s, actor, grantId, 'revoke', now);
-      return applyRevocation(s, this.input(actor, grant, dto, digest, now), toDate(dto.effective_at));
+      const grant = await this.authorizeOnGrant(
+        s,
+        actor,
+        grantId,
+        'revoke',
+        now,
+      );
+      return applyRevocation(
+        s,
+        this.input(actor, grant, dto, digest, now),
+        toDate(dto.effective_at),
+      );
     });
   }
 
-  async reinstate(actor: PrincipalActor, grantId: string, dto: PrincipalCapabilitiesReinstateGrantDto) {
-    if (actor.impersonated) refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
+  async reinstate(
+    actor: PrincipalActor,
+    grantId: string,
+    dto: PrincipalCapabilitiesReinstateGrantDto,
+  ) {
+    if (actor.impersonated)
+      refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Not while impersonating');
     const digest = requestDigest({ grantId, ...dto, action: 'reinstate' });
     return this.grants.store().transaction(async (s) => {
-      const replay = await replayTransition(s, actor.tenantId, dto.intent_id, digest);
+      const replay = await replayTransition(
+        s,
+        actor.tenantId,
+        dto.intent_id,
+        digest,
+      );
       if (replay) return replay;
       const now = new Date();
-      const grant = await this.authorizeOnGrant(s, actor, grantId, 'reinstate', now);
+      const grant = await this.authorizeOnGrant(
+        s,
+        actor,
+        grantId,
+        'reinstate',
+        now,
+      );
       if (grant.principal_id === actor.principalId) {
-        refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'You cannot reinstate your own access');
+        refuse(
+          ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+          'You cannot reinstate your own access',
+        );
       }
-      const delegable = await this.grants.delegableSet(actor, grant.scope_kind, grant.organization_id, s, now);
+      const delegable = await this.grants.delegableSet(
+        actor,
+        grant.scope_kind,
+        grant.organization_id,
+        s,
+        now,
+      );
       if (delegable.authorityStamp !== dto.grantor_authority_stamp) {
-        refuse(ErrorCode.ACCESS_GRANT_STALE_GRANTOR, 'Your own access changed; reload and retry');
+        refuse(
+          ErrorCode.ACCESS_GRANT_STALE_GRANTOR,
+          'Your own access changed; reload and retry',
+        );
       }
-      return applyReinstatement(s, this.input(actor, grant, dto, digest, now), toDate(dto.effective_to));
+      return applyReinstatement(
+        s,
+        this.input(actor, grant, dto, digest, now),
+        toDate(dto.effective_to),
+      );
     });
   }
 
-  async narrow(actor: PrincipalActor, grantId: string, dto: PrincipalCapabilitiesNarrowGrantDto) {
+  async narrow(
+    actor: PrincipalActor,
+    grantId: string,
+    dto: PrincipalCapabilitiesNarrowGrantDto,
+  ) {
     const digest = requestDigest({ grantId, ...dto, action: 'narrow' });
     return this.grants.store().transaction(async (s) => {
-      const replay = await replayTransition(s, actor.tenantId, dto.intent_id, digest);
+      const replay = await replayTransition(
+        s,
+        actor.tenantId,
+        dto.intent_id,
+        digest,
+      );
       if (replay) return replay;
       const now = new Date();
-      const grant = await this.authorizeOnGrant(s, actor, grantId, 'narrow', now);
+      const grant = await this.authorizeOnGrant(
+        s,
+        actor,
+        grantId,
+        'narrow',
+        now,
+      );
       if (grant.principal_id === actor.principalId) {
-        refuse(ErrorCode.ACCESS_GRANT_SELF_ESCALATION, 'Ask another administrator to change your own access');
+        refuse(
+          ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+          'Ask another administrator to change your own access',
+        );
       }
       return applyNarrowing(s, this.input(actor, grant, dto, digest, now), {
         operations: dto.operations,
         purposes: dto.purposes,
         forbidden_purposes: dto.forbidden_purposes,
-        effective_to: dto.effective_to === undefined ? undefined : toDate(dto.effective_to),
+        effective_to:
+          dto.effective_to === undefined ? undefined : toDate(dto.effective_to),
         effective_at: toDate(dto.effective_at),
       });
     });

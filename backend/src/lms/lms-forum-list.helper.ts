@@ -20,9 +20,19 @@ const MAX_LIMIT = 100;
 function decodeCursor(cursor?: string): { t: string; i: string } | null {
   if (!cursor) return null;
   try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString());
-    if (typeof parsed.t === 'string' && typeof parsed.i === 'string') {
-      if (!Number.isNaN(Date.parse(parsed.t))) return parsed;
+    const parsed: unknown = JSON.parse(
+      Buffer.from(cursor, 'base64url').toString(),
+    );
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      't' in parsed &&
+      'i' in parsed &&
+      typeof parsed.t === 'string' &&
+      typeof parsed.i === 'string'
+    ) {
+      if (!Number.isNaN(Date.parse(parsed.t)))
+        return { t: parsed.t, i: parsed.i };
     }
   } catch {
     /* fall through to the typed refusal below */

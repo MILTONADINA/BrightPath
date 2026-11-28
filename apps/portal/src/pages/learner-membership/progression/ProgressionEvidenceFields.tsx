@@ -18,7 +18,7 @@ import {
 } from '@/lib/api/learner-membership/progression';
 import { evidenceStateLabel, NO_AUTOMATIC_DECISION_NOTICE } from '../progression-copy';
 import { COMPONENT_KEY_HELP, REF_HELP } from './progression-validation';
-import { TARGET_SX } from './ProgressionStateViews';
+import { TARGET_SX } from './ProgressionStateViews.helpers';
 
 const NATIVE_SELECT = { select: { native: true }, inputLabel: { shrink: true } } as const;
 

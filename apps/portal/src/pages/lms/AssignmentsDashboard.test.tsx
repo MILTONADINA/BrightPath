@@ -24,10 +24,12 @@ vi.mock("@/components/shared/PageHeader", () => ({
 }));
 // The anchor option lists are school-scoped backend reads; the chooser is replaced by one
 // that picks class 7A + Mathematics of the caller's school (anchor rules: 0634).
-vi.mock("@/components/lms/assignment-model/AnchorChooser", () => ({
+vi.mock("@/components/lms/assignment-model/AnchorChooser.helpers", () => ({
   EMPTY_ANCHOR: { kind: "class_subject", course_offering_id: "", class_id: "", subject_id: "" },
   toAnchorInput: (d: { class_id: string; subject_id: string }) =>
     d.class_id && d.subject_id ? { kind: "class_subject", class_id: d.class_id, subject_id: d.subject_id } : null,
+}));
+vi.mock("@/components/lms/assignment-model/AnchorChooser", () => ({
   AnchorChooser: ({ onChange, disabled }: { onChange: (v: unknown) => void; disabled?: boolean }) => (
     <button
       type="button"

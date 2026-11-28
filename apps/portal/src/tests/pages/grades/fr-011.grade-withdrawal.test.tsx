@@ -17,9 +17,9 @@ import {
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
 import {
-  validateWithdrawal,
   WithdrawGradeDialog,
 } from '@/components/grades/lifecycle-publication/WithdrawGradeDialog';
+import { validateWithdrawal } from '@/components/grades/lifecycle-publication/WithdrawGradeDialog.helpers';
 
 const VERSION_ID = '11111111-1111-4111-8111-111111111111';
 

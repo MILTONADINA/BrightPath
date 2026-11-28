@@ -94,3 +94,29 @@ export class InstitutionModelThankYouMessageDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   dispatched_at!: Date | null;
 }
+
+/** One refused claim of the classification replay (`InstitutionModelClaimsService.replay`). */
+export class InstitutionModelClaimReplayRefusalDto {
+  @ApiProperty({ type: String }) claim_id!: string;
+  @ApiProperty({
+    type: String,
+    enum: [
+      'source_trace_missing',
+      'sketch_cannot_be_promoted',
+      'example_is_not_authority',
+      'matrix_evidence_required',
+    ],
+  })
+  refusal!: string;
+  @ApiProperty({ type: String, enum: SOURCE_CLASSES }) source_class!: string;
+}
+
+/** `InstitutionModelClaimsService.replay`: the scanned page and its refusals only. */
+export class InstitutionModelClaimReplayReportDto {
+  @ApiProperty({ type: 'integer', description: 'Claims scanned on this page' })
+  scanned!: number;
+  @ApiProperty({ type: 'integer' }) page!: number;
+  @ApiProperty({ type: 'integer' }) limit!: number;
+  @ApiProperty({ type: [InstitutionModelClaimReplayRefusalDto] })
+  refusals!: InstitutionModelClaimReplayRefusalDto[];
+}

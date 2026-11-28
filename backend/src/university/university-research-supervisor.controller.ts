@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityResearchSupervisorAssignmentView } from './dto/university-research-data-response.dto';
 
 /**
  * UniversityResearchSupervisorController - FR-004 / FR-018 / US-77.2. Assigns a
@@ -42,7 +43,11 @@ export class UniversityResearchSupervisorController {
       'Assign a supervisor with conflict, qualification and capacity checks',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Supervisor assignment recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchSupervisorAssignmentView,
+    description: 'Supervisor assignment recorded',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed or no reason' })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({ status: 404, description: 'Research project not found' })

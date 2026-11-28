@@ -64,21 +64,23 @@ function table(rows: Row[]) {
       );
   return {
     rows,
-    findFirst: jest.fn(
-      async ({ where }: { where: Where }) =>
-        rows.find((r) => matches(r, where)) ?? null,
+    findFirst: jest.fn(({ where }: { where: Where }) =>
+      Promise.resolve(rows.find((r) => matches(r, where)) ?? null),
     ),
-    findMany: jest.fn(
-      async ({ where, take }: { where: Where; take?: number }) =>
+    findMany: jest.fn(({ where, take }: { where: Where; take?: number }) =>
+      Promise.resolve(
         rows
           .filter((r) => matches(r, where))
           .sort((a, b) => cmp(a.id, b.id))
           .slice(0, take ?? rows.length),
+      ),
     ),
-    aggregate: jest.fn(async ({ where }: { where: Where }) => ({
-      _sum: { amount: sum(where) },
-    })),
-    create: jest.fn(async ({ data }: { data: Row }) => {
+    aggregate: jest.fn(({ where }: { where: Where }) =>
+      Promise.resolve({
+        _sum: { amount: sum(where) },
+      }),
+    ),
+    create: jest.fn(({ data }: { data: Row }) => {
       const row: Row = {
         id: uuid(),
         version: 1,
@@ -104,26 +106,27 @@ function table(rows: Row[]) {
           r.obligation_id === row.obligation_id &&
           r.kind === row.kind,
       );
-      if (dup) throw Object.assign(new Error('unique'), { code: 'P2002' });
+      if (dup)
+        return Promise.reject(
+          Object.assign(new Error('unique'), { code: 'P2002' }),
+        );
       rows.push(row);
-      return row;
+      return Promise.resolve(row);
     }),
-    updateMany: jest.fn(
-      async ({ where, data }: { where: Where; data: Row }) => {
-        const hit = rows.filter((r) => matches(r, where));
-        for (const r of hit) {
-          for (const [k, v] of Object.entries(data)) {
-            if (v && typeof v === 'object' && 'increment' in (v as Row)) {
-              r[k] = (r[k] as number) + (v as { increment: number }).increment;
-            } else {
-              r[k] = v;
-            }
+    updateMany: jest.fn(({ where, data }: { where: Where; data: Row }) => {
+      const hit = rows.filter((r) => matches(r, where));
+      for (const r of hit) {
+        for (const [k, v] of Object.entries(data)) {
+          if (v && typeof v === 'object' && 'increment' in (v as Row)) {
+            r[k] = (r[k] as number) + (v as { increment: number }).increment;
+          } else {
+            r[k] = v;
           }
         }
-        return { count: hit.length };
-      },
-    ),
-    groupBy: jest.fn(async ({ by, where }: { by: string[]; where: Where }) => {
+      }
+      return Promise.resolve({ count: hit.length });
+    }),
+    groupBy: jest.fn(({ by, where }: { by: string[]; where: Where }) => {
       const groups = new Map<string, Row>();
       for (const r of rows.filter((x) => matches(x, where))) {
         const key = by.map((k) => String(r[k])).join('|');
@@ -136,7 +139,7 @@ function table(rows: Row[]) {
         ).amount.plus(r.amount as Prisma.Decimal);
         groups.set(key, g);
       }
-      return [...groups.values()];
+      return Promise.resolve([...groups.values()]);
     }),
   };
 }
@@ -188,13 +191,13 @@ export function ledgerStore() {
   const allocations = table([]);
   const adjustments = table([]);
   const waivers = table([]);
-  const audit = { create: jest.fn(async () => ({})) };
+  const audit = { create: jest.fn(() => Promise.resolve({})) };
   const invoicesApi = {
-    findFirst: jest.fn(async ({ where }: { where: Where }) => {
+    findFirst: jest.fn(({ where }: { where: Where }) => {
       const inv = invoices.find(
         (i) => i.id === where.id && i.tenant_id === where.tenant_id,
       );
-      return inv ?? null;
+      return Promise.resolve(inv ?? null);
     }),
     update: jest.fn(),
     updateMany: jest.fn(),
@@ -205,14 +208,15 @@ export function ledgerStore() {
   const disputeEvents = table([]);
   const paymentReversals = table([]);
   const tx = {
-    $queryRaw: jest.fn(async () => [{ locked: true }]),
+    $queryRaw: jest.fn(() => Promise.resolve([{ locked: true }])),
     invoices: invoicesApi,
     payments: {
-      findFirst: jest.fn(
-        async ({ where }: { where: Where }) =>
+      findFirst: jest.fn(({ where }: { where: Where }) =>
+        Promise.resolve(
           paymentRows.find(
             (p) => p.id === where.id && p.tenant_id === where.tenant_id,
           ) ?? null,
+        ),
       ),
       create: jest.fn(),
       update: jest.fn(),
@@ -228,10 +232,12 @@ export function ledgerStore() {
     ledger_corrections: correctionsTable(),
     finance_waivers: waivers,
     students: {
-      findFirst: jest.fn(async () => ({
-        id: STUDENT,
-        organization_id: SCHOOL,
-      })),
+      findFirst: jest.fn(() =>
+        Promise.resolve({
+          id: STUDENT,
+          organization_id: SCHOOL,
+        }),
+      ),
     },
     audit_logs: audit,
   };

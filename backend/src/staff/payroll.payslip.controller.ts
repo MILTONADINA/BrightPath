@@ -21,6 +21,7 @@ import {
 import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollPayslipService } from './payroll/payroll-payslip.service';
+import { StaffPayrollPayslipResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /** Scoped payslip read (FR-023, FR-024); split from PayrollController for its size cap. */
 @ApiTags('Payroll')
@@ -45,7 +46,11 @@ export class PayrollPayslipController {
     status: 404,
     description: 'Not found or not visible to caller',
   })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: StaffPayrollPayslipResponseDto,
+    description: 'OK',
+  })
   payslip(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

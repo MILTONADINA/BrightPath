@@ -794,7 +794,6 @@ jest.mock(
   },
 );
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const {
   SecurityKeysSupplyChainController,
 } = require('../auth/security-keys-supply-chain.controller');
@@ -802,7 +801,6 @@ const {
   SecurityReleaseEvidenceService,
 } = require('../auth/security-release-evidence.service');
 const { DomainException } = require('../common/errors/domain.exception');
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 describe('SecurityController', () => {
   const TESTED = 'a'.repeat(64);

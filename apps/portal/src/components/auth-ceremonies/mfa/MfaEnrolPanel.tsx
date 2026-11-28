@@ -17,6 +17,7 @@ import type { ProviderMfaCeremony } from '@/hooks/useProviderMfaCeremony';
 import { MfaChallengeForm } from './MfaChallengeForm';
 import { MfaQrCode } from './MfaQrCode';
 import { MFA_MESSAGES } from './mfa-messages';
+import { setupKeyFrom } from './MfaEnrolPanel.helpers';
 
 export interface VerifiedFactor {
   factorId: string;
@@ -38,15 +39,6 @@ interface OneTimeEnrolment {
   factorId: string;
   otpauthUri: string;
   name: string;
-}
-
-/** Reads the base32 key from an otpauth URI for manual entry; null if absent. */
-export function setupKeyFrom(otpauthUri: string): string | null {
-  const query = otpauthUri.split('?')[1];
-  if (!query) return null;
-  const secret = new URLSearchParams(query).get('secret');
-  if (!secret) return null;
-  return secret.replace(/\s+/g, '').toUpperCase().replace(/(.{4})(?=.)/g, '$1 ');
 }
 
 export function MfaEnrolPanel({ ceremony, mode, disabled = false, defaultName = '', onVerified, onCancel, onSessionsEnded }: Props) {

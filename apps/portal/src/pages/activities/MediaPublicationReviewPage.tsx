@@ -27,8 +27,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { NO_ENABLED_ACTIVITY_OPERATIONS } from './activitiesApi';
 import MediaPublicationReviewPanel from './MediaPublicationReviewPanel';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { resolveMediaReviewTarget } from './MediaPublicationReviewPage.helpers';
 
 export type MediaReviewTargetError =
   | { kind: 'MISSING_MEDIA_OBJECT' }
@@ -38,20 +37,6 @@ export type MediaReviewTargetError =
 export type MediaReviewTarget =
   | { ok: true; mediaObjectId: string; learnerId: string }
   | { ok: false; error: MediaReviewTargetError };
-
-/** Resolves the one media object and one learner under review from the URL. */
-export function resolveMediaReviewTarget(
-  mediaObjectId: string | null | undefined,
-  learnerId: string | null | undefined,
-): MediaReviewTarget {
-  const media = mediaObjectId?.trim() ?? '';
-  const learner = learnerId?.trim() ?? '';
-  if (!media) return { ok: false, error: { kind: 'MISSING_MEDIA_OBJECT' } };
-  if (!learner) return { ok: false, error: { kind: 'MISSING_LEARNER' } };
-  if (!UUID_PATTERN.test(media)) return { ok: false, error: { kind: 'MALFORMED_ID', field: 'mediaObjectId' } };
-  if (!UUID_PATTERN.test(learner)) return { ok: false, error: { kind: 'MALFORMED_ID', field: 'learnerId' } };
-  return { ok: true, mediaObjectId: media, learnerId: learner };
-}
 
 const ERROR_TEXT: Record<MediaReviewTargetError['kind'], string> = {
   MISSING_MEDIA_OBJECT: 'No image was chosen for review. Open this screen from a specific image.',

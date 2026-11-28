@@ -10,11 +10,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { backendApi } from "@/lib/api/backendApi";
-import VideoProviderProfile, {
-  INPUT_LABEL,
-  type VideoApprovalInput,
-  type VideoOperationStatus,
-} from "./VideoProviderProfile";
+import VideoProviderProfile, { type VideoApprovalInput, type VideoOperationStatus } from "./VideoProviderProfile";
+import { INPUT_LABEL } from "./VideoProviderProfile.helpers";
 
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 

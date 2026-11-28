@@ -14,6 +14,7 @@ import {
   isNonEmptyString,
   parseInstant,
 } from './release-recovery.types';
+import { isReadonlyArray } from '../readonly-array.helper';
 
 /** What each authority may do. The emergency scope is a strict subset. */
 export interface ReleaseAuthorityScope {
@@ -116,7 +117,7 @@ export function decideEmergencyAction(
     !isNonEmptyString(request.intent_id) ||
     !isNonEmptyString(request.profile_id) ||
     !isNonEmptyString(request.reason_code) ||
-    !Array.isArray(request.current_operations)
+    !isReadonlyArray(request.current_operations)
   ) {
     return refuse('REQUEST_MALFORMED');
   }

@@ -44,11 +44,11 @@ export interface ReferralDispatchPort {
 /** Fail closed: no authority policy is configured, so nobody holds it. */
 @Injectable()
 export class UnconfiguredReferralAuthority implements ReferralAuthorityPort {
-  async hasIssuingAuthority(): Promise<boolean> {
-    return false;
+  hasIssuingAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
-  async recipientHasAuthority(): Promise<boolean> {
-    return false;
+  recipientHasAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
@@ -58,7 +58,9 @@ export class UnconfiguredReferralDispatch implements ReferralDispatchPort {
   isConfigured(): boolean {
     return false;
   }
-  async send(): Promise<'sent' | 'refused'> {
-    throw new Error('referral dispatch adapter is not configured');
+  send(): Promise<'sent' | 'refused'> {
+    return Promise.reject(
+      new Error('referral dispatch adapter is not configured'),
+    );
   }
 }

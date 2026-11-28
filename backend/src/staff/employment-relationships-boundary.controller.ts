@@ -10,15 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiForbiddenResponse,
-  ApiNotFoundResponse,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -45,6 +37,7 @@ import {
   EmploymentRelationshipsPartitionParamsDto,
   EmploymentRelationshipsPartitionQueryDto,
 } from './dto/employment-relationships.dto';
+import * as Docs from './employment-relationships-docs.helper';
 
 /**
  * feature-17 boundary operations: one-partition staff data reads
@@ -55,11 +48,14 @@ import {
  */
 @ApiTags('HR Employment')
 @ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability missing' })
-@ApiNotFoundResponse({ description: 'Unknown, out-of-scope or disabled operation' })
+@Docs.ApiEmploymentRefusals()
 @Controller('hr')
-@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, RolesGuard, EmploymentCapabilityGuard)
+@UseGuards(
+  EmploymentAdmissionGuard,
+  SupabaseGuard,
+  RolesGuard,
+  EmploymentCapabilityGuard,
+)
 @Roles(UserRole.ADMIN)
 export class EmploymentRelationshipsBoundaryController {
   constructor(
@@ -69,9 +65,11 @@ export class EmploymentRelationshipsBoundaryController {
   ) {}
 
   @Get('staff/:id/partitions/:partition')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.PARTITION_READ, PARTITION_CAPABILITY)
-  @ApiOperation({ summary: 'Read one purpose partition of a staff member (audited)' })
-  @ApiResponse({ status: 200, description: 'Rows of that partition only' })
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.PARTITION_READ,
+    PARTITION_CAPABILITY,
+  )
+  @Docs.ApiPartitionReadOk()
   readPartition(
     @Param() params: EmploymentRelationshipsPartitionParamsDto,
     @Query() query: EmploymentRelationshipsPartitionQueryDto,
@@ -88,10 +86,11 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Post('employments/:id/exit')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE, EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE)
-  @ApiOperation({ summary: 'Schedule an exit at an effective instant (fences nothing now)' })
-  @ApiResponse({ status: 201, description: 'Exit scheduled' })
-  @ApiResponse({ status: 409, description: 'Exit already scheduled or intent reuse' })
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.EXIT_SCHEDULE,
+    EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
+  )
+  @Docs.ApiExitScheduleCreated()
   scheduleExit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EmploymentRelationshipsExitDto,
@@ -107,10 +106,11 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Delete('employments/:id/exit')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.EXIT_CANCEL, EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE)
-  @ApiOperation({ summary: 'Cancel a scheduled exit before its boundary' })
-  @ApiResponse({ status: 200, description: 'Exit cancelled' })
-  @ApiResponse({ status: 409, description: 'No cancellable exit' })
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.EXIT_CANCEL,
+    EMPLOYMENT_CAPABILITIES.EXIT_SCHEDULE,
+  )
+  @Docs.ApiExitCancelOk()
   cancelExit(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EmploymentRelationshipsCancelExitDto,
@@ -126,11 +126,15 @@ export class EmploymentRelationshipsBoundaryController {
   }
 
   @Post('linkages')
-  @EmploymentOperation(EMPLOYMENT_OPERATIONS.LINKAGE_RECORD, EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY)
-  @ApiOperation({ summary: 'Record a verified person/account/employment link with proof' })
-  @ApiResponse({ status: 201, description: 'Link recorded' })
-  @ApiResponse({ status: 422, description: 'Proof or distinct verifier missing' })
-  recordLinkage(@Body() dto: EmploymentRelationshipsLinkageDto, @Req() req: RoleScopedRequest) {
+  @EmploymentOperation(
+    EMPLOYMENT_OPERATIONS.LINKAGE_RECORD,
+    EMPLOYMENT_CAPABILITIES.LINKAGE_VERIFY,
+  )
+  @Docs.ApiLinkageCreated()
+  recordLinkage(
+    @Body() dto: EmploymentRelationshipsLinkageDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     return this.linkages.record(
       requireTenantId(req.user?.tenant_id),
       req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,

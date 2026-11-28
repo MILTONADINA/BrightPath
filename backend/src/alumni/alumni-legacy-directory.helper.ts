@@ -55,5 +55,5 @@ export function admitLegacyAlumniListQuery<T extends Partial<AlumniListQuery>>(
     );
   }
   const { search: _search, ...rest } = (query ?? {}) as T & { search?: string };
-  return rest as Omit<T, LegacyAlumniDirectoryQueryKey>;
+  return rest;
 }

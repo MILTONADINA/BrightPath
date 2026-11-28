@@ -35,6 +35,7 @@ export const QR_UNPROCESSABLE_ENTITY: ApiResponseNoStatusOptions = {
 };
 export const QR_RESPONSE_201: ApiResponseOptions = {
   status: 201,
+  type: WLRes.StaffWorkLeaveTimeObservationResponseDto,
   description: 'Created',
 };
 export const CARD_OPERATION: ApiOperationOptions = {
@@ -45,6 +46,7 @@ export const CARD_UNPROCESSABLE_ENTITY: ApiResponseNoStatusOptions = {
 };
 export const CARD_RESPONSE_201: ApiResponseOptions = {
   status: 201,
+  type: WLRes.StaffWorkLeaveTimeObservationResponseDto,
   description: 'Created',
 };
 export const LOCATION_OPERATION: ApiOperationOptions = {

@@ -15,7 +15,8 @@ import CloudOffIcon from '@mui/icons-material/CloudOff';
 import { useLmsOffline } from '@/hooks/useLmsOffline';
 import { LMS_OFFLINE_COPY } from './lms-offline-copy';
 import { KNOWN_QUIZ_RECOVERY, type LmsOfflineError } from './lms-offline-errors';
-import { LmsOfflineErrorState, LmsOfflineNeutral, lmsTouchTarget } from './LmsOfflineStates';
+import { LmsOfflineErrorState, LmsOfflineNeutral } from './LmsOfflineStates';
+import { lmsTouchTarget } from './LmsOfflineStates.helpers';
 
 export interface QuizOfflineUnavailableProps {
   /** Typed error from the offline-package request; null before any request. */

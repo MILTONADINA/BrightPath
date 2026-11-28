@@ -26,8 +26,9 @@ import {
 } from '@/lib/api/learner-batches';
 import { classifyLearnerBatchError, type LearnerBatchError } from './roster-batch-session';
 import type { RosterBatchStringKey, RosterBatchT } from './roster-batch.strings';
+import { SUPERSEDING_OUTCOME_LABELS } from './RosterBatchSupersedeDialog.helpers';
 
-export const SUPERSEDE_KIND_LABELS: Record<LearnerBatchSupersedeInput['kind'], RosterBatchStringKey> = {
+const SUPERSEDE_KIND_LABELS: Record<LearnerBatchSupersedeInput['kind'], RosterBatchStringKey> = {
   correction: 'kindCorrection',
   exception: 'kindException',
   appeal: 'kindAppeal',
@@ -38,11 +39,6 @@ const REASON_LABELS: Record<LearnerBatchSupersedeInput['reason_class'], RosterBa
   data_entry_error: 'reasonDataEntry',
   policy_exception: 'reasonPolicyException',
   appeal_decision: 'reasonAppealDecision',
-};
-export const SUPERSEDING_OUTCOME_LABELS: Record<LearnerBatchSupersedeInput['outcome'], RosterBatchStringKey> = {
-  withdrawn: 'supersedingWithdrawn',
-  resubmission_required: 'supersedingResubmission',
-  upheld: 'supersedingUpheld',
 };
 
 interface Props {

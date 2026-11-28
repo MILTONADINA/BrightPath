@@ -36,7 +36,7 @@ export type GrantChangeMode = "narrow" | "revoke";
 export const VERSION_CONFLICT = "ACCESS.GRANT.VERSION_CONFLICT";
 
 /** What stops working at the boundary, in plain words. */
-export function stopPreview(removed: string[], effectiveLocal: string): string {
+function stopPreview(removed: string[], effectiveLocal: string): string {
   if (removed.length === 0) return "Choose at least one thing to remove.";
   const when = effectiveLocal ? `From ${new Date(effectiveLocal).toLocaleString()}` : "From now";
   return `${when}, this person will no longer be able to: ${removed.map(operationLabel).join(", ")} at this school. Their other access and their history stay.`;

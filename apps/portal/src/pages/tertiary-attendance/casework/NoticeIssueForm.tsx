@@ -16,7 +16,8 @@ import {
   type CaseworkNoticeChannel,
   type CaseworkNoticeView,
 } from '@/lib/api/tertiary-attendance-casework-api';
-import { CaseworkError, isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates';
+import { CaseworkError } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { hasMessage, t } from './casework-messages';
 
 const CHANNEL_LABEL: Record<CaseworkNoticeChannel, string> = { IN_APP: 'In-app', EMAIL: 'Email', SMS: 'SMS' };

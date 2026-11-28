@@ -27,7 +27,8 @@ import { ICT_DEVICE_STATUSES, ICT_LIMITS, type IctDevice, type IctDeviceStatus }
 import { ICT_DEVICE_STATUS_LABEL } from './ict-format';
 import { useIctIntent } from './ict-intent';
 import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
-import { IctErrorAlert, ICT_TARGET_SX } from './IctViewStates';
+import { IctErrorAlert } from './IctViewStates';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
 interface Draft { asset_tag: string; type: string; status: IctDeviceStatus; location: string; custodian_id: string; reason: string }
 type Errors = Partial<Record<keyof Draft, string>>;

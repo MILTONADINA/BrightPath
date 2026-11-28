@@ -1,11 +1,22 @@
 import {
-  Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Query, Req, Res,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiForbiddenResponse,
-  ApiHeader, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse,
-  ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse,
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -15,20 +26,22 @@ import { BffRoute } from './bff-route-mode.decorator';
 import { BFF_SESSION_SECURITY } from './bff-web-session.swagger';
 import { SupabaseGuard } from './supabase.guard';
 import {
-  WebNativeCredentialsListQueryDto, WebNativeCredentialsRefParamDto,
-  WebNativeCredentialsRevokeDto, WebNativeCredentialsRevokeOutcomeDto,
+  WebNativeCredentialsListQueryDto,
+  WebNativeCredentialsRefParamDto,
+  WebNativeCredentialsRevokeDto,
+  WebNativeCredentialsRevokeOutcomeDto,
   WebNativeCredentialsSessionPageDto,
 } from './dto/web-native-credentials.dto';
 import {
-  WEB_NATIVE_CREDENTIALS_RUNTIME, requireIdempotencyKey, resolveWebNativeCaller,
-  sessionOperationDisabled, type WebNativeCredentialsRuntime,
+  WEB_NATIVE_CREDENTIALS_RUNTIME,
+  requireIdempotencyKey,
+  resolveWebNativeCaller,
+  sessionOperationDisabled,
+  type WebNativeCredentialsRuntime,
 } from './web-native-credentials.helper';
+import * as S from './web-native-credentials.controller.swagger';
 
 const THROTTLE = { long: { ttl: 60000, limit: 10 } } as const;
-const IDEMPOTENCY_HEADER = ApiHeader({
-  name: 'Idempotency-Key', required: true,
-  description: 'Required. A replay after success returns the first outcome; reuse with a different body answers 409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST.',
-});
 
 /**
  * Feature 42 FR-011 / FR-015 / FR-018: privacy-safe session list and
@@ -47,10 +60,7 @@ const IDEMPOTENCY_HEADER = ApiHeader({
 @SkipSubscription()
 @UseGuards(SupabaseGuard)
 @ApiCookieAuth(BFF_SESSION_SECURITY)
-@ApiUnauthorizedResponse({ description: 'No live portal session (generic).' })
-@ApiForbiddenResponse({ description: 'Browser proof denied (Origin, Fetch Metadata, CSRF, Bearer mixing) or AUTH.SESSION.SCOPE_REQUIRED.' })
-@ApiTooManyRequestsResponse({ description: 'Rate limit exceeded.' })
-@ApiServiceUnavailableResponse({ description: 'AUTH.SESSION.REVOCATION_UNAVAILABLE or session storage unavailable.' })
+@S.CLASS_ERRORS
 @Controller('auth/web-session/sessions')
 export class WebNativeCredentialsController {
   constructor(
@@ -66,10 +76,9 @@ export class WebNativeCredentialsController {
   @Get()
   @BffRoute('principal')
   @Throttle(THROTTLE)
-  @ApiOperation({ summary: 'List my sessions as privacy-safe facts with opaque revoke references (<= 100 per page)' })
+  @ApiOperation(S.LIST_OPERATION)
   @ApiOkResponse({ type: WebNativeCredentialsSessionPageDto })
-  @ApiBadRequestResponse({ description: 'Malformed query, invalid cursor, or AUTH.SESSION.LIST_REASON_REQUIRED.' })
-  @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED, or AUTH.SESSION.REF_NOT_FOUND for another principal.' })
+  @S.LIST_ERRORS
   async list(
     @Query() query: WebNativeCredentialsListQueryDto,
     @Req() req: Request,
@@ -92,11 +101,10 @@ export class WebNativeCredentialsController {
   @BffRoute('principal')
   @HttpCode(200)
   @Throttle(THROTTLE)
-  @IDEMPOTENCY_HEADER
-  @ApiOperation({ summary: 'Revoke all my sessions (increments the principal epoch, clears the cookie)' })
+  @S.IDEMPOTENCY_HEADER
+  @ApiOperation(S.REVOKE_ALL_OPERATION)
   @ApiOkResponse({ type: WebNativeCredentialsRevokeOutcomeDto })
-  @ApiBadRequestResponse({ description: 'Malformed body or AUTH.SESSION.INTENT_REQUIRED.' })
-  @ApiConflictResponse({ description: 'Idempotency key in progress, indeterminate, or reused with a different request.' })
+  @S.REVOKE_ALL_ERRORS
   async revokeAll(
     @Body() _dto: WebNativeCredentialsRevokeDto,
     @Req() req: Request,
@@ -115,12 +123,10 @@ export class WebNativeCredentialsController {
   @BffRoute('principal')
   @HttpCode(200)
   @Throttle(THROTTLE)
-  @IDEMPOTENCY_HEADER
-  @ApiOperation({ summary: 'Revoke one of my sessions by its opaque reference (terminal)' })
+  @S.IDEMPOTENCY_HEADER
+  @ApiOperation(S.REVOKE_ONE_OPERATION)
   @ApiOkResponse({ type: WebNativeCredentialsRevokeOutcomeDto })
-  @ApiBadRequestResponse({ description: 'Malformed reference/body or AUTH.SESSION.INTENT_REQUIRED.' })
-  @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED, or AUTH.SESSION.REF_NOT_FOUND (not in my scope).' })
-  @ApiConflictResponse({ description: 'Idempotency key in progress, indeterminate, or reused with a different request.' })
+  @S.REVOKE_ONE_ERRORS
   async revokeOne(
     @Param() params: WebNativeCredentialsRefParamDto,
     @Body() _dto: WebNativeCredentialsRevokeDto,
@@ -133,7 +139,8 @@ export class WebNativeCredentialsController {
     const caller = await resolveWebNativeCaller(runtime.context, req);
     const outcome = await runtime.sessions.revokeOne(caller, params.ref);
     res.set(BFF_PRIVATE_HEADERS);
-    if (outcome.current_included) res.setHeader('Set-Cookie', runtime.policy.clearCookie());
+    if (outcome.current_included)
+      res.setHeader('Set-Cookie', runtime.policy.clearCookie());
     return outcome as unknown as WebNativeCredentialsRevokeOutcomeDto;
   }
 }

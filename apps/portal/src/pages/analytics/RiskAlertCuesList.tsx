@@ -13,7 +13,7 @@ import { format } from "date-fns";
  * level. A banner states that cues are not decisions. Online-only: the page
  * reads the list from the backend and nothing is cached for offline use.
  */
-export const ALERT_CUE_STATE_LABEL: Record<RiskAlertCueState, string> = {
+const ALERT_CUE_STATE_LABEL: Record<RiskAlertCueState, string> = {
   SUGGESTED: "Suggested - needs review",
   UNDER_REVIEW: "Under review",
   DISMISSED: "Dismissed by a reviewer",

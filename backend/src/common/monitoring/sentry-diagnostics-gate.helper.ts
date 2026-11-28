@@ -50,7 +50,7 @@ export function crashBeforeSend(
   gate: CrashCaptureGate,
 ): (event: SentryEvent) => SentryEvent | null {
   return (event) => {
-    const masked = gateDiagnosticsEvent(event as DiagnosticsEventIn);
+    const masked = gateDiagnosticsEvent(event);
     if (!masked) return null;
     // The feature-74 allowlist drops `user` and `transaction`; the feature-83
     // minimiser keeps only a UUID user id and a route template from them

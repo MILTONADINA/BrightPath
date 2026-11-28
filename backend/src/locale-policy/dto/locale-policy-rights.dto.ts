@@ -75,7 +75,7 @@ export const NEUTRAL_RIGHTS_RECEIPT: LocalePolicyRightsReceiptDto =
     status: 'received',
     message:
       'Your request has been received. The school will contact you through a verified channel.',
-  }) as LocalePolicyRightsReceiptDto;
+  });
 
 /** POST /privacy/rights-cases/:id/erasure-plan (approve) and .../execute. */
 export class LocalePolicyErasureActionDto extends LocalePolicyIntentDto {}

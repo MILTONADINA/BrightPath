@@ -48,11 +48,11 @@ export interface IssuerKeyringPort {
 }
 
 export class UnconfiguredIssuerKeyring implements IssuerKeyringPort {
-  async activeKey(): Promise<IssuerKey | null> {
-    return null;
+  activeKey(): Promise<IssuerKey | null> {
+    return Promise.resolve(null);
   }
-  async verify(): Promise<boolean> {
-    return false;
+  verify(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 

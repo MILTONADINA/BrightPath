@@ -12,6 +12,7 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import TextField from '@mui/material/TextField';
 import { MFA_MESSAGES } from './mfa-messages';
+import { normaliseTotpCode } from './MfaChallengeForm.helpers';
 
 interface Props {
   busy: boolean;
@@ -20,11 +21,6 @@ interface Props {
   error: string | null;
   submitLabel?: string;
   onSubmit: (code: string) => Promise<boolean>;
-}
-
-/** Accepts pasted or typed text; keeps digits only, at most six. */
-export function normaliseTotpCode(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, 6);
 }
 
 export function MfaChallengeForm({ busy, disabled = false, error, submitLabel, onSubmit }: Props) {

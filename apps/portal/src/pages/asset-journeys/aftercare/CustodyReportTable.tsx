@@ -23,8 +23,9 @@ import Typography from '@mui/material/Typography';
 import type { ReportQuery } from '@/lib/api/asset-journeys-aftercare';
 import { fetchCustodyReport, type CustodyRow } from '@/lib/api/asset-journeys-reports';
 import { classifyAftercareError } from './aftercare-errors';
-import { DeniedState, ErrorWithRetry, PanelEmpty, PanelSkeleton, isDenial } from './AftercareStates';
-import { REGISTER_STATE_CHIP } from './RegisterTable';
+import { DeniedState, ErrorWithRetry, PanelEmpty, PanelSkeleton } from './AftercareStates';
+import { isDenial } from './AftercareStates.helpers';
+import { REGISTER_STATE_CHIP } from './RegisterTable.helpers';
 
 const MISSING_LABEL: Record<string, string> = {
   location: 'location',

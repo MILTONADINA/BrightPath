@@ -30,8 +30,8 @@ import {
   EmploymentEmpty,
   EmploymentErrorAlert,
   EmploymentLoading,
-  wrapTextSx,
 } from './EmploymentStatePanels';
+import { wrapTextSx } from './EmploymentStatePanels.helpers';
 import { useDraftIntent } from './useDraftIntent';
 import { isUuid, type FieldErrors } from './employmentForm';
 

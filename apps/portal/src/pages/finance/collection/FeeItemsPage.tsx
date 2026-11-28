@@ -23,8 +23,8 @@ import {
   CollectionFailureNotice,
   CollectionLoading,
   CollectionOfflineBanner,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { listFeeItems } from './fee-item-api';
 import type { FeeItem } from './fee-item-types';
 import { FeeItemEditor } from './FeeItemEditor';

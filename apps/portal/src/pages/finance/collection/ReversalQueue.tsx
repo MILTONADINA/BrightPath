@@ -30,8 +30,8 @@ import {
   CollectionFailureNotice,
   CollectionLoading,
   MoneyText,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
 function DecisionRow({

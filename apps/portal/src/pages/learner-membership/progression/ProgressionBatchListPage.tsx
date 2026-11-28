@@ -25,8 +25,12 @@ import {
 import { batchStatusLabel, formatRecordedAt, PROGRESSION_ROUTES } from '../progression-copy';
 import { classifyProgressionError, offlineFailure, type ProgressionFailure } from '../progression-errors';
 import {
-  ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner, TARGET_SX, WRAP_SX,
+  ProgressionEmpty,
+  ProgressionFailureView,
+  ProgressionLoading,
+  ProgressionOfflineBanner,
 } from './ProgressionStateViews';
+import { TARGET_SX, WRAP_SX } from './ProgressionStateViews.helpers';
 import { useProgressionLoad } from './useProgressionRequest';
 
 interface MorePages { rows: ProgressionBatchSummary[]; next: string | null; complete: boolean }

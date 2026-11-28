@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'native_logout_port.dart';
 import 'native_session_authority.dart';
+import 'native_session_binding.dart';
 
 const primaryAuthenticationFailureMessage = 'Invalid email or password';
 
@@ -40,6 +42,7 @@ Future<void> runOpaquePrimaryAuthentication(
 Future<void> supabaseSignIn({
   required String email,
   required String password,
+  NativeLogoutPort? sessionPort,
 }) =>
     gatedPrimaryAuthentication(
       NativeSessionAuthority.instance,
@@ -47,6 +50,7 @@ Future<void> supabaseSignIn({
         email: email,
         password: password,
       ),
+      sessionPort: sessionPort,
     );
 
 /// F4 / ADR-012 4.5 (INV-SEC-022): the kill switch gates the ceremony itself.
@@ -54,12 +58,18 @@ Future<void> supabaseSignIn({
 /// session can be issued or persisted; the refusal is typed
 /// (NativeSignInUnavailable), not the opaque credential failure. D4 / O4: a
 /// software-only or unknown Keystore level refuses the same way, before the
-/// provider call, with reason keyHardwareNotAdmitted.
+/// with reason keyHardwareNotAdmitted.
+///
+/// ADR-012 7.1: once the ceremony succeeds, the authority binds the new
+/// session exactly once through [sessionPort], so NestJS issues the backend
+/// session id and revocation capability that logout and revoke need. A failed
+/// bind leaves deferred revocation unavailable; it does not undo sign-in.
 @visibleForTesting
 Future<void> gatedPrimaryAuthentication(
   NativeSessionAuthority authority,
-  Future<void> Function() providerSignIn,
-) async {
+  Future<void> Function() providerSignIn, {
+  NativeLogoutPort? sessionPort,
+}) async {
   await authority.sdkBridge.admitSignIn();
   authority.sdkBridge.beginSignIn();
   try {
@@ -68,6 +78,7 @@ Future<void> gatedPrimaryAuthentication(
     authority.sdkBridge.abandonSignIn();
     rethrow;
   }
+  if (sessionPort != null) await authority.bindAfterSignIn(sessionPort);
 }
 
 /// Send a password-reset email for [email]. Supabase delivers a recovery

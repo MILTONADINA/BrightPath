@@ -82,7 +82,11 @@ class AuthNotifier extends AuthHydration {
 
   /// Sign in with a password; hydration is driven by the auth-state listener.
   Future<void> signIn({required String email, required String password}) =>
-      supabaseSignIn(email: email, password: password);
+      supabaseSignIn(
+        email: email,
+        password: password,
+        sessionPort: ref.read(nativeLogoutPortProvider),
+      );
 
   /// Send a password-reset email. Callers must surface a non-enumerating
   /// message — this never reveals whether the account exists.

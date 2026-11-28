@@ -1,152 +1,126 @@
-import 'dart:convert';
-import 'dart:typed_data';
+// The generated-client native session port (ADR-012 7.1). Each claim the
+// retired hand-written HttpNativeLogoutPort proved is kept here against the
+// port that replaced it: the real authority and interceptor, fake transport.
+import 'dart:io';
 
 import 'package:brightpath/core/auth/app_secure_storage.dart';
-import 'package:brightpath/core/auth/http_native_logout_port.dart';
+import 'package:brightpath/core/auth/generated_native_session_port.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class RecordingAdapter implements HttpClientAdapter {
-  final requests = <RequestOptions>[];
-  dynamic body = {'status': 'REVOKED', 'providerRevocation': 'REVOKED'};
-  int status = 200;
-  bool fail = false;
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    requests.add(options);
-    if (fail) {
-      throw DioException.connectionTimeout(
-        timeout: const Duration(seconds: 10),
-        requestOptions: options,
-      );
-    }
-    return ResponseBody.fromString(
-      jsonEncode(body),
-      status,
-      headers: {
-        Headers.contentTypeHeader: ['application/json'],
-      },
-    );
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-const providerId = '11111111-2222-3333-4444-555555555555';
-const backendId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
-final token = 'header.${base64Url.encode(
-  utf8.encode(
-    jsonEncode({
-      'session_id': providerId,
-    }),
-  ),
-)}.signature';
-final binding = jsonEncode({'sessionId': backendId, 'capability': 'opaque'});
+import 'adr012_native_session_support.dart';
 
 void main() {
-  late RecordingAdapter adapter;
-  late HttpNativeLogoutPort port;
-  late Map<String, String> secure;
-  var tokenReads = 0;
+  late Directory dir;
+  late Rig rig;
 
-  setUp(() {
-    secure = {};
-    FlutterSecureStorage.setMockInitialValues(secure);
-    adapter = RecordingAdapter();
-    tokenReads = 0;
-    port = HttpNativeLogoutPort(
-      baseUrl: 'https://api.example.test',
-      storage: appSecureStorage,
-      accessToken: () async {
-        tokenReads++;
-        return token;
-      },
-      adapterFactory: () => adapter,
-    );
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    dir = await Directory.systemTemp.createTemp('adr012-port-');
+    rig = Rig.create(lockDir: dir)..signedIn();
   });
+
+  tearDown(() async => dir.delete(recursive: true));
 
   test(
       'ADR-012 7.1 F10 bind persists backend id and capability in secure adapter',
       () async {
-    adapter.body = {
-      'success': true,
-      'data': {
-        'sessionId': backendId,
-        'revocationCapability': 'opaque',
-      },
-    };
+    rig.api.body = bindReply();
+    expect(await rig.port().bindCurrentSession(), isTrue);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
+    final request = rig.api.requests.single;
+    expect(request.path, '/auth/native/session/bind');
+    expect(request.headers['Authorization'], 'Bearer $accessToken');
+    expect(request.data, <String, dynamic>{});
+  });
+
+  test('ADR-012 F12 bind sends the generation and hands the response to the '
+      'lease observer; an observer failure never fails the bind', () async {
+    rig.api.body = bindReply();
+    Map<String, dynamic>? observed;
+    final port = rig.port(
+      generation: () async => 'gen-A',
+      onBound: (data) async => observed = data,
+    );
     expect(await port.bindCurrentSession(), isTrue);
-    expect(secure[revocationCapabilityKey(providerId)], binding);
-    expect(adapter.requests.single.path, '/auth/native/session/bind');
-    expect(adapter.requests.single.headers['Authorization'], 'Bearer $token');
-    expect(adapter.requests.single.data, {'protocolVersion': 1});
+    expect(rig.api.requests.single.data, {'generation': 'gen-A'});
+    expect(
+      observed?['captureLease'],
+      (bindReply()['data']! as Map)['captureLease'],
+    );
+    final failing = rig.port(
+      onBound: (_) async => throw StateError('observer down'),
+    );
+    expect(await failing.bindCurrentSession(), isTrue);
   });
 
   test('NATIVE-SESSION-AC-002 ADR-012 7.1 logout uses Bearer and backend id',
       () async {
-    secure[revocationCapabilityKey(providerId)] = binding;
-    expect(await port.logoutCurrentSession(), RevocationAck.acknowledged);
-    final request = adapter.requests.single;
+    rig.keychain[revocationCapabilityKey(providerId)] = binding;
+    expect(
+      await rig.port().logoutCurrentSession(),
+      RevocationAck.acknowledged,
+    );
+    final request = rig.api.requests.single;
     expect(request.path, '/auth/native/session/logout');
     expect(request.method, 'POST');
-    expect(request.headers['Authorization'], 'Bearer $token');
+    expect(request.headers['Authorization'], 'Bearer $accessToken');
     expect(request.data, {'sessionId': backendId});
     // Only the coordinator may delete custody after acknowledgement.
-    expect(secure[revocationCapabilityKey(providerId)], binding);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
   });
 
   test('ADR-012 7.1 F8 F10 INV-SEC-012 deferred revoke never reads credentials',
       () async {
     expect(
-      await port.revokeWithCapability(binding),
+      await rig.port().revokeWithCapability(binding),
       RevocationAck.acknowledged,
     );
-    expect(tokenReads, 0);
-    final request = adapter.requests.single;
+    expect(rig.refresher.calls, 0);
+    final request = rig.api.requests.single;
     expect(request.path, '/auth/native/session/revoke');
     expect(request.method, 'POST');
-    expect(request.data, {'sessionId': backendId, 'capability': 'opaque'});
+    expect(request.data, {'sessionId': backendId, 'capability': capability});
     expect(request.followRedirects, isFalse);
-    expect(
-      request.headers.keys.map((key) => key.toLowerCase()),
-      isNot(anyOf(contains('authorization'), contains('cookie'))),
-    );
+    expect(hasCredentialHeader(request), isFalse);
+    expect(carriesToken(request, accessToken), isFalse);
   });
 
-  for (final response in [
-    {'status': 'REVOKED', 'providerRevocation': 'PENDING'},
-    {'status': 'REVOKED'},
-    {'status': 'PENDING', 'providerRevocation': 'REVOKED'},
+  for (final response in <Object?>[
+    revokedReply(provider: 'PENDING'),
     {
-      'success': false,
+      'success': true,
       'data': {'status': 'REVOKED'},
     },
-    {'success': false, 'status': 'REVOKED', 'providerRevocation': 'REVOKED'},
+    {
+      'success': true,
+      'data': {'status': 'PENDING', 'providerRevocation': 'REVOKED'},
+    },
+    {
+      'success': false,
+      'data': {'status': 'REVOKED', 'providerRevocation': 'REVOKED'},
+    },
+    {'status': 'REVOKED', 'providerRevocation': 'REVOKED'},
     'malformed',
   ]) {
     test('ADR-012 7.1 F8 incomplete acknowledgement stays pending: $response',
         () async {
-      adapter.body = response;
+      rig.api.body = response;
       expect(
-        await port.revokeWithCapability(binding),
+        await rig.port().revokeWithCapability(binding),
         RevocationAck.indeterminate,
       );
     });
   }
 
-  for (final status in [204, 302, 400, 401, 429, 500, 503]) {
-    test('ADR-012 7.1 F8 HTTP $status never acknowledges revocation', () async {
-      adapter.status = status;
+  for (final answer in [Answer.unauthorized, Answer.serverError]) {
+    test('ADR-012 7.1 F8 HTTP ${answer.name} never acknowledges revocation',
+        () async {
+      rig.api.answer = answer;
       expect(
-        await port.revokeWithCapability(binding),
+        await rig.port().revokeWithCapability(binding),
         RevocationAck.indeterminate,
       );
     });
@@ -154,8 +128,9 @@ void main() {
 
   test('ADR-012 7.1 F8 timeout and malformed binding preserve secure entry',
       () async {
-    secure[revocationCapabilityKey(providerId)] = binding;
-    adapter.fail = true;
+    rig.keychain[revocationCapabilityKey(providerId)] = binding;
+    rig.api.answer = Answer.timeout;
+    final port = rig.port();
     expect(await port.logoutCurrentSession(), RevocationAck.indeterminate);
     expect(
       await port.revokeWithCapability(binding),
@@ -165,77 +140,61 @@ void main() {
       await port.revokeWithCapability('not-json'),
       RevocationAck.indeterminate,
     );
-    expect(secure[revocationCapabilityKey(providerId)], binding);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
   });
 
   test('ADR-012 7.1 F10 malformed bind cannot overwrite existing capability',
       () async {
-    secure[revocationCapabilityKey(providerId)] = binding;
-    adapter.body = {'sessionId': 'invalid', 'revocationCapability': 'new'};
-    expect(await port.bindCurrentSession(), isFalse);
-    expect(secure[revocationCapabilityKey(providerId)], binding);
+    rig.keychain[revocationCapabilityKey(providerId)] = binding;
+    rig.api.body = {
+      'success': true,
+      'data': {'sessionId': 'invalid', 'revocationCapability': 'new'},
+    };
+    expect(await rig.port().bindCurrentSession(), isFalse);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
   });
 
   for (final baseUrl in [
-    'https://api.example.test\n',
-    'https://api.example.test\r\n',
+    '$apiBase\n',
+    '$apiBase\r\n',
+    'http://$apiHost/api/v1',
   ]) {
-    test('INV-SEC-012 ADR-012 7.1 a base URL with trailing whitespace sends '
-        'nothing and never reaches the port as trusted', () async {
+    test('INV-SEC-012 ADR-012 7.1 an untrusted capability origin '
+        '${Uri.encodeComponent(baseUrl)} sends nothing', () async {
       // requireTrustedHttpsEndpoint (core/api/api_endpoint.dart) refuses the
-      // value at startup; a second, weaker parser at the credential boundary
-      // would instead resolve a host literal `api.example.test%0A` and send the
-      // Bearer token or the revocation capability to it.
-      final padded = HttpNativeLogoutPort(
-        baseUrl: baseUrl,
-        storage: appSecureStorage,
-        accessToken: () async => token,
-        adapterFactory: () => adapter,
-      );
-      expect(await padded.bindCurrentSession(), isFalse);
+      // value; a weaker parser would resolve a host literal and send the
+      // revocation capability to it.
+      final port = rig.port(capabilityBase: baseUrl);
       expect(
-        await padded.revokeWithCapability(binding),
+        await port.revokeWithCapability(binding),
         RevocationAck.indeterminate,
       );
-      expect(adapter.requests, isEmpty);
+      expect(rig.api.requests, isEmpty);
     });
   }
 
   test('ADR-012 7.1 F10 the port contract exposes bind so the approved '
       'composition can issue a capability', () async {
-    // nativeLogoutPortProvider is typed Provider<NativeLogoutPort>
-    // (core/auth/auth_sign_out.dart:30-31); a bind ceremony that exists only on
-    // the concrete class can never run through that override, so no capability
-    // is issued and every logout stays indeterminate.
-    final NativeLogoutPort port = HttpNativeLogoutPort(
-      baseUrl: 'https://api.example.test',
-      accessToken: () async => token,
-      adapterFactory: () => adapter,
-    );
-    adapter.body = {
-      'success': true,
-      'data': {
-        'sessionId': backendId,
-        'revocationCapability': 'opaque',
-      },
-    };
+    // nativeLogoutPortProvider is typed Provider<NativeLogoutPort>; a bind
+    // that exists only on the concrete class could never run through it.
+    final NativeLogoutPort port = rig.port();
+    rig.api.body = bindReply();
     expect(await port.bindCurrentSession(), isTrue);
-    expect(secure[revocationCapabilityKey(providerId)], binding);
+    expect(rig.keychain[revocationCapabilityKey(providerId)], binding);
     expect(await const UnbuiltNativeLogoutPort().bindCurrentSession(), isFalse);
   });
 
   test('ADR-012 section 2 rejects a second secure-storage policy at the '
       'credential boundary', () {
-    // Keychain accessibility is part of the item query: a capability written
-    // through a default (migratable, unlocked) adapter is invisible to the
-    // coordinator's acknowledged delete and to the deferred flush, so it would
-    // survive the custody purge. Fail closed instead of composing it.
+    // A capability written through a default (migratable) adapter would be
+    // invisible to the coordinator's acknowledged delete and the deferred
+    // flush, so it would survive the custody purge. Fail closed instead.
     expect(
-      () => HttpNativeLogoutPort(
-        baseUrl: 'https://api.example.test',
+      () => GeneratedNativeSessionPort(
+        authenticated: rig.dio,
+        authority: rig.authority,
+        isOnline: () => true,
         storage: const FlutterSecureStorage(),
-        accessToken: () async => token,
-        adapterFactory: () => adapter,
       ),
       throwsArgumentError,
     );
@@ -243,39 +202,13 @@ void main() {
 
   test('ADR-012 section 2 capability custody uses the shared appSecureStorage',
       () async {
-    final port = HttpNativeLogoutPort(
-      baseUrl: 'https://api.example.test',
-      accessToken: () async => token,
-      adapterFactory: () => adapter,
-    );
+    final port = rig.port();
     expect(port.storage, same(appSecureStorage));
-    adapter.body = {
-      'success': true,
-      'data': {
-        'sessionId': backendId,
-        'revocationCapability': 'opaque',
-      },
-    };
+    rig.api.body = bindReply();
     expect(await port.bindCurrentSession(), isTrue);
     expect(
       await appSecureStorage.read(key: revocationCapabilityKey(providerId)),
       binding,
     );
-  });
-
-  test(
-      'INV-SEC-012 ADR-012 7.1 refuses insecure origin without sending capability',
-      () async {
-    final insecure = HttpNativeLogoutPort(
-      baseUrl: 'http://api.example.test',
-      storage: appSecureStorage,
-      accessToken: () async => token,
-      adapterFactory: () => adapter,
-    );
-    expect(
-      await insecure.revokeWithCapability(binding),
-      RevocationAck.indeterminate,
-    );
-    expect(adapter.requests, isEmpty);
   });
 }

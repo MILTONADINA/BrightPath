@@ -11,12 +11,17 @@ import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/grades/screens/grades_screen.dart';
 import '../../features/messaging/providers/messages_providers.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
+import '../api/api_client.dart';
 import '../notifications/push_unregister.dart';
+import '../offline/connectivity_monitor.dart';
 import '../offline/conduct_draft_custody.dart';
 import '../offline/sync_queue.dart';
+import '../offline/intent/intent_providers.dart';
 import '../offline/sync_service.dart';
+import 'generated_native_session_port.dart';
 import 'native_logout.dart';
 import 'native_logout_port.dart';
+import 'native_session_authority.dart';
 import 'revocation_tombstone.dart';
 import 'unsynced_intent_count.dart';
 
@@ -25,10 +30,21 @@ Future<Directory> sessionCustodyDirectory() async => Directory(
       '${(await getApplicationSupportDirectory()).path}/session_custody',
     );
 
-/// Disabled until native custody/profile approval. Approved composition may
-/// override with HttpNativeLogoutPort and bind after the sign-in ceremony.
-final nativeLogoutPortProvider =
-    Provider<NativeLogoutPort>((_) => const UnbuiltNativeLogoutPort());
+/// ADR-012 4.5/7.1: with the kill switch off (no approved custody profile)
+/// the port sends nothing. Otherwise bind and logout use the generated client
+/// on the shared authenticated ApiClient transport; revoke uses its isolated
+/// capability-only transport.
+final nativeLogoutPortProvider = Provider<NativeLogoutPort>((ref) {
+  final authority = NativeSessionAuthority.instance;
+  if (!authority.activationEnabled) return const UnbuiltNativeLogoutPort();
+  return GeneratedNativeSessionPort(
+    authenticated: ref.read(apiClientProvider).dio,
+    authority: authority,
+    isOnline: () => ref.read(isOnlineProvider),
+    generation: () => ref.read(intentSessionGenerationProvider)(),
+    onBound: (data) => ref.read(intentBindLeaseObserverProvider)(data),
+  );
+});
 
 final revocationTombstoneStoreProvider = Provider<RevocationTombstoneStore>(
   (_) => RevocationTombstoneStore(sessionCustodyDirectory),
@@ -67,7 +83,10 @@ Future<LogoutResult> runNativeSignOut(
       await unregisterPushToken(ref);
       _invalidateSessionProviders(ref);
     },
-    providerSignOut: providerSignOut,
+    // Kill switch off: no provider session can exist, so no provider call.
+    providerSignOut: NativeSessionAuthority.forStorage(storage).activationEnabled
+        ? providerSignOut
+        : () async {},
     wipeLocal: ({required bool purgeOwnerQueue}) async {
       // Purge the owner rows here with the ids already in hand: the wipe
       // helper's own owner purge reads authProvider, which from inside

@@ -8,19 +8,16 @@
 // and that the bind transport sends the generation and hands the response to
 // the observer without letting an observer failure fail the bind.
 
-import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
-import 'package:brightpath/core/auth/app_secure_storage.dart';
-import 'package:brightpath/core/auth/http_native_logout_port.dart';
+import 'package:brightpath/core/auth/generated_native_session_port.dart';
 import 'package:brightpath/core/offline/intent/intent_bind_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_capture_lease.dart';
 import 'package:brightpath/core/offline/intent/intent_providers.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../auth/adr012_native_session_support.dart';
 import 'intent_test_support.dart';
 
 final _issued = DateTime.utc(2026, 11, 26, 8);
@@ -76,35 +73,6 @@ Future<String?> _observe(IntentCaptureLease lease, Object? data) =>
       partition: partitionA,
       generation: 'gen-A',
     );
-
-class _BindAdapter implements HttpClientAdapter {
-  final requests = <RequestOptions>[];
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    requests.add(options);
-    return ResponseBody.fromString(
-      jsonEncode({'success': true, 'data': _bindData()}),
-      200,
-      headers: {
-        Headers.contentTypeHeader: ['application/json'],
-      },
-    );
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-final _token = 'header.${base64Url.encode(
-  utf8.encode(
-    jsonEncode({'session_id': '11111111-2222-3333-4444-555555555555'}),
-  ),
-)}.signature';
 
 void main() {
   test(
@@ -218,29 +186,23 @@ void main() {
   test(
       'F12: bind sends the generation and hands the response to the lease '
       'observer; an observer failure never fails the bind', () async {
-    FlutterSecureStorage.setMockInitialValues({});
-    final adapter = _BindAdapter();
+    final dir = await Directory.systemTemp.createTemp('f12-bind-');
+    addTearDown(() => dir.delete(recursive: true));
+    final rig = Rig.create(lockDir: dir)..signedIn();
+    rig.api.body = {'success': true, 'data': _bindData()};
     Map<String, dynamic>? observed;
-    HttpNativeLogoutPort port(
+    GeneratedNativeSessionPort port(
       Future<Object?> Function(Map<String, dynamic>) on,
     ) =>
-        HttpNativeLogoutPort(
-          baseUrl: 'https://api.example.test',
-          storage: appSecureStorage,
-          accessToken: () async => _token,
-          adapterFactory: () => adapter,
-          generation: () async => 'gen-A',
-          onBound: on,
-        );
+        rig.port(generation: () async => 'gen-A', onBound: on);
 
     expect(
       await port((data) async => observed = data).bindCurrentSession(),
       isTrue,
     );
-    expect(
-      adapter.requests.single.data,
-      {'protocolVersion': 1, 'generation': 'gen-A'},
-    );
+    // protocolVersion is optional and never sent as the generated enum's
+    // string '1' (the backend's @Equals(1) refuses it).
+    expect(rig.api.requests.single.data, {'generation': 'gen-A'});
     expect(observed?['captureLease'], _bindData()['captureLease']);
 
     expect(

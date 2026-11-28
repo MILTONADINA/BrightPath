@@ -140,6 +140,37 @@ returned=2 UNCHECKED=0". No unchecked write was found, so no fix and no new test
    exact version. `send-email-ses` imports `npm:@aws-sdk/client-ses` with no version, so its code depends on
    when the cache was filled. It is not a kept function.
 
+## Independent verification (2026-11-28, clone `w-verify-edge-functions-local-runtime-1128`)
+
+- No-token count: 17 functions answered 401 (the `8fab2da683` commit message says 18; the table above is
+  right). The other five: `handle-principal-transfer`, `create-bulk-invitations` and `ai-generate-homework`
+  answer 410 `EDGE_ENDPOINT_RETIRED` with no handler code; `stripe-webhook` answers 400 `Invalid signature`
+  before any read or write; `onboarding-group` answers 400 because the `auth.getUser()` failure throws into
+  the generic catch at `onboarding-group/index.ts:403`, before its first write at line 181. All five fail
+  closed.
+- Raw output checked against the builder's kept files in `~/.hermes/cache/scratch/edge/`: `notoken.out` (all
+  22 no-token rows), `unit/all.txt` (99 files; per-function file and pass counts equal every table row, 716
+  total, every file `rc=0`), `egress.out`, `regression.log` (51 passed), `warm3.log` (67/67),
+  `digests-repo.txt` and `digests-served.txt` (68 identical lines), `committed.sha` and `served.sorted` (603
+  identical lines). The stripe row counts, the 500 `Invoice credit failed`, the health 200 and the
+  unknown-name 404 exist only in the builder's job transcript (`hermes-sessions.jsonl`), not in a kept file.
+  The scratch directory is pruned after 24 h idle, so none of this raw output is retained durably.
+- Re-run here on stack B (only the profile's two containers recreated, then stopped again): the runtime's
+  network mode is `container:<functions-loopback>` with no port bindings, and the namespace's only route is
+  the internal `functions` subnet. From that namespace `http://1.1.1.1/` and `http://93.184.215.14/` give
+  "Network is unreachable" and `example.com` does not resolve. With no token, `send-sms`,
+  `send-invitation-email` and `send-whatsapp` answer 401, and `stripe-webhook` and `onboarding-group` answer
+  400. `api-gw` was not re-attached, so the gateway path was not re-proven here (`health` answered 503).
+- Image: `supabase/edge-runtime:v1.77.9` is the tag the pinned upstream compose uses. The index digest matches
+  `sha256:6b850a2c...8343`, and the index has a linux/arm64 manifest `sha256:37da62f8...f982`. The vendored
+  `main/index.ts` and `main/memory-pressure.ts` are byte-identical to upstream at `1fcd4205` and are listed in
+  `VENDORED.md` with those SHA-256 values.
+- Finding 6 (secrets): the runtime gets `JWT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY`, as
+  upstream does. The router passes its whole environment to every worker (`main/index.ts:375`), and the profile
+  serves all 67 functions, so the 59 that must not be deployed also run with the service-role key. No function
+  reads `JWT_SECRET`. Only the router uses it, and only when `VERIFY_JWT=true`, which is off by default, so the
+  profile's default does not need it. The profile is a test harness, not a launch runtime.
+
 ## Served-source digests (for comparing the launch deploy)
 
 `sh scripts/edge-function-digests.sh`, identical for the repo tree at `dea9e6d0da` and the tree served by

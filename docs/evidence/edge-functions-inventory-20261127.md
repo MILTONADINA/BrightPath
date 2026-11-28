@@ -155,3 +155,54 @@ This is an owner decision and is not changed here.
 3. `compute-usage-snapshot` is `DEAD`, but `GET /owner/usage/history` reads `tenant_usage_snapshots`, and nothing
    in the backend writes that table. Is usage history in the launch profile?
 4. Channel parity of `POST /invitations/:id/resend` for SMS and WhatsApp invitations was not checked.
+
+## Independent verification (2026-11-28, clone `w-verify-edge-functions-local-runtime-1128`)
+
+Re-derived for 15 functions: the 5 webhooks, the 3 backend-invoked senders, and 7 superseded ones
+(`create-stripe-payment-intent`, `initiate-mpesa-payment`, `generate-receipt-pdf`,
+`generate-subscription-invoice`, `get-attendance-report`, `bulk-import-execute`, `process-fee-reminders`).
+The name search was re-run over `apps/portal/src`, `apps/flutter/lib`, `apps/marketing`, `packages/`
+(both generated SDKs), `backend/src`, `supabase/migrations`, `backend/vercel.json` and `.github/`, with test
+files excluded, plus a call-shape search (`functions/v1`, `functions.invoke`, `invokeEdge`, `FUNCTIONS_URL`).
+
+Confirmed:
+
+- No client calls a function. The only non-test client hit is `WhatsAppConfigDialog.tsx:120` (a URL shown
+  for the Meta console). Flutter, marketing and `packages/` have no call shape.
+- `supabase/migrations` has no `cron.schedule`, `net.http_post`/`pg_net` or `functions/v1`; the migration
+  name hits are comments. `backend/vercel.json` crons name only `/api/v1/internal/*` routes.
+- The three backend call sites are as listed. All three functions accept only the exact service-role key
+  (`_shared/send-auth.ts` `authorizeServiceSendCaller` for `send-sms`/`send-whatsapp`, constant-time compare;
+  `send-invitation-email` runs `authorizeSendCaller` and then refuses any non-service caller with 403).
+  Anything else that holds the service-role key can call them; nothing else can.
+- Route and authorization parity holds for `create-stripe-payment-intent` (`POST /finance/stripe/create-intent`:
+  tenant-scoped invoice, roles resolved for the invoice's organization, parent/student linkage),
+  `initiate-mpesa-payment` (`POST /finance/mpesa/initiate`, same helpers), `generate-receipt-pdf`
+  (`POST /finance/receipts/pdf` with `organizationScope`) and `get-attendance-report`
+  (`GET /analytics/reports/attendance`: tenant and `organization_id` predicates).
+
+Disagreements (corrections to the table above):
+
+1. Provider webhooks (rows 5, 35, 36, 55, 67). The table says "Yes, if <provider> is in the launch profile".
+   A second backend source besides the registry says the opposite:
+   `backend/src/integrations/provider-callback-contract.helper.ts` `LEGACY_PROVIDER_CALLBACK_ENTRY_POINTS`
+   lists all five Edge webhooks and `POST /internal/mobile-money/settle` as entry points outside the provider
+   callback contract, of which "none may be deployed or admitted until rebuilt under FR-001..FR-005". Also,
+   "No public NestJS route receives Stripe or M-Pesa provider callbacks" is incomplete: two NestJS intake
+   routes exist, `POST /integrations/callbacks/:providerOperation` and
+   `POST /payments/providers/:operationId/callbacks`, both disabled unless the operation is admitted
+   (no Stripe or M-Pesa adapter was checked). The five webhooks are therefore an owner decision, not a
+   conditional "Yes".
+2. `process-fee-reminders` (row 40) is only partly superseded. `POST /finance/fee-reminders/trigger` is a
+   manual, per-tenant, finance-role trigger. The Edge function was the scheduled path, and the backend has no
+   scheduled reminder run (no cron in `backend/vercel.json`). Neither runs reminders automatically today.
+3. `bulk-import-execute` (row 7) is only partly superseded. `POST /import/bulk/jobs` accepts
+   `entityType` `students` or `staff` only (`import/dto/bulk-import.dto.ts`); the Edge function also imports
+   `parents`, which has no backend replacement. The portal wizard imports only students and staff, so no
+   launch journey loses a caller.
+4. `generate-subscription-invoice` (row 22): `POST /owner/billing/generate-invoice` does the same job
+   (plan instance checked against the JWT tenant, period-keyed advisory lock, tax config) but admits only
+   `OWNER`, while the Edge function admitted tenant finance/admin roles and `platform_admin`. Narrower, not
+   missing.
+
+None of the four changes the "no client caller" result or the "do not deploy" answer for rows 7, 22 and 40.

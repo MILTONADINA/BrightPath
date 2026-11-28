@@ -10,10 +10,7 @@ import {
 } from './gdpr-membership-release.helper';
 import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
 import { erasureOutcome } from './gdpr-erasure-outcome.helper';
-import {
-  admitErasureCase,
-  recordErasureCompletion,
-} from './gdpr-erasure-case-outcome.helper';
+import * as caseOutcome from './gdpr-erasure-case-outcome.helper';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
@@ -25,8 +22,7 @@ import { gdprErasureToken } from './gdpr-erasure-token.helper';
 // clinical records and consents (revoked). Attendance, grades and financial
 // records are retained by design (DEC-ERASURE; FR-013); clinical history with
 // guarded versions or intents is restricted, not deleted (feature 07; LB-08
-// pending). The fulfilment writes one audit-event row naming both, keyed by
-// the case; a later run of the same case returns that recorded outcome.
+// pending). One audit row per fulfilled case names both (caseOutcome, C1).
 
 @Injectable()
 export class GdprErasureService {
@@ -52,15 +48,14 @@ export class GdprErasureService {
     // in one interactive transaction (BP-AUDIT-ATOMICITY-001).
     const outcome = await this.prisma.$transaction(async (tx) => {
       await assertGdprErasureAuthority(tx, userId, tenantId, actor);
-      // C1: a fulfilled case is not re-run; its recorded outcome is the truth.
-      const recorded = await admitErasureCase(
+      const recorded = await caseOutcome.admitErasureCase(
         tx,
         tenantId,
         userId,
         approvedCaseId,
         actor,
       );
-      if (recorded) return recorded;
+      if (recorded) return recorded; // C1: fulfilled cases are not re-run
       // Student-scoped tables (enrollments, grades, attendance, medical) key on
       // students.id, NOT the profile/auth id. The previous code filtered those by
       // userId (a profile id) and so erased NOTHING from them — child medical PII
@@ -184,7 +179,7 @@ export class GdprErasureService {
       // recorded for a partial erasure. The receipt is tenant scope and never
       // states whether the identity also lost a grant in another tenant
       // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
-      await recordErasureCompletion(tx, {
+      await caseOutcome.recordErasureCompletion(tx, {
         tenantId,
         userId,
         caseId: approvedCaseId,

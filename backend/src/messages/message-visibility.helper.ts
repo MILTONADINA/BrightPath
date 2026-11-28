@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
 import { classifyConversationRelationshipTargets } from './conversation-send-policy.helper';
 import { findRestrictedMessageIds } from '../communication/moderation/comm-moderation-restriction-enforce.helper';
+import { restoredVersionContents } from './message-restored-version.helper';
 
 /**
  * features/feature-09 FR-001 (BP-COMMS-BLOCK-001, BP-BLUEPRINT-0284-R03-AC-001).
@@ -196,7 +197,9 @@ export async function moderatedMessageIds(
 /**
  * Projects a page of message rows, telling the projector which rows are moderated.
  * One bounded restriction lookup per page; used by every history, preview and detail
- * read so no read path returns a restricted message body.
+ * read so no read path returns a restricted message body. FR-016
+ * (BP-BLUEPRINT-0296-R02-AC-001): a row whose upheld appeal restored a named version
+ * is projected with that version's content; an undecidable lookup withholds the page.
  */
 export async function projectMessagesForViewer<T extends { id: string }, R>(
   prisma: PrismaService,
@@ -204,10 +207,24 @@ export async function projectMessagesForViewer<T extends { id: string }, R>(
   rows: readonly T[],
   project: (row: T, moderated: boolean) => Promise<R>,
 ): Promise<R[]> {
-  const moderated = await moderatedMessageIds(
-    prisma,
-    tenantId,
-    rows.map((row) => row.id),
+  const ids = rows.map((row) => row.id);
+  const moderated = await moderatedMessageIds(prisma, tenantId, ids);
+  const restored = await restoredVersionContents(prisma, tenantId, ids);
+  return Promise.all(
+    rows.map((row) =>
+      project(
+        withRestoredContent(row, restored.contents),
+        !restored.complete || moderated.has(row.id),
+      ),
+    ),
   );
-  return Promise.all(rows.map((row) => project(row, moderated.has(row.id))));
+}
+
+/** The row as read: the restored version's content replaces the live content. */
+export function withRestoredContent<T extends { id: string }>(
+  row: T,
+  contents: ReadonlyMap<string, string>,
+): T {
+  const content = contents.get(row.id);
+  return content === undefined ? row : { ...row, content };
 }

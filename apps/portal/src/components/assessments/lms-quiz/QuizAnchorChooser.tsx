@@ -11,6 +11,7 @@ import TextField from '@mui/material/TextField';
 import { fetchClasses } from '@/lib/api/classes';
 import { fetchSubjects } from '@/lib/api/subjects';
 import { fetchCourseOfferingPage } from '@/lib/api/course-offering-api';
+import { EMPTY_ANCHOR } from './QuizAnchorChooser.helpers';
 
 export type QuizAnchorMode = 'OFFERING' | 'CLASS_SUBJECT';
 
@@ -19,19 +20,6 @@ export interface QuizAnchorValue {
   offeringId: string;
   classId: string;
   subjectId: string;
-}
-
-export const EMPTY_ANCHOR: QuizAnchorValue = { mode: 'CLASS_SUBJECT', offeringId: '', classId: '', subjectId: '' };
-
-/** Exactly one anchor (FR-001): an offering XOR a class plus a subject. */
-export function anchorBody(value: QuizAnchorValue) {
-  return value.mode === 'OFFERING'
-    ? { offering_id: value.offeringId }
-    : { class_id: value.classId, subject_id: value.subjectId };
-}
-
-export function anchorComplete(value: QuizAnchorValue): boolean {
-  return value.mode === 'OFFERING' ? value.offeringId !== '' : value.classId !== '' && value.subjectId !== '';
 }
 
 interface QuizAnchorChooserProps {

@@ -15,11 +15,8 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import type { ProgressionBatch } from '@/lib/api/learner-membership/progression';
 import { batchItemOutcomeLabel, batchReasonLabel, batchStatusLabel, batchSummary, BATCH_NO_INVOICE_NOTICE } from '../progression-copy';
-import { WRAP_SX } from './ProgressionStateViews';
-
-export function batchHasUnrunItems(batch: ProgressionBatch): boolean {
-  return batch.counts.not_applied > 0 || batch.items.some((item) => item.outcome === null);
-}
+import { WRAP_SX } from './ProgressionStateViews.helpers';
+import { batchHasUnrunItems } from './ProgressionBatchOutcomeTable.helpers';
 
 export function ProgressionBatchOutcomeTable({ batch }: { batch: ProgressionBatch }) {
   const unrun = batchHasUnrunItems(batch);

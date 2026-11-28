@@ -17,7 +17,8 @@ import {
   startRecovery,
   type CeremonyFailure,
 } from "@/lib/web-session/bff-ceremonies-client";
-import { CEREMONY_BUTTON_SX, CeremonyAlert, CeremonyShell } from "./CeremonyShell";
+import { CeremonyAlert, CeremonyShell } from "./CeremonyShell";
+import { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";
 
 interface Props {
   onBack: () => void;

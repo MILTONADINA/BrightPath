@@ -74,6 +74,7 @@ function EnabledDurableFileUpload({
 }: DurableFileUploadProps) {
   const inputId = useId();
   const helpId = `${inputId}-help`;
+  const labelId = `${inputId}-label`;
   const inputRef = useRef<HTMLInputElement>(null);
   const { state, start, retry, reset } = useDurableFileUpload(
     { purpose, scopeRef },
@@ -103,6 +104,7 @@ function EnabledDurableFileUpload({
           accept={accept}
           onChange={onChange}
           disabled={busy}
+          aria-labelledby={labelId}
           aria-describedby={helpId}
           style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}
           data-testid="durable-upload-input"
@@ -110,6 +112,7 @@ function EnabledDurableFileUpload({
         <Button
           variant="outlined"
           component="label"
+          id={labelId}
           htmlFor={inputId}
           disabled={busy}
           sx={TOUCH}

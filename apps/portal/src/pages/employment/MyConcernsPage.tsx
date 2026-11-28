@@ -17,7 +17,8 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { listMyComplaints, listMySafeguardingReports, type ConcernStatus, type Page } from './employmentApi';
 import { classifyEmploymentError } from './employmentErrors';
-import { EmptyState, ErrorState, LoadingState, OfflineState, StatusChip, useOnline } from './components/PageStates';
+import { EmptyState, ErrorState, LoadingState, OfflineState, StatusChip } from './components/PageStates';
+import { useOnline } from './components/PageStates.helpers';
 
 function ConcernList({
   title,

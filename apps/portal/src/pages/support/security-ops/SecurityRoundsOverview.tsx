@@ -5,7 +5,7 @@ import LocationOffOutlinedIcon from '@mui/icons-material/LocationOffOutlined';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined';
 import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
-import { containsSecurityCompletionClaim } from '@/components/security/SecurityManualProcedurePanel';
+import { containsSecurityCompletionClaim } from '@/components/security/SecurityManualProcedurePanel.helpers';
 import {
   checkpointLabels,
   useSecurityRoundAssignments,
@@ -21,6 +21,7 @@ import {
   SecurityOpsPage,
   SecurityOpsRefusal,
 } from './SecurityOpsStates';
+import { ROUND_STATE_COPY } from './SecurityRoundsOverview.helpers';
 
 /**
  * Rounds overview (US-33.5, FR-008; reads the US-33.2 server verdict).
@@ -31,16 +32,10 @@ import {
  * The portal records no observation: officers capture on the native app, and
  * a supervisor never writes on another officer's behalf.
  */
-export function roundProgressText(view: Pick<SecurityRoundView, 'progress' | 'observed' | 'required'>) {
+function roundProgressText(view: Pick<SecurityRoundView, 'progress' | 'observed' | 'required'>) {
   const fallback = `${view.observed} of ${view.required} checkpoints observed`;
   return view.progress && !containsSecurityCompletionClaim(view.progress) ? view.progress : fallback;
 }
-
-export const ROUND_STATE_COPY: Record<SecurityRoundView['state'], string> = {
-  incomplete: 'Incomplete',
-  flagged: "Flagged: some observations do not meet the school's rule",
-  completed: "Every required checkpoint met the school's rule (server-computed)",
-};
 
 function RoundStateChip({ state }: { state: SecurityRoundView['state'] }) {
   const icon =

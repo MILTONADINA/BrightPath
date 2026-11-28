@@ -22,7 +22,7 @@ interface Props {
 
 export type AppealState = 'none_recorded' | 'lodged' | 'upheld' | 'overturned';
 
-export function appealStateOf(decisionId: string, appeals: StandingAppealRecord[]): {
+function appealStateOf(decisionId: string, appeals: StandingAppealRecord[]): {
   state: AppealState;
   filed: StandingAppealRecord | null;
   outcome: StandingAppealRecord | null;

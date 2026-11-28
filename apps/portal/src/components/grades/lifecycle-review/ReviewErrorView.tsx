@@ -19,7 +19,7 @@ interface Explanation {
   severity: 'error' | 'warning' | 'info';
 }
 
-export function explainReviewError(code: string): Explanation {
+function explainReviewError(code: string): Explanation {
   switch (code) {
     case C.STALE_BASE:
     case C.CONCURRENT_CHANGE:

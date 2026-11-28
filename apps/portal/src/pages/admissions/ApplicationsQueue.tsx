@@ -28,8 +28,9 @@ import {
   type AdmissionsApplicationState,
 } from '@/lib/api/admissions-api';
 import { ADMISSIONS_MESSAGES, displayStateLabel, formatInstant } from './components/admissions-messages';
-import { EmptyState, NoSchoolState, OnlineOnlyNotice, ReadGate, admissionsTargetSx } from './components/AdmissionsStatus';
-import { ADMISSIONS_PATHS } from './components/ApplicationNav';
+import { EmptyState, NoSchoolState, OnlineOnlyNotice, ReadGate } from './components/AdmissionsStatus';
+import { admissionsTargetSx } from './components/AdmissionsStatus.helpers';
+import { ADMISSIONS_PATHS } from './components/ApplicationNav.helpers';
 import { useAdmissionsOrganization, useAdmissionsRead } from './components/useAdmissionsRead';
 
 const PAGE_SIZE = 25;

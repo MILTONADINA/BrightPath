@@ -27,7 +27,8 @@ import { useLmsPrerequisiteGraph, useLmsUnlockState } from '@/hooks/queries/useL
 import { hasUnlockingCap, LMS_UNLOCKING_CAP } from '@/lib/api/lms/unlocking';
 import { OverrideHistory } from './OverrideHistory';
 import { PrerequisiteGraphEditor } from './PrerequisiteGraphEditor';
-import { moduleLabelFor, UnlockStateList } from './UnlockStateList';
+import { UnlockStateList } from './UnlockStateList';
+import { moduleLabelFor } from './UnlockStateList.helpers';
 
 export interface ModuleAccessCourse {
   id: string;

@@ -28,7 +28,6 @@ import {
   type ParticipationRow,
 } from './activitiesApi';
 import {
-  formatSchoolTime,
   OnlineOnlyNotice,
   PanelDenied,
   PanelEmpty,
@@ -36,10 +35,12 @@ import {
   PanelSkeleton,
   StateChip,
 } from './ActivityPanelStates';
+import { formatSchoolTime } from './ActivityPanelStates.helpers';
 import ParticipationEnrolForm, { type ParticipationRefusal } from './ParticipationEnrolForm';
 import ParticipationWithdrawDialog from './ParticipationWithdrawDialog';
 import { PARTICIPATION_REFUSAL_TEXT } from './participationRefusals';
-import { CursorPager, useCursorList } from './useCursorList';
+import { CursorPager } from './useCursorList';
+import { useCursorList } from './useCursorList.helpers';
 
 interface Props {
   activityId?: string | null;

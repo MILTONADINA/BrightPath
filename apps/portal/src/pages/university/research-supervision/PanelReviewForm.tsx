@@ -31,7 +31,8 @@ import {
 } from '@/lib/api/university/research-supervision';
 import { parseResearchError, type ResearchApiError } from './research-error.helper';
 import { checkReviewForm, type ReviewFormState } from './review-form.helper';
-import { AUDIENCE_LABEL, DECISION_LABEL, ReviewFeedbackPanel } from './ReviewFeedbackPanel';
+import { ReviewFeedbackPanel } from './ReviewFeedbackPanel';
+import { AUDIENCE_LABEL, DECISION_LABEL } from './ReviewFeedbackPanel.helpers';
 import { ResearchErrorAlert } from './ResearchStates';
 import { useResearchIntent } from './use-research-intent.helper';
 

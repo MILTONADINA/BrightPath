@@ -18,6 +18,7 @@ import { classifyApiFailure, failureMessage } from './api-errors';
 import { COPY } from './copy';
 import { useValidateContact } from './hooks';
 import type { AddressRuleSet, ValidateContactResult } from './types';
+import { joinAddressLines } from './AddressLinesField.helpers';
 
 export interface AddressValue {
   lines: string[];
@@ -34,10 +35,6 @@ export interface AddressLinesFieldProps {
 }
 
 const DEFAULT_MAX_LINES = 6;
-
-export function joinAddressLines(lines: string[]): string {
-  return lines.filter((l) => l.trim().length > 0).join('\n');
-}
 
 export function AddressLinesField({
   value, onChange, rules, countryHint, onValidated, idPrefix = 'address',

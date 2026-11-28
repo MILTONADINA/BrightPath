@@ -5,30 +5,13 @@
  * so rendering the same receipt object always shows the same values. The attempt state is
  * text (with an icon), never colour alone; grading never changes it.
  */
-import type { ReactElement } from "react";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
-import EditNoteIcon from "@mui/icons-material/EditNote";
-import TaskAltIcon from "@mui/icons-material/TaskAlt";
-import UndoIcon from "@mui/icons-material/Undo";
-import HistoryIcon from "@mui/icons-material/History";
-import BuildIcon from "@mui/icons-material/Build";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import type { LmsReceipt } from "@/lib/api/lmsAssignmentModel";
-import { formatLocalWallClock } from "./PublishedPolicySummary";
-
-const STATE_LABELS: Record<string, { label: string; icon: ReactElement }> = {
-  draft: { label: "Draft", icon: <EditNoteIcon fontSize="small" /> },
-  submitted: { label: "Submitted", icon: <TaskAltIcon fontSize="small" /> },
-  withdrawn: { label: "Withdrawn", icon: <UndoIcon fontSize="small" /> },
-  superseded: { label: "Superseded", icon: <HistoryIcon fontSize="small" /> },
-  corrected: { label: "Corrected", icon: <BuildIcon fontSize="small" /> },
-};
-
-export function attemptStateLabel(state: string): string {
-  return STATE_LABELS[state]?.label ?? "Unknown state";
-}
+import { formatLocalWallClock } from "./PublishedPolicySummary.helpers";
+import { STATE_LABELS } from "./AttemptReceiptView.helpers";
 
 export function AttemptStateText({ state }: { state: string }) {
   const entry = STATE_LABELS[state] ?? { label: "Unknown state", icon: <HelpOutlineIcon fontSize="small" /> };

@@ -24,6 +24,7 @@ import {
 } from '@/lib/api/university/research-supervision-read';
 import { parseResearchError } from './research-error.helper';
 import { ResearchDeniedNotice, ResearchErrorAlert, ResearchLoadingSkeleton } from './ResearchStates';
+import { supervisionCapacityKey } from './SupervisionCapacityGauge.helpers';
 
 export interface SupervisionCapacityGaugeProps {
   projectId: string;
@@ -31,10 +32,6 @@ export interface SupervisionCapacityGaugeProps {
   supervisorId?: string | null;
   /** Title shown above the gauge. */
   title?: string;
-}
-
-export function supervisionCapacityKey(projectId: string, supervisorId: string | null | undefined) {
-  return ['research-supervision', 'capacity', projectId, supervisorId ?? 'self'] as const;
 }
 
 function ConflictLine({ view }: { view: ResearchSupervisionCapacityView }) {

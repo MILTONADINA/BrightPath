@@ -20,7 +20,7 @@ import { DECISION_KINDS, commitDecision, newIntentId, type DecisionKind } from '
 import { classifyEmploymentError, gateLabel, type EmploymentErrorKind } from '../../employmentErrors';
 import { ErrorState, StatusChip } from '../PageStates';
 import { ConfirmDialog } from './ConfirmDialog';
-import { humanize } from './RecordListTab';
+import { humanize } from './RecordListTab.helpers';
 import { shortRef, type WorkspaceRecord } from './workspaceModel';
 
 const JURISDICTION = /^[A-Z]{2}(-[A-Z0-9]{1,6})?$/;

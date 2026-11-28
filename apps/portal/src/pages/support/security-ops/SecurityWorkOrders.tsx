@@ -3,7 +3,6 @@ import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
 import {
   useFacilityWorkOrders,
   type FacilityWorkOrder,
-  type WorkOrderSiteSafety,
 } from '@/hooks/useSecurityOperations';
 import { SECURITY_OPS_UI_COPY, formatSecurityOpsTime } from './security-ops-shared';
 import {
@@ -15,6 +14,7 @@ import {
 } from './SecurityOpsStates';
 import { SecurityWorkOrderCreateForm } from './SecurityWorkOrderCreateForm';
 import { SecurityWorkOrderAssign, SecurityWorkOrderClose } from './SecurityWorkOrderActions';
+import { WORK_ORDER_STATUS_COPY, SITE_SAFETY_COPY } from './SecurityWorkOrders.helpers';
 
 /**
  * US-33.4 Work orders (facilities authority).
@@ -23,19 +23,8 @@ import { SecurityWorkOrderAssign, SecurityWorkOrderClose } from './SecurityWorkO
  * configured evidence never reads as a safety statement. Safety text appears
  * only from the server's separately recorded safety decision (FR-002).
  */
-export const WORK_ORDER_STATUS_COPY: Record<string, string> = {
-  open: 'Open',
-  assigned: 'Assigned',
-  completed: 'Closed with evidence',
-};
 
-export const SITE_SAFETY_COPY: Record<WorkOrderSiteSafety, string> = {
-  not_decided: SECURITY_OPS_UI_COPY.siteSafetyNotDecided,
-  decided_safe: 'The safety authority recorded its own decision: safe to use.',
-  decided_not_safe: 'The safety authority recorded its own decision: not safe to use.',
-};
-
-export function workOrderStatusLabel(status: string): string {
+function workOrderStatusLabel(status: string): string {
   return WORK_ORDER_STATUS_COPY[status] ?? 'Status not recognised';
 }
 

@@ -7,15 +7,7 @@
  * the shell pass an explicit context key that includes the active school;
  * without it the key is the signed-in user plus tenant from AuthContext.
  */
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import type { CapabilityProjection } from './capabilityProjection.types';
@@ -29,21 +21,14 @@ import {
   snapshotProjection,
   subscribeProjection,
 } from './capabilityProjectionStore';
+import { ProjectionKeyContext } from './projectionKeyContext';
 
-const ProjectionKeyContext = createContext<string | null | undefined>(undefined);
-
-export interface CapabilityProjectionProviderProps {
-  /**
-   * Server-authorized context: principal + tenant + leaf school. A change
-   * purges and re-fetches before anything renders. null = signed out.
-   */
-  contextKey: string | null;
-  children: ReactNode;
-}
-
-export function CapabilityProjectionProvider({ contextKey, children }: CapabilityProjectionProviderProps) {
-  return <ProjectionKeyContext.Provider value={contextKey}>{children}</ProjectionKeyContext.Provider>;
-}
+// The provider lives in its own component module; re-exported so existing
+// imports of it from this hook module keep working.
+export {
+  CapabilityProjectionProvider,
+  type CapabilityProjectionProviderProps,
+} from './CapabilityProjectionProvider';
 
 /**
  * Fallback key when no provider is mounted. A platform operator carries no

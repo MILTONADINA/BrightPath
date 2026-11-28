@@ -16,7 +16,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import { enrolParticipation, readActivityError } from './activitiesApi';
-import { useSingleFlightIntent } from './ActivityPanelStates';
+import { useSingleFlightIntent } from './ActivityPanelStates.helpers';
 import { participationRefusalCode, type ParticipationRefusalCode } from './participationRefusals';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

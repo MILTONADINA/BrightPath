@@ -28,7 +28,7 @@ import type { ExamMode } from "@/lib/api/tertiary-exams-core";
 import { ExamsNavTabs } from "./ExamsNavTabs";
 import { ExamMutationResult, ExamOnlineOnlyNotice, ExamQueryState } from "./ExamStates";
 
-export const EXAM_MODE_LABELS: Record<ExamMode, string> = {
+const EXAM_MODE_LABELS: Record<ExamMode, string> = {
   written: "Written",
   practical: "Practical",
   oral: "Oral",

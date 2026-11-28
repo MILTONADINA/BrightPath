@@ -28,7 +28,7 @@ import { isUuid, useIntentFlow, type ClinicalError } from '../emergency/clinical
 import { ClinicalErrorNotice, OutcomeRegion } from '../emergency/ClinicalActionNotices';
 import { DispatchUnreconciledNotice, ReferralStatusCard } from './ReferralStatus';
 
-export const REFERRAL_MESSAGES = {
+const REFERRAL_MESSAGES = {
   title: 'Clinical referral',
   minimumData:
     'Send only what the recipient needs. Never paste the whole health record, past diagnoses or unrelated notes.',

@@ -13,7 +13,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import type { ReactElement } from 'react';
 import type { AttendanceDraftStatus } from '../attendance-marking-guard';
-import { ATTENDANCE_STATUS_UX } from './attendance-status-ux';
+import { ATTENDANCE_STATUS_UX } from './attendance-status-ux.helpers';
 
 const OPTIONS: ReadonlyArray<{ value: AttendanceDraftStatus; icon: ReactElement }> = [
   { value: 'unmarked', icon: <RemoveCircleOutlineIcon aria-hidden="true" /> },

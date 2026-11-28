@@ -31,7 +31,8 @@ import {
 import TimesheetEntriesTable from './TimesheetEntriesTable';
 import TimesheetCorrectionDialog from './TimesheetCorrectionDialog';
 import { classifyWorkLeaveError, isDeniedKind, type WorkLeaveError } from './workLeaveErrors';
-import { DeniedState, InlineError, OfflineBanner, RefreshAction, useOnlineStatus } from './WorkLeaveStatus';
+import { DeniedState, InlineError, OfflineBanner, RefreshAction } from './WorkLeaveStatus';
+import { useOnlineStatus } from './WorkLeaveStatus.helpers';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 86_400_000;

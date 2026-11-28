@@ -13,13 +13,13 @@ import {
   type LibraryPage,
 } from '@/lib/api/library/library-request';
 import {
-  LIBRARY_TARGET_SX,
   LibraryDeniedAlert,
   LibraryLoadError,
   LibraryLoadingRows,
   LibraryNote,
   LibraryStaleNotice,
 } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export interface LibraryListQuery<T> {
   isPending: boolean;

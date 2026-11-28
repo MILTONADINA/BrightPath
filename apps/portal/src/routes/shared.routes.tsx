@@ -4,7 +4,7 @@
  * communication, messaging, scheduling, grades, attendance, academic, etc.
  */
 
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
 import { RouteObject } from "react-router-dom";
 import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
 import {
@@ -36,11 +36,8 @@ import {
   SessionManagementDashboard, MFASettingsPage, Profile, SubscriptionRequired, AssignmentSubmissions,
   AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView, MarkAttendance,
   ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
+  IntegrationsSettings, LearnerOnboardPage,
 } from "./shared.routes.imports";
-// Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
-const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));
-// BP-LEARNER-ONBOARD-001 (list A row 50): single-learner onboarding.
-const LearnerOnboardPage = lazy(() => import("@/pages/students/learner-onboard/LearnerOnboardPage"));
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
 const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject => ({

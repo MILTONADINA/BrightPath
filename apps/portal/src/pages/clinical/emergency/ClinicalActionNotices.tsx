@@ -17,7 +17,7 @@ import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import type { ClinicalError } from './clinicalActionShared';
 
 /** Shared message catalogue, keyed by id (English, draft profile). */
-export const SHARED_MESSAGES = {
+const SHARED_MESSAGES = {
   releaseUnavailableTitle: 'Not available in this release',
   releaseUnavailableBody:
     'This clinical action is not available in this release. Nothing was saved.',

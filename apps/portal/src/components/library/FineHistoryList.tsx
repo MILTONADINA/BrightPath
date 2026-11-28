@@ -18,7 +18,7 @@ import {
   type LibraryFineAppeal,
 } from '@/lib/api/library/fines-appeals';
 import { formatLibraryDate } from '@/lib/api/library/library-request';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 export type FineHistoryEntry =
   | { kind: 'assessed'; fine: LibraryAssessedFine }

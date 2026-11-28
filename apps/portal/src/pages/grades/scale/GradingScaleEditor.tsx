@@ -24,7 +24,7 @@ import { GapOverlapChecker } from './GapOverlapChecker';
 import { ScaleBandTable } from './ScaleBandTable';
 import { checkScale, endpointProbes, type ScaleDraft } from './scaleIntervals';
 
-export const EMPTY_SCALE_DRAFT: ScaleDraft = {
+const EMPTY_SCALE_DRAFT: ScaleDraft = {
   input_unit: '',
   resolution_places: 0,
   domain_min: '',

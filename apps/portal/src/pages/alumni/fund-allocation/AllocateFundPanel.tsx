@@ -14,7 +14,8 @@ import {
   formatAllocationMoney,
   type RestrictedFundAllocation,
 } from '@/lib/api/fund-allocations';
-import { AlumniOutcomeAlert, AlumniSuccessAlert, TOUCH_TARGET_SX } from './AlumniOutcomeAlert';
+import { AlumniOutcomeAlert, AlumniSuccessAlert } from './AlumniOutcomeAlert';
+import { TOUCH_TARGET_SX } from './AlumniOutcomeAlert.helpers';
 import { useAlumniMutation } from './useAlumniMutation';
 import {
   FUND_ALLOCATION_CODE_MESSAGES,

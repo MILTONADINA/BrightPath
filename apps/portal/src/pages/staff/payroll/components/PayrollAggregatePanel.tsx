@@ -27,8 +27,9 @@ import {
   PayrollMoney,
   PayrollOffline,
   PayrollSection,
-  visuallyHidden,
 } from './PayrollStates';
+import { visuallyHidden } from './PayrollStates.helpers';
+import { aggregateRows } from './PayrollAggregatePanel.helpers';
 
 function SuppressedLabel() {
   const t = usePayrollCopy();
@@ -38,16 +39,6 @@ function SuppressedLabel() {
       <span>{t('payroll.agg.suppressed')}</span>
     </Box>
   );
-}
-
-/** Rows sorted by currency; a malformed cell becomes null (rendered suppressed). */
-export function aggregateRows(totals: Record<string, string>): Array<{ currency: string; amount: string | null }> {
-  return Object.keys(totals)
-    .sort((a, b) => a.localeCompare(b))
-    .map((currency) => {
-      const shown = formatPayrollMoney(totals[currency], currency);
-      return { currency, amount: shown.valid ? totals[currency] : null };
-    });
 }
 
 function AggregateContent({ runId }: { runId: string }) {

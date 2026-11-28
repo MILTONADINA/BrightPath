@@ -3,17 +3,15 @@
 
 import { Button, Card, CardActions, CardContent, Stack, Typography } from '@mui/material';
 import type { MentorshipProposal } from '@/lib/api/alumni-mentorship';
-import { FactorList, ProposalAgeBadge, TARGET_SX, formatDate } from './mentorship-ui';
+import { FactorList, ProposalAgeBadge } from './mentorship-ui';
+import { TARGET_SX, formatDate } from './mentorship-ui.helpers';
+import { proposalRef } from './MentorshipProposalCard.helpers';
 
 interface Props {
   proposal: MentorshipProposal;
   now: Date;
   disabled: boolean;
   onReview: (proposal: MentorshipProposal) => void;
-}
-
-export function proposalRef(id: string): string {
-  return id.replace(/-/g, '').slice(0, 8).toUpperCase();
 }
 
 export default function MentorshipProposalCard({ proposal, now, disabled, onReview }: Props) {

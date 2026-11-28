@@ -27,6 +27,7 @@ import {
 } from '@/lib/api/tertiary-attendance-decisions-api';
 import { TERTIARY_QUERY_OPTIONS, tertiaryKeys, type TertiaryDecisionContext } from './decision-context';
 import { PanelEmpty, PanelError, PanelSkeleton } from './TertiaryPanelStates';
+import { EMPTY_LATE_DRAFT, validateLateDraft } from './LatePolicyPanel.helpers';
 
 export const NO_LATE_POLICY_TEXT = 'No late policy: no grace interval and no late conversion';
 
@@ -36,21 +37,7 @@ export interface LateDraft {
   consequence: string;
 }
 
-/** Every field starts empty: there is no platform default grace interval. */
-export const EMPTY_LATE_DRAFT: LateDraft = { grace: '', meaning: '', consequence: '' };
-
-export function validateLateDraft(draft: LateDraft): Partial<Record<keyof LateDraft, string>> {
-  const errors: Partial<Record<keyof LateDraft, string>> = {};
-  const grace = draft.grace.trim();
-  if (!grace) errors.grace = 'Enter the grace interval your policy approves';
-  else if (!/^\d+$/.test(grace)) errors.grace = 'Enter whole minutes (0 or more)';
-  if (!draft.meaning.trim()) errors.meaning = 'Describe what "late" means under this policy';
-  else if (draft.meaning.length > 500) errors.meaning = 'Use at most 500 characters';
-  if (draft.consequence.length > 1000) errors.consequence = 'Use at most 1000 characters';
-  return errors;
-}
-
-export function hasLateSemantics(policy: TertiaryLatePolicy): boolean {
+function hasLateSemantics(policy: TertiaryLatePolicy): boolean {
   return policy.version_no > 0 && policy.late_semantics_active;
 }
 

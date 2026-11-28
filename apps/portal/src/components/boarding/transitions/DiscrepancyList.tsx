@@ -20,7 +20,7 @@ const KIND_LABELS: Record<string, string> = {
   RETURN_BEFORE_DEPARTURE: 'Return earlier than the recorded departure',
 };
 
-export function discrepancyKindLabel(kind: string): string {
+function discrepancyKindLabel(kind: string): string {
   return KIND_LABELS[kind] ?? 'Return needs review';
 }
 

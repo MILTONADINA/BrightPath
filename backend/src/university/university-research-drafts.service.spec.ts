@@ -292,6 +292,7 @@ describe('FR-010 draft partition and FR-009 lineage (drafts and grants services)
       intent_id: '77777777-7777-4777-8777-777777777777',
       holder_user_id: COLLABORATOR,
       purpose: 'draft_access',
+      valid_to: new Date(Date.now() + 86_400_000).toISOString(),
     };
     const existing = await grants.createGrant(SUPERVISOR_CONTEXT, PROJECT, dto);
     expect(existing).toMatchObject({ id: 'g-existing' });

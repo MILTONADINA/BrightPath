@@ -130,7 +130,10 @@ export function issueCapability(
   };
 }
 
-/** A stored research data grant with every FR-024 lifetime column. */
+/**
+ * A stored research data grant with every FR-024 lifetime column. Every grant
+ * expires (FR-024), so the default valid_to is one day after the call.
+ */
 export function dataGrantRow(over: Row & { tenant_id: string }) {
   return {
     id: randomUUID(),
@@ -142,7 +145,7 @@ export function dataGrantRow(over: Row & { tenant_id: string }) {
     granted_by: 'user-issuer',
     granted_at: new Date(0),
     intent_id: randomUUID(),
-    valid_to: null,
+    valid_to: new Date(Date.now() + 86_400_000) as Date | null,
     revoked_at: null,
     revoked_by: null,
     revoke_intent_id: null,

@@ -18,25 +18,26 @@ function grantIntentConflict(): DomainException {
 }
 
 /**
- * Feature 77 FR-024 - how a research data purpose grant ends. Neither the spec
- * nor BLUEPRINT.md defines a lifetime, so the deny-by-default minimum applies:
- * an optional issuer-set valid_to, and an audited revocation by a
- * research.grant.issue holder of the project's school. A grant that is
- * revoked, inactive, or at or past its valid_to satisfies no purpose check;
- * every read evaluates that at request time, so a revocation or an expiry
- * takes effect on the next request.
+ * Feature 77 FR-024 - how a research data purpose grant ends. Every grant
+ * expires ("examiners and external reviewers receive purpose-scoped, expiring
+ * access only", Least privilege): an issuer-set valid_to in the future is
+ * mandatory, and an audited revocation by a research.grant.issue holder of the
+ * project's school ends it earlier. A grant that is revoked, inactive, without
+ * a valid_to, or at or past its valid_to satisfies no purpose check; every read
+ * evaluates that at request time, so a revocation or an expiry takes effect on
+ * the next request.
  */
 export function currentDataGrantWhere(now: Date) {
   return {
     active: true,
     revoked_at: null,
-    OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+    valid_to: { gt: now },
   } satisfies Prisma.research_data_grantsWhereInput;
 }
 
-/** The issuer's valid_to: absent means until revoked; a past instant is refused. */
-export function grantValidTo(validTo: string | undefined, now: Date) {
-  if (validTo === undefined) return null;
+/** The issuer's valid_to: mandatory (FR-024) and strictly in the future. */
+export function grantValidTo(validTo: string | undefined, now: Date): Date {
+  if (validTo === undefined) throw intervalInvalid('INTERVAL_INVALID');
   const at = new Date(validTo);
   if (!(at.getTime() > now.getTime()))
     throw intervalInvalid('INTERVAL_INVALID');

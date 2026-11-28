@@ -40,11 +40,14 @@ const HOLDER_CTX = universityTestContext(TENANT, HOLDER, 'lecturer', ORG);
 const intent = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const code = (e: unknown) => (e as DomainException).code;
-const issue = (validTo?: string) => ({
+// FR-024: valid_to is mandatory; the default is one day after the call.
+const issue = (
+  validTo: string = new Date(Date.now() + 86_400_000).toISOString(),
+) => ({
   intent_id: intent(1),
   holder_user_id: HOLDER,
   purpose: 'participant_data' as const,
-  ...(validTo === undefined ? {} : { valid_to: validTo }),
+  valid_to: validTo,
 });
 
 describe('FR-024 research data grant routes (issue, revoke, participant-data check)', () => {
@@ -106,7 +109,7 @@ describe('FR-024 research data grant routes (issue, revoke, participant-data che
         project_id: PROJECT,
         holder_user_id: HOLDER,
         granted_by: ISSUER,
-        valid_to: null,
+        valid_to: expect.any(Date),
       });
       expect(db.research_data_grants.rows).toHaveLength(1);
       expect(audits('research.grant.created')).toHaveLength(1);

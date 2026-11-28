@@ -16,10 +16,13 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
   const PROJECT = 'proj-1';
   const HOLDER = 'user-collab';
   const CONTEXT = universityTestContext(TENANT, 'user-sup', 'lecturer', ORG);
+  // FR-024: every research data grant carries a future valid_to.
+  const VALID_TO = new Date(Date.now() + 86_400_000).toISOString();
   const dto: CreatePurposeGrantDto = {
     intent_id: '77777777-7777-4777-8777-777777777777',
     holder_user_id: HOLDER,
     purpose: 'participant_data',
+    valid_to: VALID_TO,
   };
   const tx = {
     research_data_grants: { create: jest.fn(), updateMany: jest.fn() },
@@ -108,7 +111,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
         purpose: 'participant_data',
         active: true,
         revoked_at: null,
-        OR: [{ valid_to: null }, { valid_to: { gt: expect.any(Date) } }],
+        valid_to: { gt: expect.any(Date) },
       },
     });
     expect(prisma.research_capability_grants.findMany).toHaveBeenCalledWith({
@@ -125,7 +128,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
         action: 'research.grant.created',
         resource_id: 'g-1',
         school_id: ORG,
-        changes: { purpose: 'participant_data', expires: false },
+        changes: { purpose: 'participant_data', expires: true },
       }),
     });
   });
@@ -136,6 +139,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
       purpose: dto.purpose,
       project_id: PROJECT,
       holder_user_id: HOLDER,
+      valid_to: new Date(VALID_TO),
     };
     prisma.research_data_grants.findFirst.mockResolvedValueOnce(committed);
     await expect(service.createGrant(CONTEXT, PROJECT, dto)).resolves.toBe(
@@ -154,6 +158,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
       purpose: dto.purpose,
       project_id: PROJECT,
       holder_user_id: HOLDER,
+      valid_to: new Date(VALID_TO),
       ...over,
     });
     const error = await service

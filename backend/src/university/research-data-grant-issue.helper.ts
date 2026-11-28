@@ -22,7 +22,7 @@ export async function insertDataGrant(
   context: UniversityAuthorizationContext,
   project: ResearchProjectInScope,
   dto: CreatePurposeGrantDto,
-  window: { now: Date; validTo: Date | null },
+  window: { now: Date; validTo: Date },
 ) {
   const { tenantId, userId } = context;
   try {
@@ -58,7 +58,7 @@ export async function insertDataGrant(
           resource_type: 'research_data_grant',
           resource_id: created.id,
           school_id: project.organizationId,
-          changes: { purpose: dto.purpose, expires: window.validTo !== null },
+          changes: { purpose: dto.purpose, expires: true },
           status: 'success',
         },
       });

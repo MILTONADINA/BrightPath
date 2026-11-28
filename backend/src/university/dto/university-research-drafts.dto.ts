@@ -147,14 +147,13 @@ export class CreatePurposeGrantDto {
   @IsIn(GRANT_PURPOSES as readonly string[])
   purpose!: (typeof GRANT_PURPOSES)[number];
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Omitted, the grant lasts until revoked',
+      'FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Required: every research data grant expires',
     format: 'date-time',
   })
-  @IsOptional()
   @IsDateString({ strict: true })
-  valid_to?: string;
+  valid_to!: string;
 }
 
 /** Body for POST /university/research/:id/grants/:grantId/revoke (FR-024). */

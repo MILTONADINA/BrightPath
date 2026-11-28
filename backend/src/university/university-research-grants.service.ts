@@ -87,7 +87,7 @@ export class UniversityResearchGrantsService {
         committed.purpose !== dto.purpose ||
         committed.project_id !== project.id ||
         committed.holder_user_id !== dto.holder_user_id ||
-        committed.valid_to?.getTime() !== validTo?.getTime()
+        committed.valid_to?.getTime() !== validTo.getTime()
       )
         throw draftIntentConflict();
       return committed;

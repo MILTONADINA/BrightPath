@@ -21,6 +21,8 @@ import {
 
 /** INV-CONTRACT-023: a purpose grant returns its stored row; the access check its verdict. */
 describe('INV-CONTRACT-023 university research grant responses match their published DTOs', () => {
+  // FR-024: every research data grant carries a future valid_to.
+  const VALID_TO = new Date(Date.now() + 86_400_000);
   const grant: research_data_grants = {
     id: ROW_ID,
     tenant_id: TENANT,
@@ -32,7 +34,7 @@ describe('INV-CONTRACT-023 university research grant responses match their publi
     granted_by: USER,
     granted_at: AT,
     intent_id: INTENT,
-    valid_to: null,
+    valid_to: VALID_TO,
     revoked_at: null,
     revoked_by: null,
     revoke_intent_id: null,
@@ -69,6 +71,7 @@ describe('INV-CONTRACT-023 university research grant responses match their publi
       intent_id: INTENT,
       holder_user_id: OTHER_ID,
       purpose: 'draft_access' as const,
+      valid_to: VALID_TO.toISOString(),
     };
     const first = await service.createGrant(researchContext(), PROJECT, dto);
     fake.research_data_grants.findFirst.mockResolvedValueOnce(grant);

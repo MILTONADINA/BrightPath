@@ -199,6 +199,19 @@ snapshots:
   tool@1.0.0: {}
 `;
 
+test('FR-022 closure floor: an empty production closure never certifies an SBOM (gate [35])', () => {
+  const empty = { required: new Set(), reachable: new Set() };
+  assert.deepEqual(closureMismatch(sbom('d', componentsOf(['leaf@1.2.3'])), empty), {
+    rule: 'SBOM_CLOSURE_EMPTY',
+    detail: 'the lockfile production closure is empty',
+  });
+  // An empty closure and an empty document must not read as a match either.
+  assert.equal(closureMismatch(sbom('d', []), empty).rule, 'SBOM_CLOSURE_EMPTY');
+  // Control: the same document against its real closure still matches.
+  const c = pnpmProductionClosure(PNPM_FIXTURE, 'apps/web');
+  assert.equal(closureMismatch(sbom('d', componentsOf(c.required)), c), null);
+});
+
 test('FR-022 pnpm closure: workspace links, required peers and dev-only optional peers', () => {
   const c = pnpmProductionClosure(PNPM_FIXTURE, 'apps/web');
   assert.deepEqual([...c.required].sort(), ['@scope/lib@2.0.0', 'leaf@1.2.3', 'peer-req@1.0.0']);

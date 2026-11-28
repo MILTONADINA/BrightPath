@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -29,6 +30,7 @@ import { GRADE_UPSERT_ROLES, GRADE_WRITE_ROLES } from './grades-access';
 import { ApiBulkGradesBody } from './grades-bulk-api.decorator';
 import { ApiStudentGradesDetailed } from './grades-detailed-api.decorator';
 import { getDetailedStudentGrades } from './grades-detailed-query.helper';
+import { StudentGradesDetailedQueryDto } from './dto/student-grades-detailed-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ApiGradeWriteResponse } from '../assessments/assessment-delete-responses.decorator';
 
@@ -48,9 +50,10 @@ export class GradesController {
   @ApiStudentGradesDetailed()
   getStudentDetailed(
     @Param('studentId') studentId: string,
+    @Query() query: StudentGradesDetailedQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return getDetailedStudentGrades(this.gradesService, studentId, req);
+    return getDetailedStudentGrades(this.gradesService, studentId, query, req);
   }
   // ============ GRADE CRUD ============
   @Post()

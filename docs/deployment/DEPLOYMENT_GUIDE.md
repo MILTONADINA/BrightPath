@@ -209,13 +209,11 @@ In the project → **Settings → Environment Variables**, add:
 | `VITE_ENV` | `production` | Environment tag |
 | `VITE_APP_VERSION` | `1.0.0` | Release label |
 | `VITE_ENABLE_PWA` | `true` | Enables service worker |
-| `VITE_STORAGE_ENCRYPTION_KEY` | *(random 32+ character value)* | Required by the current storage-obfuscation compatibility layer; this value is public in the bundle and provides no confidentiality against XSS or bundle readers |
-| `VITE_RECAPTCHA_SITE_KEY` | `6L...` | Optional anti-bot on forms |
+| `VITE_RECAPTCHA_SITE_PUBLIC_KEY` | `6L...` | Optional anti-bot on forms |
 
-**Generate VITE_STORAGE_ENCRYPTION_KEY:**
-```bash
-openssl rand -base64 32
-```
+The portal reads no storage "encryption" key (gate [75]): a `VITE_` value is
+compiled into the public bundle and protects nothing. If an older project still
+defines `VITE_STORAGE_ENCRYPTION_KEY`, the build ignores it; remove it.
 
 > **Never use a `VITE_` variable for payment credentials.** Vite compiles every
 > such value into the public browser bundle. M-Pesa, MTN, Airtel, Stripe secret,
@@ -543,9 +541,8 @@ Use this checklist when setting up a new environment (staging, production).
 | `VITE_BACKEND_URL` | Yes | `https://brightpath-backend-delta.vercel.app` |
 | `VITE_ENV` | Yes | `production` |
 | `VITE_ENABLE_PWA` | Yes | `true` |
-| `VITE_STORAGE_ENCRYPTION_KEY` | Yes | Random 32+ character public bundle value for compatibility obfuscation only; never treat it as a secret |
 | `VITE_APP_VERSION` | No | Current release tag |
-| `VITE_RECAPTCHA_SITE_KEY` | No | Google reCAPTCHA console |
+| `VITE_RECAPTCHA_SITE_PUBLIC_KEY` | No | Google reCAPTCHA console |
 
 ### A.3 Marketing Site (Vercel)
 

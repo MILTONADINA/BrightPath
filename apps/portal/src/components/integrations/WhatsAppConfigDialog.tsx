@@ -116,9 +116,6 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     }
   };
 
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
-  const webhookUrl = `${SUPABASE_URL.replace('/rest/v1', '')}/functions/v1/whatsapp-webhook`;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: { sm: '600px' }, maxHeight: '90vh', overflowY: 'auto' }}>
@@ -149,7 +146,12 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                   <Box component="li">Create a Meta Business account</Box>
                   <Box component="li">Set up a WhatsApp Business App</Box>
                   <Box component="li">Get your Phone Number ID, Business Account ID, and Access Token</Box>
-                  <Box component="li">Configure webhook URL: <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{webhookUrl}</Box></Box>
+                </Box>
+                {/* O-55-6: provider callbacks enter NestJS only once a profile admits
+                    them; the Edge whatsapp-webhook is never deployed, so no URL is shown. */}
+                <Box component="p" sx={{ mt: 1, fontSize: '0.875rem' }}>
+                  Inbound WhatsApp messages and delivery statuses are not enabled, so no callback URL is issued.
+                  Leave the webhook in Meta Business Manager unset.
                 </Box>
                 <Box
                   component="a"
@@ -228,7 +230,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
               <Alert>
                 <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
-                  WhatsApp is enabled. Make sure to configure the webhook URL in Meta Business Manager and test the connection.
+                  WhatsApp is enabled. Test the connection before relying on it.
                 </AlertDescription>
               </Alert>
             )}

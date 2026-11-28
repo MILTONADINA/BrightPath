@@ -1,19 +1,30 @@
+import type { InternalAxiosRequestConfig } from "axios";
 import { backendApi } from "@/lib/api/backendApi";
 import {
+  currentSignInGeneration,
   currentWebSessionPrincipal,
   onWebSessionChange,
   webSessionLogout,
+  webSessionSignInSettled,
 } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { isCeremonyLinkPath, isPublicRoutePath } from "@/lib/auth/public-route-paths";
+import { isSentAsAnotherPrincipal, stampSentAs } from "@/lib/auth/sent-as-principal";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Sign-ins that had replaced the session when this request was last SENT (first send, or its replay). */
+    _signInGeneration?: number;
+  }
+}
 
 type RetriedUnauthorizedError = {
   response?: { status?: number };
-  config?: { _retry?: boolean };
+  config?: InternalAxiosRequestConfig;
 };
 
 let handledErrors = new WeakSet<object>();
-let terminalCleanup: Promise<void> | null = null;
+let terminalCleanup: Promise<boolean> | null = null;
 let resetOnNextSignIn = false;
 let redirected = false;
 // A principal this tab has held and not yet purged. The refresh that turns a
@@ -52,7 +63,18 @@ function isTerminalUnauthorized(
   );
 }
 
-async function purgeRevokedSession(): Promise<void> {
+/**
+ * A sign-in REPLACED the session after this request was sent: its 401 belongs to the replaced session (the
+ * invitation rebind, feature 21 FR-019), so it must not purge or sign out the replacement. A sign-in that failed
+ * replaced nothing: the answer is still a revocation of the session held (feature 42 FR-018). Unstamped: current.
+ */
+function isReplacedSessionAnswer(error: RetriedUnauthorizedError): boolean {
+  const sent = error.config?._signInGeneration;
+  return typeof sent === "number" && sent !== currentSignInGeneration();
+}
+
+/** Resolves false when abandoned because a sign-in replaced the session meanwhile (nothing of the new one ends). */
+async function purgeRevokedSession(generation: number): Promise<boolean> {
   try {
     // Dynamic import avoids auth-helpers -> backendApi -> this interceptor
     // becoming a static initialization cycle.
@@ -65,6 +87,13 @@ async function purgeRevokedSession(): Promise<void> {
     );
   }
 
+  // A sign-in in flight decides: signing out under it would end the session it is creating.
+  await webSessionSignInSettled();
+  if (generation !== currentSignInGeneration()) {
+    terminalCleanup = null;
+    return false;
+  }
+
   try {
     // FR-011: revoke THIS portal session through the BFF (clears the cookie
     // and the in-memory CSRF value); other devices are unaffected.
@@ -75,6 +104,7 @@ async function purgeRevokedSession(): Promise<void> {
 
   resetOnNextSignIn = true;
   principalSeen = false;
+  return true;
 }
 
 /** Leave for /auth once, but never off an unused recovery, setup or invitation link. */
@@ -108,18 +138,35 @@ onWebSessionChange((event, principal) => {
   if (event === "SIGNED_IN") noteSignedInAfterRevocation();
 });
 
+// Stamp each request with the session it is sent on. A first send keeps its stamp until answered; the replay after a
+// refresh re-enters with the same config (`_retry`) and is sent on the session current NOW, so it is stamped again:
+// a 401 to the replay is that session's answer, never the replaced session's. Whom it is sent as is stamped once, at
+// the first send: the transport refuses to replay it as another principal (lib/auth/sent-as-principal.ts).
+backendApi.interceptors.request.use((requestConfig) => {
+  if (requestConfig._retry === true) requestConfig._signInGeneration = currentSignInGeneration();
+  else requestConfig._signInGeneration ??= currentSignInGeneration();
+  stampSentAs(requestConfig);
+  return requestConfig;
+});
+
 // Register after the transport's refresh interceptor. A retried 401 therefore
 // means refresh/recovery was exhausted, while an ordinary expired token still
 // gets its single transparent refresh attempt.
 backendApi.interceptors.response.use(undefined, async (error: unknown) => {
-  if (!isTerminalUnauthorized(error) || handledErrors.has(error) || isAnonymousPublicAnswer()) {
+  if (
+    !isTerminalUnauthorized(error) || handledErrors.has(error) || isReplacedSessionAnswer(error)
+    // The refused request was sent as another principal than the live holder: P's answer is not Q's revocation.
+    || isSentAsAnotherPrincipal(error.config) || isAnonymousPublicAnswer()
+  ) {
     return Promise.reject(error);
   }
 
   handledErrors.add(error);
-  terminalCleanup ??= purgeRevokedSession();
-  await terminalCleanup;
-  leaveForSignIn();
+  // While a sign-in is in flight nobody knows yet whether it replaces the session this answer came from.
+  await webSessionSignInSettled();
+  if (isReplacedSessionAnswer(error)) return Promise.reject(error);
+  const cleanup = (terminalCleanup ??= purgeRevokedSession(currentSignInGeneration()));
+  if (await cleanup) leaveForSignIn();
 
   // Cleanup failures never replace the caller-visible Axios rejection.
   return Promise.reject(error);

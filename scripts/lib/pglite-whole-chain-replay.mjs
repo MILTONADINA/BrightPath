@@ -53,10 +53,16 @@ export const MIGRATION_FILE = /^\d{14}_[a-z0-9_]+\.sql$/;
 export const fingerprint = (message) => String(message).replace(/\s+/g, ' ').replace(/\d{5,}/g, 'N').slice(0, 160);
 
 export async function replayChain(migrationsDir, { upTo } = {}) {
-  const db = new PGlite({ extensions: { btree_gist, pg_trgm } });
-  await db.exec(SUPABASE_STUB);
+  // Corpus floor (gate [35]): a missing directory throws from readdirSync, and an
+  // empty or renamed tree must throw too — replaying nothing would compare an
+  // empty catalog and certify a chain that was never read.
   const files = readdirSync(migrationsDir).filter((f) => MIGRATION_FILE.test(f)).sort()
     .filter((f) => upTo === undefined || f <= upTo);
+  if (files.length === 0) {
+    throw new Error(`replayChain: no migration files under ${migrationsDir}${upTo === undefined ? '' : ` up to ${upTo}`}; an empty chain proves nothing`);
+  }
+  const db = new PGlite({ extensions: { btree_gist, pg_trgm } });
+  await db.exec(SUPABASE_STUB);
   const failures = [];
   for (const file of files) {
     try {

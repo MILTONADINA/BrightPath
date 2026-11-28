@@ -25,6 +25,10 @@ import {
   RecordDefenceDto,
 } from './dto/university-research-defence.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityResearchDefenceView,
+  UniversityResearchExaminationDecisionView,
+} from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchDefenceController - FR-014 / US-77.7. Records a defence
@@ -49,7 +53,11 @@ export class UniversityResearchDefenceController {
       'Record a defence against its school-local interval, attendance and vocabulary version (registrar)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Defence recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchDefenceView,
+    description: 'Defence recorded',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or accommodation required',
@@ -75,7 +83,11 @@ export class UniversityResearchDefenceController {
       'Issue a reasoned decision on an attended defence (appointed examiner)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Decision issued' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchExaminationDecisionView,
+    description: 'Decision issued',
+  })
   @ApiResponse({
     status: 400,
     description: 'Validation failed or reason required',

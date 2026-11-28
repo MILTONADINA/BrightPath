@@ -15,6 +15,7 @@ import {
   emptyCursorPage,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 
 type Row = {
   id: string;
@@ -92,7 +93,7 @@ export class FinanceMessageTemplatesService {
         category: dto.category ?? dto.type,
         channel: [dto.type],
         subject: dto.subject ?? null,
-        body: dto.body,
+        body: sanitizeStoredRichContent(dto.body), // feature-09 FR-025
         variables: dto.variables ?? [],
         is_default: dto.is_default ?? false,
       },
@@ -108,7 +109,7 @@ export class FinanceMessageTemplatesService {
     if (dto.type !== undefined) data.channel = [dto.type];
     if (dto.category !== undefined) data.category = dto.category;
     if (dto.subject !== undefined) data.subject = dto.subject;
-    if (dto.body !== undefined) data.body = dto.body;
+    if (dto.body !== undefined) data.body = sanitizeStoredRichContent(dto.body);
     if (dto.variables !== undefined) data.variables = dto.variables;
     if (dto.is_default !== undefined) data.is_default = dto.is_default;
     const { count } = await this.prisma.message_templates.updateMany({

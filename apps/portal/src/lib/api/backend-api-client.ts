@@ -18,6 +18,7 @@ import { WEB_SESSION_BASE } from './auth/web-session-helpers';
 import { applyBffSessionCredentials, BffCrossOriginRequestError } from '@/lib/bff/bff-transport';
 import { isBffSessionMode } from '@/lib/web-session/session-mode';
 import { MFA_CEREMONY_PATH } from '@/lib/web-session/mfa-requirement';
+import { isSentAsAnotherPrincipal } from '@/lib/auth/sent-as-principal';
 
 const config = getConfig();
 
@@ -92,6 +93,8 @@ export const backendApi = createAuthenticatedApiClient({
             const principal = await webSessionRefresh();
             return principal !== null;
         },
+        // A request sent as P is never replayed as Q (lib/auth/sent-as-principal.ts): the original 401 stands.
+        mayReplay: (requestConfig) => !isSentAsAnotherPrincipal(requestConfig),
     },
     // Feature 25 FR-005: a captive-portal/proxy 200 HTML body is a typed
     // unavailable outcome, never data. Downloads use responseType 'blob'.

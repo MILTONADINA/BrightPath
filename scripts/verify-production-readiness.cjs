@@ -105,8 +105,9 @@ check('Environment Variable Validation', () => {
   if (!content.includes('normalizeOptionalUrl')) {
     return 'URL normalization function missing';
   }
-  if (!content.includes('VITE_STORAGE_ENCRYPTION_KEY')) {
-    return 'Storage encryption key validation missing';
+  // Gate [75]: a VITE_ storage key would be compiled into the public bundle.
+  if (/VITE_STORAGE_[A-Z_]*KEY/.test(content)) {
+    return 'A public-bundle storage key is read by env validation';
   }
   return true;
 });

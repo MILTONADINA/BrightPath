@@ -22,6 +22,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CreatePurposeGrantDto } from './dto/university-research-drafts.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityResearchDataGrantView,
+  UniversityResearchParticipantDataAccessView,
+} from './dto/university-research-data-response.dto';
 
 const GRANTING_ROLES = [
   UserRole.ADMIN,
@@ -57,7 +61,11 @@ export class UniversityResearchGrantsController {
   @Roles(...GRANTING_ROLES)
   @ApiOperation({ summary: 'Grant one research data purpose to one holder' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Purpose grant recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchDataGrantView,
+    description: 'Purpose grant recorded',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 404, description: 'Research project not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
@@ -80,7 +88,11 @@ export class UniversityResearchGrantsController {
       'Check the participant-data purpose for the caller (draft access never satisfies it)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Participant-data purpose granted' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityResearchParticipantDataAccessView,
+    description: 'Participant-data purpose granted',
+  })
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   @ApiResponse({ status: 404, description: 'Research project not found' })
   participantDataAccess(

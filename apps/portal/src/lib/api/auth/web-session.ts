@@ -35,7 +35,8 @@ export interface WebSessionPrincipal {
 }
 
 export {
-  onWebSessionChange, currentWebSessionPrincipal, currentCsrfToken,
+  onWebSessionChange, currentWebSessionPrincipal, currentCsrfToken, currentSignInGeneration, webSessionSignInSettled,
+  currentSessionHolderId,
   webSessionLogin, webSessionStatus, webSessionRefresh, webSessionLogout,
   __resetWebSessionForTests,
 } from './web-session-core';

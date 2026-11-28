@@ -24,6 +24,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamPeriodLifecycleService } from './university-exam-period-lifecycle.service';
 import { SupersedeExamPeriodDto } from './dto/university-exam-period-lifecycle.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamPeriodView } from './dto/university-exam-schedule-response.dto';
 
 /**
  * FR-003 publication lifecycle for tertiary exam periods (publish, cancel,
@@ -44,7 +45,11 @@ export class UniversityExamPeriodLifecycleController {
   @RequiresExamCapability('EXAM_PERIOD_ADMINISTER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Publish a draft exam period (opens its window)' })
-  @ApiResponse({ status: 200, description: 'Exam period published' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamPeriodView,
+    description: 'Exam period published',
+  })
   @ApiResponse({
     status: 409,
     description: 'Not a draft, no window, or changed',
@@ -61,7 +66,11 @@ export class UniversityExamPeriodLifecycleController {
   @RequiresExamCapability('EXAM_PERIOD_ADMINISTER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Cancel an exam period' })
-  @ApiResponse({ status: 200, description: 'Exam period cancelled' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamPeriodView,
+    description: 'Exam period cancelled',
+  })
   @ApiResponse({
     status: 409,
     description: 'Period can no longer be cancelled',
@@ -80,7 +89,11 @@ export class UniversityExamPeriodLifecycleController {
   @ApiOperation({
     summary: 'Supersede a published exam period with a new draft version',
   })
-  @ApiResponse({ status: 201, description: 'New draft version created' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamPeriodView,
+    description: 'New draft version created',
+  })
   @ApiResponse({ status: 409, description: 'Period is not published' })
   supersede(
     @Param('id', ParseUUIDPipe) id: string,

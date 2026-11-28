@@ -26,6 +26,11 @@ import {
   RecordReminderConsentDto,
 } from './dto/university-research-reminders.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  UniversityResearchReminderConsentView,
+  UniversityResearchReminderRuleView,
+  UniversityResearchReminderView,
+} from './dto/university-research-schedule-response.dto';
 
 const PROGRAMME_ROLES = [
   UserRole.ADMIN,
@@ -62,7 +67,11 @@ export class UniversityResearchReminderController {
   @ApiOperation({
     summary: 'Approve a due-work reminder rule (versioned, no default cadence)',
   })
-  @ApiResponse({ status: 201, description: 'Reminder rule version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchReminderRuleView,
+    description: 'Reminder rule version recorded',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 404, description: 'Programme not found' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
@@ -78,7 +87,11 @@ export class UniversityResearchReminderController {
   @ApiOperation({
     summary: 'Record a recipient consent or withdrawal for a reminder purpose',
   })
-  @ApiResponse({ status: 201, description: 'Consent ledger entry recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityResearchReminderConsentView,
+    description: 'Consent ledger entry recorded',
+  })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 403, description: 'School outside caller scope' })
   @ApiResponse({ status: 409, description: 'RESEARCH.INTENT.CONFLICT' })
@@ -98,6 +111,7 @@ export class UniversityResearchReminderController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchReminderView,
     description: 'Reminder recorded with delivery state',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })

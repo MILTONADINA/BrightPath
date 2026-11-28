@@ -61,7 +61,13 @@ import {
   validateEmail,
   validateUrl,
 } from '@/lib/input-sanitization';
-import { generateCsrfToken, validateCsrfToken } from '@/lib/csrf';
+import {
+  BFF_CSRF_HEADER,
+  clearCsrfProof,
+  csrfHeadersFor,
+  getCsrfProof,
+  setCsrfProof,
+} from '@/lib/web-session/csrf-proof';
 import { signInUser } from '@/contexts/auth-helpers';
 import { WebSessionError, webSessionLogin } from '@/lib/api/auth/web-session';
 import { GENERIC_LOGIN_FAILURE } from '@/lib/auth/primary-auth-errors';
@@ -102,9 +108,9 @@ vi.mock('@/lib/auth/securityAuditLogger', () => ({
 describe('Security Tests - Penetration Testing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // The CSRF token and the rate-limit counters are persisted through
-    // secureStorage, which is localStorage-backed under jsdom. Leaking either
-    // between tests would let one test's state answer the next one's question.
+    // The BFF CSRF proof lives in module memory; storage is cleared too so a
+    // leak into it by one test cannot answer the next one's question.
+    clearCsrfProof();
     localStorage.clear();
   });
 
@@ -209,46 +215,57 @@ describe('Security Tests - Penetration Testing', () => {
     });
   });
 
-  describe('CSRF Protection', () => {
-    it('issues a 256-bit hex token', async () => {
-      const token = await generateCsrfToken();
-      expect(token).toMatch(/^[0-9a-f]{64}$/);
+  /**
+   * Gate [75]: the portal's CSRF defence is the session-bound proof the BFF
+   * issues (ADR-005, lib/web-session/csrf-proof.ts); the backend validates it.
+   * The old client-generated token, which no endpoint checked, was removed.
+   */
+  describe('CSRF Protection (BFF session proof)', () => {
+    const PROOF = 'A'.repeat(43);
+
+    it('attaches the BFF-issued proof to unsafe requests', () => {
+      setCsrfProof(PROOF);
+      expect(csrfHeadersFor('POST')).toEqual({ [BFF_CSRF_HEADER]: PROOF });
+      expect(csrfHeadersFor('delete')).toEqual({ [BFF_CSRF_HEADER]: PROOF });
     });
 
-    it('accepts the token it issued', async () => {
-      const token = await generateCsrfToken();
-      await expect(validateCsrfToken(token)).resolves.toBe(true);
+    it('never sends the proof on safe methods', () => {
+      setCsrfProof(PROOF);
+      expect(csrfHeadersFor('GET')).toEqual({});
+      expect(csrfHeadersFor('HEAD')).toEqual({});
+      expect(csrfHeadersFor(undefined)).toEqual({});
     });
 
-    it('rejects a forged token', async () => {
-      await generateCsrfToken();
-      await expect(validateCsrfToken('invalid-token-123')).resolves.toBe(false);
+    it('rejects a forged or malformed proof and drops the previous one', () => {
+      setCsrfProof(PROOF);
+      setCsrfProof('invalid-token-123');
+      expect(getCsrfProof()).toBeNull();
+      expect(csrfHeadersFor('POST')).toEqual({});
     });
 
-    it('rejects a token altered by a single character', async () => {
-      const token = await generateCsrfToken();
-      const flipped = (token[0] === 'a' ? 'b' : 'a') + token.slice(1);
-
-      expect(flipped).toHaveLength(token.length); // same length: not a length check
-      await expect(validateCsrfToken(flipped)).resolves.toBe(false);
+    it('rejects a proof altered by a single character outside the alphabet', () => {
+      const altered = `${PROOF.slice(0, 42)}=`;
+      expect(altered).toHaveLength(PROOF.length); // same length: not a length check
+      setCsrfProof(altered);
+      expect(getCsrfProof()).toBeNull();
     });
 
-    it('rejects an empty token even when one is stored', async () => {
-      await generateCsrfToken();
-      await expect(validateCsrfToken('')).resolves.toBe(false);
+    it('rejects an empty proof', () => {
+      setCsrfProof('');
+      expect(getCsrfProof()).toBeNull();
     });
 
-    it('rejects any token when none has been issued', async () => {
-      await expect(validateCsrfToken('a'.repeat(64))).resolves.toBe(false);
+    it('sends nothing when no proof has been issued', () => {
+      expect(csrfHeadersFor('POST')).toEqual({});
     });
 
-    it('rotates: issuing a new token invalidates the previous one', async () => {
-      const first = await generateCsrfToken();
-      const second = await generateCsrfToken();
-
-      expect(second).not.toBe(first);
-      await expect(validateCsrfToken(second)).resolves.toBe(true);
-      await expect(validateCsrfToken(first)).resolves.toBe(false);
+    it('keeps the proof out of browser storage', () => {
+      setCsrfProof(PROOF);
+      const stored = [localStorage, sessionStorage]
+        .flatMap((area) => Object.keys(area).map((key) => `${key}=${area.getItem(key) ?? ''}`))
+        .join('\n');
+      expect(stored).not.toContain(PROOF);
+      expect(localStorage.getItem('csrf_token')).toBeNull();
     });
   });
 

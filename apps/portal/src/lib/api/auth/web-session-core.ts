@@ -20,6 +20,15 @@ export function currentWebSessionPrincipal(): WebSessionPrincipal | null {
   return state.kind === 'authenticated' ? project(state.principal) : null;
 }
 export const currentCsrfToken = (): string | null => getPortalSessionMode() === 'unavailable' ? null : getCsrfProof();
+/** Sign-ins that replaced this tab's session (BffSessionClient.signIns); 0 when the BFF session is unavailable. */
+export const currentSignInGeneration = (): number =>
+  getPortalSessionMode() === 'unavailable' ? 0 : getBffSessionClient().signIns.generation();
+/** Whose session this browser holds (also while `unavailable`); null when none is known (cold start, fenced, out). */
+export const currentSessionHolderId = (): string | null =>
+  getPortalSessionMode() === 'unavailable' ? null : getBffSessionClient().holderId();
+/** Resolves once no sign-in is in flight; never rejects. */
+export const webSessionSignInSettled = (): Promise<void> =>
+  getPortalSessionMode() === 'unavailable' ? Promise.resolve() : getBffSessionClient().signIns.settled();
 
 export function onWebSessionChange(listener: Listener): () => void {
   if (!unsubscribe) {

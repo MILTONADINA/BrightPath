@@ -34,6 +34,7 @@ import {
   SchoolScopedDto,
 } from './dto/institution-model.dto';
 import {
+  InstitutionModelClaimReplayReportDto,
   InstitutionModelOutcomeAccessDto,
   InstitutionModelOutcomeApprovalRecordDto,
   InstitutionModelSourceClaimRecordDto,
@@ -72,7 +73,10 @@ export class InstitutionModelController {
     summary:
       'Replay the classification verdict over stored claims and list refusals (page size at most 100)',
   })
-  @ApiOkResponse({ description: 'Scanned count and refused claims only.' })
+  @ApiOkResponse({
+    type: InstitutionModelClaimReplayReportDto,
+    description: 'Scanned count and refused claims only.',
+  })
   replayClaims(
     @Req() req: AuthenticatedRequest,
     @Query() query: PagedSchoolQueryDto,

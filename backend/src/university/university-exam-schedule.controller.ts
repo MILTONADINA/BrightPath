@@ -22,6 +22,7 @@ import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { UniversityExamScheduleService } from './university-exam-schedule.service';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamTimetableSlotView } from './dto/university-exam-schedule-response.dto';
 
 /** FR-007 publication of a drafted tertiary timetable slot. */
 @ApiTags('University')
@@ -41,6 +42,7 @@ export class UniversityExamScheduleController {
   })
   @ApiResponse({
     status: 200,
+    type: UniversityExamTimetableSlotView,
     description: 'Slot published (or already published)',
   })
   @ApiResponse({

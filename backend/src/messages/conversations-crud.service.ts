@@ -131,6 +131,7 @@ export class ConversationsCrudService {
         ? (dto.message_type as unknown as ContentType)
         : ContentType.TEXT,
       attachmentUrl: dto.attachment_url,
+      attachmentFileId: dto.attachment_file_id,
       clientMessageId: dto.clientMessageId,
     };
     return this.sendService.sendMessage(payload, senderId, tenantId);

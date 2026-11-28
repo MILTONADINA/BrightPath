@@ -1,6 +1,7 @@
 import { test, expect } from './auth.fixture';
 import { expectAuthenticatedView } from './authenticated-view';
 import { declareOpsBJourney, opsBFixture } from './full-school-ops-b-gate';
+import { errorCodeOf } from './full-school-ops-a-helpers';
 import { ADMIN_HOME, expectRefused, expectSentHome } from './not-proven-refusal';
 
 /**
@@ -63,7 +64,12 @@ export function declareAssetJourneys(): void {
     { E2E_STOCK_ITEM_ID: STOCK_ITEM, E2E_STOCK_COUNTED_QUANTITY: COUNTED },
     () =>
       test.describe('school operations B: stock count', () => {
-        test('BP-BLUEPRINT-0755-001: a physical count is recorded beside the ledger and opens a variance; the on-hand balance does not change', async ({
+        // Feature 59 Release Status: BP-BLUEPRINT-0755-001 is "Not in list A, B or C of FIRST_SCHOOL_PORTAL_V1 ...
+        // Disabled; routes absent or denied", so no count may be recorded on this profile. The seeded store item has
+        // no asset class, and a missing class fails closed (backend asset-class-enablement.helper.ts, FR-012): the
+        // server refuses the count with 403 ASSET.CLASS.NOT_ENABLED (run 4 run-105901, run 5b). The stock item screen
+        // itself is owned by the `admin` label, so the journey opens it and proves the count has no effect.
+        test('NOT_PROVEN: BP-BLUEPRINT-0755-001 recording a physical count beside the ledger and opening a variance (feature 59 Release Status: not in FIRST_SCHOOL_PORTAL_V1, "Disabled; routes absent or denied"). Proven here only: the server refuses the count of the seeded unclassified store item with 403 ASSET.CLASS.NOT_ENABLED, the dialog stays open with "This class is not enabled for your school.", and after a reload the on-hand balance is unchanged and no count is listed', async ({
           seededAdminPage: page,
         }) => {
           const route = `/admin/inventory/stock/${STOCK_ITEM}`;
@@ -78,23 +84,37 @@ export function declareAssetJourneys(): void {
           await page.getByRole('button', { name: 'Record count' }).click();
           const dialog = page.getByRole('dialog', { name: 'Record count' });
           await dialog.getByLabel('Counted quantity').fill(COUNTED);
+          const answer = page.waitForResponse(
+            (response) =>
+              response.request().method() === 'POST' && new URL(response.url()).pathname.endsWith('/assets/stores/counts')
+          );
           await dialog.getByRole('button', { name: 'Record count' }).click();
-          await expect(dialog).toBeHidden({ timeout: 15_000 });
+          const refused = await answer;
+          const body: unknown = await refused.json().catch(() => null);
+          expect(refused.status(), 'POST /assets/stores/counts status').toBe(403);
+          expect(errorCodeOf(body), 'POST /assets/stores/counts refusal code').toBe('ASSET.CLASS.NOT_ENABLED');
+          await expect(dialog.getByRole('alert')).toHaveText('This class is not enabled for your school.');
+          await expect(dialog).toBeVisible();
 
-          await page.getByRole('tab', { name: 'Counts & Variances' }).click();
-          const counts = page.getByRole('table', { name: 'physical counts' });
-          await expect(counts.getByRole('cell', { name: new RegExp(`^${escapeRegExp(COUNTED)}(\\.0+)? `) }).first()).toBeVisible({
-            timeout: 15_000,
-          });
-          await expect(page.getByRole('table', { name: 'variances' }).getByText('Under investigation').first()).toBeVisible();
-
+          // The count list itself is refused for this caller (403 AUTH.ROLE.INSUFFICIENT, stack B run-011604), so the screen can never show
+          // "no count was recorded": while the read is pending, or once it is refused, the tab has no table at all and
+          // "no such cell" would hold vacuously. What CAN be observed is asserted: the list read is answered by the
+          // server with the registered refusal, the tab shows no table, and the on-hand balance is unchanged after a
+          // reload (above). Whether a count row exists server-side is proven by the backend's own tests, not here.
+          const countsRead = page.waitForResponse(
+            (response) =>
+              response.request().method() === 'GET' && /\/counts$/.test(new URL(response.url()).pathname),
+            { timeout: 30_000 }
+          );
           await page.reload({ waitUntil: 'domcontentloaded' });
           await expect(onHand).toHaveText(before as string, { timeout: 15_000 });
+          await page.getByRole('tab', { name: 'Counts & Variances' }).click();
+          const listAnswer = await countsRead;
+          const listBody: unknown = await listAnswer.json().catch(() => null);
+          expect(listAnswer.status(), 'GET counts status').toBe(403);
+          expect(errorCodeOf(listBody), 'GET counts refusal code').toBe('AUTH.ROLE.INSUFFICIENT');
+          await expect(page.getByRole('table', { name: 'physical counts' })).toHaveCount(0);
         });
       })
   );
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

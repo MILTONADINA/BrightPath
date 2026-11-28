@@ -5,9 +5,10 @@
  *
  * - the React Query in-memory cache;
  * - app-owned sessionStorage and localStorage keys (roles cache,
- *   impersonation state, analytics session id, onboarding drafts, secure
- *   `session_*` items, the legacy CSRF token, the retired offline sync lock and
- *   any legacy persisted Supabase session `sb-*-auth-token`);
+ *   impersonation state, analytics session id, onboarding drafts, the retired
+ *   bundle-key "encrypted" `session_*` / `rate_limit_*` items and legacy CSRF
+ *   token (gate [75]), the retired offline sync lock and any legacy persisted
+ *   Supabase session `sb-*-auth-token`);
  * - app-owned IndexedDB databases (the retired LB-18 queue and read caches);
  * - every Cache Storage cache (the portal is online-only; no service-worker
  *   cache may hold credential-bearing or business responses, J-C23);
@@ -60,6 +61,7 @@ const PRIVATE_PREFIXES = [
   "authContext_roles_",
   "onboarding_draft_",
   "session_",
+  "rate_limit_",
   ...LEGACY_OFFLINE_STORAGE_PREFIXES,
 ];
 
@@ -156,13 +158,6 @@ export async function purgeLocalPrivateState(options: PurgeOptions): Promise<Pur
   }
   sweepStorage("sessionStorage", report.removedKeys);
   sweepStorage("localStorage", report.removedKeys);
-  try {
-    // secure-storage may namespace its own keys; let it clear its `session_*`.
-    const { secureStorage } = await import("@/lib/secure-storage");
-    await secureStorage.clear("session_");
-  } catch {
-    // Already swept by prefix above.
-  }
   await purgeIndexedDb(report.deletedDatabases);
   await purgeCaches(report.deletedCaches);
   return report;

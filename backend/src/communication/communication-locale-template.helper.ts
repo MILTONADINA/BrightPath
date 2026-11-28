@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import type { CreateLocaleTemplateDto } from './dto/communication-locale.dto';
 import { commIntentDigest, runCommIntent } from './comm-mutation-intent.helper';
 
@@ -47,7 +48,7 @@ export function recordLocaleTemplateWithIntent(
             tenant_id: tenantId,
             language_code: dto.language_code,
             template_key: dto.template_key,
-            body_text: dto.body_text,
+            body_text: sanitizeStoredRichContent(dto.body_text),
             author_id: reviewerId,
             reviewed_by: reviewerId,
           },

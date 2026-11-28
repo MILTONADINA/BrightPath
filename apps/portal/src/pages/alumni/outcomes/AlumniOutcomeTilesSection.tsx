@@ -18,10 +18,11 @@ import { getAlumniMetric, type MetricActivation } from '@/lib/api/alumni-outcome
 import { MetricTile } from './MetricTile';
 import { MetricAdminActions } from './MetricAdminActions';
 import { MetricActivationForm } from './MetricActivationForm';
-import { OutcomeErrorNotice, OutcomeStateNotice, useOutcomeScope } from './OutcomeStates';
+import { OutcomeErrorNotice, OutcomeStateNotice } from './OutcomeStates';
+import { useOutcomeScope } from './OutcomeStates.helpers';
 
 /** Measures shown as zero placeholders before feature 49; no definition exists. */
-export const UNDEFINED_OUTCOME_MEASURES = ['Mentors', 'Public profiles', 'Employment outcome'] as const;
+const UNDEFINED_OUTCOME_MEASURES = ['Mentors', 'Public profiles', 'Employment outcome'] as const;
 
 interface SessionMetric {
   id: string;

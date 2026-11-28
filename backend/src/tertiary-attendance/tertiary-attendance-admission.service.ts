@@ -86,7 +86,7 @@ export class TertiaryAttendanceAdmissionService {
 
   /** Throws the registered denial; returns only when the operation is admitted. */
   assertAdmitted(
-    operation: TertiaryAttendanceCapability | string,
+    operation: string,
     input: TertiaryAttendanceAdmissionInput,
   ): void {
     const flags = this.source.flags();

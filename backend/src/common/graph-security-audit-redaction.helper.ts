@@ -62,7 +62,9 @@ function expandIpv6(ip: string): string[] {
   const headParts = head ? head.split(':') : [];
   const tailParts = tail ? tail.split(':') : [];
   const missing = 8 - headParts.length - tailParts.length;
-  const middle = ip.includes('::') ? Array(Math.max(missing, 0)).fill('0') : [];
+  const middle = ip.includes('::')
+    ? Array<string>(Math.max(missing, 0)).fill('0')
+    : [];
   return [...headParts, ...middle, ...tailParts].map((p) =>
     (p || '0').toLowerCase().replace(/^0+(?=.)/, ''),
   );

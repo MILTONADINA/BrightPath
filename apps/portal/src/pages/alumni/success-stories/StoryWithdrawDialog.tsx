@@ -25,7 +25,7 @@ import {
   type StoryWithdrawInput,
   type StoryWithdrawKind,
 } from '@/lib/api/alumni-success-stories';
-import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui.helpers';
 import type { StoryError } from './story-errors';
 import { IntentFeedback } from './story-ui';
 import { useStoryIntent } from './useStoryIntent';

@@ -15,6 +15,7 @@ import {
   PARAMETER_COMPARISON_CLAIM,
   SessionCustodyReadinessService,
 } from './session-custody-readiness.service';
+import { isReadonlyArray } from '../readonly-array.helper';
 
 export const CUSTODY_VERDICT_CLAIM = 'NATIVE_SESSION_CUSTODY';
 const VERDICT_KINDS = ['no_claim', 'proposal', 'accepted', 'rejected'] as const;
@@ -61,7 +62,7 @@ export class SessionCustodyEvidenceRecorderService {
       'verdict.start',
     );
     if (
-      !Array.isArray(input.verdicts) ||
+      !isReadonlyArray(input.verdicts) ||
       input.verdicts.length > MAX_VERDICTS
     ) {
       throw new DomainException(

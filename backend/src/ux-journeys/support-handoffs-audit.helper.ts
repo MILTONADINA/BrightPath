@@ -25,7 +25,7 @@ export async function auditSupportHandoff(
       action,
       resource_type: 'support_handoff',
       resource_id: handoffId,
-      changes: {} as Prisma.InputJsonValue,
+      changes: {},
       status: 'success',
     },
   });
@@ -56,7 +56,7 @@ export async function auditSupportHandoffRefusal(
       action: 'support.handoff.refused',
       resource_type: 'support_handoff',
       resource_id: null,
-      changes: { operation, reason } as Prisma.InputJsonValue,
+      changes: { operation, reason },
       status: 'denied',
     },
   });

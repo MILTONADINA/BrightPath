@@ -107,7 +107,7 @@ export function updateStaffRecord(
     id,
     tenantId,
     organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
-    data as Prisma.staffUpdateManyMutationInput,
+    data,
     actorUserId ?? null,
   );
 }

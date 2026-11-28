@@ -55,10 +55,10 @@ export interface AcceptancePorts extends Pick<
 
 /** No approved policy, conflict link, relationship or calendar exists in this build. */
 export const UNCONFIGURED_ACCEPTANCE_PORTS: AcceptancePorts = {
-  approvedValuationPolicy: async () => null,
-  actorIsOfferingAlumnus: async () => null,
-  schoolCalendar: async () => null,
-  relationshipFacts: async () => null,
+  approvedValuationPolicy: () => Promise.resolve(null),
+  actorIsOfferingAlumnus: () => Promise.resolve(null),
+  schoolCalendar: () => Promise.resolve(null),
+  relationshipFacts: () => Promise.resolve(null),
 };
 
 export interface AcceptDeps {

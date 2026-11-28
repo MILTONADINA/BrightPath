@@ -17,7 +17,7 @@ import {
 } from '@/lib/api/university/research-supervision';
 import { parseResearchError, type ResearchApiError } from './research-error.helper';
 import { ResearchEmptyState, ResearchErrorAlert } from './ResearchStates';
-import { formatSchoolDate } from './ProgressCheckInForm';
+import { formatSchoolDate } from './ProgressCheckInForm.helpers';
 
 const TRANSITION_LABEL: Record<string, string> = {
   submitted: 'Submitted',

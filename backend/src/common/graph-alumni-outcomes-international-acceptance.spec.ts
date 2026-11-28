@@ -67,7 +67,6 @@ const NOW = new Date();
 const LATER = new Date(NOW.getTime() + 30 * 86_400_000);
 
 /** A Prisma double whose $transaction runs the callback on `tx`. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Double = Record<string, any>;
 
 function prismaDouble(

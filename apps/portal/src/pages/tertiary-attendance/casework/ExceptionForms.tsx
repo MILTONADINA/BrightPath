@@ -9,14 +9,17 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Box, Button, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
 import { caseworkApi, type CaseworkExceptionView } from '@/lib/api/tertiary-attendance-casework-api';
 import {
-  CaseworkError, StatusLabel, isUuid, useCaseworkAction, useCaseworkIntent, type StatusTone,
+  CaseworkError,
+  StatusLabel,
+  type StatusTone,
 } from './CaseworkStates';
+import { isUuid, useCaseworkAction, useCaseworkIntent } from './CaseworkStates.helpers';
 import { t } from './casework-messages';
 
 const STATE_TONE: Record<string, StatusTone> = { REQUESTED: 'pending', APPROVED: 'ok', REJECTED: 'denied' };
 const STATE_LABEL: Record<string, string> = { REQUESTED: 'Waiting for approval', APPROVED: 'Approved', REJECTED: 'Not approved' };
 
-export function useMinuteClock(): number {
+function useMinuteClock(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -25,7 +28,7 @@ export function useMinuteClock(): number {
   return now;
 }
 
-export function formatRemaining(ms: number): string {
+function formatRemaining(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);

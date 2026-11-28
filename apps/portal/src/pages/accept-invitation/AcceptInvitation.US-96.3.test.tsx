@@ -47,7 +47,8 @@ vi.mock("@/lib/api/identity/identity-api", async (importOriginal) => {
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ refreshUserData: auth.refreshUserData }) }));
 vi.mock("@/hooks/useOnlineStatus", () => ({ useOnlineStatus: () => true }));
 
-import AcceptInvitation, { readInvitationLinkToken } from "@/pages/AcceptInvitation";
+import AcceptInvitation from "@/pages/AcceptInvitation";
+import { readInvitationLinkToken } from "@/pages/AcceptInvitation.helpers";
 import IdentityAcceptInvitationPage from "@/pages/identity/IdentityAcceptInvitationPage";
 import { IDENTITY_COPY } from "@/components/identity/identity-copy";
 import { IDENTITY_INVITATION_REFUSAL_COPY } from "@/lib/api/identity/identity-error-map";

@@ -17,11 +17,12 @@ import {
   type CommunityLink,
 } from '@/lib/api/alumni-community';
 import { COMMUNITY_MESSAGES, messageForCode } from './community-copy';
-import { StatusNotice, TARGET_SX } from './community-ui';
+import { StatusNotice } from './community-ui';
+import { TARGET_SX } from './community-ui.helpers';
 import { CommunityLinkCard } from './CommunityLinkCard';
 import { CommunityLinkForm } from './CommunityLinkForm';
 
-export const COMMUNITY_LINKS_QUERY_KEY = ['alumni', 'community-links'] as const;
+const COMMUNITY_LINKS_QUERY_KEY = ['alumni', 'community-links'] as const;
 const PAGE_SIZE = 25;
 
 export function CommunityLinksPanel({

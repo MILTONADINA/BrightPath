@@ -6,6 +6,7 @@ import type {
   CohortTotalsEnvelope,
   LabelledAmount,
 } from '@/lib/cohort-exports/types';
+import { isAuthoritativeCohortTotal } from './CohortTotalFooter.helpers';
 
 /**
  * BPB-API-COHORT-EXPORT US-52.1 / FR-002 table footer.
@@ -29,20 +30,12 @@ export interface CohortTotalFooterProps {
 
 export const LIVE_LIST_COPY = 'Live list, totals may change';
 
-export function isAuthoritativeCohortTotal(envelope: CohortTotalsEnvelope): boolean {
-  return (
-    envelope.completeness === 'SNAPSHOT' &&
-    typeof envelope.cohort_total === 'number' &&
-    formatCohortAsOf(envelope.as_of) !== null
-  );
-}
-
 function amountText(a: LabelledAmount): string {
   const formatted = formatExactMoneyForDisplay(a.amount, { minimumFractionDigits: 2 });
   return `${a.currency} ${formatted ?? a.amount}`;
 }
 
-export function cohortRangeText(
+function cohortRangeText(
   envelope: CohortTotalsEnvelope,
   rangeStart: number,
 ): string {

@@ -17,7 +17,8 @@ import { useState, type FormEvent } from 'react';
 import { openDispute, resolveDispute } from './collection-adjustments-api';
 import { isCurrencyCode, isExactDecimal } from './collection-money';
 import type { DisputeOutcome, DisputeRecord } from './collection-types';
-import { CollectionFailureNotice, TARGET_SX } from './CollectionStates';
+import { CollectionFailureNotice } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 
 const OUTCOME_TEXT: Record<DisputeOutcome, string> = {

@@ -11,7 +11,7 @@ vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' } }) }));
 
 import { TranscriptLabelDialog } from './TranscriptLabelDialog';
-import { documentView } from './TranscriptRequestCard';
+import { documentView } from './TranscriptRequestCard.helpers';
 import { bannerText, showsSeal, typeChipTexts, unofficialProjectionView } from './transcript-labels';
 import { ISSUANCE, QUEUE_ROW, renderWithQuery } from './transcript-test-utils';
 

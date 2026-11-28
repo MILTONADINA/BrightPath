@@ -79,7 +79,6 @@ describe('TvetCompetencyUnitsService capability gate (deny by default)', () => {
 describe('TvetCompetencyUnitsService with the capability granted', () => {
   let granted: jest.SpyInstance;
   beforeEach(() => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const caps = require('../../common/capabilities/tvet-competency.capabilities');
     granted = jest
       .spyOn(caps, 'assertTvetCompetencyCapability')

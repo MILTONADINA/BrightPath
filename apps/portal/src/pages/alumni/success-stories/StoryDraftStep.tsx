@@ -14,7 +14,7 @@ import {
   type StoryDraft,
   type StoryDraftInput,
 } from '@/lib/api/alumni-success-stories';
-import { TARGET_SX, isUuid } from '../mentorship/mentorship-ui';
+import { TARGET_SX, isUuid } from '../mentorship/mentorship-ui.helpers';
 import type { StoryError } from './story-errors';
 import { IntentFeedback } from './story-ui';
 import { useStoryIntent } from './useStoryIntent';

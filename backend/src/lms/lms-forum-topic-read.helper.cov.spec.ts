@@ -96,6 +96,8 @@ describe('readForumTopic', () => {
       '!!!',
       Buffer.from('{"t":"nope","i":"x"}').toString('base64url'),
       Buffer.from('{"t":"2026-01-01T00:00:00Z","i":5}').toString('base64url'),
+      // A null timestamp is not a keyset position (new Date(null) is the epoch).
+      Buffer.from('{"t":null,"i":"x"}').toString('base64url'),
     ]) {
       await expect(
         readForumTopic(p, grants, actor, 'top1', { cursor }),

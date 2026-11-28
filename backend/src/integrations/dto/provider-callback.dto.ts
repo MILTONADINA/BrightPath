@@ -85,7 +85,7 @@ export class ApiProviderObservabilityReconcileDto {
   base_version!: number;
 
   @ApiProperty({ enum: PROVIDER_CALLBACK_RECONCILE_OUTCOMES })
-  @IsIn(PROVIDER_CALLBACK_RECONCILE_OUTCOMES as unknown as string[])
+  @IsIn(PROVIDER_CALLBACK_RECONCILE_OUTCOMES)
   outcome!: ProviderCallbackReconcileOutcome;
 
   @ApiProperty({ minLength: 3, maxLength: 500 })

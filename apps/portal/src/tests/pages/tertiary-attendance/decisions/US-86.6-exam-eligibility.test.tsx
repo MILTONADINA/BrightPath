@@ -19,10 +19,7 @@ import {
   ExamEligibilityView,
   STALE_PROMPT,
 } from '@/pages/tertiary-attendance/decisions/ExamEligibilityPanel';
-import {
-  ELIGIBILITY_SOURCE_TEXT,
-  ELIGIBILITY_STATE_DISPLAY,
-} from '@/pages/tertiary-attendance/decisions/EligibilityStateChip';
+import { ELIGIBILITY_SOURCE_TEXT, ELIGIBILITY_STATE_DISPLAY } from '@/pages/tertiary-attendance/decisions/EligibilityStateChip.helpers';
 import { DENIED_TEXT, EMPTY_TEXT } from '@/pages/tertiary-attendance/decisions/TertiaryPanelStates';
 
 const L = '11111111-1111-4111-8111-111111111111';

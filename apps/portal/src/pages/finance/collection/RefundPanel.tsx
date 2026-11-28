@@ -25,11 +25,11 @@ import {
   CollectionFailureNotice,
   CollectionLoading,
   MoneyText,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { REFUND_STATE_TEXT, refundDisplayState } from './refund-state';
 
-export const REFUND_PANEL_KEY = ['finance-collection', 'refunds'] as const;
+const REFUND_PANEL_KEY = ['finance-collection', 'refunds'] as const;
 
 const STATE_COLOR = {
   pending: 'default',

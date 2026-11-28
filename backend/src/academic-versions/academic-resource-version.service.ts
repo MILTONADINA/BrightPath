@@ -48,10 +48,9 @@ export class AcademicResourceVersionService {
     scope: ActorOrganizationScope,
     dto: RecordBoundaryResourcePublishDto,
   ) {
-    return this.write(actorId, tenantId, scope, dto, async () => ({
-      key: randomUUID(),
-      versionNo: 1,
-    }));
+    return this.write(actorId, tenantId, scope, dto, () =>
+      Promise.resolve({ key: randomUUID(), versionNo: 1 }),
+    );
   }
 
   supersede(
@@ -142,7 +141,7 @@ export class AcademicResourceVersionService {
                 effective_from: toDbDate(dto.effective_from),
                 availability: dto.availability.map((w) => ({
                   ...w,
-                })) as unknown as Prisma.InputJsonValue,
+                })),
                 accessibility: dto.accessibility,
                 safety_assertions: storedSafety(
                   dto,

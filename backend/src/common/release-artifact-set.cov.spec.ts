@@ -50,11 +50,6 @@ function buildManifest(
   };
 }
 
-const observe = (m: ReleaseArtifactManifest): ObservedMember[] =>
-  m.members
-    .filter((x): x is PresentMember => !isAbsentMember(x))
-    .map((x) => ({ kind: x.kind, name: x.name, digest: x.digest }));
-
 const reasons = (f: readonly { reason: string; subject?: string }[]) =>
   f.map((x) => x.reason);
 

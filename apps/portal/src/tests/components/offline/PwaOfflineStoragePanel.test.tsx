@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import en from "@/i18n/languages/en/common.json";
 import type { PwaJourneyPartition } from "@/lib/offline/portal-offline-custody";
 import type { PwaJourneyDeclaration } from "@/lib/offline/pwa-journey-partitions";
-import { PwaOfflineStoragePanel, formatBytes } from "@/components/offline/PwaOfflineStoragePanel";
+import { PwaOfflineStoragePanel } from "@/components/offline/PwaOfflineStoragePanel";
+import { formatBytes } from "@/components/offline/PwaOfflineStoragePanel.helpers";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

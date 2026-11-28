@@ -14,7 +14,8 @@ import Typography from "@mui/material/Typography";
 import { asLmsModelError, useLmsAttemptVersions } from "@/hooks/useLmsAssignmentModel";
 import type { LmsAttemptVersion } from "@/lib/api/lmsAssignmentModel";
 import { AttemptStateText } from "./AttemptReceiptView";
-import { LmsErrorAlert, LmsSkeletonRows, TOUCH_TARGET_SX } from "./LmsModelStates";
+import { LmsErrorAlert, LmsSkeletonRows } from "./LmsModelStates";
+import { TOUCH_TARGET_SX } from "./LmsModelStates.helpers";
 
 interface Props {
   open: boolean;

@@ -155,10 +155,12 @@ export type EvidenceCorrelationState = 'accepted' | 'participant_not_in_roster';
  */
 @Injectable()
 export class LmsVideoCallbackAccountThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, unknown>): Promise<string> {
+  protected getTracker(req: Record<string, unknown>): Promise<string> {
     const params = (req.params ?? {}) as Record<string, unknown>;
     const ref = typeof params.accountRef === 'string' ? params.accountRef : '';
-    return `lms-video-callback-account:${sha256Hex(ref).slice(0, 32)}`;
+    return Promise.resolve(
+      `lms-video-callback-account:${sha256Hex(ref).slice(0, 32)}`,
+    );
   }
 }
 

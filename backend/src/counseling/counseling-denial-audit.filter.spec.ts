@@ -1,8 +1,4 @@
-import {
-  ArgumentsHost,
-  EXCEPTION_FILTERS_METADATA,
-  ForbiddenException,
-} from '@nestjs/common';
+import { ArgumentsHost, ForbiddenException } from '@nestjs/common';
 import { CounselingDenialAuditFilter } from './counseling-denial-audit.filter';
 import { CounselingActionsController } from './counseling-actions.controller';
 import { CounselingQueriesController } from './counseling-queries.controller';

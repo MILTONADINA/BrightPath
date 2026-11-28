@@ -1,9 +1,6 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
-import {
-  LEGACY_CREDENTIAL_COLUMNS,
-  type LegacyCredentialColumn,
-} from '../common/session-custody/legacy-credential.helper';
+import { LEGACY_CREDENTIAL_COLUMNS } from '../common/session-custody/legacy-credential.helper';
 import { countLegacyCredentialColumn } from '../common/session-custody/legacy-credential-inventory.service';
 
 /**
@@ -84,10 +81,7 @@ export async function inventoryCredentialMaterial(
     }
     const populatedRows =
       table === 'users'
-        ? await countLegacyCredentialColumn(
-            db,
-            column as LegacyCredentialColumn,
-          )
+        ? await countLegacyCredentialColumn(db, column)
         : Number(
             (await db.$queryRaw<Array<{ n: number }>>(COUNT_SQL[id]))?.[0]?.n ??
               0,

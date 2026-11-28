@@ -22,7 +22,7 @@ import { JourneyGraderWorkspace } from '@/components/teacher/JourneyGraderWorksp
 import { JourneyEmptyState, JourneyOfflineNotice } from '@/components/lms/assignment-journey/JourneyStateNotice';
 import { AttemptVersionsDialog } from '@/components/lms/assignment-model/AttemptVersionsDialog';
 import { LatenessFactsPanel } from '@/components/lms/assignment-model/LatenessFactsPanel';
-import { TOUCH_TARGET_SX } from '@/components/lms/assignment-model/LmsModelStates';
+import { TOUCH_TARGET_SX } from '@/components/lms/assignment-model/LmsModelStates.helpers';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

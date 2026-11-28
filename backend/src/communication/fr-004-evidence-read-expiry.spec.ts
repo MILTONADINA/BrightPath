@@ -25,7 +25,6 @@ import {
   type CommCapabilityRequest,
 } from './outbox/comm-capability-grants';
 import { CRON_JOBS } from '../cli/cron-jobs';
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const vercel = require('../../vercel.json') as {
   crons: Array<{ path: string }>;
 };

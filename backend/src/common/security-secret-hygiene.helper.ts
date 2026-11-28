@@ -194,7 +194,7 @@ export function inventoryEntryProblems(e: SecretInventoryEntry): string[] {
     'compromise_recovery',
   ];
   for (const k of text)
-    if (typeof e[k] !== 'string' || !(e[k] as string).trim()) problems.push(k);
+    if (typeof e[k] !== 'string' || !e[k].trim()) problems.push(k);
   if (!e.consumers.length) problems.push('consumers');
   if (!APPROVED_SECRET_STORES.includes(e.store)) problems.push('store');
   if (isPublicPrefixed(e.name)) problems.push('public_prefix');

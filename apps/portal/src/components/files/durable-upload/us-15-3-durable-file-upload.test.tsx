@@ -82,6 +82,14 @@ describe('US-15.3 durable file upload (portal)', () => {
     expect(mocks.post).not.toHaveBeenCalled();
   });
 
+  it('names the hidden file input by its visible choose-file label', () => {
+    renderEnabled({ label: 'Attach report' });
+    const input = screen.getByTestId('durable-upload-input');
+    expect(screen.getByLabelText('Attach report')).toBe(input);
+    expect(input).toHaveAccessibleName('Attach report');
+    expect(input).toHaveAccessibleDescription('PDF up to 10 MB.');
+  });
+
   it('reserves with no client path, transfers, confirms and shows Checking, not attached', async () => {
     mocks.post
       .mockResolvedValueOnce(reservation())

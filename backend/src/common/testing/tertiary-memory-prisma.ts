@@ -81,40 +81,31 @@ export class TertiaryMemoryDb {
     const find = (where: Row | undefined) =>
       this.rows(table).filter((r) => matches(r, where ?? {}));
     return {
-      findFirst: async (args: Args = {}) => {
+      findFirst: (args: Args = {}) => {
         const rows = sortRows(find(args.where as Row), args.orderBy as OrderBy);
-        return rows[0] ? { ...rows[0] } : null;
+        return Promise.resolve(rows[0] ? { ...rows[0] } : null);
       },
-      findUnique: async (args: Args) => {
+      findUnique: (args: Args) => {
         const row = find(args.where as Row)[0];
-        return row ? { ...row } : null;
+        return Promise.resolve(row ? { ...row } : null);
       },
-      findMany: async (args: Args = {}) => {
+      findMany: (args: Args = {}) => {
         let rows = sortRows(find(args.where as Row), args.orderBy as OrderBy);
         const cursor = args.cursor as { id: string } | undefined;
         if (cursor)
           rows = rows.slice(rows.findIndex((r) => r.id === cursor.id));
         rows = rows.slice(Number(args.skip ?? 0));
-        return args.take === undefined
-          ? rows
-          : rows.slice(0, Number(args.take));
+        return Promise.resolve(
+          args.take === undefined ? rows : rows.slice(0, Number(args.take)),
+        );
       },
-      count: async (args: Args = {}) => find(args.where as Row).length,
-      create: async (args: Args) => {
-        const data = args.data as Row;
-        const row: Row = { id: randomUUID(), created_at: new Date(), ...data };
-        this.checkUnique(table, row);
-        this.rows(table).push(row);
-        log?.push(() => {
-          const list = this.rows(table);
-          const at = list.indexOf(row);
-          if (at >= 0) list.splice(at, 1);
-        });
-        return { ...row };
-      },
-      createMany: async (args: Args) => {
-        const created: Row[] = [];
-        for (const data of args.data as Row[]) {
+      count: (args: Args = {}) =>
+        Promise.resolve(find(args.where as Row).length),
+      // A unique clash thrown inside an executor rejects, as it did when
+      // these were async.
+      create: (args: Args) =>
+        new Promise<Row>((resolve) => {
+          const data = args.data as Row;
           const row: Row = {
             id: randomUUID(),
             created_at: new Date(),
@@ -122,25 +113,46 @@ export class TertiaryMemoryDb {
           };
           this.checkUnique(table, row);
           this.rows(table).push(row);
-          created.push(row);
           log?.push(() => {
             const list = this.rows(table);
             const at = list.indexOf(row);
             if (at >= 0) list.splice(at, 1);
           });
-        }
-        return { count: created.length };
-      },
-      update: async (args: Args) => {
-        const row = find(args.where as Row)[0];
-        if (!row) throw new Error('Record to update not found');
-        return { ...this.apply(table, row, args.data as Row, log) };
-      },
-      updateMany: async (args: Args) => {
-        const found = find(args.where as Row);
-        for (const row of found) this.apply(table, row, args.data as Row, log);
-        return { count: found.length };
-      },
+          resolve({ ...row });
+        }),
+      createMany: (args: Args) =>
+        new Promise<{ count: number }>((resolve) => {
+          const created: Row[] = [];
+          for (const data of args.data as Row[]) {
+            const row: Row = {
+              id: randomUUID(),
+              created_at: new Date(),
+              ...data,
+            };
+            this.checkUnique(table, row);
+            this.rows(table).push(row);
+            created.push(row);
+            log?.push(() => {
+              const list = this.rows(table);
+              const at = list.indexOf(row);
+              if (at >= 0) list.splice(at, 1);
+            });
+          }
+          resolve({ count: created.length });
+        }),
+      update: (args: Args) =>
+        new Promise<Row>((resolve) => {
+          const row = find(args.where as Row)[0];
+          if (!row) throw new Error('Record to update not found');
+          resolve({ ...this.apply(table, row, args.data as Row, log) });
+        }),
+      updateMany: (args: Args) =>
+        new Promise<{ count: number }>((resolve) => {
+          const found = find(args.where as Row);
+          for (const row of found)
+            this.apply(table, row, args.data as Row, log);
+          resolve({ count: found.length });
+        }),
     };
   }
 
@@ -206,11 +218,13 @@ export class TertiaryMemoryDb {
   /** Audit double: records every call; `failClosed`/`tx` writes are kept apart. */
   audit() {
     return {
-      logAwait: async (
+      logAwait: (
         params: Record<string, unknown>,
         opts?: Record<string, unknown>,
       ) => {
         this.auditCalls.push({ params, opts });
+
+        return Promise.resolve();
       },
     };
   }

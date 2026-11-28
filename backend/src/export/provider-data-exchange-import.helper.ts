@@ -24,6 +24,7 @@ import {
   sha256Hex,
   toMappingFact,
 } from './provider-data-exchange.helper';
+import { scalarText } from '../common/scalar-text.helper';
 
 /** Import connections admitted for authoritative results. O-74-3: none in release 1. */
 export const PROVIDER_DATA_EXCHANGE_IMPORT_CONNECTIONS: readonly string[] = [];
@@ -230,7 +231,7 @@ export function refusalFromAuditFacts(
     : ErrorCode.INTEGRATION_CANDIDATE_NOT_ADMITTED;
   let corrections: ImportCorrection[] = [];
   try {
-    const parsed: unknown = JSON.parse(String(facts.corrections ?? '[]'));
+    const parsed: unknown = JSON.parse(scalarText(facts.corrections, '[]'));
     if (Array.isArray(parsed)) corrections = parsed as ImportCorrection[];
   } catch {
     corrections = [];

@@ -9,42 +9,23 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import BlockIcon from '@mui/icons-material/Block';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import DoNotDisturbOnOutlinedIcon from '@mui/icons-material/DoNotDisturbOnOutlined';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
-import FindInPageOutlinedIcon from '@mui/icons-material/FindInPageOutlined';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import LocalOfferOutlinedIcon from '@mui/icons-material/LocalOfferOutlined';
 import LockIcon from '@mui/icons-material/Lock';
-import PlaylistAddCheckIcon from '@mui/icons-material/PlaylistAddCheck';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
-import RuleIcon from '@mui/icons-material/Rule';
+import { CASE_STATUS } from './AdmissionStates.helpers';
 
 type ChipColor = 'default' | 'info' | 'warning' | 'error' | 'success';
 
-interface StatusSpec {
+export interface StatusSpec {
   label: string;
   icon: ReactElement;
   color: ChipColor;
 }
-
-const CASE_STATUS: Record<string, StatusSpec> = {
-  SUBMITTED: { label: 'Submitted', icon: <InboxOutlinedIcon />, color: 'default' },
-  UNDER_REVIEW: { label: 'Under review', icon: <FindInPageOutlinedIcon />, color: 'info' },
-  EVIDENCE_REQUESTED: { label: 'Evidence requested', icon: <RuleIcon />, color: 'warning' },
-  OFFERED: { label: 'Offered', icon: <LocalOfferOutlinedIcon />, color: 'info' },
-  WAITLISTED: { label: 'Waitlisted', icon: <PlaylistAddCheckIcon />, color: 'warning' },
-  REFUSED: { label: 'Refused', icon: <BlockIcon />, color: 'default' },
-  OFFER_ACCEPTED: { label: 'Offer accepted', icon: <CheckCircleOutlineIcon />, color: 'success' },
-  OFFER_DECLINED: {
-    label: 'Offer declined',
-    icon: <DoNotDisturbOnOutlinedIcon />,
-    color: 'default',
-  },
-  EXPIRED: { label: 'Offer expired', icon: <EventBusyIcon />, color: 'default' },
-};
 
 const WAITLIST_STATE: Record<string, StatusSpec> = {
   WAITING: { label: 'Waiting', icon: <HourglassEmptyIcon />, color: 'info' },
@@ -62,10 +43,6 @@ const FAMILIES: Record<StatusFamily, Record<string, StatusSpec>> = {
   case: CASE_STATUS,
   waitlist: WAITLIST_STATE,
 };
-
-export function caseStatusLabel(value: string): string {
-  return CASE_STATUS[value]?.label ?? value;
-}
 
 /** Status chip: visible text and icon always carry the meaning; colour only reinforces it. */
 export function AdmissionStatusChip({ family, value }: { family: StatusFamily; value: string }) {

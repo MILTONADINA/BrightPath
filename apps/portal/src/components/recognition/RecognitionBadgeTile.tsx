@@ -4,11 +4,9 @@ import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import type { RecognitionAward } from "@/lib/api/recognition";
+import { REDUCED_MOTION_SX } from "./RecognitionBadgeTile.helpers";
 
 /** Motion is off when the user prefers reduced motion (Screen Requirements). */
-export const REDUCED_MOTION_SX = {
-  "@media (prefers-reduced-motion: reduce)": { transition: "none", animation: "none" },
-} as const;
 
 interface RecognitionBadgeTileProps {
   award: RecognitionAward;

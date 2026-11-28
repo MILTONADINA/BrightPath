@@ -18,7 +18,7 @@ export function boardingRefusalCode(error: unknown): string | null {
   if (typeof body !== 'object' || body === null || !('code' in body)) {
     return null;
   }
-  const code = (body as { code: unknown }).code;
+  const code = body.code;
   return typeof code === 'string' && REFUSAL_CODE.test(code) ? code : null;
 }
 

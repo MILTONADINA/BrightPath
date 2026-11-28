@@ -13,7 +13,7 @@ import {
  */
 export class WebCeremonyProviderStartDto {
   @ApiProperty({ enum: PROVIDER_CEREMONIES })
-  @IsIn(PROVIDER_CEREMONIES as unknown as string[])
+  @IsIn(PROVIDER_CEREMONIES)
   ceremony!: ProviderCeremony;
 
   @ApiProperty({ maxLength: 512, description: 'Portal-relative return path.' })
@@ -25,7 +25,7 @@ export class WebCeremonyProviderStartDto {
 
 export class WebCeremonyProviderCallbackDto {
   @ApiProperty({ enum: PROVIDER_CEREMONIES })
-  @IsIn(PROVIDER_CEREMONIES as unknown as string[])
+  @IsIn(PROVIDER_CEREMONIES)
   ceremony!: ProviderCeremony;
 
   @ApiProperty({ maxLength: 128 })

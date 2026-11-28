@@ -17,7 +17,7 @@ import type { UserBlock } from '@/lib/api/comm-safety';
 import { BlockUserDialog } from './BlockUserDialog';
 import { ReportMessageDialog } from './ReportMessageDialog';
 import { useCommCapabilities, useOnline } from './hooks';
-import { TOUCH_TARGET } from './SafetyStates';
+import { TOUCH_TARGET } from './SafetyStates.helpers';
 
 export const BLOCKED_COPY = 'You can no longer message this person.';
 export const RETRACTED_COPY = 'This message was removed by its sender.';
@@ -38,13 +38,6 @@ export function RetractedMessage() {
       {RETRACTED_COPY}
     </Typography>
   );
-}
-
-/** True when the backend marks the message as retracted by its sender. */
-export function isRetracted(message: unknown): boolean {
-  if (typeof message !== 'object' || message === null) return false;
-  const m = message as { state?: unknown; retracted_at?: unknown; is_retracted?: unknown };
-  return m.state === 'retracted' || m.is_retracted === true || typeof m.retracted_at === 'string';
 }
 
 export interface MessageSafetyActionsProps {

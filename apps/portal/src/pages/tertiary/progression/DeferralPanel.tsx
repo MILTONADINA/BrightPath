@@ -32,10 +32,11 @@ import {
   LoadingRows,
   RetryError,
   StatusChip,
-  formatDay,
 } from './ProgressionStates';
+import { formatDay } from './ProgressionStates.helpers';
 import { DeferralDecisionDialog } from './DeferralDecisionDialog';
-import { ReinstatementDialog, canReinstate } from './ReinstatementDialog';
+import { ReinstatementDialog } from './ReinstatementDialog';
+import { canReinstate } from './ReinstatementDialog.helpers';
 
 const MIN_REFRESH_MS = 60_000;
 

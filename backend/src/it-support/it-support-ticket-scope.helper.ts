@@ -91,10 +91,10 @@ export async function getScopedTicket(
   ticketId: string,
 ): Promise<IctSupportTicketDto> {
   const where = ticketReadWhere(ctx, ictScope(ctx, ICT_CAPABILITY.TICKET_READ));
-  const row = (await prisma.ict_support_tickets.findFirst({
+  const row: IctTicketRow | null = await prisma.ict_support_tickets.findFirst({
     where: { AND: [where, { id: ticketId }] },
     select: ICT_TICKET_SELECT,
-  })) as IctTicketRow | null;
+  });
   if (!row) throw ictNotFound(ICT_OPERATION.TICKET_GET.operationId);
   return toIctTicketDto(row);
 }

@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { DomainException } from '../common/errors/domain.exception';
@@ -100,12 +99,11 @@ export async function publishPolicyVersion(
             version_no: (current?.version_no ?? 0) + 1,
             effective_from: from,
             effective_to: to,
-            age_policy: elements.age_policy as Prisma.InputJsonValue,
-            guardian_policy: elements.guardian_policy as Prisma.InputJsonValue,
-            calendar_policy: elements.calendar_policy as Prisma.InputJsonValue,
-            grading_policy: elements.grading_policy as Prisma.InputJsonValue,
-            attendance_policy:
-              elements.attendance_policy as Prisma.InputJsonValue,
+            age_policy: elements.age_policy,
+            guardian_policy: elements.guardian_policy,
+            calendar_policy: elements.calendar_policy,
+            grading_policy: elements.grading_policy,
+            attendance_policy: elements.attendance_policy,
             intent_id: dto.intent_id,
             intent_digest: digest,
             idempotency_key: idempotencyKey,

@@ -13,9 +13,7 @@ jest.mock('./organization-institutions-scope.helper', () => ({
   loadLeaf: jest.fn().mockResolvedValue(undefined),
   auditSetup: jest.fn().mockResolvedValue(undefined),
 }));
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const scope = require('./organization-institutions-scope.helper');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const admission = require('./organization-activation-applicability.helper');
 
 const T = 'tenant-1';

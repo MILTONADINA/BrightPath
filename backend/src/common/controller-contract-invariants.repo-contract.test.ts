@@ -1,6 +1,5 @@
 import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
-import ts = require('typescript');
 import {
   evaluateWorkflowOutcomeAdmission,
   workflowDeclarationForEntry,

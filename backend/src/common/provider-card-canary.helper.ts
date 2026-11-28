@@ -78,7 +78,7 @@ export const FORBIDDEN_CARD_FIELDS: readonly string[] = [
 
 export function hasForbiddenCardField(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
-  return Object.keys(value as Record<string, unknown>).some((k) =>
+  return Object.keys(value).some((k) =>
     FORBIDDEN_CARD_FIELDS.includes(k.toLowerCase().replace(/[^a-z0-9_]/g, '')),
   );
 }

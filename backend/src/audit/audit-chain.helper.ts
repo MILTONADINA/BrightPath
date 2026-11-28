@@ -133,7 +133,7 @@ export async function sealPendingAuditFacts(
     let prevHash = head.last_hash;
     for (const row of pending) {
       sequence += 1;
-      const fields = chainFields(row as RawAuditFactRow, sequence, prevHash);
+      const fields = chainFields(row, sequence, prevHash);
       await tx.audit_logs.updateMany({
         where: { id: row.id, tenant_id: tenantId, sequence: null },
         data: { ...fields, chain_origin: origin },
@@ -169,17 +169,13 @@ export async function appendChainedAuditFact(
       intent_id: data.intent_id,
       outcome_version: data.outcome_version,
       correction_of: data.correction_of,
-      changes: (data.changes ?? {}) as Prisma.InputJsonValue,
+      changes: data.changes ?? {},
       ip_pseudonym: minimizeIpAddress(data.ip_address),
       ua_class: classifyUserAgent(data.user_agent),
     },
     select: AUDIT_FACT_SELECT,
   });
-  const fields = chainFields(
-    created as RawAuditFactRow,
-    sequence,
-    head.last_hash,
-  );
+  const fields = chainFields(created, sequence, head.last_hash);
   await tx.audit_logs.updateMany({
     where: { id: created.id, tenant_id: data.tenant_id, sequence: null },
     data: { ...fields, chain_origin: 'APPEND' },

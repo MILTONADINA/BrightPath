@@ -12,7 +12,8 @@ import Typography from '@mui/material/Typography';
 import { useIctCustodyEvents } from '@/hooks/useITSupport';
 import type { IctDevice } from './ict-types';
 import { shortRef, useIctDateFormatter } from './ict-format';
-import { IctLoadMore, IctQueryState, ICT_TARGET_SX } from './IctViewStates';
+import { IctLoadMore, IctQueryState } from './IctViewStates';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
 export function CustodyHistoryDrawer({ device, onClose }: { device: IctDevice | null; onClose: () => void }) {
   const query = useIctCustodyEvents(device?.id ?? null);

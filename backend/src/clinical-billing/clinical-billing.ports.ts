@@ -28,16 +28,16 @@ export interface BillingPayerPort {
 /** Fail closed: no catalogue is configured, so no item is approved. */
 @Injectable()
 export class UnconfiguredBillingCatalog implements BillingCatalogPort {
-  async isApprovedItem(): Promise<boolean> {
-    return false;
+  isApprovedItem(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
 /** Fail closed: no payer authority policy is configured. */
 @Injectable()
 export class UnconfiguredBillingPayers implements BillingPayerPort {
-  async payerHasAuthority(): Promise<boolean> {
-    return false;
+  payerHasAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
@@ -63,7 +63,7 @@ export interface BillingDispatchPort {
 /** Fail closed: no finance projection adapter means the outcome is unknown, never sent. */
 @Injectable()
 export class UnconfiguredBillingDispatch implements BillingDispatchPort {
-  async dispatch(): Promise<BillingDispatchState> {
-    return 'indeterminate';
+  dispatch(): Promise<BillingDispatchState> {
+    return Promise.resolve('indeterminate');
   }
 }

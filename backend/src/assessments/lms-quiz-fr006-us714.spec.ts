@@ -28,7 +28,6 @@ const V1_ORDER = QUESTIONS.map((q) => ({
   question_version: 1,
 }));
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 function fakePrisma(status: 'DRAFT' | 'PUBLISHED'): any {
   const prisma: any = {
     profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },

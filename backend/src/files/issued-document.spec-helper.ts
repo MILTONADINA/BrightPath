@@ -21,20 +21,25 @@ export class FakeReportProducer implements DocumentProducer {
   duringRender?: () => void;
   failRender = false;
 
-  async readSources(): Promise<Record<string, unknown>> {
-    return JSON.parse(JSON.stringify(this.live)) as Record<string, unknown>;
+  readSources(): Promise<Record<string, unknown>> {
+    return Promise.resolve(
+      JSON.parse(JSON.stringify(this.live)) as Record<string, unknown>,
+    );
   }
 
-  async render(
+  render(
     frozen: Record<string, unknown>,
     locale: string,
   ): Promise<RenderedDocument> {
-    this.duringRender?.();
-    if (this.failRender) throw new Error('renderer killed');
-    return {
-      bytes: Buffer.from(`%PDF-1.7\n${locale}\n${canonicalJson(frozen)}`),
-      contentType: 'application/pdf',
-    };
+    // The injected hook throws inside the executor, so it rejects.
+    return new Promise<RenderedDocument>((resolve) => {
+      this.duringRender?.();
+      if (this.failRender) throw new Error('renderer killed');
+      resolve({
+        bytes: Buffer.from(`%PDF-1.7\n${locale}\n${canonicalJson(frozen)}`),
+        contentType: 'application/pdf',
+      });
+    });
   }
 }
 
@@ -42,24 +47,22 @@ export class FakeKeyring implements IssuerKeyringPort {
   constructor(
     private readonly secret: string | null = 'test-only-key-material',
   ) {}
-  async activeKey(): Promise<IssuerKey | null> {
-    if (!this.secret) return null;
+  activeKey(): Promise<IssuerKey | null> {
+    if (!this.secret) return Promise.resolve(null);
     const secret = this.secret;
-    return {
+    return Promise.resolve({
       keyId: 'test-key-1',
-      sign: async (payload) =>
-        createHmac('sha256', secret).update(payload).digest('hex'),
-    };
+      sign: (payload) =>
+        Promise.resolve(
+          createHmac('sha256', secret).update(payload).digest('hex'),
+        ),
+    });
   }
-  async verify(
-    keyId: string,
-    payload: Buffer,
-    signature: string,
-  ): Promise<boolean> {
-    if (!this.secret || keyId !== 'test-key-1') return false;
-    return (
+  verify(keyId: string, payload: Buffer, signature: string): Promise<boolean> {
+    if (!this.secret || keyId !== 'test-key-1') return Promise.resolve(false);
+    return Promise.resolve(
       createHmac('sha256', this.secret).update(payload).digest('hex') ===
-      signature
+        signature,
     );
   }
 }

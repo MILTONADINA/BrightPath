@@ -5,14 +5,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { OnlineOnlyNotice } from './AdmissionsStatus';
-
-export const ADMISSIONS_PATHS = {
-  queue: '/admissions/applications',
-  leads: '/admissions/leads',
-  review: (id: string) => `/admissions/applications/${encodeURIComponent(id)}/review`,
-  offers: (id: string) => `/admissions/applications/${encodeURIComponent(id)}/offers`,
-  changes: (id: string) => `/admissions/applications/${encodeURIComponent(id)}/changes`,
-};
+import { ADMISSIONS_PATHS } from './ApplicationNav.helpers';
 
 const LINK_SX = { minHeight: 48, display: 'inline-flex', alignItems: 'center', px: 1 } as const;
 

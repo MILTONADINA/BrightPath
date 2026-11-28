@@ -6,7 +6,6 @@ import {
 import {
   composeAdmissionNotice,
   AdmissionNotice,
-  NoticeOfferInput,
 } from './admissions-notice-composer.helper';
 
 /** Outbox events that carry an applicant-facing notice, by aggregate type. */
@@ -114,7 +113,7 @@ export async function composeNoticeFor(
   return composeAdmissionNotice({
     kind: row.aggregate_type === 'AdmissionOffer' ? 'OFFER' : 'DECISION',
     decision,
-    currentOffer: (current as NoticeOfferInput | null) ?? null,
+    currentOffer: current ?? null,
     eventOfferVersion,
     timezone,
   });

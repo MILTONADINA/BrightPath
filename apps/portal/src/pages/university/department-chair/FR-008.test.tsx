@@ -15,7 +15,8 @@ const PROGRAMME = '66666666-6666-4666-8666-666666666666';
 const get = vi.fn();
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: (...a: unknown[]) => get(...a) } }));
 
-import { ProgrammeCurriculumRulePanel, currentCurriculumRule } from './ProgrammeCurriculumRulePanel';
+import { ProgrammeCurriculumRulePanel } from './ProgrammeCurriculumRulePanel';
+import { currentCurriculumRule } from './ProgrammeCurriculumRulePanel.helpers';
 import type { CurriculumRuleVersion } from '../../tvet/authority-rules/authorityRulesApi';
 
 const wrap = (node: ReactNode) =>

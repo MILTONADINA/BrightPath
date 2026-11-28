@@ -40,7 +40,7 @@ interface Fields {
 
 const EMPTY: Fields = { title: '', company: '', description: '', destination: '', years: '', expires: '' };
 
-export function parseGraduationYears(text: string): number[] | null {
+function parseGraduationYears(text: string): number[] | null {
   const parts = text.split(/[\s,]+/).filter(Boolean);
   if (parts.length === 0 || parts.length > 20) return null;
   const years = parts.map((part) => (/^\d{4}$/.test(part) ? Number(part) : NaN));

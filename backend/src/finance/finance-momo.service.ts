@@ -24,14 +24,6 @@ import {
 } from './finance-provider-decision-gate.helper';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from './merchant-initiation-binding.guard';
 
-type MoMoResult = {
-  success: boolean;
-  transaction_id?: string;
-  paymentId?: string;
-  error_message?: string;
-  status: 'pending' | 'completed' | 'failed';
-};
-
 /** Tenant-scoped MTN/Airtel request-to-pay orchestration. */
 @Injectable()
 export class FinanceMomoService {
@@ -54,7 +46,7 @@ export class FinanceMomoService {
     },
     authorizedRoles?: string[],
     trustedTenantId?: string,
-  ): Promise<MoMoResult> {
+  ): Promise<momo.MoMoResult> {
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     const cfg =
       trustedTenantId === undefined
@@ -127,7 +119,12 @@ export class FinanceMomoService {
     }
     await admitCollect(this.providerGate, t, gateway, currency, cfg);
     // FR-014: bind to the school leaf's single verified merchant before any effect.
-    const merchant = await bindMerchant(this.prisma, { tenantId: t, organizationId: ctx.organizationId, gateway, config: cfg });
+    const merchant = await bindMerchant(this.prisma, {
+      tenantId: t,
+      organizationId: ctx.organizationId,
+      gateway,
+      config: cfg,
+    });
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,

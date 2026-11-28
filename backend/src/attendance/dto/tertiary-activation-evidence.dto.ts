@@ -22,7 +22,7 @@ export class TertiaryRecordCaptureMethodEvidenceDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
 
   @ApiProperty({ enum: CAPTURE_METHOD_EVIDENCE_KINDS })
-  @IsIn(CAPTURE_METHOD_EVIDENCE_KINDS as unknown as string[])
+  @IsIn(CAPTURE_METHOD_EVIDENCE_KINDS)
   evidence_kind!: (typeof CAPTURE_METHOD_EVIDENCE_KINDS)[number];
 
   @ApiProperty({
@@ -76,7 +76,7 @@ export class TertiaryRecordBoundaryCaseDto {
   operation!: string;
 
   @ApiProperty({ enum: TERTIARY_BOUNDARY_CASES })
-  @IsIn(TERTIARY_BOUNDARY_CASES as unknown as string[])
+  @IsIn(TERTIARY_BOUNDARY_CASES)
   case_name!: (typeof TERTIARY_BOUNDARY_CASES)[number];
 
   @ApiProperty() @IsBoolean() passed!: boolean;

@@ -19,7 +19,7 @@ import {
 } from '@/lib/api/work-leave/time';
 import { HIGH_RISK_REASON, channelLabel } from '../time/timeCopy';
 
-export function isHighRiskChannel(channel: string): boolean {
+function isHighRiskChannel(channel: string): boolean {
   return (WORK_LEAVE_HIGH_RISK_CHANNELS as readonly string[]).includes(channel as WorkLeaveCaptureChannel);
 }
 

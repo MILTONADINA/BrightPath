@@ -13,6 +13,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { TransferFailure, TransferFailureKind } from '@/lib/api/learner-membership/transfers';
+import { WRAP_ANYWHERE_SX } from './TransferStateViews.helpers';
 
 export const TRANSFER_OFFLINE_COPY =
   'You are offline. Nothing is saved or queued on this device. Reconnect, then try again.';
@@ -62,9 +63,6 @@ const COPY: Record<TransferFailureKind, { title: string; body: string; severity:
     severity: 'error',
   },
 };
-
-/** Long references and names in any script wrap instead of being cut. */
-export const WRAP_ANYWHERE_SX = { overflowWrap: 'anywhere', wordBreak: 'break-word' } as const;
 
 export function TransferOfflineBanner({ online }: { online: boolean }) {
   if (online) return null;

@@ -129,13 +129,21 @@ const COMPATIBLE_LABELS: Readonly<Record<string, (label: string) => boolean>> =
       l === 'audio/wav' || l === 'audio/x-wav' || l === 'audio/wave',
   };
 
+/**
+ * C0 controls that never occur in text: NUL..BS, SO..SUB and FS..US. Tab, line
+ * feed, vertical tab, form feed, carriage return and ESC are allowed.
+ */
+function isBinaryControlByte(byte: number): boolean {
+  return (
+    byte <= 0x08 ||
+    (byte >= 0x0e && byte <= 0x1a) ||
+    (byte >= 0x1c && byte <= 0x1f)
+  );
+}
+
 function isUtf8Text(b: Buffer): boolean {
   const sample = b.subarray(0, 4096);
-  // eslint-disable-next-line no-control-regex
-  if (
-    /[\u0000-\u0008\u000e-\u001a\u001c-\u001f]/.test(sample.toString('latin1'))
-  )
-    return false;
+  if (sample.some(isBinaryControlByte)) return false;
   try {
     new TextDecoder('utf-8', { fatal: true }).decode(
       sample.length === 4096 ? sample.subarray(0, 4092) : sample,

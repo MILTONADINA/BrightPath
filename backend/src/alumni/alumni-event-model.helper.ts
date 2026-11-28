@@ -57,11 +57,11 @@ export interface AlumniEventPorts {
  * eligibility, fee references and guest reservations refuse rather than guess.
  */
 export const UNCONFIGURED_ALUMNI_EVENT_PORTS: AlumniEventPorts = {
-  schoolVenue: async () => null,
-  eventConsent: async () => null,
-  feeObligation: async () => null,
-  participantFeeClearance: async () => null,
-  guestIdentityPolicy: async () => null,
+  schoolVenue: () => Promise.resolve(null),
+  eventConsent: () => Promise.resolve(null),
+  feeObligation: () => Promise.resolve(null),
+  participantFeeClearance: () => Promise.resolve(null),
+  guestIdentityPolicy: () => Promise.resolve(null),
 };
 
 export const ALUMNI_EVENT_PORTS = Symbol('ALUMNI_EVENT_PORTS');

@@ -9,6 +9,7 @@ import {
   PWA_JOURNEY_DECLARATIONS,
   type PwaJourneyDeclaration,
 } from "@/lib/offline/pwa-journey-partitions";
+import { formatBytes } from "./PwaOfflineStoragePanel.helpers";
 
 /**
  * PWA fallback offline panel (feature 27 US-27.3, Screen Requirements): a
@@ -37,18 +38,6 @@ export interface PwaOfflineStoragePanelProps {
 function browserEstimate(): Promise<StorageUse | undefined> {
   if (typeof navigator === "undefined" || !navigator.storage?.estimate) return Promise.resolve(undefined);
   return navigator.storage.estimate().catch(() => undefined);
-}
-
-/** Compact byte count for the storage indicator. */
-export function formatBytes(bytes: number): string {
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
 }
 
 export function PwaOfflineStoragePanel({

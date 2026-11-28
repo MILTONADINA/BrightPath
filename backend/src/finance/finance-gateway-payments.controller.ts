@@ -1,13 +1,14 @@
-import { Controller, Post, Body, Req, UseGuards, Get, Param, Query } from '@nestjs/common';
 import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiParam,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-  ApiResponse,
-} from '@nestjs/swagger';
+  Controller,
+  Post,
+  Body,
+  Req,
+  UseGuards,
+  Get,
+  Param,
+  Query,
+} from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
@@ -27,10 +28,8 @@ import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import { MobileMoneyPrompt } from './legacy-prompt-admission.guard';
 import { actorId, tenantArg } from './finance-route-args.helper';
 import { LegacyFinanceWriterRoute } from '../finance-adjustments/legacy/legacy-finance-writer.decorator';
-@ApiTags('Finance')
-@ApiBearerAuth('supabase-jwt')
-@ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Forbidden' })
+import { FinanceGatewayPaymentsApiDocs } from './finance-gateway-payments.controller.swagger';
+@FinanceGatewayPaymentsApiDocs()
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceGatewayPaymentsController {

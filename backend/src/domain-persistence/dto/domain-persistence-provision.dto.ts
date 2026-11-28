@@ -58,7 +58,7 @@ export class DomainPersistenceProvisionTenantDto {
   legal_ack!: boolean;
 
   @ApiProperty({ enum: PROVISIONING_TOPOLOGIES })
-  @IsIn(PROVISIONING_TOPOLOGIES as unknown as string[])
+  @IsIn(PROVISIONING_TOPOLOGIES)
   topology!: (typeof PROVISIONING_TOPOLOGIES)[number];
 
   @ApiProperty({ format: 'uuid' })

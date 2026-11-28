@@ -34,7 +34,7 @@ import {
 } from "@/lib/api/asset-journeys";
 import ReceiptDialog from "./ReceiptDialog";
 
-export const STAGE_LABEL: Record<AsjAcquisitionStage, string> = {
+const STAGE_LABEL: Record<AsjAcquisitionStage, string> = {
   REQUEST: "Request", APPROVAL: "Approval", COMMITMENT: "Commitment", RECEIPT: "Receipt",
   IDENTITY: "Identity", AVAILABLE_CUSTODY: "Available custody", ASSIGNMENT: "Assignment",
 };

@@ -129,7 +129,7 @@ function pickKnownTreatments(
       `GPA.RULE.UNKNOWN_ELEMENT: ${unknown.sort().join(', ')}`,
     );
   }
-  return input as Partial<Record<GpaRuleElement, unknown>>;
+  return input;
 }
 
 /** Map a helper refusal to a coded 422 that names the missing or invalid elements. */

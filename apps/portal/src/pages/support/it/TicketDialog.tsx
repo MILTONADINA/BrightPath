@@ -29,7 +29,8 @@ import {
 import { ICT_CATEGORY_LABEL, ICT_PRIORITY_LABEL } from '@/components/ict-support/ict-format';
 import { useIctIntent } from '@/components/ict-support/ict-intent';
 import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from '@/components/ict-support/ict-errors';
-import { IctErrorAlert, ICT_TARGET_SX } from '@/components/ict-support/IctViewStates';
+import { IctErrorAlert } from '@/components/ict-support/IctViewStates';
+import { ICT_TARGET_SX } from '@/components/ict-support/IctViewStates.helpers';
 
 interface Draft {
   title: string;

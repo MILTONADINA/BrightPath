@@ -185,6 +185,26 @@ function typeOnlyImportNames(sourceFile) {
   return names;
 }
 
+/**
+ * `import * as dtos from './x.dto'` keeps the runtime binding: for a parameter
+ * typed `dtos.FooDto`, emitDecoratorMetadata writes the class, so the
+ * ValidationPipe validates it. `import type * as dtos` erases it exactly as
+ * `import type { X }` does. Any other qualifier (an enum, an object, a
+ * TypeScript namespace) names no validatable class.
+ */
+export function namespaceImportNames(sourceFile) {
+  const value = new Set();
+  const typeOnly = new Set();
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || !statement.importClause) continue;
+    const clause = statement.importClause;
+    const bindings = clause.namedBindings;
+    if (!bindings || !ts.isNamespaceImport(bindings)) continue;
+    (clause.isTypeOnly ? typeOnly : value).add(bindings.name.text);
+  }
+  return { value, typeOnly };
+}
+
 // ---------------------------------------------------------------------------
 // class-validator metadata resolution (mirrors check-controller-dto-bindings)
 // ---------------------------------------------------------------------------
@@ -388,16 +408,33 @@ export function classifyBinding({ decorator, typeNode, typeOnlyNames, checker, p
       `${rootName} is imported with \`import type\`, so design:paramtypes emits Object`,
     ];
   }
+  // `dtos.FooDto` is a validatable reference only through a value namespace import of this file.
+  let className = ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName) ? typeNode.typeName : null;
+  if (
+    ts.isTypeReferenceNode(typeNode) &&
+    ts.isQualifiedName(typeNode.typeName) &&
+    ts.isIdentifier(typeNode.typeName.left)
+  ) {
+    const qualifier = typeNode.typeName.left.text;
+    const namespaces = namespaceImportNames(typeNode.getSourceFile());
+    if (namespaces.typeOnly.has(qualifier)) {
+      return [
+        'ERASED',
+        `${qualifier} is imported with \`import type * as\`, so design:paramtypes emits Object`,
+      ];
+    }
+    if (namespaces.value.has(qualifier)) className = typeNode.typeName.right;
+  }
   if (
     !ts.isTypeReferenceNode(typeNode) ||
-    !ts.isIdentifier(typeNode.typeName) ||
+    !className ||
     typeNode.typeArguments?.length ||
-    UNVALIDATABLE_TYPE_NAMES.has(typeNode.typeName.text)
+    UNVALIDATABLE_TYPE_NAMES.has(className.text)
   ) {
     return ['NO_METATYPE', `@${name}() uses ${typeNode.getText()}, which has no validatable metatype`];
   }
   const declaration = checker
-    ? symbolClass(checker.getSymbolAtLocation(typeNode.typeName), checker)
+    ? symbolClass(checker.getSymbolAtLocation(className), checker)
     : null;
   if (!checker) return ['DTO', 'syntax-only mode: type is a plain named reference'];
   if (!declaration) {
@@ -860,6 +897,31 @@ export function selftest() {
       'value import keeps the metatype',
       "import { CreateThingDto } from './dto';\nclass C { m(@Body() d: CreateThingDto) {} }",
       ['DTO'],
+    ],
+    [
+      'a value namespace import keeps the metatype',
+      "import * as dtos from './dto';\nclass C { m(@Body() d: dtos.CreateThingDto) {} }",
+      ['DTO'],
+    ],
+    [
+      'a type-only namespace import erases the metatype',
+      "import type * as dtos from './dto';\nclass C { m(@Body() d: dtos.CreateThingDto) {} }",
+      ['ERASED'],
+    ],
+    [
+      'a qualifier that is not a namespace import has no metatype',
+      "import { dtos } from './dto';\nclass C { m(@Body() d: dtos.CreateThingDto) {} }",
+      ['NO_METATYPE'],
+    ],
+    [
+      'an unimported qualifier has no metatype',
+      'class C { m(@Body() d: dtos.CreateThingDto) {} }',
+      ['NO_METATYPE'],
+    ],
+    [
+      'a namespace-qualified generic has no metatype',
+      "import * as dtos from './dto';\nclass C { m(@Query() q: dtos.Page<dtos.ListDto>) {} }",
+      ['NO_METATYPE'],
     ],
     ["@Body('key') is never validated", "class C { m(@Body('id') id: string) {} }", ['RAW_KEY_BODY']],
     ["named scalar @Query is out of scope", "class C { m(@Query('status') s?: string) {} }", ['COERCED_SCALAR']],

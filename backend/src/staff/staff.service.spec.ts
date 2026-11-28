@@ -1405,9 +1405,7 @@ describe('StaffService', () => {
 
 // feature-17 D4 anchors (features/feature-17-employment-relationships.md Test Coverage Map).
 describe('EmploymentRelationships D4 joined journey', () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
   const policy = require('../common/graph-employment-relationships-policy-helper');
-  /* eslint-enable @typescript-eslint/no-require-imports */
 
   it('BP-BLUEPRINT-0216-AC-001 an hr staff record or subscription cannot enable payroll', () => {
     expect(

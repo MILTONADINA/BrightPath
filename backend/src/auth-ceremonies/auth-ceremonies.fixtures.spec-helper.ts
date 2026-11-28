@@ -40,7 +40,7 @@ export class MemoryCeremonyStore {
   }> = [];
   now = 0;
 
-  async issue(i: {
+  issue(i: {
     purpose: string;
     subjectUserId: string;
     tokenHash: string;
@@ -69,16 +69,16 @@ export class MemoryCeremonyStore {
       expires,
       attempts: 0,
     });
-    return new Date(expires);
+    return Promise.resolve(new Date(expires));
   }
-  async find(tokenHash: string, purpose: string) {
-    return (
+  find(tokenHash: string, purpose: string) {
+    return Promise.resolve(
       this.rows.find(
         (r) => r.token_hash === tokenHash && r.purpose === purpose,
-      ) ?? null
+      ) ?? null,
     );
   }
-  async attempt(i: {
+  attempt(i: {
     tokenHash: string;
     purpose: string;
     origin: string;
@@ -94,20 +94,20 @@ export class MemoryCeremonyStore {
         x.expires > this.now &&
         x.attempts < i.attemptLimit,
     );
-    if (!r) return null;
+    if (!r) return Promise.resolve(null);
     r.attempts += 1;
-    return r;
+    return Promise.resolve(r);
   }
-  async claim(id: string, intentId: string) {
+  claim(id: string, intentId: string) {
     const r = this.rows.find(
       (x) => x.id === id && !x.claimed_at && x.outcome === 'pending',
     );
-    if (!r) return false;
+    if (!r) return Promise.resolve(false);
     r.claimed_at = new Date(this.now);
     r.claim_intent_id = intentId;
-    return true;
+    return Promise.resolve(true);
   }
-  async release(id: string, intentId: string) {
+  release(id: string, intentId: string) {
     const r = this.rows.find(
       (x) =>
         x.id === id &&
@@ -118,28 +118,28 @@ export class MemoryCeremonyStore {
       r.claimed_at = null;
       r.claim_intent_id = null;
     }
+
+    return Promise.resolve();
   }
-  async settle(
-    id: string,
-    intentId: string,
-    outcome: 'completed' | 'indeterminate',
-  ) {
+  settle(id: string, intentId: string, outcome: 'completed' | 'indeterminate') {
     const r = this.rows.find(
       (x) =>
         x.id === id &&
         x.claim_intent_id === intentId &&
         ['pending', 'indeterminate'].includes(x.outcome),
     );
-    if (!r) return false;
+    if (!r) return Promise.resolve(false);
     r.outcome = outcome;
-    return true;
+    return Promise.resolve(true);
   }
-  async event(e: {
+  event(e: {
     ceremonyId: string | null;
     subjectUserId: string | null;
     kind: string;
   }) {
     this.events.push(e);
+
+    return Promise.resolve();
   }
   asStore(): AuthCeremonyStore {
     return this as unknown as AuthCeremonyStore;
@@ -149,7 +149,7 @@ export class MemoryCeremonyStore {
 /** Budget twin: durable counters keyed by scope+subject, shared by "instances". */
 export class MemoryBudgets {
   counts = new Map<string, number>();
-  async charge(
+  charge(
     _c: CeremonyConfig,
     charges: ReadonlyArray<{ scope: string; subject: string; limit: number }>,
   ) {
@@ -160,7 +160,7 @@ export class MemoryBudgets {
       this.counts.set(k, n);
       if (n > ch.limit) ok = false;
     }
-    return ok;
+    return Promise.resolve(ok);
   }
 }
 
@@ -180,51 +180,54 @@ export class SandboxProvider implements IdentityProviderAdapter {
   ): ProviderOutcome<T> {
     return kind === 'ok' ? { kind, value } : { kind };
   }
-  async setPassword(
-    subject: string,
-    password: string,
-  ): Promise<ProviderOutcome> {
+  setPassword(subject: string, password: string): Promise<ProviderOutcome> {
     this.calls.push(`setPassword:${subject}`);
     if (this.setPasswordOutcome === 'ok') this.passwords.set(subject, password);
-    return this.out(this.setPasswordOutcome, undefined);
+    return Promise.resolve(this.out(this.setPasswordOutcome, undefined));
   }
-  async revokeAllSessions(subject: string): Promise<ProviderOutcome> {
+  revokeAllSessions(subject: string): Promise<ProviderOutcome> {
     this.revoked.push(subject);
-    return this.out(this.revokeOutcome, undefined);
+    return Promise.resolve(this.out(this.revokeOutcome, undefined));
   }
-  async listFactors(subject: string) {
-    return this.out('ok', this.factors.get(subject) ?? []);
+  listFactors(subject: string) {
+    return Promise.resolve(this.out('ok', this.factors.get(subject) ?? []));
   }
-  async enrolTotp(subject: string) {
+  enrolTotp(subject: string) {
     const list = this.factors.get(subject) ?? [];
     const factorId = `f${list.length + 1}`;
     list.push({ factorId, type: 'totp', verified: false });
     this.factors.set(subject, list);
-    return this.out('ok', {
-      factorId,
-      otpauthUri: `otpauth://totp/x?secret=${SECRET_CANARY}`,
-    });
+    return Promise.resolve(
+      this.out('ok', {
+        factorId,
+        otpauthUri: `otpauth://totp/x?secret=${SECRET_CANARY}`,
+      }),
+    );
   }
-  async verifyTotp(subject: string, factorId: string) {
+  verifyTotp(subject: string, factorId: string) {
     const f = (this.factors.get(subject) ?? []).find(
       (x) => x.factorId === factorId,
     );
     if (this.verifyOutcome === 'ok' && f) f.verified = true;
-    return this.out(f ? this.verifyOutcome : 'rejected', undefined);
+    return Promise.resolve(
+      this.out(f ? this.verifyOutcome : 'rejected', undefined),
+    );
   }
-  async removeFactor(subject: string, factorId: string) {
+  removeFactor(subject: string, factorId: string) {
     this.factors.set(
       subject,
       (this.factors.get(subject) ?? []).filter((f) => f.factorId !== factorId),
     );
-    return this.out('ok', undefined);
+    return Promise.resolve(this.out('ok', undefined));
   }
-  async verifyIdentityProof(_s: string, _p: string, proof: string) {
-    return proof.startsWith('valid:')
-      ? this.out('ok', { providerSubject: proof.slice(6) })
-      : this.out<{ providerSubject: string }>('rejected', {
-          providerSubject: '',
-        });
+  verifyIdentityProof(_s: string, _p: string, proof: string) {
+    return Promise.resolve(
+      proof.startsWith('valid:')
+        ? this.out('ok', { providerSubject: proof.slice(6) })
+        : this.out<{ providerSubject: string }>('rejected', {
+            providerSubject: '',
+          }),
+    );
   }
 }
 
@@ -236,15 +239,16 @@ export function prismaDouble(extra: Record<string, unknown> = {}): {
   const queries: string[] = [];
   const db: Record<string, unknown> = {
     queries,
-    $queryRaw: async (sql: { sql?: string; strings?: string[] }) => {
+    $queryRaw: (sql: { sql?: string; strings?: string[] }) => {
       const text = sql.sql ?? (sql.strings ?? []).join('?');
       queries.push(text);
       // FR-004: auth_mfa_elevate answers one boolean row (session elevated).
-      if (text.includes('auth_mfa_elevate(')) return [{ ok: true }];
-      return [{ epoch: 1 }];
+      if (text.includes('auth_mfa_elevate('))
+        return Promise.resolve([{ ok: true }]);
+      return Promise.resolve([{ epoch: 1 }]);
     },
     ...extra,
   };
-  db.$transaction = async (fn: (tx: unknown) => unknown) => fn(db);
+  db.$transaction = (fn: (tx: unknown) => unknown) => Promise.resolve(fn(db));
   return { queries, db };
 }

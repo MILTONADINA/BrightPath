@@ -15,7 +15,7 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('react-i18next', async () => (await import('./payrollTestUtils')).i18nMock());
 
 import { CalculateStep } from '@/pages/staff/payroll/components/PayrollWorkspaceSteps';
-import { describeIssue } from '@/pages/staff/payroll/components/PayrollInputErrors';
+import { describeIssue } from '@/pages/staff/payroll/components/PayrollInputErrors.helpers';
 import { PayrollRunsPage } from '@/pages/staff/payroll/PayrollRunsPage';
 import { payrollCopy } from '@/pages/staff/payroll/payrollCopy';
 import type { PayrollRunDetail } from '@/pages/staff/payroll/payrollTypes';

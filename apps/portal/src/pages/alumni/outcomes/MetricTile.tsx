@@ -15,20 +15,10 @@ import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import type { AlumniMetricRead } from '@/lib/api/alumni-outcomes';
 import { METRIC_DEFINITION_ELEMENTS } from '@/lib/api/alumni-outcomes';
-import { formatDay, nameElements } from './OutcomeStates';
+import { formatDay, nameElements } from './OutcomeStates.helpers';
+import { tileLabel } from './MetricTile.helpers';
 
 export type TileLabel = 'Complete' | 'Incomplete' | 'Not measured' | 'Withdrawn' | 'Hidden';
-
-/** The label a tile may carry; "Complete" needs denominator AND nonresponse. */
-export function tileLabel(metric: AlumniMetricRead | null, withdrawn = false): TileLabel {
-  if (withdrawn || metric?.state === 'WITHDRAWN') return 'Withdrawn';
-  if (!metric) return 'Not measured';
-  if (metric.suppressed) return 'Hidden';
-  if (metric.completeness === 'NOT_MEASURED') return 'Not measured';
-  if (metric.denominator === null || metric.numerator === null) return 'Not measured';
-  if (metric.completeness === 'COMPLETE' && metric.nonresponse_count !== null) return 'Complete';
-  return 'Incomplete';
-}
 
 const CHIP_COLOR: Record<TileLabel, 'success' | 'warning' | 'default' | 'error' | 'info'> = {
   Complete: 'success',

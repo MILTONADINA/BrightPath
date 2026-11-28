@@ -8,9 +8,6 @@ import { JobReaperService } from './job-reaper.service';
 // PGlite with the dead-letter migration applied. A reclaimed job whose budget
 // is exhausted must land in the dead-letter state; one with budget left, a
 // dispatching job (indeterminate) and a cancelled schedule run must not.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { PGlite } =
-  require('@electric-sql/pglite') as typeof import('@electric-sql/pglite');
 
 const MIGRATION = join(
   __dirname,

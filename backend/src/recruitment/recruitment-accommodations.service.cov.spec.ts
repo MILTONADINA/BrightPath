@@ -45,21 +45,6 @@ describe('RecruitmentAccommodationsService races', () => {
 
   it('returns the reference of the winning accommodation', async () => {
     const recorded = new Date('2026-11-10T18:00:00.000Z');
-    const prisma = {
-      $transaction: jest.fn(async (fn: (tx: unknown) => Promise<unknown>) => {
-        const tx = {
-          recruitment_accommodations: {
-            findFirst: jest.fn().mockResolvedValue({
-              id: 'acc-1',
-              application_id: 'app-1',
-              digest: 'different',
-              recorded_at: recorded,
-            }),
-          },
-        };
-        return fn(tx);
-      }),
-    };
     const prior = {
       id: 'acc-1',
       application_id: 'app-1',

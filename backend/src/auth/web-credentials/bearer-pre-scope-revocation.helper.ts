@@ -29,7 +29,7 @@ export interface ProviderSessionLiveness {
 
 /** Sandbox/default adapter: no provider I/O, no live keys. */
 export const DISABLED_PROVIDER_SESSION_LIVENESS: ProviderSessionLiveness =
-  Object.freeze({ check: async () => 'UNKNOWN' as const });
+  Object.freeze({ check: () => Promise.resolve('UNKNOWN' as const) });
 
 /** The revocation answer of a snapshot already taken for this same request. */
 export interface SameRequestRevocation {

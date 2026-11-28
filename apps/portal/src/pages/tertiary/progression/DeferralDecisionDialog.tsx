@@ -22,10 +22,11 @@ import {
   type RecordedDeferral,
 } from './progression-write-api';
 import { DecisionDialogShell, NoticePreview } from './DecisionDialogShell';
-import { PolicyVersionField, bodyConsequences, bodyNumber } from './PolicyVersionField';
+import { PolicyVersionField } from './PolicyVersionField';
+import { bodyConsequences, bodyNumber } from './PolicyVersionField.helpers';
 import { ConsequenceList, RecordedConsequences } from './DeferralConsequenceViews';
 import { useDecisionWrite } from './useDecisionWrite';
-import { formatInstant } from './ProgressionStates';
+import { formatInstant } from './ProgressionStates.helpers';
 
 interface Props {
   organizationId: string;

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -28,6 +27,7 @@ import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settin
 import { isGatewayReady } from '../finance/finance-gateway-settings.util';
 import { resolveSchoolFeeMerchantBinding as bindMerchant } from '../finance/merchant-initiation-binding.guard';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
+import { darajaWholeKesAmount } from './financial-mpesa-amount.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -55,24 +55,7 @@ export class FinancialMpesaService {
     const transactionDesc = 'Fee Payment';
     const invoiceId = data.invoice_id;
 
-    // Daraja STK Push only accepts whole-unit amounts; reject non-integers
-    // (rounding would push a different value than we persist).
-    if (!requestedAmount.isInteger()) {
-      throw new BadRequestException(
-        `M-Pesa amount must be a whole number. Received: ${requestedAmount.toString()}`,
-      );
-    }
-    if (
-      !requestedAmount.greaterThan(0) ||
-      requestedAmount.greaterThan(10_000_000)
-    ) {
-      throw new BadRequestException(
-        'M-Pesa amount must be between 1 and 10000000 whole KES',
-      );
-    }
-    // justified: Daraja's provider-native amount is a bounded whole-KES safe
-    // integer only after the exact Decimal transport value passes this guard.
-    const darajaWholeKes = requestedAmount.toNumber(); // justified: exact bounded whole-KES provider unit.
+    const darajaWholeKes = darajaWholeKesAmount(requestedAmount);
 
     // Anchor the charge to a tenant-scoped invoice BEFORE the STK push (require
     // invoice_id, cap at balance, enforce parent ownership, derive student_id).
@@ -112,7 +95,12 @@ export class FinancialMpesaService {
       : null;
     if (inFlight) return inFlight;
     // FR-014: bind to the school leaf's single verified merchant before any effect.
-    const merchant = await bindMerchant(this.prisma, { tenantId, organizationId: organizationId ?? null, gateway: 'mpesa', config: gateway });
+    const merchant = await bindMerchant(this.prisma, {
+      tenantId,
+      organizationId: organizationId ?? null,
+      gateway: 'mpesa',
+      config: gateway,
+    });
 
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId,

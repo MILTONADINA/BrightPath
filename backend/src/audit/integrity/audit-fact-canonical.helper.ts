@@ -47,8 +47,7 @@ export function canonicalAuditValue(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value === 'bigint') return value.toString();
   if (value instanceof Date) return value.toISOString();
-  if (Prisma.Decimal.isDecimal(value))
-    return (value as Prisma.Decimal).toFixed();
+  if (Prisma.Decimal.isDecimal(value)) return value.toFixed();
   if (typeof value === 'number') {
     if (!Number.isSafeInteger(value)) {
       throw new DomainException(
@@ -58,7 +57,14 @@ export function canonicalAuditValue(value: unknown): string | null {
     }
     return String(value);
   }
-  return String(value);
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') return String(value);
+  // An object, symbol or function has no lossless canonical text; String()
+  // would collide every object on '[object Object]'.
+  throw new DomainException(
+    ErrorCode.AUDIT_FACT_PAYLOAD_REJECTED,
+    'Audit fact values must be scalars',
+  );
 }
 
 export type AuditValueCanonicalizer = (value: unknown) => string | null;

@@ -244,7 +244,7 @@ type ItemView = {
 export function batchReport(batchId: string, stored: ItemView[]) {
   const items = stored.map((item) =>
     item.outcome === 'succeeded' && item.outcome_reason === ALREADY_APPLIED
-      ? { ...item, outcome: 'skipped' as string | null }
+      ? { ...item, outcome: 'skipped' }
       : item,
   );
   const count = (outcome: string | null) =>

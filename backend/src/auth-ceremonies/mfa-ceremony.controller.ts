@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -18,15 +27,12 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requireActorId } from '../common/require-actor-id';
-import { CeremonyOperation, CeremonyReleaseGuard } from './ceremony-release.guard';
 import {
-  AuthCeremoniesMfaChallengeDto,
-  AuthCeremoniesMfaEnrolDto,
-  AuthCeremoniesMfaEnrolmentDto,
-  AuthCeremoniesMfaRemoveDto,
-  AuthCeremoniesMfaReplaceDto,
-  AuthCeremoniesMfaResultDto,
-} from './dto/auth-ceremonies-mfa.dto';
+  CeremonyOperation,
+  CeremonyReleaseGuard,
+} from './ceremony-release.guard';
+import * as Dto from './dto/auth-ceremonies-mfa.dto';
+import * as S from './mfa-ceremony.controller.swagger';
 import { MfaCeremonyService } from './mfa-ceremony.service';
 import { elevationSessionOf } from './mfa-elevation.helper';
 
@@ -71,17 +77,20 @@ export class MfaCeremonyController {
   @Post('enroll')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'Start provider-owned TOTP enrolment' })
-  @ApiOkResponse({ type: AuthCeremoniesMfaEnrolmentDto })
-  @ApiConflictResponse({ description: 'AUTH.CEREMONY.CONFLICT concurrent setup' })
-  @ApiUnprocessableEntityResponse({ description: 'AUTH.MFA.FALLBACK_DENIED' })
-  enrol(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesMfaEnrolDto) {
+  @ApiOperation(S.ENROL_OPERATION)
+  @ApiOkResponse({ type: Dto.AuthCeremoniesMfaEnrolmentDto })
+  @ApiConflictResponse(S.ENROL_CONFLICT)
+  @ApiUnprocessableEntityResponse(S.ENROL_FALLBACK_DENIED)
+  enrol(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: Dto.AuthCeremoniesMfaEnrolDto,
+  ) {
     return this.mfa.enrol(subject(req), body.factor_type, body.friendly_name);
   }
 
   @Get('factors')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: "List the caller's provider factors (ids, names, verified flag)" })
+  @ApiOperation(S.FACTORS_OPERATION)
   @ApiOkResponse({ type: AuthCeremoniesMfaFactorListDto })
   factors(@Req() req: AuthenticatedRequest) {
     return this.mfa.listFactors(subject(req));
@@ -89,10 +98,13 @@ export class MfaCeremonyController {
 
   @Post('challenge')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Verify a TOTP code through the provider; elevates this session' })
-  @ApiOkResponse({ type: AuthCeremoniesMfaResultDto })
-  @ApiUnauthorizedResponse({ description: 'AUTH.SESSION.EXPIRED stale or revoked session' })
-  challenge(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesMfaChallengeDto) {
+  @ApiOperation(S.CHALLENGE_OPERATION)
+  @ApiOkResponse({ type: Dto.AuthCeremoniesMfaResultDto })
+  @ApiUnauthorizedResponse(S.CHALLENGE_SESSION_EXPIRED)
+  challenge(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: Dto.AuthCeremoniesMfaChallengeDto,
+  ) {
     const subjectId = subject(req);
     const sessionId = elevationSessionOf(req, subjectId);
     return this.mfa.challenge(subjectId, body.factor_id, body.code, sessionId);
@@ -101,20 +113,30 @@ export class MfaCeremonyController {
   @Post('replace')
   @HttpCode(200)
   @UseGuards(RecentReauthGuard)
-  @ApiOperation({ summary: 'Replace a factor with a verified one; ends sessions' })
-  @ApiOkResponse({ type: AuthCeremoniesMfaResultDto })
-  @ApiForbiddenResponse({ description: 'Stale reauthentication proof' })
-  replace(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesMfaReplaceDto) {
-    return this.mfa.replace(subject(req), body.factor_id, body.replacement_factor_id);
+  @ApiOperation(S.REPLACE_OPERATION)
+  @ApiOkResponse({ type: Dto.AuthCeremoniesMfaResultDto })
+  @ApiForbiddenResponse(S.STALE_REAUTH)
+  replace(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: Dto.AuthCeremoniesMfaReplaceDto,
+  ) {
+    return this.mfa.replace(
+      subject(req),
+      body.factor_id,
+      body.replacement_factor_id,
+    );
   }
 
   @Post('remove')
   @HttpCode(200)
   @UseGuards(RecentReauthGuard)
-  @ApiOperation({ summary: 'Remove a factor (never the last one); ends sessions' })
-  @ApiOkResponse({ type: AuthCeremoniesMfaResultDto })
-  @ApiConflictResponse({ description: 'AUTH.MFA.LAST_FACTOR' })
-  remove(@Req() req: AuthenticatedRequest, @Body() body: AuthCeremoniesMfaRemoveDto) {
+  @ApiOperation(S.REMOVE_OPERATION)
+  @ApiOkResponse({ type: Dto.AuthCeremoniesMfaResultDto })
+  @ApiConflictResponse(S.REMOVE_LAST_FACTOR)
+  remove(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: Dto.AuthCeremoniesMfaRemoveDto,
+  ) {
     return this.mfa.remove(subject(req), body.factor_id);
   }
 }

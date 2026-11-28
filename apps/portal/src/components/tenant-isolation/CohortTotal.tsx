@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import type { CurrencyTotal } from '@/lib/api/tenant-isolation-reports';
-import { formatAsOf } from './ConsistencyChip';
+import { formatAsOf } from './ConsistencyChip.helpers';
 
 /**
  * Feature 37 FR-010 / FR-011: every total names its cohort, currency and

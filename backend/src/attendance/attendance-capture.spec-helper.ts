@@ -91,8 +91,8 @@ export function configuredPrismaMock() {
     $transaction: jest.fn(),
   };
   prisma.attendance_commits.findFirst.mockResolvedValue(null);
-  prisma.$transaction.mockImplementation(
-    async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
+  prisma.$transaction.mockImplementation((fn: (tx: typeof prisma) => unknown) =>
+    Promise.resolve(fn(prisma)),
   );
   return prisma;
 }

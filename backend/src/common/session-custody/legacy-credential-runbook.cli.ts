@@ -103,7 +103,7 @@ async function dispatch(
   if (args.command === 'rehearsal') {
     const raw = readJson(deps, args.steps as string) as
       { steps?: unknown } | unknown[];
-    const steps = Array.isArray(raw) ? raw : (raw as { steps?: unknown }).steps;
+    const steps = Array.isArray(raw) ? raw : raw.steps;
     const r = await ctx.get(LegacyCredentialRehearsalService).record({
       ...base,
       steps: Array.isArray(steps) ? steps : [],

@@ -67,13 +67,6 @@ Future<void> initCritical() async {
         NativeCustodyActivation.current,
         NativeSessionAuthority.instance.sdkBridge.keyHardwareLevel,
       );
-      NativeSessionAuthority.instance.sdkBridge.sdkStartedOnSecureStore(
-        value: nativeSessionPersistence(
-              NativeCustodyActivation.current,
-              keyHardware: keyHardware,
-            ) ==
-            NativeSessionPersistence.secureAdapter,
-      );
       try {
         await Supabase.initialize(
           url: supabaseBuildUrl,
@@ -87,6 +80,8 @@ Future<void> initCritical() async {
             activation: NativeCustodyActivation.current,
             keyHardware: keyHardware,
             secureAdapter: sessionStorage,
+            reportStore: NativeSessionAuthority
+                .instance.sdkBridge.sdkStartedOnSecureStore,
           ),
         );
       } catch (_) {

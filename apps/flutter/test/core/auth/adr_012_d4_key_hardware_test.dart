@@ -5,9 +5,10 @@
 // (the Kotlin side is proved only by the D4 device phase), the authority's
 // NativeSessionSdkBridge, gatedPrimaryAuthentication and the bootstrap
 // decision. Faked only: the platform channel reply and secure storage.
-import 'dart:convert';
 import 'dart:io';
+import 'dart:convert';
 
+import 'package:supabase_flutter/supabase_flutter.dart' show EmptyLocalStorage;
 import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_key_hardware.dart';
@@ -189,19 +190,40 @@ void main() {
       );
     });
 
-    test(
-        'D4 ADR-012 bootstrap reports the store it gave the SDK to the '
-        'bridge, from the same decision that chose that store', () {
-      final source = File('lib/app_bootstrap.dart').readAsStringSync();
-      final report = source.indexOf('sdkBridge.sdkStartedOnSecureStore(');
-      final initialize = source.indexOf('Supabase.initialize(');
-      expect(report, isNonNegative);
-      expect(report, lessThan(initialize));
-      expect(
-        source.substring(report, initialize),
-        contains('NativeSessionPersistence.secureAdapter'),
-      );
-    });
+    for (final (level, admitted) in [
+      (NativeKeyHardwareLevel.trustedEnvironment, true),
+      (NativeKeyHardwareLevel.unknown, false),
+      (NativeKeyHardwareLevel.software, false),
+    ]) {
+      test(
+          'D4 ADR-012 the SDK options built at bootstrap for a $level key '
+          'report the store to the bridge: a later hardware answer '
+          '${admitted ? 'admits' : 'does not admit'} a sign-in', () async {
+        final a = NativeSessionAuthority(
+          storage,
+          persistSessionKey: custodyKey,
+          activation: NativeCustodyActivation.enabledForTesting,
+          authClient: () => null,
+          keyHardware: const FixedKeyHardwareProbe(
+            NativeKeyHardwareLevel.trustedEnvironment,
+          ),
+        );
+        nativeAuthClientOptions(
+          activation: NativeCustodyActivation.enabledForTesting,
+          keyHardware: level,
+          secureAdapter: const EmptyLocalStorage(),
+          reportStore: a.sdkBridge.sdkStartedOnSecureStore,
+        );
+        if (admitted) {
+          await a.sdkBridge.admitSignIn();
+        } else {
+          await expectLater(
+            a.sdkBridge.admitSignIn(),
+            throwsA(isA<NativeSignInUnavailable>()),
+          );
+        }
+      });
+    }
 
     for (final level in [
       NativeKeyHardwareLevel.software,

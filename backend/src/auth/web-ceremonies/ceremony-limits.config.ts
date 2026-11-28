@@ -1,4 +1,5 @@
 import {
+  IDENTITY_CEREMONY_ENV,
   IdentityCeremonyConfigError,
   parseIdentityCeremonyConfig,
 } from '../../identity/identity-ceremony.config';
@@ -20,6 +21,17 @@ import type { LinkCeremony } from './ceremony-catalogue';
  * before any row is written. Nothing is defaulted here.
  */
 export const BFF_RECOVERY_LINK_ENV = 'BFF_RECOVERY_LINK_SECONDS';
+
+/**
+ * Every variable this reader requires, by value key. It is the one list: the
+ * self-host deploy tests (deploy/selfhost/tests/ceremony-settings.test.mjs)
+ * read this map to check that the staging generator, the compose files and
+ * the .env template carry each name, so the deployment cannot drift from it.
+ */
+export const WEB_CEREMONY_ENV = {
+  recoveryLinkSeconds: BFF_RECOVERY_LINK_ENV,
+  ...IDENTITY_CEREMONY_ENV,
+} as const;
 
 export interface WebCeremonyLimits {
   readonly recoveryLinkMs: number;

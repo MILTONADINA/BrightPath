@@ -101,6 +101,17 @@ services:
       # over env_file, so the staging value is set here rather than in ./staging/bff.env. The
       # other SYSTEM_EMAIL_* values still come from bff.env (gen-staging-bff-env.sh).
       SYSTEM_EMAIL_ENABLED: "true"
+      # AUTH-CEREMONY-LIFETIMES values: docker-compose.yml passes them value-less, which would
+      # leave them unset here (a value-less entry outranks env_file). `!reset` removes those base
+      # entries, so the values in ./staging/bff.env (gen-staging-bff-env.sh) reach the backend.
+      BFF_RECOVERY_LINK_SECONDS: !reset null
+      BFF_INVITATION_EXPIRY_SECONDS: !reset null
+      BFF_SETUP_LINK_SECONDS: !reset null
+      BFF_CEREMONY_ISSUE_LIMIT: !reset null
+      BFF_CEREMONY_ISSUE_WINDOW_SECONDS: !reset null
+      BFF_CEREMONY_CLAIM_ATTEMPTS: !reset null
+      BFF_VERIFICATION_LIMIT: !reset null
+      BFF_VERIFICATION_WINDOW_SECONDS: !reset null
     volumes:
       - ./staging/certs/ca.pem:/run/bp-staging/ca.pem:ro
       # Bind the two public files one by one, never the root directory: the root also holds

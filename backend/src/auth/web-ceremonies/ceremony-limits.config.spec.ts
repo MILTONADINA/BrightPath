@@ -1,5 +1,7 @@
 import * as identityConfig from '../../identity/identity-ceremony.config';
 import {
+  BFF_RECOVERY_LINK_ENV,
+  WEB_CEREMONY_ENV,
   linkLifetimeMs,
   loadWebCeremonyLimits,
 } from './ceremony-limits.config';
@@ -48,6 +50,18 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
     ['setup outliving the invitation', { BFF_SETUP_LINK_SECONDS: '259201' }],
   ])('returns null for %s', (_label, over) => {
     expect(loadWebCeremonyLimits({ ...ENV, ...over })).toBeNull();
+  });
+
+  it('the exported WEB_CEREMONY_ENV map is exactly the set of variables the reader requires', () => {
+    // The deploy tests read this map; it must be neither shorter nor longer
+    // than what loadWebCeremonyLimits actually needs.
+    const names = Object.values(WEB_CEREMONY_ENV);
+    expect([...names].sort()).toEqual(Object.keys(ENV).sort());
+    expect(names).toContain(BFF_RECOVERY_LINK_ENV);
+    const required = Object.keys(ENV).filter(
+      (name) => loadWebCeremonyLimits({ ...ENV, [name]: undefined }) === null,
+    );
+    expect(required.sort()).toEqual([...names].sort());
   });
 
   it('rethrows an error that is not a configuration refusal', () => {

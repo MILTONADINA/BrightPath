@@ -10,6 +10,8 @@ import { dirname, join, matchesGlob, relative, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { backendEnvironment, ceremonyReaderEnvNames, POSITIVE_INT } from './ceremony-reader-env.mjs';
+
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BACKEND = join(SELFHOST, '..', '..', 'backend');
 const BACKEND_SRC = join(BACKEND, 'src');
@@ -176,4 +178,35 @@ test('every passed-through declared setting is documented in .env.example', () =
 test('the not-a-deployment-setting list holds only names the backend still declares', () => {
   const stale = Object.keys(NOT_DEPLOYMENT_SETTINGS).filter((n) => !declared.has(n));
   assert.deepEqual(stale, [], `stale entries: ${stale.join(', ')}`);
+});
+
+// Feature 05 FR-013 / AUTH-CEREMONY-LIFETIMES. The BFF web-ceremony reader takes most of its names
+// from a map (WEB_CEREMONY_ENV), which the *_ENV scan above does not see; the names are read from
+// that exported map (ceremony-reader-env.mjs), never restated here.
+const ceremonyNames = ceremonyReaderEnvNames();
+
+test('docker-compose.yml passes every BFF ceremony setting to the backend, value-less', () => {
+  const missing = ceremonyNames.filter((n) => !passed.has(n));
+  assert.deepEqual(missing, [], `not passed by docker-compose.yml: ${missing.join(', ')}`);
+  const valued = ceremonyNames.filter((n) => passed.get(n) !== '');
+  assert.deepEqual(valued, [], `pass these value-less (NAME:): ${valued.join(', ')}`);
+  assert.deepEqual(backendEnvironment('docker-compose.yml'), passed, 'the two compose parsers disagree');
+});
+
+test('.env.example (the self-host and practice .env template) sets every BFF ceremony setting', () => {
+  const template = new Map(
+    readFileSync(join(SELFHOST, '.env.example'), 'utf8')
+      .split('\n')
+      .map((l) => /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(l))
+      .filter(Boolean)
+      .map((m) => [m[1], m[2]]),
+  );
+  const missing = ceremonyNames.filter((n) => !POSITIVE_INT.test(template.get(n) ?? ''));
+  assert.deepEqual(missing, [], `not set to a positive integer in .env.example: ${missing.join(', ')}`);
+});
+
+test('the self-host README names every BFF ceremony setting', () => {
+  const readme = readFileSync(join(SELFHOST, 'README.md'), 'utf8');
+  const missing = ceremonyNames.filter((n) => !new RegExp(`\\b${n}\\b`).test(readme));
+  assert.deepEqual(missing, [], `not named in deploy/selfhost/README.md: ${missing.join(', ')}`);
 });

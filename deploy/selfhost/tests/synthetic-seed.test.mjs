@@ -21,6 +21,8 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { backendEnvironment, ceremonyReaderEnvNames, POSITIVE_INT } from './ceremony-reader-env.mjs';
+
 const SELFHOST = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEED_SH = join(SELFHOST, 'seed.sh');
 const SEED_SQL = join(SELFHOST, 'seed', 'synthetic-seed.sql');
@@ -363,6 +365,46 @@ test('gen-staging-bff-env.sh turns the BFF ceremony routes on with the session s
   // never enrol MFA and never reach a role-grant step.
   assert.match(env, /^BFF_CEREMONIES_ENABLED=true$/m);
   assert.equal(statSync(join(dir, 'bff.env')).mode & 0o777, 0o600);
+});
+
+/** The variables gen-staging-bff-env.sh writes, generated in a fresh directory. */
+function generatedStagingBffEnv() {
+  const dir = workDir();
+  copyFileSync(join(SELFHOST, 'staging', 'gen-staging-bff-env.sh'), join(dir, 'gen-staging-bff-env.sh'));
+  const result = runScript(join(dir, 'gen-staging-bff-env.sh'), [], dir);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  return new Map(
+    readFileSync(join(dir, 'bff.env'), 'utf8')
+      .split('\n')
+      .map((l) => /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(l))
+      .filter(Boolean)
+      .map((m) => [m[1], m[2]]),
+  );
+}
+
+test('gen-staging-bff-env.sh writes every setting the BFF ceremony reader requires (FR-013)', () => {
+  // The names come from the reader's exported WEB_CEREMONY_ENV map (ceremony-reader-env.mjs), so a
+  // setting added to the reader fails here until the generator writes it. Absent, the reader fails
+  // closed: BFF_RECOVERY_LINK_SECONDS missing made every password recovery refuse (2026-11-28).
+  const required = ceremonyReaderEnvNames();
+  const env = generatedStagingBffEnv();
+  const missing = required.filter((n) => !env.has(n));
+  assert.deepEqual(missing, [], `absent from the generated bff.env: ${missing.join(', ')}`);
+  const malformed = required.filter((n) => !POSITIVE_INT.test(env.get(n)));
+  assert.deepEqual(malformed, [], `not a positive integer in the generated bff.env: ${malformed.join(', ')}`);
+});
+
+test('the staging overlay resets every generated setting the base compose passes, so bff.env supplies it', () => {
+  // A value-less `NAME:` in docker-compose.yml outranks env_file: with no NAME in the shell or .env
+  // it leaves NAME unset in the container although ./staging/bff.env sets it. `NAME: !reset null` in
+  // docker-compose.staging.yml removes the base entry, so the env_file value reaches the backend.
+  const generated = generatedStagingBffEnv();
+  const base = backendEnvironment('docker-compose.yml');
+  const staging = backendEnvironment('docker-compose.staging.yml');
+  const shadowed = [...generated.keys()].filter((n) => base.has(n) && staging.get(n) !== '!reset null');
+  assert.deepEqual(shadowed, [], `bff.env values shadowed by docker-compose.yml: ${shadowed.join(', ')}`);
+  const uncovered = ceremonyReaderEnvNames().filter((n) => !(generated.has(n) && base.has(n)));
+  assert.deepEqual(uncovered, [], `ceremony settings this check does not reach: ${uncovered.join(', ')}`);
 });
 
 test('generate-secrets.sh names the owner retention values and invents none of them', () => {

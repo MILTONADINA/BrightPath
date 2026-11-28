@@ -301,6 +301,18 @@ services:
       BP_FLAG_IDENTITY_RELATIONSHIPS:
       AUTH_HOOK_SECRET:
       PURPOSE_KEY_LEGACY_DIGEST_UNTIL:
+      # AUTH-CEREMONY-LIFETIMES (feature 05 FR-013, feature 21 FR-025): every name the BFF
+      # web-ceremony reader requires (WEB_CEREMONY_ENV, ceremony-limits.config.ts). No code
+      # default: unset, recovery/setup links and MFA verification refuse with a generic 503.
+      # The staging overlay resets these so ./staging/bff.env supplies them there.
+      BFF_RECOVERY_LINK_SECONDS:
+      BFF_INVITATION_EXPIRY_SECONDS:
+      BFF_SETUP_LINK_SECONDS:
+      BFF_CEREMONY_ISSUE_LIMIT:
+      BFF_CEREMONY_ISSUE_WINDOW_SECONDS:
+      BFF_CEREMONY_CLAIM_ATTEMPTS:
+      BFF_VERIFICATION_LIMIT:
+      BFF_VERIFICATION_WINDOW_SECONDS:
       # Email transport selection (email-resend-transport.helper.ts): only EMAIL_TRANSPORT=resend
       # selects Resend, a release-restricted runtime refuses it, and a missing key is non-delivery.
       EMAIL_TRANSPORT:

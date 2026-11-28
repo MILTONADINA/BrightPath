@@ -99,3 +99,56 @@ and `backend/operation-catalogue.json` are unaffected.
   not enforced by this reader; only the setup <= invitation rule is. Should the
   reader refuse values outside those ceilings? Yes requires adding them as
   validated bounds; No leaves them to profile evidence review.
+
+## Follow-up 1 (2026-11-28): every local stack carries every setting the reader requires
+
+Defect of the commit above (HIGH for the staging journeys): the reader fails
+closed when a setting is absent, and `BFF_RECOVERY_LINK_SECONDS` was set nowhere
+under `deploy/` (`git grep -l BFF_RECOVERY_LINK_SECONDS -- deploy` printed
+nothing), so password recovery refused on the staging and self-host stacks.
+The other seven names were written only by the staging generator; the base
+`docker-compose.yml` passed none of them, so the self-host and practice stacks
+could not configure any of them, and the existing INV-VERIFY-095 test
+(`backend-env-passthrough.test.mjs`) already failed at the parent commit with
+`not passed by docker-compose.yml: BFF_RECOVERY_LINK_SECONDS`.
+
+Values, each from AUTH-CEREMONY-LIFETIMES
+(`docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md:662`), which gives a
+value for every one (no ceiling had to stand in for a value):
+"BFF_RECOVERY_LINK_SECONDS=1800; BFF_SETUP_LINK_SECONDS=259200 (equal to the
+72-hour invitation expiry so the two clocks never disagree);
+BFF_CEREMONY_ISSUE_WINDOW_SECONDS=3600 with BFF_CEREMONY_ISSUE_LIMIT=3 (per
+account, per purpose); BFF_CEREMONY_CLAIM_ATTEMPTS=3;
+BFF_VERIFICATION_WINDOW_SECONDS=900 with BFF_VERIFICATION_LIMIT=3." and "The
+invitation's own expiry stays 72 hours." (BFF_INVITATION_EXPIRY_SECONDS=259200).
+
+What changed:
+
+- `ceremony-limits.config.ts` exports `WEB_CEREMONY_ENV`, the one map of every
+  name the reader requires (`BFF_RECOVERY_LINK_ENV` plus a spread of
+  `IDENTITY_CEREMONY_ENV`). A unit test proves the map equals exactly the set
+  whose removal makes the reader return null.
+- `staging/gen-staging-bff-env.sh` writes `BFF_RECOVERY_LINK_SECONDS=1800`.
+- `docker-compose.yml` passes all eight names to the backend value-less;
+  `.env.example` (the template `generate-secrets.sh` turns into the self-host and
+  practice `.env`) sets the eight approved values.
+- `docker-compose.staging.yml` resets those eight base entries with
+  `!reset null`. Measured with `docker compose config` on throwaway copies: a
+  value-less base entry overrides `env_file` (it rendered `FOO: null` while the
+  env file held `FOO=1`), and with `!reset null` the staging render showed
+  `BFF_RECOVERY_LINK_SECONDS: "1800"` from the generated bff.env even with a
+  conflicting `.env`; the base-only render took the `.env` value.
+- README: the staging settings paragraph names all eight with values.
+- Tests (no new `*.test.mjs` file, because gate [71] fails on a test file
+  `scripts/ci-local-gates.sh` does not name and `scripts/` is outside this
+  change's lanes): `tests/ceremony-reader-env.mjs` (helper) reads the names
+  from the reader's exported map, following the spread into
+  `identity-ceremony.config.ts`, and refuses a vacuous scan.
+  `synthetic-seed.test.mjs` runs the generator and fails when any required name
+  is absent or not a positive integer, and when the staging overlay does not
+  reset a generated name the base passes. `backend-env-passthrough.test.mjs`
+  fails when compose does not pass a name value-less, `.env.example` does not
+  set it, or the README does not name it. Against the parent commit's deploy
+  files these tests fail (`absent from the generated bff.env:
+  BFF_RECOVERY_LINK_SECONDS`, `not named in deploy/selfhost/README.md:
+  BFF_RECOVERY_LINK_SECONDS`); with the change: `ℹ pass 39`, `ℹ fail 0`.

@@ -16,7 +16,6 @@ import {
   INCIDENT_VERSION_READ_CAP,
   latestRetentionPolicy,
   RESTRICTED_DESCRIPTION_PLACEHOLDER,
-  type IncidentRow,
 } from './security-incident-evidence.helper';
 import { appendIncidentEvidence } from './security-incident-evidence-append.helper';
 import type { CreateIncidentDto } from './dto/security-ops.dto';
@@ -43,7 +42,7 @@ export class SecurityIncidentEvidenceService {
         organization_id: actor.schoolId,
       },
     });
-    if (prior) return incidentSummary(prior as IncidentRow);
+    if (prior) return incidentSummary(prior);
     const policy = await latestRetentionPolicy(
       this.prisma,
       actor,
@@ -115,7 +114,7 @@ export class SecurityIncidentEvidenceService {
         });
         return incident;
       });
-      return incidentSummary(row as IncidentRow);
+      return incidentSummary(row);
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const winner = await findIncidentInSchool(this.prisma, actor, dto.id);

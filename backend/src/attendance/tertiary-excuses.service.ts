@@ -81,7 +81,7 @@ export class TertiaryExcusesService {
         },
       );
       const visible = excuseOutcomeVisibility('HEALTH_EVIDENCE_REVIEWER', {
-        outcome: view.outcome as 'REQUESTED' | 'APPROVED' | 'REJECTED',
+        outcome: view.outcome,
         denominatorEffect: view.denominator_effect,
         evidence: items,
       });

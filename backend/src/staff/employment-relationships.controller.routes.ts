@@ -44,7 +44,7 @@ export function list(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
     query,
-    (req.authorizedRoles ?? []) as string[],
+    req.authorizedRoles ?? [],
   );
 }
 
@@ -57,6 +57,6 @@ export function findOne(
     requireTenantId(req.user?.tenant_id),
     req.organizationScope ?? NO_STAFF_ORGANIZATION_SCOPE,
     id,
-    (req.authorizedRoles ?? []) as string[],
+    req.authorizedRoles ?? [],
   );
 }

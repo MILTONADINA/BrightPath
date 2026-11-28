@@ -148,6 +148,21 @@ test('FR-012 an uncovered HIGH or CRITICAL finding fails; MEDIUM does not block;
   assertFails(scan(covered, trivyReport(covered, { findings: { 'apps/portal/Dockerfile': [['DS-0002', 'HIGH']] } })), 'FINDING_ABOVE_THRESHOLD trivy:DS-0002:apps/portal/Dockerfile');
 });
 
+test('US-80.3 a live exception that covers a finding is named in the PASS output, never a silent pass', () => {
+  const live = { finding_id: 'trivy:DS-0002:backend/Dockerfile', owner: 'platform-ops', compensation: 'local only', expires_at: FUTURE };
+  const root = fixture({ exceptions: [live] });
+  const r = scan(root, trivyReport(root, { findings: { 'backend/Dockerfile': [['DS-0002', 'HIGH']] } }));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /container-iac-scan: EXCEPTION_LIVE trivy:DS-0002:backend\/Dockerfile \(HIGH\) owner=platform-ops expires_at=\S+ days_left=(29|30)\n/);
+  assert.match(r.stdout, /PASS population=\d+ scanned=\d+ findings_below_threshold_or_excepted=1 excepted=1\n/);
+  // A clean scan applies no exception and says so.
+  const clean = fixture({ exceptions: [live] });
+  const c = scan(clean, trivyReport(clean));
+  assert.equal(c.status, 0, c.stderr);
+  assert.doesNotMatch(c.stdout, /EXCEPTION_LIVE/);
+  assert.match(c.stdout, /excepted=0\n/);
+});
+
 test('FR-012 an unknown severity never ranks below the threshold', () => {
   const root = fixture();
   assertFails(scan(root, trivyReport(root, { findings: { Dockerfile: [['DS-9999', 'UNKNOWN']] } })), 'SCANNER_ERROR severity UNKNOWN for trivy:DS-9999:Dockerfile');

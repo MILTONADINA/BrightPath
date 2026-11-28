@@ -90,6 +90,40 @@ describe('BP-ACCOUNT-MULTITENANT-001 / ADR-006 GET /auth/roles grant_schools', (
     expect(answer.grant_schools).toEqual([SCHOOL_A, SCHOOL_A2].sort());
   });
 
+  it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 a grant read that hit its row cap lists no grant school: 199 revoked rows, then live grants at two schools', async () => {
+    // The read takes at most 200 rows ordered by id and filters revocations
+    // afterwards: the window holds 199 revoked grants and the live grant at
+    // school A and cuts off the live grant at school A2. Returning [A] would
+    // let the portal take A as the ONE current school (ADR-006).
+    const db = build();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 199; n += 1) {
+      const old = seedGrant(db, {
+        id: id(n),
+        principal_id: ADMIN,
+        organization_id: SCHOOL_A,
+      });
+      db.access_grant_revocations.rows.push({
+        grant_id: old.id,
+        tenant_id: TENANT_A,
+      });
+    }
+    seedGrant(db, {
+      id: id(200),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A,
+    });
+    seedGrant(db, {
+      id: id(201),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    const answer = await readCurrentUserAuthority(db as never, ADMIN, TENANT_A);
+    expect(answer.grant_schools).toEqual([]);
+  });
+
   it('BP-ACCOUNT-MULTITENANT-001 / ADR-006 no session tenant or an impersonated read never reads grants', async () => {
     const db = build();
     seedGrant(db, { principal_id: ADMIN, organization_id: SCHOOL_A });

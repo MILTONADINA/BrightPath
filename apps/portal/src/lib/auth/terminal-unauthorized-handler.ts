@@ -1,3 +1,4 @@
+import type { InternalAxiosRequestConfig } from "axios";
 import { backendApi } from "@/lib/api/backendApi";
 import {
   currentSignInGeneration,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/api/auth/web-session";
 import { prodConsole } from "@/lib/production-logger";
 import { isCeremonyLinkPath, isPublicRoutePath } from "@/lib/auth/public-route-paths";
+import { isSentAsAnotherPrincipal, stampSentAs } from "@/lib/auth/sent-as-principal";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -18,7 +20,7 @@ declare module "axios" {
 
 type RetriedUnauthorizedError = {
   response?: { status?: number };
-  config?: { _retry?: boolean; _signInGeneration?: number };
+  config?: InternalAxiosRequestConfig;
 };
 
 let handledErrors = new WeakSet<object>();
@@ -138,10 +140,12 @@ onWebSessionChange((event, principal) => {
 
 // Stamp each request with the session it is sent on. A first send keeps its stamp until answered; the replay after a
 // refresh re-enters with the same config (`_retry`) and is sent on the session current NOW, so it is stamped again:
-// a 401 to the replay is that session's answer, never the replaced session's.
+// a 401 to the replay is that session's answer, never the replaced session's. Whom it is sent as is stamped once, at
+// the first send: the transport refuses to replay it as another principal (lib/auth/sent-as-principal.ts).
 backendApi.interceptors.request.use((requestConfig) => {
   if (requestConfig._retry === true) requestConfig._signInGeneration = currentSignInGeneration();
   else requestConfig._signInGeneration ??= currentSignInGeneration();
+  stampSentAs(requestConfig);
   return requestConfig;
 });
 
@@ -151,7 +155,8 @@ backendApi.interceptors.request.use((requestConfig) => {
 backendApi.interceptors.response.use(undefined, async (error: unknown) => {
   if (
     !isTerminalUnauthorized(error) || handledErrors.has(error) || isReplacedSessionAnswer(error)
-    || isAnonymousPublicAnswer()
+    // The refused request was sent as another principal than the live holder: P's answer is not Q's revocation.
+    || isSentAsAnotherPrincipal(error.config) || isAnonymousPublicAnswer()
   ) {
     return Promise.reject(error);
   }

@@ -95,6 +95,12 @@ export interface AuthenticatedApiClientCookieTransport {
     getCsrfToken: () => string | null | Promise<string | null>;
     /** Rotates the session handle; true when a fresh session is now held. */
     refreshSession: () => Promise<boolean>;
+    /**
+     * Asked after a successful refresh, before the refused request is replayed on the rotated session. False
+     * refuses the replay (e.g. the request was sent as another principal than the one the session now holds): the
+     * original 401 is returned. Omitted, every refreshed request may replay.
+     */
+    mayReplay?: (config: InternalAxiosRequestConfig) => boolean;
   };
   getAccessToken?: undefined;
   refreshAccessToken?: undefined;
@@ -294,6 +300,9 @@ export function createAuthenticatedApiClient(
           return Promise.reject(refreshError);
         }
         if (refreshed) {
+          if (options.cookieSession?.mayReplay?.(error.config) === false) {
+            return Promise.reject(error);
+          }
           // FR-011: the 401 may follow a committed effect. A non-safe request
           // is replayed only per its generated AFTER_REFRESH policy with an
           // unchanged binding; otherwise the caller reconciles.

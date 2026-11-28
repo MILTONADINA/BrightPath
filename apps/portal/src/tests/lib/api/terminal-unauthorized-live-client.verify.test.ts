@@ -181,9 +181,9 @@ describe('verify (live client): a revoked session with a sign-in on the wire', (
 });
 
 describe('verify (live client): the OPEN holder case with NO sign-in in flight', () => {
-  it('OPEN (characterization, same on dev): after Q replaced P, a refresh for a request P sent reports refreshed', async () => {
-    // Nothing is in flight, so SignInFlight is not involved: the real refresh rotates Q's cookie and succeeds, and the
-    // transport would replay P's refused request as Q. The refresh never learns whom the request was sent as.
+  it('kept (decided at the transport): after Q replaced P, the CLIENT still reports refreshed for a request P sent; the transport refuses the replay', async () => {
+    // Nothing is in flight, so SignInFlight is not involved: the real refresh rotates Q's cookie and succeeds. The
+    // refresh never learns whom the request was sent as; the transport does (the test below), so this stays.
     const { client } = await load();
     net.queues.login.push(() => ok(holder), () => ok(other));
     await client.login('p@school.test', 'pw');
@@ -191,6 +191,86 @@ describe('verify (live client): the OPEN holder case with NO sign-in in flight',
     net.queues.refresh.push(() => ok(other));
     await expect(client.refresh()).resolves.toBe('refreshed');
     expect(net.count('refresh')).toBe(1);
+  });
+
+  it.each([
+    ['Q signed in on this tab', 'login'],
+    ['another tab signed in as Q (status answers Q; no sign-in counted here)', 'status'],
+  ])('fixed at the transport (%s): P\'s refused read is NOT replayed as Q; the original 401 stands and Q is not purged', async (_how, via) => {
+    const { client, backendApi } = await load();
+    net.queues.login.push(() => ok(holder), () => ok(other));
+    await client.login('p@school.test', 'pw');
+    const answer = held<void>();
+    const seen: Array<string | undefined> = [];
+    backendApi.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      seen.push(config.url);
+      if (seen.length === 1) await answer.promise; // P's read is still on the wire when Q takes the session
+      const response = { status: 401, statusText: 'fixture', headers: {}, data: { success: false }, config };
+      throw new AxiosError('denied', 'ERR_BAD_RESPONSE', config, null, response);
+    };
+    const read = backendApi.get('/students').catch((error: unknown) => error);
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    if (via === 'login') await client.login('q@school.test', 'pw');
+    else {
+      net.queues.status.push(() => ok(other));
+      await client.status();
+    }
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: other.userId } });
+    net.queues.refresh.push(() => ok(other));
+    answer.release();
+    const error = await read;
+    expect(error).toMatchObject({ response: { status: 401 }, config: { _retry: true, _sentAsUserId: holder.userId } });
+    expect(net.count('refresh')).toBe(1); // the client refreshed Q's session...
+    expect(seen).toEqual(['/students']); // ...but P's request was not sent again as Q
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(flushClientSessionData).not.toHaveBeenCalled();
+    expect(net.count('logout')).toBe(0);
+    expect(assign).not.toHaveBeenCalled();
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: other.userId } });
+  });
+
+  it('fixed at the transport: P\'s read refused DURING Q\'s step-up shares a refreshed outcome, yet is not replayed as Q', async () => {
+    // Pairs with the kept characterization in tests/auth/bff-session-revocation-during-sign-in.verify.test.ts.
+    const { client, backendApi } = await load();
+    net.queues.login.push(() => ok(holder), () => ok(other));
+    await client.login('p@school.test', 'pw');
+    const answer = held<void>();
+    const seen: Array<string | undefined> = [];
+    backendApi.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      seen.push(config.url);
+      if (seen.length === 1) await answer.promise;
+      const response = { status: 401, statusText: 'fixture', headers: {}, data: { success: false }, config };
+      throw new AxiosError('denied', 'ERR_BAD_RESPONSE', config, null, response);
+    };
+    const read = backendApi.get('/students').catch((error: unknown) => error);
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await client.login('q@school.test', 'pw');
+    const stepUp = held<Response>();
+    net.queues.login.push(() => stepUp.promise);
+    const reauth = client.login('q@school.test', 'pw');
+    await vi.waitFor(() => expect(net.count('login')).toBe(3));
+    answer.release(); // P's read is refused while Q's step-up is on the wire: its refresh shares the step-up
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    stepUp.release(ok(other));
+    await expect(reauth).resolves.toMatchObject({ ok: true });
+    const error = await read;
+    expect(net.count('refresh')).toBe(0); // shared with the step-up, which reported refreshed
+    expect(error).toMatchObject({ response: { status: 401 }, config: { _retry: true, _sentAsUserId: holder.userId } });
+    expect(seen).toEqual(['/students']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(flushClientSessionData).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: other.userId } });
+  });
+
+  it('holds: a read sent at cold start (no holder known yet, stamp null) is replayed after its refresh', async () => {
+    const { client, backendApi } = await load();
+    api(backendApi, { '/students': [401] });
+    net.queues.status.push(() => ok(holder)); // the refresh first reads the session's CSRF proof
+    net.queues.refresh.push(() => ok(holder));
+    const read = backendApi.get('/students').catch((error: unknown) => error);
+    await expect(read).resolves.toMatchObject({ status: 200, config: { _sentAsUserId: null, _retry: true } });
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: holder.userId } });
   });
 });
 

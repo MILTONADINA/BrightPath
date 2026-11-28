@@ -20,13 +20,27 @@ COPY apps/portal/src/ apps/portal/src/
 COPY apps/portal/public/ apps/portal/public/
 COPY apps/portal/e2e/ apps/portal/e2e/
 
-# Install deps
-RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile --filter @brightpath/portal...
+# Workspace dependency linked by apps/portal (workspace:*).
+COPY packages/shared/ packages/shared/
+
+# Install deps. pnpm is the packageManager version. --ignore-scripts: the root
+# prepare hook (git config core.hooksPath) fails outside a git checkout, and no
+# portal dependency needs a lifecycle script (ge-images/portal.Dockerfile installs
+# the same filter the same way).
+RUN npm install -g pnpm@9.15.4 && pnpm install --frozen-lockfile --ignore-scripts --filter @brightpath/portal...
 
 # Install Playwright browsers (already in base image, but ensure)
 RUN cd apps/portal && npx playwright install --with-deps chromium
 
 WORKDIR /app/apps/portal
+
+# INV-SEC-087 / trivy DS-0002: tests run as the base image's unprivileged pwuser, never root.
+# Install steps above need root (apt for --with-deps); the run writes only test-results/,
+# playwright-report/ and the Vite cache under node_modules/.vite, so only those are handed
+# to pwuser. Sources, dependencies and the browsers in /ms-playwright stay root-owned.
+RUN mkdir -p test-results playwright-report node_modules/.vite \
+ && chown pwuser:pwuser test-results playwright-report node_modules/.vite
+USER pwuser
 
 # Default: run all E2E tests headless
 CMD ["npx", "playwright", "test", "--reporter=list"]

@@ -448,3 +448,57 @@ Still open: the semgrep ratchet needs a clean run; FR-016 owner decision
 built and admitted; FR-022 and FR-024 have sentences with no registered id; the
 Flutter client and generated TS/Dart projections must move to
 `attachmentFileId`; the census enrich is for the orchestrator to apply.
+
+## 8. Independent verification (2026-11-27, verifier)
+
+Commits reviewed: `5f0f66fcbc`, `4be9ddc4fb`, `484b480e19` (merge of dev),
+`b9fd71c5d1`. Local diagnostic runs only (transpile-only ts-jest); not a
+canonical backend receipt.
+
+Write-path inventory, independent: every Prisma model in
+`backend/prisma/schema.prisma` with a `body`/`content`/`body_template`/
+`body_text`/`message_template`/`template_content` column was listed (32
+models) and every non-spec `create`/`createMany`/`update`/`updateMany`/`upsert`
+on the communication ones was traced. Every user-supplied rich body is
+sanitized before the write with `sanitizeStoredRichContent` /
+`sanitizeRichContent` / `sanitizeMessageForHistory` (same rules, version 2), and
+the stored value is the sanitized one. The other writers store status only
+(`comm-outbox-transition.helper.ts`, `communication-paid-dispatch-governance.helper.ts:149`,
+`notification-records.service.ts`, `notifications-system.service.ts`), copy an
+already sanitized value (`message-version-snapshot.helper.ts`,
+`evidence-hold.service.ts`, `communication-broadcast-claim.helper.ts:125` gets
+the sanitized `message` from the dispatch service), or store server-built
+text. No raw SQL `INSERT` into a communication content table exists. Models
+outside communication with a body column (`clinic_visit_*`, `statement_receipts`,
+`tertiary_policy_versions`, `performance_assessment_responses`) are clinical,
+server-generated or Json and are not rendered as HTML; `apps/portal/src` has no
+`dangerouslySetInnerHTML`. Not sanitized and not rich: `subject`/`title`
+columns (plain text). No unsanitized rich-content path found.
+
+Sanitizer probe: `backend/src/common/rich-content-allowlist.verifier-probe.spec.ts`
+(added) drives 30 hostile payloads (event handlers, mixed-case/whitespace/
+control-character/entity `javascript:` and `data:` URLs, `<svg>`, `<math>`,
+`<style>`, `style=`, nested and unclosed tags, comments, CDATA, `srcdoc`,
+`<a target>`) through in-app, email, stored and SMS, plus idempotence and long
+input. None survived; no sanitizer change was needed.
+
+The two `no-control-regex` errors (HEAD lines 68 and 159) are present on
+`origin/dev` (lines 68 and 142 there). Both expressions are deliberate and
+correct: line 68 strips C0 except tab, LF and CR (the comment omits CR), DEL
+and C1; line 159 restores the `\u0001n\u0002` placeholders, which input cannot
+forge because control characters are stripped first.
+
+Row-proof gap found and fixed: removing the sanitizer from a Part 1 path
+(`communications-compose.service.ts`) left the FR-025 whole-row describe
+green (`Tests: 97 passed, 97 total`); only the single-id Part 1 spec failed. The
+whole-row describe now also drives the ten Part 1 paths (organization
+announcement create and update, versioned publish, compose draft,
+communication/locale/notification templates, legacy message create and edit,
+conversation message send): 177 tests; the same mutation now gives
+`Tests: 7 failed, 170 passed, 177 total`, as does a raw legacy message edit.
+
+Attachment follow-up outside this row (pre-existing, feature 15): the generic
+`FilesService.getFile` lets any staff caller in the tenant read a file by id
+with no school predicate; record-boundaries snapshot attachments are read only
+through it.
+

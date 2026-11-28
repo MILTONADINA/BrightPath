@@ -13,6 +13,17 @@ import { MessagesSendService } from '../messages/messages-send.service';
 import { freshMessageAttachmentUrl } from '../messages/messages-attachment.helper';
 import { PROMOTED_BUCKET } from '../files/file-object-store.port';
 import { ContentType } from '../messages/dto/create-message.dto';
+import {
+  createOrganizationAnnouncement,
+  updateOrganizationAnnouncement,
+} from './announcement-organization-scope.helper';
+import { publishVersionedAnnouncement } from './announcement-versions/announcement-versions-write.helper';
+import { CommunicationsComposeService } from './communications-compose.service';
+import { CommunicationTemplatesService } from './communication-templates.service';
+import { recordLocaleTemplateWithIntent } from './communication-locale-template.helper';
+import { writeNotificationTemplate } from '../notifications/notification-template-write.helper';
+import { MessagesService } from './messages.service';
+import { CommunicationService } from './communication.service';
 
 // The institution-model authority grant and its audit row are not under test
 // here (they have their own row proofs); everything after them runs for real.
@@ -32,10 +43,10 @@ jest.mock(
  * docs/evidence/rows-rows-b-comms-20261127.md). Sentence 1, "Rich content MUST
  * pass an allowlisted versioned sanitizer" (BP-COMMS-MESSAGE-LIFECYCLE-001):
  * every write path that stores communication rich content runs the one shared
- * entry point of common/rich-content-allowlist.helper.ts. The paths added in
- * Part 2 are driven here through their real helpers and services with a stored-XSS
- * battery; the Part 1 paths keep their behavioural cases in
- * fr-025-stored-rich-content.spec.ts and messages/messages-sanitized-send.spec.ts;
+ * entry point of common/rich-content-allowlist.helper.ts. The Part 1 and Part 2
+ * paths are both driven here through their real helpers and services with a
+ * stored-XSS battery (Part 1 also keeps its cases in
+ * fr-025-stored-rich-content.spec.ts and messages/messages-sanitized-send.spec.ts);
  * the full path inventory is in the evidence document.
  * Sentence 2, "attachments MUST use the file lifecycle of Feature 15, never a
  * public or provider URL" (BP-FILE-ATTACH-001): a message accepts only the id of
@@ -353,8 +364,236 @@ const PART_2_PATHS: ReadonlyArray<readonly [string, StorePath]> = [
   ['notification row', notificationDelivery],
 ];
 
+/**
+ * A Prisma double that records every create/update payload per model, for the
+ * Part 1 paths below (the same shape as fr-025-stored-rich-content.spec.ts).
+ */
+function recordingPrisma(
+  overrides: Record<string, Record<string, jest.Mock>> = {},
+) {
+  const writes: Array<{ model: string; data: Record<string, unknown> }> = [];
+  const cache = new Map<string, jest.Mock>();
+  const op = (model: string, name: string): jest.Mock => {
+    const preset = overrides[model]?.[name];
+    if (preset) return preset;
+    const key = `${model}.${name}`;
+    let fn = cache.get(key);
+    if (!fn) {
+      fn = jest.fn(async (args?: { data?: Record<string, unknown> }) => {
+        if (args?.data) writes.push({ model, data: args.data });
+        if (name === 'updateMany' || name === 'deleteMany') return { count: 1 };
+        if (name === 'findMany') return [];
+        if (name === 'findFirst' || name === 'findUnique') return null;
+        return { id: `${model}-1`, ...(args?.data ?? {}) };
+      });
+      cache.set(key, fn);
+    }
+    return fn;
+  };
+  const client: Record<string, unknown> = new Proxy(
+    {},
+    {
+      get: (_target, prop: string) => {
+        if (prop === '$transaction') {
+          return async (fn: (tx: unknown) => unknown) => fn(client);
+        }
+        if (prop === '$executeRaw') return async () => 0;
+        if (prop === 'then') return undefined;
+        return new Proxy({}, { get: (_m, name: string) => op(prop, name) });
+      },
+    },
+  );
+  /** The value stored in `field` by the only write to `model`. */
+  const only = (model: string, field: string): string => {
+    const values = writes
+      .filter((w) => w.model === model && field in w.data)
+      .map((w) => w.data[field]);
+    expect(values).toHaveLength(1);
+    return values[0] as string;
+  };
+  return { client, only };
+}
+
+const ADMIN_ROLES = [{ role: 'admin', organization_id: ORG }];
+
+const announcementCreate: StorePath = async (content) => {
+  const db = recordingPrisma({
+    profiles: {
+      findUnique: jest.fn(async () => ({ tenant_id: T })),
+      findFirst: jest.fn(async () => ({ organization_id: ORG })),
+    },
+  });
+  await createOrganizationAnnouncement(
+    db.client as never,
+    {
+      title: 'T',
+      content,
+      tenant_id: T,
+      author_id: USER,
+      target_audience: 'all',
+      publish_at: new Date('2026-11-27T08:00:00Z'),
+    },
+    USER,
+    ADMIN_ROLES,
+  );
+  return db.only('announcements', 'content');
+};
+
+const announcementUpdate: StorePath = async (content) => {
+  const db = recordingPrisma({
+    announcements: { findFirst: jest.fn(async () => ({ id: 'an-1' })) },
+  });
+  await updateOrganizationAnnouncement(
+    db.client as never,
+    'an-1',
+    { content },
+    T,
+    ADMIN_ROLES,
+  );
+  return db.only('announcements', 'content');
+};
+
+const versionedAnnouncementPublish: StorePath = async (content) => {
+  const db = recordingPrisma();
+  await publishVersionedAnnouncement(db.client as never, {
+    tenantId: T,
+    authorId: USER,
+    audience: { organizationId: ORG, audienceRef: 'all', classId: null },
+    title: 'T',
+    content,
+    effectiveAt: new Date('2026-11-27T08:00:00Z'),
+    expiresAt: null,
+    intentId: 'intent-publish',
+  });
+  const projection = db.only('announcements', 'content');
+  expect(db.only('announcement_versions', 'content')).toBe(projection);
+  return projection;
+};
+
+const composeDraft: StorePath = async (body) => {
+  const db = recordingPrisma();
+  await new CommunicationsComposeService(
+    db.client as never,
+    {} as never,
+    {} as never,
+  ).createDraft(T, USER, { type: 'email', subject: 'S', body });
+  return db.only('communications', 'body');
+};
+
+const communicationTemplateCreate: StorePath = async (body) => {
+  const db = recordingPrisma();
+  await new CommunicationTemplatesService(db.client as never).create(
+    T,
+    USER,
+    ORG,
+    {
+      template_name: 'one',
+      template_type: 'general',
+      body_template: body,
+      default_channels: ['email'],
+    },
+  );
+  return db.only('communication_templates', 'body_template');
+};
+
+const localeTemplate: StorePath = async (body) => {
+  const db = recordingPrisma();
+  await recordLocaleTemplateWithIntent(db.client as never, T, USER, {
+    intent_id: 'intent-locale',
+    language_code: 'fr',
+    template_key: 'account_recovery',
+    body_text: body,
+  } as never);
+  return db.only('communication_locale_templates', 'body_text');
+};
+
+const notificationTemplate: StorePath = async (body) => {
+  const db = recordingPrisma();
+  await writeNotificationTemplate(db.client as never, T, {
+    name: 'three',
+    subject: null,
+    body,
+    channel: 'email',
+  });
+  return db.only('message_templates', 'body');
+};
+
+const legacyMessageCreate: StorePath = async (body) => {
+  const db = recordingPrisma({
+    profiles: { findUnique: jest.fn(async () => ({ id: USER, tenant_id: T })) },
+  });
+  await new MessagesService(
+    db.client as never,
+    {} as never,
+    {} as never,
+  ).create({ subject: 'S', body } as never, USER);
+  return db.only('messages', 'body');
+};
+
+const legacyMessageEdit: StorePath = async (body) => {
+  const db = recordingPrisma({
+    messages: { findFirst: jest.fn(async () => ({ id: 'm-1' })) },
+  });
+  await new CommunicationService(
+    {} as never,
+    {} as never,
+    {} as never,
+    db.client as never,
+    {} as never,
+  ).updateMessage('m-1', { body }, T, USER);
+  return db.only('messages', 'body');
+};
+
+const conversationMessageSend: StorePath = async (content) => {
+  const tx = {
+    conversation_messages: {
+      create: jest.fn(async ({ data }) => ({ id: 'msg-1', ...data })),
+    },
+    file_records: { updateMany: jest.fn() },
+    conversations: { update: jest.fn() },
+    comm_message_suppressions: { createMany: jest.fn() },
+  };
+  const db = {
+    conversation_messages: { findFirst: jest.fn().mockResolvedValue(null) },
+    conversation_participants: { findMany: jest.fn().mockResolvedValue([]) },
+    $transaction: jest.fn((work: (t: typeof tx) => unknown) => work(tx)),
+  };
+  await new MessagesSendService(
+    db as never,
+    { sendNotification: jest.fn() } as never,
+    {
+      verifyParticipant: jest.fn(),
+      toMessageResponse: jest.fn(async (m: { id: string }) => ({ id: m.id })),
+    } as never,
+    { assertCanSend: jest.fn().mockResolvedValue(new Set<string>()) } as never,
+  ).sendMessage(
+    { conversationId: 'c-1', content, clientMessageId: 'cm-p1' },
+    USER,
+    T,
+  );
+  return lastData(tx.conversation_messages.create).content as string;
+};
+
+/**
+ * Part 1 paths, driven here as well so that this whole-row title fails when
+ * the sanitizer is removed from any communication write path, not only from
+ * the paths Part 2 added (verifier finding, 2026-11-27).
+ */
+const PART_1_PATHS: ReadonlyArray<readonly [string, StorePath]> = [
+  ['organization announcement create', announcementCreate],
+  ['organization announcement update', announcementUpdate],
+  ['versioned announcement publish', versionedAnnouncementPublish],
+  ['communications compose draft', composeDraft],
+  ['communication template create', communicationTemplateCreate],
+  ['communication locale template', localeTemplate],
+  ['notification template', notificationTemplate],
+  ['legacy message create', legacyMessageCreate],
+  ['legacy message edit', legacyMessageEdit],
+  ['conversation message send', conversationMessageSend],
+];
+
 describe('BP-COMMS-MESSAGE-LIFECYCLE-001 BP-FILE-ATTACH-001 feature-09 FR-025: stored rich content passes the one allowlisted versioned sanitizer on every write path, and attachments use the feature 15 file lifecycle, never a public or provider URL', () => {
-  describe.each(PART_2_PATHS)('%s', (_label, store) => {
+  describe.each([...PART_1_PATHS, ...PART_2_PATHS])('%s', (_label, store) => {
     it.each(XSS_BATTERY)(
       'neutralises %s before it is stored',
       async (_k, input) => {

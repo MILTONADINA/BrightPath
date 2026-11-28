@@ -5,6 +5,8 @@ import { createInterface } from 'node:readline';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { GdprErasureService } from './gdpr-erasure.service';
+import { GdprDataService } from './gdpr-data.service';
+import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper';
 
@@ -19,7 +21,13 @@ import { rightsCaseDedupeKey } from '../privacy-rights/rights-case-policy.helper
 // clinical_history 0, dropped the restriction clause and wrote a second,
 // different completion audit row.
 //
-// The SHIPPED GdprErasureService runs end to end on a WHOLE-CHAIN PGlite
+// The access export (feature 83 FR-015 / US-83.8): "the verified subject with a
+// legal hold MUST receive a copy-by-copy completed or lawful-restriction
+// receipt", "receipt lists completed and restricted copies". After the erasure
+// the export must say that restricted clinical history exists and why, without
+// any of its content.
+//
+// The SHIPPED GdprErasureService and GdprDataService run end to end on a WHOLE-CHAIN PGlite
 // database (every migration replayed, every trigger and foreign key active).
 // Each Prisma delegate call it makes is rendered to the SQL Prisma emits for
 // it; raw queries go through Prisma.sql itself.
@@ -312,10 +320,11 @@ function client(db: PgWorker) {
 
 const HEX = 'a'.repeat(64);
 
-describe('a second run of the same erasure case tells the same truth (whole-chain database)', () => {
+describe('erasure of a learner with restricted clinical history: run twice, then exported (whole-chain database)', () => {
   const db = new PgWorker();
   const ids: Record<string, string> = {};
   let service: GdprErasureService;
+  let exporter: GdprDataService;
   const actor = () => ({
     actorUserId: ids.admin,
     organizationScope: { tenantWide: true, organizationIds: [] },
@@ -475,10 +484,17 @@ describe('a second run of the same erasure case tells the same truth (whole-chai
     const moduleRef = await Test.createTestingModule({
       providers: [
         GdprErasureService,
+        GdprDataService,
         { provide: PrismaService, useValue: client(db) },
+        // No medical rows are seeded, so nothing is decrypted.
+        {
+          provide: MedicalRecordsEncryptionService,
+          useValue: { decryptRecord: (row: Row) => row },
+        },
       ],
     }).compile();
     service = moduleRef.get(GdprErasureService);
+    exporter = moduleRef.get(GdprDataService);
   });
 
   afterAll(async () => db.close());
@@ -509,5 +525,34 @@ describe('a second run of the same erasure case tells the same truth (whole-chai
     expect(second.restricted[0].records).toBe(1);
     expect(await auditRows()).toEqual(auditAfterFirst);
     expect(await restrictedVisits()).toBe(1);
+  });
+
+  it('the access export after the erasure carries a restriction receipt for the clinical history, and none of its content', async () => {
+    const exported = await exporter.requestDataExport(
+      ids.subject,
+      'json',
+      ids.tenant,
+      actor(),
+    );
+    expect(exported.data.restricted).toEqual([
+      {
+        dataClass: 'clinical_history',
+        records: 1,
+        reason:
+          'Clinical history is append-only by design and is not deleted. ' +
+          'Deletion is deferred pending counsel (LB-08). Until then it is kept ' +
+          'under restriction: withheld from every ordinary read, list, export, ' +
+          'report and search.',
+      },
+    ]);
+    const body = JSON.stringify(exported);
+    expect(body).not.toContain(ids.guarded);
+    expect(body).not.toContain('"complaint"');
+    const [audit] = await db.query(
+      `SELECT description FROM public.security_audit_events
+        WHERE tenant_id = $1 AND event_type = 'data_export_completed'`,
+      [ids.tenant],
+    );
+    expect(audit.description).toContain('restricted clinical_history(1)');
   });
 });

@@ -84,7 +84,7 @@ export async function recordedErasureCounts(
 }
 
 /** Fail closed: an unreadable record is never replaced by a recount. */
-function parseRecordedCounts(metadata: Prisma.JsonValue): ErasureCounts {
+export function parseRecordedCounts(metadata: Prisma.JsonValue): ErasureCounts {
   const recorded =
     metadata && typeof metadata === 'object' && !Array.isArray(metadata)
       ? metadata.erasure_counts

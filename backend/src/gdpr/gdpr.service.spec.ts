@@ -146,6 +146,8 @@ describe('GdprService', () => {
             security_audit_events: {
               create: jest.fn(),
               findFirst: jest.fn().mockResolvedValue(null),
+              // FR-015: no completed erasure holds restricted copies.
+              findMany: jest.fn().mockResolvedValue([]),
             },
             // Feature 36 FR-003: erasing roles bumps the principal's authority
             // generation in-tx (INSERT .. RETURNING generation); every other raw

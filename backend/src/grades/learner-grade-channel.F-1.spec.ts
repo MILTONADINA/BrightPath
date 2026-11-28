@@ -9,8 +9,12 @@
  * to it, and staff readers are unchanged.
  *
  * Part 1 is a census that fails when such a reader keys on `verified_at` or
- * reads the legacy grades table for a learner-only session. Part 2 runs the
- * readers over an in-memory grades table that applies every predicate.
+ * reads the legacy grades table for a learner-only session, when a
+ * learner-admitting GPA route lacks the guard, or when a learner-directed
+ * grade notification sends without the academic-publication gate (the
+ * follow-ups).
+ * Part 2 runs the readers over an in-memory grades table that applies every
+ * predicate.
  */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
@@ -20,6 +24,7 @@ import { ROLES_KEY } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
 import { GRADE_PUBLICATION_AUDIENCES } from '../academic-publication/grade-version-states';
+import { LEARNER_GRADE_AUDIENCES } from '../academic-publication/learner-grade-publication.helper';
 import { authorizedEventRows } from '../events/event-feed-authorization.helper';
 import type { EventFeedRow } from '../events/event-feed.types';
 import { loadCompleteStudentActivitySources } from '../students/student-activity-complete-read.helper';
@@ -65,6 +70,27 @@ function controllerFiles(dir: string): string[] {
     return name.endsWith('.controller.ts') ? [path] : [];
   });
 }
+
+/** Every non-spec, non-fixture TypeScript source file under `dir`. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.ts$/.test(name) && !/\.(spec|fixture|spec-helper)\.ts$/.test(name)
+      ? [path]
+      : [];
+  });
+}
+
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+/** Grade notifiers that do not call the gate, each with the reason. */
+const LEARNER_GRADE_NOTIFIERS_WITHOUT_GATE: Record<string, string> = {
+  'notifications/notification-triggers.service.ts':
+    'notifyGradePosted has no production caller (asserted in this file); fanOutGradeRelease delegates to the gated helper',
+};
 
 type Handler = (...args: unknown[]) => unknown;
 
@@ -342,6 +368,54 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
 
   it('the academic-publication model has no learner or guardian audience (O-01-2)', () => {
     expect(GRADE_PUBLICATION_AUDIENCES).toEqual(['AUTHORIZED_STAFF']);
+  });
+
+  it('every learner-directed grade notification passes the publication gate before its send (FR-014 follow-up)', () => {
+    // A grade-category push or a report-card email reaches learners and
+    // guardians; it must call assertLearnerGradesPublished before it sends,
+    // whatever legacy fact (is_published, verified_at) it also checks.
+    const senders: string[] = [];
+    const ungated: string[] = [];
+    for (const file of sourceFiles(SRC)) {
+      const code = stripComments(readFileSync(file, 'utf8'));
+      const gradePush = /category:\s*'grade'/.test(code);
+      const reportCardEmail =
+        /\.generateReportCard\(/.test(code) && /\.sendEmail\(/.test(code);
+      if (!gradePush && !reportCardEmail) continue;
+      const id = relative(SRC, file);
+      senders.push(id);
+      if (id in LEARNER_GRADE_NOTIFIERS_WITHOUT_GATE) continue;
+      const gate = code.indexOf('assertLearnerGradesPublished(');
+      const send = code.search(/\.(sendNotification|sendEmail)\(/);
+      if (gate === -1 || send === -1 || gate > send) ungated.push(id);
+    }
+    expect(ungated).toEqual([]);
+    expect(senders.sort()).toEqual([
+      'notifications/notification-grade-release.helper.ts',
+      'notifications/notification-triggers.service.ts',
+      'notifications/report-card-email.service.ts',
+    ]);
+  });
+
+  it('notifyGradePosted (the ungated grade push) has no production caller', () => {
+    const callers = sourceFiles(SRC)
+      .filter((file) =>
+        /\.notifyGradePosted\(/.test(stripComments(readFileSync(file, 'utf8'))),
+      )
+      .map((file) => relative(SRC, file));
+    // NotificationService only delegates to NotificationTriggersService.
+    expect(callers).toEqual(['notifications/notification.service.ts']);
+  });
+
+  it('the learner publication gate and its coverage name no legacy release fact', () => {
+    for (const file of [
+      'academic-publication/learner-grade-publication.helper.ts',
+      'notifications/learner-grade-notification-coverage.helper.ts',
+    ]) {
+      const code = stripComments(readFileSync(join(SRC, file), 'utf8'));
+      expect(code).not.toMatch(/verified_at|is_published|'released'/);
+    }
+    expect(LEARNER_GRADE_AUDIENCES).toEqual([]);
   });
 });
 

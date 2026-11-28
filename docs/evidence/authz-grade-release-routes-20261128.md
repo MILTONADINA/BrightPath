@@ -331,6 +331,75 @@ Mutation proofs (controller copied aside, mutated, both specs run, restored):
 | guard removed from `GET /grades/students/:studentId/gpa` | 12 failed, 31 passed |
 | guard removed from `GET /grades/me/gpa` | 7 failed, 36 passed |
 
+#### 2. Staff-triggered grade notifications: refused unless published
+
+`POST /notifications/grade-release` (push, `notification-grade-release.helper.ts`)
+admitted on the legacy `assessments.is_published`; `POST
+/notifications/send-report-card` (email, `report-card-email.service.ts`)
+rendered the `verified_at` OR `released` selection. Both now call
+`assertLearnerGradesPublished`
+(`backend/src/academic-publication/learner-grade-publication.helper.ts`)
+after the unchanged staff authorization checks and before any recipient read,
+claim, queue row, render or send. It admits only when EVERY covered grade
+(push: every live grade of the assessment; email: every live grade of the
+learner's term, a superset of the report card;
+`learner-grade-notification-coverage.helper.ts`, which names no legacy fact)
+has a current `PUBLISHED` projection whose publication is unwithdrawn,
+unsuperseded, in the tenant and addressed to a learner/guardian audience.
+Otherwise the staff caller gets the registered `OPERATION.NOT_PERMITTED`
+(403) with `details: { operation: 'learner_grade_notification',
+reasonClasses: ['GRADE_NOT_PUBLISHED'] }` (both keys are on the registered
+allowlist; no id, no count), never a silent drop, and nothing is sent or
+queued. Who may call is unchanged (roles, `assertAssessmentReleasable`,
+`assertReportCardRecipient`, `assertReportCardStudentAccess` untouched and
+still first).
+
+Stopped on one half of the decision: "unless every grade it covers is
+published through the academic-publication model" would let a grade
+published to `AUTHORIZED_STAFF` reach a learner or guardian, which FR-014
+(line 209) forbids: "publication MUST be an explicit act to the school's
+authorized staff only (no learner or guardian sees it through BrightPath in
+the first profile)". So the gate requires a learner/guardian audience
+(`LEARNER_GRADE_AUDIENCES`, derived from `GRADE_PUBLICATION_AUDIENCES` minus
+`AUTHORIZED_STAFF`), which is empty in FIRST_SCHOOL_PORTAL_V1; with no such
+audience it refuses before reading any grade. Both routes therefore refuse
+for every grade today, staff-published ones included. The admit path is
+built and tested with a hypothetical later audience; it becomes reachable
+only when a profile adds a learner/guardian audience (O-01-2's later
+profile). Open for that profile: the email renders the legacy grade row's
+value, not the published version's value, so a value match (or rendering
+from the published projection) must be added before the admit path is
+enabled.
+
+`notifyGradePosted` (`notification-triggers.service.ts`, an ungated
+"New Grade Posted" push with a score) has no production caller; the census
+pins that. `POST /notifications/bulk` is a caller-authored broadcast that
+keys on no grade fact and is unchanged.
+
+Census (`learner-grade-channel.F-1.spec.ts`): every non-spec source file that
+sends a `category: 'grade'` notification or emails a rendered report card
+must call `assertLearnerGradesPublished` before its first send (exemption:
+`notification-triggers.service.ts`, with `notifyGradePosted` pinned to no
+production caller); the gate and coverage helpers must name no
+`verified_at`, `is_published` or `'released'`; the learner audience set is
+pinned empty. Behaviour: `backend/src/notifications/learner-grade-notification.FR-014.spec.ts`
+(push and email refused with the registered body and no recipient read,
+claim, queue row, render or send while every legacy fact says released;
+authorization refusals unchanged and first; the gate admits a fully
+learner-published cohort and refuses a partial cohort, a withdrawn, a
+superseded, a staff-only, an approved-only and another tenant's
+publication). Existing delivery specs
+(`notification-grade-release.helper.spec.ts`,
+`notification-grade-release-claim.spec.ts`, `notification.service.spec.ts`,
+`notifications.service.spec.ts`, `report-card-email.service.spec.ts`) mock
+the gate as admitting, with a comment, so their delivery assertions still run
+unchanged.
+
+| Mutation | Expected failing run (census + behaviour spec) |
+| --- | --- |
+| gate call removed from `fanOutGradeRelease` | 2 failed, 38 passed |
+| gate call removed from `ReportCardEmailService.send` | 4 failed, 36 passed |
+
 ### F-2 — sync grade writes need the direct routes' grant: FIXED
 
 Decision applied: the sync path has no authority of its own. Spec sentences:

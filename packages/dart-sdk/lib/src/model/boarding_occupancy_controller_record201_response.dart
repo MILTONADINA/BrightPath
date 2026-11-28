@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/gpa_projection_response_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_api/src/model/boarding_occupancy_observation_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'gpa_projection_controller_current200_response.g.dart';
+part 'boarding_occupancy_controller_record201_response.g.dart';
 
-/// GpaProjectionControllerCurrent200Response
+/// BoardingOccupancyControllerRecord201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'gpa_projection_controller_current200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class GpaProjectionControllerCurrent200Response
+abstract class BoardingOccupancyControllerRecord201Response
     implements
         Built<
-          GpaProjectionControllerCurrent200Response,
-          GpaProjectionControllerCurrent200ResponseBuilder
+          BoardingOccupancyControllerRecord201Response,
+          BoardingOccupancyControllerRecord201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  GpaProjectionResponseDto get data;
+  BoardingOccupancyObservationView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,35 +36,37 @@ abstract class GpaProjectionControllerCurrent200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  GpaProjectionControllerCurrent200Response._();
+  BoardingOccupancyControllerRecord201Response._();
 
-  factory GpaProjectionControllerCurrent200Response([
-    void updates(GpaProjectionControllerCurrent200ResponseBuilder b),
-  ]) = _$GpaProjectionControllerCurrent200Response;
+  factory BoardingOccupancyControllerRecord201Response([
+    void updates(BoardingOccupancyControllerRecord201ResponseBuilder b),
+  ]) = _$BoardingOccupancyControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(GpaProjectionControllerCurrent200ResponseBuilder b) =>
-      b;
+  static void _defaults(
+    BoardingOccupancyControllerRecord201ResponseBuilder b,
+  ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<GpaProjectionControllerCurrent200Response> get serializer =>
-      _$GpaProjectionControllerCurrent200ResponseSerializer();
+  static Serializer<BoardingOccupancyControllerRecord201Response>
+  get serializer => _$BoardingOccupancyControllerRecord201ResponseSerializer();
 }
 
-class _$GpaProjectionControllerCurrent200ResponseSerializer
-    implements PrimitiveSerializer<GpaProjectionControllerCurrent200Response> {
+class _$BoardingOccupancyControllerRecord201ResponseSerializer
+    implements
+        PrimitiveSerializer<BoardingOccupancyControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
-    GpaProjectionControllerCurrent200Response,
-    _$GpaProjectionControllerCurrent200Response,
+    BoardingOccupancyControllerRecord201Response,
+    _$BoardingOccupancyControllerRecord201Response,
   ];
 
   @override
-  final String wireName = r'GpaProjectionControllerCurrent200Response';
+  final String wireName = r'BoardingOccupancyControllerRecord201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    GpaProjectionControllerCurrent200Response object, {
+    BoardingOccupancyControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -75,7 +77,7 @@ class _$GpaProjectionControllerCurrent200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(GpaProjectionResponseDto),
+      specifiedType: const FullType(BoardingOccupancyObservationView),
     );
     if (object.message != null) {
       yield r'message';
@@ -96,7 +98,7 @@ class _$GpaProjectionControllerCurrent200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    GpaProjectionControllerCurrent200Response object, {
+    BoardingOccupancyControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -111,7 +113,7 @@ class _$GpaProjectionControllerCurrent200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required GpaProjectionControllerCurrent200ResponseBuilder result,
+    required BoardingOccupancyControllerRecord201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,8 +130,8 @@ class _$GpaProjectionControllerCurrent200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(GpaProjectionResponseDto),
-          ) as GpaProjectionResponseDto;
+            specifiedType: const FullType(BoardingOccupancyObservationView),
+          ) as BoardingOccupancyObservationView;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -155,12 +157,12 @@ class _$GpaProjectionControllerCurrent200ResponseSerializer
   }
 
   @override
-  GpaProjectionControllerCurrent200Response deserialize(
+  BoardingOccupancyControllerRecord201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = GpaProjectionControllerCurrent200ResponseBuilder();
+    final result = BoardingOccupancyControllerRecord201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

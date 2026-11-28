@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/library_title_record_dto.dart';
+import 'package:brightpath_api/src/model/assessment_definition_version_page_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'library_titles_controller_update_title200_response.g.dart';
+part 'academic_assessment_read_controller_list200_response.g.dart';
 
-/// LibraryTitlesControllerUpdateTitle200Response
+/// AcademicAssessmentReadControllerList200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'library_titles_controller_update_title200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LibraryTitlesControllerUpdateTitle200Response
+abstract class AcademicAssessmentReadControllerList200Response
     implements
         Built<
-          LibraryTitlesControllerUpdateTitle200Response,
-          LibraryTitlesControllerUpdateTitle200ResponseBuilder
+          AcademicAssessmentReadControllerList200Response,
+          AcademicAssessmentReadControllerList200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LibraryTitleRecordDto get data;
+  AssessmentDefinitionVersionPageDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,37 +36,38 @@ abstract class LibraryTitlesControllerUpdateTitle200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LibraryTitlesControllerUpdateTitle200Response._();
+  AcademicAssessmentReadControllerList200Response._();
 
-  factory LibraryTitlesControllerUpdateTitle200Response([
-    void updates(LibraryTitlesControllerUpdateTitle200ResponseBuilder b),
-  ]) = _$LibraryTitlesControllerUpdateTitle200Response;
+  factory AcademicAssessmentReadControllerList200Response([
+    void updates(AcademicAssessmentReadControllerList200ResponseBuilder b),
+  ]) = _$AcademicAssessmentReadControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryTitlesControllerUpdateTitle200ResponseBuilder b,
+    AcademicAssessmentReadControllerList200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LibraryTitlesControllerUpdateTitle200Response>
-  get serializer => _$LibraryTitlesControllerUpdateTitle200ResponseSerializer();
+  static Serializer<AcademicAssessmentReadControllerList200Response>
+  get serializer =>
+      _$AcademicAssessmentReadControllerList200ResponseSerializer();
 }
 
-class _$LibraryTitlesControllerUpdateTitle200ResponseSerializer
+class _$AcademicAssessmentReadControllerList200ResponseSerializer
     implements
-        PrimitiveSerializer<LibraryTitlesControllerUpdateTitle200Response> {
+        PrimitiveSerializer<AcademicAssessmentReadControllerList200Response> {
   @override
   final Iterable<Type> types = const [
-    LibraryTitlesControllerUpdateTitle200Response,
-    _$LibraryTitlesControllerUpdateTitle200Response,
+    AcademicAssessmentReadControllerList200Response,
+    _$AcademicAssessmentReadControllerList200Response,
   ];
 
   @override
-  final String wireName = r'LibraryTitlesControllerUpdateTitle200Response';
+  final String wireName = r'AcademicAssessmentReadControllerList200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LibraryTitlesControllerUpdateTitle200Response object, {
+    AcademicAssessmentReadControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -77,7 +78,7 @@ class _$LibraryTitlesControllerUpdateTitle200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LibraryTitleRecordDto),
+      specifiedType: const FullType(AssessmentDefinitionVersionPageDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -98,7 +99,7 @@ class _$LibraryTitlesControllerUpdateTitle200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LibraryTitlesControllerUpdateTitle200Response object, {
+    AcademicAssessmentReadControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -113,7 +114,7 @@ class _$LibraryTitlesControllerUpdateTitle200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LibraryTitlesControllerUpdateTitle200ResponseBuilder result,
+    required AcademicAssessmentReadControllerList200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -130,8 +131,8 @@ class _$LibraryTitlesControllerUpdateTitle200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LibraryTitleRecordDto),
-          ) as LibraryTitleRecordDto;
+            specifiedType: const FullType(AssessmentDefinitionVersionPageDto),
+          ) as AssessmentDefinitionVersionPageDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -157,12 +158,12 @@ class _$LibraryTitlesControllerUpdateTitle200ResponseSerializer
   }
 
   @override
-  LibraryTitlesControllerUpdateTitle200Response deserialize(
+  AcademicAssessmentReadControllerList200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LibraryTitlesControllerUpdateTitle200ResponseBuilder();
+    final result = AcademicAssessmentReadControllerList200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

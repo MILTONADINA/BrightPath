@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/library_licence_seat_dto.dart';
+import 'package:brightpath_api/src/model/record_boundary_resource_page_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'library_licence_seats_controller_release_seat201_response.g.dart';
+part 'academic_resource_version_controller_list200_response.g.dart';
 
-/// LibraryLicenceSeatsControllerReleaseSeat201Response
+/// AcademicResourceVersionControllerList200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'library_licence_seats_controller_release_seat201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LibraryLicenceSeatsControllerReleaseSeat201Response
+abstract class AcademicResourceVersionControllerList200Response
     implements
         Built<
-          LibraryLicenceSeatsControllerReleaseSeat201Response,
-          LibraryLicenceSeatsControllerReleaseSeat201ResponseBuilder
+          AcademicResourceVersionControllerList200Response,
+          AcademicResourceVersionControllerList200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LibraryLicenceSeatDto get data;
+  RecordBoundaryResourcePageDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +36,38 @@ abstract class LibraryLicenceSeatsControllerReleaseSeat201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LibraryLicenceSeatsControllerReleaseSeat201Response._();
+  AcademicResourceVersionControllerList200Response._();
 
-  factory LibraryLicenceSeatsControllerReleaseSeat201Response([
-    void updates(LibraryLicenceSeatsControllerReleaseSeat201ResponseBuilder b),
-  ]) = _$LibraryLicenceSeatsControllerReleaseSeat201Response;
+  factory AcademicResourceVersionControllerList200Response([
+    void updates(AcademicResourceVersionControllerList200ResponseBuilder b),
+  ]) = _$AcademicResourceVersionControllerList200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LibraryLicenceSeatsControllerReleaseSeat201ResponseBuilder b,
+    AcademicResourceVersionControllerList200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LibraryLicenceSeatsControllerReleaseSeat201Response>
+  static Serializer<AcademicResourceVersionControllerList200Response>
   get serializer =>
-      _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer();
+      _$AcademicResourceVersionControllerList200ResponseSerializer();
 }
 
-class _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer
+class _$AcademicResourceVersionControllerList200ResponseSerializer
     implements
-        PrimitiveSerializer<
-          LibraryLicenceSeatsControllerReleaseSeat201Response
-        > {
+        PrimitiveSerializer<AcademicResourceVersionControllerList200Response> {
   @override
   final Iterable<Type> types = const [
-    LibraryLicenceSeatsControllerReleaseSeat201Response,
-    _$LibraryLicenceSeatsControllerReleaseSeat201Response,
+    AcademicResourceVersionControllerList200Response,
+    _$AcademicResourceVersionControllerList200Response,
   ];
 
   @override
-  final String wireName =
-      r'LibraryLicenceSeatsControllerReleaseSeat201Response';
+  final String wireName = r'AcademicResourceVersionControllerList200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LibraryLicenceSeatsControllerReleaseSeat201Response object, {
+    AcademicResourceVersionControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +78,7 @@ class _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LibraryLicenceSeatDto),
+      specifiedType: const FullType(RecordBoundaryResourcePageDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +99,7 @@ class _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LibraryLicenceSeatsControllerReleaseSeat201Response object, {
+    AcademicResourceVersionControllerList200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +114,7 @@ class _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LibraryLicenceSeatsControllerReleaseSeat201ResponseBuilder result,
+    required AcademicResourceVersionControllerList200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,8 +131,8 @@ class _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LibraryLicenceSeatDto),
-          ) as LibraryLicenceSeatDto;
+            specifiedType: const FullType(RecordBoundaryResourcePageDto),
+          ) as RecordBoundaryResourcePageDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -161,12 +158,12 @@ class _$LibraryLicenceSeatsControllerReleaseSeat201ResponseSerializer
   }
 
   @override
-  LibraryLicenceSeatsControllerReleaseSeat201Response deserialize(
+  AcademicResourceVersionControllerList200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LibraryLicenceSeatsControllerReleaseSeat201ResponseBuilder();
+    final result = AcademicResourceVersionControllerList200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

@@ -13,15 +13,34 @@ import 'package:brightpath_api/src/model/append_custody_dto.dart';
 import 'package:brightpath_api/src/model/assign_investigator_dto.dart';
 import 'package:brightpath_api/src/model/complete_action_dto.dart';
 import 'package:brightpath_api/src/model/complete_sanction_dto.dart';
+import 'package:brightpath_api/src/model/conduct_allegation_read_controller_read_allegation200_response.dart';
+import 'package:brightpath_api/src/model/conduct_appeal_controller_appeal_projection200_response.dart';
+import 'package:brightpath_api/src/model/conduct_appeal_controller_create_policy201_response.dart';
+import 'package:brightpath_api/src/model/conduct_appeal_controller_decide_appeal201_response.dart';
+import 'package:brightpath_api/src/model/conduct_appeal_controller_file_appeal201_response.dart';
+import 'package:brightpath_api/src/model/conduct_case_fact_controller_list_facts200_response.dart';
+import 'package:brightpath_api/src/model/conduct_case_fact_controller_record_fact201_response.dart';
 import 'package:brightpath_api/src/model/conduct_case_list_controller_list_cases200_response.dart';
+import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_append_custody201_response.dart';
+import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_custody200_response.dart';
+import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_disclose200_response.dart';
+import 'package:brightpath_api/src/model/conduct_evidence_custody_controller_register201_response.dart';
 import 'package:brightpath_api/src/model/conduct_fair_process_read_controller_read_fair_process200_response.dart';
 import 'package:brightpath_api/src/model/conduct_file_appeal_dto.dart';
+import 'package:brightpath_api/src/model/conduct_hearing_receipt_controller_record_receipt201_response.dart';
+import 'package:brightpath_api/src/model/conduct_intake_controller_record_allegation201_response.dart';
 import 'package:brightpath_api/src/model/conduct_measure_review_controller_review201_response.dart';
 import 'package:brightpath_api/src/model/conduct_measure_review_dto.dart';
 import 'package:brightpath_api/src/model/conduct_offline_draft_controller_validate200_response.dart';
 import 'package:brightpath_api/src/model/conduct_offline_draft_validate_dto.dart';
 import 'package:brightpath_api/src/model/conduct_outcome_obligation_controller_link_obligation201_response.dart';
 import 'package:brightpath_api/src/model/conduct_outcome_obligation_create_dto.dart';
+import 'package:brightpath_api/src/model/conduct_protective_measure_controller_list_for_incident200_response.dart';
+import 'package:brightpath_api/src/model/conduct_protective_measure_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/conduct_restoration_controller_record_restoration201_response.dart';
+import 'package:brightpath_api/src/model/conduct_restoration_controller_restoration_status200_response.dart';
+import 'package:brightpath_api/src/model/conduct_retention_controller_learner_status200_response.dart';
+import 'package:brightpath_api/src/model/conduct_retention_controller_place_hold201_response.dart';
 import 'package:brightpath_api/src/model/conduct_witness_statement_controller_list_witness_statements200_response.dart';
 import 'package:brightpath_api/src/model/create_action_dto.dart';
 import 'package:brightpath_api/src/model/create_case_fact_dto.dart';
@@ -67,9 +86,9 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>>
+  Future<Response<ConductAppealControllerFileAppeal201Response>>
   conductAllegationDecisionControllerRecordAllegationDecision({
     required String id,
     required RecordAllegationDecisionDto recordAllegationDecisionDto,
@@ -130,7 +149,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read a conduct allegation under purpose-grant minimum disclosure
@@ -145,9 +195,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAllegationReadControllerReadAllegation200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductAllegationReadControllerReadAllegation({
+  Future<Response<ConductAllegationReadControllerReadAllegation200Response>>
+  conductAllegationReadControllerReadAllegation({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -182,7 +233,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAllegationReadControllerReadAllegation200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAllegationReadControllerReadAllegation200Response,
+              ),
+            ) as ConductAllegationReadControllerReadAllegation200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAllegationReadControllerReadAllegation200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the learner projection after an appeal
@@ -197,9 +279,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerAppealProjection200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductAppealControllerAppealProjection({
+  Future<Response<ConductAppealControllerAppealProjection200Response>>
+  conductAppealControllerAppealProjection({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -234,7 +317,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerAppealProjection200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerAppealProjection200Response,
+              ),
+            ) as ConductAppealControllerAppealProjection200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerAppealProjection200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a versioned conduct policy for a school
@@ -249,9 +363,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerCreatePolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductAppealControllerCreatePolicy({
+  Future<Response<ConductAppealControllerCreatePolicy201Response>>
+  conductAppealControllerCreatePolicy({
     required CreateConductPolicyVersionDto createConductPolicyVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -300,7 +415,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerCreatePolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerCreatePolicy201Response,
+              ),
+            ) as ConductAppealControllerCreatePolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerCreatePolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Decide a filed appeal with reasons
@@ -316,9 +462,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerDecideAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductAppealControllerDecideAppeal({
+  Future<Response<ConductAppealControllerDecideAppeal201Response>>
+  conductAppealControllerDecideAppeal({
     required String id,
     required DecideAppealDto decideAppealDto,
     CancelToken? cancelToken,
@@ -370,7 +517,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerDecideAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerDecideAppeal201Response,
+              ),
+            ) as ConductAppealControllerDecideAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerDecideAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// File an appeal of a substantiated hearing finding
@@ -386,9 +564,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductAppealControllerFileAppeal({
+  Future<Response<ConductAppealControllerFileAppeal201Response>>
+  conductAppealControllerFileAppeal({
     required String id,
     required ConductFileAppealDto conductFileAppealDto,
     CancelToken? cancelToken,
@@ -443,7 +622,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List one kind of case fact, newest version first
@@ -460,9 +670,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductCaseFactControllerListFacts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductCaseFactControllerListFacts({
+  Future<Response<ConductCaseFactControllerListFacts200Response>>
+  conductCaseFactControllerListFacts({
     required String id,
     required String factKind,
     int? limit = 50,
@@ -514,7 +725,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductCaseFactControllerListFacts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductCaseFactControllerListFacts200Response,
+              ),
+            ) as ConductCaseFactControllerListFacts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductCaseFactControllerListFacts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a versioned case fact for an incident
@@ -530,9 +772,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductCaseFactControllerRecordFact201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductCaseFactControllerRecordFact({
+  Future<Response<ConductCaseFactControllerRecordFact201Response>>
+  conductCaseFactControllerRecordFact({
     required String id,
     required CreateCaseFactDto createCaseFactDto,
     CancelToken? cancelToken,
@@ -587,7 +830,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductCaseFactControllerRecordFact201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductCaseFactControllerRecordFact201Response,
+              ),
+            ) as ConductCaseFactControllerRecordFact201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductCaseFactControllerRecordFact201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List conduct cases in school leaves the caller holds grants for
@@ -699,9 +973,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductConflictCheckControllerRecord({
+  Future<Response<ConductAppealControllerFileAppeal201Response>>
+  conductConflictCheckControllerRecord({
     required RecordConflictCheckDto recordConflictCheckDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -750,7 +1025,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Build an explainable decision-support proposal (decides nothing)
@@ -844,9 +1150,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductEvidenceCustodyControllerAppendCustody201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductEvidenceCustodyControllerAppendCustody({
+  Future<Response<ConductEvidenceCustodyControllerAppendCustody201Response>>
+  conductEvidenceCustodyControllerAppendCustody({
     required String id,
     required AppendCustodyDto appendCustodyDto,
     CancelToken? cancelToken,
@@ -901,7 +1208,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductEvidenceCustodyControllerAppendCustody201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerAppendCustody201Response,
+              ),
+            ) as ConductEvidenceCustodyControllerAppendCustody201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductEvidenceCustodyControllerAppendCustody201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the custody chain and its verification
@@ -916,9 +1254,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductEvidenceCustodyControllerCustody200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductEvidenceCustodyControllerCustody({
+  Future<Response<ConductEvidenceCustodyControllerCustody200Response>>
+  conductEvidenceCustodyControllerCustody({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -953,7 +1292,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductEvidenceCustodyControllerCustody200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerCustody200Response,
+              ),
+            ) as ConductEvidenceCustodyControllerCustody200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductEvidenceCustodyControllerCustody200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Disclose protected evidence to a holder of the purpose grant
@@ -969,9 +1339,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductEvidenceCustodyControllerDisclose200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductEvidenceCustodyControllerDisclose({
+  Future<Response<ConductEvidenceCustodyControllerDisclose200Response>>
+  conductEvidenceCustodyControllerDisclose({
     required String id,
     required String digest,
     CancelToken? cancelToken,
@@ -1016,7 +1387,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductEvidenceCustodyControllerDisclose200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerDisclose200Response,
+              ),
+            ) as ConductEvidenceCustodyControllerDisclose200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductEvidenceCustodyControllerDisclose200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Register an evidence reference with its ingested custody event
@@ -1032,9 +1434,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductEvidenceCustodyControllerRegister201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductEvidenceCustodyControllerRegister({
+  Future<Response<ConductEvidenceCustodyControllerRegister201Response>>
+  conductEvidenceCustodyControllerRegister({
     required String id,
     required RegisterEvidenceDto registerEvidenceDto,
     CancelToken? cancelToken,
@@ -1089,7 +1492,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductEvidenceCustodyControllerRegister201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductEvidenceCustodyControllerRegister201Response,
+              ),
+            ) as ConductEvidenceCustodyControllerRegister201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductEvidenceCustodyControllerRegister201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read hearing fair-process receipts and finalize readiness
@@ -1189,9 +1623,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductHearingReceiptControllerRecordReceipt201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductHearingReceiptControllerRecordReceipt({
+  Future<Response<ConductHearingReceiptControllerRecordReceipt201Response>>
+  conductHearingReceiptControllerRecordReceipt({
     required String id,
     required CreateHearingReceiptDto createHearingReceiptDto,
     CancelToken? cancelToken,
@@ -1246,7 +1681,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductHearingReceiptControllerRecordReceipt201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductHearingReceiptControllerRecordReceipt201Response,
+              ),
+            ) as ConductHearingReceiptControllerRecordReceipt201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductHearingReceiptControllerRecordReceipt201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a conduct allegation (intake, never a finding)
@@ -1261,9 +1727,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductIntakeControllerRecordAllegation201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductIntakeControllerRecordAllegation({
+  Future<Response<ConductIntakeControllerRecordAllegation201Response>>
+  conductIntakeControllerRecordAllegation({
     required CreateConductAllegationDto createConductAllegationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1312,7 +1779,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductIntakeControllerRecordAllegation201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductIntakeControllerRecordAllegation201Response,
+              ),
+            ) as ConductIntakeControllerRecordAllegation201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductIntakeControllerRecordAllegation201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Assign a conflict-checked investigator to a case
@@ -1328,9 +1826,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductAppealControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductInvestigationControllerAssign({
+  Future<Response<ConductAppealControllerFileAppeal201Response>>
+  conductInvestigationControllerAssign({
     required String id,
     required AssignInvestigatorDto assignInvestigatorDto,
     CancelToken? cancelToken,
@@ -1390,7 +1889,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductAppealControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductAppealControllerFileAppeal201Response,
+              ),
+            ) as ConductAppealControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Independently review, extend or end a protective measure
@@ -1730,9 +2260,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductProtectiveMeasureControllerListForIncident200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductProtectiveMeasureControllerEscalations({
+  Future<Response<ConductProtectiveMeasureControllerListForIncident200Response>>
+  conductProtectiveMeasureControllerEscalations({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1761,7 +2292,40 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductProtectiveMeasureControllerListForIncident200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductProtectiveMeasureControllerListForIncident200Response,
+              ),
+            ) as ConductProtectiveMeasureControllerListForIncident200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ConductProtectiveMeasureControllerListForIncident200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List protective measures for one incident
@@ -1777,9 +2341,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductProtectiveMeasureControllerListForIncident200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductProtectiveMeasureControllerListForIncident({
+  Future<Response<ConductProtectiveMeasureControllerListForIncident200Response>>
+  conductProtectiveMeasureControllerListForIncident({
     required String id,
     int? limit = 50,
     CancelToken? cancelToken,
@@ -1830,7 +2395,40 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductProtectiveMeasureControllerListForIncident200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductProtectiveMeasureControllerListForIncident200Response,
+              ),
+            ) as ConductProtectiveMeasureControllerListForIncident200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      ConductProtectiveMeasureControllerListForIncident200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record an emergency protective measure
@@ -1846,9 +2444,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductProtectiveMeasureControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductProtectiveMeasureControllerRecord({
+  Future<Response<ConductProtectiveMeasureControllerRecord201Response>>
+  conductProtectiveMeasureControllerRecord({
     required String id,
     required CreateProtectiveMeasureDto createProtectiveMeasureDto,
     CancelToken? cancelToken,
@@ -1908,7 +2507,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductProtectiveMeasureControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductProtectiveMeasureControllerRecord201Response,
+              ),
+            ) as ConductProtectiveMeasureControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductProtectiveMeasureControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record the restoration of an overturned appeal decision
@@ -1924,9 +2554,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductRestorationControllerRecordRestoration201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductRestorationControllerRecordRestoration({
+  Future<Response<ConductRestorationControllerRecordRestoration201Response>>
+  conductRestorationControllerRecordRestoration({
     required String id,
     required RecordRestorationDto recordRestorationDto,
     CancelToken? cancelToken,
@@ -1981,7 +2612,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductRestorationControllerRecordRestoration201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRestorationControllerRecordRestoration201Response,
+              ),
+            ) as ConductRestorationControllerRecordRestoration201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductRestorationControllerRecordRestoration201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the decision and restoration state
@@ -1996,9 +2658,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductRestorationControllerRestorationStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductRestorationControllerRestorationStatus({
+  Future<Response<ConductRestorationControllerRestorationStatus200Response>>
+  conductRestorationControllerRestorationStatus({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2033,7 +2696,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductRestorationControllerRestorationStatus200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRestorationControllerRestorationStatus200Response,
+              ),
+            ) as ConductRestorationControllerRestorationStatus200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductRestorationControllerRestorationStatus200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Execute one reviewed retention plan with a state per copy
@@ -2114,9 +2808,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductRetentionControllerLearnerStatus200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductRetentionControllerLearnerStatus({
+  Future<Response<ConductRetentionControllerLearnerStatus200Response>>
+  conductRetentionControllerLearnerStatus({
     required String organizationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2155,7 +2850,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductRetentionControllerLearnerStatus200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRetentionControllerLearnerStatus200Response,
+              ),
+            ) as ConductRetentionControllerLearnerStatus200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductRetentionControllerLearnerStatus200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Place an append-only legal hold on an evidence item
@@ -2171,9 +2897,10 @@ class DisciplinaryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [ConductRetentionControllerPlaceHold201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> conductRetentionControllerPlaceHold({
+  Future<Response<ConductRetentionControllerPlaceHold201Response>>
+  conductRetentionControllerPlaceHold({
     required String id,
     required PlaceLegalHoldDto placeLegalHoldDto,
     CancelToken? cancelToken,
@@ -2228,7 +2955,38 @@ class DisciplinaryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    ConductRetentionControllerPlaceHold201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                ConductRetentionControllerPlaceHold201Response,
+              ),
+            ) as ConductRetentionControllerPlaceHold201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<ConductRetentionControllerPlaceHold201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read witness statements under the exact witness purpose grant

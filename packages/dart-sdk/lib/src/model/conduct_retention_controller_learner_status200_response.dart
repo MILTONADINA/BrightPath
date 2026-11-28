@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/leave_request_response_dto.dart';
+import 'package:brightpath_api/src/model/conduct_learner_status_aggregate_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'boarding_exeat_review_controller_decide_leave200_response.g.dart';
+part 'conduct_retention_controller_learner_status200_response.g.dart';
 
-/// BoardingExeatReviewControllerDecideLeave200Response
+/// ConductRetentionControllerLearnerStatus200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'boarding_exeat_review_controller_decide_leave200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class BoardingExeatReviewControllerDecideLeave200Response
+abstract class ConductRetentionControllerLearnerStatus200Response
     implements
         Built<
-          BoardingExeatReviewControllerDecideLeave200Response,
-          BoardingExeatReviewControllerDecideLeave200ResponseBuilder
+          ConductRetentionControllerLearnerStatus200Response,
+          ConductRetentionControllerLearnerStatus200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LeaveRequestResponseDto get data;
+  ConductLearnerStatusAggregateView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,41 +36,40 @@ abstract class BoardingExeatReviewControllerDecideLeave200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  BoardingExeatReviewControllerDecideLeave200Response._();
+  ConductRetentionControllerLearnerStatus200Response._();
 
-  factory BoardingExeatReviewControllerDecideLeave200Response([
-    void updates(BoardingExeatReviewControllerDecideLeave200ResponseBuilder b),
-  ]) = _$BoardingExeatReviewControllerDecideLeave200Response;
+  factory ConductRetentionControllerLearnerStatus200Response([
+    void updates(ConductRetentionControllerLearnerStatus200ResponseBuilder b),
+  ]) = _$ConductRetentionControllerLearnerStatus200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    BoardingExeatReviewControllerDecideLeave200ResponseBuilder b,
+    ConductRetentionControllerLearnerStatus200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<BoardingExeatReviewControllerDecideLeave200Response>
+  static Serializer<ConductRetentionControllerLearnerStatus200Response>
   get serializer =>
-      _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer();
+      _$ConductRetentionControllerLearnerStatus200ResponseSerializer();
 }
 
-class _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer
+class _$ConductRetentionControllerLearnerStatus200ResponseSerializer
     implements
         PrimitiveSerializer<
-          BoardingExeatReviewControllerDecideLeave200Response
+          ConductRetentionControllerLearnerStatus200Response
         > {
   @override
   final Iterable<Type> types = const [
-    BoardingExeatReviewControllerDecideLeave200Response,
-    _$BoardingExeatReviewControllerDecideLeave200Response,
+    ConductRetentionControllerLearnerStatus200Response,
+    _$ConductRetentionControllerLearnerStatus200Response,
   ];
 
   @override
-  final String wireName =
-      r'BoardingExeatReviewControllerDecideLeave200Response';
+  final String wireName = r'ConductRetentionControllerLearnerStatus200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    BoardingExeatReviewControllerDecideLeave200Response object, {
+    ConductRetentionControllerLearnerStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +80,7 @@ class _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LeaveRequestResponseDto),
+      specifiedType: const FullType(ConductLearnerStatusAggregateView),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +101,7 @@ class _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    BoardingExeatReviewControllerDecideLeave200Response object, {
+    ConductRetentionControllerLearnerStatus200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -117,7 +116,7 @@ class _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required BoardingExeatReviewControllerDecideLeave200ResponseBuilder result,
+    required ConductRetentionControllerLearnerStatus200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -134,8 +133,8 @@ class _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LeaveRequestResponseDto),
-          ) as LeaveRequestResponseDto;
+            specifiedType: const FullType(ConductLearnerStatusAggregateView),
+          ) as ConductLearnerStatusAggregateView;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -161,12 +160,12 @@ class _$BoardingExeatReviewControllerDecideLeave200ResponseSerializer
   }
 
   @override
-  BoardingExeatReviewControllerDecideLeave200Response deserialize(
+  ConductRetentionControllerLearnerStatus200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = BoardingExeatReviewControllerDecideLeave200ResponseBuilder();
+    final result = ConductRetentionControllerLearnerStatus200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

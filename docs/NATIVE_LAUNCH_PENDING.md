@@ -234,6 +234,18 @@ Firebase console):
    left in place. Decide the same way as for Android: track it (it ships inside
    the IPA) or inject it in CI from a secret.
 
+**Before placing the plist, note (2026-11-28, iOS Simulator finding):** with
+the file in the bundle, Firebase starts at launch on iOS without
+`PushProviderGate`. `firebase_core` 4.12.1's `+[FLTFirebaseCorePlugin
+sharedInstance]` (run from `registerWithRegistrar:`, which
+`GeneratedPluginRegistrant` calls from `AppDelegate.didInitializeImplicitFlutterEngine`)
+calls `[FIRApp configureWithOptions:]` whenever `[FIROptions defaultOptions]`
+finds the plist, and that starts Firebase Installations as an eager component.
+`FirebaseMessagingAutoInitEnabled=false` does not stop it. So the plist's
+presence alone breaks the "push is inert unless admitted" rule on iOS. The
+fix (how the iOS options reach Firebase only after admission) is an owner
+decision, see `docs/evidence/native/adr-012-ios-simulator-20261127.md`.
+
 Verification once done: a debug build should no longer log the line above, and
 `POST /notifications/device-token` should receive a token with
 `platform: "ios"`.

@@ -24,6 +24,11 @@ import {
 } from './session-tracking.helper';
 import { revokeAllBffSessionsInTransaction } from './web-credentials/bff-revocation.helper';
 import {
+  ownerFact,
+  recordNativeCustodyEvent,
+  recordNativeCustodyRefusal,
+} from './native-custody-audit.helper';
+import {
   SESSION_FACTS_PAGE_LIMIT,
   securityActorListDecision,
   sessionRevokeRef,
@@ -408,6 +413,11 @@ export class WebNativeSessionService {
       this.logger.warn(
         'session revoke reference did not resolve in caller scope',
       );
+      // ADR-012 F18: the refusal is recorded without the presented reference.
+      await recordNativeCustodyRefusal(
+        this.db,
+        ownerFact('REJECTED', tenantId, caller.userId, null),
+      );
       throw sessionRefNotFound();
     }
     const current =
@@ -420,7 +430,7 @@ export class WebNativeSessionService {
         await revokePortalSession(tx, caller.userId, tenantId, target.id);
       } else {
         const now = new Date();
-        await tx.user_sessions.updateMany({
+        const ended = await tx.user_sessions.updateMany({
           where: {
             id: target.id,
             user_id: caller.userId,
@@ -429,6 +439,13 @@ export class WebNativeSessionService {
           },
           data: { is_active: false, ended_at: now, updated_at: now },
         });
+        // ADR-012 F18: one custody row, in this transaction, only when this
+        // request ended the device session (a lost race is a replay: no row).
+        if (ended.count === 1)
+          await recordNativeCustodyEvent(
+            tx,
+            ownerFact('ACCEPTED', tenantId, caller.userId, target.id),
+          );
       }
       await audit(tx, caller, tenantId, 'SESSION_REVOKED', {
         surface: target.surface,

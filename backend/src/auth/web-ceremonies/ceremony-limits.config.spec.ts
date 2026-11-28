@@ -1,7 +1,10 @@
 import * as identityConfig from '../../identity/identity-ceremony.config';
+import { BffConfigError } from '../bff-config.helper';
 import {
   BFF_RECOVERY_LINK_ENV,
+  WEB_CEREMONY_BOUNDS,
   WEB_CEREMONY_ENV,
+  WebCeremonyConfigError,
   linkLifetimeMs,
   loadWebCeremonyLimits,
 } from './ceremony-limits.config';
@@ -16,6 +19,16 @@ const ENV: Record<string, string> = {
   BFF_VERIFICATION_LIMIT: '3',
   BFF_VERIFICATION_WINDOW_SECONDS: '900',
 };
+
+/** The error a call throws, or undefined when it returns. */
+function refusal(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
 
 describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -43,13 +56,80 @@ describe('loadWebCeremonyLimits (feature 05 FR-013)', () => {
 
   it.each([
     ['missing recovery link', { BFF_RECOVERY_LINK_SECONDS: undefined }],
-    ['zero recovery link', { BFF_RECOVERY_LINK_SECONDS: '0' }],
-    ['fractional recovery link', { BFF_RECOVERY_LINK_SECONDS: '1.5' }],
-    ['recovery link above 30 days', { BFF_RECOVERY_LINK_SECONDS: '2592001' }],
+    ['blank recovery link', { BFF_RECOVERY_LINK_SECONDS: '  ' }],
     ['missing claim attempts', { BFF_CEREMONY_CLAIM_ATTEMPTS: undefined }],
-    ['setup outliving the invitation', { BFF_SETUP_LINK_SECONDS: '259201' }],
   ])('returns null for %s', (_label, over) => {
     expect(loadWebCeremonyLimits({ ...ENV, ...over })).toBeNull();
+  });
+
+  // AUTH-CEREMONY-LIFETIMES: "recovery up to 3600", "claim attempts up to 5",
+  // "never setup above the invitation expiry", "never verification above 5
+  // per 15 minutes". A present value outside them, zero, or a non-integer
+  // refuses at boot with a typed error naming only that variable.
+  it.each([
+    ['zero recovery link', 'BFF_RECOVERY_LINK_SECONDS', '0'],
+    ['fractional recovery link', 'BFF_RECOVERY_LINK_SECONDS', '1.5'],
+    ['non-numeric recovery link', 'BFF_RECOVERY_LINK_SECONDS', 'abc'],
+    ['recovery link above 30 days', 'BFF_RECOVERY_LINK_SECONDS', '2592001'],
+    ['recovery link above 3600 s', 'BFF_RECOVERY_LINK_SECONDS', '3601'],
+    ['claim attempts above 5', 'BFF_CEREMONY_CLAIM_ATTEMPTS', '6'],
+    ['zero claim attempts', 'BFF_CEREMONY_CLAIM_ATTEMPTS', '0'],
+    ['verification limit above 5', 'BFF_VERIFICATION_LIMIT', '6'],
+    ['fractional verification limit', 'BFF_VERIFICATION_LIMIT', '2.5'],
+    [
+      'verification window under 15 min',
+      'BFF_VERIFICATION_WINDOW_SECONDS',
+      '899',
+    ],
+    ['zero issue limit', 'BFF_CEREMONY_ISSUE_LIMIT', '0'],
+    ['setup outliving the invitation', 'BFF_SETUP_LINK_SECONDS', '259201'],
+  ])('refuses %s at boot, naming only %s', (_label, name, raw) => {
+    const env = { ...ENV, [name]: raw };
+    const error = refusal(() => loadWebCeremonyLimits(env));
+    expect(error).toBeInstanceOf(WebCeremonyConfigError);
+    expect(error).toBeInstanceOf(BffConfigError);
+    expect((error as WebCeremonyConfigError).variable).toBe(name);
+    const message = String((error as Error).message);
+    expect(message).toContain(name);
+    // Never a value: neither its own nor any neighbour's.
+    for (const value of [raw, ...Object.values(ENV)]) {
+      expect(message).not.toContain(value);
+    }
+  });
+
+  it('refuses a present invalid value even when another value is absent', () => {
+    expect(() =>
+      loadWebCeremonyLimits({
+        ...ENV,
+        BFF_VERIFICATION_LIMIT: undefined,
+        BFF_RECOVERY_LINK_SECONDS: '3601',
+      }),
+    ).toThrow(new WebCeremonyConfigError('BFF_RECOVERY_LINK_SECONDS'));
+  });
+
+  it('accepts every value exactly at its bound', () => {
+    const limits = loadWebCeremonyLimits({
+      ...ENV,
+      BFF_RECOVERY_LINK_SECONDS: '3600',
+      BFF_CEREMONY_CLAIM_ATTEMPTS: '5',
+      BFF_VERIFICATION_LIMIT: '5',
+      BFF_VERIFICATION_WINDOW_SECONDS: '900',
+    });
+    expect(limits).toMatchObject({
+      recoveryLinkMs: 3600 * 1000,
+      claimAttempts: 5,
+      verifyLimit: 5,
+      verifyWindowMs: 900 * 1000,
+    });
+  });
+
+  it('bounds only the settings the owner decision bounds', () => {
+    expect(Object.keys(WEB_CEREMONY_BOUNDS).sort()).toEqual([
+      'ceremonyClaimAttempts',
+      'recoveryLinkSeconds',
+      'verificationLimit',
+      'verificationWindowSeconds',
+    ]);
   });
 
   it('the exported WEB_CEREMONY_ENV map is exactly the set of variables the reader requires', () => {

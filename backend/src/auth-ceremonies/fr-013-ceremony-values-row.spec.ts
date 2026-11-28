@@ -2,7 +2,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { CEREMONY_LIMITS } from '../auth/web-ceremonies/ceremony-catalogue';
 import { CeremonyBudgetStore } from '../auth/web-ceremonies/ceremony-budget.store';
 import { createCeremonyToken } from '../auth/web-ceremonies/ceremony-digest.helper';
-import { loadWebCeremonyLimits } from '../auth/web-ceremonies/ceremony-limits.config';
+import {
+  WebCeremonyConfigError,
+  loadWebCeremonyLimits,
+} from '../auth/web-ceremonies/ceremony-limits.config';
 import { createWebCeremoniesRuntime } from '../auth/web-ceremonies/web-ceremonies.runtime';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -120,7 +123,8 @@ const BFF_OTHER_ENV: Record<string, string> = {
   BFF_CEREMONY_ISSUE_WINDOW_SECONDS: '1200',
   BFF_CEREMONY_CLAIM_ATTEMPTS: '5',
   BFF_VERIFICATION_LIMIT: '4',
-  BFF_VERIFICATION_WINDOW_SECONDS: '600',
+  // Within AUTH-CEREMONY-LIFETIMES: never above 5 failures per 15 minutes.
+  BFF_VERIFICATION_WINDOW_SECONDS: '1800',
 };
 const NOW = 1_800_000_000_000;
 const PORTAL = 'https://portal.example.test';
@@ -379,19 +383,17 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
         ],
         issuesAtLimit: [1, 0],
         claimBound: 5,
-        verify: [600 * 1000, 4],
+        verify: [1800 * 1000, 4],
       },
     });
 
-    // No code default: an unconfigured, partial or setup-outlives-invitation
-    // configuration refuses before any link row or budget row is written.
+    // No code default: an unconfigured or partial configuration refuses
+    // before any link row or budget row is written.
     const refused = await Promise.all(
       [
         {},
         { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: '' },
-        { ...BFF_APPROVED_ENV, BFF_RECOVERY_LINK_SECONDS: String(31 * 86400) },
         { ...BFF_APPROVED_ENV, BFF_VERIFICATION_LIMIT: undefined },
-        { ...BFF_APPROVED_ENV, BFF_SETUP_LINK_SECONDS: '259201' },
       ].map(async (env) => {
         const limitsEnv = env as Record<string, string>;
         const b = bffRuntime(limitsEnv);
@@ -426,7 +428,7 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
       }),
     );
     expect(refused).toEqual(
-      Array(5).fill([
+      Array(3).fill([
         null,
         0,
         0,
@@ -435,6 +437,41 @@ describe('feature 05 FR-013: release-1 ceremony values are configuration', () =>
         0,
       ]),
     );
+
+    // A configured value above 30 days, outside the AUTH-CEREMONY-LIFETIMES
+    // bounds, or a setup link outliving the invitation refuses at boot: the
+    // runtime is never built, so no link or budget row can be written.
+    const bootRefused = [
+      ['BFF_RECOVERY_LINK_SECONDS', String(31 * 86400)],
+      ['BFF_RECOVERY_LINK_SECONDS', '3601'],
+      ['BFF_CEREMONY_CLAIM_ATTEMPTS', '6'],
+      ['BFF_VERIFICATION_LIMIT', '6'],
+      ['BFF_SETUP_LINK_SECONDS', '259201'],
+    ].map(([name, raw]) => {
+      const prisma = { $transaction: jest.fn(), $queryRaw: jest.fn() };
+      let refusal: unknown;
+      try {
+        createWebCeremoniesRuntime(
+          { ...bffSwitches(), ...BFF_APPROVED_ENV, [name]: raw },
+          { policy: { name: 'policy' } } as never,
+          prisma as never,
+        );
+      } catch (error) {
+        refusal = error;
+      }
+      return [
+        refusal instanceof WebCeremonyConfigError ? refusal.variable : refusal,
+        prisma.$transaction.mock.calls.length +
+          prisma.$queryRaw.mock.calls.length,
+      ];
+    });
+    expect(bootRefused).toEqual([
+      ['BFF_RECOVERY_LINK_SECONDS', 0],
+      ['BFF_RECOVERY_LINK_SECONDS', 0],
+      ['BFF_CEREMONY_CLAIM_ATTEMPTS', 0],
+      ['BFF_VERIFICATION_LIMIT', 0],
+      ['BFF_SETUP_LINK_SECONDS', 0],
+    ]);
 
     // The code constant no longer carries any of the five values.
     expect(Object.keys(CEREMONY_LIMITS).sort()).toEqual([

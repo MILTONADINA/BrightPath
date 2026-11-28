@@ -152,3 +152,63 @@ What changed:
   files these tests fail (`absent from the generated bff.env:
   BFF_RECOVERY_LINK_SECONDS`, `not named in deploy/selfhost/README.md:
   BFF_RECOVERY_LINK_SECONDS`); with the change: `ℹ pass 39`, `ℹ fail 0`.
+
+## Follow-up 2 (2026-11-28): validated bounds (CTO decision under the owner's delegation; deny by default)
+
+Answers the second open question above: yes. Decision lines relied on
+(`OWNER_DECISIONS_2026-10-07.md:662`, AUTH-CEREMONY-LIFETIMES): "Staging may
+move only these, and only on measurements: recovery up to 3600 if p95 delivery
+time to Gmail, Outlook and the school's own mailboxes exceeds 10 minutes;
+claim attempts up to 5 if more than 5 percent of first-time setups burn a link
+on provider rejection; never setup above the invitation expiry; never
+verification above 5 per 15 minutes."
+
+`ceremony-limits.config.ts` `WEB_CEREMONY_BOUNDS`:
+
+- `BFF_RECOVERY_LINK_SECONDS` at most 3600 ("recovery up to 3600").
+- `BFF_CEREMONY_CLAIM_ATTEMPTS` at most 5 ("claim attempts up to 5").
+- `BFF_VERIFICATION_LIMIT` at most 5 and `BFF_VERIFICATION_WINDOW_SECONDS` at
+  least 900 ("never verification above 5 per 15 minutes": a limit of 5 counted
+  over a shorter window would admit more than 5 in some 15 minutes, so the
+  window floor is part of that same bound).
+- `BFF_SETUP_LINK_SECONDS` never above `BFF_INVITATION_EXPIRY_SECONDS`: the
+  existing identity-reader cross-check, now a boot refusal here.
+- No bound for `BFF_CEREMONY_ISSUE_LIMIT`, `BFF_CEREMONY_ISSUE_WINDOW_SECONDS` or
+  `BFF_INVITATION_EXPIRY_SECONDS`: the decision states no ceiling for them, so
+  none is added (see open question below).
+
+Behaviour: an ABSENT value still yields null (the stores refuse with the
+generic 503, unchanged). A PRESENT value that is zero, not an integer, above
+30 days, or outside its bound now refuses at boot: `loadWebCeremonyLimits`
+throws `WebCeremonyConfigError` (a `BffConfigError`, like the runtime's other
+boot refusals) whose `variable` and message name only that variable, never its
+value or a neighbour's; `createWebCeremoniesRuntime` therefore throws before
+any store exists. A present invalid value is refused even when another value
+is absent.
+
+Test changes, each an input or outcome change, no assertion removed:
+`ceremony-limits.config.spec.ts` moves the zero / fractional / above-30-days /
+setup-outlives-invitation cases from "returns null" to "refuses at boot,
+naming only <variable>" and adds the bound cases and the at-bound acceptance;
+`fr-013-ceremony-values-row.spec.ts` moves its above-30-days and
+setup-outlives-invitation inputs from the null list (now 3 cases) to a
+boot-refusal list (5 cases: those two plus recovery 3601, claim attempts 6,
+verification 6) asserting the named variable and zero Prisma calls, and its
+"other" configuration uses a 1800 s verification window instead of 600 s (4
+per 600 s would exceed 5 per 15 minutes and is now refused).
+
+Mutation results (run in this session):
+
+- M1 `recoveryLinkSeconds` bound removed: `Tests:       4 failed, 18 passed, 22 total`.
+- M2 the `max` comparison removed (claim attempts and verification limit
+  ceilings): `Tests:       5 failed, 17 passed, 22 total`.
+- M3 the verification-window floor removed (config spec only): `Tests:       1 failed, 20 passed, 21 total`.
+- Restored (byte-identical, `cmp`): `Tests:       22 passed, 22 total`.
+
+Open question (not decided here): the identity reader
+(`identity/identity-ceremony.config.ts`, invitation issue and contact-change
+proof) reads `BFF_CEREMONY_CLAIM_ATTEMPTS` / `BFF_VERIFICATION_LIMIT` without
+these bounds; and "Staging may move only these" could be read as fixing the
+issuance values at 3 per 3600 s. Should both readers enforce one bound table,
+and should the issuance values be pinned? Yes for either needs an owner or CTO
+call; this change bounds only what the decision states as a bound.

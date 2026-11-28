@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { EvaluatePrerequisitesDto } from './dto/tertiary-prerequisite-evaluation.dto';
 import { UniversityPrerequisiteEvaluationService } from './university-prerequisite-evaluation.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryPrerequisiteEvaluationView } from './dto/university-tertiary-registration-response.dto';
 
 /** Route access only; the TERTIARY_PREREQUISITE_EVALUATE capability is the authority. */
 const PREREQUISITE_ROUTE_ROLES = [
@@ -50,7 +51,11 @@ export class TertiaryPrerequisiteEvaluationController {
     summary:
       'Evaluate a learner against the prerequisites of a course version and record the explainable decision (FR-006)',
   })
-  @ApiResponse({ status: 200, description: 'Decision recorded or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryPrerequisiteEvaluationView,
+    description: 'Decision recorded or replayed',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,

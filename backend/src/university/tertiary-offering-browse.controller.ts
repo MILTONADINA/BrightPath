@@ -12,6 +12,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { BrowseOfferingsQueryDto } from './dto/tertiary-offering-browse.dto';
 import { UniversityOfferingBrowseService } from './university-offering-browse.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryOfferingBrowseView } from './dto/university-tertiary-response.dto';
 
 /**
  * Route access only. A learner reads their own record; any other caller is an
@@ -42,7 +43,11 @@ export class TertiaryOfferingBrowseController {
     summary:
       'Browse the published offerings of a learner programme and period by policy categories (FR-022)',
   })
-  @ApiResponse({ status: 200, description: 'A page of published offerings' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryOfferingBrowseView,
+    description: 'A page of published offerings',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,

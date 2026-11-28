@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
@@ -8,6 +8,20 @@ import type {
   IdentityInvitationIssuedDto,
   IdentityInvitationRevokeDto,
 } from './dto/identity-invitation.dto';
+
+const reused = () =>
+  new DomainException(
+    ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
+    'This intent was already used for a different request',
+  );
+
+/** G4.3: `identity_invitations_revoke_intent_key` refused a second binding. */
+function isRevokeIntentTaken(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
 
 const changed = () =>
   new DomainException(
@@ -19,12 +33,14 @@ const changed = () =>
  * BP-INVITATION-REVOKE-001: revoke one pending invitation (compare-and-set,
  * audited in the same transaction), ZERO_OR_ONE per revoke intent.
  *
- * G4.3 / INV-CONC-001 / INV-CONC-008: `revoke_intent_id` has no unique index,
- * so the database alone cannot bind one intent to one effect. A transaction
- * lock on (tenant, intent) orders same-intent contenders: the waiter reads only
- * after the winner commits, so a concurrent retry replays the first outcome
- * instead of losing the CAS, and an intent already spent on ANOTHER invitation
- * is refused as a reused key instead of revoking a second invitation.
+ * G4.3 / INV-CONC-001 / INV-CONC-008: a transaction lock on (tenant, intent)
+ * orders same-intent contenders: the waiter reads only after the winner
+ * commits, so a concurrent retry replays the first outcome instead of losing
+ * the CAS, and an intent already spent on ANOTHER invitation is refused as a
+ * reused key instead of revoking a second invitation. The partial unique index
+ * `identity_invitations_revoke_intent_key` (migration 20261127120000) makes the
+ * database the arbiter for any writer that skips the lock: its violation is
+ * the same reused-key refusal, and the transaction writes nothing.
  */
 export function revokeIdentityInvitation(
   prisma: Pick<PrismaClient, '$transaction'>,
@@ -45,12 +61,7 @@ export function revokeIdentityInvitation(
         },
         select: { id: true },
       });
-      if (spent) {
-        throw new DomainException(
-          ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
-          'This intent was already used for a different request',
-        );
-      }
+      if (spent) throw reused();
       const row = await tx.identity_invitations.findFirst({
         where: {
           id: invitationId,
@@ -85,22 +96,26 @@ export function revokeIdentityInvitation(
         throw changed();
       }
       const next = row.version + 1;
-      const updated = await tx.identity_invitations.updateMany({
-        where: {
-          id: row.id,
-          tenant_id: ctx.tenantId,
-          state: 'pending',
-          version: row.version,
-        },
-        data: {
-          state: 'revoked',
-          revoked_at: ctx.now,
-          revoked_by: ctx.actorUserId,
-          revoke_intent_id: body.intent_id,
-          version: next,
-          updated_at: ctx.now,
-        },
-      });
+      const updated = await tx.identity_invitations
+        .updateMany({
+          where: {
+            id: row.id,
+            tenant_id: ctx.tenantId,
+            state: 'pending',
+            version: row.version,
+          },
+          data: {
+            state: 'revoked',
+            revoked_at: ctx.now,
+            revoked_by: ctx.actorUserId,
+            revoke_intent_id: body.intent_id,
+            version: next,
+            updated_at: ctx.now,
+          },
+        })
+        .catch((error: unknown) => {
+          throw isRevokeIntentTaken(error) ? reused() : error;
+        });
       if (updated.count !== 1) throw changed();
       await tx.audit_logs.create({
         data: {

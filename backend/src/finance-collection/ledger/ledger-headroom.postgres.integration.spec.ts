@@ -552,8 +552,15 @@ describePg(
       const refused = [rev, alloc].find(
         (r): r is PromiseRejectedResult => r.status === 'rejected',
       );
+      // The lock orders the two writers; the loser's refusal depends on which
+      // one won. An allocation that commits first leaves 300.00 unallocated,
+      // so the 700.00 reversal (no unwind plan) is refused as needing an
+      // unwind; a reversal that commits first leaves no headroom to allocate.
       expect(refused?.reason).toMatchObject({
-        code: 'FINANCE.HEADROOM.EXCEEDED',
+        code:
+          alloc.status === 'fulfilled'
+            ? 'FINANCE.REVERSAL.UNWIND_REQUIRED'
+            : 'FINANCE.HEADROOM.EXCEEDED',
       });
       const used = await pool.query<{ allocated: string; reversed: string }>(
         `SELECT

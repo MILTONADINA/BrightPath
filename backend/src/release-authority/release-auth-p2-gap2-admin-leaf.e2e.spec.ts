@@ -333,6 +333,34 @@ function expectRefused(res: request.Response) {
   expect(res.body.code).toBe('RELEASE_AUTHORITY_UNAVAILABLE');
 }
 
+// Independent verification (p2-gap2-admin-leaf-school-verification-20261128.md):
+// every refusal is told apart by the gate's recorded reason (which check
+// refused), so a leaf-less refusal cannot pass for a cohort refusal or vice
+// versa; a refusal outside the gate pins that the gate recorded none.
+function reasonsOf(run: () => Promise<unknown>): Promise<string[]> {
+  const deny = jest.spyOn(ReleaseAuthorityGate.prototype, 'deny');
+  return run().then(
+    () => {
+      const reasons = deny.mock.calls.map(([reason]) => reason);
+      deny.mockRestore();
+      return reasons;
+    },
+    (error: unknown) => {
+      deny.mockRestore();
+      throw error;
+    },
+  );
+}
+
+/** The request is refused 503 by the gate, for exactly `reason`. */
+async function expectRefusedFor(
+  reason: string,
+  send: () => PromiseLike<request.Response>,
+): Promise<void> {
+  const reasons = await reasonsOf(async () => expectRefused(await send()));
+  expect(reasons).toEqual([reason]);
+}
+
 describe('P2 gap 2: invited administrators through the real paths (fixture facts)', () => {
   it('each administrator holds exactly one live SCHOOL grant written by acceptance, no user_roles row and no profile school', () => {
     for (const [id, tenant, school] of [
@@ -391,7 +419,14 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
   });
 
   it('a sibling school of the same tenant: its assessment is refused 404 (school predicate), nothing disclosed', async () => {
-    const res = await published(app, ASSESS_A2);
+    let res: request.Response | undefined;
+    // The gate admits (no recorded refusal): the handler's school predicate refuses.
+    expect(
+      await reasonsOf(async () => {
+        res = await published(app, ASSESS_A2);
+      }),
+    ).toEqual([]);
+    if (!res) throw new Error('no response');
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('GRADE.ASSESSMENT.NOT_FOUND');
     expect(JSON.stringify(res.body)).not.toContain('17.5');
@@ -399,14 +434,15 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
 
   it('the sibling school administrator (same tenant, its own leaf) is refused: no cohort profile for its school', async () => {
     session.subject = ADMIN_S2;
-    expectRefused(await published(app, ASSESS_A2));
-    expectRefused(await published(app, ASSESS_A));
+    // It resolves its own leaf; profile selection finds no manifest for it.
+    await expectRefusedFor('NO_MATCH', () => published(app, ASSESS_A2));
+    await expectRefusedFor('NO_MATCH', () => published(app, ASSESS_A));
   });
 
   it('another tenant: its administrator is refused for its own and for the cohort school assessment', async () => {
     session.subject = ADMIN_TB;
-    expectRefused(await published(app, ASSESS_B));
-    expectRefused(await published(app, ASSESS_A));
+    await expectRefusedFor('NO_MATCH', () => published(app, ASSESS_B));
+    await expectRefusedFor('NO_MATCH', () => published(app, ASSESS_A));
   });
 
   it('a client-supplied tenant, school or principal is ignored', async () => {
@@ -427,18 +463,22 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
     ]);
     expect((await forged(ASSESS_A2)).status).toBe(404);
     session.subject = ADMIN_S2;
-    const claimed = await published(app, ASSESS_A)
-      .set('x-tenant-id', TENANT_A)
-      .set('x-school-id', SCHOOL_A)
-      .set('x-user-id', ADMIN_S1);
-    expectRefused(claimed);
+    // The forged headers name the cohort school; the server-derived leaf
+    // (ADMIN_S2's own school) still has no manifest.
+    await expectRefusedFor('NO_MATCH', () =>
+      published(app, ASSESS_A)
+        .set('x-tenant-id', TENANT_A)
+        .set('x-school-id', SCHOOL_A)
+        .set('x-user-id', ADMIN_S1),
+    );
   });
 
   it('an operation outside the signed profile (compiled, omitted) is refused', async () => {
-    const res = await request(app.getHttpServer())
-      .get(`/api/v1/academic-publication/grades/history/${LEARNER_A}`)
-      .query({ assessment_id: ASSESS_A });
-    expectRefused(res);
+    await expectRefusedFor('NOT_ENABLED', () =>
+      request(app.getHttpServer())
+        .get(`/api/v1/academic-publication/grades/history/${LEARNER_A}`)
+        .query({ assessment_id: ASSESS_A }),
+    );
   });
 
   it('a revoked grant and an expired grant resolve no leaf: refused', async () => {
@@ -449,11 +489,15 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
       grant_id: grant.id,
       created_at: new Date(),
     });
-    expectRefused(await published(app, ASSESS_A));
+    await expectRefusedFor('EXECUTION_IDENTITY_UNRESOLVED', () =>
+      published(app, ASSESS_A),
+    );
     db.access_grant_revocations.rows.pop();
     const effectiveTo = grant.effective_to;
     grant.effective_to = new Date(Date.now() - 1000);
-    expectRefused(await published(app, ASSESS_A));
+    await expectRefusedFor('EXECUTION_IDENTITY_UNRESOLVED', () =>
+      published(app, ASSESS_A),
+    );
     grant.effective_to = effectiveTo;
     expect((await published(app, ASSESS_A)).status).toBe(200);
   });
@@ -462,29 +506,13 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
     const profile = profileOf(ADMIN_S1);
     profile.organization_id = SCHOOL_A2;
     try {
-      expectRefused(await published(app, ASSESS_A));
+      await expectRefusedFor('EXECUTION_IDENTITY_UNRESOLVED', () =>
+        published(app, ASSESS_A),
+      );
     } finally {
       profile.organization_id = null;
     }
   });
-
-  // Independent verification (p2-gap2-admin-leaf-school-verification-20261128.md):
-  // the refusals above are told apart by the gate's recorded reason, so a
-  // leaf-less refusal cannot pass for a cohort refusal or vice versa.
-  function reasonsOf(run: () => Promise<unknown>): Promise<string[]> {
-    const deny = jest.spyOn(ReleaseAuthorityGate.prototype, 'deny');
-    return run().then(
-      () => {
-        const reasons = deny.mock.calls.map(([reason]) => reason);
-        deny.mockRestore();
-        return reasons;
-      },
-      (error: unknown) => {
-        deny.mockRestore();
-        throw error;
-      },
-    );
-  }
 
   it('verification: a revoked grant is refused at the execution identity (no leaf), not later', async () => {
     const grant = grantOf(ADMIN_S1);
@@ -554,14 +582,22 @@ describe('P2 gap 2: production mode, marked practice stack, good STAGED cohort p
     'a %s profile serves nothing',
     async (variant) => {
       resetRelease(variant);
-      expectRefused(await published(app, ASSESS_A));
+      // trustedSelectable drops the profile, so no trusted profile enables
+      // the operation at admission (the gate's NOT_ENABLED, before any leaf).
+      await expectRefusedFor('NOT_ENABLED', () => published(app, ASSESS_A));
     },
   );
 
   it('no session is refused before any data', async () => {
     session.subject = null;
-    const res = await published(app, ASSESS_A);
-    expect(res.status).toBe(401);
+    let res: request.Response | undefined;
+    // Authentication refuses before the gate: the gate records no refusal.
+    expect(
+      await reasonsOf(async () => {
+        res = await published(app, ASSESS_A);
+      }),
+    ).toEqual([]);
+    expect(res?.status).toBe(401);
   });
 });
 
@@ -574,7 +610,10 @@ describe('P2 gap 2: the same administrator on a stack that is not a marked pract
   it('an unmarked stack installs nothing and refuses; the probe stays up', async () => {
     const app = await bootApp({ [PRACTICE_STACK_MARKER]: undefined });
     try {
-      expectRefused(await published(app, ASSESS_A));
+      // Nothing was installed: the gate refuses at the boot policy.
+      await expectRefusedFor('BOOT_POLICY_NOT_INSTALLED', () =>
+        published(app, ASSESS_A),
+      );
       expect(
         (await request(app.getHttpServer()).get('/api/v1/health')).status,
       ).toBe(200);

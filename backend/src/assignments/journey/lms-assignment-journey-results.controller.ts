@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import {
@@ -11,10 +22,11 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
-import { requestActorId, requestTenantId } from '../../common/request-identity';
 import { LMS_JOURNEY_OPERATION } from './lms-assignment-journey.operations';
-import { LmsJourneyAdmissionGuard, LmsJourneyOperationRoute } from './lms-assignment-journey-admission.guard';
-import { noStore, replayAware } from './lms-assignment-journey-http.helper';
+import {
+  LmsJourneyAdmissionGuard,
+  LmsJourneyOperationRoute,
+} from './lms-assignment-journey-admission.guard';
 import { LmsAssignmentResultService } from './lms-assignment-result.service';
 import { LmsAssignmentGraderList } from './lms-assignment-grader-list.helper';
 import {
@@ -23,12 +35,16 @@ import {
   LmsAssignmentJourneyPageQueryDto,
   LmsAssignmentJourneyRecordResultDto,
 } from '../dto/lms-assignment-journey.dto';
+import * as routes from './lms-assignment-journey-results-routes.helper';
 
 /** Feature 64 grader routes: versioned results and their lineage (US-64.3). */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiResponse({ status: 404, description: 'Not found or RELEASE.OPERATION.DISABLED' })
+@ApiResponse({
+  status: 404,
+  description: 'Not found or RELEASE.OPERATION.DISABLED',
+})
 @Controller('assignments')
 @UseGuards(SupabaseGuard, LmsJourneyAdmissionGuard)
 export class LmsAssignmentJourneyResultsController {
@@ -40,43 +56,72 @@ export class LmsAssignmentJourneyResultsController {
   @Get(':id/attempts')
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Grader attempt list of an assignment (scoped, paginated, minimum learner fields)' })
-  @ApiResponse({ status: 200, type: LmsAssignmentJourneyGraderAttemptPageDto, description: 'Cursor page of attempts' })
-  @ApiResponse({ status: 404, description: 'LMS.ASSIGNMENT.NOT_FOUND: stale assignment, revoked grant or other school' })
+  @ApiOperation({
+    summary:
+      'Grader attempt list of an assignment (scoped, paginated, minimum learner fields)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: LmsAssignmentJourneyGraderAttemptPageDto,
+    description: 'Cursor page of attempts',
+  })
+  @ApiResponse({
+    status: 404,
+    description:
+      'LMS.ASSIGNMENT.NOT_FOUND: stale assignment, revoked grant or other school',
+  })
   attempts(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: LmsAssignmentJourneyGraderAttemptQueryDto,
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<LmsAssignmentJourneyGraderAttemptPageDto> {
-    noStore(res);
-    return this.graderList.list(requestTenantId(req), requestActorId(req), id, query);
+    return routes.attempts(this.graderList, id, query, req, res);
   }
 
   @Post('submissions/:attemptId/results')
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'Durable idempotency key' })
-  @ApiOperation({ summary: 'Record marks and feedback as a new result version' })
-  @ApiResponse({ status: 201, description: '{ resultId, resultVersion, state }' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'Durable idempotency key',
+  })
+  @ApiOperation({
+    summary: 'Record marks and feedback as a new result version',
+  })
+  @ApiResponse({
+    status: 201,
+    description: '{ resultId, resultVersion, state }',
+  })
   @ApiResponse({ status: 200, description: 'Replay of the same intent' })
-  @ApiResponse({ status: 403, description: 'LMS.ASSIGNMENT.CAPABILITY_REQUIRED' })
-  @ApiResponse({ status: 409, description: 'STALE_BASE_RESULT, POLICY_REQUIRED or INTENT_REUSED' })
-  @ApiResponse({ status: 422, description: 'LMS.ASSIGNMENT.SCORE_OUT_OF_RANGE' })
+  @ApiResponse({
+    status: 403,
+    description: 'LMS.ASSIGNMENT.CAPABILITY_REQUIRED',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'STALE_BASE_RESULT, POLICY_REQUIRED or INTENT_REUSED',
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'LMS.ASSIGNMENT.SCORE_OUT_OF_RANGE',
+  })
   async record(
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
     @Body() dto: LmsAssignmentJourneyRecordResultDto,
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const outcome = await this.results.record(requestTenantId(req), requestActorId(req), attemptId, dto);
-    return replayAware(res, outcome);
+    return routes.record(this.results, attemptId, dto, req, res);
   }
 
   @Get('submissions/:attemptId/results')
   @LmsJourneyOperationRoute(LMS_JOURNEY_OPERATION.RECORD_RESULT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Result version lineage of an attempt, newest first' })
+  @ApiOperation({
+    summary: 'Result version lineage of an attempt, newest first',
+  })
   @ApiResponse({ status: 200, description: 'Page of result versions' })
   history(
     @Param('attemptId', ParseUUIDPipe) attemptId: string,
@@ -84,7 +129,6 @@ export class LmsAssignmentJourneyResultsController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ) {
-    noStore(res);
-    return this.results.history(requestTenantId(req), requestActorId(req), attemptId, query);
+    return routes.history(this.results, attemptId, query, req, res);
   }
 }

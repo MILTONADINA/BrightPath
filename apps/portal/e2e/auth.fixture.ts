@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, type Browser, type BrowserContext, type Page, type Request, type TestInfo } from '@playwright/test';
 import {
   answersSignInChallenge,
   parseSeedCredentials,
@@ -11,6 +11,7 @@ import {
   type AuthCredentials,
   type AuthPrincipal,
 } from './auth-principals';
+import { dropSessionState, keepSessionState, readSessionCookies, specOf } from './session-state';
 import { freshTotp } from './totp';
 
 /**
@@ -85,7 +86,9 @@ export async function submitPasswordSignIn(page: Page, principal: AuthPrincipal)
   const passwordInput = page.locator('#password, input[type="password"]').first();
   const submitBtn = page.getByRole('button', { name: /^sign in$/i });
 
-  await emailInput.waitFor({ timeout: 10_000 });
+  // The first /auth load of a run builds the whole SPA cache; on a loaded host it took longer than 10 s (staging run 4,
+  // full-admissions-academics run-105101), so the form gets the same 30 s budget as the other sign-in steps.
+  await emailInput.waitFor({ timeout: 30_000 });
   await emailInput.fill(pair.email);
   await passwordInput.fill(pair.password);
   await submitBtn.click();
@@ -173,23 +176,24 @@ type AuthFixtures = {
 };
 
 /**
- * One password sign-in per principal per worker. The backend charges a durable password-login budget
- * (FR-002: 5 per identifier per 900 s, answering a generic 429), and a list A run would otherwise sign the
- * shared administrator in more often than that. Later journeys restore the session cookie into their own fresh
+ * One password sign-in per principal per spec file. The backend charges a durable password-login budget
+ * (FR-002: 5 per identifier per 900 s, answering a generic 429), and a run would otherwise sign the shared
+ * administrator in more often than that. Later journeys restore the session cookie into their own fresh
  * context; the portal re-reads its in-memory CSRF proof from GET /auth/web-session/status on load
  * (lib/web-session/csrf-proof.ts), which restoredSession() triggers the same way a user's own load does by
  * navigating to /auth. The policy (which principals share, and which journeys opt out) lives in
  * auth-principals.ts (usesSharedSession).
  *
- * The reused state is the browser's own cookie jar, held in this worker's memory: no credential, cookie or
- * storage-state file is ever written to the repo, the output dir or a log, so teardown has nothing to delete.
- * A restored session that the server no longer accepts (revoked, expired) falls back to a fresh sign-in.
+ * The reused state is held twice: in this worker's memory (sessionByPrincipal) and as the principal's Playwright
+ * storage state for this spec file under the Playwright output directory (session-state.ts). Playwright replaces
+ * the worker after every failed test, so memory alone lost the session at each failure and the next journey signed
+ * in again (third staging run: nine full-school-ops-b journeys starved). The new worker of the same file restores
+ * the kept state instead. No credential, cookie or state path is ever printed; the output directory is git-ignored
+ * and emptied by Playwright at the start of every run. A restored session that the server no longer accepts
+ * (revoked, expired) is dropped and falls back to a fresh sign-in.
  *
- * One worker is one spec file, so the count that matters is the number of FILES that use a principal, not the
- * number of journeys: a list A run that gave every journey its own file would spend one sign-in per file and
- * exhaust the budget. That is why a principal's list A journeys are grouped into few files (list-a-audit.ts
- * and list-a-sessions.ts are declared by list-a-attendance.spec.ts and list-a-learners.spec.ts), and why
- * `harness.check.ts` fails when a fourth file starts signing the shared administrator in.
+ * Every sign-in this fixture performs prints one `[bff-login]` line per BFF login call (principal and spec file
+ * only), so a run log counts the sign-ins per role per file.
  */
 type SessionCookies = Awaited<ReturnType<BrowserContext['cookies']>>;
 const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
@@ -201,44 +205,78 @@ const sessionByPrincipal = new Map<AuthPrincipal, SessionCookies>();
  */
 export function forgetSession(principal: AuthPrincipal): void {
   sessionByPrincipal.delete(principal);
+  dropSessionState(base.info(), principal);
 }
 
-async function restoredSession(page: Page, principal: AuthPrincipal): Promise<boolean> {
-  const cookies = sessionByPrincipal.get(principal);
+function keptCookies(testInfo: TestInfo, principal: AuthPrincipal): SessionCookies | null {
+  return sessionByPrincipal.get(principal) ?? readSessionCookies(testInfo, principal);
+}
+
+async function restoredSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo): Promise<boolean> {
+  const cookies = keptCookies(testInfo, principal);
   if (!cookies) return false;
   await page.context().addCookies(cookies);
   // /auth forwards a signed-in session to the role home (the same landing a fresh sign-in waits for); '/' does not.
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
   try {
     await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 15_000 });
-    await signedInShell(page).waitFor({ state: 'visible', timeout: 15_000 });
+    // The BFF is the authority on whether the restored cookie is a live session (200 signed in, 401 not). A shell
+    // element alone is not: a principal whose home route is absent from this build (/parent/home, /student/home in a
+    // release build, release-profile-routes.ts) lands on the not-found page, which has no shell, while signed in.
+    const status = await page.evaluate(async () => (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).status);
+    if (status !== 200) throw new Error(`web-session status ${status}`);
+    // Let the landing settle before the journey navigates (the shell, where the home route renders one).
+    await signedInShell(page).waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
   } catch {
     // Evidence for the run log only: which principal and where the restore landed (no cookie, no credential).
     console.warn(`session restore refused for ${principal}; landed on ${new URL(page.url()).pathname}`);
     sessionByPrincipal.delete(principal);
+    dropSessionState(testInfo, principal);
     await page.context().clearCookies();
     return false;
   }
   return !new URL(page.url()).pathname.startsWith('/auth');
 }
 
+/** Signs in through the form and prints one run-log line per BFF login call the sign-in makes. */
+async function countedSignIn(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
+  const spec = specOf(testInfo);
+  const onRequest = (request: Request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/auth/web-session/login')) {
+      console.log(`[bff-login] principal=${principal} spec=${spec}`);
+    }
+  };
+  page.on('request', onRequest);
+  try {
+    await loginViaUI(page, principal);
+  } finally {
+    page.off('request', onRequest);
+  }
+}
+
+async function keepSession(page: Page, principal: AuthPrincipal, testInfo: TestInfo) {
+  const cookies = await page.context().cookies().catch(() => null);
+  if (!cookies || cookies.length === 0) return;
+  sessionByPrincipal.set(principal, cookies);
+  await keepSessionState(page.context(), testInfo, principal).catch(() => undefined);
+}
+
 async function authenticatedPage(
   page: Page,
   use: (page: Page) => Promise<void>,
   principal: AuthPrincipal,
-  journeySignsInFresh: boolean,
+  options: AuthOptions,
+  testInfo: TestInfo,
 ) {
-  const reuse = usesSharedSession(principal, journeySignsInFresh);
-  if (!(reuse && (await restoredSession(page, principal)))) {
-    await loginViaUI(page, principal);
-    if (reuse) sessionByPrincipal.set(principal, await page.context().cookies());
+  const reuse = usesSharedSession(principal, options.freshSignIn, options.readOnlyJourneys);
+  if (!(reuse && (await restoredSession(page, principal, testInfo)))) {
+    await countedSignIn(page, principal, testInfo);
+    if (reuse) await keepSession(page, principal, testInfo);
   }
   await use(page);
   // The BFF may rotate the session cookie during a journey (refresh); keep the latest one for the next journey.
-  if (reuse && sessionByPrincipal.has(principal)) {
-    const latest = await page.context().cookies().catch(() => null);
-    if (latest && latest.length > 0) sessionByPrincipal.set(principal, latest);
-  }
+  // A journey that ended the session called forgetSession, so nothing is kept for it.
+  if (reuse && keptCookies(testInfo, principal)) await keepSession(page, principal, testInfo);
 }
 
 /**
@@ -259,13 +297,14 @@ const SIGN_IN_FIXTURE_TIMEOUT_MS = 75_000;
 async function separateContextPage(
   browser: Browser,
   baseURL: string | undefined,
-  freshSignIn: boolean,
+  options: AuthOptions,
   principal: AuthPrincipal,
   use: (page: Page) => Promise<void>,
+  testInfo: TestInfo,
 ): Promise<void> {
   const context = await browser.newContext({ baseURL });
   try {
-    await authenticatedPage(await context.newPage(), use, principal, freshSignIn);
+    await authenticatedPage(await context.newPage(), use, principal, options, testInfo);
   } finally {
     await context.close();
   }
@@ -275,37 +314,55 @@ async function separateContextPage(
  * `freshSignIn` opts one journey (or one describe) out of the shared session: it then signs in for itself and
  * never stores, replaces or ends the session the other journeys reuse. Journeys whose subject is the sign-in
  * ceremony declare it, e.g. `test.use({ freshSignIn: true })`.
+ *
+ * `readOnlyJourneys` opts a describe IN for a principal that otherwise always signs in fresh (auth-principals.ts
+ * FRESH_SIGN_IN_PRINCIPALS): its journeys only read, never elevate and never end the session, so no elevation can
+ * carry from one into the next.
  */
-type AuthOptions = { freshSignIn: boolean };
+type AuthOptions = { freshSignIn: boolean; readOnlyJourneys: boolean };
 
 export const test = base.extend<AuthFixtures & AuthOptions>({
   freshSignIn: [false, { option: true }],
-  authedPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'default', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  adminPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'admin', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  teacherPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'teacher', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  parentPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'parent', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  studentPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'student', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  financePage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'finance', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  financeApproverPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'financeApprover', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  stepupPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'stepup', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  operatorPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'operator', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  guardianPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'guardian', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  payerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'payer', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  learnerPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'learner', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
-  seededAdminPage: [async ({ page, freshSignIn }, use) => authenticatedPage(page, use, 'seededAdmin', freshSignIn), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  readOnlyJourneys: [false, { option: true }],
+  authedPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'default', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  adminPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'admin', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  teacherPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'teacher', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  parentPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'parent', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  studentPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'student', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  financePage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'finance', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  financeApproverPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'financeApprover', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  stepupPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'stepup', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  operatorPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'operator', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  guardianPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'guardian', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  payerPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'payer', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  learnerPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'learner', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
+  seededAdminPage: [async ({ page, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      authenticatedPage(page, use, 'seededAdmin', { freshSignIn, readOnlyJourneys }, testInfo), { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS }],
   adminSeparatePage: [
-    async ({ browser, baseURL, freshSignIn }, use) =>
-      separateContextPage(browser, baseURL, freshSignIn, 'admin', use),
+    async ({ browser, baseURL, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      separateContextPage(browser, baseURL, { freshSignIn, readOnlyJourneys }, 'admin', use, testInfo),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
   relationshipAdminSeparatePage: [
-    async ({ browser, baseURL, freshSignIn }, use) =>
-      separateContextPage(browser, baseURL, freshSignIn, 'relationshipAdmin', use),
+    async ({ browser, baseURL, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      separateContextPage(browser, baseURL, { freshSignIn, readOnlyJourneys }, 'relationshipAdmin', use, testInfo),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
   gradeApproverPage: [
-    async ({ browser, baseURL, freshSignIn }, use) =>
-      separateContextPage(browser, baseURL, freshSignIn, 'gradeApprover', use),
+    async ({ browser, baseURL, freshSignIn, readOnlyJourneys }, use, testInfo) =>
+      separateContextPage(browser, baseURL, { freshSignIn, readOnlyJourneys }, 'gradeApprover', use, testInfo),
     { timeout: SIGN_IN_FIXTURE_TIMEOUT_MS },
   ],
 });

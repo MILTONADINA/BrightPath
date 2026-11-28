@@ -131,7 +131,7 @@ describe('FR-003 department operations absent from the release profile', () => {
     jest.clearAllMocks();
   });
 
-  it('NOT_PROVEN: BP-BLUEPRINT-0160-001 FR-003 navigation absence is not asserted in this backend test, OpenAPI absence is shown only for a document built from DepartmentsModule alone while the committed backend/openapi.json still lists the four /api/v1/departments paths, and no department-family operation other than /departments CRUD is covered: an operation absent from the release profile is absent from the router and the OpenAPI document of a release-restricted runtime, and a compiled-in handler is still denied by the guard', async () => {
+  it('NOT_PROVEN (the specialist department-family controllers are still registered in the release artifact router and OpenAPI and offered by portal navigation; see FR-003.release-artifact-absence.repo-contract.test.ts): BP-BLUEPRINT-0160-001 FR-003 an operation absent from the release profile is absent from the router and the OpenAPI document of a release-restricted runtime, and a compiled-in handler is still denied by the guard', async () => {
     // Router: the restricted registry registers no controller, so every
     // /departments route is a plain 404 that reaches no guard or service.
     const controllers = controllersRegisteredUnder('production');

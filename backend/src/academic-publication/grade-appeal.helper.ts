@@ -9,6 +9,14 @@ type AppealRow = Prisma.grade_appealsGetPayload<object>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** A second decision on one appeal (FR-012): the service and the database guard both refuse it. */
+export function appealAlreadyDecided(): DomainException {
+  return new DomainException(
+    ErrorCode.GRADE_DECISION_DUPLICATE,
+    'This appeal is already decided',
+  );
+}
+
 /**
  * The appeal procedure values must come from the school's signed policy
  * (LB-07); a missing value keeps the appeal stage disabled — no deadline or

@@ -121,7 +121,7 @@ describe('OP-DEDUP-FU-FILES-INTENT feature 54 reserve deduplicates on intent_id'
 
   it('the controller forwards the body intent_id', () => {
     const src = require('fs').readFileSync(
-      require.resolve('./api-file-issuance.controller.ts'),
+      require.resolve('./api-file-issuance-routes.helper.ts'),
       'utf8',
     );
     expect(src).toMatch(/intentId: dto\.intent_id/);

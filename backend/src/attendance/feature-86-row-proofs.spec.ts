@@ -832,6 +832,7 @@ describe('feature 86 proofs: late-arrival semantics (FR-005 / US-86.4)', () => {
     const dir = __dirname;
     const files = [
       'tertiary-late-policy.service.ts',
+      'tertiary-late-policy.helper.ts',
       'dto/tertiary-late-policy.dto.ts',
       '../common/graph-tertiary-attendance-decisions-policy-helper.ts',
       'tertiary-attendance-decisions.helper.ts',

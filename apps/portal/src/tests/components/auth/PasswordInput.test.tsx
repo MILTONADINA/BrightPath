@@ -128,4 +128,37 @@ describe('PasswordInput', () => {
     }
     expect(onChange).toHaveBeenCalledWith('newpassword');
   });
+
+  it('defaults to autocomplete="new-password" (set, reset and change fields)', () => {
+    const { container } = wrap(
+      <PasswordInput id="test-pw" value="" onChange={vi.fn()} />
+    );
+    expect(container.querySelector('input')?.getAttribute('autocomplete')).toBe('new-password');
+  });
+
+  it('renders autocomplete="new-password" when that mode is explicit', () => {
+    const { container } = wrap(
+      <PasswordInput id="test-pw" value="" onChange={vi.fn()} autoCompleteMode="new-password" />
+    );
+    expect(container.querySelector('input')?.getAttribute('autocomplete')).toBe('new-password');
+  });
+
+  it('renders autocomplete="current-password" in the sign-in mode', () => {
+    const { container } = wrap(
+      <PasswordInput id="test-pw" value="" onChange={vi.fn()} autoCompleteMode="current-password" />
+    );
+    expect(container.querySelector('input')?.getAttribute('autocomplete')).toBe('current-password');
+  });
+
+  it('keeps the mode when the visibility toggle reveals the password', () => {
+    const { container } = wrap(
+      <PasswordInput id="test-pw" value="" onChange={vi.fn()} autoCompleteMode="current-password" />
+    );
+    const toggle = container.querySelector('button[aria-label="Show password"]');
+    expect(toggle).toBeTruthy();
+    if (toggle) fireEvent.click(toggle);
+    const input = container.querySelector('input');
+    expect(input?.getAttribute('type')).toBe('text');
+    expect(input?.getAttribute('autocomplete')).toBe('current-password');
+  });
 });

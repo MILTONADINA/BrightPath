@@ -16,6 +16,7 @@ import 'package:brightpath/core/api/native_session_refresh.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
 import 'package:brightpath/core/auth/native_session_bootstrap.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
 import 'package:brightpath/core/auth/native_session_isolate_mutex.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
@@ -210,6 +211,7 @@ void main() {
       );
       final options = nativeAuthClientOptions(
         activation: NativeCustodyActivation.enabledForTesting,
+        keyHardware: NativeKeyHardwareLevel.trustedEnvironment,
         secureAdapter: foreground.localStorage(),
       );
       expect(options.autoRefreshToken, isFalse);

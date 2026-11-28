@@ -20,7 +20,10 @@ const TOKEN = 'A'.repeat(43);
 const INTENT = '33333333-3333-4333-8333-333333333333';
 const PASSWORD = 'Correct-Horse-Battery-9!';
 
-function harness(revokeBearerSessions = jest.fn().mockResolvedValue({})) {
+function harness(
+  revokeBearerSessions = jest.fn().mockResolvedValue({}),
+  revokeProviderSessions = jest.fn().mockResolvedValue(2),
+) {
   const provider: jest.Mocked<WebCeremonyProviderPort> = {
     setPassword: jest.fn().mockResolvedValue(undefined),
     verifyPassword: jest.fn(),
@@ -40,17 +43,26 @@ function harness(revokeBearerSessions = jest.fn().mockResolvedValue({})) {
     complete: jest.fn().mockResolvedValue(true),
   };
   const sessions = { revokeAll: jest.fn().mockResolvedValue(undefined) };
+  const signals = { emit: jest.fn() };
   const ceremony = new RecoveryCeremony({
     db: { $queryRaw: jest.fn() } as never,
     links: links as never,
     provider,
     sessions: sessions as never,
     revokeBearerSessions,
-    signals: { emit: jest.fn() },
+    revokeProviderSessions,
+    signals,
     origin: ORIGIN,
     now: () => 1_800_000_000_000,
   });
-  return { ceremony, links, sessions, revokeBearerSessions };
+  return {
+    ceremony,
+    links,
+    sessions,
+    revokeBearerSessions,
+    revokeProviderSessions,
+    signals,
+  };
 }
 
 const complete = (h: ReturnType<typeof harness>) =>
@@ -63,6 +75,26 @@ describe('FR-016 password recovery revokes every session store', () => {
     expect(h.sessions.revokeAll).toHaveBeenCalledWith(USER);
     expect(h.revokeBearerSessions).toHaveBeenCalledTimes(1);
     expect(h.revokeBearerSessions).toHaveBeenCalledWith(USER);
+  });
+
+  it('FR-016 a completed recovery ends every provider session of the identity, unrecorded native ones included', async () => {
+    const h = harness();
+    await expect(complete(h)).resolves.toBeUndefined();
+    expect(h.revokeProviderSessions).toHaveBeenCalledTimes(1);
+    expect(h.revokeProviderSessions).toHaveBeenCalledWith(USER);
+    expect(h.signals.emit).not.toHaveBeenCalled();
+  });
+
+  it('FR-016 a failed provider revocation completes with a pending signal: the authentication-time cutoff holds', async () => {
+    const h = harness(undefined, jest.fn().mockRejectedValue(new Error('x')));
+    await expect(complete(h)).resolves.toBeUndefined();
+    expect(h.revokeBearerSessions).toHaveBeenCalledWith(USER);
+    expect(h.signals.emit).toHaveBeenCalledWith({
+      signal: 'ceremony provider revocation pending',
+      ceremony: 'PASSWORD_RECOVERY',
+      reason: 'PROVIDER_REVOCATION_FAILED',
+      ref: 'link-1',
+    });
   });
 
   it('FR-016 a failed bearer revocation is an outage (503), never a silent success', async () => {
@@ -132,5 +164,47 @@ describe('FR-016 the bearer cutoff the runtime wires is identity-wide', () => {
         'any-tenant',
       ),
     ).resolves.toBe(true);
+  });
+
+  it('FR-016 the runtime recovery ceremony wires the bearer cutoff to revokeAllUserSessions for the recovering principal', async () => {
+    const { store, rows } = sessionStore();
+    const prisma = {
+      ...store,
+      $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(store)),
+    };
+    const runtime = createWebCeremoniesRuntime(
+      {
+        BFF_WEB_SESSION_ENABLED: 'true',
+        BFF_CEREMONIES_ENABLED: 'true',
+        BFF_PORTAL_ORIGIN: ORIGIN,
+        BFF_SESSION_ACTIVE_KEY_ID: 'v1',
+        BFF_SESSION_KEYS: 'v1',
+        BFF_HANDLE_KEY_V1: Buffer.alloc(32, 1).toString('base64url'),
+        BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 2).toString('base64url'),
+        BFF_IDLE_TIMEOUT_SECONDS: '1800',
+        BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+      },
+      { policy: {} } as never,
+      prisma as never,
+    );
+    // The production dependency, not a test double, is what runs here.
+    await runtime!.recovery['deps'].revokeBearerSessions(USER);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    // ...and the production provider dependency ends every GoTrue session.
+    await runtime!.recovery['deps'].revokeProviderSessions(USER);
+    expect(store.$executeRaw).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining('DELETE FROM auth.sessions WHERE user_id'),
+        values: [USER],
+      }),
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        user_id: USER,
+        tenant_id: null,
+        session_token: ALL_SESSIONS_REVOKED_TOKEN,
+        is_active: false,
+      }),
+    ]);
   });
 });

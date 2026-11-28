@@ -37,6 +37,14 @@ export interface RecoveryCeremonyDeps {
    * rejects any provider token issued before it, revokeAllUserSessions).
    */
   readonly revokeBearerSessions: (userId: string) => Promise<unknown>;
+  /**
+   * FR-016 / ADR-012 F10: end every provider session of the identity, the
+   * native ones the backend never recorded included (endAllProviderSessions).
+   * A failure is signalled, not fatal: the bearer cutoff compares the
+   * session's authentication time, so an older session that refreshes is
+   * still refused.
+   */
+  readonly revokeProviderSessions: (userId: string) => Promise<unknown>;
   readonly signals: CeremonySignalSink;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
@@ -183,6 +191,28 @@ export class RecoveryCeremony {
       if (again.outcome !== 'REPLAYED') throw ceremonyLinkInvalid();
     }
     await this.revokeSessions(claim.userId);
+    await this.revokeProviderSessions(ceremony, claim.userId, claim.linkId);
+  }
+
+  /**
+   * FR-016: end the identity's provider sessions. A failure leaves the
+   * recovery complete: every older session is already refused by the cutoff
+   * on its authentication time, so the outcome is a pending signal, never a
+   * silent success and never a rollback of the fence.
+   */
+  private async revokeProviderSessions(
+    ceremony: LinkCeremony,
+    userId: string,
+    linkId: string,
+  ): Promise<void> {
+    await this.deps.revokeProviderSessions(userId).catch(() => {
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.PROVIDER_REVOCATION_PENDING,
+        ceremony,
+        reason: 'PROVIDER_REVOCATION_FAILED',
+        ref: linkId,
+      });
+    });
   }
 
   /**

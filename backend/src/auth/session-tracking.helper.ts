@@ -62,6 +62,36 @@ export function sessionIdFromPayload(
   return typeof raw === 'string' && raw.length > 0 ? raw : null;
 }
 
+/**
+ * Feature 42 FR-016 (BP-SESSION-REVOKE-001): the earliest instant, in seconds,
+ * at which this provider session is proven to exist. A cutoff compares this,
+ * never `iat` alone: a refresh mints a fresh `iat` but carries the session's
+ * original authentication methods with their provider timestamps (`amr`), so
+ * an older session that refreshes after a cutoff would otherwise obtain a
+ * token the cutoff does not refuse. The minimum of `iat` and every `amr`
+ * timestamp is the session's authentication time. A token carrying neither
+ * has no instant, which isSessionRevoked refuses under any cutoff.
+ */
+export function sessionAuthenticatedAtSeconds(payload: {
+  iat?: unknown;
+  amr?: unknown;
+}): number | undefined {
+  const instants: number[] = [];
+  if (typeof payload.iat === 'number' && Number.isFinite(payload.iat))
+    instants.push(payload.iat);
+  if (Array.isArray(payload.amr)) {
+    for (const entry of payload.amr) {
+      const stamp: unknown =
+        entry && typeof entry === 'object'
+          ? (entry as { timestamp?: unknown }).timestamp
+          : undefined;
+      if (typeof stamp === 'number' && Number.isFinite(stamp))
+        instants.push(stamp);
+    }
+  }
+  return instants.length > 0 ? Math.min(...instants) : undefined;
+}
+
 /** `exp` is seconds since epoch; user_sessions.expires_at is NOT NULL. */
 function expiryFromPayload(payload: Record<string, unknown>): Date {
   const exp = payload.exp;

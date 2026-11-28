@@ -17,7 +17,10 @@ import {
 } from '../auth-ceremonies/authorization-snapshot.service';
 import { verifyRequestBearer } from './supabase-token-verification.helper';
 import { hasValidatedBffPrincipal } from './bff-request-intake.guard';
-import { isSessionRevoked } from './session-tracking.helper';
+import {
+  isSessionRevoked,
+  sessionAuthenticatedAtSeconds,
+} from './session-tracking.helper';
 import {
   loadSessionElevation,
   type SessionElevation,
@@ -117,6 +120,12 @@ export interface SnapshotPrincipal {
   subjectId: string;
   sessionId: string | null;
   iat?: number;
+  /**
+   * FR-016: the session's authentication time (sessionAuthenticatedAtSeconds:
+   * the minimum of iat and the provider amr timestamps). Revocation cutoffs
+   * compare this so a refreshed token of an older session stays refused.
+   */
+  authenticatedAt?: number;
 }
 
 export class SnapshotUnavailableError extends Error {
@@ -144,6 +153,7 @@ type PrincipalRequest = {
     userId?: string;
     sessionId?: string | null;
     iat?: number;
+    amr?: unknown[];
   };
   headers?: Record<string, unknown>;
 };
@@ -254,7 +264,7 @@ export async function buildRequestAuthorizationSnapshot(
         prisma as PrismaService,
         subjectId,
         principal.sessionId,
-        principal.iat,
+        principal.authenticatedAt ?? principal.iat,
         tenantId,
       ),
       principalHoldsMfaRequiredRole(prisma as never, tenantId, subjectId),
@@ -366,7 +376,15 @@ export async function resolveSnapshotPrincipal(
   const fromUser = (): SnapshotPrincipal | null => {
     const subjectId = user?.sub ?? user?.userId;
     return subjectId
-      ? { subjectId, sessionId: user?.sessionId ?? null, iat: user?.iat }
+      ? {
+          subjectId,
+          sessionId: user?.sessionId ?? null,
+          iat: user?.iat,
+          authenticatedAt: sessionAuthenticatedAtSeconds({
+            iat: user?.iat,
+            amr: user?.amr,
+          }),
+        }
       : null;
   };
   // Only the BFF intake of THIS request can establish a cookie principal.
@@ -386,6 +404,7 @@ export async function resolveSnapshotPrincipal(
     subjectId: sub,
     sessionId: typeof sid === 'string' && sid.length > 0 ? sid : null,
     iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+    authenticatedAt: sessionAuthenticatedAtSeconds(payload),
   };
 }
 

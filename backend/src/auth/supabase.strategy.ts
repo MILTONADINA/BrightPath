@@ -10,6 +10,7 @@ import {
 } from './tenant-active.guard';
 import {
   recordUserSession,
+  sessionAuthenticatedAtSeconds,
   sessionIdFromPayload,
 } from './session-tracking.helper';
 import {
@@ -135,6 +136,7 @@ export class SupabaseStrategy extends PassportStrategy(
       subjectId: userId,
       sessionId: sessionIdFromPayload(payload),
       iat: typeof payload.iat === 'number' ? payload.iat : undefined,
+      authenticatedAt: sessionAuthenticatedAtSeconds(payload),
     };
     let tenant_id: string | null = null;
     // Feature 36 FR-023: a restricted or suspended tenant still authenticates

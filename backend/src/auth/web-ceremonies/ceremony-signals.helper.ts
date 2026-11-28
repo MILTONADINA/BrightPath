@@ -17,6 +17,8 @@ export const CEREMONY_SIGNALS = Object.freeze({
   ISSUE_REJECTED: 'ceremony issue rejection',
   CLAIM_REJECTED: 'ceremony claim rejection',
   DELIVERY_FAILED: 'ceremony delivery failure',
+  /** FR-016: provider sessions not ended; the authentication-time cutoff holds. */
+  PROVIDER_REVOCATION_PENDING: 'ceremony provider revocation pending',
   MFA_ENROLLED: 'mfa.enrolled',
   MFA_REPLACED: 'mfa.replaced',
   ELEVATION_GRANTED: 'elevation.granted',

@@ -76,7 +76,14 @@ describe('terminal 401 from a replaced session (invitation rebind race)', () => 
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it('keeps the generation of the first send when the request is replayed after a refresh', async () => {
+  it('a replay after a refresh is stamped with the session it is sent on; without a replay the first stamp stays', async () => {
+    webSession.signIns = 1;
+    const replayed = await send('/students');
+    webSession.signIns = 2;
+    const restamp = lastHandler(backendApi.interceptors.request, 'fulfilled');
+    replayed._retry = true; // the transport marks the config before it replays it
+    await restamp?.(replayed);
+    expect(replayed._signInGeneration).toBe(2);
     webSession.signIns = 1;
     const config = await send('/students');
     webSession.signIns = 2;

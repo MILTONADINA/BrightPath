@@ -109,13 +109,34 @@ describe('verify (live client): a revoked session with a sign-in on the wire', (
     expect(client.getState().kind).toBe('anonymous');
   });
 
+  it('review finding (PR #816): a replay refused on the NEW session is that session\'s revocation: purged, signed out, /auth', async () => {
+    const { client, backendApi } = await load();
+    net.queues.login.push(() => ok());
+    await client.login('t@school.test', 'pw');
+    const login = held<Response>();
+    net.queues.login.push(() => login.promise);
+    net.queues.logout.push(() => refused(204));
+    api(backendApi, { '/students': [401, 401] }); // refused on the old cookie, and again on its replay on the new one
+    const rebind = client.login('t@school.test', 'pw');
+    await vi.waitFor(() => expect(net.count('login')).toBe(2));
+    const read = backendApi.get('/students').catch((error: unknown) => error);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    login.release(ok());
+    await expect(rebind).resolves.toMatchObject({ ok: true });
+    await read;
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/auth'));
+    expect(flushClientSessionData).toHaveBeenCalledTimes(1);
+    expect(net.count('logout')).toBe(1);
+    expect(client.getState().kind).not.toBe('authenticated');
+  });
+
   it('holds: a revoked refresh during a sign-in that REPLACES the session sends no logout and keeps the new session', async () => {
     const { client, backendApi } = await load();
     net.queues.login.push(() => ok());
     await client.login('t@school.test', 'pw');
     const login = held<Response>();
     net.queues.login.push(() => login.promise);
-    api(backendApi, { '/students': [401, 401] }); // refused on the old cookie, and on its replay
+    api(backendApi, { '/students': [401] }); // refused on the old cookie; its replay on the new session is served
     const rebind = client.login('t@school.test', 'pw');
     await vi.waitFor(() => expect(net.count('login')).toBe(2));
     const read = backendApi.get('/students').catch((error: unknown) => error);

@@ -11,7 +11,7 @@ import { isCeremonyLinkPath, isPublicRoutePath } from "@/lib/auth/public-route-p
 
 declare module "axios" {
   interface AxiosRequestConfig {
-    /** Sign-ins that had replaced the session at the FIRST send of this request (kept across its replay). */
+    /** Sign-ins that had replaced the session when this request was last SENT (first send, or its replay). */
     _signInGeneration?: number;
   }
 }
@@ -136,9 +136,12 @@ onWebSessionChange((event, principal) => {
   if (event === "SIGNED_IN") noteSignedInAfterRevocation();
 });
 
-// Stamp each request once, at its first send; the refresh replay re-enters with the same config.
+// Stamp each request with the session it is sent on. A first send keeps its stamp until answered; the replay after a
+// refresh re-enters with the same config (`_retry`) and is sent on the session current NOW, so it is stamped again:
+// a 401 to the replay is that session's answer, never the replaced session's.
 backendApi.interceptors.request.use((requestConfig) => {
-  requestConfig._signInGeneration ??= currentSignInGeneration();
+  if (requestConfig._retry === true) requestConfig._signInGeneration = currentSignInGeneration();
+  else requestConfig._signInGeneration ??= currentSignInGeneration();
   return requestConfig;
 });
 

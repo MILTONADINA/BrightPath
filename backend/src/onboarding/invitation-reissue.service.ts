@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
@@ -23,8 +28,8 @@ import {
   invitationReissueLogLine,
   loadReissueSource,
   writeInvitationReissueAudit,
-  type ReissuedInvitation,
 } from './invitation-reissue.helper';
+import { reissueResponse } from './invitation-reissue-response.helper';
 import { deliverReissuedInvitation } from './invitation-reissue-delivery.helper';
 import { OnboardingInvitationSetupLinkIssuer } from './onboarding-invitation-setup-link.helper';
 import {
@@ -49,7 +54,8 @@ export class InvitationReissueService {
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
     private readonly configService: ConfigService,
-    @Optional() private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
+    @Optional()
+    private readonly setupLinks?: OnboardingInvitationSetupLinkIssuer,
   ) {}
 
   async reissue(
@@ -151,7 +157,7 @@ export class InvitationReissueService {
         reissued.id,
       ),
     );
-    return this.response(invitation.id, reissued, delivered);
+    return reissueResponse(invitation.id, reissued, delivered);
   }
 
   /** Same intent: answer the same new invitation; no second e-mail. */
@@ -170,7 +176,7 @@ export class InvitationReissueService {
       select: { id: true, expires_at: true, updated_at: true },
     });
     if (!row) throw new NotFoundException('Invitation not found');
-    return this.response(
+    return reissueResponse(
       replacedId,
       {
         id: row.id,
@@ -179,20 +185,5 @@ export class InvitationReissueService {
       },
       null,
     );
-  }
-
-  private response(
-    replacedId: string,
-    reissued: ReissuedInvitation,
-    delivered: boolean | null,
-  ): Feature96InvitationReissueResponseDto {
-    return {
-      invitation_id: reissued.id,
-      replaced_invitation_id: replacedId,
-      status: 'pending',
-      expires_at: reissued.expires_at.toISOString(),
-      version: reissued.version,
-      delivery_confirmed: delivered,
-    };
   }
 }

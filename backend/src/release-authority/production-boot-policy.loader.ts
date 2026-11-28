@@ -14,6 +14,7 @@ import {
   verifyBootPolicy,
   type BootObservation,
 } from './boot-policy-verifier.helper';
+import { practiceStackFindings } from './practice-release-stack.helper';
 import type { BootInstallationRecorder } from './release-authority-boot-installation.service';
 import { isDigest, sha256Digest } from './release-authority-canonical.helper';
 import type { BootPolicy } from './release-authority.types';
@@ -185,6 +186,13 @@ function verifyProductionBoot(
     return refused('PRODUCTION_BOOT_OBSERVATION_UNAVAILABLE');
   }
   if (!verdict.ok) return refused(...verdict.findings);
+  // Practice material boots only on a stack explicitly marked as practice.
+  const practice = practiceStackFindings(
+    verdict.policy,
+    observation.target,
+    env,
+  );
+  if (practice.length > 0) return refused(...practice);
   const inputs = readBootReceiptInputs(env);
   if (!inputs.ok) return refused(...inputs.findings);
   const receipt = verifyBootInstallationReceipt(inputs.bytes, {

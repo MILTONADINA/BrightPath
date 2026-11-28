@@ -10,6 +10,8 @@ import {
   draftIntentConflict,
 } from './university-research-drafts.helper';
 import { hasPurposeGrant } from './research-draft-partition.helper';
+import { RESEARCH_CAPABILITY } from './research-capability.helper';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { isUniqueViolation } from './university-research-review.helper';
 import type { CreatePurposeGrantDto } from './dto/university-research-drafts.dto';
 
@@ -22,8 +24,19 @@ type Db = Prisma.TransactionClient;
  */
 @Injectable()
 export class UniversityResearchGrantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly capability: UniversityResearchCapabilityService,
+  ) {}
 
+  /**
+   * Feature 77 FR-002 / FR-010 / FR-022: issuing a grant needs a current
+   * research.grant.issue capability in the project's school (a role label is
+   * no authority; with none configured every issuance is refused,
+   * OWNER-GRANT-001), and a grant may never name its issuer as the holder, so
+   * no caller manufactures the purpose access the partition then accepts.
+   * Both refusals are audited before any effect, without the holder or project.
+   */
   async createGrant(
     context: UniversityAuthorizationContext,
     projectId: string,
@@ -31,8 +44,19 @@ export class UniversityResearchGrantsService {
   ) {
     const { tenantId, userId } = context;
     const project = await loadProjectForCaller(this.prisma, context, projectId);
+    await this.capability.requireCapability(
+      context,
+      RESEARCH_CAPABILITY.GRANT_ISSUE,
+      project.organizationId,
+    );
+    if (dto.holder_user_id === userId)
+      await this.refuseSelfGrant(context, project.organizationId);
     const committed = await this.prisma.research_data_grants.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      where: {
+        tenant_id: tenantId,
+        organization_id: project.organizationId,
+        intent_id: dto.intent_id,
+      },
     });
     if (committed) {
       if (
@@ -46,6 +70,7 @@ export class UniversityResearchGrantsService {
     const live = await this.prisma.research_data_grants.findFirst({
       where: {
         tenant_id: tenantId,
+        organization_id: project.organizationId,
         project_id: project.id,
         holder_user_id: dto.holder_user_id,
         purpose: dto.purpose,
@@ -84,6 +109,29 @@ export class UniversityResearchGrantsService {
       if (isUniqueViolation(error)) throw draftIntentConflict();
       throw error;
     }
+  }
+
+  /** Audited conflict-of-interest refusal; the record names no holder or project. */
+  private async refuseSelfGrant(
+    context: UniversityAuthorizationContext,
+    organizationId: string,
+  ): Promise<never> {
+    await this.prisma.audit_logs.create({
+      data: {
+        tenant_id: context.tenantId,
+        user_id: context.userId,
+        action: 'research.grant.denied',
+        resource_type: 'research_data_grant',
+        resource_id: null,
+        school_id: organizationId,
+        changes: { reason: 'SELF_GRANT' },
+        status: 'denied',
+      },
+    });
+    throw new DomainException(
+      ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
+      'A research data grant cannot be issued to its own issuer',
+    );
   }
 
   /**

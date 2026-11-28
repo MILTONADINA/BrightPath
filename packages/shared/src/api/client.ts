@@ -29,6 +29,8 @@ declare module 'axios' {
     replayPolicy?: GeneratedReplayPolicy;
     /** FR-011: binding recorded before the first send (null: not capturable). */
     __replayBinding?: ReplayBinding | null;
+    /** ADR-005: the CSRF proof was already re-derived once for this request. */
+    __csrfRederived?: boolean;
   }
 }
 
@@ -101,6 +103,12 @@ export interface AuthenticatedApiClientCookieTransport {
      * original 401 is returned. Omitted, every refreshed request may replay.
      */
     mayReplay?: (config: InternalAxiosRequestConfig) => boolean;
+    /**
+     * Re-reads the session status and returns the CSRF proof bound to the
+     * handle the browser now holds (another tab may have rotated it), or null.
+     * Absent, a refused proof is never re-derived.
+     */
+    rederiveCsrfToken?: () => Promise<string | null>;
   };
   getAccessToken?: undefined;
   refreshAccessToken?: undefined;
@@ -140,6 +148,41 @@ function isMfaRequired(error: AuthenticatedApiClientError): boolean {
     responseData.code === 'MFA_REQUIRED' ||
     (isRecord(responseData.data) && responseData.data.code === 'MFA_REQUIRED')
   );
+}
+
+function headerOf(
+  config: InternalAxiosRequestConfig,
+  name: string,
+): unknown {
+  const headers = config.headers as
+    | (Record<string, unknown> & { get?: (name: string) => unknown })
+    | undefined;
+  return typeof headers?.get === 'function' ? headers.get(name) : headers?.[name];
+}
+
+/**
+ * ADR-005 / feature 42 FR-008: the BFF refuses a missing or stale CSRF proof
+ * before any effect with a generic 403 whose code is the unregistered status
+ * fallback FORBIDDEN (bff-http-policy.helper.ts deny(); side-state-code
+ * fallback). Returns the proof this request sent when the refusal can be a
+ * stale proof: an unsafe cookie request, not yet re-derived, answered 403
+ * FORBIDDEN. A structured 403 (MFA_REQUIRED, a domain authority code) is
+ * never one.
+ */
+function staleCsrfCandidate(error: AuthenticatedApiClientError): string | null {
+  const config = error.config;
+  if (!config || error.response?.status !== 403) return null;
+  if (config.__csrfRederived || config.skipAuthentication) return null;
+  if (SAFE_METHODS.has((config.method ?? 'get').toLowerCase())) return null;
+  const data = error.response.data;
+  const code = isRecord(data)
+    ? isRecord(data.error)
+      ? data.error.code
+      : data.code
+    : undefined;
+  if (code !== 'FORBIDDEN') return null;
+  const sent = headerOf(config, BFF_CSRF_HEADER);
+  return typeof sent === 'string' && sent !== '' ? sent : null;
 }
 
 function isNetworkError(error: AuthenticatedApiClientError): boolean {
@@ -274,6 +317,33 @@ export function createAuthenticatedApiClient(
       if (isMfaRequired(error)) {
         options.events?.mfaRequired?.(error);
         return Promise.reject(error);
+      }
+
+      const rederive = options.cookieSession?.rederiveCsrfToken;
+      const staleProof = rederive ? staleCsrfCandidate(error) : null;
+      if (rederive && staleProof && error.config) {
+        // Another tab rotated the handle: re-derive the proof once from the
+        // session status. Only a changed proof means this one was stale; the
+        // request is then resent only as its replay policy allows (FR-011).
+        error.config.__csrfRederived = true;
+        let fresh: string | null;
+        try {
+          fresh = await rederive();
+        } catch {
+          return Promise.reject(error);
+        }
+        if (!fresh || fresh === staleProof) return Promise.reject(error);
+        const decision = await replayDecision(
+          options,
+          'CSRF_REFRESH',
+          error.config,
+          error,
+        );
+        if (decision.action === 'RECONCILE') {
+          return Promise.reject(decision.error);
+        }
+        delete error.config.headers[BFF_CSRF_HEADER];
+        return client(error.config);
       }
 
       if (

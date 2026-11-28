@@ -25,7 +25,14 @@ export const CLIENT_REPLAY_POLICIES = [
 ] as const;
 export type ClientReplayPolicy = (typeof CLIENT_REPLAY_POLICIES)[number];
 
-export type ClientReplayTrigger = 'HTTP_401' | 'TIMEOUT';
+/**
+ * HTTP_401: resend after a session refresh. TIMEOUT: resend after a delay.
+ * CSRF_REFRESH: resend after a generic 403 on a cookie request whose CSRF
+ * proof, re-derived from the session status, differs from the one sent (the
+ * handle was rotated by another tab); a session-proof refresh, so it is
+ * allowed only by AFTER_REFRESH, exactly like HTTP_401.
+ */
+export type ClientReplayTrigger = 'HTTP_401' | 'TIMEOUT' | 'CSRF_REFRESH';
 
 /** The generated per-operation policy a request declares (x-brightpath-replay). */
 export interface GeneratedReplayPolicy {
@@ -186,7 +193,8 @@ export function decideClientReplay(input: ReplayDecisionInput): ReplayDecision {
     return refuse('NO_GENERATED_POLICY');
   }
   const allowed =
-    (trigger === 'HTTP_401' && policy.policy === 'AFTER_REFRESH') ||
+    ((trigger === 'HTTP_401' || trigger === 'CSRF_REFRESH') &&
+      policy.policy === 'AFTER_REFRESH') ||
     (trigger === 'TIMEOUT' && policy.policy === 'AFTER_DELAY');
   if (!allowed) return refuse('POLICY_FORBIDS_TRIGGER');
   if (!original || !current) return refuse('BINDING_UNAVAILABLE');

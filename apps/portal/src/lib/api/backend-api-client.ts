@@ -95,6 +95,12 @@ export const backendApi = createAuthenticatedApiClient({
         },
         // A request sent as P is never replayed as Q (lib/auth/sent-as-principal.ts): the original 401 stands.
         mayReplay: (requestConfig) => !isSentAsAnotherPrincipal(requestConfig),
+        // ADR-005: another tab may have rotated the shared cookie's handle; the
+        // status read returns the proof bound to the handle now held.
+        rederiveCsrfToken: async () => {
+            await webSessionStatus();
+            return currentCsrfToken();
+        },
     },
     // Feature 25 FR-005: a captive-portal/proxy 200 HTML body is a typed
     // unavailable outcome, never data. Downloads use responseType 'blob'.

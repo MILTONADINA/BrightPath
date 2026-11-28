@@ -30,7 +30,10 @@ import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
 import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
 import { requireActorId } from '../common/require-actor-id';
 import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
-import { AuditDisclosureGuard, AuditDisclosureRoute } from '../audit/audit-disclosure.guard';
+import {
+  AuditDisclosureGuard,
+  AuditDisclosureRoute,
+} from '../audit/audit-disclosure.guard';
 import * as doc from './platform-admin.controller.swagger';
 import * as routes from './platform-admin.controller.routes';
 
@@ -71,7 +74,10 @@ export class PlatformAdminController {
   // control-plane classification admits it; feature 78 guards stay attached.
   @Roles()
   @UseGuards(AuditDisclosureGuard)
-  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs', scope: 'platform' })
+  @AuditDisclosureRoute({
+    route: 'GET /platform/audit-logs',
+    scope: 'platform',
+  })
   async getAuditLogs(@Query() query: PlatformPaginationQueryDto) {
     return this.platformService.getAuditLogs(query.limit ?? 100);
   }
@@ -82,7 +88,10 @@ export class PlatformAdminController {
   // control-plane classification admits it; feature 78 guards stay attached.
   @Roles()
   @UseGuards(AuditDisclosureGuard)
-  @AuditDisclosureRoute({ route: 'GET /platform/audit-logs/security', scope: 'platform' })
+  @AuditDisclosureRoute({
+    route: 'GET /platform/audit-logs/security',
+    scope: 'platform',
+  })
   async getSecurityAuditLogs(@Query() query: PlatformPaginationQueryDto) {
     return this.platformService.getSecurityAuditLogs(
       query.limit ?? 100,

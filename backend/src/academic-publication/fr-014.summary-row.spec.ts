@@ -44,7 +44,7 @@ const _req =
 // PARENT on grade reads; their refusal under FIRST_SCHOOL_PORTAL_V1 (release
 // admission) is not exercised here, so the row is not credited.
 const NOT_PROVEN =
-  'NOT_PROVEN (learner and guardian refusal of the legacy grade reads that admit STUDENT and PARENT, e.g. GET /api/v1/grades/student/:studentId and /card in backend/src/grades/grades-student-report.controller.ts, is not proven under FIRST_SCHOOL_PORTAL_V1)';
+  'NOT_PROVEN (learner and guardian refusal of the legacy grade reads that admit STUDENT and PARENT, e.g. GET /api/v1/grades/student/:studentId in backend/src/grades/grades-read.controller.ts and /card in backend/src/grades/grades-student-report.controller.ts, is not proven under FIRST_SCHOOL_PORTAL_V1)';
 
 describe('feature 01 FR-014 academic product-safety summary', () => {
   let db: FakeAcademicDb;

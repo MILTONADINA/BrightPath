@@ -13,7 +13,7 @@ import {
 import { CounselingModule } from './counseling.module';
 
 /**
- * Feature 10 FR-009 (BP-RELEASE-AC-001, LB-06-F15): until an accepted release
+ * Feature 10 FR-009 (LB-06-F15): until an accepted release
  * profile enables a counseling operation, its routes, navigation, SDK
  * operations and jobs MUST be absent from the production artifact, and the
  * guard MUST still deny a compiled-but-not-enabled operation.
@@ -32,7 +32,7 @@ const NOT_PROVEN =
 type Ctor = { name: string; prototype: object };
 
 describe('feature 10 FR-009: counseling absence from the production artifact', () => {
-  it(`BP-RELEASE-AC-001 FR-009 ${NOT_PROVEN}: every compiled counseling door is denied by the profile guard, and only CounselingModule and the two legacy controllers carry counseling routes into the graph`, () => {
+  it(`FR-009 ${NOT_PROVEN}: every compiled counseling door is denied by the profile guard, and only CounselingModule and the two legacy controllers carry counseling routes into the graph`, () => {
     // What IS true: the active profile enables nothing, and every compiled
     // counseling handler outside the module runs CounselingProfileGuard.
     expect(ENABLED_COUNSELING_OPERATIONS.size).toBe(0);

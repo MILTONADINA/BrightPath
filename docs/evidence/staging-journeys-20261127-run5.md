@@ -284,3 +284,40 @@ The one failure is recorded, not explained away: it happened while a portal test
 worker jobs were running (host load average about 75); the same file passed 78 seconds later and again on the final
 batch head. It is consistent with the sign-in not completing inside the test's 30 s limit under load, but that was not
 proven. `36edf822d4` is `c5785442c1` plus the merge of dev and the corpus reseal (no portal source change).
+
+### Run 5d: the session-refresh journey explained, the test corrected, a review finding fixed (23:42 to 00:05 CST)
+
+The one failure in run 5c was not left as "consistent with load". It happened again (run-234211), so the staging
+gateway's access log for that run was read (time, method, path and status only):
+
+```
+23:42:43.038  GET  /api/v1/auth/web-session/status   200   (the signed-in document)
+23:42:43.049  GET  /teacher/home                      200   (the test's navigation)
+23:42:43.052  POST /api/v1/auth/web-session/refresh   0     (aborted by the browser)
+23:42:43.123  GET  /api/v1/auth/web-session/status   401
+23:42:43.147  GET  /api/v1/auth/web-session/status   401
+```
+
+The test armed its single refused read and then navigated. The signed-in document sent that read first, was refused
+and started a refresh; the navigation aborted the refresh 3 ms later. The server had rotated the handle, the browser
+never stored the new cookie, and the next document presented the rotated handle and was signed out.
+
+- **Test:** `e2e/list-a-session.spec.ts` now leaves the signed-in document (`about:blank`) before arming the refused
+  read, so only the new document can take it (`525f232b68`). The journey's assertions are unchanged.
+- **Product finding, not fixed here and present on dev:** a page navigation while a session refresh is on the wire
+  signs the user out (the rotation is lost and the old handle is then treated as a replay). Recorded for a backend
+  job; the allowed remedy has to come from feature 42 FR-013 and ADR-005.
+- **Review finding on the pull request, fixed (`a47b144b78`):** a request replayed on the new session after a
+  same-principal sign-in kept the stamp of its first send, so a refusal of the replay was taken for the replaced
+  session's answer. A replay is now stamped with the session it is sent on.
+
+| Run | Portal build | Spec file | Result |
+| --- | --- | --- | --- |
+| run-234211 | `a47b144b78` | `e2e/list-a-session` | 2 passed, **1 failed** (the race above) |
+| run-234713 | `a47b144b78` | `e2e/list-a-recovery-acceptance` | 2 passed, 1 skipped |
+| run-235513 | `525f232b68` | `e2e/list-a-session` | 3 passed |
+| run-235944 | `525f232b68` | `e2e/list-a-session` | 3 passed |
+| run-000412 | `525f232b68` | `e2e/list-a-session` | 3 passed |
+
+Totals for `BP-SESSION-REFRESH-001` on 2026-11-27 evening: failed 2 of 5 runs before the test was corrected (both the
+same race), passed 3 of 3 after. The invitation and recovery journeys passed in every run of the evening (3 + 3 + 1).

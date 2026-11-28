@@ -58,7 +58,7 @@ Future<void> supabaseSignIn({
 /// session can be issued or persisted; the refusal is typed
 /// (NativeSignInUnavailable), not the opaque credential failure. D4 / O4: a
 /// software-only or unknown Keystore level refuses the same way, before the
-/// with reason keyHardwareNotAdmitted.
+/// provider call, with reason keyHardwareNotAdmitted.
 ///
 /// ADR-012 7.1: once the ceremony succeeds, the authority binds the new
 /// session exactly once through [sessionPort], so NestJS issues the backend

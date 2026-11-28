@@ -307,3 +307,22 @@ On acceptance, change the Status line, keep the `TM-` file name, and cite
   `-022`, `-024`, `-025`, `-045`, `-070`, `-077`)
 - `docs/product/owner-decisions/OWNER-NATIVE-001.md`
 - `scripts/verify-session-custody-claims.mjs`
+
+## Appendix A (DRAFT, unsigned, not part of this model until accepted)
+
+This appendix is a pointer only. It does not change the status of this model
+or of ADR-012, and it does not change section 9 or section 11.
+
+A draft answer to section 9 items 1-3 is in
+`docs/architecture/ADR/ADR-012-AMENDMENT-A1-DRAFT.md`:
+
+- proposed threats T8-T11 for actors X5, X4, X7 and X8;
+- proposed falsifiers F16-F19 and D7;
+- a one-sentence Activation step 1 that names the `TM-[A-Z0-9-]+.md` pattern.
+
+Of these, only F16 (N12, the bearer-host rule) exists as a test:
+`apps/flutter/test/core/api/adr012_bearer_host_rule_test.dart`. Its mutation
+proof is `docs/evidence/native/adr-012-a1-f16-bearer-host-20261128.md`.
+
+N13, N17, N31 and N36 still have no falsifier that runs. Section 11 item 1
+is met only when the owner accepts that draft into ADR-012.

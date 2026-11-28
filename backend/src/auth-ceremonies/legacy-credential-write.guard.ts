@@ -7,7 +7,8 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /**
  * FR-002 / FR-012 (BP-BLUEPRINT-0042-R01, BP-BLUEPRINT-0148-R02, SECURITY_SPEC
  * 1.6): the legacy BrightPath TOTP seed and backup-code verifier routes
- * (/security/2fa/*, /security/mfa/:userId/*) write quarantined credential
+ * (/security/2fa/*, /security/mfa/:userId/*, /security/mfa/methods/:mfaId*)
+ * write quarantined credential
  * material. Every unsafe request to them is denied with the single
  * RELEASE.OPERATION.DISABLED response; it is bound to no catalogue row, so no
  * profile or flag can admit it. Provider-owned factors are served by

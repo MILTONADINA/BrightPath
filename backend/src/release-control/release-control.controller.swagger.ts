@@ -15,7 +15,7 @@ import {
  * composed per route so the controller stays under its cap. Each decorator
  * list is the one the route carried, in the same order.
  */
-export function AdmitDocs(): MethodDecorator {
+export function ApiAdmitOk(): MethodDecorator {
   return applyDecorators(
     ApiOperation({
       summary:
@@ -28,7 +28,7 @@ export function AdmitDocs(): MethodDecorator {
   );
 }
 
-export function ActivateDocs(): MethodDecorator {
+export function ApiActivateOk(): MethodDecorator {
   return applyDecorators(
     ApiOperation({
       summary:
@@ -38,7 +38,7 @@ export function ActivateDocs(): MethodDecorator {
   );
 }
 
-export function RollbackDocs(): MethodDecorator {
+export function ApiRollbackOk(): MethodDecorator {
   return applyDecorators(
     ApiOperation({
       summary:
@@ -48,7 +48,7 @@ export function RollbackDocs(): MethodDecorator {
   );
 }
 
-export function EmergencyDisableDocs(): MethodDecorator {
+export function ApiEmergencyDisableOk(): MethodDecorator {
   return applyDecorators(
     ApiOperation({
       summary:
@@ -58,7 +58,7 @@ export function EmergencyDisableDocs(): MethodDecorator {
   );
 }
 
-export function ListReceiptsDocs(): MethodDecorator {
+export function ApiListReceiptsOk(): MethodDecorator {
   return applyDecorators(
     ApiOperation({
       summary: 'List redacted release-control receipts (keyset, max 100)',

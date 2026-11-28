@@ -31,11 +31,11 @@ import {
   ReleaseControlRollbackDto,
 } from './dto/release-control.dto';
 import {
-  ActivateDocs,
-  AdmitDocs,
-  EmergencyDisableDocs,
-  ListReceiptsDocs,
-  RollbackDocs,
+  ApiActivateOk,
+  ApiAdmitOk,
+  ApiEmergencyDisableOk,
+  ApiListReceiptsOk,
+  ApiRollbackOk,
 } from './release-control.controller.swagger';
 
 type OperatorRequest = {
@@ -65,7 +65,7 @@ export class ReleaseControlController {
   @Post('admissions')
   @HttpCode(200)
   @Throttle(SHORT_TIER)
-  @AdmitDocs()
+  @ApiAdmitOk()
   admit(
     @Req() req: OperatorRequest,
     @Body() dto: ReleaseControlAdmitManifestDto,
@@ -76,7 +76,7 @@ export class ReleaseControlController {
   @Post('activations')
   @HttpCode(200)
   @Throttle(SHORT_TIER)
-  @ActivateDocs()
+  @ApiActivateOk()
   activate(
     @Req() req: OperatorRequest,
     @Body() dto: ReleaseControlActivateDto,
@@ -87,7 +87,7 @@ export class ReleaseControlController {
   @Post('rollbacks')
   @HttpCode(200)
   @Throttle(SHORT_TIER)
-  @RollbackDocs()
+  @ApiRollbackOk()
   rollback(
     @Req() req: OperatorRequest,
     @Body() dto: ReleaseControlRollbackDto,
@@ -99,7 +99,7 @@ export class ReleaseControlController {
   @HttpCode(200)
   @ReleaseControlRoute()
   @Throttle(SHORT_TIER)
-  @EmergencyDisableDocs()
+  @ApiEmergencyDisableOk()
   emergencyDisable(
     @Req() req: OperatorRequest,
     @Body() dto: ReleaseControlEmergencyDisableDto,
@@ -113,7 +113,7 @@ export class ReleaseControlController {
   @Get('receipts')
   @ReleaseControlRoute()
   @Throttle(SHORT_TIER)
-  @ListReceiptsDocs()
+  @ApiListReceiptsOk()
   listReceipts(
     @Req() req: OperatorRequest,
     @Query() query: ReleaseControlReceiptQueryDto,

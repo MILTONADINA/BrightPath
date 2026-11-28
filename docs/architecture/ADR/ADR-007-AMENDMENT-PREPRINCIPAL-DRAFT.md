@@ -16,8 +16,9 @@ Version 4: single path, from the answer sheet of 2026-11-28. UNSIGNED.
   Notes: `docs/evidence/adr007-preprincipal-amendment-draft-v4-notes-20261128.md`.
 - This file has no status line on purpose: `scripts/verify-session-custody-claims.mjs:157` reads every
   `ADR-[0-9]{3}-*.md` file in this folder and would take this one as `ADR-007`. Never mark it accepted.
-- One stop-rule hit (sheet:31) is recorded in section 4; the sentence that depends on it is marked
-  "BLOCKED ON SHEET LINE 31". Nothing in section 3 depends on it.
+- One stop-rule hit (sheet:31, "an `ENABLED` cohort") was raised by the drafter and corrected by the
+  CTO in the sheet and in section 4 ("the first-school cohort, once its manifest is `STAGED`").
+  Nothing in section 3 depended on it.
 
 ## 1. What this amendment is for
 
@@ -234,14 +235,14 @@ Accepting would add T1 to T5 to ADR-007, change its bytes, and let later work bu
 
 Who can and cannot use production mode after this amendment alone:
 
-- BLOCKED ON SHEET LINE 31. Sheet:31 says "a person in an `ENABLED` cohort who already has a
-  password and is not in the MFA population can sign in, refresh, sign out and work." ADR-007 says a
-  cohort manifest does not reach `ENABLED`: "`DISABLED → STAGED` of the first-school cohort
-  manifest), because that cohort never leaves `STAGED` and that transition is the go-live on real
-  data (D10-8(b))." (ADR:584-586). The code agrees: a cohort manifest moving to `ENABLED` is refused
-  with `COHORT_CANNOT_BE_BASELINE`
-  (`backend/src/release-authority/release-authority-transition.helper.ts:80-81`). This draft does
-  not reword the sentence; the owner or the CTO corrects sheet:31.
+- A person in the first-school cohort, once that cohort's manifest is `STAGED`, who already has a
+  password and is not in the MFA population can sign in, refresh, sign out and work. (A cohort
+  manifest never reaches `ENABLED`: "`DISABLED → STAGED` of the first-school cohort manifest),
+  because that cohort never leaves `STAGED` and that transition is the go-live on real data
+  (D10-8(b))." (ADR:584-586); the code refuses it with `COHORT_CANNOT_BE_BASELINE`,
+  `backend/src/release-authority/release-authority-transition.helper.ts:80-81`. `ENABLED` is the
+  baseline's state only. The answer sheet's first wording, "an `ENABLED` cohort", was wrong and is
+  corrected in the sheet.)
 - Administrators and the operator can sign in but are denied every protected operation, because
   MFA has no catalogue entry (sheet:31; T4).
 - Invited staff cannot set a password or accept an invitation, and nobody can recover a password

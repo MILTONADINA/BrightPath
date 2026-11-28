@@ -1,0 +1,312 @@
+// ADR-012 section 3 (Android), device tier D4 and owner decision O4: the
+// Keystore key-hardware probe and the fail-closed persistence rule, CI tier.
+//
+// Real code under test: PlatformKeyHardwareProbe over a mocked method channel
+// (the Kotlin side is proved only by the D4 device phase), the authority's
+// NativeSessionSdkBridge, gatedPrimaryAuthentication and the bootstrap
+// decision. Faked only: the platform channel reply and secure storage.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:brightpath/core/auth/auth_actions.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
+import 'package:brightpath/core/auth/native_session_authority.dart';
+import 'package:brightpath/core/auth/native_session_bootstrap.dart';
+import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
+import 'package:brightpath/core/auth/refresh_only_session.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'native_custody_test_support.dart';
+
+const _channel = PlatformKeyHardwareProbe.keyHardwareChannel;
+
+/// Answer every channel call with [reply] (or throw it).
+void _mockChannel(Object? Function() reply) {
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(_channel, (call) async {
+    expect(call.method, PlatformKeyHardwareProbe.method);
+    expect(call.arguments, isNull, reason: 'the probe sends nothing');
+    final value = reply();
+    if (value is Exception) throw value;
+    return value;
+  });
+}
+
+String _sdkJson(String access, String refresh) =>
+    jsonEncode(custodySession(access, refresh).toJson());
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_channel, null),
+  );
+
+  group('D4 ADR-012 key-hardware probe vocabulary', () {
+    for (final (wire, level) in [
+      ('strongbox', NativeKeyHardwareLevel.strongbox),
+      ('trusted_environment', NativeKeyHardwareLevel.trustedEnvironment),
+      (
+        'secure_hardware_unspecified',
+        NativeKeyHardwareLevel.secureHardwareUnspecified,
+      ),
+      ('software', NativeKeyHardwareLevel.software),
+      ('unknown', NativeKeyHardwareLevel.unknown),
+    ]) {
+      test('D4 ADR-012 channel value "$wire" is ${level.name}', () async {
+        _mockChannel(() => wire);
+        final probe = PlatformKeyHardwareProbe(
+          platform: TargetPlatform.android,
+        );
+        expect(await probe.level(), level);
+        expect(level.wire, wire);
+      });
+    }
+
+    for (final unexpected in <Object?>[
+      'not_applicable',
+      'TEE',
+      'StrongBox',
+      '',
+      null,
+      2,
+      true,
+      {'level': 'strongbox'},
+    ]) {
+      test('D4 ADR-012 unexpected channel value $unexpected is unknown',
+          () async {
+        _mockChannel(() => unexpected);
+        final probe = PlatformKeyHardwareProbe(
+          platform: TargetPlatform.android,
+        );
+        expect(await probe.level(), NativeKeyHardwareLevel.unknown);
+      });
+    }
+
+    test('D4 ADR-012 a throwing channel is unknown', () async {
+      _mockChannel(() => PlatformException(code: 'keystore'));
+      final probe = PlatformKeyHardwareProbe(platform: TargetPlatform.android);
+      expect(await probe.level(), NativeKeyHardwareLevel.unknown);
+    });
+
+    test('D4 ADR-012 a missing channel (no MainActivity handler) is unknown',
+        () async {
+      final probe = PlatformKeyHardwareProbe(platform: TargetPlatform.android);
+      expect(await probe.level(), NativeKeyHardwareLevel.unknown);
+    });
+
+    test(
+        'D4 ADR-012 iOS answers not_applicable without a channel call; other '
+        'platforms answer unknown', () async {
+      var calls = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_channel, (_) async {
+        calls++;
+        return 'software';
+      });
+      expect(
+        await PlatformKeyHardwareProbe(platform: TargetPlatform.iOS).level(),
+        NativeKeyHardwareLevel.notApplicable,
+      );
+      for (final other in [TargetPlatform.macOS, TargetPlatform.linux]) {
+        expect(
+          await PlatformKeyHardwareProbe(platform: other).level(),
+          NativeKeyHardwareLevel.unknown,
+        );
+      }
+      expect(calls, 0);
+    });
+
+    test('D4 ADR-012 O4 admission table: only hardware levels (and iOS) admit',
+        () {
+      expect(
+        {
+          for (final l in NativeKeyHardwareLevel.values) l: l.admitsPersistence,
+        },
+        {
+          NativeKeyHardwareLevel.strongbox: true,
+          NativeKeyHardwareLevel.trustedEnvironment: true,
+          NativeKeyHardwareLevel.secureHardwareUnspecified: true,
+          NativeKeyHardwareLevel.software: false,
+          NativeKeyHardwareLevel.unknown: false,
+          NativeKeyHardwareLevel.notApplicable: true,
+        },
+      );
+    });
+  });
+
+  group('D4 ADR-012 O4 a refresh token is persisted only on hardware', () {
+    late InspectableSecureStorage storage;
+    setUp(() => storage = InspectableSecureStorage());
+
+    NativeSessionAuthority authority(NativeKeyHardwareProbe probe) =>
+        NativeSessionAuthority(
+          storage,
+          persistSessionKey: custodyKey,
+          activation: NativeCustodyActivation.enabledForTesting,
+          authClient: () => null,
+          keyHardware: probe,
+        );
+
+    for (final level in [
+      NativeKeyHardwareLevel.software,
+      NativeKeyHardwareLevel.unknown,
+    ]) {
+      test(
+          'D4 ADR-012 ${level.wire}: sign-in refused before the provider '
+          'call with a routable reason, and a direct SDK persist writes nothing',
+          () async {
+        final a = authority(FixedKeyHardwareProbe(level));
+        var ceremonyRan = false;
+        await expectLater(
+          gatedPrimaryAuthentication(a, () async => ceremonyRan = true),
+          throwsA(
+            isA<NativeSignInUnavailable>().having(
+              (e) => e.reason,
+              'reason',
+              NativeSignInRefusal.keyHardwareNotAdmitted,
+            ),
+          ),
+        );
+        expect(ceremonyRan, isFalse);
+        // Hard gate: bypass the awaited admission and drive the bridge
+        // exactly as a ceremony would.
+        a.sdkBridge.beginSignIn();
+        await a.localStorage().persistSession(_sdkJson('at-1', 'rt-1'));
+        expect(storage.entries, isEmpty);
+        expect(
+          nativeSessionPersistence(
+            NativeCustodyActivation.enabledForTesting,
+            keyHardware: level,
+          ),
+          NativeSessionPersistence.memoryOnly,
+        );
+      });
+
+      test('D4 ADR-012 ${level.wire}: an entry already stored is not deleted',
+          () async {
+        const left = '{"refresh_token":"rt-left","bp_generation":"g-left"}';
+        storage.entries[custodyKey] = left;
+        final a = authority(FixedKeyHardwareProbe(level));
+        expect(await a.sdkBridge.restoreForSdk(), left);
+        await a.localStorage().persistSession(_sdkJson('at-2', 'rt-2'));
+        await a.localStorage().removePersistedSession();
+        expect(storage.entries[custodyKey], left);
+      });
+    }
+
+    test('D4 ADR-012 a throwing probe counts as unknown and persists nothing',
+        () async {
+      final a = authority(_ThrowingProbe());
+      await expectLater(
+        gatedPrimaryAuthentication(a, () async {}),
+        throwsA(isA<NativeSignInUnavailable>()),
+      );
+      a.sdkBridge.beginSignIn();
+      await a.localStorage().persistSession(_sdkJson('at-1', 'rt-1'));
+      expect(storage.entries, isEmpty);
+    });
+
+    for (final level in [
+      NativeKeyHardwareLevel.strongbox,
+      NativeKeyHardwareLevel.trustedEnvironment,
+      NativeKeyHardwareLevel.secureHardwareUnspecified,
+    ]) {
+      test('D4 ADR-012 ${level.wire}: the sign-in persist proceeds', () async {
+        final a = authority(FixedKeyHardwareProbe(level));
+        await gatedPrimaryAuthentication(a, () async {
+          await a.localStorage().persistSession(_sdkJson('at-1', 'rt-1'));
+        });
+        expect(persistedRefreshToken(storage.entries[custodyKey]), 'rt-1');
+        expect(
+          nativeSessionPersistence(
+            NativeCustodyActivation.enabledForTesting,
+            keyHardware: level,
+          ),
+          NativeSessionPersistence.secureAdapter,
+        );
+      });
+    }
+
+    test('D4 ADR-012 a disabled build makes no probe call at boot', () async {
+      var probed = 0;
+      final level = await bootKeyHardwareLevel(
+        NativeCustodyActivation.disabled,
+        () async {
+          probed++;
+          return NativeKeyHardwareLevel.strongbox;
+        },
+      );
+      expect(probed, 0);
+      expect(level.admitsPersistence, isFalse);
+    });
+  });
+
+  group('D4 ADR-012 caching: memory only, per process, unknown never cached',
+      () {
+    test(
+        'D4 ADR-012 a new process (new probe) re-asks the Keystore: an '
+        'earlier hardware answer does not admit a software device', () async {
+      var answer = 'trusted_environment';
+      _mockChannel(() => answer);
+      final earlier = PlatformKeyHardwareProbe(
+        platform: TargetPlatform.android,
+      );
+      expect(await earlier.level(), NativeKeyHardwareLevel.trustedEnvironment);
+      answer = 'software';
+      // Same process, same probe: the definitive answer is kept in memory.
+      expect(await earlier.level(), NativeKeyHardwareLevel.trustedEnvironment);
+      // Another install / process: a fresh probe object, nothing inherited.
+      final storage = InspectableSecureStorage()
+        // A planted "cached" level from another install has no effect: the
+        // probe reads no storage at all.
+        ..entries['bp_key_hardware_level'] = 'strongbox';
+      final a = NativeSessionAuthority(
+        storage,
+        persistSessionKey: custodyKey,
+        activation: NativeCustodyActivation.enabledForTesting,
+        authClient: () => null,
+        keyHardware: PlatformKeyHardwareProbe(platform: TargetPlatform.android),
+      );
+      await expectLater(
+        gatedPrimaryAuthentication(a, () async {}),
+        throwsA(isA<NativeSignInUnavailable>()),
+      );
+      a.sdkBridge.beginSignIn();
+      await a.localStorage().persistSession(_sdkJson('at-1', 'rt-1'));
+      expect(storage.entries.keys, ['bp_key_hardware_level']);
+    });
+
+    test('D4 ADR-012 an unknown answer is not cached', () async {
+      final replies = <Object?>[PlatformException(code: 'busy'), 'strongbox'];
+      _mockChannel(() => replies.removeAt(0));
+      final probe = PlatformKeyHardwareProbe(platform: TargetPlatform.android);
+      expect(await probe.level(), NativeKeyHardwareLevel.unknown);
+      expect(await probe.level(), NativeKeyHardwareLevel.strongbox);
+    });
+
+    test('D4 ADR-012 the probe source touches no storage or file API', () {
+      final source =
+          File('lib/core/auth/native_key_hardware.dart').readAsStringSync();
+      final imports = RegExp(r"^import '([^']+)';", multiLine: true)
+          .allMatches(source)
+          .map((m) => m.group(1))
+          .toSet();
+      expect(imports, {
+        'package:flutter/foundation.dart',
+        'package:flutter/services.dart',
+      });
+      expect(source, isNot(contains('SharedPreferences')));
+      expect(source, isNot(contains('FlutterSecureStorage')));
+    });
+  });
+}
+
+class _ThrowingProbe implements NativeKeyHardwareProbe {
+  @override
+  Future<NativeKeyHardwareLevel> level() async =>
+      throw const FormatException('probe failed');
+}

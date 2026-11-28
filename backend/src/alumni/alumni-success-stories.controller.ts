@@ -22,6 +22,12 @@ import {
   AlumniStorySubjectAuthorityDto,
   AlumniStoryWithdrawDto,
 } from './dto/alumni-success-stories.dto';
+import {
+  AlumniStoryClaimVerificationResponseDto,
+  AlumniStoryPublicationResponseDto,
+  AlumniStoryResponseDto,
+  AlumniStorySubjectAuthorityResponseDto,
+} from './dto/alumni-success-stories-response.dto';
 
 /**
  * Feature 45 FR-008 success stories. Every route needs alumni.story.publish,
@@ -47,7 +53,11 @@ export class AlumniSuccessStoriesController {
   @Post()
   @AlumniDmOperation('ALUMNI_STORY_DRAFT')
   @ApiOperation({ summary: 'Draft a success story (not disclosed)' })
-  @ApiResponse({ status: 201, description: 'Draft created' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniStoryResponseDto,
+    description: 'Draft created',
+  })
   async draft(@Req() req: Request, @Body() dto: AlumniStoryDraftDto) {
     const scope = await this.scope.resolve(req, 'alumni.story.publish');
     return this.stories.draft(scope, dto);
@@ -58,7 +68,11 @@ export class AlumniSuccessStoriesController {
   @ApiOperation({
     summary: 'Record claim verification for the current story version',
   })
-  @ApiResponse({ status: 201, description: 'Claim verified' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniStoryClaimVerificationResponseDto,
+    description: 'Claim verified',
+  })
   async verify(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,
@@ -73,7 +87,11 @@ export class AlumniSuccessStoriesController {
   @ApiOperation({
     summary: 'Record subject consent or lawful basis with approved fields',
   })
-  @ApiResponse({ status: 201, description: 'Subject authority recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniStorySubjectAuthorityResponseDto,
+    description: 'Subject authority recorded',
+  })
   async subject(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,
@@ -88,7 +106,11 @@ export class AlumniSuccessStoriesController {
   @ApiOperation({
     summary: 'Publish exact approved fields to an audience until expiry',
   })
-  @ApiResponse({ status: 201, description: 'Published' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniStoryPublicationResponseDto,
+    description: 'Published',
+  })
   async publish(
     @Req() req: Request,
     @Param() p: AlumniMentorshipIdParamDto,

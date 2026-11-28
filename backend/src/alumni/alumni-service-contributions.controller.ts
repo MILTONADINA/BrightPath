@@ -45,6 +45,7 @@ import {
   AlumniServiceContributionIntentDto,
   AlumniServiceContributionScheduleDto,
 } from './dto/alumni-service-contribution.dto';
+import * as docs from './alumni-service-contributions.swagger';
 
 /**
  * Feature 48 FR-007: the engagement (non-financial) service lifecycle. The
@@ -82,10 +83,7 @@ export class AlumniServiceContributionsController {
     summary:
       'Accept an engagement offer as a conflict-checked actor (alumni.contribution.accept)',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Acceptance recorded; offer remains not yet scheduled',
-  })
+  @ApiResponse(docs.ACCEPT_RESPONSE)
   async accept(
     @Param() params: AlumniServiceContributionIdParamDto,
     @Body() body: AlumniServiceContributionIntentDto,
@@ -106,7 +104,7 @@ export class AlumniServiceContributionsController {
     summary:
       'Schedule an accepted engagement offer (alumni.contribution.schedule)',
   })
-  @ApiResponse({ status: 200, description: 'Scheduled' })
+  @ApiResponse(docs.SCHEDULE_RESPONSE)
   async schedule(
     @Param() params: AlumniServiceContributionIdParamDto,
     @Body() body: AlumniServiceContributionScheduleDto,

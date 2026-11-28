@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiExtraModels,
   ApiForbiddenResponse,
   ApiOkResponse,
@@ -28,6 +29,7 @@ import {
   RequiresAlumniContributionCapability,
 } from '../common/capabilities/alumni-contribution.capabilities';
 import { CorrectInKindDto } from './dto/alumni-contribution-custody.dto';
+import { AlumniContributionCorrectionResponseDto } from './dto/alumni-contribution-response.dto';
 import {
   ALUMNI_CONTRIBUTION_COMPLETE_RESPONSE_SCHEMA,
   AlumniContributionCompleteRequestDto,
@@ -89,6 +91,7 @@ export class AlumniContributionCustodyController {
     summary:
       'Append a linked correction to an in-kind acceptance; the original is retained (FR-008)',
   })
+  @ApiCreatedResponse({ type: AlumniContributionCorrectionResponseDto })
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: CorrectInKindDto,

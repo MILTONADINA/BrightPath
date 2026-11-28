@@ -6,10 +6,7 @@ import {
   FilesUseOperationProfile,
 } from '../../common/capabilities/durable-process-files-use.capabilities';
 import { FILE_QUARANTINE_BUCKET } from '../lifecycle/file-lifecycle-policy';
-import {
-  removeExactStoredObject,
-  StorageRemoveListClient,
-} from '../files-storage-gc.helper';
+import { removeExactStoredObject } from '../files-storage-gc.helper';
 import { assertFilesUseOperationEnabled } from './files-use-profile.guard';
 import { lockFileObjectState } from './files-use-scope.helper';
 import {
@@ -119,7 +116,7 @@ export class FilesCleanupService {
     if (blocked) return this.close(claim, blocked, CLEANUP_BLOCKED_DELAY_MS);
 
     const removal = await removeExactStoredObject(
-      this.supabase.getClient() as unknown as StorageRemoveListClient,
+      this.supabase.getClient(),
       FILE_QUARANTINE_BUCKET,
       candidate.server_path,
     );

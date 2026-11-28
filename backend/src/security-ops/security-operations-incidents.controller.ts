@@ -10,15 +10,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiConflictResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-  ApiUnprocessableEntityResponse,
-} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -37,12 +28,12 @@ import {
   PrivacyIncidentTransitionDto,
 } from './dto/security-operations-incidents.dto';
 import {
-  PrivacyIncidentGrantIssuedDto as GrantIssued,
   PrivacyIncidentPageDto,
   PrivacyIncidentReportReceiptDto as ReportReceipt,
   PrivacyIncidentViewDto as IncidentView,
 } from './dto/security-operations-incidents-response.dto';
-import { ApiIncidentMutationCreated, incidentActor as actor } from './security-operations-incidents-api.helper';
+import { incidentActor as actor } from './security-operations-incidents-api.helper';
+import * as docs from './security-operations-incidents.controller.docs';
 
 /**
  * Feature 81 privacy/security incident register (US-81.5, US-81.6): a
@@ -51,10 +42,7 @@ import { ApiIncidentMutationCreated, incidentActor as actor } from './security-o
  * RELEASE.OPERATION.DISABLED before any domain read). When admitted, a live
  * time-bounded grant per incident decides access; platform rank never does.
  */
-@ApiTags('Platform Privacy Incidents')
-@ApiBearerAuth('supabase-jwt')
-@ApiNotFoundResponse({ description: 'Disabled operation or incident not visible' })
-@ApiConflictResponse({ description: 'Stale baseVersion or reused Idempotency-Key' })
+@docs.IncidentsControllerDocs()
 @Controller('platform/incidents')
 @UseGuards(SupabaseGuard, PrivacyIncidentProfileGuard, RolesGuard)
 @Roles(UserRole.PLATFORM_ADMIN)
@@ -63,24 +51,27 @@ export class SecurityOperationsIncidentsController {
 
   @Get()
   @PrivacyIncidentOperation('privacy_incident.register.list')
-  @ApiOperation({ summary: 'Incidents with a live view grant (keyset, max 100)' })
-  @ApiOkResponse({ type: PrivacyIncidentPageDto })
-  list(@Query() query: PrivacyIncidentListQueryDto, @Req() req: RoleScopedRequest): Promise<PrivacyIncidentPageDto> {
+  @docs.ApiListOk()
+  list(
+    @Query() query: PrivacyIncidentListQueryDto,
+    @Req() req: RoleScopedRequest,
+  ): Promise<PrivacyIncidentPageDto> {
     return this.incidents.list(actor(req), query);
   }
 
   @Get(':id')
   @PrivacyIncidentOperation('privacy_incident.register.view')
-  @ApiOperation({ summary: 'Lifecycle view without school content' })
-  @ApiOkResponse({ type: IncidentView })
-  get(@Param('id', ParseUUIDPipe) id: string, @Req() req: RoleScopedRequest): Promise<IncidentView> {
+  @docs.ApiGetOk()
+  get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ): Promise<IncidentView> {
     return this.incidents.get(actor(req), id);
   }
 
   @Post()
   @PrivacyIncidentOperation('privacy_incident.register.report')
-  @ApiIncidentMutationCreated(ReportReceipt)
-  @ApiOperation({ summary: 'Report a suspected incident (REPORTED)' })
+  @docs.ApiReportCreated()
   report(
     @Body() dto: PrivacyIncidentReportDto,
     @Req() req: RoleScopedRequest,
@@ -92,9 +83,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/transitions')
   @PrivacyIncidentOperation('privacy_incident.register.transition')
-  @ApiIncidentMutationCreated(IncidentView)
-  @ApiOperation({ summary: 'Advance one lifecycle state; skips are refused' })
-  @ApiUnprocessableEntityResponse({ description: 'Transition not allowed' })
+  @docs.ApiTransitionCreated()
   transition(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyIncidentTransitionDto,
@@ -107,8 +96,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/items')
   @PrivacyIncidentOperation('privacy_incident.register.item')
-  @ApiIncidentMutationCreated(IncidentView)
-  @ApiOperation({ summary: 'Set one independently tracked item' })
+  @docs.ApiSetItemCreated()
   setItem(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyIncidentItemDto,
@@ -121,8 +109,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/notification-decision')
   @PrivacyIncidentOperation('privacy_incident.register.decision')
-  @ApiIncidentMutationCreated(IncidentView)
-  @ApiOperation({ summary: "Record the competent authority's decision" })
+  @docs.ApiDecideCreated()
   decide(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyIncidentDecisionDto,
@@ -135,8 +122,7 @@ export class SecurityOperationsIncidentsController {
 
   @Post(':id/grants')
   @PrivacyIncidentOperation('privacy_incident.register.grant')
-  @ApiIncidentMutationCreated(GrantIssued)
-  @ApiOperation({ summary: 'Issue a time-bounded, purpose-bound handler grant' })
+  @docs.ApiGrantCreated()
   grant(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PrivacyIncidentGrantDto,

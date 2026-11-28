@@ -115,7 +115,7 @@ describe('a successful refresh discarded because a sign-in started', () => {
     expect(flushClientSessionData).not.toHaveBeenCalled();
     expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: holder.userId } });
     await expect(backendApi.post('/notes', {})).resolves.toMatchObject({ status: 200 });
-    expect(csrfSent.at(-1)).toBe(rotatedProof);
+    expect(csrfSent[csrfSent.length - 1]).toBe(rotatedProof);
   });
 
   it('the sign-in REPLACES the session meanwhile: the stale rotation is dropped, the new session kept, nothing signed out', async () => {

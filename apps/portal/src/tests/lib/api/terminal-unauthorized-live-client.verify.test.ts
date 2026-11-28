@@ -319,7 +319,7 @@ describe('verify (live client): a sign-in that starts while a refresh is on the 
     expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: holder.userId } });
     // The holder can still send a CSRF-protected request, with the proof the rotation issued.
     await expect(backendApi.post('/notes', {})).resolves.toMatchObject({ status: 200 });
-    expect(csrfSent.at(-1)).toBe(rotatedProof);
+    expect(csrfSent[csrfSent.length - 1]).toBe(rotatedProof);
   });
 });
 

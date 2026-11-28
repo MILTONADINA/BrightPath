@@ -34,7 +34,9 @@ export interface RecoveryCeremonyDeps {
   /**
    * Feature 42 FR-016 / feature 05 FR-003: the per-principal cutoff of every
    * other session store (tracked device rows and the bearer cutoff marker that
-   * rejects any provider token issued before it, revokeAllUserSessions).
+   * rejects any provider session authenticated before it, and the BFF
+   * sessions) plus the identity's trusted devices, in one transaction
+   * (fenceCredentialChange).
    */
   readonly revokeBearerSessions: (userId: string) => Promise<unknown>;
   /**

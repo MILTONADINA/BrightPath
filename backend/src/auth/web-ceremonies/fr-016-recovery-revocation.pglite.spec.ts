@@ -59,6 +59,10 @@ describe('FR-016 password recovery ends every other session (PGlite)', () => {
     ),
   );
   it(
+    'FR-016 recovery clears every trusted device of the identity',
+    proves('recovery clears every trusted device of the identity'),
+  );
+  it(
     'FR-016 a session signed in with the old password during the change ends too',
     proves(
       'a session signed in with the old password during the change ends too',

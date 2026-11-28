@@ -162,6 +162,7 @@ describe('FR-016 the bearer cutoff the runtime wires is identity-wide', () => {
       },
       $executeRaw: jest.fn(async () => 0),
       $queryRaw: jest.fn(async () => [{ installed: false }]),
+      trusted_devices: { deleteMany: jest.fn(async () => ({ count: 1 })) },
     };
     return { store, rows };
   }
@@ -216,6 +217,11 @@ describe('FR-016 the bearer cutoff the runtime wires is identity-wide', () => {
     // The production dependency, not a test double, is what runs here.
     await runtime!.recovery['deps'].revokeBearerSessions(USER);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    // Deny by default: a recovered credential's trusted devices end with it,
+    // in the same fence transaction.
+    expect(store.trusted_devices.deleteMany).toHaveBeenCalledWith({
+      where: { user_id: USER },
+    });
     // ...and the production provider dependency ends every GoTrue session.
     await runtime!.recovery['deps'].revokeProviderSessions(USER);
     expect(store.$executeRaw).toHaveBeenLastCalledWith(

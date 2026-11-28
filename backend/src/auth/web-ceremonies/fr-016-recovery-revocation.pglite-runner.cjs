@@ -75,6 +75,11 @@ function model(conn, table) {
       const res = await conn.query(`UPDATE ${table} SET ${sets.join(', ')} WHERE ${whereSql(where, values)}`, values);
       return { count: res.affectedRows ?? 0 };
     },
+    async deleteMany({ where }) {
+      const values = [];
+      const res = await conn.query(`DELETE FROM ${table} WHERE ${whereSql(where, values)}`, values);
+      return { count: res.affectedRows ?? 0 };
+    },
     async create({ data }) {
       const keys = Object.keys(data); const values = keys.map((k) => data[k]);
       return (await conn.query(`INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map((_, i) => '$' + (i + 1)).join(', ')}) RETURNING *`, values)).rows[0];
@@ -87,6 +92,7 @@ function wrap(conn) {
     $executeRaw: async (sql) => (await conn.query(sql.text, sql.values)).affectedRows ?? 0,
     user_sessions: model(conn, 'public.user_sessions'),
     bff_ceremony_links: model(conn, 'public.bff_ceremony_links'),
+    trusted_devices: model(conn, 'public.trusted_devices'),
   };
 }
 
@@ -106,7 +112,11 @@ async function main() {
       user_agent text, device_info jsonb, started_at timestamptz DEFAULT CURRENT_TIMESTAMP,
       last_active_at timestamptz DEFAULT CURRENT_TIMESTAMP, expires_at timestamptz NOT NULL,
       ended_at timestamptz, is_active boolean DEFAULT true, updated_at timestamptz DEFAULT now(),
-      CONSTRAINT user_sessions_user_token_uniq UNIQUE (user_id, session_token));`);
+      CONSTRAINT user_sessions_user_token_uniq UNIQUE (user_id, session_token));
+    CREATE TABLE public.trusted_devices(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, device_fingerprint text NOT NULL,
+      device_name text, created_at timestamptz DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (user_id, device_fingerprint));`);
   await pg.exec(readFileSync(resolve(root, 'supabase/migrations/20260906020000_durable_bff_sessions.sql'), 'utf8'));
   const links = readFileSync(resolve(root, 'supabase/migrations/20261110124522_42_web_ceremonies.sql'), 'utf8');
   await pg.exec(links.slice(links.indexOf('CREATE TABLE public.bff_ceremony_links'), links.indexOf('CREATE INDEX bff_ceremony_links_issue_window')));
@@ -201,7 +211,10 @@ async function main() {
       TRUNCATE public.user_sessions, public.bff_ceremony_links, public.bff_session_principals CASCADE;
       DELETE FROM auth.sessions; DELETE FROM auth.users;`);
     await pg.query('INSERT INTO auth.users VALUES ($1, $2)', [USER, 'h:' + OLD]);
+    await pg.query("INSERT INTO public.trusted_devices(user_id, device_fingerprint) VALUES ($1, 'fp-phone')", [USER]);
   }
+  const trustedDevices = async () =>
+    (await pg.query('SELECT count(*)::int n FROM public.trusted_devices WHERE user_id = $1', [USER])).rows[0].n;
   const results = {};
   async function test(name, fn) {
     await reset();
@@ -218,6 +231,7 @@ async function main() {
     assert.equal(await refused(gotrue.refresh(s.native.refresh)), true, 'native refresh refused at the provider');
     assert.equal((await pg.query('SELECT count(*)::int n FROM auth.sessions')).rows[0].n, 0);
     assert.equal(await refused(gotrue.signIn(OLD)), true, 'old password refused');
+    assert.equal(await trustedDevices(), 0, 'no device keeps skipping the second factor');
   });
 
   await test('a provider revoke that fails still leaves the fence holding', async () => {
@@ -274,6 +288,7 @@ async function main() {
     const row = (await pg.query('SELECT encrypted_password FROM auth.users WHERE id = $1', [USER])).rows[0];
     assert.equal(row.encrypted_password, 'h:' + OLD, 'old password unchanged');
     assert.equal(await cutoffMs(), null, 'the failed fence rolled back as one transaction');
+    assert.equal(await trustedDevices(), 1, 'the trusted device is cleared only with the fence');
     await pg.exec('DROP TRIGGER fail_fence ON public.user_sessions');
     // Not a lock-out: the same intent retries to completion.
     await first.complete();
@@ -304,6 +319,14 @@ async function main() {
     assert.equal(outcome, 'COMPLETED');
     assert.ok(raced, 'the old password signed in between the fence and the change');
     assert.equal(await refused(bearerRequest(raced.payload)), true, 'its token is refused');
+  });
+
+  await test('recovery clears every trusted device of the identity', async () => {
+    await pg.query("INSERT INTO public.trusted_devices(user_id, device_fingerprint) VALUES ($1, 'fp-laptop')", [USER]);
+    assert.equal(await trustedDevices(), 2);
+    const { outcome } = await recover();
+    assert.equal(outcome, 'COMPLETED');
+    assert.equal(await trustedDevices(), 0);
   });
 
   await pg.close();

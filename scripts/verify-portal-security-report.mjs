@@ -15,10 +15,16 @@ export const EXPECTED_E2E_FILE_OUTCOMES = Object.freeze({
   'academic.spec.ts': Object.freeze({ tests: 4, passed: 1, skipped: 3 }),
   'accessibility.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),
   'attendance.spec.ts': Object.freeze({ tests: 4, passed: 1, skipped: 3 }),
+  'auth-mfa-totp.spec.ts': Object.freeze({ tests: 4, passed: 0, skipped: 4 }),
+  'auth-password-signin.spec.ts': Object.freeze({ tests: 3, passed: 3, skipped: 0 }),
+  'auth-recovery.spec.ts': Object.freeze({ tests: 4, passed: 4, skipped: 0 }),
   'auth.spec.ts': Object.freeze({ tests: 11, passed: 7, skipped: 4 }),
+  'bff-credential-canary.spec.ts': Object.freeze({ tests: 1, passed: 1, skipped: 0 }),
   'communications.spec.ts': Object.freeze({ tests: 3, passed: 1, skipped: 2 }),
   'dashboard.spec.ts': Object.freeze({ tests: 3, passed: 0, skipped: 3 }),
   'fee-payment-flow.spec.ts': Object.freeze({ tests: 7, passed: 3, skipped: 4 }),
+  'full-commercial-platform.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
+  'full-school-ops-a.spec.ts': Object.freeze({ tests: 5, passed: 0, skipped: 5 }),
   'marketing-to-portal.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),
   'multi-role-dashboard.spec.ts': Object.freeze({ tests: 10, passed: 5, skipped: 5 }),
   'navigation.spec.ts': Object.freeze({ tests: 4, passed: 4, skipped: 0 }),
@@ -26,11 +32,18 @@ export const EXPECTED_E2E_FILE_OUTCOMES = Object.freeze({
   'offline.spec.ts': Object.freeze({ tests: 1, passed: 0, skipped: 1 }),
   'onboarding.spec.ts': Object.freeze({ tests: 3, passed: 3, skipped: 0 }),
   'pwa-disabled.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
+  'pwa-offline-boundary.spec.ts': Object.freeze({ tests: 2, passed: 2, skipped: 0 }),
   'role-boundary.spec.ts': Object.freeze({ tests: 5, passed: 5, skipped: 0 }),
   'security.spec.ts': Object.freeze({ tests: 21, passed: 14, skipped: 7 }),
   'session-expiry.spec.ts': Object.freeze({ tests: 3, passed: 2, skipped: 1 }),
   'student-enrollment.spec.ts': Object.freeze({ tests: 8, passed: 1, skipped: 7 }),
   'tenant-isolation.spec.ts': Object.freeze({ tests: 3, passed: 1, skipped: 2 }),
+  'ux-accessibility-critical-journeys.spec.ts': Object.freeze({ tests: 3, passed: 0, skipped: 3 }),
+  'ux-attendance-lowend-usability.spec.ts': Object.freeze({ tests: 2, passed: 0, skipped: 2 }),
+  'ux-deployed-journey-synthetics.spec.ts': Object.freeze({ tests: 2, passed: 0, skipped: 2 }),
+  'ux-effect-confirmation.spec.ts': Object.freeze({ tests: 2, passed: 0, skipped: 2 }),
+  'ux-release-gate-evidence.spec.ts': Object.freeze({ tests: 2, passed: 0, skipped: 2 }),
+  'ux-responsive-layout.spec.ts': Object.freeze({ tests: 2, passed: 1, skipped: 1 }),
 });
 
 export const EXPECTED_LOCAL_PASSES = Object.freeze([
@@ -84,13 +97,23 @@ export const EXPECTED_API_SKIPS = Object.freeze([
   ],
 ]);
 
+// Exact labels from apps/portal/e2e/auth-principals.ts (requirementLabels), which
+// auth.fixture.ts renders into each principal's NOT VERIFIED skip reason.
+const SEED_FILE =
+  'deploy/selfhost/seed-credentials.local.env (seed.sh, then seed/e2e-principals.mjs)';
 const PRINCIPAL_REQUIREMENTS = Object.freeze({
   default: 'E2E_USER_EMAIL / E2E_USER_PASSWORD',
-  admin: 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD',
-  teacher: 'E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD',
+  admin:
+    'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (optional E2E_ADMIN_TOTP_SECRET), or ' +
+    `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
+  teacher:
+    `E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD, or SYNTH_TEACHER_EMAIL / SYNTH_TEACHER_PASSWORD in ${SEED_FILE}`,
   parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
-  student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',
-  finance: 'E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD',
+  student:
+    'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD, or ' +
+    `SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
+  finance:
+    `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
 });
 
 const PRINCIPAL_SKIP_REASONS = Object.freeze(
@@ -110,6 +133,34 @@ const FINANCE_SKIP_REASON =
   '(docs/OWNER_ACTIONS.md §5b).';
 const BACKEND_SKIP_REASON =
   'NOT VERIFIED: requires a reachable backend — set E2E_BACKEND_URL to run';
+// The UX specs run their harness and audit module only from the Vite dev
+// server; gate [32] serves the production build, so these skip by design.
+const UX_HARNESS_SKIP_REASON =
+  'NOT VERIFIED here: the UX harness is served only by the Vite dev server.';
+const UX_AUDIT_SKIP_REASON =
+  'NOT VERIFIED here: the audit module is loaded from the Vite dev server.';
+const ATTENDANCE_CLASS_SKIP_REASON =
+  'NOT VERIFIED: E2E_ATTENDANCE_CLASS_ID (a seeded class with at least 50 enrolled learners) is unset.';
+// full-school-ops-a.spec.ts declares unproven requirements as `test.skip(title)`:
+// one description-less skip located in the spec, and the title names the gap.
+const NOT_PROVEN_TITLE_PREFIX = 'NOT_PROVEN: ';
+const BFF_BUILD_NOT_VERIFIED =
+  'E2E_BFF_WEB_SESSION is not true: this run did not use a BFF-mode portal build.';
+// Skip categories with an exact, ordered annotation list (all located in the spec).
+const COMPOSITE_SKIP_REASONS = Object.freeze({
+  ux_harness: Object.freeze([UX_HARNESS_SKIP_REASON]),
+  ux_audit: Object.freeze([UX_AUDIT_SKIP_REASON]),
+  ux_audit_teacher: Object.freeze([UX_AUDIT_SKIP_REASON, 'teacher']),
+  teacher_attendance_class: Object.freeze(['teacher', ATTENDANCE_CLASS_SKIP_REASON]),
+});
+// Passing tests that carry pinned, non-skip annotations (they still count as passes).
+const ANNOTATED_PASSES = Object.freeze({
+  pass_bff_build_unconfirmed: 'bff-credential-canary.spec.ts',
+  pass_ux_responsive_report: 'ux-responsive-layout.spec.ts',
+});
+const UX_RESPONSIVE_SAMPLES = Object.freeze(
+  [360, 768, 1280].flatMap((width) => [1, 2].map((scale) => `/auth@${width}x${scale}`))
+);
 const OFFLINE_SKIP_REASON =
   'NOT VERIFIED: no service worker was registered in the general portal E2E lane, which ' +
   'deliberately disables PWA generation. Gate [40] separately builds the PWA and requires ' +
@@ -253,6 +304,64 @@ function assertLocalPass(record) {
   assertNoErrors(result?.annotations, `${fullKey}.results[0].annotations`);
 }
 
+function uxResponsiveSample(annotation, label) {
+  assertion(annotation.type === 'ux-responsive-report-only', `${label} type changed`);
+  assertion(annotation.location === undefined, `${label} has a forged location`);
+  let sample;
+  try {
+    sample = JSON.parse(annotation.description);
+  } catch {
+    throw new Error(`${label} is not a JSON measurement`);
+  }
+  assertion(
+    Number.isFinite(sample?.overflowPx) && typeof sample?.viewportBlocksZoom === 'boolean',
+    `${label} lacks its overflow/zoom measurement`
+  );
+  return `${sample.path}@${sample.width}x${sample.scale}`;
+}
+
+function assertAnnotatedPassAnnotations(annotations, record, kind, label) {
+  assertion(ANNOTATED_PASSES[kind] === record.file, `${record.fullKey} uses ${kind} outside its file`);
+  if (kind === 'pass_bff_build_unconfirmed') {
+    assertion(annotations.length === 1, `${label} annotation count changed`);
+    assertion(annotations[0].type === 'NOT VERIFIED', `${label}[0] type changed`);
+    assertion(annotations[0].description === BFF_BUILD_NOT_VERIFIED, `${label}[0] reason changed`);
+    assertion(annotations[0].location === undefined, `${label}[0] has a forged location`);
+    return;
+  }
+  const samples = annotations.map((annotation, index) =>
+    uxResponsiveSample(annotation, `${label}[${index}]`)
+  );
+  assertion(
+    JSON.stringify(samples) === JSON.stringify(UX_RESPONSIVE_SAMPLES),
+    `${label} responsive samples changed: ${samples.join(', ')}`
+  );
+}
+
+function assertAnnotatedPass(record, kind) {
+  const { fullKey, test } = record;
+  assertion(test?.status === 'expected', `${fullKey} is not an expected pass`);
+  assertion(
+    test?.expectedStatus === 'passed',
+    `${fullKey} expectedStatus is ${test?.expectedStatus}`
+  );
+  const result = assertSingleResult(record, 'passed');
+  const testAnnotations = normalizedAnnotations(test?.annotations, `${fullKey}.annotations`);
+  const resultAnnotations = normalizedAnnotations(
+    result?.annotations,
+    `${fullKey}.results[0].annotations`
+  );
+  assertion(
+    JSON.stringify(testAnnotations) === JSON.stringify(resultAnnotations),
+    `${fullKey} test/result annotations disagree`
+  );
+  assertAnnotatedPassAnnotations(testAnnotations, record, kind, `${fullKey}.annotations`);
+}
+
+function isPassKind(kind) {
+  return kind === 'pass' || Object.hasOwn(ANNOTATED_PASSES, kind);
+}
+
 function assertLocalSkipAnnotations(annotations, record, kind, label) {
   const { file, fullKey } = record;
   let expected;
@@ -268,6 +377,17 @@ function assertLocalSkipAnnotations(annotations, record, kind, label) {
       { type: 'skip', description: PRINCIPAL_SKIP_REASONS.admin },
       { type: 'skip', description: BACKEND_SKIP_REASON },
     ];
+  } else if (kind === 'not_proven') {
+    assertion(
+      record.spec?.title?.startsWith(NOT_PROVEN_TITLE_PREFIX),
+      `${fullKey} is a not_proven skip without a ${NOT_PROVEN_TITLE_PREFIX.trim()} title`
+    );
+    expected = [{ type: 'skip', description: undefined }];
+  } else if (Object.hasOwn(COMPOSITE_SKIP_REASONS, kind)) {
+    expected = COMPOSITE_SKIP_REASONS[kind].map((reason) => ({
+      type: 'skip',
+      description: PRINCIPAL_SKIP_REASONS[reason] ?? reason,
+    }));
   } else {
     assertion(
       Object.hasOwn(PRINCIPAL_SKIP_REASONS, kind),
@@ -399,11 +519,11 @@ export function verifyPortalSecurityReport(report) {
 
   assertion(EXPECTED_E2E_TESTS.length === expectedTotals.tests, 'manifest test total changed');
   assertion(
-    EXPECTED_E2E_TESTS.filter(([, , kind]) => kind === 'pass').length === expectedTotals.passed,
+    EXPECTED_E2E_TESTS.filter(([, , kind]) => isPassKind(kind)).length === expectedTotals.passed,
     'manifest pass total changed'
   );
   assertion(
-    EXPECTED_E2E_TESTS.filter(([, , kind]) => kind !== 'pass').length === expectedTotals.skipped,
+    EXPECTED_E2E_TESTS.filter(([, , kind]) => !isPassKind(kind)).length === expectedTotals.skipped,
     'manifest skip total changed'
   );
 
@@ -419,6 +539,7 @@ export function verifyPortalSecurityReport(report) {
   for (const [file, key, kind] of EXPECTED_E2E_TESTS) {
     const record = byFullKey.get(identity([file, key]));
     if (kind === 'pass') assertLocalPass(record);
+    else if (Object.hasOwn(ANNOTATED_PASSES, kind)) assertAnnotatedPass(record, kind);
     else assertExplicitSkip(record, kind);
   }
   assertSecurityIdentityContract(records);

@@ -223,14 +223,15 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
       .set('x-test-subject', ADMIN);
     expect(res.status).toBe(403);
     expect(res.body.success).toBe(false);
-    // RolesGuard's bare ForbiddenException carries no code of its own; the
-    // filter's status fallback FORBIDDEN is not registered (open question in
-    // docs/evidence/journey-findings-fix-20261127.md).
+    // INV-AUTHZ-048: a RolesGuard role refusal carries the registered
+    // capability-refusal code, never the unregistered FORBIDDEN fallback.
     expect(res.body.error).toEqual({
       ...envelopeIds(res.body.error),
-      code: 'FORBIDDEN',
+      code: 'OPERATION.NOT_PERMITTED',
       message: 'Insufficient permissions. Required: platform_admin',
-      message_key: 'error.unregistered',
+      message_key: 'error.operation.not_permitted',
+      next_action: 'REQUEST_ACCESS',
+      user_key: 'errors.operation.not_permitted',
       envelope_version: 1,
       retryable: false,
       retryability: 'never',
@@ -248,12 +249,14 @@ describe(`${REQ} GET /platform/commercial-offers refusal (feature 36 FR-009, Lis
       .get(ROUTE)
       .set('x-test-subject', NO_ROLE);
     expect(res.status).toBe(403);
-    // Same unregistered status fallback as (b), with RolesGuard's own message.
+    // Same registered code as (b), with RolesGuard's own message.
     expect(res.body.error).toEqual({
       ...envelopeIds(res.body.error),
-      code: 'FORBIDDEN',
+      code: 'OPERATION.NOT_PERMITTED',
       message: 'No roles assigned to this user',
-      message_key: 'error.unregistered',
+      message_key: 'error.operation.not_permitted',
+      next_action: 'REQUEST_ACCESS',
+      user_key: 'errors.operation.not_permitted',
       envelope_version: 1,
       retryable: false,
       retryability: 'never',

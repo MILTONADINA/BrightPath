@@ -58,6 +58,8 @@ const NOT_ALLOWED_CODES = new Set([
 ]);
 const DENIED_CODES = new Set([
   'FORBIDDEN',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED',
   'AUTH.ROLE.INSUFFICIENT',
   'AUTH.TENANT.MISMATCH',
   'AUTH.IMPERSONATION.DENIED',

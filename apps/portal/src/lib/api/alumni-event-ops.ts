@@ -32,6 +32,8 @@ const CODE_KIND: Record<string, AlumniEventOpsErrorKind> = {
   'ALUMNI.CAPABILITY.MISSING': 'denied',
   'ALUMNI.EVENT.SEPARATION_REQUIRED': 'denied',
   FORBIDDEN: 'denied',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED': 'denied',
   'ALUMNI.VERSION.STALE': 'conflict',
   CONFLICT: 'conflict',
   'ALUMNI.INTENT.REUSED': 'intent_reused',

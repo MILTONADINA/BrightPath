@@ -10,14 +10,22 @@ const budgetsSql = readFileSync(
   new URL(`../supabase/migrations/${budgetsName}`, import.meta.url),
   'utf8',
 );
+// The chain refuses TRUNCATE of system_email_audit in a later file (gate [73] verifier
+// part 5: append-only history needs a BEFORE TRUNCATE guard); the reviews below read it.
+const guardsName = '20261127020000_gate73_history_no_truncate_guards.sql';
+const guards = {
+  name: guardsName,
+  sql: readFileSync(new URL(`../supabase/migrations/${guardsName}`, import.meta.url), 'utf8'),
+};
 const baseline = { reviewFrom: '0', preexisting: null, ceiling: 0, entries: [] };
 const replayable = [
   { name, sql },
   { name: budgetsName, sql: budgetsSql },
+  guards,
 ];
 
 test('slice A migration passes static RLS, exact scope, index, recovery and append-only review', () => {
-  const result = evaluate([{ name, sql }], baseline);
+  const result = evaluate([{ name, sql }, guards], baseline);
   assert.deepEqual(result.problems, []);
   assert.deepEqual(result.reviewed.sort(), ['system_email_audit', 'system_email_effects', 'system_email_issuances']);
   assert.equal((sql.match(/TO service_role USING \(true\) WITH CHECK \(true\)/g) ?? []).length, 3);
@@ -83,7 +91,8 @@ test('unregistered tenantless tables are refused even with a system class declar
 
 test('removing audit immutability or RLS is rejected without baseline changes', () => {
   const missingTrigger = sql.replace(/CREATE TRIGGER system_email_audit_immutable[^;]+;/, '');
-  assert.ok(evaluate([{ name, sql: missingTrigger }], baseline).findings.some((f) => f.reason === 'HISTORY_NOT_APPEND_ONLY'));
+  assert.notEqual(missingTrigger, sql);
+  assert.ok(evaluate([{ name, sql: missingTrigger }, guards], baseline).findings.some((f) => f.reason === 'HISTORY_NOT_APPEND_ONLY'));
   const missingRls = sql.replace('ALTER TABLE public.system_email_effects ENABLE ROW LEVEL SECURITY;', '');
-  assert.ok(evaluate([{ name, sql: missingRls }], baseline).findings.some((f) => f.reason === 'RLS_DISABLED'));
+  assert.ok(evaluate([{ name, sql: missingRls }, guards], baseline).findings.some((f) => f.reason === 'RLS_DISABLED'));
 });

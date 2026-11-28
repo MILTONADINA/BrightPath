@@ -1152,7 +1152,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'sync/sync-dataset-preload.helper.ts resolveSchoolRelationship (same-tenant school + OFFLINE_PRELOAD_ROLES effective at that leaf; none refuses 403/SCOPE_REVOKED in sync-dataset-preload.service.ts preload)',
+        'sync/sync-dataset-preload.helper.ts resolveSchoolRelationship (same-tenant school + OFFLINE_PRELOAD_ROLES effective at that leaf; none refuses 403/SCOPE_REVOKED in sync-dataset-preload-page.helper.ts, which sync-dataset-preload.service.ts preload delegates to)',
     },
   'sync/dto/sync-lease-renew.dto.ts::SyncLeaseRenewDto.school_id': {
     declarationClass: 'SCHOOL_LEAF_SELECTOR',

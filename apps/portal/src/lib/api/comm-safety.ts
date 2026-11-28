@@ -33,6 +33,8 @@ export const DENIED_CODES: ReadonlySet<string> = new Set([
   'RELEASE.OPERATION.DISABLED',
   'RELEASE_OPERATION_DISABLED',
   'FORBIDDEN',
+  // RolesGuard role refusal (registered code, BP-ERROR-CONTRACT-001).
+  'OPERATION.NOT_PERMITTED',
 ]);
 
 /** Codes meaning the release authority is unavailable (not a denial). */

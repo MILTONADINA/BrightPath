@@ -5,8 +5,13 @@ import {
   resolveJourneyScope,
   scopeWhere,
 } from './asj-context.helper';
-import { parseAsOf, registerState, type RegisterState } from './asj-reports.helper';
+import {
+  parseAsOf,
+  registerState,
+  type RegisterState,
+} from './asj-reports.helper';
 import { asOfStatuses } from './asj-reports-asof.helper';
+import { loadCustodyEvents } from './asj-reports-custody-events.helper';
 import { assertReportFieldsAuthorized } from './asj-reports-identity.helper';
 import type { AssetJourneyReportQueryDto } from './dto/asj-reports.dto';
 
@@ -41,9 +46,13 @@ export function holderAtAsOf(
   const before = own
     .filter((e) => e.at.getTime() <= asOf.getTime())
     .sort((a, b) => a.at.getTime() - b.at.getTime());
-  if (before.length > 0) return { holder: before[before.length - 1].holder, source: 'JOURNEY' };
+  if (before.length > 0)
+    return { holder: before[before.length - 1].holder, source: 'JOURNEY' };
   if (own.length > 0) return { holder: null, source: 'UNKNOWN_AT_AS_OF' };
-  return { holder: projected ? { type: 'staff', id: projected } : null, source: 'PROJECTION' };
+  return {
+    holder: projected ? { type: 'staff', id: projected } : null,
+    source: 'PROJECTION',
+  };
 }
 
 export interface CustodyRow {
@@ -72,7 +81,12 @@ export class AssetJourneyCustodyReportService {
   async custody(actorId: string, query: AssetJourneyReportQueryDto) {
     // Identity fields deny before any read; never stripped silently.
     assertReportFieldsAuthorized(query.fields);
-    const scope = await resolveJourneyScope(this.prisma, actorId, 'asset.report.view', query.organizationId);
+    const scope = await resolveJourneyScope(
+      this.prisma,
+      actorId,
+      'asset.report.view',
+      query.organizationId,
+    );
     const asOf = parseAsOf(query.asOf, new Date());
     const take = clampJourneyLimit(query.limit);
     const where = {
@@ -86,7 +100,10 @@ export class AssetJourneyCustodyReportService {
     };
     const [rows, total] = await Promise.all([
       this.prisma.assets.findMany({
-        where: { ...where, ...(query.cursor ? { id: { gt: query.cursor } } : {}) },
+        where: {
+          ...where,
+          ...(query.cursor ? { id: { gt: query.cursor } } : {}),
+        },
         select: CUSTODY_SELECT,
         orderBy: { id: 'asc' },
         take: take + 1,
@@ -96,11 +113,20 @@ export class AssetJourneyCustodyReportService {
     const page = rows.slice(0, take);
     const [statuses, events] = await Promise.all([
       asOfStatuses(this.prisma, scopeWhere(scope), page, asOf),
-      this.custodyEvents(scopeWhere(scope), page.map((r) => r.id)),
+      loadCustodyEvents(
+        this.prisma,
+        scopeWhere(scope),
+        page.map((r) => r.id),
+      ),
     ]);
     const data: CustodyRow[] = page.map((row) => {
       const s = statuses.get(row.id);
-      const { holder, source } = holderAtAsOf(events, row.id, row.assigned_to, asOf);
+      const { holder, source } = holderAtAsOf(
+        events,
+        row.id,
+        row.assigned_to,
+        asOf,
+      );
       const missing: string[] = [];
       if (!row.location) missing.push('location');
       if (source === 'UNKNOWN_AT_AS_OF') missing.push('holder_at_as_of');
@@ -116,52 +142,22 @@ export class AssetJourneyCustodyReportService {
     });
     const hasMore = rows.length > take;
     return {
-      cohort: { organizationId: scope.organizationId, asOf: asOf.toISOString(), total },
+      cohort: {
+        organizationId: scope.organizationId,
+        asOf: asOf.toISOString(),
+        total,
+      },
       completeness: {
         rowsWithMissingFields: data.filter((r) => r.missing.length > 0).length,
         sourceVersion: 'assets.custody_version',
         locationSource: 'CURRENT_PROJECTION',
       },
       data,
-      meta: { limit: take, hasMore, nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null },
+      meta: {
+        limit: take,
+        hasMore,
+        nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null,
+      },
     };
-  }
-
-  /** Applied handover acknowledgements and assignment transitions for a page. */
-  private async custodyEvents(
-    where: { tenant_id: string; organization_id: string },
-    ids: string[],
-  ): Promise<CustodyEvent[]> {
-    if (ids.length === 0) return [];
-    const [transitions, handovers] = await Promise.all([
-      this.prisma.asset_assignment_transitions.findMany({
-        where: { ...where, asset_id: { in: ids }, outcome: 'APPLIED' },
-        select: { asset_id: true, created_at: true },
-        take: ids.length * 20,
-      }),
-      this.prisma.asset_handovers.findMany({
-        where: { ...where, asset_id: { in: ids }, state: 'ACKNOWLEDGED' },
-        select: { handover_id: true, asset_id: true, recipient_id: true },
-        take: ids.length * 20,
-      }),
-    ]);
-    const acks = handovers.length
-      ? await this.prisma.asset_handover_acks.findMany({
-          where: { ...where, handover_id: { in: handovers.map((h) => h.handover_id) } },
-          select: { handover_id: true, acknowledged_at: true },
-          take: handovers.length,
-        })
-      : [];
-    const ackAt = new Map(acks.map((a) => [a.handover_id, a.acknowledged_at]));
-    const events: CustodyEvent[] = transitions.map((t) => ({
-      asset_id: t.asset_id,
-      at: t.created_at,
-      holder: null,
-    }));
-    for (const h of handovers) {
-      const at = ackAt.get(h.handover_id);
-      if (at) events.push({ asset_id: h.asset_id, at, holder: { type: 'user', id: h.recipient_id } });
-    }
-    return events;
   }
 }

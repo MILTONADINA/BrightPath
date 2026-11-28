@@ -38,8 +38,10 @@ const RELEASE_DISABLED_CODES = new Set([
 
 const CODE_KINDS: Readonly<Record<string, AuditEvidenceErrorKind>> = {
   'AUDIT.EXPORT.NOT_AUTHORIZED': 'denied',
-  // RolesGuard and other generic guards answer the status-mapped code.
+  // Generic guards answer the status-mapped code; RolesGuard answers the
+  // registered OPERATION.NOT_PERMITTED (BP-ERROR-CONTRACT-001).
   FORBIDDEN: 'denied',
+  'OPERATION.NOT_PERMITTED': 'denied',
   UNAUTHORIZED: 'denied',
   'AUDIT.EXPORT.NOT_FOUND': 'not-found',
   'AUDIT.GRANT.NOT_FOUND': 'not-found',

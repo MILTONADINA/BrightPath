@@ -1477,7 +1477,7 @@ hr; echo "[32] Portal full Chromium E2E executes against a fresh production buil
 # `if (!response) continue` when the API was unreachable, so all four probes
 # skipped their expect() and Playwright reported PASS — on the production
 # deploy path. Retain that mutation-sensitive contract check, then run the
-# complete 18-file Chromium suite. API- and credential-backed probes are
+# complete 32-file Chromium suite. API- and credential-backed probes are
 # deliberately given no live service or secrets and may skip only with the
 # verifier's exact NOT VERIFIED allocation. The PWA case likewise runs here
 # but is NOT VERIFIED because gate [40] separately rebuilds with PWA enabled
@@ -1487,7 +1487,7 @@ node_test_floor 'portal security E2E assertion contract' \
   apps/portal/e2e/security-spec-assertions.check.ts 9
 [ $? -ne 0 ] && fail=1
 node_test_floor 'portal full E2E JSON report contract' \
-  scripts/verify-portal-security-report.test.mjs 14
+  scripts/verify-portal-security-report.test.mjs 19
 [ $? -ne 0 ] && fail=1
 
 PORTAL_SECURITY_BUILD_OUT=$(env \
@@ -2245,17 +2245,17 @@ node scripts/check-domain-persistence-contract.mjs --selftest \
 hr; echo "[73] New migrations pass feature-14 review; history tables are append-only."
 echo "     INV-TENANCY-030: each table created at/after the review cutoff has static RLS,"
 echo "     USING + WITH CHECK policies, a tenant/school access-path index, a restore note"
-echo "     and, for history tables, a raising BEFORE UPDATE and BEFORE DELETE trigger."
+echo "     and, for history tables, raising BEFORE UPDATE, BEFORE DELETE and BEFORE TRUNCATE triggers."
 node scripts/check-migration-review.mjs --selftest && node scripts/check-migration-review.mjs
 [ $? -ne 0 ] && fail=1
-node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 16
+node_test_floor 'migration review mutation proof' scripts/fixtures/migration-review/FR-007.migration-review.test.mjs 39
 [ $? -ne 0 ] && fail=1
 # The system-email budget migration on a real engine (in-process PGlite): the DENIED audit shape and
 # the one-statement budget charge read from the shipped store source. It needs the root PGlite
 # dependency, which the workflow-guard-tests job does not install, so it is registered here.
 node_test_floor 'system-email budgets on PGlite' scripts/system-email-budgets.pglite.test.mjs 5
 [ $? -ne 0 ] && fail=1
-node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 8
+node_test_floor 'history append-only mutation proof' scripts/fixtures/migration-review/FR-015.history-append-only.test.mjs 21
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[74] A local green artifact is never labelled release-ready."

@@ -10,7 +10,6 @@ import { ImportProcessor } from './processors/import.processor';
 import { JobReaperService } from './job-reaper.service';
 import { SentryService } from '../common/monitoring/sentry.service';
 import { reportPermanentFailure } from './job-failure-reporter';
-import { deadLetterData, retryBudgetExhausted } from './job-dead-letter.helper';
 import { persistJobCompletion } from './job-completion';
 import {
   dispatchExternalDeliveryOnce,
@@ -18,17 +17,12 @@ import {
 } from './job-external-effect.helper';
 import {
   claimLeasedJobs,
-  fencedJobUpdate,
   JobLeaseLostError,
-  RELEASED_LEASE,
   type LeasedJob,
 } from './job-lease.helper';
 import { recheckGateOrBlock } from './job-gate.helper';
-import {
-  JOB_OPERATION_POLICIES,
-  nextAttemptAt,
-  operationPolicyFor,
-} from './job-operation-policy';
+import { JOB_OPERATION_POLICIES } from './job-operation-policy';
+import { handleJobFailure } from './job-drain-failure.helper';
 import { loadDrainPolicy, reportStarvation } from './job-drain-fairness.helper';
 import { admitTenantJob } from '../domain-persistence/tenant-archive-admission.helper';
 import { QueuedIntentAuthorityGate } from './queued-intent-authority.helper';
@@ -76,11 +70,18 @@ export class JobDrainService {
     const policy = await loadDrainPolicy(this.prisma);
     if (policy && !policy.enabled) {
       const remaining = await this.countRemaining();
-      this.logger.warn(`Drain disabled by policy v${policy.version}; ${remaining} remaining`);
+      this.logger.warn(
+        `Drain disabled by policy v${policy.version}; ${remaining} remaining`,
+      );
       return { processed: 0, failed: 0, remaining, blocked: 0, disabled: true };
     }
-    const maxWork = Math.max(1, policy?.max_work ?? opts?.maxWork ?? Number.MAX_SAFE_INTEGER);
-    const leaseMs = Math.max(...Object.values(JOB_OPERATION_POLICIES).map((p) => p.leaseMs));
+    const maxWork = Math.max(
+      1,
+      policy?.max_work ?? opts?.maxWork ?? Number.MAX_SAFE_INTEGER,
+    );
+    const leaseMs = Math.max(
+      ...Object.values(JOB_OPERATION_POLICIES).map((p) => p.leaseMs),
+    );
     const claimedBy = `drain:${randomUUID()}`;
     const counts = { processed: 0, failed: 0, blocked: 0, total: 0 };
 
@@ -107,7 +108,8 @@ export class JobDrainService {
     }
 
     const remaining = await this.countRemaining();
-    if (policy) await reportStarvation(this.prisma, this.logger, this.sentry, policy);
+    if (policy)
+      await reportStarvation(this.prisma, this.logger, this.sentry, policy);
     if (counts.total > 0) {
       this.logger.log(
         `Drain complete: ${counts.processed} processed, ${counts.failed} failed, ` +
@@ -130,7 +132,8 @@ export class JobDrainService {
       await admitTenantJob(this.prisma, job); // FR-011: archived tenant => no new job effect
       const gate = await recheckGateOrBlock(this.prisma, job);
       if (!gate.open) return 'blocked';
-      if ((await this.intentAuthority.admit(job)) !== 'execute') return 'failed'; // FR-003 (system jobs pass)
+      if ((await this.intentAuthority.admit(job)) !== 'execute')
+        return 'failed'; // FR-003 (system jobs pass)
       if (isExternalDelivery(job)) {
         return await dispatchExternalDeliveryOnce(
           this.prisma,
@@ -150,7 +153,15 @@ export class JobDrainService {
       if (error instanceof JobLeaseLostError) return 'lost';
       const message = error instanceof Error ? error.message : String(error);
       try {
-        return (await this.handleFailure(job, message)) ? 'failed' : 'retry';
+        return (await handleJobFailure(
+          this.prisma,
+          this.logger,
+          this.sentry,
+          job,
+          message,
+        ))
+          ? 'failed'
+          : 'retry';
       } catch (inner) {
         if (inner instanceof JobLeaseLostError) return 'lost';
         throw inner;
@@ -172,29 +183,5 @@ export class JobDrainService {
       default:
         throw new Error(`Unknown queue: ${job.queue}`);
     }
-  }
-
-  /** Lease-fenced failure: retry with declared backoff; true when permanently failed. */
-  private async handleFailure(job: LeasedJob, error: string): Promise<boolean> {
-    const policy = operationPolicyFor(job.queue);
-    const attempts = job.attempts + 1;
-    const max = Math.min(job.max_attempts, policy?.maxAttempts ?? job.max_attempts);
-    if (policy && attempts < max) {
-      await fencedJobUpdate(this.prisma, job, {
-        status: 'pending',
-        attempts,
-        run_after: nextAttemptAt(policy, attempts, new Date()),
-        last_error: error,
-        ...RELEASED_LEASE,
-      });
-      this.logger.warn(`Job ${job.id} (${job.queue}) failed, retry ${attempts}/${max}`);
-      return false;
-    }
-    await fencedJobUpdate(this.prisma, job, {
-      ...(retryBudgetExhausted(attempts, max, !!policy) ? deadLetterData('MAX_ATTEMPTS_EXHAUSTED') : { status: 'failed' }),
-      attempts, last_error: error, ...RELEASED_LEASE,
-    });
-    reportPermanentFailure(this.logger, this.sentry, { ...job, attempts }, error);
-    return true;
   }
 }

@@ -42,15 +42,24 @@ describe('INV-CONTRACT-023 university exam period responses match their publishe
             }),
         ],
       ];
+      // Collected, then asserted once outside the loop: all three transitions
+      // were really checked (an empty `cases` could not pass).
+      const checked: Array<[string, string[]]> = [];
       for (const [handler, run] of cases) {
-        expect(
+        checked.push([
+          handler,
           routeResponseMismatches(
             UniversityExamPeriodLifecycleController,
             handler,
             await run(),
           ),
-        ).toEqual([]);
+        ]);
       }
+      expect(checked).toEqual([
+        ['publish', []],
+        ['cancel', []],
+        ['supersede', []],
+      ]);
     });
   });
 });

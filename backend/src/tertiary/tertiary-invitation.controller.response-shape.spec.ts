@@ -74,12 +74,24 @@ describe('INV-CONTRACT-023 tertiary alumni invitation responses match their publ
         () => dispatches.dispatch(s.w.actor, toDispatch.id, action('s')),
       ],
     ];
+    // Collected, then asserted once outside the loop: every transition and its
+    // repeat was really checked (an empty `cases` could not pass).
+    const checked: Array<[string, string[]]> = [];
     for (const [handler, run] of cases) {
       for (const body of [await run(), await run()]) {
-        expect(
+        checked.push([
+          handler,
           routeResponseMismatches(TertiaryInvitationController, handler, body),
-        ).toEqual([]);
+        ]);
       }
     }
+    expect(checked).toEqual([
+      ['withdraw', []],
+      ['withdraw', []],
+      ['decline', []],
+      ['decline', []],
+      ['dispatch', []],
+      ['dispatch', []],
+    ]);
   });
 });

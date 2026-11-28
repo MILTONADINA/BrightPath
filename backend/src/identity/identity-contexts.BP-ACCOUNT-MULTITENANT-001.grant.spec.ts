@@ -1,4 +1,5 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-policy.loader';
 import { EMPTY_RELEASE_ADMISSION } from '../release-authority/staging-boot-policy.loader';
 import {
@@ -163,6 +164,48 @@ describe('BP-ACCOUNT-MULTITENANT-001: identity contexts include current role gra
       items: [],
       complete: true,
     });
+  });
+
+  it('BP-ACCOUNT-MULTITENANT-001: a grant read that hit its row cap is not the context list: 199 revoked rows, then live grants at two schools', async () => {
+    // The read takes at most 200 rows ordered by id and filters revocations
+    // afterwards: the window holds 199 revoked grants and the live grant at
+    // school A and cuts off the live grant at school A2. Listing [A] with
+    // complete: true would claim A is the principal's only school.
+    const { db, svc } = build();
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 199; n += 1) {
+      const old = seedGrant(db, {
+        id: id(n),
+        principal_id: ADMIN,
+        organization_id: SCHOOL_A,
+      });
+      db.access_grant_revocations.rows.push({
+        grant_id: old.id,
+        tenant_id: TENANT_A,
+      });
+    }
+    seedGrant(db, {
+      id: id(200),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A,
+    });
+    seedGrant(db, {
+      id: id(201),
+      principal_id: ADMIN,
+      organization_id: SCHOOL_A2,
+      role: 'teacher',
+    });
+    await expect(svc.listContexts(request(ADMIN))).rejects.toMatchObject({
+      code: ErrorCode.IDENTITY_CONTEXT_DENIED,
+    });
+    // Selecting a school the read DID prove live is a per-context yes/no
+    // answer (each returned row is true), so it stays available.
+    await expect(
+      svc.selectContext(request(ADMIN), {
+        organization_id: SCHOOL_A,
+      } as never),
+    ).resolves.toEqual({ tenant_id: TENANT_A, organization_id: SCHOOL_A });
   });
 
   it('BP-ACCOUNT-MULTITENANT-001: an impersonated request never reads the subject grants', async () => {

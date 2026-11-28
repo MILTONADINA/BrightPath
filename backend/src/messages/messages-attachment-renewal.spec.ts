@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FilesStorageService } from '../files/files-storage.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { PROMOTED_BUCKET } from '../files/file-object-store.port';
 
 /**
  * features/feature-09 FR-002 (BP-COMMS-EMAIL-DISCLOSURE-001, AC
@@ -43,9 +44,12 @@ function buildHarness(participant: Record<string, unknown> | null) {
     },
     file_records: {
       findFirst: jest.fn().mockResolvedValue({
-        path: 'tenant/t-1/chat/file-1.pdf',
         file_name: 'report.pdf',
         category: 'chat_attachment',
+        lifecycle_state: 'USABLE',
+        promoted_object_ref: 'promoted/t-1/file-1.pdf',
+        promoted_digest: 'digest-1',
+        verified_digest: 'digest-1',
       }),
     },
     // FR-028 current-reader re-check and FR-001 hidden counterparts: no
@@ -125,14 +129,26 @@ describe('FR-002 BP-COMMS-EMAIL-DISCLOSURE-AC-001: attachment renewal after revo
         tenant_id: TENANT,
         category: 'chat_attachment',
         deleted_at: null,
+        // feature-09 FR-025 / BP-FILE-ATTACH-001: only the object linked to this message.
+        attached_entity_type: 'conversation_message',
+        attached_entity_id: 'msg-1',
       },
-      select: { path: true, file_name: true, category: true },
+      select: {
+        file_name: true,
+        category: true,
+        lifecycle_state: true,
+        promoted_object_ref: true,
+        promoted_digest: true,
+        verified_digest: true,
+      },
     });
     expect(storage.getSignedDownloadUrl).toHaveBeenCalledTimes(1);
+    // Feature 15 FR-007: the promoted immutable version, never the staging path.
     expect(storage.getSignedDownloadUrl).toHaveBeenCalledWith(
-      'tenant/t-1/chat/file-1.pdf',
+      'promoted/t-1/file-1.pdf',
       'report.pdf',
       'chat_attachment',
+      PROMOTED_BUCKET,
     );
   });
 

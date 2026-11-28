@@ -29,15 +29,11 @@ import { CommunicationService } from './communication.service';
  * stored value is checked against a stored-XSS corpus. The direct-message send
  * and edit paths are covered in src/messages/messages-sanitized-send.spec.ts.
  *
- * NOT_PROVEN for the row (docs/evidence/rows-rows-b-comms-20261127.md): the
- * row's spec line carries no requirement id (feature-09 decision "FR-022..FR-025
- * REQUIREMENT IDS": no registered id covers the whole row, and the sanitizer
- * half (BP-COMMS-MESSAGE-LIFECYCLE-001) and the attachment half
- * (BP-FILE-ATTACH-001) belong to different requirements); the HOD announcement
- * create path (backend/src/hod/hod-announcement-write.helper.ts) is outside this
- * job's lanes and still stores raw content; and the attachment file-lifecycle
- * half is unchanged (caller-supplied signed storage path as identity, legacy
- * stored URL on read).
+ * These are the Part 1 write paths of the sanitizer half only, so the title
+ * names one of the row's two ids and does not credit the row. The whole-row
+ * proof (both ids, the Part 2 paths, the path inventory and the attachment
+ * half) is src/communication/fr-025-whole-row.spec.ts; see
+ * docs/evidence/rows-rows-b-comms-20261127.md (Part 2).
  */
 
 const TENANT = 'tenant-1';
@@ -107,7 +103,7 @@ function recordingPrisma(
   return { client, writes, stored };
 }
 
-describe('NOT_PROVEN: BP-COMMS-MESSAGE-LIFECYCLE-001 FR-025 (the row carries no requirement id: no registered id covers both the sanitizer and the file-lifecycle halves; the HOD announcement path in backend/src/hod is outside this job and stores raw content; the attachment identity is still a caller-supplied signed storage path): stored communication rich content passes the allowlisted versioned sanitizer on every in-lane write path', () => {
+describe('feature-09 FR-025 sanitizer half, Part 1 write paths (BP-COMMS-MESSAGE-LIFECYCLE-001): stored communication rich content passes the allowlisted versioned sanitizer', () => {
   it('the stored-content sanitizer uses the same versioned allowlist, strips unknown markup and never truncates a DTO-bounded body', () => {
     expect(RICH_CONTENT_SANITIZER_VERSION).toBe(2);
     expectNeutralised(sanitizeStoredRichContent(HOSTILE));

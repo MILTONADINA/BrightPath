@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import {
   AUTHORITY_SCHEMA,
@@ -51,7 +52,7 @@ export class OrganizationCommunicationCompositionsService {
     const scope = { tenantId: actor.tenantId, organizationId: dto.organization_id };
     const content = {
       organization_id: dto.organization_id, purpose_id: dto.purpose_id, channel: dto.channel,
-      content_version: dto.content_version, subject: dto.subject ?? null, body: dto.body,
+      content_version: dto.content_version, subject: dto.subject ?? null, body: sanitizeStoredRichContent(dto.body),
     };
     const digest = compositionDigest(content);
     return requireAppliedSchema(...AUTHORITY_SCHEMA, async () => {

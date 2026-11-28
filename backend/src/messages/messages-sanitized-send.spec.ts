@@ -16,16 +16,11 @@ import { ErrorCode } from '../common/errors/error-codes';
  * and ConversationsCrudService.editMessage (PATCH /conversations/messages/:id)
  * with mocked Prisma clients.
  *
- * NOT_PROVEN for the row (2026-11-27, docs/evidence/comms-row-proofs-20261127.md):
- * the direct-message send and both edit paths are sanitized; announcement,
- * communications-compose, template and legacy message bodies are sanitized since
- * 2026-11-27 (src/communication/fr-025-stored-rich-content.spec.ts), but the HOD
- * announcement path still stores raw content and the row has no requirement id;
- * the attachment identity is still the caller-supplied signed storage
- * path (BP-BLUEPRINT-0062-R02-AC-001 rejects a caller bucket/path as identity);
- * there is no duplicate-link or record-revocation check (BP-FILE-ATTACH-AC-001);
- * and the attachment read path still returns a legacy stored URL and signs the
- * staging object rather than the promoted copy.
+ * These cases cover the direct-message paths only; each describe names one of
+ * the row's two ids, so neither credits the row on its own. The whole-row proof
+ * (both ids, every write path, the attachment link and the promoted read) is
+ * src/communication/fr-025-whole-row.spec.ts; see
+ * docs/evidence/rows-rows-b-comms-20261127.md (Part 2).
  */
 
 const TENANT = 'tenant-1';
@@ -60,8 +55,15 @@ function buildService() {
     },
     conversations: { update: jest.fn().mockResolvedValue({}) },
     conversation_participants: { findMany: jest.fn().mockResolvedValue([]) },
-    profiles: { findUnique: jest.fn().mockResolvedValue(null) },
-    file_records: { findFirst: jest.fn() },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+    },
+    file_records: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
@@ -177,7 +179,7 @@ function legacyEditService() {
   return { prisma, service };
 }
 
-describe('NOT_PROVEN: BP-COMMS-MESSAGE-LIFECYCLE-001 FR-025 (the row carries no requirement id, and the HOD announcement path in backend/src/hod stores raw content; announcement, compose, template and legacy message bodies are covered in src/communication/fr-025-stored-rich-content.spec.ts): rich content on message send and edit passes the allowlisted versioned sanitizer', () => {
+describe('feature-09 FR-025 sanitizer half on the direct-message paths (BP-COMMS-MESSAGE-LIFECYCLE-001): rich content on message send and edit passes the allowlisted versioned sanitizer', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('stores message content through the versioned sanitizer, with active markup removed', async () => {
@@ -229,7 +231,7 @@ describe('NOT_PROVEN: BP-COMMS-MESSAGE-LIFECYCLE-001 FR-025 (the row carries no 
   });
 });
 
-describe('NOT_PROVEN: BP-FILE-ATTACH-001 FR-025 (the attachment identity is still the caller-supplied signed storage path, no duplicate-link or record-revocation check exists, and the read path returns a legacy stored URL and signs the staging object): attachments use the file lifecycle, never a public or provider URL', () => {
+describe('feature-09 FR-025 attachment half on the direct-message path (BP-FILE-ATTACH-001): attachments use the file lifecycle, never a public or provider URL', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('refuses a public attachment URL before any message is written', async () => {
@@ -249,22 +251,18 @@ describe('NOT_PROVEN: BP-FILE-ATTACH-001 FR-025 (the attachment identity is stil
     ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FIELD_INVALID });
 
     expect(prisma.conversation_messages.create).not.toHaveBeenCalled();
-    expect(prisma.file_records.findFirst).not.toHaveBeenCalled();
+    expect(prisma.file_records.findMany).not.toHaveBeenCalled();
   });
 
   it('stores a confirmed file-lifecycle attachment as a file id only', async () => {
     const { prisma, service } = buildService();
-    prisma.file_records.findFirst.mockResolvedValue({
-      id: 'file-9',
-      path: 'tenant-1/chat_attachment/2026/a.pdf',
-    });
+    prisma.file_records.findMany.mockResolvedValue([{ id: 'file-9' }]);
 
     await service.sendMessage(
       {
         conversationId: 'conv-1',
         content: 'See file',
-        attachmentUrl:
-          'https://project.supabase.co/storage/v1/object/sign/uploads/tenant-1/chat_attachment/2026/a.pdf?token=t',
+        attachmentFileId: 'file-9',
         clientMessageId: 'cm-3',
       } as never,
       SENDER,
@@ -281,11 +279,9 @@ describe('NOT_PROVEN: BP-FILE-ATTACH-001 FR-025 (the attachment identity is stil
     const { prisma, service } = buildService();
     // The store answers only what the predicate admits: a QUARANTINED upload of the
     // sender is invisible to a USABLE-only lookup.
-    prisma.file_records.findFirst.mockImplementation(
+    prisma.file_records.findMany.mockImplementation(
       async ({ where }: { where: Record<string, unknown> }) =>
-        where.lifecycle_state === 'USABLE'
-          ? null
-          : { id: 'file-q', path: 'tenant-1/chat_attachment/2026/q.pdf' },
+        where.lifecycle_state === 'USABLE' ? [] : [{ id: 'file-q' }],
     );
 
     await expect(
@@ -293,16 +289,17 @@ describe('NOT_PROVEN: BP-FILE-ATTACH-001 FR-025 (the attachment identity is stil
         {
           conversationId: 'conv-1',
           content: 'See file',
-          attachmentUrl:
-            'https://project.supabase.co/storage/v1/object/sign/uploads/tenant-1/chat_attachment/2026/q.pdf?token=t',
+          attachmentFileId: 'file-q',
           clientMessageId: 'cm-4',
         } as never,
         SENDER,
         TENANT,
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
+    ).rejects.toMatchObject({
+      code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+    });
 
-    expect(prisma.file_records.findFirst).toHaveBeenCalledWith(
+    expect(prisma.file_records.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           tenant_id: TENANT,

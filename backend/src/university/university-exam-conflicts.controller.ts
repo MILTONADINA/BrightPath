@@ -24,6 +24,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamConflictsService } from './university-exam-conflicts.service';
 import { DeclareExamConflictDto } from './dto/university-exam-conflict.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamConflictDeclarationView } from './dto/university-exam-registration-response.dto';
 
 /** FR-017 append-only reviewer conflict declarations. */
 @ApiTags('University')
@@ -41,7 +42,11 @@ export class UniversityExamConflictsController {
     summary:
       'Record a reviewer conflict against one registration (append-only)',
   })
-  @ApiResponse({ status: 201, description: 'Declaration recorded or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamConflictDeclarationView,
+    description: 'Declaration recorded or replayed',
+  })
   @ApiResponse({ status: 409, description: 'Intent reused with other content' })
   declareConflict(
     @Param('id', ParseUUIDPipe) id: string,

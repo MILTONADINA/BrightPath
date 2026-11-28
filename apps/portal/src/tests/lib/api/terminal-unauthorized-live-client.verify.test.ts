@@ -214,8 +214,8 @@ describe('verify (live client): a sign-in that starts while a refresh is on the 
   });
 });
 
-describe('verify (live client): the count is bumped after listeners hear SIGNED_IN', () => {
-  it('BROKEN (characterization): a read the new session sends on SIGNED_IN is stamped with the OLD count, so its revocation is never signed out', async () => {
+describe('verify (live client): the count is bumped before listeners hear SIGNED_IN', () => {
+  it('fixed (was BROKEN): a read the new session sends on SIGNED_IN carries the NEW count, so its revocation is purged and leaves for /auth', async () => {
     const { webSession, client, backendApi } = await load();
     net.queues.login.push(() => ok());
     await client.login('t@school.test', 'pw');
@@ -232,10 +232,9 @@ describe('verify (live client): the count is bumped after listeners hear SIGNED_
     await read;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(net.count('refresh')).toBe(1);
-    expect(client.getState().kind).toBe('reauth_required'); // the client fences ...
-    // ... but the terminal handler treats the answer as the replaced session's: judged wrong (FR-018 sign-out).
-    expect(net.count('logout')).toBe(0);
-    expect(flushClientSessionData).not.toHaveBeenCalled();
-    expect(assign).not.toHaveBeenCalled();
+    // The client fenced, and the terminal handler takes the answer as the NEW session's revocation (FR-018).
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/auth'));
+    expect(flushClientSessionData).toHaveBeenCalledTimes(1);
+    expect(client.getState().kind).not.toBe('authenticated');
   });
 });

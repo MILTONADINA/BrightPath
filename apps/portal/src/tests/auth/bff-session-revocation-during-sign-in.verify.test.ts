@@ -160,12 +160,14 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     expect(flight.sharedRefresh(holder.userId, async () => 'reauth_required')).toBeNull();
   });
 
-  it('only a sign-in that resolves ok counts, and it counts before anyone waiting on it continues', async () => {
+  it('tracking a sign-in never counts it; replaced() does, at once; settled() waits for the one on the wire', async () => {
     const flight = new SignInFlight();
     let answer: (result: BffLoginResult) => void = () => undefined;
     const refused = flight.track(Promise.resolve<BffLoginResult>({ ok: false, reason: 'invalid' }));
     await refused;
     expect(flight.generation()).toBe(0);
+    await flight.track(Promise.resolve<BffLoginResult>({ ok: true, principal: holder }));
+    expect(flight.generation()).toBe(0); // the client counts it (replaced()), never the tracking
     const accepted = flight.track(new Promise<BffLoginResult>((resolve) => { answer = resolve; }));
     let seen: number | null = null;
     const waiting = flight.settled().then(() => {
@@ -174,6 +176,8 @@ describe('verify: an in-flight sign-in that REJECTS', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(seen).toBeNull(); // settled() is still waiting: the sign-in is on the wire
     expect(flight.generation()).toBe(0); // and nothing is replaced yet
+    expect(flight.replaced('epoch')).toBe('epoch'); // the success answer arrives: counted before anything else
+    expect(flight.generation()).toBe(1);
     answer({ ok: true, principal: holder });
     await waiting;
     expect(seen).toBe(1);

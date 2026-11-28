@@ -5,7 +5,8 @@ const ignore = (): void => undefined;
 /**
  * The sign-ins of one BFF session client (feature 42 FR-012/FR-018, feature 21 FR-019).
  *
- * - `generation()` counts the sign-ins that REPLACED the session (resolved ok). A request first sent under an older
+ * - `generation()` counts the sign-ins that REPLACED the session (the server answered with the new session; the
+ *   client calls `replaced()` at that moment, before any listener hears of it). A request first sent under an older
  *   generation belongs to a session a later sign-in replaced, so its terminal 401 is not a revocation of the new one
  *   (lib/auth/terminal-unauthorized-handler.ts). A sign-in that fails replaces nothing and does not count: the
  *   revocation of the session still held must be purged at once.
@@ -20,16 +21,21 @@ export class SignInFlight {
 
   readonly generation = (): number => this.#replaced;
 
-  /** Keeps a sign-in as the one in flight until it settles, and counts it once it has replaced the session. */
+  /**
+   * Counts a sign-in the server has just answered with the new session, and returns its argument. The client calls
+   * this BEFORE it publishes the new principal: a request the new session sends from a sign-in listener must
+   * already carry the new generation, or its own revocation would be taken for the replaced session's answer.
+   */
+  replaced<T>(value: T): T {
+    this.#replaced += 1;
+    return value;
+  }
+
+  /** Keeps a sign-in as the one in flight until it settles. */
   track(run: Promise<BffLoginResult>): Promise<BffLoginResult> {
-    const tracked = run
-      .then((result) => {
-        if (result.ok) this.#replaced += 1;
-        return result;
-      })
-      .finally(() => {
-        if (this.#current === tracked) this.#current = null;
-      });
+    const tracked = run.finally(() => {
+      if (this.#current === tracked) this.#current = null;
+    });
     this.#current = tracked;
     return tracked;
   }

@@ -160,7 +160,7 @@ export class BffSessionClient {
     if (result.status === 200) {
       const parsed = parseSessionStatus(result.body);
       if (!parsed) return { ok: false, reason: "rejected" };
-      const committed = ++this.#epoch;
+      const committed = this.signIns.replaced(++this.#epoch);
       const accepted = await this.#authenticated(parsed.principal, parsed.csrfToken, committed);
       return accepted ? { ok: true, principal: parsed.principal } : { ok: false, reason: "rejected" };
     }

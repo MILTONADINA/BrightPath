@@ -118,3 +118,77 @@ export class LmsQuizOwnAttemptViewDto {
   @ApiProperty({ type: [LmsQuizOwnAttemptAnswerDto] })
   answers!: LmsQuizOwnAttemptAnswerDto[];
 }
+
+/** A quiz as quizView returns it (create, replayed create, draft edit). */
+export class LmsQuizViewDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  title!: string;
+
+  @ApiProperty({ type: String })
+  assessment_category_version!: string;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  class_id!: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  subject_id!: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  offering_id!: string | null;
+
+  @ApiProperty({ type: String, enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] })
+  status!: string;
+
+  @ApiProperty({ type: 'integer' })
+  row_version!: number;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  created_at!: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  updated_at!: string;
+}
+
+/** Author-facing question (questionAuthorView); keys are never part of it. */
+export class LmsQuizQuestionAuthorViewDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  quiz_id!: string;
+
+  @ApiProperty({ type: String })
+  question_type!: string;
+
+  @ApiProperty({ type: 'integer' })
+  version_no!: number;
+
+  @ApiProperty({ type: 'integer' })
+  position!: number;
+
+  @ApiProperty({ type: String })
+  prompt!: string;
+
+  @ApiProperty({ type: String, description: 'Exact decimal string' })
+  points!: string;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Type-specific JSON payload',
+  })
+  payload!: Record<string, unknown>;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Accessibility JSON',
+  })
+  accessibility!: Record<string, unknown>;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  created_at!: string;
+}

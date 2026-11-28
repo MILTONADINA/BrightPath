@@ -7,6 +7,10 @@ import {
   LmsQuizJourneyAttemptDto,
   LmsQuizJourneyPublicationDto,
 } from './dto/lms-quiz-journey.dto';
+import {
+  LmsQuizJourneyAttemptPageDto,
+  LmsQuizJourneyQuizPageDto,
+} from './dto/lms-quiz-keys-pages-response.dto';
 
 /** Swagger decorator arguments of LmsQuizJourneyController. */
 export const NOT_FOUND: ApiResponseNoStatusOptions = {
@@ -21,12 +25,14 @@ export const LIST_QUIZZES_OPERATION: ApiOperationOptions = {
     'Staff list of published quizzes for assigned offerings (keyset, <= 100)',
 };
 export const LIST_QUIZZES_OK: ApiResponseNoStatusOptions = {
+  type: LmsQuizJourneyQuizPageDto,
   description: 'Keyset page of LmsQuizJourneyQuizSummaryDto',
 };
 export const LIST_ATTEMPTS_OPERATION: ApiOperationOptions = {
   summary: 'Attempts of one published version: state and timing, no answers',
 };
 export const LIST_ATTEMPTS_OK: ApiResponseNoStatusOptions = {
+  type: LmsQuizJourneyAttemptPageDto,
   description: 'Keyset page of LmsQuizJourneyAttemptDto',
 };
 export const PUBLISH_OPERATION: ApiOperationOptions = {

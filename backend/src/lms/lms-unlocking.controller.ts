@@ -36,6 +36,10 @@ import { LmsUnlockingGraphService } from './lms-unlocking-graph.service';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { LmsUnlockingReadService } from './lms-unlocking-read.service';
 import { LmsUnlockingStateResponseDto } from './dto/lms-unlocking-read.dto';
+import {
+  LmsUnlockingGraphVersionViewDto,
+  LmsUnlockingOverrideViewDto,
+} from './dto/lms-discussion-response.dto';
 import { LmsUnlockingEnablementGuard } from './lms-unlocking-enablement.guard';
 import {
   LmsCapabilityGuard,
@@ -77,7 +81,11 @@ export class LmsUnlockingController {
       'Save a prerequisite graph version (cycle-checked, compare-and-set)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Saved graph version' })
+  @ApiResponse({
+    status: 200,
+    type: LmsUnlockingGraphVersionViewDto,
+    description: 'Saved graph version',
+  })
   saveGraph(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsUnlockingGraphDto,
@@ -112,6 +120,7 @@ export class LmsUnlockingController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: LmsUnlockingOverrideViewDto,
     description: 'Override recorded; history retained',
   })
   override(

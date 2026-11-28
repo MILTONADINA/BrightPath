@@ -22,7 +22,10 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { LmsMaterialDraftEditDto } from './dto/lms-material-transition.dto';
+import {
+  LmsMaterialDraftEditDto,
+  LmsMaterialPublicationOutcomeDto,
+} from './dto/lms-material-transition.dto';
 import { LmsMaterialDraftService } from './lms-material-draft.service';
 import {
   LmsCapabilityGuard,
@@ -60,7 +63,11 @@ export class LmsMaterialsWriteController {
     summary: 'Edit a draft material (published versions are immutable)',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Draft updated' })
+  @ApiResponse({
+    status: 200,
+    type: LmsMaterialPublicationOutcomeDto,
+    description: 'Draft updated',
+  })
   @ApiResponse({
     status: 409,
     description: 'LMS.MATERIAL.PUBLISHED_IMMUTABLE or version conflict',

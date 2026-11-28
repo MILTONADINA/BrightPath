@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
 import { isLearnerOnly } from './grades-learner-visibility.helper';
 
 const READ_ROLES = [
@@ -107,7 +108,7 @@ export class GradesAcademicStandingController {
 
   @Get('students/:studentId/performance')
   @Roles(...READ_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Per-term academic performance summary' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   performance(

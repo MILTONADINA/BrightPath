@@ -174,6 +174,117 @@ same because F-1 was not changed:
 Grades already visible stay visible (no data change); withdrawn students keep
 their academic history by design (nothing here filters `students.deleted_at`).
 
+### F-1 resolved by containment
+
+Decision received (CTO, under the owner's delegation, from feature 01): the
+legacy `verified_at` fact is approval evidence only and never a publication
+fact; a learner or guardian sees a grade only through the academic-publication
+published read model, under the release gate. No migration; `POST
+/hod/grades/verify` keeps its capability. No legacy learner-facing or
+guardian-facing reader may key on `verified_at`.
+
+The published read model offers no learner or guardian read, so every
+contained reader takes branch (b) (answers nothing to a learner-only session):
+
+- `backend/src/academic-publication/grade-version-states.ts`:
+  `GRADE_PUBLICATION_AUDIENCES = ['AUTHORIZED_STAFF']` ("The only audience of
+  FIRST_SCHOOL_PORTAL_V1 (FR-009, FR-014, O-01-2)"), and
+  `GET /academic-publication/grades/published` is "staff only".
+- feature 01 O-01-2 (DECIDED): "Release 1 publishes to authorised staff only;
+  no learner or guardian sees grades through BrightPath."
+
+So the task item "a published grade is visible to its own learner and guardian
+only" has no reader to test: no grade can be published to a learner or
+guardian audience in this profile (stopped on that item; the census pins the
+staff-only audience instead). The refusal cases of that item (another
+learner, another guardian, a sibling school, another tenant) are tested.
+
+A learner-only session is one whose route-authorized roles are all in
+`LEARNER_ROLES` (`parent`, `student`), so a payer or guardian session holding
+only the `parent` role is refused. A session that also holds a staff role
+stays a staff session (unchanged).
+
+Mechanism: `LearnerGradeChannelClosedGuard`
+(`backend/src/grades/learner-grade-channel.guard.ts`) refuses a learner-only
+session with `OPERATION.NOT_PERMITTED` (403) before `ParentChildGuard` and
+before any read; the body names no id and is the same for every target, so it
+is no existence oracle. `learnerGradeVisibilityWhere(true)` now returns
+`LEARNER_GRADE_CHANNEL_CLOSED` (`id in []`) and the raw-SQL learner variants
+`FALSE`, so a service reached another way still answers no legacy grade.
+
+Reader inventory (`grep -rn "verified_at" backend/src --include="*.ts" | grep -v spec`,
+the callers of `learnerGradeVisibilityWhere`/`isLearnerOnly`, and every
+controller over a legacy grade reader service whose roles admit `parent` or
+`student`):
+
+| Reader (route) | Learner/guardian reach | Keys on before | After |
+| --- | --- | --- | --- |
+| `GET /grades`, `/grades/student/:studentId`, `/grades/average/:studentId/:subjectId/:termId` (`grades-read.controller.ts` → `grades-reads.service.ts`, `grades-student-average.helper.ts`) | `GRADE_LIST_ROLES` has parent, student; `ParentChildGuard` | `verified_at IS NOT NULL` OR assessment `released` | refused by the guard; learner predicate matches nothing |
+| `GET /grades/student/:studentId/stats`, `/card`, `/subject-performance` (`grades-student-report.controller.ts` → `grades-student-stats.service.ts`, `grades-student-report.helper.ts:55`, `:115`) | `REPORT_ROLES` has parent, student | same (raw SQL for card/performance) | refused by the guard; SQL learner branch is `FALSE` |
+| `GET /grades/student/:studentId/with-assessments` (`grades-academic-reports.controller.ts`) | parent, student | same | refused by the guard |
+| `GET /grades/students/:studentId/performance` (`grades-academic-standing.controller.ts` → `grades-academic-performance.helper.ts`) | parent, student | same | refused by the guard |
+| `GET /grades/report-card/:studentId` (`grades-reports.controller.ts` → `grades-reports.service.ts:79`), `GET /report-cards/student/:studentId` (`report-cards.service.ts:82`), `POST /reports/report-card` (URL resolver) | parent, student | same (and `grades-reports.service.ts` applied the learner predicate to staff too) | refused for a learner-only session by `assertReportCardStudentAccess` before any read (plus the guard on `/report-cards/student`); staff selection unchanged, now named `staffReportedGradeWhere()` |
+| `GET /events` grade hints (`event-feed-authorization.helper.ts:135`) | any authenticated role | `verified_at not null` | a learner-only principal gets no grade hint and no grade row is read; staff unchanged |
+| `GET /students/:id/activities` (`student-activity-complete-read.helper.ts`) | parent, student | nothing: every live grade row, drafts included | a learner-only session reads no grade row; attendance and payments unchanged |
+| `GET /grades/me/gpa`, `/grades/students/:studentId/gpa`, `/gpa/current` | parent, student | `student_program_enrollments.cumulative_gpa` (no legacy grade row, no `verified_at`) | unchanged; open question below |
+| `POST /gdpr/me/data-export` (`gdpr-data.service.ts:72`) | the data subject (any authenticated role) | nothing: every live grade row of the subject | **not changed (stopped)**: a statutory portability export, not a visibility read; removing a category is a privacy-owner decision |
+| `POST /notifications/grade-release` (`notification-grade-release.helper.ts`) | staff-triggered push to learners | `assessments.is_published` (legacy) | not changed: a push with assessment labels, no grade value; open question below |
+| `POST /notifications/send-report-card` | staff-triggered email to a guardian recipient | `verified_at` OR `released` (via `ReportCardsService`) | not changed: a staff export; open question below |
+| sync pull (`POST /sync/offline-pack`) | offline clients | none: `ALLOWED_READ_TABLES` is `students`, `classes`, `subjects`, `staff` | unchanged; no grade pull exists |
+| `parents/**`, `guardians/**`, `identity/**` | guardians, payers | no legacy grade read (`grep -rlnE "prisma\.grades|grades\.find|FROM grades|JOIN grades|verified_at"` lists nothing) | unchanged |
+| Staff readers: transcript (`grades-transcript.service.ts:109`, staff roles only), result mapping, revisions, HOD pending/verify, export (`ADMIN`, `PRINCIPAL`), bulk report cards, assessment detail reads | staff only | `verified_at` as approval evidence | unchanged |
+
+History is not hidden: staff reads keep withdrawn learners' grades (the
+behaviour test reads a soft-deleted learner's grade as staff), staff report
+cards keep the verified selection, and no grade row changes.
+
+Tests: `backend/src/grades/learner-grade-channel.F-1.spec.ts` (21 tests).
+The census walks every controller that imports a legacy grade reader service
+(12 at present) and fails when a handler admitting `parent` or `student` does
+not list the guard first, unless it is in a named exemption (GPA reads,
+activity feed, class section, `GET /grades/report-card/:studentId`, each
+asserted elsewhere in the file); it also fails when the learner Prisma
+predicate or raw SQL names `verified_at` or a legacy release, or when a
+learner event-feed or activity-feed principal reads a grade row. The behaviour
+tests run the readers over an in-memory grades table that applies every
+predicate: an approved (`verified_at` set) but unpublished grade is refused to
+a student, a guardian, a guardian via `userRoles` and a guardian-student
+session identically for the own learner, another learner, a sibling-school
+learner, another tenant's learner and a missing id; it passes the guard for
+teacher, HOD, exam officer, administrator and staff-guardian sessions; it is
+absent from the learner service reads even when the route is bypassed; it
+stays in the staff read and the staff report-card selection.
+
+Existing specs changed with the behaviour, no assertion removed:
+`grades-learner-visibility.spec.ts` (learner predicate is now the closed one;
+the report-card case asserts the staff selection),
+`grades-student-report.sql.spec.ts` (learner SQL has one `EXISTS` and `FALSE`),
+`students-pages.controller.spec.ts` (the learner flag is forwarded),
+`report-card-class-authz.helper.spec.ts` (a student's own report card is
+refused before any read), `identity-FR-012-FR-017-FR-022-disclosure-paths.spec.ts`
+(the report-card path is probed with a staff member who is also the guardian,
+the path that stays open). Two vacuous blocks from this branch's earlier
+commits were given an unconditional assertion so the backend vacuous-test
+ratchet is back at its baseline (`grades-write-authority.FR-004.spec.ts`,
+`grade-release-target.FR-009.spec.ts`).
+
+Mutation proofs (file copied aside, mutated, the spec run, the copy restored):
+
+| Mutation | Expected failing run |
+| --- | --- |
+| `learnerGradeVisibilityWhere(true)` keys on `verified_at` OR `released` again | `learner-grade-channel.F-1.spec.ts`: 2 failed, 19 passed (census predicate + learner service read) |
+| the event feed admits a learner-only principal's grade hint on `verified_at` | same spec: 2 failed, 19 passed (census event feed + behaviour event feed) |
+
+Open for the owner/CTO: (1) GPA reads stay visible to learners although
+FR-014 says no learner sees grades in the first profile; they do not read the
+legacy grades table. (2) `POST /gdpr/me/data-export` returns the subject's
+legacy grade rows, drafts included. (3) The legacy grade-release push and the
+staff report-card email still reach learners and guardians off legacy facts.
+(4) `backend/src/grades/grades-reports.controller.ts` was not touched: it
+already fails Prettier at HEAD and formatting it would take it over the
+150-line cap, so its report-card route is contained in
+`assertReportCardStudentAccess` instead of by the guard.
+
 ### F-2 — sync grade writes need the direct routes' grant: FIXED
 
 Decision applied: the sync path has no authority of its own. Spec sentences:

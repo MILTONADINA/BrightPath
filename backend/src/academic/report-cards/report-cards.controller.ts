@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from '../../grades/learner-grade-channel.guard';
 import { QueueService } from '../../queues/queue.service';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import {
@@ -74,7 +75,7 @@ export class ReportCardsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student or term not found' })
   @Roles(...REPORT_CARD_STAFF_ROLES, UserRole.PARENT, UserRole.STUDENT)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   async generateReportCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('termId', ParseUUIDPipe) termId: string,

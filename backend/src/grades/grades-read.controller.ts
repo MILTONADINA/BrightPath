@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
 import { GRADE_LIST_ROLES } from './grades-read.roles';
 import {
   gradeRouteCaller,
@@ -47,7 +48,7 @@ export class GradesReadController {
   // linked to that student (the guard reads req.query.studentId). Combined with
   // the studentId-required check below, this prevents parents/students from
   // reading other in-tenant students' grades via the unfiltered list route.
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: 'List grades with optional filters' })
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
   findAll(@Query() query: GradesQueryDto, @Req() req: RoleScopedRequest) {
@@ -80,7 +81,7 @@ export class GradesReadController {
 
   @Get('student/:studentId')
   @Roles(...GRADE_LIST_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({ summary: 'Get all grades for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findByStudent(
@@ -102,7 +103,7 @@ export class GradesReadController {
 
   @Get('average/:studentId/:subjectId/:termId')
   @Roles(...GRADE_LIST_ROLES)
-  @UseGuards(ParentChildGuard)
+  @UseGuards(LearnerGradeChannelClosedGuard, ParentChildGuard)
   @ApiOperation({
     summary: 'Calculate weighted average for a student in a subject for a term',
   })

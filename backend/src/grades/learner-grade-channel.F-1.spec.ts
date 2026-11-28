@@ -1,0 +1,457 @@
+/**
+ * F-1 containment (docs/evidence/authz-grade-release-routes-20261128.md).
+ *
+ * The legacy `grades.verified_at` fact is approval evidence only and never a
+ * publication fact. A learner or guardian sees a grade only through the
+ * academic-publication published read model, whose only FIRST_SCHOOL_PORTAL_V1
+ * audience is AUTHORIZED_STAFF (feature 01 FR-014, O-01-2). So every legacy
+ * grade reader a learner, guardian or payer session can reach answers nothing
+ * to it, and staff readers are unchanged.
+ *
+ * Part 1 is a census that fails when such a reader keys on `verified_at` or
+ * reads the legacy grades table for a learner-only session. Part 2 runs the
+ * readers over an in-memory grades table that applies every predicate.
+ */
+import { readdirSync, readFileSync, statSync } from 'fs';
+import { join, relative } from 'path';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import type { ExecutionContext } from '@nestjs/common';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { assertReportCardStudentAccess } from '../academic/report-cards/report-card-class-authz.helper';
+import { GRADE_PUBLICATION_AUDIENCES } from '../academic-publication/grade-version-states';
+import { authorizedEventRows } from '../events/event-feed-authorization.helper';
+import type { EventFeedRow } from '../events/event-feed.types';
+import { loadCompleteStudentActivitySources } from '../students/student-activity-complete-read.helper';
+import {
+  learnerGradeVisibilityWhere,
+  staffReportedGradeWhere,
+} from './grades-learner-visibility.helper';
+import { GradesReadsService } from './grades-reads.service';
+import {
+  queryGradeCardAverages,
+  querySubjectTermCells,
+} from './grades-student-report.helper';
+import { LearnerGradeChannelClosedGuard } from './learner-grade-channel.guard';
+
+jest.mock('./grades-read-authorization.helper', () => ({
+  ...jest.requireActual('./grades-read-authorization.helper'),
+  assertStudentGradeAccess: jest.fn().mockResolvedValue(undefined),
+}));
+
+const SRC = join(__dirname, '..');
+const LEARNER_ROLES = ['parent', 'student'];
+
+/** Services that read the legacy `grades` table for a student. */
+const LEGACY_GRADE_READER_SERVICES =
+  /\b(GradesService|GradesReadsService|GradesStudentReportService|GradesStudentStatsService|GradesAcademicReportsService|GradesAcademicStandingService|ReportCardsService|StudentsPagesService)\b/;
+
+/**
+ * Learner-admitting handlers on those controllers that do not carry the guard,
+ * each with the reason it reads no legacy grade for a learner-only session.
+ */
+const LEARNER_ROUTES_WITHOUT_GUARD: Record<string, string> = {
+  'GradesAcademicStandingController.myGpaRecords':
+    'reads student_program_enrollments.cumulative_gpa, not the grades table',
+  'GradesAcademicStandingController.gpaRecords':
+    'reads student_program_enrollments.cumulative_gpa, not the grades table',
+  'GradesAcademicStandingController.currentGpa':
+    'reads student_program_enrollments.cumulative_gpa, not the grades table',
+  'StudentsPagesController.activities':
+    'learner-only: the grade source is never read (asserted in this file)',
+  'StudentsPagesController.classSection': 'reads no grade',
+  'GradesReportsController.getReportCard':
+    'learner-only: refused by assertReportCardStudentAccess before any read (asserted in this file)',
+};
+
+function controllerFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return controllerFiles(path);
+    return name.endsWith('.controller.ts') ? [path] : [];
+  });
+}
+
+type Handler = (...args: unknown[]) => unknown;
+
+function learnerHandlers(file: string) {
+  const exported = jest.requireActual<Record<string, unknown>>(file);
+  return Object.values(exported).flatMap((value) => {
+    if (typeof value !== 'function' || !/Controller$/.test(value.name)) {
+      return [];
+    }
+    const controller = value as { name: string; prototype: object };
+    const classRoles: string[] =
+      Reflect.getMetadata(ROLES_KEY, controller) ?? [];
+    return Object.getOwnPropertyNames(controller.prototype)
+      .filter((key) => key !== 'constructor')
+      .map((key) => ({
+        id: `${controller.name}.${key}`,
+        handler: (controller.prototype as Record<string, Handler>)[key],
+      }))
+      .filter(({ handler }) => {
+        const roles: string[] =
+          Reflect.getMetadata(ROLES_KEY, handler) ?? classRoles;
+        return roles.some((role) => LEARNER_ROLES.includes(role));
+      });
+  });
+}
+
+type Row = Record<string, unknown>;
+
+/** Applies the Prisma where subset these readers use; unknown keys throw. */
+function matches(row: Row, where: Row | undefined): boolean {
+  if (!where) return true;
+  return Object.entries(where).every(([key, condition]) => {
+    if (key === 'OR') {
+      return (condition as Row[]).some((branch) => matches(row, branch));
+    }
+    if (key === 'AND') {
+      return (condition as Row[]).every((branch) => matches(row, branch));
+    }
+    const value = row[key];
+    if (key === 'assessments' || key === 'students' || key === 'subjects') {
+      const nested = condition as Row;
+      return matches((value ?? {}) as Row, (nested.is as Row) ?? nested);
+    }
+    if (condition === null) return value === null || value === undefined;
+    if (typeof condition !== 'object') return value === condition;
+    const ops = condition as Row;
+    return Object.entries(ops).every(([op, operand]) => {
+      if (op === 'in') return (operand as unknown[]).includes(value);
+      if (op === 'not' && operand === null) {
+        return value !== null && value !== undefined;
+      }
+      throw new Error(`unsupported operator ${key}.${op}`);
+    });
+  });
+}
+
+const T1 = 'tenant-1';
+const T2 = 'tenant-2';
+const OWN = 'learner-own';
+const OTHER = 'learner-other';
+const SIBLING_SCHOOL = 'learner-sibling-school';
+const OTHER_TENANT = 'learner-other-tenant';
+const APPROVED_AT = new Date('2026-11-20T10:00:00Z');
+
+function grade(id: string, overrides: Row = {}): Row {
+  return {
+    id,
+    tenant_id: T1,
+    organization_id: 'school-a',
+    student_id: OWN,
+    term_id: 'term-1',
+    deleted_at: null,
+    // Approved by POST /hod/grades/verify (BP-GRADE-APPROVE-001 only), never
+    // published through academic-publication.
+    verified_at: APPROVED_AT,
+    marks_obtained: 71,
+    max_marks: 100,
+    letter_grade: 'B',
+    created_at: APPROVED_AT,
+    assessments: { deleted_at: null, status: 'verified' },
+    students: { deleted_at: null },
+    subjects: { tenant_id: T1, name: 'Mathematics' },
+    ...overrides,
+  };
+}
+
+const GRADES: Row[] = [
+  grade('g-own-approved'),
+  grade('g-own-released', {
+    verified_at: null,
+    assessments: { deleted_at: null, status: 'released' },
+  }),
+  grade('g-own-withdrawn-student', { students: { deleted_at: APPROVED_AT } }),
+  grade('g-other', { student_id: OTHER }),
+  grade('g-sibling', {
+    student_id: SIBLING_SCHOOL,
+    organization_id: 'school-b',
+  }),
+  grade('g-other-tenant', { student_id: OTHER_TENANT, tenant_id: T2 }),
+];
+
+function gradesDb() {
+  const findMany = jest.fn(({ where }: { where?: Row }) =>
+    Promise.resolve(GRADES.filter((row) => matches(row, where))),
+  );
+  const count = jest.fn(({ where }: { where?: Row }) =>
+    Promise.resolve(GRADES.filter((row) => matches(row, where)).length),
+  );
+  const findFirst = jest.fn(({ where }: { where?: Row }) =>
+    Promise.resolve(GRADES.find((row) => matches(row, where)) ?? null),
+  );
+  return { findMany, count, findFirst };
+}
+
+function context(req: Row): ExecutionContext {
+  return {
+    switchToHttp: () => ({ getRequest: () => req }),
+  } as never;
+}
+
+function refusalOf(req: Row) {
+  try {
+    new LearnerGradeChannelClosedGuard().canActivate(context(req));
+  } catch (error) {
+    const refusal = error as {
+      getStatus(): number;
+      getResponse(): unknown;
+    };
+    return { status: refusal.getStatus(), body: refusal.getResponse() };
+  }
+  return null;
+}
+
+function gradeEvent(entityId: string): EventFeedRow {
+  return {
+    cursor: 1n,
+    id: `event-${entityId}`,
+    tenant_id: T1,
+    organization_id: null,
+    user_id: null,
+    event_type: 'grade_posted',
+    entity_type: 'grade',
+    entity_id: entityId,
+    payload: {},
+    created_at: APPROVED_AT,
+  };
+}
+
+describe('F-1 census: no learner-reachable legacy grade reader keys on verified_at', () => {
+  const files = controllerFiles(SRC).filter((file) =>
+    LEGACY_GRADE_READER_SERVICES.test(readFileSync(file, 'utf8')),
+  );
+
+  it('finds the controllers over the legacy grade readers', () => {
+    expect(files.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('refuses every learner-admitting handler before ParentChildGuard, or names why it reads no grade', () => {
+    const uncontained: string[] = [];
+    const contained: string[] = [];
+    for (const file of files) {
+      for (const { id, handler } of learnerHandlers(file)) {
+        const guards: unknown[] =
+          Reflect.getMetadata(GUARDS_METADATA, handler) ?? [];
+        if (guards[0] === LearnerGradeChannelClosedGuard) {
+          const parentChild = guards.indexOf(ParentChildGuard);
+          expect(parentChild === -1 || parentChild > 0).toBe(true);
+          contained.push(id);
+        } else if (!(id in LEARNER_ROUTES_WITHOUT_GUARD)) {
+          uncontained.push(`${relative(SRC, file)} ${id}`);
+        }
+      }
+    }
+    expect(uncontained).toEqual([]);
+    expect(contained.sort()).toEqual([
+      'GradesAcademicReportsController.withAssessments',
+      'GradesAcademicStandingController.performance',
+      'GradesReadController.calculateAverage',
+      'GradesReadController.findAll',
+      'GradesReadController.findByStudent',
+      'GradesStudentReportController.studentGradeCard',
+      'GradesStudentReportController.studentStats',
+      'GradesStudentReportController.studentSubjectPerformance',
+      'ReportCardsController.generateReportCard',
+    ]);
+  });
+
+  it('the learner Prisma predicate names neither verified_at nor a legacy release', () => {
+    const learner = JSON.stringify(learnerGradeVisibilityWhere(true));
+    expect(learner).not.toContain('verified_at');
+    expect(learner).not.toContain('released');
+    expect(learnerGradeVisibilityWhere(true)).toMatchObject({
+      id: { in: [] },
+    });
+    // The staff report-card predicate keeps the approval evidence (unchanged).
+    expect(JSON.stringify(staffReportedGradeWhere())).toContain('verified_at');
+  });
+
+  it('the learner raw-SQL aggregates name neither verified_at nor a legacy release', async () => {
+    const queryRaw = jest.fn().mockResolvedValue([]);
+    const prisma = { $queryRaw: queryRaw } as never;
+    await queryGradeCardAverages(prisma, T1, OWN, true);
+    await querySubjectTermCells(prisma, T1, OWN, true);
+    expect(queryRaw).toHaveBeenCalledTimes(2);
+    for (const [query] of queryRaw.mock.calls) {
+      const sql = (query as { strings: string[] }).strings.join(' ');
+      expect(sql).not.toContain('verified_at');
+      expect(sql).not.toContain("'released'");
+      expect(sql).toMatch(/AND\s+FALSE/);
+    }
+  });
+
+  it('a learner-only event-feed principal reads no legacy grade row', async () => {
+    const grades = gradesDb();
+    await authorizedEventRows(
+      { grades } as never,
+      { tenantId: T1, userId: 'guardian-1' },
+      [{ role: 'parent', organization_id: null }] as never,
+      [gradeEvent('g-own-approved')],
+    );
+    expect(grades.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('a learner-only activity feed reads no legacy grade row', async () => {
+    const grades = gradesDb();
+    const empty = { findMany: jest.fn().mockResolvedValue([]) };
+    await loadCompleteStudentActivitySources(
+      { grades, attendance: empty, payments: empty } as never,
+      { tenant_id: T1, student_id: OWN },
+      true,
+    );
+    expect(grades.findMany).not.toHaveBeenCalled();
+    expect(empty.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('the academic-publication model has no learner or guardian audience (O-01-2)', () => {
+    expect(GRADE_PUBLICATION_AUDIENCES).toEqual(['AUTHORIZED_STAFF']);
+  });
+});
+
+describe('F-1 behaviour: an approved-but-unpublished grade', () => {
+  const learnerSessions = {
+    student: { authorizedRoles: ['student'] },
+    guardian: { authorizedRoles: ['parent'] },
+    'guardian via userRoles': { userRoles: ['parent'] },
+    'guardian and student': { authorizedRoles: ['parent', 'student'] },
+  };
+
+  it.each(Object.entries(learnerSessions))(
+    'is refused to a %s session identically for every target (no existence oracle)',
+    (_label, session) => {
+      const refusals = [
+        { studentId: OWN, tenant: T1 },
+        { studentId: OTHER, tenant: T1 },
+        { studentId: SIBLING_SCHOOL, tenant: T1 },
+        { studentId: OTHER_TENANT, tenant: T2 },
+        { studentId: 'learner-that-does-not-exist', tenant: T1 },
+      ].map(({ studentId, tenant }) =>
+        refusalOf({
+          ...session,
+          user: { sub: 'caller', tenant_id: tenant },
+          params: { studentId },
+          query: { studentId },
+        }),
+      );
+      expect(refusals[0]).toEqual({
+        status: 403,
+        body: expect.objectContaining({ code: 'OPERATION.NOT_PERMITTED' }),
+      });
+      for (const refusal of refusals) expect(refusal).toEqual(refusals[0]);
+      expect(JSON.stringify(refusals[0])).not.toContain('learner-');
+    },
+  );
+
+  it.each([
+    ['teacher', ['teacher']],
+    ['HOD', ['hod']],
+    ['exam officer', ['exam_officer']],
+    ['administrator', ['admin']],
+    ['staff member who is also a guardian', ['parent', 'teacher']],
+  ])('passes the route guard for a %s session', (_label, roles) => {
+    expect(refusalOf({ authorizedRoles: roles })).toBeNull();
+  });
+
+  it('is absent from the learner service read even when the route is bypassed', async () => {
+    const grades = gradesDb();
+    const service = new GradesReadsService({ grades } as never);
+    const learner = await service.findByStudent(OWN, T1, undefined, true, {
+      page: 1,
+    });
+    expect(learner).toMatchObject({ data: [], meta: { total: 0 } });
+    const list = await service.findAll(T1, {
+      studentId: OWN,
+      learnerOnly: true,
+    });
+    expect(list).toMatchObject({ data: [], meta: { total: 0 } });
+  });
+
+  it('gets no report card for a learner-only session, before any read', async () => {
+    const refusals: unknown[] = [];
+    for (const roles of [['parent'], ['student'], ['parent', 'student']]) {
+      for (const [tenant, studentId] of [
+        [T1, OWN],
+        [T1, OTHER],
+        [T1, SIBLING_SCHOOL],
+        [T2, OTHER_TENANT],
+      ]) {
+        const students = { findFirst: jest.fn() };
+        const error = await assertReportCardStudentAccess(
+          { students } as never,
+          tenant,
+          studentId,
+          'term-1',
+          'caller',
+          roles as never,
+        ).catch((caught: { getStatus(): number; getResponse(): unknown }) => ({
+          status: caught.getStatus(),
+          body: caught.getResponse(),
+        }));
+        expect(students.findFirst).not.toHaveBeenCalled();
+        refusals.push(error);
+      }
+    }
+    expect(refusals[0]).toEqual({
+      status: 403,
+      body: expect.objectContaining({ code: 'OPERATION.NOT_PERMITTED' }),
+    });
+    for (const refusal of refusals) expect(refusal).toEqual(refusals[0]);
+  });
+
+  it('stays visible to staff, withdrawn learners included (history kept)', async () => {
+    const grades = gradesDb();
+    const service = new GradesReadsService({ grades } as never);
+    const staff = (await service.findByStudent(OWN, T1, undefined, false, {
+      page: 1,
+    })) as { data: Row[] };
+    expect(staff.data.map((row) => row.id).sort()).toEqual([
+      'g-own-approved',
+      'g-own-released',
+      'g-own-withdrawn-student',
+    ]);
+    // A staff report card still selects the verified (approved) grade.
+    const reported = GRADES.filter((row) =>
+      matches(row, { student_id: OWN, ...staffReportedGradeWhere() }),
+    ).map((row) => row.id);
+    expect(reported).toContain('g-own-approved');
+    expect(reported).toContain('g-own-withdrawn-student');
+  });
+
+  it('gives no event-feed hint to a learner and keeps it for staff', async () => {
+    const learnerDb = gradesDb();
+    const learner = await authorizedEventRows(
+      { grades: learnerDb } as never,
+      { tenantId: T1, userId: 'learner-user' },
+      [{ role: 'student', organization_id: null }] as never,
+      [gradeEvent('g-own-approved')],
+    );
+    expect(learner).toEqual([]);
+
+    const staffDb = gradesDb();
+    const staff = await authorizedEventRows(
+      { grades: staffDb } as never,
+      { tenantId: T1, userId: 'teacher-user' },
+      [{ role: 'teacher', organization_id: null }] as never,
+      [gradeEvent('g-own-approved')],
+    );
+    expect(staff.map((row) => row.entity_id)).toEqual(['g-own-approved']);
+  });
+
+  it('is omitted from a learner activity feed and kept in the staff feed', async () => {
+    const empty = { findMany: jest.fn().mockResolvedValue([]) };
+    const learner = await loadCompleteStudentActivitySources(
+      { grades: gradesDb(), attendance: empty, payments: empty } as never,
+      { tenant_id: T1, student_id: OWN },
+      true,
+    );
+    expect(learner.grades).toEqual([]);
+    const staff = await loadCompleteStudentActivitySources(
+      { grades: gradesDb(), attendance: empty, payments: empty } as never,
+      { tenant_id: T1, student_id: OWN },
+    );
+    expect(staff.grades.map((row) => row.id)).toContain('g-own-approved');
+  });
+});

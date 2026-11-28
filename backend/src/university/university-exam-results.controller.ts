@@ -29,6 +29,11 @@ import {
   EnterResultMarkDto,
 } from './dto/university-exam-results.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamGradingPolicyView,
+  UniversityExamMarkEntryView,
+  UniversityExamResultApprovalView,
+} from './dto/university-exam-results-response.dto';
 
 /** FR-017 grading policy, mark entry and moderation/board approvals. */
 @ApiTags('University')
@@ -46,7 +51,11 @@ export class UniversityExamResultsController {
   @RequiresExamCapability('EXAM_CONFIG_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Configure the next grading policy version' })
-  @ApiResponse({ status: 201, description: 'Policy version configured' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamGradingPolicyView,
+    description: 'Policy version configured',
+  })
   @ApiResponse({ status: 409, description: 'Version out of sequence' })
   configurePolicy(
     @Body() dto: ConfigureGradingPolicyDto,
@@ -65,7 +74,11 @@ export class UniversityExamResultsController {
   @ApiOperation({
     summary: 'Enter a versioned mark against a pseudonymous script',
   })
-  @ApiResponse({ status: 201, description: 'Mark version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamMarkEntryView,
+    description: 'Mark version recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'Policy missing or registration not approved',
@@ -79,7 +92,11 @@ export class UniversityExamResultsController {
   @RequiresExamCapability('EXAM_RESULT_MODERATE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Record a moderation approval for a mark' })
-  @ApiResponse({ status: 201, description: 'Moderation approval recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamResultApprovalView,
+    description: 'Moderation approval recorded',
+  })
   @ApiResponse({ status: 403, description: 'Separation of duties refused' })
   moderate(
     @Param('id', ParseUUIDPipe) id: string,
@@ -99,7 +116,11 @@ export class UniversityExamResultsController {
   @RequiresExamCapability('EXAM_RESULT_MODERATE')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Record a board approval for a moderated mark' })
-  @ApiResponse({ status: 201, description: 'Board approval recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamResultApprovalView,
+    description: 'Board approval recorded',
+  })
   @ApiResponse({ status: 403, description: 'Separation of duties refused' })
   @ApiResponse({ status: 409, description: 'Mark not yet moderated' })
   boardApprove(

@@ -38,6 +38,11 @@ import {
   TvetCompetencyOpenAttemptDto,
   TvetCompetencyRecordOutcomeDto,
 } from './dto/tvet-competency-versions.dto';
+import {
+  ApiTvetAccommodationCreated,
+  ApiTvetAttemptCreated,
+  ApiTvetOutcomeCreated,
+} from './tvet-competency-attempts-docs.helper';
 
 /** Feature 91: attempts, immutable component outcomes and accommodations. */
 @ApiTags('TVET')
@@ -66,11 +71,7 @@ export class TvetCompetencyAttemptsController {
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiParam({ name: 'unitKey', type: String })
-  @ApiResponse({
-    status: 201,
-    description:
-      'The attempt (replay returns the same attempt with its outcomes)',
-  })
+  @ApiTvetAttemptCreated()
   @ApiConflictResponse({
     description: 'COMPETENCY.ATTEMPTS_EXHAUSTED with the appeal route',
   })
@@ -102,7 +103,7 @@ export class TvetCompetencyAttemptsController {
     summary: 'Record one immutable component outcome in the rule vocabulary',
   })
   @ApiParam({ name: 'attemptId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'The immutable component outcome' })
+  @ApiTvetOutcomeCreated()
   @ApiConflictResponse({
     description: 'COMPETENCY.OUTCOME_IMMUTABLE or idempotency conflict',
   })
@@ -128,10 +129,7 @@ export class TvetCompetencyAttemptsController {
     summary:
       'Record an approved accommodation for a learner, unit version and rule',
   })
-  @ApiResponse({
-    status: 201,
-    description: 'The approval record (append-only)',
-  })
+  @ApiTvetAccommodationCreated()
   @ApiResponse({
     status: 422,
     description: 'COMPETENCY.ACCOMMODATION_UNAPPROVED',

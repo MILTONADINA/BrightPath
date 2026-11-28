@@ -28,6 +28,7 @@ import {
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsEvidenceRequestService } from './admissions-evidence-request.service';
 import { RequestEvidenceDto } from './dto/request-evidence.dto';
+import { AdmissionsEvidenceRequestView } from './dto/admissions-command-response.dto';
 
 /**
  * BP-APPLICATION-EVIDENCE-REQUEST-001 route. AdmissionsReleaseGuard runs first and
@@ -57,7 +58,11 @@ export class AdmissionsEvidenceController {
     summary: 'Request approved evidence for an application (versioned)',
   })
   @ApiParam({ name: 'id', description: 'Application id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Evidence request recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AdmissionsEvidenceRequestView,
+    description: 'Evidence request recorded',
+  })
   @ApiResponse({
     status: 404,
     description:

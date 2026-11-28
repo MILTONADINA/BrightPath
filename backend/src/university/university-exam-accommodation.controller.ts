@@ -23,6 +23,10 @@ import { UniversityExamAccommodationService } from './university-exam-accommodat
 import { RecordAccommodationDecisionDto } from './dto/university-exam-accommodation.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamAccommodationDecisionView,
+  UniversityExamAccommodationProjectionView,
+} from './dto/university-exam-registration-response.dto';
 
 /**
  * FR-019 accommodation decisions. Recording is limited to the separately
@@ -49,7 +53,11 @@ export class UniversityExamAccommodationController {
   @ApiOperation({
     summary: 'Record an operational accommodation decision (FR-019)',
   })
-  @ApiResponse({ status: 201, description: 'Decision version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamAccommodationDecisionView,
+    description: 'Decision version recorded',
+  })
   recordDecision(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordAccommodationDecisionDto,
@@ -68,7 +76,11 @@ export class UniversityExamAccommodationController {
     summary:
       'Operational accommodation projection for a timetable slot (FR-019)',
   })
-  @ApiResponse({ status: 200, description: 'Operational projection rows' })
+  @ApiResponse({
+    status: 200,
+    type: [UniversityExamAccommodationProjectionView],
+    description: 'Operational projection rows',
+  })
   projectForTimetable(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,

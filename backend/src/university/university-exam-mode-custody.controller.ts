@@ -13,6 +13,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamModeCustodyService } from './university-exam-mode-custody.service';
 import { RecordModeCustodyProfileDto } from './dto/university-exam-mode-custody.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamModeCustodyProfileView } from './dto/university-exam-integrity-response.dto';
 
 /** A mode's custody and recovery rules are an institutional decision: senior authority only (FR-016). */
 const CUSTODY_PROFILE_ROLES = [
@@ -36,6 +37,7 @@ export class UniversityExamModeCustodyController {
   })
   @ApiResponse({
     status: 201,
+    type: UniversityExamModeCustodyProfileView,
     description: 'Profile version recorded for the mode',
   })
   @ApiResponse({

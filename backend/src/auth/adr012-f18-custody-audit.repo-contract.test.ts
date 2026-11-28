@@ -342,6 +342,21 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
       expect(s.added).toBe(0);
       expect(s.state).toMatchObject({ is_active: true, ended: false });
     });
+
+    // Pins the behaviour as built; it does not decide it. ADR-012 F18 asks for
+    // a session id on each row, Amendment A1 only says a rejected revoke must
+    // not echo the capability, and neither says what a REJECTED row records
+    // when the presented reference resolves to no session. See
+    // docs/evidence/native/adr-012-f18-followups-20261128.md section 3.
+    it('OPEN QUESTION (not decided by ADR-012 F18 or Amendment A1): a device revoke REJECTED for an unresolvable reference is recorded with session_id NULL', () => {
+      const s = scenario('deviceRejected');
+      expect(s.rows).toHaveLength(1);
+      expect(s.rows[0]).toMatchObject({
+        event: 'DEVICE_SESSION_REVOKE',
+        outcome: 'REJECTED',
+        session_id: null,
+      });
+    });
   });
 
   // Independent verifier, 2026-11-28. ADR-012 7.5 and Amendment A1 name

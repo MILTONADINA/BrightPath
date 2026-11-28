@@ -22,7 +22,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
     purpose: 'participant_data',
   };
   const tx = {
-    research_data_grants: { create: jest.fn() },
+    research_data_grants: { create: jest.fn(), updateMany: jest.fn() },
     audit_logs: { create: jest.fn() },
   };
   const prisma = {
@@ -104,6 +104,8 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
         holder_user_id: HOLDER,
         purpose: 'participant_data',
         active: true,
+        revoked_at: null,
+        OR: [{ valid_to: null }, { valid_to: { gt: expect.any(Date) } }],
       },
     });
     expect(prisma.research_capability_grants.findMany).toHaveBeenCalledWith({
@@ -120,7 +122,7 @@ describe('FR-010 UniversityResearchGrantsService.createGrant', () => {
         action: 'research.grant.created',
         resource_id: 'g-1',
         school_id: ORG,
-        changes: { purpose: 'participant_data' },
+        changes: { purpose: 'participant_data', expires: false },
       }),
     });
   });

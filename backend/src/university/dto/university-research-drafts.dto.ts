@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -145,6 +146,22 @@ export class CreatePurposeGrantDto {
   })
   @IsIn(GRANT_PURPOSES as readonly string[])
   purpose!: (typeof GRANT_PURPOSES)[number];
+
+  @ApiPropertyOptional({
+    description:
+      'FR-024: instant the grant stops satisfying its purpose (ISO 8601, in the future). Omitted, the grant lasts until revoked',
+    format: 'date-time',
+  })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  valid_to?: string;
+}
+
+/** Body for POST /university/research/:id/grants/:grantId/revoke (FR-024). */
+export class RevokePurposeGrantDto {
+  @ApiProperty({ description: 'Idempotency key', format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
 }
 
 /** Query for GET /university/research/:id/drafts/:draftId/capability. */

@@ -5729,18 +5729,23 @@ model research_draft_objects {
 }
 
 model research_data_grants {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  organization_id String   @db.Uuid
-  project_id      String   @db.Uuid
-  holder_user_id  String   @db.Uuid
-  purpose         String   @db.VarChar(30)
-  active          Boolean  @default(true)
-  granted_by      String   @db.Uuid
-  granted_at      DateTime @default(now()) @db.Timestamptz(6)
-  intent_id       String   @db.Uuid
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String    @db.Uuid
+  organization_id  String    @db.Uuid
+  project_id       String    @db.Uuid
+  holder_user_id   String    @db.Uuid
+  purpose          String    @db.VarChar(30)
+  active           Boolean   @default(true)
+  granted_by       String    @db.Uuid
+  granted_at       DateTime  @default(now()) @db.Timestamptz(6)
+  intent_id        String    @db.Uuid
+  valid_to         DateTime? @db.Timestamptz(6)
+  revoked_at       DateTime? @db.Timestamptz(6)
+  revoked_by       String?   @db.Uuid
+  revoke_intent_id String?   @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "research_data_grants_intent_key")
+  @@unique([tenant_id, revoke_intent_id], map: "research_data_grants_revoke_intent_key", where: raw("(revoke_intent_id IS NOT NULL)"))
   @@schema("public")
 }
 

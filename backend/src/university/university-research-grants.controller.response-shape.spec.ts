@@ -2,6 +2,7 @@ import type { research_data_grants } from '@prisma/client';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
 import { UniversityResearchGrantsController } from './university-research-grants.controller';
 import { UniversityResearchGrantsService } from './university-research-grants.service';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import {
   AT,
   INTENT,
@@ -31,14 +32,31 @@ describe('INV-CONTRACT-023 university research grant responses match their publi
     granted_by: USER,
     granted_at: AT,
     intent_id: INTENT,
+    valid_to: null,
+    revoked_at: null,
+    revoked_by: null,
+    revoke_intent_id: null,
   };
 
   function world() {
     const fake = fakePrisma();
     seedProject(fake);
+    // FR-024: a current research.grant.issue capability of the caller in ORG.
+    fake.research_capability_grants.findMany.mockResolvedValue([
+      {
+        organization_id: ORG,
+        valid_from: AT,
+        valid_to: null,
+        revoked_at: null,
+      },
+    ]);
+    const prisma = asPrisma(fake);
     return {
       fake,
-      service: new UniversityResearchGrantsService(asPrisma(fake)),
+      service: new UniversityResearchGrantsService(
+        prisma,
+        new UniversityResearchCapabilityService(prisma),
+      ),
     };
   }
 
@@ -63,6 +81,44 @@ describe('INV-CONTRACT-023 university research grant responses match their publi
         routeResponseMismatches(
           UniversityResearchGrantsController,
           'createGrant',
+          body,
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it('revokeGrant: first revocation and its replay', async () => {
+    const { fake, service } = world();
+    const revoked = {
+      ...grant,
+      active: false,
+      revoked_at: AT,
+      revoked_by: USER,
+      revoke_intent_id: OTHER_ID,
+    };
+    fake.research_data_grants.findFirst
+      .mockResolvedValueOnce(grant)
+      .mockResolvedValueOnce(revoked);
+    fake.research_data_grants.findFirstOrThrow.mockResolvedValue(revoked);
+    const dto = { intent_id: OTHER_ID };
+    const first = await service.revokeGrant(
+      researchContext(),
+      PROJECT,
+      ROW_ID,
+      dto,
+    );
+    const replay = await service.revokeGrant(
+      researchContext(),
+      PROJECT,
+      ROW_ID,
+      dto,
+    );
+    expect(fake.research_data_grants.updateMany).toHaveBeenCalledTimes(1);
+    for (const body of [first, replay]) {
+      expect(
+        routeResponseMismatches(
+          UniversityResearchGrantsController,
+          'revokeGrant',
           body,
         ),
       ).toEqual([]);

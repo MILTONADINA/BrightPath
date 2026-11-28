@@ -296,7 +296,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables research_data_grants, research_draft_objects.",
-        "Revert first the later migrations that mention these objects (20261110124123_research_draft_quarantine_check, 20261110124149_research_deny_direct_policies, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes).",
+        "Revert first the later migrations that mention these objects (20261110124123_research_draft_quarantine_check, 20261110124149_research_deny_direct_policies, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes, 20261128110100_research_data_grant_lifetime).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

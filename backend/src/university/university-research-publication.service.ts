@@ -14,6 +14,7 @@ import {
 } from './research-result-publication.helper';
 import { assertAssignedSupervisor } from './university-research-drafts.helper';
 import { isUniqueViolation } from './university-research-review.helper';
+import { currentDataGrantWhere } from './research-data-grant-lifetime.helper';
 import type { CreatePublicationDto } from './dto/university-research-publication.dto';
 
 type Db = Prisma.TransactionClient;
@@ -24,7 +25,7 @@ type Db = Prisma.TransactionClient;
  * academic status (no project or result is changed). Provenance is UNVERIFIED
  * unless a configured verification source confirmed it; no such source is wired
  * in this release, so every record carries the UNVERIFIED label. Public
- * disclosure needs its own active public_disclosure grant.
+ * disclosure needs its own current public_disclosure grant (FR-024).
  */
 @Injectable()
 export class UniversityResearchPublicationService {
@@ -66,7 +67,7 @@ export class UniversityResearchPublicationService {
         organization_id: project.organizationId,
         project_id: project.id,
         purpose: 'public_disclosure',
-        active: true,
+        ...currentDataGrantWhere(new Date()),
       },
       select: { id: true },
     });

@@ -44399,6 +44399,20 @@
       "source": "backend/src/university/university-research-grants.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/university/research/:id/grants/:grantId/revoke",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/:id/grants/:grantId/revoke",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-grants.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/university/research/:id/progress",
       "surface": "backend-http",
       "method": "POST",

@@ -13,6 +13,9 @@ defects found in old review threads that are still on dev").
 
 ## 1. Research grants: the capability migration is deferred
 
+Update: the migration, spec row, revoke/expiry path and holder validation
+landed later; see `docs/evidence/research-grants-capability-20261128.md`.
+
 The service now requires `research.grant.issue` in the caller's tenant and
 the project's school and refuses a self-grant (`RESEARCH.CONFLICT.OF_INTEREST`).
 Feature 77 FR-022 ("role rank MUST NOT grant access"), FR-002 ("each dependent

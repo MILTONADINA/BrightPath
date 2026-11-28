@@ -212,8 +212,13 @@ class CustodyScan {
       'third_party_sdk_jwt_files=${thirdParty.length}';
 }
 
-Future<Directory> appDataDirectory() async =>
-    (await getApplicationSupportDirectory()).parent;
+/// The app's whole data directory. Android: the parent of the support
+/// directory (`/data/data/<pkg>`). iOS: the sandbox container root, two levels
+/// up from `Library/Application Support`, so Documents/ (the Drift file),
+/// Library/ and tmp/ are all scanned.
+Future<Directory> appDataDirectory() async => Platform.isIOS
+    ? (await getApplicationSupportDirectory()).parent.parent
+    : (await getApplicationSupportDirectory()).parent;
 
 /// D1: dump secure storage (decrypted through the Keystore), shared
 /// preferences and every file in the app data directory. [liveRefresh] is the
@@ -313,3 +318,15 @@ Future<Map<String, Object?>> loadPhaseState() async {
 /// Phase line for the host log: no credential, no identifier beyond fixtures.
 void phaseLine(String phase, String detail) =>
     debugPrint('ADR012-DEVICE $phase $detail');
+
+/// The line the iOS Simulator runner waits for before `simctl terminate`.
+const iosHostKillMarker = 'provider rotated; host kill before persist';
+
+/// D2 on iOS: the app does not kill itself (on the Simulator the Android
+/// self-SIGKILL left the process running). It announces the window between
+/// rotate and persist and waits there for the host's `xcrun simctl terminate`;
+/// if no kill comes, the phase continues and fails as on Android.
+Future<void> iosHostKillWindow() async {
+  phaseLine('d2-rotate-kill', iosHostKillMarker);
+  await Future<void>.delayed(const Duration(seconds: 120));
+}

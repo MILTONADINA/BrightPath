@@ -67,6 +67,9 @@ E2E_WITHDRAW_ENROLMENT_ID` (row 22, not one of the 16; the seed writes no withdr
 Not run in this record: `list-a-platform.spec.ts` (rows 1, 3) and the other list A files. Rows 1 and 3 keep their
 run-093143 citations; nothing on this branch changes them.
 
+Docker Desktop was restarted by the CTO at 18:25:25 CST (both stacks healthy again by 18:26:26). Every run in this
+record finished before that (the last, run-181627, started 18:16:27 and took 1.4 min), so none is affected.
+
 ### Invitation acceptance: three consecutive passes
 
 run-175807, run-180817 and run-181627 each passed the invitation journey and the recovery journey. Each pass reached
@@ -156,12 +159,19 @@ BP-ENROLMENT-CREATE-001`, `BP-INVITATION-ISSUE-001` (list-a-people.ts:115), `BP-
    which returns `intent:<uuid>`. Both now import the ceremony client's generator
    (`lib/web-session/bff-session-http.ts`, a bare UUID v4). Test: `src/tests/pages/ResetPassword.test.tsx` asserts
    the body `intent_id` is a UUID v4 (red before, green after). The backend is right here; the portal sent a value the
-   documented contract refuses.
+   documented contract refuses. Only recovery was observed failing: in run-174436 `setup/complete` (same DTO) answered
+   200 before this fix, so for the invitation setup page the change is alignment with the contract, not an observed
+   failure.
 
 Unit and static checks after the last product change: related suites (auth, api, pages, web-session) 201 files,
 3489 tests passed; eslint `--max-warnings=0` on the changed files; portal typecheck ratchet PASS;
-`npx tsc --noEmit -p apps/portal/tsconfig.e2e.json` exit 0. The full portal vitest run on 5fe0288067 is reported
-below.
+`npx tsc --noEmit -p apps/portal/tsconfig.e2e.json` exit 0. Full portal vitest run: see "Full unit suite" below.
+
+### Full unit suite
+
+`npx vitest run` in `apps/portal` on 5fe0288067 (the commits after it change only `docs/`): `Test Files  3201 passed
+(3201)`, `Tests  27699 passed (27699)`, rc 0. Another job's vitest shards were running on the machine at the same
+time; nothing failed or timed out.
 
 ## Failures and findings, classified
 
@@ -173,7 +183,7 @@ No failing test in the final runs. Findings:
 | Cleanup logout ended the rebound session (run-172128) | product defect, portal (fixed) | above, defect 1 |
 | Refresh during the rebind sign-in fenced it (run-173717) | product defect, portal (fixed) | above, defect 2 |
 | Recovery completion 400 (run-174436) | product defect, portal (fixed) | above, defect 3 |
-| **A grant-only teacher cannot reach the teacher view** | not specified / needs backend or owner; not fixed | run-180817 and run-181627: `[observe] invitee roles=[] teacher-home path=/ heading="BrightPath"`. The accepted invitee holds one current teacher grant, but `GET /auth/roles` returns no role label and `grant_schools` carries school ids only (`backend/src/auth/dto/current-user-roles-response.dto.ts:22`, `string[]`). The portal's route access (`components/RBACRoute.tsx` via `useCapabilities().canAccessRoute`) and home route (`lib/rbac/visibility.ts:94`) are role-label based, so `/teacher/home` redirects to `/`. The portal cannot derive the granted role from that answer; exposing it is a backend change (out of this job's lanes) or an owner decision on how grant-only staff are routed. The invitation journey asserts the grant, not teacher-view access. |
+| **A grant-only teacher cannot reach the teacher view** | not specified / needs backend or owner; not fixed | run-175807, run-180817 and run-181627: `[observe] invitee roles=[] teacher-home path=/ heading="BrightPath"`. The accepted invitee holds one current teacher grant, but `GET /auth/roles` returns no role label and `grant_schools` carries school ids only (`backend/src/auth/dto/current-user-roles-response.dto.ts:22`, `string[]`). The portal's route access (`components/RBACRoute.tsx` via `useCapabilities().canAccessRoute`) and home route (`lib/rbac/visibility.ts:94`) are role-label based, so `/teacher/home` redirects to `/`. The portal cannot derive the granted role from that answer; exposing it is a backend change (out of this job's lanes) or an owner decision on how grant-only staff are routed. The invitation journey asserts the grant, not teacher-view access. Not confirmed: that the session was still signed in when `/teacher/home` redirected (the observation prints path and heading only; the grant-list read-back just before it ran in the administrator's context). |
 | `withdrawal` journey not declared | seed gap (row 22, not one of the 16) | `NOT VERIFIED ... missing: E2E_WITHDRAW_ENROLMENT_ID` (run-180412) |
 
 ## The 16 rows after this run
@@ -200,6 +210,18 @@ No failing test in the final runs. Findings:
 8 of the 16 are PROVEN (5, 6, 7, 8, 11, 18, 19, 50), 8 NOT_PROVEN (1, 3, 4, 16, 17, 43, 54, 55), 0 NO_JOURNEY. List A totals: 47 PROVEN, 8 NOT_PROVEN, 0 NO_JOURNEY (55).
 
 ## Not done or not verified
+
+- MFA intent ids, not traced to the end: `lib/api/auth/web-session.ts` (`webSessionMfa.enroll/replace/remove`,
+  lines 118, 127, 129) default `intent_id` to the prefixed `intent:<uuid>` and post to `/auth/mfa/<action>`. No
+  backend controller route with that path was found by grep; the BFF MFA ceremony (`/auth/web-session/mfa/*`,
+  `web-ceremony-mfa.dto.ts` `@IsUUID('4')`) is called by `MfaCeremonyPanel.tsx`, which uses the UUID generator. Whether
+  any screen reaches the prefixed path was not established; not changed.
+- Step 7 of the invitation journey (observation only) swallows a `networkidle` wait timeout and a missing heading with
+  `.catch(...)`; two similar `.catch(() => undefined)` calls in `auth.fixture.ts` came with batch 13 (f0a842d088).
+  They are not lint or type suppressions; they are recorded here because they hide a timeout.
+- The list A specs are not in the gate-[32] manifest (`scripts/portal-e2e-manifest.mjs` lists none of them), so the new
+  `list-a-session.spec.ts` needed no entry.
+- One read-only `git stash list` ran in the clone during the job (it lists, it changes nothing); no stash was made.
 
 - `apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:81` still says the reports
   route "grants no report.view.* capability yet"; a comment only, left unchanged.

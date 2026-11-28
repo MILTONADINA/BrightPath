@@ -233,11 +233,18 @@ export function admitArtifactManifest(
   );
 }
 
+/**
+ * `baseline` is the target's one admitted, non-terminal cohort-free profile
+ * body, read by the store inside the admission transaction and re-verified
+ * under the current boot policy; null when it is absent, ambiguous or does
+ * not verify. A cohort candidate with no such baseline is refused.
+ */
 export function admitProfileManifest(
   bytes: string,
   ctx: AdmissionContext,
   admittedArtifactDigests: ReadonlySet<string>,
   prior: PriorProfile | null,
+  baseline: ProfileManifestBody | null = null,
 ): AdmissionVerdict<ProfileManifestBody> {
   const env = parseEnvelope(bytes, PROFILE_KEYS, PROFILE_MANIFEST_SCHEMA);
   if (!env.ok) return env;
@@ -274,11 +281,14 @@ export function admitProfileManifest(
     f.push('WRONG_TARGET');
   if (!admittedArtifactDigests.has(b.artifact_manifest_digest))
     f.push('ARTIFACT_NOT_ADMITTED');
+  const cohort = cohortFindings(b.cohort);
   f.push(
     ...sequenceFindings(b, prior),
     ...windowFindings(b, ctx.now),
-    ...cohortFindings(b.cohort),
+    ...cohort,
   );
+  if (cohort.length === 0)
+    f.push(...cohortBaselineFindings(b, baseline, ctx.now));
   f.push(...operationFindings(b, ctx.catalogue_ids), ...streamBoundFindings(b));
   if (
     !isStringArray(b.evidence_digests) ||
@@ -391,6 +401,38 @@ function cohortFindings(cohort: unknown): string[] {
     (c.revision as number) >= 1
     ? []
     : ['COHORT_INVALID'];
+}
+
+/**
+ * ADR-007 section 6: "admission checks that a cohort manifest's enabled set
+ * contains the publication baseline's `PUBLICATION` set" (repeated in T3
+ * (ii) for the three `PRE_PRINCIPAL` operations: "a cohort manifest's enabled
+ * set contains the baseline's `PUBLICATION` set"). Build-list choice 5: with no admitted baseline for
+ * the target (absent, ambiguous, unverifiable, of another target or out of
+ * its window) the cohort is refused. The baseline's `PUBLICATION` set is its
+ * enabled set when its own verified scope is `PUBLICATION`.
+ */
+function cohortBaselineFindings(
+  b: ProfileManifestBody,
+  baseline: ProfileManifestBody | null,
+  now: Date,
+): string[] {
+  if (b.cohort === null) return [];
+  if (
+    !baseline ||
+    baseline.cohort !== null ||
+    !sameTarget(baseline.target, b.target) ||
+    !isStringArray(baseline.enabled_operations) ||
+    windowFindings(baseline, now).length > 0
+  )
+    return ['COHORT_BASELINE_UNRESOLVED'];
+  if (baseline.scope.kind !== 'PUBLICATION') return [];
+  const enabled = new Set(
+    isStringArray(b.enabled_operations) ? b.enabled_operations : [],
+  );
+  return baseline.enabled_operations
+    .filter((op) => !enabled.has(op))
+    .map((op) => `COHORT_BASELINE_NOT_CONTAINED:${op}`);
 }
 
 function operationFindings(

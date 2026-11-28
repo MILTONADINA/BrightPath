@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ADR-012 device tier host runner (D1, D2, D3, D5, D6) for one Android device.
+# ADR-012 device tier host runner (D1-D6) for one Android device.
 #
-#   bash apps/flutter/tool/adr012_device_tier.sh <adb-serial> <evidence-dir> <d1|d2|d3|d5|d6|all|phase:NAME>
+#   bash apps/flutter/tool/adr012_device_tier.sh <adb-serial> <evidence-dir> <d1|d2|d3|d4|d5|d6|all|phase:NAME>
 #
 # Runs integration_test/adr012_device_custody_test.dart one phase per process
 # and performs the OS-level steps between phases (force-stop, PIN set/clear,
@@ -18,12 +18,13 @@ set -uo pipefail
 
 SERIAL="${1:?adb serial}"
 EV="${2:?evidence dir}"
-WHAT="${3:?d1|d2|d3|d5|d6|all}"
+WHAT="${3:?d1|d2|d3|d4|d5|d6|all}"
 PKG="school.brightpath.brightpath"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$EV"
 SUMMARY="$EV/SUMMARY.txt"
 ADB=(adb -s "$SERIAL")
+EXTRA_DEFINES=()
 JWT_RE='eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*'
 
 note() { echo "$*" | tee -a "$SUMMARY"; }
@@ -35,7 +36,8 @@ phase() {
     --dart-define=BP_ADR012_PHASE="$name" \
     --dart-define=SUPABASE_URL=https://bp-staging.localhost:18443 \
     --dart-define=SUPABASE_ANON_KEY=device-tier-no-provider-key \
-    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1) >"$log" 2>&1
+    --dart-define=API_BASE_URL=https://bp-staging.localhost:18443/api/v1 \
+    ${EXTRA_DEFINES[@]+"${EXTRA_DEFINES[@]}"}) >"$log" 2>&1
   rc=$?
   note "phase $name rc=$rc :: $(grep -E 'All tests passed|Some tests failed|tests? failed|Error|Lost connection' "$log" | tail -1)"
   grep -h 'ADR012-DEVICE' "$log" | sed 's/^/  /' | tee -a "$SUMMARY"
@@ -116,6 +118,20 @@ d3() {
   phase d3-after-reinstall
 }
 
+d4() {
+  # No root and no lock change: KeyInfo is read by the app through public
+  # Keystore APIs. The phase passes only when the level and the persistence
+  # outcome agree with owner decision O4.
+  note "== D4 hardware-backed key (KeyInfo security level, O4 rule)"
+  fresh
+  local sdk sb
+  sdk=$("${ADB[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
+  sb=$("${ADB[@]}" shell pm list features | grep -c strongbox_keystore)
+  EXTRA_DEFINES=(--dart-define=BP_ADR012_SDK="$sdk" --dart-define=BP_ADR012_STRONGBOX="$sb")
+  phase d4
+  EXTRA_DEFINES=()
+}
+
 d5() {
   note "== D5 extraction leg (rooted device)"
   fresh
@@ -142,8 +158,8 @@ d6() {
 note "---- run $(date '+%Y-%m-%d %H:%M:%S %Z') commit $(git -C "$HERE" rev-parse --short HEAD) what=$WHAT"
 profile
 case "$WHAT" in
-  d1) d1 ;; d2) d2 ;; d3) d3 ;; d5) d5 ;; d6) d6 ;;
-  all) d1; d2; d3; d5; d6 ;;
+  d1) d1 ;; d2) d2 ;; d3) d3 ;; d4) d4 ;; d5) d5 ;; d6) d6 ;;
+  all) d1; d2; d3; d4; d5; d6 ;;
   phase:*) phase "${WHAT#phase:}" ;;
   *) echo "unknown: $WHAT" >&2; exit 2 ;;
 esac

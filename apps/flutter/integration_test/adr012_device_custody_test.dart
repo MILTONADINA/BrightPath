@@ -1,6 +1,6 @@
 // integration_test/adr012_device_custody_test.dart
 //
-// ADR-012 device tier, D1 / D2 / D3 / D5 / D6, as phases of ONE app on ONE
+// ADR-012 device tier, D1 / D2 / D3 / D4 / D5 / D6, as phases of ONE app on ONE
 // device. Each phase is a separate process launch; the host runs the OS-level
 // steps between phases (force-stop, PIN change, uninstall, root pull, logcat
 // scan). See docs/evidence/native/adr-012-real-device-runbook.md.
@@ -22,12 +22,16 @@ import 'dart:io';
 
 import 'package:brightpath/core/api/auth_session_clear.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
+import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/auth_sign_out.dart';
 import 'package:brightpath/core/auth/install_marker.dart';
+import 'package:brightpath/core/auth/native_custody_activation.dart';
+import 'package:brightpath/core/auth/native_key_hardware.dart';
 import 'package:brightpath/core/auth/native_logout.dart';
 import 'package:brightpath/core/auth/native_logout_port.dart';
 import 'package:brightpath/core/auth/native_session_authority.dart';
 import 'package:brightpath/core/auth/native_session_generation.dart';
+import 'package:brightpath/core/auth/native_session_sdk_bridge.dart';
 import 'package:brightpath/core/auth/refresh_only_session.dart';
 import 'package:brightpath/core/auth/revocation_tombstone.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
@@ -481,6 +485,63 @@ Future<void> d6AAgain() async {
   expect(aRows, hasLength(1), reason: 'A\'s work must never be deleted');
 }
 
+/// Host-read device facts for the D4 line (adb getprop / pm list features).
+const hostSdk = String.fromEnvironment('BP_ADR012_SDK', defaultValue: '?');
+const hostStrongbox = String.fromEnvironment(
+  'BP_ADR012_STRONGBOX',
+  defaultValue: '?',
+);
+
+/// D4 (ADR-012 section 3, owner decision O4): the REAL platform probe reads
+/// KeyInfo of the flutter_secure_storage Keystore key, then a synthetic
+/// sign-in runs through the real admission and bridge. Passes only when the
+/// persistence outcome agrees with the rule for whatever level the device
+/// reports: hardware-backed -> the session persists; software or unknown ->
+/// refused with keyHardwareNotAdmitted, nothing persisted, also when the
+/// awaited admission is bypassed and the bridge is driven directly.
+Future<void> d4KeyHardware() async {
+  expect(await reinstallPurge(), isTrue, reason: 'd4 starts fresh');
+  final t = SyntheticTokens();
+  final auth = NativeSessionAuthority(
+    appSecureStorage,
+    activation: NativeCustodyActivation.enabledForTesting,
+    authClient: () => null,
+    keyHardware: PlatformKeyHardwareProbe(),
+  );
+  final level = await auth.sdkBridge.keyHardwareLevel();
+  final session = jsonEncode(
+    syntheticSession(teacherA, t.access('a', 1), t.refresh('a', 1)).toJson(),
+  );
+  NativeSignInRefusal? refusal;
+  try {
+    await gatedPrimaryAuthentication(
+      auth,
+      () => auth.localStorage().persistSession(session),
+    );
+  } on NativeSignInUnavailable catch (e) {
+    refusal = e.reason;
+  }
+  if (refusal != null) {
+    auth.sdkBridge.beginSignIn();
+    await auth.sdkBridge.persistFromSdk(session);
+  }
+  final persisted = persistedRefreshToken(await entry()) == t.refresh('a', 1);
+  final anyEntry = await entry() != null;
+  phaseLine(
+      'd4',
+      'security_level=${level.wire} sdk=$hostSdk '
+          'strongbox_feature=$hostStrongbox persisted_refresh=$persisted '
+          'proxy_key=false');
+  phaseLine('d4', 'admits=${level.admitsPersistence} refusal=${refusal?.name}');
+  expect(persisted, level.admitsPersistence);
+  expect(anyEntry, level.admitsPersistence);
+  expect(
+    refusal,
+    level.admitsPersistence ? isNull : NativeSignInRefusal.keyHardwareNotAdmitted,
+  );
+  if (persisted) await auth.clear();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final phases = <String, Future<void> Function()>{
@@ -491,6 +552,7 @@ void main() {
     'd2-after-kill': d2AfterKill,
     'd2-verify': d2Verify,
     'd3-after-reinstall': d3AfterReinstall,
+    'd4': d4KeyHardware,
     'd5-extract': d5Extract,
     'd6-a-offline': d6AOffline,
     'd6-b-signin': d6BSignIn,

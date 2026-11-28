@@ -35,6 +35,8 @@ import { PayrollStepUpGuard } from './payroll/payroll-step-up';
 import { PayrollLimited } from './payroll/payroll-principal-limit';
 import * as Api from './payroll/payroll-response-contract.helper';
 import type * as Res from './dto/staff-payroll-response.dto';
+import { StaffPayrollRunSummaryDto as RunSummary } from './dto/staff-payroll-response.dto';
+import { StaffPayrollCalculateResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /** Payroll sandbox routes, refused unless the profile enables payroll (FR-025); no export route (V1 guard stays). */
 @ApiTags('Payroll')
@@ -52,7 +54,7 @@ export class PayrollController {
   @Post('runs')
   @RequiresPayrollCapability('payroll.prepare')
   @ApiOperation({ summary: 'Freeze a payroll cohort into a new run (sandbox)' })
-  @ApiResponse({ status: 201, description: 'Run frozen' })
+  @ApiResponse({ status: 201, type: RunSummary, description: 'Run frozen' })
   @ApiResponse({ status: 422, description: 'Cohort or rule set refused' })
   createRun(@Req() req: RoleScopedRequest, @Body() dto: PayrollRunCreateDto) {
     return this.runs.createRun(actorFromRequest(req), dto);
@@ -66,6 +68,7 @@ export class PayrollController {
   })
   @ApiResponse({
     status: 201,
+    type: StaffPayrollCalculateResponseDto,
     description: 'Calculation result with non-effects',
   })
   calculate(@Req() req: RoleScopedRequest, @Param('runId') runId: string) {

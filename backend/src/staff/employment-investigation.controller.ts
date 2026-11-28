@@ -34,6 +34,10 @@ import {
   OpenEmploymentInvestigationDto,
   RecordEvidenceItemDto,
 } from './dto/employment-investigation.dto';
+import {
+  ApiEvidenceItemCreated,
+  ApiInvestigationCreated,
+} from './employment-investigation-docs.helper';
 
 /**
  * feature-16 FR-011: open an investigation on a routed complaint and record attributable
@@ -69,7 +73,7 @@ export class EmploymentInvestigationController {
     status: 422,
     description: 'Investigator is conflicted or the case is not routed',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiInvestigationCreated()
   open(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: OpenEmploymentInvestigationDto,
@@ -96,7 +100,7 @@ export class EmploymentInvestigationController {
     description: 'Actor is not the assigned investigator',
   })
   @ApiResponse({ status: 409, description: 'Intent id reuse conflict' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiEvidenceItemCreated()
   record(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordEvidenceItemDto,

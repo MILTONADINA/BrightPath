@@ -28,6 +28,7 @@ import {
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsOfferService } from './admissions-offer.service';
 import { IssueOfferDto } from './dto/issue-offer.dto';
+import { AdmissionsOfferView } from './dto/admissions-command-response.dto';
 
 /**
  * BP-ADMISSION-OFFER-ISSUE-001 route. AdmissionsReleaseGuard runs first and denies
@@ -55,7 +56,11 @@ export class AdmissionsOfferController {
     summary: 'Issue a versioned admission offer from an ADMIT decision',
   })
   @ApiParam({ name: 'id', description: 'Decision id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Offer version issued' })
+  @ApiResponse({
+    status: 201,
+    type: AdmissionsOfferView,
+    description: 'Offer version issued',
+  })
   @ApiResponse({
     status: 404,
     description:

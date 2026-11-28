@@ -28,6 +28,11 @@ import {
 } from './dto/university-exam-eligibility.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamEligibilityOutcomeView,
+  UniversityExamEligibilityPolicyView,
+  UniversityExamRestrictionView,
+} from './dto/university-exam-registration-response.dto';
 
 /** Policy and restriction decisions need separate senior authority (FR-014). */
 const ELIGIBILITY_DECISION_ROLES = [
@@ -51,7 +56,11 @@ export class UniversityExamEligibilityController {
   @ApiOperation({
     summary: 'Record a versioned exam eligibility policy (FR-014)',
   })
-  @ApiResponse({ status: 201, description: 'Policy version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamEligibilityPolicyView,
+    description: 'Policy version recorded',
+  })
   recordPolicy(
     @Body() dto: RecordEligibilityPolicyDto,
     @Req() req: RoleScopedRequest,
@@ -65,7 +74,11 @@ export class UniversityExamEligibilityController {
   @ApiOperation({
     summary: 'Record a least-impact, noticed exam restriction (FR-014)',
   })
-  @ApiResponse({ status: 201, description: 'Restriction recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamRestrictionView,
+    description: 'Restriction recorded',
+  })
   recordRestriction(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecordExamRestrictionDto,
@@ -82,7 +95,11 @@ export class UniversityExamEligibilityController {
   @Roles(...EXAM_ADMIN_ROLES)
   @RequiresExamCapability('EXAM_ELIGIBILITY_DECIDE')
   @ApiOperation({ summary: 'Appeal an exam restriction (FR-014)' })
-  @ApiResponse({ status: 201, description: 'Restriction placed under appeal' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamRestrictionView,
+    description: 'Restriction placed under appeal',
+  })
   appealRestriction(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AppealExamRestrictionDto,
@@ -100,7 +117,11 @@ export class UniversityExamEligibilityController {
   @ApiOperation({
     summary: 'Read the eligibility outcome for a registration (FR-014)',
   })
-  @ApiResponse({ status: 200, description: 'Eligibility outcome' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityExamEligibilityOutcomeView,
+    description: 'Eligibility outcome',
+  })
   evaluate(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,

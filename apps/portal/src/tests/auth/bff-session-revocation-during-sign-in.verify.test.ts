@@ -7,9 +7,9 @@
  * verification report names each one. A fix must flip that expectation, never delete it.
  *
  * Fix (CTO, 2026-11-27): a sign-in that fails or rejects no longer absorbs the refresh; the real refresh runs after
- * it. Titles starting "fixed (was BROKEN)" are the flipped expectations. The one still marked OPEN is the same on
- * dev with no sign-in in flight (a refresh has never known which principal a refused request was sent as); its
- * fix belongs where the transport replays the request and is queued, not part of this change.
+ * it. Titles starting "fixed (was BROKEN)" are the flipped expectations. The one formerly marked OPEN is the same on
+ * dev with no sign-in in flight (a refresh has never known which principal a refused request was sent as); it is
+ * now decided where the transport replays the request (kept below, retitled "kept (decided at the transport)").
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBffSessionClient } from '@/lib/web-session/bff-session-client';
@@ -123,9 +123,11 @@ describe('verify: revocation answered while a sign-in is in flight', () => {
     await expect(refresh).resolves.toBe('reauth_required');
   });
 
-  it('OPEN (characterization, same on dev): holderId is the CURRENT holder, not the principal the refused request was sent as', async () => {
+  it('kept (decided at the transport): holderId is the CURRENT holder, so the client reports refreshed; the transport refuses the replay', async () => {
     // P holds; Q signs in (completes, P is purged); Q signs in again (step-up). A request still in flight from P's
-    // cookie is refused during Q's second sign-in: it is reported refreshed and the transport would replay it as Q.
+    // cookie is refused during Q's second sign-in: the client reports refreshed, and the transport refuses to replay
+    // it as Q because it was stamped as sent by P (lib/auth/sent-as-principal.ts). The transport-level proof is
+    // "fixed at the transport: P's read refused DURING Q's step-up" in tests/lib/api/terminal-unauthorized-live-client.
     const { wire, client } = await signedInThenSecondLogin([[200, other], [200, other]]);
     // The second entry is the held one; the first Q sign-in answers at once.
     await expect(client.login('q@school.test', 'password')).resolves.toMatchObject({ ok: true });

@@ -33,6 +33,12 @@ import {
   TransitionInvigilatorDto,
 } from './dto/university-exam-invigilator-lifecycle.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  ApiInvigilatorAcknowledgmentCreated,
+  ApiInvigilatorCorrectionCreated,
+  ApiInvigilatorPolicyCreated,
+  ApiInvigilatorTransitionCreated,
+} from './university-exam-invigilator-docs.helper';
 
 /** FR-011 invigilator lifecycle transitions, corrections, replacement and policy. */
 @ApiTags('University')
@@ -54,7 +60,7 @@ export class UniversityExamInvigilatorLifecycleController {
   @ApiOperation({
     summary: 'Set the invigilator acknowledgment policy (new version)',
   })
-  @ApiResponse({ status: 201, description: 'Policy version recorded' })
+  @ApiInvigilatorPolicyCreated()
   setPolicy(
     @Body() dto: SetInvigilatorPolicyDto,
     @Req() req: RoleScopedRequest,
@@ -69,8 +75,7 @@ export class UniversityExamInvigilatorLifecycleController {
   @ApiOperation({
     summary: 'Record a staff acknowledgment for a timetable slot (FR-011)',
   })
-  @ApiResponse({ status: 201, description: 'Acknowledgment recorded' })
-  @ApiResponse({ status: 409, description: 'Authority lapsed or conflict' })
+  @ApiInvigilatorAcknowledgmentCreated()
   recordAcknowledgment(
     @Body() dto: RecordInvigilatorAcknowledgmentDto,
     @Req() req: RoleScopedRequest,
@@ -85,11 +90,7 @@ export class UniversityExamInvigilatorLifecycleController {
   @ApiOperation({
     summary: 'Transition an invigilator assignment along its lifecycle',
   })
-  @ApiResponse({ status: 201, description: 'Transition recorded' })
-  @ApiResponse({
-    status: 409,
-    description: 'Stale base version or refused transition',
-  })
+  @ApiInvigilatorTransitionCreated()
   transition(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TransitionInvigilatorDto,
@@ -107,7 +108,7 @@ export class UniversityExamInvigilatorLifecycleController {
   @RequiresExamCapability('EXAM_INVIGILATOR_ADMINISTER')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Correct the latest invigilator transition' })
-  @ApiResponse({ status: 201, description: 'Correction recorded' })
+  @ApiInvigilatorCorrectionCreated()
   correct(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CorrectInvigilatorDto,

@@ -29,6 +29,7 @@ import { UniversityRegistrationDraftService } from './university-registration-dr
 import { UniversityRegistrationDraftDiscardService } from './university-registration-draft-discard.service';
 import { UniversityRegistrationDraftReadService } from './university-registration-draft-read.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryRegistrationDraftView } from './dto/university-tertiary-registration-response.dto';
 
 /**
  * Route access only. A learner drafts for themself; any other caller is a
@@ -65,7 +66,11 @@ export class TertiaryRegistrationDraftController {
     summary:
       'Create or replace the one server draft; reserves nothing and shows advisory conflicts and load (FR-023)',
   })
-  @ApiResponse({ status: 200, description: 'Draft saved or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryRegistrationDraftView,
+    description: 'Draft saved or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Wrong learner or school, not delegated',
@@ -85,7 +90,11 @@ export class TertiaryRegistrationDraftController {
   @Post('discard')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Discard the server draft (FR-023)' })
-  @ApiResponse({ status: 200, description: 'Draft discarded or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryRegistrationDraftView,
+    description: 'Draft discarded or replayed',
+  })
   @ApiResponse({
     status: 403,
     description: 'Wrong learner or school, not delegated',
@@ -104,7 +113,11 @@ export class TertiaryRegistrationDraftController {
     summary:
       'Read the retained draft with advisory conflicts and exact load (FR-023)',
   })
-  @ApiResponse({ status: 200, description: 'The draft, or status none' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryRegistrationDraftView,
+    description: 'The draft, or status none',
+  })
   @ApiResponse({
     status: 403,
     description: 'Wrong learner or school, not delegated',

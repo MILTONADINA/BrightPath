@@ -19,11 +19,15 @@ import 'package:brightpath_api/src/model/registration_transition_dto.dart';
 import 'package:brightpath_api/src/model/respond_waitlist_offer_dto.dart';
 import 'package:brightpath_api/src/model/save_registration_draft_dto.dart';
 import 'package:brightpath_api/src/model/submit_tertiary_registration_dto.dart';
+import 'package:brightpath_api/src/model/tertiary_prerequisite_evaluation_controller_evaluate200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_registration_controller_commit_registration200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_registration_draft_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_registration_evaluate_controller_evaluate_registration200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_registration_late_transition_dto.dart';
 import 'package:brightpath_api/src/model/tertiary_registration_transition_controller_drop_registration200_response.dart';
 import 'package:brightpath_api/src/model/tertiary_waitlist_response_controller_respond200_response.dart';
+import 'package:brightpath_api/src/model/university_tertiary_waitlist_controller_join200_response.dart';
+import 'package:brightpath_api/src/model/university_tertiary_waitlist_controller_offer200_response.dart';
 
 class TertiaryRegistrationApi {
   final Dio _dio;
@@ -44,9 +48,10 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryPrerequisiteEvaluationControllerEvaluate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryPrerequisiteEvaluationControllerEvaluate({
+  Future<Response<TertiaryPrerequisiteEvaluationControllerEvaluate200Response>>
+  tertiaryPrerequisiteEvaluationControllerEvaluate({
     required EvaluatePrerequisitesDto evaluatePrerequisitesDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -95,7 +100,40 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryPrerequisiteEvaluationControllerEvaluate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryPrerequisiteEvaluationControllerEvaluate200Response,
+              ),
+            ) as TertiaryPrerequisiteEvaluationControllerEvaluate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      TertiaryPrerequisiteEvaluationControllerEvaluate200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List registration accommodations (disabled; FR-004)
@@ -300,9 +338,10 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationDraftControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryRegistrationDraftControllerDiscard({
+  Future<Response<TertiaryRegistrationDraftControllerRead200Response>>
+  tertiaryRegistrationDraftControllerDiscard({
     required DiscardRegistrationDraftDto discardRegistrationDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -351,7 +390,38 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryRegistrationDraftControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationDraftControllerRead200Response,
+              ),
+            ) as TertiaryRegistrationDraftControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryRegistrationDraftControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read the retained draft with advisory conflicts and exact load (FR-023)
@@ -369,9 +439,10 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationDraftControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryRegistrationDraftControllerRead({
+  Future<Response<TertiaryRegistrationDraftControllerRead200Response>>
+  tertiaryRegistrationDraftControllerRead({
     required String organizationId,
     required String studentId,
     required String programmeKey,
@@ -428,7 +499,38 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryRegistrationDraftControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationDraftControllerRead200Response,
+              ),
+            ) as TertiaryRegistrationDraftControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryRegistrationDraftControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create or replace the one server draft; reserves nothing and shows advisory conflicts and load (FR-023)
@@ -443,9 +545,10 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryRegistrationDraftControllerRead200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryRegistrationDraftControllerSave({
+  Future<Response<TertiaryRegistrationDraftControllerRead200Response>>
+  tertiaryRegistrationDraftControllerSave({
     required SaveRegistrationDraftDto saveRegistrationDraftDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -494,7 +597,38 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryRegistrationDraftControllerRead200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryRegistrationDraftControllerRead200Response,
+              ),
+            ) as TertiaryRegistrationDraftControllerRead200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryRegistrationDraftControllerRead200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Evaluate a learner registration against one consistent snapshot, reporting each failing predicate per offering (read-only)
@@ -1351,9 +1485,10 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [UniversityTertiaryWaitlistControllerJoin200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> universityTertiaryWaitlistControllerJoin({
+  Future<Response<UniversityTertiaryWaitlistControllerJoin200Response>>
+  universityTertiaryWaitlistControllerJoin({
     required JoinWaitlistDto joinWaitlistDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1399,7 +1534,38 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    UniversityTertiaryWaitlistControllerJoin200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityTertiaryWaitlistControllerJoin200Response,
+              ),
+            ) as UniversityTertiaryWaitlistControllerJoin200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<UniversityTertiaryWaitlistControllerJoin200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create at most one time-bound offer for a released seat; nobody is enrolled (FR-015)
@@ -1414,9 +1580,10 @@ class TertiaryRegistrationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [UniversityTertiaryWaitlistControllerOffer200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> universityTertiaryWaitlistControllerOffer({
+  Future<Response<UniversityTertiaryWaitlistControllerOffer200Response>>
+  universityTertiaryWaitlistControllerOffer({
     required OfferReleasedSeatDto offerReleasedSeatDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1465,6 +1632,37 @@ class TertiaryRegistrationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    UniversityTertiaryWaitlistControllerOffer200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                UniversityTertiaryWaitlistControllerOffer200Response,
+              ),
+            ) as UniversityTertiaryWaitlistControllerOffer200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<UniversityTertiaryWaitlistControllerOffer200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

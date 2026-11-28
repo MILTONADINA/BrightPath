@@ -46,6 +46,15 @@ export class SignInFlight {
   }
 
   /**
+   * As `settled()`, but stops as soon as `stop()` holds, checked before each wait. A refresh waiting here is awaited
+   * by a sign-out, and a sign-in started under that sign-out awaits it in turn: `stop` (a sign-out or fence began)
+   * breaks that cycle. A sign-in already in flight while no sign-out is running never waits for a refresh.
+   */
+  async settledUnless(stop: () => boolean): Promise<void> {
+    while (this.#current && !stop()) await this.#current.then(ignore, ignore);
+  }
+
+  /**
    * The outcome a refresh shares while a sign-in is in flight, or null when none is.
    *
    * - The sign-in replaced the session: `refreshed` only when it is by the principal the session held (`holderId`),

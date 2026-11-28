@@ -13,6 +13,11 @@ import 'package:brightpath_api/src/model/allocate_section_dto.dart';
 import 'package:brightpath_api/src/model/assign_lecturer_dto.dart';
 import 'package:brightpath_api/src/model/end_lecturer_assignment_dto.dart';
 import 'package:brightpath_api/src/model/publish_offering_dto.dart';
+import 'package:brightpath_api/src/model/tertiary_lecturer_workload_controller_assign200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_lecturer_workload_controller_project200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_offering_browse_controller_browse200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_offering_publication_controller_publish200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_section_allocation_controller_allocate200_response.dart';
 import 'package:built_collection/built_collection.dart';
 
 class TertiaryOfferingsApi {
@@ -34,9 +39,10 @@ class TertiaryOfferingsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryLecturerWorkloadControllerAssign200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryLecturerWorkloadControllerAssign({
+  Future<Response<TertiaryLecturerWorkloadControllerAssign200Response>>
+  tertiaryLecturerWorkloadControllerAssign({
     required AssignLecturerDto assignLecturerDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -85,7 +91,38 @@ class TertiaryOfferingsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryLecturerWorkloadControllerAssign200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryLecturerWorkloadControllerAssign200Response,
+              ),
+            ) as TertiaryLecturerWorkloadControllerAssign200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryLecturerWorkloadControllerAssign200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// End a lecturer assignment; the row and its historical workload are kept (FR-017)
@@ -100,9 +137,10 @@ class TertiaryOfferingsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryLecturerWorkloadControllerAssign200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryLecturerWorkloadControllerEnd({
+  Future<Response<TertiaryLecturerWorkloadControllerAssign200Response>>
+  tertiaryLecturerWorkloadControllerEnd({
     required EndLecturerAssignmentDto endLecturerAssignmentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -151,7 +189,38 @@ class TertiaryOfferingsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryLecturerWorkloadControllerAssign200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryLecturerWorkloadControllerAssign200Response,
+              ),
+            ) as TertiaryLecturerWorkloadControllerAssign200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryLecturerWorkloadControllerAssign200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Current workload projection of one lecturer with rule and source versions (FR-017)
@@ -167,9 +236,10 @@ class TertiaryOfferingsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryLecturerWorkloadControllerProject200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryLecturerWorkloadControllerProject({
+  Future<Response<TertiaryLecturerWorkloadControllerProject200Response>>
+  tertiaryLecturerWorkloadControllerProject({
     required String organizationId,
     required String staffId,
     CancelToken? cancelToken,
@@ -214,7 +284,38 @@ class TertiaryOfferingsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryLecturerWorkloadControllerProject200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryLecturerWorkloadControllerProject200Response,
+              ),
+            ) as TertiaryLecturerWorkloadControllerProject200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryLecturerWorkloadControllerProject200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Browse the published offerings of a learner programme and period by policy categories (FR-022)
@@ -235,9 +336,10 @@ class TertiaryOfferingsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryOfferingBrowseControllerBrowse200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryOfferingBrowseControllerBrowse({
+  Future<Response<TertiaryOfferingBrowseControllerBrowse200Response>>
+  tertiaryOfferingBrowseControllerBrowse({
     required String organizationId,
     required String studentId,
     required String programmeKey,
@@ -316,7 +418,38 @@ class TertiaryOfferingsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryOfferingBrowseControllerBrowse200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryOfferingBrowseControllerBrowse200Response,
+              ),
+            ) as TertiaryOfferingBrowseControllerBrowse200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryOfferingBrowseControllerBrowse200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish one offering bound to the exact catalogue, programme and period versions (FR-016)
@@ -331,9 +464,10 @@ class TertiaryOfferingsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryOfferingPublicationControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryOfferingPublicationControllerPublish({
+  Future<Response<TertiaryOfferingPublicationControllerPublish200Response>>
+  tertiaryOfferingPublicationControllerPublish({
     required PublishOfferingDto publishOfferingDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -382,7 +516,38 @@ class TertiaryOfferingsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryOfferingPublicationControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryOfferingPublicationControllerPublish200Response,
+              ),
+            ) as TertiaryOfferingPublicationControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryOfferingPublicationControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Allocate a learner to one section exactly once under the placement policy (FR-018)
@@ -397,9 +562,10 @@ class TertiaryOfferingsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiarySectionAllocationControllerAllocate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiarySectionAllocationControllerAllocate({
+  Future<Response<TertiarySectionAllocationControllerAllocate200Response>>
+  tertiarySectionAllocationControllerAllocate({
     required AllocateSectionDto allocateSectionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -448,6 +614,37 @@ class TertiaryOfferingsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiarySectionAllocationControllerAllocate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiarySectionAllocationControllerAllocate200Response,
+              ),
+            ) as TertiarySectionAllocationControllerAllocate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiarySectionAllocationControllerAllocate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

@@ -131,9 +131,11 @@ export async function publishScheduleVersionTx(
   slotIds: string[],
   intentId: string,
 ) {
+  // id is unique and slot_ids is unique and capped at 100 by the DTO, so the
+  // read is bounded by the request itself and returns every requested slot.
   const slots = await tx.university_exam_timetable.findMany({
     where: { id: { in: slotIds }, tenant_id: tenantId },
-    take: 100,
+    take: slotIds.length,
   });
   if (slots.length !== slotIds.length) {
     throw new NotFoundException('Exam timetable slot not found for tenant');

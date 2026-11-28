@@ -54,9 +54,10 @@ import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { DisciplinaryStatsService } from './disciplinary-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { CounselingAuthorityModule } from '../counseling/counseling-authority.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, CounselingAuthorityModule],
   controllers: [
     DisciplinaryController,
     DisciplinaryActionsController,

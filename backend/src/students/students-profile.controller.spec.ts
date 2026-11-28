@@ -15,12 +15,18 @@ import { RolesGuard } from '../auth/roles.guard';
 import { StudentSchoolScopeGuard } from '../common/guards/school-scoped-resource.guards';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { AuditService } from '../audit/audit.service';
-import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { CounselingProfileGuard } from '../counseling/counseling-profile.guard';
+import { CounselingCapabilityGuard } from '../counseling/counseling-capability.guard';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { FeatureEntitlementGuard } from '../entitlements/feature-entitlement.guard';
 
-/** No scope on the request: fails closed to an empty school set. */
-const NO_SCOPE = { tenantWide: false, organizationIds: [] };
+/**
+ * Feature 10 FR-007: the counseling handlers read the school scope that
+ * CounselingCapabilityGuard set (the schools holding the capability); with no
+ * scope on the request they fail closed (403) before any service call.
+ */
+const CAPABILITY_SCOPE = { tenantWide: false, organizationIds: ['school-1'] };
 
 describe('StudentsProfileController', () => {
   let controller: StudentsProfileController;
@@ -36,11 +42,18 @@ describe('StudentsProfileController', () => {
   };
 
   const mockReq = (sub = 'user-1', tenantId = 'tenant-1') =>
-    ({ user: { sub, tenant_id: tenantId } }) as any;
+    ({
+      user: { sub, tenant_id: tenantId },
+      organizationScope: CAPABILITY_SCOPE,
+    }) as never;
 
   const noTenantReq = { user: { sub: 'u1' } } as any;
 
   const mockAuditService = { log: jest.fn() };
+  // The caller's own counselor staff row is the assignment predicate.
+  const mockAccess = {
+    ownCounselor: jest.fn().mockResolvedValue('staff-own'),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -48,6 +61,7 @@ describe('StudentsProfileController', () => {
       providers: [
         { provide: StudentsService, useValue: mockStudentsService },
         { provide: AuditService, useValue: mockAuditService },
+        { provide: CounselingLegacyAccessService, useValue: mockAccess },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -59,6 +73,10 @@ describe('StudentsProfileController', () => {
       .overrideGuard(FeatureEntitlementGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(StudentSchoolScopeGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CounselingProfileGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CounselingCapabilityGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -72,6 +90,7 @@ describe('StudentsProfileController', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    mockAccess.ownCounselor.mockResolvedValue('staff-own');
   });
 
   it('should be defined', () => {
@@ -170,25 +189,40 @@ describe('StudentsProfileController', () => {
   // mental-health / safeguarding notes). They were gated ADMIN+TEACHER, so any
   // teacher could read/plant every student's notes with no privacy-audit row —
   // while the canonical /counseling/* controllers rejected them with 403.
-  describe('counseling routes carry COUNSELING_ROLES + audit (R78)', () => {
+  // Feature 10 FR-007: they now authorize exactly as /counseling/sessions
+  // (profile guard, capability guard, own-counselor assignment), no role list.
+  describe('counseling routes carry the counseling capability gate + audit (R78, FR-007)', () => {
+    const handlerOf = (method: string) =>
+      StudentsProfileController.prototype[
+        method as keyof typeof StudentsProfileController.prototype
+      ];
     const rolesFor = (method: string): unknown[] =>
-      (Reflect.getMetadata(
-        ROLES_KEY,
-        StudentsProfileController.prototype[
-          method as keyof typeof StudentsProfileController.prototype
-        ],
-      ) as unknown[]) ?? [];
+      (Reflect.getMetadata(ROLES_KEY, handlerOf(method)) as unknown[]) ?? [];
 
     it.each(['getCounselingSessions', 'createCounselingSession'])(
-      '%s is gated by COUNSELING_ROLES, not blanket TEACHER',
+      '%s is gated by the counseling capability guards, no role list, not blanket TEACHER',
       (handler) => {
-        expect(rolesFor(handler)).toEqual([...COUNSELING_ROLES]);
+        expect(
+          Reflect.getMetadata(ROLES_KEY, handlerOf(handler)),
+        ).toBeUndefined();
         expect(rolesFor(handler)).not.toContain('teacher');
+        expect(
+          Reflect.getMetadata(GUARDS_METADATA, handlerOf(handler)),
+        ).toEqual([CounselingProfileGuard, CounselingCapabilityGuard]);
+        expect(
+          Reflect.getMetadata(GUARDS_METADATA, StudentsProfileController),
+        ).toEqual([SupabaseGuard]);
       },
     );
 
-    it('logs a READ audit row when listing sessions', () => {
-      controller.getCounselingSessions(mockReq(), {
+    it('getCoursesCount keeps its role, school-scope and parent-child guards', () => {
+      expect(
+        Reflect.getMetadata(GUARDS_METADATA, handlerOf('getCoursesCount')),
+      ).toEqual([RolesGuard, StudentSchoolScopeGuard, ParentChildGuard]);
+    });
+
+    it('logs a READ audit row when listing sessions', async () => {
+      await controller.getCounselingSessions(mockReq(), {
         studentId: 's1',
         counselorId: 'c1',
       });
@@ -203,9 +237,9 @@ describe('StudentsProfileController', () => {
       );
     });
 
-    it('logs a CREATE audit row when recording a session', () => {
+    it('logs a CREATE audit row when recording a session', async () => {
       const dto = { student_id: 's1', notes: 'confidential' } as any;
-      controller.createCounselingSession(dto, mockReq());
+      await controller.createCounselingSession(dto, mockReq());
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({
           tenantId: 'tenant-1',
@@ -220,30 +254,56 @@ describe('StudentsProfileController', () => {
 
   // ========== COUNSELING SESSIONS ==========
   describe('getCounselingSessions', () => {
-    it('should call service with tenant_id, studentId, and counselorId', () => {
+    it('should call service with tenant_id, the capability scope, studentId and the caller own counselor id', async () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
-      controller.getCounselingSessions(mockReq(), {
+      await controller.getCounselingSessions(mockReq(), {
         studentId: 's1',
         counselorId: 'c1',
       });
+      expect(mockAccess.ownCounselor).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        'c1',
+      );
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        CAPABILITY_SCOPE,
         's1',
-        'c1',
+        'staff-own',
         { studentId: 's1', counselorId: 'c1' },
       );
     });
 
-    it('should pass undefined when optional params not provided', () => {
-      controller.getCounselingSessions(mockReq(), {});
+    it('should pass undefined when optional params not provided', async () => {
+      await controller.getCounselingSessions(mockReq(), {});
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         'tenant-1',
-        NO_SCOPE,
+        CAPABILITY_SCOPE,
         undefined,
-        undefined,
+        'staff-own',
         {},
       );
+    });
+
+    it('refuses a counselorId naming another counselor before any service call', async () => {
+      mockAccess.ownCounselor.mockRejectedValue(
+        new ForbiddenException(
+          'Counseling sessions are assigned to their own counselor.',
+        ),
+      );
+      await expect(
+        controller.getCounselingSessions(mockReq(), { counselorId: 'c2' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockStudentsService.getCounselingSessions).not.toHaveBeenCalled();
+      expect(mockAuditService.log).not.toHaveBeenCalled();
+    });
+
+    it('refuses a request with no counseling capability scope (403)', () => {
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+      expect(() => controller.getCounselingSessions(req, {})).toThrow(
+        ForbiddenException,
+      );
+      expect(mockAccess.ownCounselor).not.toHaveBeenCalled();
     });
 
     it('refuses a caller with no tenant before any service call', () => {
@@ -256,14 +316,17 @@ describe('StudentsProfileController', () => {
     it('should pass studentId and counselorId', async () => {
       mockStudentsService.getCounselingSessions.mockResolvedValue([]);
       await controller.getCounselingSessions(
-        requestFixture({ user: { sub: 'u1', tenant_id: 't1' } }),
+        requestFixture({
+          user: { sub: 'u1', tenant_id: 't1' },
+          organizationScope: CAPABILITY_SCOPE,
+        }),
         { studentId: 's1', counselorId: 'c1' },
       );
       expect(mockStudentsService.getCounselingSessions).toHaveBeenCalledWith(
         't1',
-        NO_SCOPE,
+        CAPABILITY_SCOPE,
         's1',
-        'c1',
+        'staff-own',
         { studentId: 's1', counselorId: 'c1' },
       );
     });
@@ -290,25 +353,44 @@ describe('StudentsProfileController', () => {
 
   // ========== CREATE COUNSELING SESSION ==========
   describe('createCounselingSession', () => {
-    it('should call service with data and user sub', () => {
+    it('should call service with data and user sub', async () => {
       const data = { student_id: 's1', notes: 'Initial session' } as any;
-      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } };
-      controller.createCounselingSession(data, req);
+      await controller.createCounselingSession(data, mockReq());
       expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
         data,
         'user-1',
-        NO_SCOPE,
+        CAPABILITY_SCOPE,
       );
     });
 
-    it('passes the school scope of the rows that authorized the route', () => {
+    it('refuses a session assigned to another counselor before any write', async () => {
+      mockAccess.ownCounselor.mockRejectedValue(
+        new ForbiddenException(
+          'Counseling sessions are assigned to their own counselor.',
+        ),
+      );
+      const data = { student_id: 's1', counselor_id: 'other-staff' } as never;
+      await expect(
+        controller.createCounselingSession(data, mockReq()),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockAccess.ownCounselor).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        'other-staff',
+      );
+      expect(
+        mockStudentsService.createCounselingSession,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('passes the school scope of the capability that authorized the route', async () => {
       const scope = { tenantWide: false, organizationIds: ['school-1'] };
       const data = { student_id: 's1' } as never;
       const req = {
         user: { sub: 'user-1', tenant_id: 'tenant-1' },
         organizationScope: scope,
       } as never;
-      controller.createCounselingSession(data, req);
+      await controller.createCounselingSession(data, req);
       expect(mockStudentsService.createCounselingSession).toHaveBeenCalledWith(
         data,
         'user-1',
@@ -334,7 +416,10 @@ describe('StudentsProfileController', () => {
       await expect(
         controller.createCounselingSession(
           {} as any,
-          requestFixture({ user: { sub: 'u1', tenant_id: 'tenant-1' } }),
+          requestFixture({
+            user: { sub: 'u1', tenant_id: 'tenant-1' },
+            organizationScope: CAPABILITY_SCOPE,
+          }),
         ),
       ).rejects.toThrow('Failed');
     });

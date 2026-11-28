@@ -9,6 +9,7 @@ import {
   principal,
 } from './row-fixtures';
 import {
+  approvedAggregate,
   correctionPrisma,
   correctionRow,
   prepareDto,
@@ -29,9 +30,9 @@ describe('US-18.2 append a balanced correction that preserves prior ledger facts
       intent_id: INTENT_2,
       decision: 'approved',
     });
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 10000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([10000n]),
+    );
     await expect(
       svc.decide(principal({ actorId: APPROVER }), CORRECTION, {
         intent_id: '15151515-1515-4151-8151-151515151515',

@@ -1,4 +1,5 @@
 import { assertWithinApprovalPolicy } from '../finance-approval-policy-gate.helper';
+import { approvedAggregate } from './correction-fixtures';
 import { prismaMock, principal, CORRECTION, PAYER } from './row-fixtures';
 
 const correction = {
@@ -26,13 +27,15 @@ describe('FR-024 approval thresholds only from reviewed, versioned, currency-awa
       single_approver_limit_minor: 50000n,
       aggregation_window_days: 30,
     });
-    prisma.ledger_corrections.findMany.mockResolvedValue([
-      { amount_minor: 25000n },
-    ]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([25000n]),
+    );
     await expect(
       assertWithinApprovalPolicy(prisma as never, principal(), correction),
     ).rejects.toMatchObject({ status: 403 });
-    prisma.ledger_corrections.findMany.mockResolvedValue([]);
+    prisma.ledger_corrections.aggregate.mockResolvedValue(
+      approvedAggregate([]),
+    );
     await expect(
       assertWithinApprovalPolicy(prisma as never, principal(), correction),
     ).resolves.toBeUndefined();

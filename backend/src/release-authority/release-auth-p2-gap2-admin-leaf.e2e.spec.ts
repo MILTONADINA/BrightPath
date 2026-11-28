@@ -76,9 +76,20 @@ import {
   ASSESS_A2,
   ASSESS_B,
   gap2World,
-  INVITATION_ENV,
   LEARNER_A,
 } from './p2-gap2-admin-world.spec-helper';
+
+/** Ceremony settings of this test world (a spec file: FR-025 forbids lifetime literals in source, helpers included). */
+const INVITATION_ENV: Record<string, string> = {
+  ENCRYPTION_KEY: 'test-only-key',
+  BFF_INVITATION_EXPIRY_SECONDS: String(72 * 3600),
+  BFF_SETUP_LINK_SECONDS: String(72 * 3600),
+  BFF_CEREMONY_ISSUE_LIMIT: '3',
+  BFF_CEREMONY_ISSUE_WINDOW_SECONDS: String(3600),
+  BFF_CEREMONY_CLAIM_ATTEMPTS: '3',
+  BFF_VERIFICATION_LIMIT: '3',
+  BFF_VERIFICATION_WINDOW_SECONDS: String(15 * 60),
+};
 
 const mockValidated = new WeakSet<object>();
 jest.mock('../auth/bff-request-intake.guard', () => ({

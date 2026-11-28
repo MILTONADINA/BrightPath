@@ -2,11 +2,6 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { resolveActorRoleRows } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationSettingsService } from '../communication/communication-settings.service';
-import {
-  evaluateCommSendPermission,
-  type CommSendVerdict,
-} from '../communication/comm-send-permission.guard';
-import { communicationMatrixRowsForChannel } from '../communication/comm-send-permission-channel.helper';
 import { resolveBlockSuppression } from '../communication/user-block-rules.helper';
 import {
   COMM_CAPABILITY_GRANTS,
@@ -23,6 +18,7 @@ import {
   classifyConversationRelationshipTargets,
   conversationRelationshipsNeedPolicy,
 } from './conversation-send-policy.helper';
+import { conversationMatrixVerdict } from './conversation-send-matrix.helper';
 
 @Injectable()
 export class ConversationSendPolicyService {
@@ -101,7 +97,11 @@ export class ConversationSendPolicyService {
       senderId,
     );
     const senderRoles = senderRows.map((row) => row.role);
-    const verdict = await this.matrixVerdict(tenantId, senderRoles);
+    const verdict = await conversationMatrixVerdict(
+      this.prisma,
+      tenantId,
+      senderRoles,
+    );
     assertConversationMatrixAllows(verdict);
 
     const recipientRows = targets.length
@@ -158,42 +158,15 @@ export class ConversationSendPolicyService {
   }
 
   /** FR-024: capability, never a role label or matrix; tenant-wide (no school id). */
-  private requireSendCapability(senderId: string, tenantId: string): Promise<void> {
+  private requireSendCapability(
+    senderId: string,
+    tenantId: string,
+  ): Promise<void> {
     return requireCommCapability(this.grants, {
       tenantId,
       organizationId: null,
       actorId: senderId,
       capability: 'communication.message.send',
     });
-  }
-
-  /**
-   * FR-024: the legacy matrix only narrows a granted send (a configured deny,
-   * requires_approval, daily_limit). Its unconfigured-role allowance is not a grant:
-   * the capability check above has already decided whether the send is authorized.
-   */
-  private async matrixVerdict(
-    tenantId: string,
-    senderRoles: string[],
-  ): Promise<CommSendVerdict> {
-    const tenantRows =
-      await this.prisma.communication_role_permissions.findMany({
-        where: { tenant_id: tenantId },
-        select: {
-          role: true,
-          channel: true,
-          can_send: true,
-          can_broadcast: true,
-          requires_approval: true,
-          daily_limit: true,
-        },
-        // prisma-scan-allow-unbounded: every tenant row is needed because legacy
-        // channel spelling is canonicalized after the read.
-      });
-    return evaluateCommSendPermission(
-      communicationMatrixRowsForChannel(tenantRows, 'in_app'),
-      senderRoles,
-      'send',
-    );
   }
 }

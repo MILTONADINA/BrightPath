@@ -2079,7 +2079,8 @@ node scripts/check-gate-floors.mjs
 hr; echo "[60] Migrations rebuild the schema from empty and match Prisma (INV-DATA-001)."
 # First the Docker-free specs: the drift diff (every mutation kind incl. @ignore) and
 # the replay script's fail-closed paths (dead daemon, failed stop, empty/partial log).
-node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs
+# scripts/pglite-whole-chain-replay.test.mjs proves the PGlite-tier replay's corpus floor (gate [35]).
+node --test --test-reporter=tap scripts/prisma-schema-drift.test.mjs scripts/prisma-schema-drift-attrs.test.mjs scripts/check-migration-replay.test.mjs scripts/migration-replay-known-lists.test.mjs scripts/pglite-whole-chain-replay.test.mjs
 [ $? -ne 0 ] && fail=1
 # Then the real replay. Needs a running Docker daemon + backend deps. A dead daemon
 # exits 2 and FAILS the gate: an empty replay log must never read as green. Leaves

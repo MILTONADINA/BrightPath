@@ -371,6 +371,99 @@ async function main() {
         state: await sessionState(bound.sessionId),
       };
     }
+
+    // ----------------------------- 2026-11-28 follow-up: the cases the verifier listed
+    // Replay (a second end of the same session writes none), rollback (a failure
+    // right after the custody row undoes the end), a portal-only row (not native
+    // custody, no row), and the bulk paths. Bulk paths end every active session
+    // of a user, so each uses a fresh user with its own sessions.
+    for (const [name, revoke] of Object.entries(routes)) {
+      const bound = remember(await native.bind(scopeOf(), expires()));
+      await revoke(bound.sessionId);
+      const m = await count();
+      const again = await outcome(revoke(bound.sessionId));
+      out.scenarios[`${name}Replay`] = { again: { error: again.error ?? null }, added: (await count()) - m, state: await sessionState(bound.sessionId) };
+
+      const rb = remember(await native.bind(scopeOf(), expires()));
+      const rm = await count();
+      inject = (sql) => CUSTODY.test(sql);
+      const failed = await outcome(revoke(rb.sessionId));
+      inject = null;
+      out.scenarios[`${name}Rollback`] = { failed, added: (await count()) - rm, state: await sessionState(rb.sessionId) };
+
+      const portal = (await pg.query(
+        `INSERT INTO public.user_sessions (user_id, tenant_id, session_token, expires_at, is_active, started_at)
+         VALUES ($1, $2, $3, now() + interval '1 hour', true, now()) RETURNING id`,
+        [USER, TENANT, randomUUID()],
+      )).rows[0].id;
+      const pm = await count();
+      const portalDone = await outcome(revoke(portal));
+      out.scenarios[`${name}PortalOnly`] = { done: { error: portalDone.error ?? null }, added: (await count()) - pm, state: await sessionState(portal) };
+    }
+
+    let fresh = 0;
+    const freshUser = async () => {
+      fresh += 1;
+      const id = `20000000-0000-4000-8000-0000000001${String(fresh).padStart(2, '0')}`;
+      await pg.exec(`
+        INSERT INTO auth.users (id, email) VALUES ('${id}', 'f18-bulk-${fresh}@example.test');
+        INSERT INTO public.profiles (id, tenant_id) VALUES ('${id}', '${TENANT}');`);
+      return id;
+    };
+    const bulk = {
+      selfTerminateOthers: { keep: true, actor: 'SESSION_OWNER', run: (u, keep) => new SecuritySessionsService(securityDb).executeTerminateAllOtherSessions(u, keep.sessionId) },
+      adminTerminateOthers: { keep: true, actor: 'TENANT_ADMINISTRATOR', run: (u, keep) => new SecuritySessionsService(securityDb).executeTerminateAllOtherSessionsForTenant(u, keep.sessionId, TENANT) },
+      selfTerminateOthersByToken: { keep: true, actor: 'SESSION_OWNER', run: (u, keep) => new SecuritySessionsService(securityDb).executeTerminateAllOtherSessionsByToken(u, keep.providerSessionId) },
+      selfTerminateAll: { keep: false, actor: 'SESSION_OWNER', run: (u) => new SecuritySessionsService(securityDb).terminateAllSessions(u) },
+      adminSignOutAll: { keep: false, actor: 'TENANT_ADMINISTRATOR', run: (u) => new SecurityWriteService(securityDb).signOutAll(ADMIN, u, { tenantWide: true, organizationIds: [] }) },
+    };
+    for (const [name, path] of Object.entries(bulk)) {
+      const u = await freshUser();
+      const bindFor = async () => {
+        const scope = { userId: u, tenantId: TENANT, providerSessionId: randomUUID() };
+        secrets.push(scope.providerSessionId);
+        const bound = remember(await native.bind(scope, expires()));
+        return { sessionId: bound.sessionId, providerSessionId: scope.providerSessionId };
+      };
+      const a = await bindFor();
+      const b = await bindFor();
+      const portal = (await pg.query(
+        `INSERT INTO public.user_sessions (user_id, tenant_id, session_token, expires_at, is_active, started_at)
+         VALUES ($1, $2, $3, now() + interval '1 hour', true, now()) RETURNING id`,
+        [u, TENANT, randomUUID()],
+      )).rows[0].id;
+      const m = await count();
+      const done = await outcome(path.run(u, a));
+      const ended = (id) => rows(id).then((r) => r.filter((x) => x.event === 'DEVICE_SESSION_REVOKE'));
+      out.scenarios[name] = {
+        keep: path.keep,
+        actor: path.actor,
+        user: u,
+        done: { error: done.error ?? null },
+        added: (await count()) - m,
+        kept: { state: await sessionState(a.sessionId), rows: await ended(a.sessionId) },
+        other: { state: await sessionState(b.sessionId), rows: await ended(b.sessionId) },
+        portal: { state: await sessionState(portal), rows: await ended(portal) },
+      };
+    }
+
+    // The migration's closed actor set and its tightening CHECK, on the real engine.
+    out.actorChecks = {};
+    for (const [name, values] of [
+      ['adminBind', "'BIND', 'ACCEPTED', 'TENANT_ADMINISTRATOR'"],
+      ['policyRejected', "'DEVICE_SESSION_REVOKE', 'REJECTED', 'SERVER_POLICY'"],
+      ['unknownActor', "'DEVICE_SESSION_REVOKE', 'ACCEPTED', 'SUPERUSER'"],
+    ]) {
+      const before = await count();
+      let message = null;
+      try {
+        await pg.exec(`INSERT INTO public.native_session_custody_events (tenant_id, user_id, session_id, event, outcome, actor_class)
+          VALUES (NULL, NULL, NULL, ${values})`);
+      } catch (error) {
+        message = String(error.message);
+      }
+      out.actorChecks[name] = { message, added: (await count()) - before };
+    }
   }
 
   // --------------------------------------------------------- APPEND-ONLY

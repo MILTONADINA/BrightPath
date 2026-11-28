@@ -363,6 +363,121 @@ describe('ADR-012 F18: every custody event writes exactly one append-only audit 
     );
   });
 
+  // 2026-11-28 follow-up: the cases the verification listed. Every end of a
+  // native-bound session writes exactly one custody row in the transaction of
+  // the end, naming who acted; nothing else writes one.
+  describe('every end of a native-bound session outside the native routes (F18 follow-up)', () => {
+    type Part = { state: State; rows: Row[] };
+    type ActorCheck = { message: string | null; added: number };
+    const bulk = (name: string) => {
+      const s = scenario(name);
+      return {
+        keep: s.keep as boolean,
+        actor: s.actor as string,
+        user: s.user as string,
+        done: s.done as { error: string | null },
+        added: s.added,
+        kept: s.kept as Part,
+        other: s.other as Part,
+        portal: s.portal as Part,
+      };
+    };
+
+    it.each([
+      ['adminDeviceRevoke', 'TENANT_ADMINISTRATOR'],
+      ['selfDeviceRevoke', 'SESSION_OWNER'],
+    ])(
+      '%s row: ACCEPTED, actor %s, the session own tenant and user',
+      (name, actor) => {
+        const [row] = scenario(name).rows;
+        expectOneRow([row], 'DEVICE_SESSION_REVOKE', 'ACCEPTED', {
+          actor_class: actor,
+          tenant_id: TENANT,
+          user_id: USER,
+        });
+        expect(typeof row.session_id).toBe('string');
+      },
+    );
+
+    it.each(['adminDeviceRevoke', 'selfDeviceRevoke'])(
+      '%s a second time on the ended session writes no row',
+      (name) => {
+        const s = scenario(`${name}Replay`);
+        expect(outcomeOf(s, 'again').error).toBeNull();
+        expect(s.added).toBe(0);
+        expect(s.state).toMatchObject({ is_active: false, ended: true });
+      },
+    );
+
+    it.each(['adminDeviceRevoke', 'selfDeviceRevoke'])(
+      '%s: a failure right after the custody row rolls back the end and the row (BP-AUDIT-ATOMICITY-001)',
+      (name) => {
+        const s = scenario(`${name}Rollback`);
+        expect(outcomeOf(s, 'failed')).toMatchObject({ injected: true });
+        expect(s.added).toBe(0);
+        expect(s.state).toMatchObject({ is_active: true, ended: false });
+      },
+    );
+
+    it.each(['adminDeviceRevoke', 'selfDeviceRevoke'])(
+      '%s of a portal-only session (no native bind) ends it and writes no custody row',
+      (name) => {
+        const s = scenario(`${name}PortalOnly`);
+        expect(outcomeOf(s, 'done').error).toBeNull();
+        expect(s.added).toBe(0);
+        expect(s.state).toMatchObject({ is_active: false, ended: true });
+      },
+    );
+
+    it.each([
+      'selfTerminateOthers',
+      'adminTerminateOthers',
+      'selfTerminateOthersByToken',
+      'selfTerminateAll',
+      'adminSignOutAll',
+    ])(
+      '%s: one row per ended native-bound session, with its actor class',
+      (name) => {
+        const s = bulk(name);
+        expect(s.done.error).toBeNull();
+        expect(s.added).toBe(s.keep ? 1 : 2);
+        expect(s.other.state).toMatchObject({ is_active: false, ended: true });
+        expectOneRow(s.other.rows, 'DEVICE_SESSION_REVOKE', 'ACCEPTED', {
+          actor_class: s.actor,
+          tenant_id: TENANT,
+          user_id: s.user,
+        });
+        if (s.keep) {
+          expect(s.kept.state).toMatchObject({ is_active: true, ended: false });
+          expect(s.kept.rows).toEqual([]);
+        } else {
+          expectOneRow(s.kept.rows, 'DEVICE_SESSION_REVOKE', 'ACCEPTED', {
+            actor_class: s.actor,
+          });
+        }
+        expect(s.portal.state).toMatchObject({ is_active: false, ended: true });
+        expect(s.portal.rows).toEqual([]);
+      },
+    );
+
+    it.each([
+      ['adminBind', 'native_session_custody_events_admin_actor_check'],
+      ['policyRejected', 'native_session_custody_events_admin_actor_check'],
+      ['unknownActor', 'native_session_custody_events_actor_check'],
+    ])(
+      'the actor set stays closed: %s is refused by %s',
+      (name, constraint) => {
+        const checks = (
+          observed as Observations & {
+            actorChecks: Record<string, ActorCheck>;
+          }
+        ).actorChecks;
+        expect(checks[name].message).toContain(constraint);
+        expect(checks[name].added).toBe(0);
+      },
+    );
+  });
+
   describe('append-only', () => {
     it.each(['update', 'delete', 'truncate'])(
       '%s of custody rows is refused and changes nothing',

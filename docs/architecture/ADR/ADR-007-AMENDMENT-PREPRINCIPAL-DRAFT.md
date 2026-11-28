@@ -1,6 +1,6 @@
-# ADR-007 Amendment PP (DRAFT): the execution identity of a pre-principal ceremony in production mode
+# ADR-007 Amendment PP — DRAFT, version 2: the execution identity of a pre-principal ceremony in production mode
 
-- **DRAFT. Unsigned. Not accepted. Changes nothing until the owner accepts it.**
+- **DRAFT, version 2. Unsigned. Not accepted. Changes nothing until the owner accepts it.**
 - **Amends (when accepted):** `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md`.
   That file is not edited by this draft. The TRUST-R2 receipt
   (`docs/product/owner-decisions/ADR007_TRUST_R2_RECEIPT.md:13-15`) binds its
@@ -12,6 +12,10 @@
   D10-9 / `OPERATION_SCOPE_MISMATCH` conflict), which block finding 5.1 of
   `docs/evidence/p2-production-mode-practice-run-20261127.md:161-165`
   ("Production mode cannot sign anyone in").
+- **Version 1:** commit `6641b31e35`. It was reviewed independently in
+  `docs/evidence/adr007-preprincipal-draft-review-20261128.md` (cited below as
+  "review §n"). Version 2 acts on every finding of that review; the row-by-row
+  record is `docs/evidence/adr007-preprincipal-amendment-draft-v2-changes-20261128.md`.
 - **Drafted:** 2026-11-28 by a worker for the CTO. Nobody has signed it.
 - **Does not:** change any status line, receipt, profile, key, digest, catalogue
   entry or code; enable or admit anything; stand in for any owner act.
@@ -26,9 +30,28 @@ Citation form: `ADR:<line>` is a line of
 `docs/architecture/ADR/ADR-007-SIGNED-RELEASE-AUTHORITY.md` at the digest above;
 `OD:<line>` is a line of `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`.
 Code paths are repository-root-relative and describe the source on this branch,
-not deployed bytes.
+not deployed bytes. Nothing in this draft was executed against a live system.
 
-## 0. What is already decided, and the one rule that runs through every answer
+## What changed from version 1 (summary)
+
+- Q2 is rebuilt. Version 1 recommended moving status to stage two and stripping
+  every principal field from login and refresh. The review showed that this
+  blocks sign-out and refresh after a reload for anyone who fails stage two, and
+  removes the user id the portal's session guards compare. Version 2 recommends an
+  opaque subject reference and a CSRF source that does not need stage two.
+- The conflict recommendation changes from C-B (drop containment) to C-A (keep
+  containment, exempt exactly the `PRE_PRINCIPAL` ids). C-B made the catalogue's
+  status→login dependency unadmittable.
+- Q4 no longer recommends a practice stand-in for `ENABLED` (P-5 withdrawn). It
+  presents "no practice `ENABLED` baseline" and "an owner-signed baseline labelled
+  `staging rehearsal`, with AC-012's `ENABLED` clause explicitly scoped".
+- Quotation errors are fixed, most importantly OD:1110.
+- Two questions only the owner can answer are added (section O), the missing
+  operations (MFA, recovery, setup, invitation, revoke-all) are named or
+  explicitly deferred (section M), and a numbered "Decisions for the owner" list
+  closes the draft.
+
+## 0. What is already decided, and the rule that runs through every answer
 
 The ADR already fixes the shape of a pre-principal identity. These sentences are
 not reopened here:
@@ -39,7 +62,10 @@ not reopened here:
   (J-C11, D10-9)."
 - ADR:725-728: "No caller-supplied tenant, school, grant or account identifier
   selects anything in it: the tenant or grant effect derives only from the
-  server-held single-use token".
+  server-held single-use token, a keyed hash bound to email, tenant, school and
+  grant."
+- ADR:728-730: "Its responses are opaque, per-identifier plus coarse per-address
+  budgets apply, and it offers no list or search (J-C11)."
 - ADR:730-732: "An operation outside that closed list is not `PRE_PRINCIPAL`, and
   a `PRE_PRINCIPAL` operation that accepts a caller-supplied scope identifier
   fails admission."
@@ -49,19 +75,34 @@ not reopened here:
   baseline".
 - ADR:697-699: "Stage one admits only `PUBLICATION` scope until stage two
   exists."
-- ADR:670-675: the baseline "reads no tenant data, answers no enumeration
+- ADR:670-675: "the baseline reads no tenant data, answers no enumeration
   question because its responses are opaque, is rate-limited, and carries its
-  declared effect and idempotency contract", and refuses "username lookup,
-  passkey flows, contact or lead capture and any `TENANT` or `SCHOOL` operation".
+  declared effect and idempotency contract", and the refused set is "exactly
+  username lookup, passkey flows, contact or lead capture and any `TENANT` or
+  `SCHOOL` operation (D10-9)".
+- OD:1108 (D10-9): "a cohort-free ENABLED publication baseline per environment
+  before any cohort is STAGED". The last four words are the boot-order
+  requirement; section 1.5 says where it is (not) enforced.
+- OD:1119 and OD:2357 (J-C11) say the class is "admitted in the cohort-free
+  baseline".
 
 The deny-by-default rule every option below must keep (stated once, then
 assumed):
 
 - R-1 A pre-principal identity serves only the named ceremony operations.
 - R-2 It never carries, and its resolver never reads from the request, a tenant,
-  school, principal, grant or account identifier.
+  school, principal, grant or account identifier, or a surface/channel pair.
 - R-3 It is never reachable for an operation whose class in the catalogue
   computed from the build is not the pre-principal one.
+- R-4 (new in version 2, review §5.3) The credential identifier a ceremony
+  consumes (an email, a password, a single-use token, a presented BFF handle)
+  selects only the authentication subject. It never selects a scope, profile,
+  cohort or grant. Without this sentence ADR:725-726 ("No caller-supplied ...
+  account identifier selects anything in it") would forbid sign-in itself:
+  login selects the account by the caller's email
+  (`backend/src/auth/bff-session-lifecycle.helper.ts:113-114`, `loginIdentity(email)`),
+  and `setup/complete` takes a caller-supplied `contact_email`
+  (`backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts:121-125`).
 
 R-3 needs one fact the gap-1 record did not state. The catalogue's
 `scope_kind: 'PRE_PRINCIPAL'` value is wider than the ADR's class. Nine entries
@@ -71,8 +112,92 @@ check, `public.lead.contact_submit` (`:436-443`, `operation_class: 'PUBLIC'`),
 the four BFF session entries, and `auth.oauth.provider_callback` (`:573-583`).
 Lead capture is on the ADR's refused list (ADR:674-675). So the catalogue value
 `PRE_PRINCIPAL` means "runs without a principal". It does not mean "is in the
-`PRE_PRINCIPAL` class", and no answer below may treat it as if it did. P-1
+`PRE_PRINCIPAL` class", and no answer below treats it as if it did. P-1
 records this.
+
+## O. Questions only the owner can answer
+
+These are interpretations of signed text. This draft does not pick a reading.
+Each later section says which of its options depends on which reading.
+
+### O-1. What does "reads no tenant data" (ADR:670-671) mean for a sign-in that binds a session to the principal's tenant?
+
+The facts. Login reads the principal's `tenant_id` and binds the new session to
+it (`backend/src/auth/bff-session-lifecycle.helper.ts:121-133`; the session scope
+is `'identity'` when `tenant_id` is null and `'tenant'` otherwise, `:132`).
+Refresh compares that binding (`:169-173`), and so does every authentication of
+the handle (`backend/src/auth/bff-session-authenticator.ts:20-27`). Recovery and
+setup completion land their effect on a tenant grant derived from the token
+(ADR:727-728; OD:2355). Invitation preview returns a role label, a school name
+and a masked email (`backend/src/onboarding/dto/invitation-preview-body.dto.ts`,
+`Feature96InvitationPreviewResponseDto`: `role`, `school_name`, `masked_email`).
+No response option settles this, because ADR:671 constrains what the baseline
+reads, not only what it returns (review §2.2, §4.4).
+
+- **Reading O-1a. "Reads" excludes the presenting subject's own binding.** A
+  ceremony may read the authenticated subject's own tenant binding (or the
+  token's bound tenant and grant) in order to bind a session or land the token's
+  effect, and may read nothing else that a tenant owns. Follows: sign-in,
+  refresh, recovery and setup completion can be served by the baseline as the
+  code works today; responses must still be opaque (Q2-C3 below satisfies that);
+  invitation preview's school name and role are still a question for O-1a,
+  because they are tenant-owned data returned, not a binding.
+- **Reading O-1b. "Tenant data" means tenant-owned business records**
+  (students, fees, school content), not identity or authorization bindings.
+  Follows: as O-1a for sign-in; additionally a response could carry the
+  subject's own tenant id and role without breaching ADR:671 (it would still
+  strain "Its responses are opaque", ADR:728-729); invitation preview's school
+  name is borderline and would need its own ruling.
+- **Reading O-1c. Literal: no baseline operation reads any tenant-keyed value.**
+  Follows: today's login cannot be in the baseline, because it reads and binds
+  `tenant_id`. Sign-in would have to create an identity-scope session and bind
+  the tenant only at stage two, which is a session redesign this draft does not
+  cost. It also sits badly with ADR:727-728, which expects a tenant or grant
+  effect to derive from the token inside the class. If the owner picks O-1c, the
+  D10-9 "Reverses if" clause (OD:1112: LB-05 "cannot produce a PUBLICATION set
+  free of tenant data") may be engaged, which points to A6.
+
+### O-2. Does AC-012's "no manifest reaches `ENABLED`" clause cover practice and staging targets?
+
+The facts. ADR:999-1001: "no manifest reaches `ENABLED`, no key is treated as
+trusted and no production claim is made until all owner decisions at the top of
+this ADR have immutable decision receipts." The clause has no environment
+qualifier. TRUST-R2 scoped only the key-trust clause:
+`ADR007_TRUST_R2_RECEIPT.md:35-36`, "IP-3: the AC-012 rule that no key is
+treated as trusted refers to production boot policies only. Staging evidence
+never satisfies AC-012." The owner acts at ADR:15-18 ("the actual root and
+online key custody ceremonies, the exact staged deployment selectors/cohort, each
+live activation approval, and the first-production-exposure receipt") have no
+receipts yet.
+
+- **Reading O-2a. The clause covers every environment.** Follows: no manifest
+  may reach `ENABLED` anywhere, practice included, until those receipts exist.
+  Only Q4-C below is available; production-mode sign-in is proven before launch
+  only by tests against fixtures.
+- **Reading O-2b. The clause covers production (and pilot) targets only, as
+  IP-3 did for keys.** Follows: an owner may sign a per-transition receipt for a
+  practice or staging-rehearsal baseline `STAGED → ENABLED` (Q4-B). RC-7
+  (ADR:601-602) still requires one receipt per transition. Adopting this reading
+  is itself an owner act of the IP-3 kind and should be recorded as such; it
+  narrows a sentence that is unscoped today (see the "This weakens:" line in
+  Q4-B).
+
+### O-3. Does "refresh" or "sign-in" in the closed list (ADR:725) cover the safe read that re-issues the CSRF value of the presenting handle?
+
+Added because Q2 depends on it (review §4.1 row 12, §5.1). After a page reload
+the portal has no CSRF value; it re-reads it from `GET /auth/web-session/status`
+(`apps/portal/src/lib/web-session/csrf-proof.ts:7`). Refresh and logout are
+`POST` handle-mode routes and require that value
+(`backend/src/auth/bff-http-policy.helper.ts:117-133`), so they cannot bootstrap
+it.
+
+- **Reading O-3a. Yes:** proving the presented handle and re-deriving its CSRF
+  value, with no rotation and no principal data, is part of the refresh
+  ceremony. Follows: Q2-S3 below weakens no sentence.
+- **Reading O-3b. No:** it is a separate operation. Follows: Q2-S3 widens the
+  closed list ("This weakens:" ADR:730-731), and the non-weakening alternative is
+  Q2-S1, which leaves anyone who fails stage two unable to sign out or refresh
+  after a reload.
 
 ## Q1. What is `publication_id`, and from which server-held input is it read?
 
@@ -87,31 +212,37 @@ records this.
   select it".
 - ADR:632-636: the selection context starts from "the exact deployment-target
   identity ... previews and any other deployment target never match".
-- OD:1108 (D10-9): "a cohort-free ENABLED publication baseline per environment".
+- OD:1108 (D10-9): "a cohort-free ENABLED publication baseline per environment
+  before any cohort is STAGED".
 - The string `publication_id` does not occur in ADR-007 (count 0, evidence note
   section 2). It exists only in code:
   `backend/src/release-authority/release-authority.types.ts:113`,
   `{ kind: 'PUBLICATION'; publication_id: string }`.
 
 Settled: there is one baseline per environment; no request value and no host or
-channel selector may pick it. Not settled: what the scope's one parameter is.
-The code needs one value, because selection keeps only a profile whose `scope`
-is canonically equal to the identity's
+channel selector may pick it. Not settled: what the scope's one parameter is, and
+(added in version 2) which surface/channel pair the identity carries.
+
+The code needs one `publication_id` value, because selection keeps only a profile
+whose `scope` and `surface_channel` are canonically equal to the identity's
 (`release-authority-execution-boundary.helper.ts:157-161`), admission requires
 the profile scope to equal the reviewed contract's
-(`profile-evidence-admission.helper.ts:167-168`, `TAGGED_SCOPE_MISMATCH`), and an
+(`profile-evidence-admission.helper.ts:167-168`, `TAGGED_SCOPE_MISMATCH`) and the
+pair to equal the contract's (`:169-172`, `SURFACE_CHANNEL_MISMATCH`), and an
 empty `publication_id` is refused (`release-authority-execution-boundary.helper.ts:126-130`).
 
-One code fact narrows the choice. Selection already filters every candidate by
-the observed deployment target before it looks at scope:
-`profile-selector.helper.ts:64-68` keeps only `m.target_key === context.target_key`,
-and that key is `deploymentTargetKey(target)` of the booted target
+Selection already filters every candidate by the observed deployment target
+before it looks at scope: `profile-selector.helper.ts:64-68` keeps only
+`m.target_key === context.target_key`, and that key is
+`deploymentTargetKey(target)` of the booted target
 (`release-authority-decision.helper.ts:57-61`; the format is
 `self-hosted:<instance_id>:<environment>` or `vercel:<project_id>:<environment>`,
 `release-authority.types.ts:224-228`). A missing target already denies with
-`DEPLOYMENT_IDENTITY_UNKNOWN` (`release-authority-decision.helper.ts:57-58`).
+`DEPLOYMENT_IDENTITY_UNKNOWN` (`release-authority-decision.helper.ts:57-58`). The
+database allows at most one serving baseline per `target_key`
+(`supabase/migrations/20261118140000_release_authority_control_plane.sql:229-231`).
 
-### 1.2 Options
+### 1.2 Options for `publication_id`
 
 **Q1-A. `publication_id` is the canonical deployment-target key of the observed target.**
 
@@ -122,15 +253,18 @@ and that key is `deploymentTargetKey(target)` of the booted target
   schema change: the boot policy already binds `deployment_targets`, and the
   boot-installation receipt already carries `target_key` (ADR:1064, BR-11 ADR:1095).
 - Could admit that is not admitted today: nothing. It names a value the boot path
-  already proves.
+  already proves (review §2.2 confirms).
 - Fails closed: no target, no identity (`DEPLOYMENT_IDENTITY_UNKNOWN`); a baseline
   signed for another target has a different `publication_id` and a different
   `target_key`, so it fails both the target filter and the scope equality
   (`NO_MATCH`, `profile-selector.helper.ts:94`).
-- If the input is wrong or missing: the attacker cannot supply it (it is not read
-  from the request). A boot-installation receipt for another target is
-  refused (BR-11, `backend/src/release-authority/boot-installation-receipt.helper.ts:145`,
-  `BOOT_RECEIPT_WRONG_TARGET`). The worst case is denial of sign-in.
+- If the input is wrong or missing: the attacker cannot supply it. A
+  boot-installation receipt for another target is refused (BR-11,
+  `backend/src/release-authority/boot-installation-receipt.helper.ts:145`,
+  `BOOT_RECEIPT_WRONG_TARGET`). The worst case is denial of sign-in. One operator
+  case to know: re-creating the Vercel project changes `project_id` and so the
+  target key; the baseline then stops matching until a new one is admitted
+  (review §6). Denial only.
 
 **Q1-B. `publication_id` is a new owner-chosen field of the boot policy, one per target.**
 
@@ -156,16 +290,63 @@ and that key is `deploymentTargetKey(target)` of the booted target
 - If wrong: a later code change that dropped the target filter would let any
   target's baseline match. That is a defence-in-depth loss, not an open path today.
 
-### 1.3 Recommendation
+### 1.3 The identity's surface/channel pair (new in version 2, review §5.2-5.3)
 
-Q1-A. It is the most conservative because it adds no new input, no new owner
-act and no new trust in an owner-typed value, and it binds the baseline to the
-target twice (target filter and scope equality) using a value the boot receipt
-already proves. It lets a real user sign in as soon as the baseline exists. It
-reads "per environment" (OD:1108) as "per deployment target", which is stricter:
-a target key includes its environment (`release-authority.types.ts:226-227`).
+A `PRE_PRINCIPAL` identity must also carry a `surface_channel` pair, because
+selection and admission both compare it (section 1.1). The USER resolver derives
+the pair from the credential channel
+(`release-authority-execution-registry.helper.ts:105-107`), and for login there is
+no channel (Q3). If an implementer derived the pair from presented material (a
+cookie or Origin present, or request shape), that would be the request-shape
+derivation Q3-B rejects. The only installed pair is
+`BFF_SESSION → { surface: 'PORTAL', channel: 'web-production' }`, with
+`BEARER: null` (`release-authority-execution-registry.helper.ts:59-64`).
 
-### 1.4 Paste-ready text
+The draft therefore fixes the pair per operation id in P-1: every portal BFF
+ceremony carries `{ surface: 'PORTAL', channel: 'web-production' }`, a compiled
+constant, never derived from a request, a presented credential or a header.
+
+Why the version check cannot join yet: `meta.version_policy.check` is a native
+client concern (`operation_class: 'PUBLIC'`, `release-catalogue.entries.ts:409`).
+A native caller has no installed pair (`BEARER: null`), and the database allows
+one serving baseline per `target_key` (migration `:229-231`). So a native version
+check either borrows the PORTAL label, which would be false, or can never match
+the target's one baseline. Which way is undecided design. Version 2 leaves the
+version check out of P-1's served list; it stays named in ADR:725 and is not
+removed from the class.
+
+### 1.4 Recommendation
+
+Q1-A, with the pair fixed per operation id as in 1.3. It adds no new input, no
+new owner act and no new trust in an owner-typed value, and it binds the baseline
+to the target twice (target filter and scope equality) using a value the boot
+receipt already proves. It lets a real user sign in as soon as the baseline
+exists. It reads "per environment" (OD:1108) as "per deployment target", which
+equals D10-9 when an environment has one target; where an environment has more
+than one target, each target has its own baseline and its own owner receipt. The
+database already enforces one serving baseline per `target_key`, not per
+environment (migration `:229-231`).
+
+### 1.5 Boot ordering (new in version 2, review §5.4; stated so nobody "fixes" it)
+
+- No circularity through sign-in: the control plane that admits and enables the
+  baseline authenticates with a provider Bearer through `SupabaseGuard`
+  (`backend/src/release-authority/release-authority-control.controller.ts:56-60`),
+  not through the BFF login the baseline serves.
+- A cohort-free `STAGED` baseline is never selectable at stage two: the staged
+  tier requires `cohort !== null` (`profile-selector.helper.ts:69-71`) and the
+  baseline tier requires `ENABLED` (`:88-90`). The stage-one ingress still admits
+  it (`release-authority-decision.helper.ts:78`). So during the baseline's
+  `STAGED` window login passes ingress and is denied `NO_MATCH` at stage two.
+  That is the intended "the staged step observed nothing" (OD:1108).
+- "Before any cohort is STAGED" (OD:1108) is enforced nowhere today: no admission
+  or transition check refers to a baseline's existence. The only baseline-related
+  transition check is that a cohort manifest cannot become `ENABLED` or
+  `SUSPENDED` (`release-authority-transition.helper.ts:80-81`,
+  `COHORT_CANNOT_BE_BASELINE`). Under C-A (section C) the containment check
+  enforces it.
+
+### 1.6 Paste-ready text
 
 **P-2** — replaces ADR:637-638 (the second bullet of the selection context in §6).
 
@@ -185,126 +366,205 @@ New text:
   boot-installation receipt's `target_key`. It is read only from the installed
   boot source, never from a request, a manifest field other than the scope, or
   a host or channel; a profile whose `PUBLICATION` scope names any other value
-  never matches, and an empty or absent value denies;
+  never matches, and an empty or absent value denies. Where one environment has
+  more than one deployment target, each target has its own baseline;
 ```
 
-## Q2. Are `GET /auth/web-session/status` and `POST /auth/web-session/logout` in the closed list?
+## Q2. Status, logout, and what a ceremony response may carry
 
-### 2.1 What the ADR says, and what the code already shows
+Version 1 recommended Q2-S1 + Q2-R1 + Q2-C1. The review found that combination
+unsound (review verdicts, §4). Version 2 rebuilds the options around four facts
+from source, each checked for this version.
 
-- ADR:723-725 names "sign-in, refresh, revoke and version check"; ADR:730-731
-  closes the list. "Status" is not named. OD:1108 lists "the D3-SESSION BFF
-  create, refresh and revoke" as *expected*. OD:2357 (J-C11, "Resolution
-  (governs)") repeats the same closed list.
-- ADR:729-730: "it offers no list or search (J-C11)".
-- Status is already a post-authentication read in code. Its handler runs behind
-  `SupabaseGuard` (`backend/src/auth/bff-web-session.controller.ts:101`) and
-  throws `UnauthorizedException` unless the request has a validated BFF
-  principal (`:109`). Login, refresh and logout are `@Public()` (`:73`, `:117`,
-  `:135`). So status needs a principal; the other three do not.
-- Logout ends only the presenting session: the catalogue says "ends only the
-  presenting session" (`release-catalogue.entries.ts:564`) and the handler reads
-  only the cookie's handle (`bff-web-session.controller.ts:146`). The other
-  revoke in profile row 9 (`BP-SESSION-REVOKE-001`, "Revoke one or all sessions",
-  `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md:95`) is
-  `/auth/web-session/sessions/:ref/revoke`, which takes a caller-supplied session
-  reference and has no catalogue entry (practice run `:199-200`).
-- A response fact the gap-1 record did not note: login, refresh and status all
-  return `BffSessionStatusDto` (`bff-web-session.controller.ts:85`, `:104`,
-  `:121`), whose principal summary carries `tenantId` and `role`
-  (`backend/src/auth/bff-web-session.response.ts:30-32`). ADR:671 says the
-  baseline "reads no tenant data". Whether the presenting user's own tenant id and
-  role are "tenant data" is not decided. If they are, today's login and refresh
-  responses are not admissible to the baseline.
+### 2.1 Facts
 
-Settled: "revoke" is in the list. Not settled: whether "revoke" means logout,
-whether status is a ceremony, and what a ceremony response may carry.
+- F-1 Status is a post-authentication read today. Its handler runs behind
+  `SupabaseGuard` (`backend/src/auth/bff-web-session.controller.ts:101`) as a
+  `BffRoute('principal')` (`:102`) and throws `UnauthorizedException` without a
+  validated BFF principal (`:109`). Login, refresh and logout are `@Public()`
+  (`:73`, `:117`, `:135`); refresh and logout are `BffRoute('handle')` (`:118`,
+  `:136`).
+- F-2 Status declares a catalogue dependency on login:
+  `auth.bff.web_session_status` has `dependencies: ['auth.bff.web_session_login']`
+  (`release-catalogue.entries.ts:500`); refresh (`:526`) and logout (`:553`) have
+  the same edge. Admission requires every dependency of an enabled operation to
+  be enabled in the same manifest
+  (`profile-dependency-admission.helper.ts:59-61`,
+  `CATALOGUE_DEPENDENCY_NOT_ADMITTED:<op>-><dep>`), and runtime checks the same
+  (`release-authority-execution-boundary.helper.ts:180-185`).
+- F-3 After a page reload the portal has no CSRF value until it calls status.
+  `apps/portal/src/lib/web-session/csrf-proof.ts:7`: "a page reload re-reads it
+  from `GET /auth/web-session/status`". The value is derived from the handle
+  (`bff-web-session.controller.ts:112`, `runtime.policy.csrfToken(handle)`). Every
+  non-`GET` handle-mode request, including refresh and logout, must present it
+  (`backend/src/auth/bff-http-policy.helper.ts:117-133`). So if status is behind
+  stage two, anyone who fails stage two cannot sign out or refresh after a
+  reload. That includes out-of-cohort accounts, legacy accounts, and the invited
+  grant-only administrator of practice run finding 2. On a shared device the
+  session stays live until idle expiry (review §4.2, §6).
+- F-4 The portal's guards against another user's sign-in and against a replay
+  compare the user id in the login and refresh responses:
+  `apps/portal/src/lib/web-session/bff-session-client.ts:75`
+  (`prior !== principal.userId` purges the prior principal's state) and
+  `apps/portal/src/lib/web-session/sign-in-flight.ts:67` (a refresh shared with an
+  in-flight sign-in returns `refreshed` only if `result.principal.userId === holderId`).
+  The review lists ten more places that read the principal (review §4.1 rows
+  1-12). Login, refresh and status all return `BffSessionStatusDto`
+  (`bff-web-session.controller.ts:85`, `:104`, `:121`), whose principal summary
+  carries `tenantId` and `role` (`backend/src/auth/bff-web-session.response.ts:30-32`).
 
 ### 2.2 Options for status
 
-**Q2-S1. Status is not `PRE_PRINCIPAL`. It is a post-principal self-session read, evaluated at stage two.**
+**Q2-S1. Status is not `PRE_PRINCIPAL`; it is a stage-two self-session read, and nothing else supplies the CSRF value.**
 
-- Code: the catalogue entry for status changes its class from the pre-principal
-  BFF class to the authenticated self-session class (like rows 52-53 in the gap-1
-  record, section 3); it gets a USER identity with the principal's durable
-  `TENANT`/`SCHOOL` scope, channel `BFF_SESSION`, and is listed in the cohort
-  manifest. This is a later backend change under its own gates, not part of this
-  amendment.
-- Could admit: nothing new. A user outside a STAGED cohort (for example a legacy
-  account) can sign in but status then denies, which is the state D10-9 already
-  accepts ("can authenticate under the baseline and then receive a stage-two
-  503", OD:1110).
+- Code: the status entry changes class to an authenticated self-session class,
+  with a USER identity under the principal's durable `TENANT`/`SCHOOL` scope,
+  channel `BFF_SESSION`, listed in the cohort manifest. The dependency in F-2
+  must then be satisfiable in the cohort manifest, which needs C-A (section C),
+  or the edge must be removed from the catalogue.
+- Could admit: nothing new for confidentiality.
+- Costs availability (F-3): anyone who fails stage two cannot sign out or refresh
+  after a reload. Version 1 rejected Q2-R2 for exactly this outcome.
+- Correction from version 1: v1 said a legacy account that signs in and then
+  gets a stage-two 503 "is the state D10-9 already accepts". It is not. D10-9
+  calls it "an unplanned state with a known-compromised credential in active use
+  for authentication, hence the precondition" (OD:1110), and prevents it only by
+  the legacy-account precondition (OD:1108 last sentence, ADR:667-670). Nothing
+  enforces that precondition mechanically today; only the owner's receipt census
+  (ADR:590) stands for it (review §6).
 - Fails closed: no principal, no channel, no leaf school or no cohort match each
   deny at stage two.
-- If wrong: a stolen cookie reads the owner's own summary, as today; no other
-  account is reachable.
 
-**Q2-S2. Status joins the closed list as part of "sign-in".**
+**Q2-S2. Status, unchanged, joins the closed list as part of "sign-in".**
 
 - Code: smallest; status gets the same `PUBLICATION` identity as login.
 - Could admit: a principal-bearing read served by the public baseline to every
-  account in the deployment, including legacy accounts outside any cohort. It
-  would also make an operation that needs a principal a member of a class defined
-  by having none.
+  account in the deployment, including legacy accounts outside any cohort.
 - This weakens: ADR:730-731 ("An operation outside that closed list is not
-  `PRE_PRINCIPAL`") by widening the closed list, and ADR:671 ("reads no tenant
-  data") because status returns `tenantId` and `role`.
+  `PRE_PRINCIPAL`") by widening the closed list; ADR:728-729 ("Its responses are
+  opaque") because status returns `tenantId` and `role`; and ADR:671 ("reads no
+  tenant data") under readings O-1a and O-1c.
 - Fails closed: the handler still refuses without a validated principal (`:109`).
-- If wrong: any signed-in account in the deployment, including one not in the
-  cohort, reads its own summary through the baseline.
+
+**Q2-S3. Split status: a `PRE_PRINCIPAL` handle-mode read returns only the CSRF value and the opaque subject reference of Q2-C3; the principal summary is a separate stage-two read.**
+
+- Code: two catalogue entries replace today's one. (a) The `PRE_PRINCIPAL` read:
+  `GET`, `BffRoute('handle')`, authenticates the presented handle exactly as
+  refresh does, returns `{ subjectRef, csrfToken }` and the outcome, rotates
+  nothing, has no effect, depends on `auth.bff.web_session_login` (satisfied in
+  the baseline). (b) The summary read: stage two, as in Q2-S1; its dependency on
+  login is satisfied in the cohort manifest under C-A. Which of the two keeps the
+  id `auth.bff.web_session_status` is a catalogue decision under the immutable-id
+  rule (`release-catalogue.entries.ts:13-14`). Portal: the reload path reads its
+  CSRF value from (a) instead of status
+  (`apps/portal/src/lib/web-session/bff-session-client.ts:243-246`,
+  `apps/portal/src/lib/bff/web-session/client.ts:86-92`).
+- Could admit: a holder of a valid handle learns the CSRF value for that handle
+  and an opaque reference to its own subject. Both are already returned by a
+  successful login or refresh with that handle.
+- Keeps: sign-out and refresh after a reload for everyone holding a valid handle,
+  whether or not stage two passes.
+- This weakens: under reading O-3b only, ADR:730-731, quoted in full: "An
+  operation outside that closed list is not `PRE_PRINCIPAL`, and a
+  `PRE_PRINCIPAL` operation that accepts a caller-supplied scope identifier fails
+  admission." Under reading O-3a it weakens nothing. The non-weakening
+  alternative under O-3b is Q2-S1, with its F-3 cost.
+- Fails closed: no handle, a dead handle, a Bearer, or both credentials refuse
+  (Q3, F-1); no principal data is returned on any path.
 
 ### 2.3 Options for "revoke"
 
-**Q2-R1. "Revoke" means ending the presenting session only (`POST /auth/web-session/logout`); revoking a session by reference is post-principal.**
+**Q2-R1. "Revoke" means ending the presenting session only (`POST /auth/web-session/logout`). Revoking by reference and revoke-all are stage-two operations.**
 
-- Code: logout keeps the `PUBLICATION` identity. `/sessions/:ref/revoke`, when it
-  gets an entry, is an authenticated self-session operation at stage two,
-  because a session reference is a caller-supplied account-side identifier
-  (ADR:725-726, ADR:731-732).
-- Could admit: nothing new; logout already accepts no identifier.
+- Code: logout keeps the `PUBLICATION` identity. Two routes are named as not
+  `PRE_PRINCIPAL` so nobody reads "revoke" as covering them:
+  `POST auth/web-session/sessions/:ref/revoke` (takes a caller-supplied session
+  reference, ADR:725-726, ADR:731-732) and `POST auth/web-session/sessions/revoke-all`
+  (takes no identifier but ends sessions other than the presenting one)
+  (`backend/src/auth/web-native-credentials.controller.ts:54`, `:91`, `:114`).
+  Neither has a catalogue entry today.
+- Could admit: nothing new; logout reads only the cookie's handle
+  (`bff-web-session.controller.ts:146`) and requires CSRF and Origin
+  (`bff-http-policy.helper.ts:117-133`).
 - Fails closed: no cookie or a dead handle changes nothing ("logout is terminal; a
   repeat finds no session and changes nothing", `release-catalogue.entries.ts:560-561`).
-- If wrong: an attacker can end only a session whose cookie it already holds.
+- Depends on Q2-S3 (or a CSRF source like it) to work after a reload for anyone
+  who fails stage two (F-3).
+- Out of scope, recorded: the portal's `BffSessionClient.revokeAll` posts to
+  `/auth/web-session/revoke-all` (`bff-session-client.ts:225`, via
+  `bff-session-http.ts:40`); the backend path is
+  `/auth/web-session/sessions/revoke-all`. The client treats the 404 as
+  `disabled` (`:264-267`). That is a dead portal path (review §5.1).
 
 **Q2-R2. Logout is post-principal too.**
 
 - Code: logout moves to stage two.
-- Could admit: nothing; it removes. But a user whose session is valid at the
-  provider but who is outside a cohort, or whose stage-two check fails, could no
-  longer end their own session or clear the cookie. On a shared device that
-  leaves a live session behind.
-- Fails closed in the wrong direction: the safe action (ending a session) is the
-  one denied.
+- Costs: a user whose session is valid at the provider but who fails stage two
+  can no longer end their own session. On a shared device that leaves a live
+  session behind. The safe action is the one denied. Not recommended.
 
 ### 2.4 Options for what a ceremony response may carry
 
-**Q2-C1. A `PRE_PRINCIPAL` response carries no principal, tenant, school or role data: only the opaque cookie, the CSRF value and the outcome.**
+**Q2-C1. A `PRE_PRINCIPAL` response carries no principal data at all: only the opaque cookie, the CSRF value and the outcome.**
 
-- Code: login and refresh stop returning the principal summary; the portal reads
-  it from status (Q2-S1) after sign-in. This changes the portal/BFF wire contract,
-  so it needs the OpenAPI regeneration and client change those gates require.
-- Could admit: nothing; it removes data from the baseline.
-- Fails closed: a user outside the cohort signs in but sees no summary.
-- If wrong: nothing about the account leaves through the baseline.
+- Costs (F-4, review §4.2): the portal parsers reject the body
+  (`apps/portal/src/lib/bff/web-session/contract.ts:130-159`,
+  `apps/portal/src/lib/web-session/bff-session-http.ts:65-75`); the
+  different-principal purge and the replay guard have nothing to compare, so the
+  client must either call status inside the sign-in critical path (a user who
+  fails stage two then has a cookie but no client session) or lose both
+  protections; the shared refresh must answer `reauth_required` for every refresh
+  during a sign-in, which reintroduces the failure recorded at
+  `sign-in-flight.ts:14-16`. Not recommended.
 
-**Q2-C2. A `PRE_PRINCIPAL` response may carry the presenting principal's own session summary.**
+**Q2-C2. A `PRE_PRINCIPAL` response may carry the presenting principal's own session summary (today's `tenantId`, `role`, `userId`).**
 
 - Code: none; today's responses stand.
-- This weakens: ADR:671 ("reads no tenant data"), because the baseline would then
-  return the presenting account's tenant id and role to any account in the
-  deployment, cohort or not.
+- This weakens: ADR:728-729, quoted in full with its sentence: "Its responses are
+  opaque, per-identifier plus coarse per-address budgets apply, and it offers no
+  list or search (J-C11)." It also weakens ADR:671 ("the baseline reads no tenant
+  data") under readings O-1a and O-1c, because the baseline would return the
+  presenting account's tenant id and role to any account in the deployment, cohort
+  or not. The non-weakening alternative is Q2-C3.
 - If wrong: an attacker with a valid password learns that account's tenant id and
-  role, which a successful sign-in reveals anyway.
+  role.
+
+**Q2-C3. A `PRE_PRINCIPAL` response carries an opaque, per-deployment subject reference, the CSRF value and the outcome; no tenant, school, grant or role.**
+
+- Rule (review §4.4): `subjectRef` is a keyed digest of the authenticated user id
+  (HMAC under a server key, scoped to the portal origin the way
+  `BffHttpPolicy.csrfToken` already is, `bff-http-policy.helper.ts:151-153`). It
+  is returned only after the password or the handle has been verified, so it
+  answers no enumeration question. It is stable across refresh. The stage-two
+  summary read returns the same `subjectRef` beside the full summary.
+- Code: wire change for login, refresh and the Q2-S3 read; both portal parsers;
+  the portal guards in F-4 compare `subjectRef` instead of `userId`; the profile
+  guard (`apps/portal/src/lib/web-session/bff-principal-data.ts:81-85`) compares
+  the profile read against the stage-two summary, not the login response; OpenAPI
+  regeneration and the generated client under their gates.
+- Could admit: nothing about the account beyond "authenticated as the same
+  subject as before".
+- Weakens nothing in ADR:670-673 or ADR:728-729 (review §4.4). It does not answer
+  O-1: login still reads and binds `tenant_id`.
+- Consequence for enablement: under Q2-C3, today's login and refresh bodies do not
+  conform, so the production baseline must not be enabled before this response
+  change ships. That is a sequencing fact, not an owner act.
 
 ### 2.5 Recommendation
 
-Q2-S1, Q2-R1 and Q2-C1. Together they keep the closed list exactly as written,
-read "revoke" as the one revoke that takes no identifier, and keep every
-principal-bearing byte behind stage two. A real cohort user can still sign in
-(login sets the cookie), read their summary (status at stage two) and sign out
-(logout in the baseline). The cost is a portal/BFF contract change for Q2-C1. If
-the owner wants sign-in to work before that change exists, Q2-C2 is the
-alternative, and its "This weakens:" line above is the owner's to accept.
+Q2-S3 + Q2-R1 + Q2-C3, together with C-A (section C) for the summary read's
+dependency on login.
+
+- Under reading O-3a this combination weakens no sentence: the closed list stays
+  as written, every principal-bearing byte (tenant, role) is behind stage two, and
+  the portal keeps its different-principal and replay guards (by `subjectRef`)
+  and its sign-out and refresh after a reload.
+- Under reading O-3b, Q2-S3 weakens ADR:730-731 (quoted in Q2-S3). The
+  non-weakening alternative is Q2-S1 + Q2-R1 + Q2-C3, which keeps the text and
+  accepts F-3: anyone who fails stage two cannot sign out or refresh after a
+  reload.
+- Cost either way: a portal/BFF wire change, two catalogue entries in place of
+  status, and the portal guard changes listed in Q2-C3.
 
 ### 2.6 Paste-ready text
 
@@ -313,18 +573,24 @@ ADR:732 ("scope identifier fails admission.").
 
 ```
 In that list, "revoke" means ending the presenting session only, with no
-identifier from the request. Revoking a session named by a reference, reporting
-the current principal and every other read that needs an authenticated principal
-are not `PRE_PRINCIPAL`; they are authenticated operations evaluated at stage two
-under the principal's durable scope. A `PRE_PRINCIPAL` response carries no
-principal, tenant, school, grant or role data: only an opaque handle, a CSRF
-value and the outcome.
+identifier from the request; revoking a session named by a reference and
+revoking all of a subject's sessions are not `PRE_PRINCIPAL`. "Refresh"
+includes the safe read that proves the presented handle and returns its CSRF
+value without rotating it, so the CSRF value for an existing session is
+obtainable without stage two. Reporting the current principal's session
+summary, multi-factor verification and every other read or effect that needs
+an authenticated principal are not `PRE_PRINCIPAL`; they are authenticated
+operations evaluated at stage two under the principal's durable scope. A
+`PRE_PRINCIPAL` response carries no tenant, school, grant or role data: only
+an opaque handle, a CSRF value, an opaque per-deployment subject reference and
+the outcome.
 ```
 
-If the owner chooses Q2-C2 instead, the last sentence of P-3 reads: "A
-`PRE_PRINCIPAL` response may carry the presenting principal's own session
-summary and nothing about any other account." That is the variant the
-"This weakens:" line in 2.4 describes.
+If the owner takes reading O-3b and Q2-S1 instead, delete the second sentence of
+P-3 ("\"Refresh\" includes ... without stage two."); the rest stands. If the owner
+takes Q2-C2 instead of Q2-C3, the last sentence reads: "A `PRE_PRINCIPAL` response
+may carry the presenting principal's own session summary and nothing about any
+other account." That variant carries the "This weakens:" line in Q2-C2.
 
 ## Q3. Which credential-channel term applies to a pre-principal operation?
 
@@ -334,69 +600,88 @@ summary and nothing about any other account." That is the variant the
   (`BFF_SESSION` and/or `BEARER`), derived only after authentication, never from
   a header, query, claim or payload (A7(i))".
 - ADR:571: admission refuses "an operation naming no credential channel".
-- ADR:639-641: the selection context includes "the `credential_channel` ... that
-  the authentication layer derives after authentication".
+- ADR:639-641: the selection context includes "the `credential_channel` in
+  `{BFF_SESSION, BEARER}` that the authentication layer derives after
+  authentication, never from a header, query, claim or payload (A7(i))".
 - ADR:688-695: the stage-one conjunction, which runs "before authentication, for
   the publication context", has no channel term. The channel term is in stage two
   only: ADR:708 "AND the operation's declared credential channel matches the
   derived channel".
 - ADR:715-716: "A term of the conjunction that neither stage evaluates is a code
   defect to fix, not a text gap (A3)."
-- ADR:952-958 (AC-006): "public/pre-auth ... paths enforce their declared class and
-  the per-operation `credential_channel` (A7(i))", and "a request carrying both
-  cookie and Bearer stays rejected as ambiguous (ADR-005)".
+- ADR:952-958 (AC-006), in full: "direct HTTP, same-origin BFF, native Bearer,
+  sync, event, push, cron, queue, public/pre-auth, control-plane, reconciliation,
+  provider callback and outbound-provider paths enforce their declared class and
+  the per-operation `credential_channel` (A7(i)): a Bearer-authenticated request
+  to an operation that names only `BFF_SESSION` is denied at stage two with the
+  registered 503, and a request carrying both cookie and Bearer stays rejected as
+  ambiguous (ADR-005)."
 
-The code matches the first half and not the second. Admission requires every
-enabled operation to name a non-empty channel set
-(`backend/src/release-authority/profile-policy-admission.helper.ts:18-29`,
-`:74-85`). At runtime the channel is derived only for a USER definition
-(`release-authority-execution-boundary.helper.ts:107-111`) and checked only for a
-USER identity (`:186-191`). `deriveCredentialChannel` returns `null` when there is
-no principal (`backend/src/auth/web-credentials/credential-channel.ts:17-22`).
+The code. Admission requires every enabled operation to name a non-empty channel
+set (`backend/src/release-authority/profile-policy-admission.helper.ts:18-29`,
+`:74-85`). At runtime the manifest's channel set is checked only for a USER
+identity (`release-authority-execution-boundary.helper.ts:186-191`).
+`deriveCredentialChannel` returns `null` when there is no principal
+(`backend/src/auth/web-credentials/credential-channel.ts:17-22`). Separately, and
+not keyed to the manifest, the global `CredentialChannelGuard` already refuses a
+Bearer, or a Bearer plus a cookie, on an operation whose `@CredentialChannels`
+metadata names only `BFF_SESSION`, before any handler
+(`backend/src/common/guards/credential-channel.guard.ts:50-52`, `:73-89`); the BFF
+controller carries that metadata (`bff-web-session.controller.ts:57`), and
+`sessionHandle` denies cookie plus `Authorization`
+(`backend/src/auth/bff-http-policy.helper.ts:104`). That refusal answers
+`AUTH_CREDENTIAL_CHANNEL_NOT_ADMITTED` or `AUTH_CREDENTIAL_MIXED`
+(`credential-channel.guard.ts:119-123`), not the registered 503 AC-006 names.
 
-So the text says a pre-principal operation must name a channel and AC-006 says the
-channel is enforced on pre-auth paths, but the only channel term is in stage two
-and a channel exists only after authentication. Login has no authentication
-before its effect. Refresh and logout authenticate the presented BFF handle
-inside the ceremony itself.
+So: a pre-principal operation must name a channel, AC-006 says the channel is
+enforced on pre-auth paths "at stage two", a pre-principal operation has no stage
+two before its effect, and the refusal that exists is bound to a decorator, not to
+the signed manifest's set.
 
 ### 3.2 Options
 
-**Q3-A. The declared set names the credential the ceremony consumes or issues; enforcement refuses any other credential and never derives a channel before authentication.**
+**Q3-A. The signed manifest's channel set names the credential the ceremony consumes or issues; enforcement refuses any other credential and never derives a channel before authentication.**
 
-- Rule: each `PRE_PRINCIPAL` BFF ceremony declares exactly `{BFF_SESSION}`. The
-  term is discharged in three parts: (i) before the handler, a request that
-  presents a credential of a channel the operation does not declare (an
-  `Authorization` Bearer value on a BFF ceremony), or credentials of two
-  channels, is refused; (ii) a ceremony that authenticates a presented credential
-  (refresh and logout authenticate the BFF handle) accepts only a credential of
-  its declared channel and changes nothing when that check fails; (iii) a
-  ceremony that consumes none (sign-in) passes the term only by (i). A header
-  here can only cause a refusal; no channel or authority is ever derived from it.
-- Code: the pre-principal definition carries its declared channel; the boundary
-  refuses an undeclared-channel credential before the handler; tests send a Bearer
-  to each BFF ceremony and expect refusal with no effect, and send refresh/logout
-  without a valid handle and expect no effect.
+- Rule: for each `PRE_PRINCIPAL` operation the signed manifest's
+  `credential_channels[op]` is exactly the channel of the credential it consumes
+  or issues (`{BFF_SESSION}` for every portal BFF ceremony), and admission refuses
+  a `PRE_PRINCIPAL` operation whose manifest set differs from the set compiled
+  into the handler. The term is discharged in three parts: (i) before the handler,
+  a request presenting a credential of an undeclared channel, or credentials of
+  two channels, is refused; (ii) a ceremony that authenticates a presented
+  credential (refresh, logout, the Q2-S3 read) accepts only a credential of its
+  declared channel and changes nothing when that check fails; (iii) a ceremony
+  that consumes none (sign-in, recovery start) passes the term only by (i). A
+  header can only cause a refusal.
+- Code: part (i) already exists in `CredentialChannelGuard` and
+  `BffHttpPolicy.sessionHandle` (section 3.1). The new work is (a) the admission
+  check binding the manifest's set to the compiled set, (b) making that refusal
+  answer with the registered 503 for `PRE_PRINCIPAL` operations, and (c) tests
+  that send a Bearer to each BFF ceremony and expect refusal with no effect, and
+  send refresh/logout without a valid handle and expect no effect.
 - Could admit: nothing; it only adds refusals.
-- Fails closed: unknown, extra or ambiguous credentials refuse.
-- If wrong or missing: a Bearer caller reaching a BFF ceremony is the case it
-  prevents; with no enforcement at all, a native token holder could drive the
-  web session ceremonies.
+- Where AC-006's denial happens: AC-006 says "denied at stage two with the
+  registered 503" (ADR:956-957). For a `PRE_PRINCIPAL` operation P-4 places the
+  same denial, with the same registered 503, before the handler, because there is
+  no stage two before the effect. That is stricter (earlier) than the letter, but
+  it is a different place from the one the sentence names, so it is listed for the
+  owner in "Decisions for the owner".
 
 **Q3-B. Derive a "transport channel" for pre-auth requests from the BFF intake (same-origin, CSRF, fetch metadata) and match it.**
 
 - Code: a second derivation before authentication.
-- This weakens: ADR:555 and ADR:640 ("derived only after authentication"),
-  because the channel would then come from request properties before any
-  credential is authenticated.
-- Could admit: a request that looks like a BFF request but presents nothing.
+- This weakens: ADR:554-556 ("derived only after authentication, never from a
+  header, query, claim or payload") and ADR:639-641 ("that the authentication
+  layer derives after authentication, never from a header, query, claim or
+  payload"), because the channel would then come from request properties before
+  any credential is authenticated.
 - If wrong: request-shape properties a caller controls would decide a channel.
 
 **Q3-C. `PRE_PRINCIPAL` operations are exempt from the channel term.**
 
 - Code: none at runtime; admission would accept an empty set or a sentinel.
 - This weakens: ADR:571 ("an operation naming no credential channel" fails
-  admission) and AC-006 (ADR:952-956) for public/pre-auth paths.
+  admission) and AC-006 (ADR:952-958) for public/pre-auth paths.
 - If wrong: any credential, or both, may reach a ceremony.
 
 ### 3.3 Recommendation
@@ -413,273 +698,449 @@ ADR:716 ("not a text gap (A3).").
 
 ```
 A `PRE_PRINCIPAL` operation has no channel before its own authentication, so the
-channel term is discharged without deriving one: the operation declares the
-channel of the credential it consumes or issues (`BFF_SESSION` for every portal
-BFF ceremony); before the handler, a request presenting a credential of an
-undeclared channel, or credentials of two channels, is refused; and a ceremony
-that authenticates a presented credential accepts only one of its declared
-channel and changes nothing when that check fails. A header may only cause such a
-refusal. It never establishes a channel, a principal or authority.
+channel term is discharged without deriving one: the signed manifest's
+`credential_channels[op]` for the operation is exactly the channel of the
+credential it consumes or issues (`BFF_SESSION` for every portal BFF ceremony),
+and admission refuses a `PRE_PRINCIPAL` operation whose manifest set differs
+from the set compiled into the handler. Before the handler, a request presenting
+a credential of an undeclared channel, or credentials of two channels, is
+refused; a ceremony that authenticates a presented credential accepts only one
+of its declared channel and changes nothing when that check fails. This refusal
+is the AC-006 denial for operations that have no stage two before their effect;
+it answers with the registered 503. A header may only cause such a refusal. It
+never establishes a channel, a principal or authority.
 ```
 
-## Q4. How practice material gets a signed `PUBLICATION` baseline
+## Q4. How production-mode sign-in is exercised before launch
+
+Version 1 recommended Q4-A (a practice stand-in for the owner receipt, P-5). The
+review found it unsound: its "This weakens:" line named one sentence where four
+are affected, and one operator mistake could give real self-hosted data an
+unsigned sign-in baseline (review §1 item 4, §6). Version 2 withdraws P-5 as a
+recommendation and keeps Q4-A below only as a rejected option with its full
+weakening list.
 
 ### 4.1 What the ADR says
 
 - ADR:582-583: "A written owner receipt is required before every transition to
   `ENABLED` in any environment".
+- ADR:587 and ADR:594: the receipt names "the environment and deployment target"
+  and carries "the `staging rehearsal` or `production` label".
 - ADR:600-602: "agents may draft the receipt, never sign it. Each
   `STAGED → ENABLED` still needs its own receipt; there is no standing activation
   permission (RC-7)."
+- ADR:999-1001 (AC-012) and ADR:1008-1009: see O-2; and "an enablement attempted
+  without its own receipt is refused by the transition compare-and-swap".
 - ADR:64-65: "Only local implementation with disposable test keys is
   authorized." ADR:85-86: "No staging policy, test key or local evidence
   satisfies RELEASE-AUTH-AC-012." BR-16 (ADR:1100): "Staging bytes, test keys,
   local evidence and this document never satisfy any step."
 - ADR:1010-1011: "A manifest in `ENABLED` state alone, or any staging run, is not
   evidence that this criterion holds."
-- §2a (ADR:417-457) defines a staging boot policy with its own verifier, which
-  "does NOT use the production `verifyBootPolicy` / `admitProfileManifest`
-  schema" (ADR:438-440). The practice stack instead runs the production-format
-  loader with throwaway keys (practice run `:1-6`), recognised and fenced by
-  `backend/src/release-authority/practice-release-stack.helper.ts:9-17`: practice
-  material is accepted only with the exact marker
-  `practice-evidence-only-never-ac-012`, off Vercel and on a `practice-` target
-  (`:75-76`); a marked runtime refuses every non-practice policy (`:77-78`).
-- The practice generator emits one SCHOOL-scoped STAGED cohort profile and no
-  `PUBLICATION` baseline (`deploy/selfhost/practice/gen-practice-release-root.mjs:309`),
-  and the existing stand-in covers profile admission, `DISABLED → STAGED` and
-  cohort rows only (practice run `:58`).
-
-Settled: no practice artefact is an owner receipt or AC-012 evidence. Not
-settled: whether anything may take the place of the owner receipt for a practice
-`STAGED → ENABLED`, without which a practice baseline cannot exist and sign-in
-cannot be exercised end to end in production mode.
+- The practice stack runs the production-format loader with throwaway keys
+  (practice run `:1-6`), fenced by
+  `backend/src/release-authority/practice-release-stack.helper.ts:68-80`: the
+  marker must be exact, the runtime must not be on Vercel and the observed target
+  must be a practice target (`:70`, `:75-76`), and a marked runtime refuses every
+  non-practice policy (`:77-78`). The practice target's environment comes from
+  the practice env file (`deploy/selfhost/docker-compose.practice-release.yml:35`),
+  and the overlay is used on the same base compose file a real self-hosted
+  installation uses, with a stack env file the operator names (`:12-14`).
+- The practice generator emits one `SCHOOL`-scoped `STAGED` cohort profile and no
+  `PUBLICATION` baseline (`deploy/selfhost/practice/gen-practice-release-root.mjs:309`).
+  The database checks only that a receipt digest is present on a widening edge
+  (`supabase/migrations/20261118140000_release_authority_control_plane.sql:130-133`).
 
 ### 4.2 Options
 
-**Q4-A. On a practice target only, a labelled stand-in may take the place of the owner receipt for the baseline's `STAGED → ENABLED`.**
-
-- Code (another lane, `deploy/selfhost/practice/`): the generator emits a signed
-  `PUBLICATION` baseline (scope per P-2) and a stand-in `STAGED → ENABLED` row
-  through the same control-plane triggers, actor `practice-standin-not-owner`,
-  receipt text labelled as the existing stand-in is (practice run `:58`). The
-  backend accepts it only where the practice marker checks already pass.
-- Could admit: an ENABLED baseline on a practice target with no owner receipt.
-- This weakens: ADR:582-583 ("A written owner receipt is required before every
-  transition to `ENABLED` in any environment"), for practice targets only.
-- Fails closed: the practice marker and naming rules
-  (`practice-release-stack.helper.ts:73-80`) refuse practice material on any
-  hosted or non-practice target, and refuse non-practice material on a marked one;
-  practice key ids appear in no other boot policy (ADR:370-375).
-- If wrong or missing: if the marker could be set on a real target, the stand-in
-  still cannot enable anything there, because a real target's boot policy trusts
-  no practice key and a marked runtime refuses every non-practice policy. The
-  remaining risk is a reader treating practice output as release evidence; the
-  label and BR-16 answer that, not a mechanism.
-
-**Q4-B. The owner signs a real receipt for each practice baseline `STAGED → ENABLED`.**
-
-- Code: none beyond the generator emitting the baseline.
-- Could admit: nothing new; it follows ADR:582-583 literally.
-- Cost: an owner act for every throwaway stack, and an owner-signed document that
-  names practice material, which a later reader could mistake for production
-  evidence.
-- Fails closed: without the receipt the practice baseline stays `STAGED` and
-  sign-in on practice is refused.
-
-**Q4-C. Practice never enables a baseline; pre-principal sign-in is proven only by backend tests against fixtures.**
+**Q4-C. No practice `ENABLED` baseline at all; pre-principal sign-in is proven before launch only by backend tests against fixtures.**
 
 - Code: unit and integration tests of the resolver, selection and boundary with
-  fixture manifests in `ENABLED` state.
-- Could admit: nothing.
-- Cost: proof 4 of the gap-1 task ("sign in through the real BFF path in
-  production mode on practice material") stays impossible; the end-to-end path is
-  never exercised before a real target.
+  fixture manifests in `ENABLED` state, plus the mutation proofs in "What stays
+  open".
+- Weakens: nothing. Holds under both readings of O-2.
+- Costs: no owner act.
+- Leaves unproven before launch: the deployed boot-to-sign-in path in production
+  mode (boot source → target key → baseline selection → login through the real
+  BFF intake and cookie), i.e. proof 4 of the gap-1 task. Its first end-to-end run
+  is on the first real target, after the owner's production receipt.
+- Interaction with C-A: if the containment check (section C, step 2) requires an
+  admitted baseline before a cohort is admitted, the practice generator must emit
+  an admitted baseline that stays `STAGED` (never `ENABLED`) for its cohort to be
+  admitted. A `STAGED` baseline is never served (section 1.5), so this does not
+  change Q4-C's cost. That generator change is another lane.
+
+**Q4-B. The owner signs a real per-transition receipt for a practice baseline's `STAGED → ENABLED`, labelled `staging rehearsal`, and AC-012's `ENABLED` clause is explicitly scoped to production and pilot targets.**
+
+- Needs reading O-2b first. Under O-2a this option is unavailable.
+- Code: the generator emits a `PUBLICATION` baseline (scope per P-2); no backend
+  change.
+- The receipt uses the fields the ADR already defines: environment and deployment
+  target (ADR:587) and the `staging rehearsal` label (ADR:594). That answers
+  "a later reader could mistake it for production evidence" with ADR text, not a
+  new rule. It weakens nothing in ADR:582-602.
+- This weakens: ADR:999-1001, quoted in full: "no manifest reaches `ENABLED`, no
+  key is treated as trusted and no production claim is made until all owner
+  decisions at the top of this ADR have immutable decision receipts." Scoping its
+  `ENABLED` clause to production and pilot targets narrows a sentence that is
+  unscoped today, the same way IP-3 narrowed its key clause
+  (`ADR007_TRUST_R2_RECEIPT.md:35-36`). The non-weakening alternative is Q4-C.
+- Costs: one owner-signed commit per practice stack per transition (RC-7,
+  ADR:601-602; one receipt cannot be reused across stacks, review §3.2).
+- Leaves unproven before launch: anything specific to the real target (its
+  Vercel project, its real accounts, the legacy-account precondition, the
+  production receipt checks at ADR:595-599). It does prove the deployed
+  boot-to-sign-in path on practice material.
+- Operator risk that remains: the owner's receipt is per transition and names
+  the target, so a practice receipt cannot enable a different target's store
+  without a second owner act.
+
+**Q4-B scoping sentence (paste-ready, only if the owner takes O-2b and Q4-B).**
+**P-5** — a new sentence appended to AC-012, directly after ADR:1001 ("immutable
+decision receipts."):
+
+```
+The rule that no manifest reaches `ENABLED` refers to production and pilot
+deployment targets. On any other target a `STAGED → ENABLED` transition still
+needs its own owner-signed receipt labelled `staging rehearsal` that names that
+environment and deployment target (RC-7), and nothing it produces satisfies this
+criterion.
+```
+
+**Q4-A (rejected, kept for the record). On a practice target only, a labelled stand-in replaces the owner receipt for the baseline's `STAGED → ENABLED`.**
+
+- This weakens: ADR:582-583 ("A written owner receipt is required before every
+  transition to `ENABLED` in any environment"); ADR:601-602 ("there is no standing
+  activation permission (RC-7)"), because the stand-in rule is a standing rule for
+  every future practice target; ADR:999-1001 (AC-012's unscoped `ENABLED` clause,
+  quoted under Q4-B); and ADR:1008-1009 ("an enablement attempted without its own
+  receipt is refused by the transition compare-and-swap").
+- Operator risk: an operator who follows the practice runbook with a real
+  self-hosted installation's stack env file gets a production-mode backend over
+  real accounts and data (`docker-compose.practice-release.yml:12-14`, `:35`;
+  the marker check at `practice-release-stack.helper.ts:70-76` checks only "not
+  Vercel" and the target name). Applying generated stand-in rows to that store
+  would give it an `ENABLED` sign-in baseline no owner signed; the database checks
+  only that a receipt digest is present (migration `:130-133`). This is reasoning
+  from source (review §6); it was not run.
 
 ### 4.3 Recommendation
 
-Q4-A, bounded by P-5. Q4-C is the most restrictive but leaves the sign-in path
-unexercised end to end until a real target, which is the outcome the practice
-stack exists to avoid. Q4-B keeps the text literally but makes the owner sign
-practice material. Q4-A changes nothing for any non-practice environment, and
-its "This weakens:" line is the owner's decision.
+Q4-C. It weakens nothing under either reading of O-2 and costs no owner act; what
+it leaves unproven is stated above. Q4-B is the option if the owner wants the
+deployed path exercised before launch and accepts O-2b, its "This weakens:" line
+and one owner act per run. Q4-A is not recommended.
 
-### 4.4 Paste-ready text
-
-**P-5** — a new paragraph in §5, directly after ADR:602 ("no standing activation
-permission (RC-7).").
-
-```
-A practice target is a self-hosted deployment target whose environment
-identity begins `practice-`, booted with throwaway keys under the exact practice
-marker, and refused everywhere else. On a practice target only, the owner receipt
-for `STAGED → ENABLED` of a `PUBLICATION` baseline may be replaced by a stand-in
-row labelled "PRACTICE STAND-IN, not an owner receipt, never satisfies
-RELEASE-AUTH-AC-012". A stand-in never applies to a `TENANT` or `SCHOOL`
-manifest's `ENABLED` transition, to any hosted, pilot, staging-boot-policy or
-production target, or to any transition outside the practice target's own
-store. Practice output is evidence only: it satisfies no acceptance criterion
-that requires an owner receipt, and it is never cited as release evidence.
-```
-
-## Conflict. D10-9 containment versus `OPERATION_SCOPE_MISMATCH`
+## C. D10-9 containment versus `OPERATION_SCOPE_MISMATCH`
 
 ### C.1 The two sides
 
 - OD:1108 (D10-9): "The cohort manifest also lists those operations (manifests
   are complete, never merged) and admission checks that the cohort set contains
   the baseline's PUBLICATION set."
-- ADR:661-664 repeats it: "A staged profile replaces the enabled baseline for its
-  cohort; operation sets are never merged, and admission checks that a cohort
-  manifest's enabled set contains the publication baseline's `PUBLICATION` set
-  (D10-9)."
+- ADR:661-664: "A staged profile replaces the enabled baseline for its cohort;
+  operation sets are never merged, and admission checks that a cohort manifest's
+  enabled set contains the publication baseline's `PUBLICATION` set (D10-9)."
 - Code: `backend/src/release-authority/profile-evidence-admission.helper.ts:173-175`
   refuses every enabled operation whose reviewed scope kind differs from the
   profile's (`OPERATION_SCOPE_MISMATCH:<op>`). A `SCHOOL` cohort manifest that
   lists sign-in is therefore refused; the practice run wrote such rows by SQL
   stand-in instead (gap-1 record `:162-166`).
 
-### C.2 Which side the ADR's own text supports
+### C.2 State today, stated plainly
 
-The ADR text supports D10-9: it requires containment in so many words
-(ADR:663-664), and no ADR sentence requires an operation's scope kind to equal its
-manifest's. The nearest are ADR:629 ("Every catalogue entry declares one tagged
-`profile_scope_kind`"), ADR:656-657 (no cohort-free `ENABLED` manifest may serve a
-`TENANT` or `SCHOOL` operation, which is the reverse direction), and ADR:569-570
-("wrong artifact/environment/scope" fails admission, which is the manifest's
-scope). The code is stricter than the text.
+D10-9 containment is not implemented in code today. No admission or transition
+check compares a cohort manifest's enabled set with a baseline's. The only
+non-spec release-authority source that mentions a baseline outside the selector
+is the transition refusal `COHORT_CANNOT_BE_BASELINE`
+(`release-authority-transition.helper.ts:80-81`, re-exported at
+`release-authority-control.transport.helper.ts:36`), which stops a cohort manifest
+becoming `ENABLED`; it compares no sets. So the code enforces the opposite of the
+ADR (`OPERATION_SCOPE_MISMATCH`) and never checks containment. That is a code
+defect under either option below (the code does not conform to ADR:663-664;
+compare ADR:715-716 for the same rule about the conjunction).
 
-But under the ADR's own selection rules the cohort's copy of a `PUBLICATION`
-operation can never be served. A `PRE_PRINCIPAL` identity is `PUBLICATION`-scoped
-(ADR:723), so it has no cohort (`release-authority-decision.helper.ts:93-101`)
-and can match only a manifest whose scope equals its own
-(`release-authority-execution-boundary.helper.ts:157-161`). A `SCHOOL` cohort
-manifest never has that scope. So the containment check ensures only that a list
-nobody reads is complete. It does not stop a cohort member losing sign-in: if the
-baseline is suspended, nobody signs in, cohort or not, under either reading.
+### C.3 What containment does and does not protect
 
-### C.3 Options
+- No request is protected by containment alone (review §2.1, which tried five
+  constructions). A `PRE_PRINCIPAL` identity is `PUBLICATION`-scoped (ADR:723),
+  so selection keeps only manifests whose `scope` and `surface_channel` equal its
+  own (`release-authority-execution-boundary.helper.ts:157-161`); a `SCHOOL`
+  cohort manifest never passes, so the cohort's copy is never served at stage two.
+- Correction from version 1: v1 called the cohort's copy "a list nobody reads".
+  Two readers exist. The pre-authentication ingress admits an operation listed in
+  any trusted `STAGED` or `ENABLED` manifest of the target
+  (`release-authority-decision.helper.ts:74-84`, in particular `:78` and `:81`);
+  with containment, a `STAGED` cohort listing login lets login pass ingress even
+  when the baseline is `SUSPENDED`, and stage two then denies it. And dependency
+  closure is checked against the same manifest, at admission
+  (`profile-dependency-admission.helper.ts:59-61`) and at runtime
+  (`release-authority-execution-boundary.helper.ts:180-185`).
+- What containment is needed for: F-2. Status (and any stage-two self-session
+  read) depends on `auth.bff.web_session_login` (`release-catalogue.entries.ts:500`).
+  Once status is a stage-two operation in the `SCHOOL` cohort manifest (Q2-S1 or
+  Q2-S3(b)), login must be enabled in that same manifest, or the manifest fails
+  `CATALOGUE_DEPENDENCY_NOT_ADMITTED:auth.bff.web_session_status->auth.bff.web_session_login`.
+  Containment is what lets login be listed there.
 
-**C-A. Keep containment; relax the code check for exactly the baseline's set.**
+### C.4 Options
 
-- Code: `OPERATION_SCOPE_MISMATCH` exempts, in a `TENANT`/`SCHOOL` manifest, an
-  operation whose reviewed scope kind is `PUBLICATION` and which is in the
-  admitted baseline's set for the same target; every other mismatch still
-  refuses.
-- Could admit: `SCHOOL` manifests carrying `PUBLICATION` entries that runtime
-  never serves. A later change that let a cohort manifest serve a `PUBLICATION`
-  identity would find those entries already enabled there.
-- This weakens: the code's per-operation scope check (not an ADR sentence), and
-  it introduces an admission dependency on another manifest's current set.
-- If wrong: an operation could be listed in the cohort manifest that the baseline
-  does not admit, if the exemption were keyed on scope kind alone.
+**C-A. Keep containment; exempt exactly the `PRE_PRINCIPAL` ids from `OPERATION_SCOPE_MISMATCH`, and implement the containment check.** (Version 2 form, review §3.1.)
 
-**C-B. Replace containment with exclusion: a cohort manifest enables only operations of its own scope kind; `PUBLICATION` operations are served for everyone, cohort member or not, only by the baseline.**
+- Code, four pieces:
+  1. `OPERATION_SCOPE_MISMATCH` keeps refusing every mismatch, with one exception:
+     in a `TENANT` or `SCHOOL` manifest, an operation whose reviewed scope kind is
+     `PUBLICATION` and whose id is in the P-1 literal list. The list is a compiled
+     constant, so admission depends on no other manifest for this step.
+  2. Containment at cohort admission: the cohort's enabled set must contain the
+     enabled set of the target's currently admitted cohort-free baseline; with no
+     admitted baseline the cohort is refused (`BASELINE_NOT_CONTAINED`). This also
+     enforces OD:1108's "before any cohort is STAGED".
+  3. A runtime invariant with a mutation test: a `PRE_PRINCIPAL` identity never
+     selects a manifest whose scope is not `PUBLICATION`
+     (already true by `release-authority-execution-boundary.helper.ts:157-161`;
+     the test pins it).
+  4. An ingress invariant with a test: every P-1 id that passes ingress because a
+     `STAGED` cohort lists it is still decided by stage-two selection of the
+     baseline (P-1 requires a resolver for each listed id).
+- Could admit: `SCHOOL` manifests carrying the P-1 `PUBLICATION` entries, which are
+  never served from them (piece 3). At ingress, login can pass while the baseline
+  is `SUSPENDED` and is then denied at stage two (C.3); piece 4 pins that.
+- Weakens: no ADR or owner-decision sentence (review verdict). It changes the
+  code's per-operation scope check, which is not an ADR sentence. See also the
+  recorded observation in C.5.
+- Fails closed: any other mismatch still refuses; a cohort with no admitted
+  baseline refuses; a cohort missing a baseline operation refuses.
+- Cost: more code than C-B (pieces 1-4), all under the backend gates.
 
-- Code: none; today's `OPERATION_SCOPE_MISMATCH` stays. The practice generator
-  stops listing the BFF ids in the cohort profile (another lane).
-- Could admit: nothing; one manifest per scope kind holds each operation.
-- This weakens: D10-9's admission check (OD:1108) and ADR:663-664 ("admission
-  checks that a cohort manifest's enabled set contains the publication baseline's
-  `PUBLICATION` set"), which is removed. It also departs from the D10-9 sentence
-  "The cohort manifest also lists those operations", an owner decision, so
-  accepting C-B amends that decision too.
-- Fails closed: a cohort manifest listing a `PUBLICATION` operation is refused, as
-  today.
-- If wrong: none at runtime; selection already never served the cohort's copy.
+**C-B (not recommended). Replace containment with exclusion: a cohort manifest enables only operations of its own scope kind.**
 
-### C.4 Recommendation
+- This weakens: OD:1108, quoted in full: "The cohort manifest also lists those
+  operations (manifests are complete, never merged) and admission checks that the
+  cohort set contains the baseline's PUBLICATION set." And ADR:661-664, quoted in
+  full: "A staged profile replaces the enabled baseline for its cohort; operation
+  sets are never merged, and admission checks that a cohort manifest's enabled
+  set contains the publication baseline's `PUBLICATION` set (D10-9)." Accepting
+  C-B amends an owner decision.
+- Breaks: every `TENANT`/`SCHOOL` operation that declares a `PUBLICATION`
+  dependency becomes unadmittable, starting with the stage-two status read
+  (F-2, C.3), unless the catalogue's dependency graph is also changed. Version 1's
+  "Code: none" and "If wrong: none at runtime" were wrong for this reason.
+- Leaves OD:1108's "before any cohort is STAGED" unenforced.
 
-C-B. It is the smaller change (no code change, one sentence of ADR text), it
-keeps a refusal that exists today, and it leaves one manifest per target as the
-only place pre-principal authority can be enabled, suspended or revoked. The
-containment check it removes protects no request under the ADR's own selection
-rules (C.2). Because it amends an owner decision, it is the owner's choice; C-A is
-the alternative that keeps D10-9's text.
+### C.5 Recommendation, and one recorded observation
 
-### C.5 Paste-ready text
+C-A. It weakens no ADR or owner-decision sentence, satisfies the status→login
+dependency, and enforces the boot order. Its cost is code, priced above.
 
-**P-6** — replaces the second half of the sentence at ADR:661-664.
+Recorded observation (not a change of the review's verdict; the owner decides
+whether it matters): ADR:661-662 says "A staged profile replaces the enabled
+baseline for its cohort". Under C-A the `PUBLICATION` operations listed in the
+cohort manifest are never served from it; cohort members are served those
+operations by the baseline. One reading: C-A only states what ADR:723 with
+ADR:653-658 already imply (a `PUBLICATION` identity has no cohort), so it weakens
+nothing, which is the review's reading. The other reading: "replaces the enabled
+baseline for its cohort" means every operation a cohort member reaches, so
+stating that the baseline still serves them is a narrowing. Under either reading
+the runtime behaviour is the one the signed ADR's selection rules already produce.
+C-B would not avoid this: it states the same serving rule explicitly.
 
-Current text:
+### C.6 Paste-ready text
+
+**P-6** — a new sentence added directly after ADR:664 ("`PUBLICATION` set
+(D10-9)."); ADR:661-664 stays as written.
 
 ```
-profile replaces the enabled baseline for its cohort; operation sets are never
-merged, and admission checks that a cohort manifest's enabled set contains the
-publication baseline's `PUBLICATION` set (D10-9). Public/pre-auth traffic is
+A cohort manifest may list only the `PUBLICATION` operations named in the
+`PRE_PRINCIPAL` list below; they are never served from it, and every other
+operation whose scope kind differs from the manifest's fails admission. A cohort
+manifest is refused admission while its deployment target has no admitted
+cohort-free `PUBLICATION` baseline.
 ```
 
-New text:
+## M. Operations a real user needs that the set did not cover (new in version 2, review §5.1)
 
-```
-profile replaces the enabled baseline for its cohort's `TENANT` and `SCHOOL`
-operations; operation sets are never merged, and a cohort manifest enables only
-operations of its own scope kind. `PUBLICATION` operations, including every
-`PRE_PRINCIPAL` one, are served for every actor, cohort member or not, only by
-the cohort-free `ENABLED` `PUBLICATION` baseline, because their execution
-identity carries no cohort (D10-9 as amended). Public/pre-auth traffic is
-```
+Each is either named now in P-1 (with identity, budgets and what it may return) or
+deferred, with exactly what does not work until then.
 
-If the owner chooses C-A, ADR:661-664 stays as written, and this sentence is added
-after it instead: "A cohort manifest may list only those `PUBLICATION` operations;
-they are never served from it, and every other operation whose scope kind differs
-from the manifest's fails admission."
+### M-1. MFA verification during sign-in — deferred to stage two (P-3 names its class)
 
-## P-1: the class membership rule (applies to Q1-Q3)
+- Routes: the portal completes MFA at `POST /api/v1/auth/web-session/mfa/verify`
+  (`apps/portal/src/lib/web-session/bff-ceremonies-client.ts:8`, `:271`); the
+  backend serves `auth/web-session/mfa` (`backend/src/auth/web-ceremonies/mfa-ceremony.controller.ts:65`)
+  and `auth/web-session/mfa/challenge`
+  (`backend/src/auth/web-ceremonies/bff-mfa-challenge.controller.ts:49`, `:79`).
+  The catalogue has no MFA entry. Privileged accounts use TOTP (OD:2347
+  compensating control).
+- Why stage two: MFA verification presents an already authenticated BFF handle
+  (cookie + CSRF), so it has a principal; it is not named in ADR:723-725. P-3
+  classes it as an authenticated stage-two operation.
+- What does not work until then: in production mode nobody can reach aal2 until
+  MFA has a catalogue entry and is listed in a cohort manifest. After that, a
+  privileged user who fails stage two (out of cohort, legacy, or the grant-only
+  first-school administrator of practice run finding 2) can enter a password but
+  never reach aal2.
+- Alternative for the owner: read "sign-in" (ADR:725) as including the second
+  factor of the same sign-in. This weakens: under any reading that does not
+  include it, ADR:730-731, quoted in full: "An operation outside that closed list
+  is not `PRE_PRINCIPAL`, and a `PRE_PRINCIPAL` operation that accepts a
+  caller-supplied scope identifier fails admission." The non-weakening option is
+  the deferral above.
+
+### M-2. Recovery request, recovery completion, setup completion — named now in P-1
+
+- Routes (`backend/src/auth/web-ceremonies/recovery-ceremony.controller.ts`):
+  `POST auth/web-session/recovery/start` (`:70-86`), `recovery/complete`
+  (`:88-101`), `setup/complete` (`:103-131`; an invitation setup token runs
+  invitation setup completion, `:120-128`). All are `@Public()` and
+  `BffRoute('login')` (`:71-72`, `:89-90`, `:104-105`).
+- Ids recorded now so the owner need not accept a second amendment for them
+  (catalogue ids are immutable once minted, `release-catalogue.entries.ts:13-14`).
+  The ids follow the existing `auth.bff.web_session_*` pattern; each is "not
+  served until a catalogue entry with exactly this id exists":
+  `auth.bff.web_session_recovery_start`, `auth.bff.web_session_recovery_complete`,
+  `auth.bff.web_session_setup_complete`.
+- Identity: `PUBLICATION(publication_id)` per P-2, surface/channel pair
+  `{ surface: 'PORTAL', channel: 'web-production' }` per 1.3, channel set
+  `{BFF_SESSION}` per P-4 (they consume no handle; part (i) only).
+- Budgets (ADR:729): a per-identifier budget and a coarse per-address budget each.
+  The identifier is the submitted email for recovery start and the single-use
+  token for completion and setup. Today these routes have only the route throttle
+  `CEREMONY_THROTTLE` (`:74`, `:92`, `:107`); the per-identifier budget exists for
+  login only (`backend/src/auth/bff-web-session.controller.ts:76-81`). Each entry
+  must declare both budgets before admission; the numbers are a catalogue
+  decision, not fixed by the ADR or this draft.
+- What each may return: exactly today's opaque bodies. Recovery start answers 202
+  with the same body for existing, unknown, disabled and throttled accounts
+  (`:84-85`). Completion and setup answer the fixed completion message (`:127`,
+  `:148`). No session, principal, tenant, school, grant or role.
+- Effect: derives only from the server-held token (ADR:727-728). `contact_email`
+  on setup is a credential identifier checked against the token's binding; under
+  R-4 it selects nothing.
+- Depends on: O-1 (these ceremonies land an effect on a tenant grant).
+
+### M-3. Invitation preview and invitation accept — deferred
+
+- Preview: `POST onboarding/invitation/preview`
+  (`backend/src/onboarding/invitation-preview-body.controller.ts:36-47`). Its
+  response carries a role label, a school name, a masked email and an expiry
+  (`Feature96InvitationPreviewResponseDto`). Whether that is admissible depends on
+  O-1, and "Its responses are opaque" (ADR:728-729) is strained by a school name.
+  Deferred until the owner answers O-1.
+- Accept: `POST identity/invitations/accept`
+  (`backend/src/identity/identity-invitations.controller.ts:103-112`) runs after
+  sign-in and binds a grant to the signed-in subject; the catalogue records that
+  it has no entry because "the BUSINESS_HTTP execution adapter cannot model"
+  `PRE_PRINCIPAL` (`release-catalogue.entries.ts:1618-1622`). It needs an
+  authenticated subject but no grant, which neither the `PRE_PRINCIPAL` identity
+  (no principal, R-2) nor a stage-two USER identity (needs a durable scope)
+  describes. That identity is undecided design. Deferred.
+- What does not work until then: the portal's invitation page
+  (`apps/portal/src/pages/identity/IdentityAcceptInvitationPage.tsx:9-16`) runs
+  setup completion, signs in, then accepts the invitation and refreshes roles.
+  With M-2 named and accept deferred, an invited staff member can set a password
+  and sign in, but cannot accept the invitation, so holds no grant and cannot use
+  the portal in production mode. The other invitation page uses preview
+  (`apps/portal/src/pages/accept-invitation/acceptInvitationApi.ts:73`) and shows
+  nothing in production mode until preview is decided.
+
+### M-4. Version check — deferred (section 1.3)
+
+Named in ADR:725 and kept in the class; not in P-1's served list until its
+surface/channel pair is designed. What does not work: a native client gets no
+production-mode version policy from the baseline.
+
+## P-1: the class membership rule (applies to Q1-Q3 and M)
 
 **P-1** — a new paragraph in §7, directly after P-3 (so after ADR:732 and P-3).
 
 ```
 Membership in `PRE_PRINCIPAL` is by `catalogue_operation_id` from the catalogue
-computed from the build, in a closed literal list recorded in this ADR. Today it
-is: `auth.bff.web_session_login` (sign-in), `auth.bff.web_session_refresh`
-(refresh), `auth.bff.web_session_logout` (revoke of the presenting session) and
-`meta.version_policy.check` (version check). Recovery request and complete, setup
-complete and invitation preview and accept have no catalogue entry and are not
-served until each entry is recorded here. A catalogue `scope_kind` of
+computed from the build, in a closed literal list recorded in this ADR:
+`auth.bff.web_session_login` (sign-in), `auth.bff.web_session_refresh`
+(refresh, including the safe read of the presented handle's CSRF value),
+`auth.bff.web_session_logout` (revoke of the presenting session),
+`auth.bff.web_session_recovery_start` (recovery request),
+`auth.bff.web_session_recovery_complete` (recovery complete) and
+`auth.bff.web_session_setup_complete` (setup complete). An id in the list is
+not served until a catalogue entry with exactly that id exists. Invitation
+preview and accept and the version check stay in the class but are not served
+until their ids are recorded here. A catalogue `scope_kind` of
 `PRE_PRINCIPAL`, an `operation_class`, a route prefix or a handler decorator
 alone never confers the class. A `PRE_PRINCIPAL` execution identity is
-`PUBLICATION(publication_id)` only, carries no principal, tenant, school, grant or
-account, and is resolved without reading any request value; it is never resolved
-for an operation outside the list, and an operation in the list is never resolved
-to any other identity.
+`PUBLICATION(publication_id)` only, with the surface/channel pair fixed for its
+operation id (`PORTAL`, `web-production` for every portal BFF ceremony), never
+derived from a request, a presented credential or a header; it carries no
+principal, tenant, school, grant or account, and is resolved without reading
+any request value. It is never resolved for an operation outside the list, and
+an operation in the list is never resolved to any other identity. The
+credential identifier a ceremony consumes (an email, a password, a single-use
+token or a presented handle) selects only the authentication subject; it never
+selects a scope, profile, cohort or grant. Each listed operation declares a
+per-identifier and a coarse per-address budget before admission.
 ```
+
+Under reading O-3b, if the owner chooses Q2-S3 anyway, the CSRF read needs its
+own id in this list instead of the parenthesis on refresh, and that is the
+"This weakens:" ADR:730-731 case in Q2-S3. Under Q2-S1 the parenthesis is
+deleted.
 
 Why a literal id list: the catalogue already gives `scope_kind: 'PRE_PRINCIPAL'`
 to lead capture, the health probes and the provider callback (section 0), so a
 rule keyed on that value would breach ADR:674-675 and ADR:730-731. Adding an id
-later is an ADR edit and an owner acceptance, which keeps the list closed.
-
-Whether `meta.version_policy.check` belongs in P-1 now is an owner choice: it is
-named in the closed list (ADR:725) and has an entry, but it is
-`operation_class: 'PUBLIC'` (`release-catalogue.entries.ts:409`), it is a native
-client concern, and it is not needed for portal sign-in. Leaving it out of P-1
-until its own identity is designed is the stricter reading.
+later is an ADR edit and an owner acceptance, which keeps the list closed. The
+list is also the compiled constant C-A's exemption keys on.
 
 ## Summary of the P-texts
 
-| Label | Section of ADR-007 | Kind | Point |
-| --- | --- | --- | --- |
-| P-1 | §7, after P-3 | add | Closed id list; identity shape (R-1..R-3) |
-| P-2 | §6, replaces ADR:637-638 | change | Q1: `publication_id` = target key |
-| P-3 | §7, after ADR:732 | add | Q2: revoke, status, response content |
-| P-4 | §7, after ADR:716 | add | Q3: channel term for pre-principal |
-| P-5 | §5, after ADR:602 | add | Q4: practice stand-in (weakens ADR:582-583 on practice targets) |
-| P-6 | §6, replaces part of ADR:661-664 | change | Conflict: exclusion instead of containment (weakens D10-9 containment) |
+| Label | Section of ADR-007 | Kind | Point | Weakens |
+| --- | --- | --- | --- | --- |
+| P-1 | §7, after P-3 | add | Closed id list; identity shape; surface/channel pair; credential identifier; budgets | none |
+| P-2 | §6, replaces ADR:637-638 | change | Q1: `publication_id` = target key | none |
+| P-3 | §7, after ADR:732 | add | Q2: revoke, CSRF read, stage-two reads, response content | none under O-3a; ADR:730-731 under O-3b if Q2-S3 is kept |
+| P-4 | §7, after ADR:716 | add | Q3: channel term for pre-principal | none; moves where the AC-006 denial happens (Decision 8) |
+| P-5 | AC-012, after ADR:1001 | add, only if O-2b and Q4-B | Q4: scope of AC-012's `ENABLED` clause | ADR:999-1001 |
+| P-6 | §6, after ADR:664 | add | Conflict: C-A exemption and boot order | none (see C.5 observation) |
 
-Order of paste: P-2, P-6, P-5, P-4, P-3, P-1. Every other ADR sentence is
-unchanged, including the Status line (ADR:3-4).
+Order of paste: P-2, P-6, P-4, P-3, P-1, then P-5 only if chosen. Every other ADR
+sentence is unchanged, including the Status line (ADR:3-4).
+
+## Decisions for the owner
+
+In the order they should be made. Recommended option first. Where an option
+weakens an ADR or owner-decision sentence, the sentence is quoted beside the
+non-weakening alternative.
+
+1. O-1, what "reads no tenant data" (ADR:670-671) means for sign-in: O-1a, O-1b or O-1c (section O). No recommendation; under O-1c sign-in as built cannot be in the baseline.
+2. Q1: `publication_id` is the deployment-target key (Q1-A, P-2); alternatives Q1-B, Q1-C. Weakens nothing.
+3. The identity's surface/channel pair is fixed per operation id, `PORTAL`/`web-production` for the BFF ceremonies (1.3, in P-1). Weakens nothing.
+4. Conflict: C-A (keep containment, exempt the P-1 ids, implement the check, P-6). Weakens nothing; see the C.5 observation. Alternative C-B weakens OD:1108 "The cohort manifest also lists those operations (manifests are complete, never merged) and admission checks that the cohort set contains the baseline's PUBLICATION set." and ADR:661-664, and breaks the status→login dependency.
+5. Q2 response content: Q2-C3 (opaque subject reference, CSRF, outcome). Weakens nothing. Alternative Q2-C2 weakens ADR:728-729 "Its responses are opaque, per-identifier plus coarse per-address budgets apply, and it offers no list or search (J-C11)." Q2-C1 is not recommended (breaks the portal guards).
+6. O-3, then Q2 status: Q2-S3 under reading O-3a weakens nothing. Under O-3b, Q2-S3 weakens ADR:730-731 "An operation outside that closed list is not `PRE_PRINCIPAL`, and a `PRE_PRINCIPAL` operation that accepts a caller-supplied scope identifier fails admission."; the non-weakening alternative is Q2-S1, which leaves anyone failing stage two unable to sign out or refresh after a reload.
+7. Q2 revoke: Q2-R1 (logout only; `:ref/revoke` and revoke-all at stage two). Weakens nothing.
+8. Q3: Q3-A (P-4). Weakens nothing; confirm that for `PRE_PRINCIPAL` operations the AC-006 denial "a Bearer-authenticated request to an operation that names only `BFF_SESSION` is denied at stage two with the registered 503" (ADR:956-957) happens before the handler, with the same registered 503.
+9. MFA verification: defer to stage two (M-1). Weakens nothing. Alternative "sign-in includes the second factor" weakens ADR:730-731 (quoted in 6) under any reading that does not include it.
+10. Recovery start, recovery complete, setup complete: record their ids now in P-1 (M-2). Weakens nothing. Alternative: defer them to a second amendment; invited staff then cannot set a password in production mode until it is accepted.
+11. Invitation preview and accept, and the version check: deferred (M-3, M-4). Confirm the deferral, knowing invited staff cannot accept an invitation in production mode until accept's identity is designed.
+12. O-2, whether AC-012's "no manifest reaches `ENABLED`" clause covers practice and staging targets: O-2a or O-2b (section O). No recommendation.
+13. Q4: Q4-C (no practice `ENABLED` baseline; fixtures only). Weakens nothing. Alternative Q4-B (needs O-2b; P-5) weakens ADR:999-1001 "no manifest reaches `ENABLED`, no key is treated as trusted and no production claim is made until all owner decisions at the top of this ADR have immutable decision receipts." Q4-A is not recommended.
+14. Accept the edited ADR-007 bytes as a new owner acceptance, replacing the TRUST-R2 digest binding for that file; then withdraw this draft file.
 
 ## What accepting this would and would not do
 
 Accepting would:
 
-- add the P-texts to ADR-007 and change its bytes, so a new owner acceptance of
-  the edited ADR replaces the TRUST-R2 digest binding for that file;
+- add P-1, P-2, P-3, P-4 and P-6 (and P-5 only if Decision 13 is Q4-B) to ADR-007
+  and change its bytes, so a new owner acceptance of the edited ADR replaces the
+  TRUST-R2 digest binding for that file;
 - let a later backend change, under its own gates and tests, add a pre-principal
-  resolver for the P-1 ids and the P-4 refusals, without inventing design;
-- let a later practice-generator change (another lane) emit a `PUBLICATION`
-  baseline and its labelled stand-in under P-5.
+  resolver for the P-1 ids with the fixed surface/channel pair, the P-4 admission
+  binding and registered-503 refusal, the C-A exemption and containment check,
+  the Q2-S3 split of status and the Q2-C3 subject reference, without inventing
+  design;
+- let later catalogue entries for recovery start, recovery complete and setup
+  complete be served without a second amendment, once each entry exists with
+  exactly its recorded id and both budgets.
 
 Accepting would not:
 
@@ -689,39 +1150,51 @@ Accepting would not:
   `scripts/check-release-authority-readiness.mjs:62-66` keeps requiring that;
 - satisfy or move RELEASE-AUTH-AC-012 (ADR:999-1011), or any owner act listed at
   ADR:10-37, BR-22..BR-24 or OWNER-RELEASE-001 §§6-8;
-- make any practice output evidence for production: the practice stack stays
-  evidence only (ADR:85-86, BR-16 at ADR:1100), and P-5 says so again;
+- make any practice output evidence for production (ADR:85-86, BR-16 at
+  ADR:1100); under Q4-C no practice baseline is enabled at all;
+- answer O-1 or O-2: those are separate owner rulings, recorded with the
+  acceptance;
+- make MFA, invitation preview, invitation accept or the version check work in
+  production mode;
 - decide the production baseline's contents, its `STAGED → ENABLED` receipt, or
-  the legacy-account precondition (ADR:667-670), all of which stay the owner's.
+  enforce the legacy-account precondition (ADR:667-670), all of which stay the
+  owner's;
+- fix today's code defect that containment is not implemented (C.2).
 
 ## What stays open after acceptance
 
-- The code: the pre-principal resolver, the P-4 refusals and their mutation
-  proofs, a distinct authentication value for the class (the boundary's enum is
+- The code, none of it written: the pre-principal resolver and a distinct
+  authentication value for the class (the boundary's enum is
   `'PUBLIC' | 'USER' | 'MACHINE' | 'PROVIDER'`,
-  `release-authority-execution-boundary.helper.ts:23`), and the canonical backend
-  run. None is written.
-- The status reclassification (Q2-S1) and the response change (Q2-C1): catalogue,
-  DTO, OpenAPI, generated client and portal changes, each with its gates.
-- The invited administrator's leaf school (practice run finding 2): status and
-  every school-scoped read stay refused for a grant-only administrator, so such a
-  user can sign in but not use the portal.
+  `release-authority-execution-boundary.helper.ts:23`); the P-4 manifest binding
+  and registered 503; the C-A pieces 1-4 with their mutation proofs; the canonical
+  backend run.
+- The Q2-S3 status split and the Q2-C3 response change: catalogue, DTO, OpenAPI,
+  generated client and portal changes (parsers, the F-4 guards, the reload CSRF
+  path), each with its gates. Until the response change ships, the production
+  baseline must not be enabled (Q2-C3).
+- Catalogue entries for the three M-2 ids, with their per-identifier and
+  per-address budgets (today only login has a per-identifier budget,
+  `bff-web-session.controller.ts:76-81`).
+- MFA verification as a stage-two operation (M-1): no catalogue entry; until it
+  has one nobody reaches aal2 in production mode, and afterwards a privileged user
+  who fails stage two never does.
+- Invitation preview (after O-1) and invitation accept (identity undecided)
+  (M-3): until both are decided invited staff cannot accept an invitation in
+  production mode.
+- The version check's identity and surface/channel pair (M-4).
+- `/auth/web-session/sessions/:ref/revoke` and `/sessions/revoke-all`: no entries;
+  stage-two operations under P-3, not yet designed. The portal's dead revoke-all
+  path (Q2-R1).
+- The invited administrator's leaf school (practice run finding 2): status's
+  stage-two summary and every school-scoped read stay refused for a grant-only
+  administrator.
 - The registered code for build-absent routes (practice run finding 3): they
   answer `404 NOT_FOUND`, not `RELEASE.OPERATION.DISABLED`.
-- Recovery request and complete, setup complete and invitation preview and
-  accept: no catalogue entries, so invited staff still cannot set a password in
-  production mode.
-- `/auth/web-session/sessions/:ref/revoke` (row 9): no entry; under P-3 it is a
-  stage-two operation, not yet designed.
-- The version check's identity, if the owner leaves it out of P-1 for now.
-- The practice generator change (another lane) and its labelled `ENABLED`
-  stand-in; OPEN-8 (which grant identifies the owner's operator session) is
-  unchanged.
+- The practice generator (another lane): under C-A it must emit an admitted,
+  never-enabled baseline for its cohort to be admitted; OPEN-8 (which grant
+  identifies the owner's operator session) is unchanged.
+- The legacy-account precondition (OD:1108, ADR:667-670) has no mechanical gate;
+  only the owner's receipt census (ADR:590) stands for it.
 - The production baseline itself: its manifest, the owner's `STAGED → ENABLED`
-  receipt, the D10-9 legacy-account precondition and the production boot
-  installation (AC-012).
-- Whether D10-9's owner-decision text is amended separately when P-6 (C-B) is
-  accepted, or whether accepting the ADR edit is enough. That is the owner's call.
-- The per-identifier and per-address budgets (ADR:729) for recovery and
-  invitation, which exist for login only today
-  (`bff-web-session.controller.ts:76-81`).
+  receipt and the production boot installation (AC-012).

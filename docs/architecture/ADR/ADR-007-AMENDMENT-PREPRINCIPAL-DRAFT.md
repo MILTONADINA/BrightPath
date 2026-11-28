@@ -187,7 +187,8 @@ caller-supplied value selects it.
 
 Sign-in reads only the signing-in subject's own tenant link, to bind the session
 to it, and refresh checks that binding; none of the three reads anything else a
-tenant owns. The single-use-token rule above governs the token-bound members of
+tenant owns. If that link is gone when refresh checks it, the refresh is refused
+and the session is ended. The single-use-token rule above governs the token-bound members of
 this class (recovery, setup and invitation); sign-in, refresh and revoke carry
 no such token, the email a sign-in request carries identifies only the account
 whose password is checked and selects no tenant, school, grant or scope, and
@@ -199,7 +200,8 @@ subject reference, the CSRF token and the outcome; it carries no tenant, school
 or role content. The outcome is only whether the step succeeded or its typed
 refusal; the session's assurance level, a must-change-password flag and an
 MFA-required flag are not part of it, and a raw account identifier is never
-returned. The subject reference is derived with a server-held key. That
+returned. The subject reference is derived with a server-held key. If the key
+is absent, sign-in and refresh are refused; a key is never generated at boot. That
 key is held only in the deployment's server-only secret store and does not
 rotate during release 1. A rotation is its own owner act, and its stated
 consequence is that every subject reference changes and each portal wipes its
@@ -367,6 +369,9 @@ amendment relies on is in T1 to T5. The reasons for the readings stay in the uns
 build list (section 5) and D-2, D-3 and D-5 live only here and in the notes until they are moved
 (review 4, section 5). Before that commit, D-2, D-3 and D-5 and the points the v5 notes list under
 "left for the CTO" need an owner or CTO answer.
+
+
+Records that are NOT withdrawn with this draft (they are kept beside the owner decisions and are not part of the ADR's accepted bytes): `docs/product/owner-decisions/ADR007_PREPRINCIPAL_ANSWER_SHEET_20261128.md` (the readings and their reasons) and `docs/product/owner-decisions/ADR007_PREPRINCIPAL_BUILD_LIST_20261128.md` (what has to be built, with the engineering choices the text leaves to the builder).
 
 ## Appendix: consistency checks
 

@@ -20,8 +20,8 @@ const holder = {
 };
 const other = { ...holder, userId: '20000000-0000-4000-8000-000000000099' };
 type Who = typeof holder;
-const ok = (who: Who = holder) => new Response(
-  JSON.stringify({ success: true, data: { principal: who, csrfToken: 'r'.repeat(43) } }),
+const ok = (who: Who = holder, csrfToken = 'r'.repeat(43)) => new Response(
+  JSON.stringify({ success: true, data: { principal: who, csrfToken } }),
   { status: 200, headers: { 'Content-Type': 'application/json' } },
 );
 const refused = (status: number) => new Response(status === 204 ? null : JSON.stringify({ success: false }), { status });
@@ -54,9 +54,14 @@ async function load() {
   return { webSession, client: getBffSessionClient(), backendApi };
 }
 
+/** The CSRF proof (`x-bp-csrf`) each API request carried, in send order. */
+let csrfSent: unknown[] = [];
+/** A session proof distinct from the sign-in's, as a rotation issues it. */
+const rotatedProof = 's'.repeat(43);
 /** API answers: each URL gets its queue of statuses (200 when exhausted). */
 function api(backendApi: Awaited<ReturnType<typeof load>>['backendApi'], statuses: Record<string, number[]>) {
   backendApi.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    csrfSent.push(config.headers.get('x-bp-csrf'));
     const status = statuses[config.url ?? '']?.shift() ?? 200;
     const response = { status, statusText: 'fixture', headers: { 'content-type': 'application/json' },
       data: { success: true, data: {} }, config };
@@ -73,6 +78,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   flushClientSessionData.mockClear();
+  csrfSent = [];
   assign = vi.fn();
   Object.defineProperty(window, 'location', { configurable: true, value: { pathname: '/dashboard', assign } });
   net = wire();
@@ -209,11 +215,10 @@ describe('verify: settled() and a second sign-in that starts the moment the firs
 });
 
 describe('verify (live client): a sign-in that starts while a refresh is on the wire', () => {
-  it('BROKEN (characterization): a mistyped step-up during a SUCCESSFUL refresh signs the valid session out', async () => {
+  it('fixed (was BROKEN): a mistyped step-up during a SUCCESSFUL refresh keeps the valid session, its new CSRF proof and the page', async () => {
     // A read's access expired (401); its refresh is on the wire and will succeed. Meanwhile a step-up re-auth
-    // (lib/auth/reauth.ts) is sent with a wrong password. The sign-in bumps the client epoch, so the refresh's 200 is
-    // discarded as `reauth_required`; the transport rejects the read as terminal; the handler waits for the sign-in,
-    // sees it replaced nothing and treats the answer as a revocation of the (valid) session.
+    // (lib/auth/reauth.ts) is sent with a wrong password and fails BEFORE the refresh answers. The sign-in moved the
+    // client epoch, but a sign-in that started is no revocation: the rotated session stands once the sign-in failed.
     const { client, backendApi } = await load();
     net.queues.login.push(() => ok());
     await client.login('t@school.test', 'pw');
@@ -225,13 +230,16 @@ describe('verify (live client): a sign-in that starts while a refresh is on the 
     await vi.waitFor(() => expect(net.count('refresh')).toBe(1));
     const stepUp = client.login('t@school.test', 'wrong'); // answered 401: invalid
     await expect(stepUp).resolves.toMatchObject({ ok: false, reason: 'invalid' });
-    refresh.release(ok()); // the rotation succeeded server-side
-    await read;
+    refresh.release(ok(holder, rotatedProof)); // the rotation succeeded server-side
+    await expect(read).resolves.toMatchObject({ status: 200 }); // replayed on the rotated cookie
     await new Promise((resolve) => setTimeout(resolve, 0));
-    // Judged wrong: nothing was revoked, yet the valid session is signed out and the page leaves for /auth.
-    expect(net.count('logout')).toBe(1);
-    expect(assign).toHaveBeenCalledWith('/auth');
-    expect(client.getState().kind).toBe('anonymous');
+    expect(net.count('logout')).toBe(0);
+    expect(assign).not.toHaveBeenCalled();
+    expect(flushClientSessionData).not.toHaveBeenCalled();
+    expect(client.getState()).toMatchObject({ kind: 'authenticated', principal: { userId: holder.userId } });
+    // The holder can still send a CSRF-protected request, with the proof the rotation issued.
+    await expect(backendApi.post('/notes', {})).resolves.toMatchObject({ status: 200 });
+    expect(csrfSent.at(-1)).toBe(rotatedProof);
   });
 });
 

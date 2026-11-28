@@ -16,20 +16,9 @@ import { SessionPurge } from "./session-purge";
 import { SignInFlight } from "./sign-in-flight";
 import { sessionFlag } from "./pending-logout";
 import { clearCsrfProof, getCsrfProof, setCsrfProof } from "./csrf-proof";
-import {
-  bffRequest,
-  newIntentId,
-  parseSessionStatus,
-  unavailableReasonFor,
-  type FetchLike,
-} from "./bff-session-http";
-import type {
-  BffLoginResult,
-  BffPrincipal,
-  BffRefreshOutcome,
-  BffRevocationOutcome,
-  BffSessionState,
-} from "./bff-session-types";
+import { sendRevocation } from "./session-revocation";
+import { newIntentId, parseSessionStatus, unavailableReasonFor, type FetchLike, type ParsedSessionStatus } from "./bff-session-http";
+import type { BffLoginResult, BffPrincipal, BffRefreshOutcome, BffRevocationOutcome, BffSessionState } from "./bff-session-types";
 import { purgeLocalPrivateState, type PurgeReason } from "./local-private-state";
 
 export interface BffSessionClientDeps {
@@ -47,6 +36,8 @@ export class BffSessionClient {
   #ending: Promise<BffRevocationOutcome> | null = null;
   /** Bumped by every local end of session; stale completions are discarded. */
   #epoch = 0;
+  /** Bumped only by a fence or a sign-out: unlike #epoch, a sign-in that starts does not move it. */
+  #ends = 0;
   #lastPrincipalId: string | null = null;
   readonly signIns = new SignInFlight(); // the one in flight, and how many replaced the session
 
@@ -89,6 +80,7 @@ export class BffSessionClient {
 
   async #fence(reason: PurgeReason): Promise<void> {
     this.#epoch += 1;
+    this.#ends += 1;
     clearCsrfProof();
     const prior = this.#lastPrincipalId;
     this.#lastPrincipalId = null;
@@ -186,10 +178,13 @@ export class BffSessionClient {
 
   async #refreshOnce(): Promise<BffRefreshOutcome> {
     const epoch = ++this.#epoch;
+    const ends = this.#ends;
+    const generation = this.signIns.generation();
     const result = await this.#core("refresh");
-    if (epoch !== this.#epoch) return "reauth_required";
+    const parsed = result.status === 200 ? parseSessionStatus(result.body) : null;
+    // A stale answer: a 200 has already rotated the cookie, so it is weighed, never read as a revocation.
+    if (epoch !== this.#epoch) return parsed ? this.#rotatedUnderSignIn(parsed, ends, generation) : "reauth_required";
     if (result.status === 200) {
-      const parsed = parseSessionStatus(result.body);
       if (parsed) {
         const committed = ++this.#epoch;
         const accepted = await this.#authenticated(parsed.principal, parsed.csrfToken, committed);
@@ -206,6 +201,18 @@ export class BffSessionClient {
     // REAUTH_REQUIRED, so the old cookie is never offered again.
     await this.#fence("reauth");
     return "reauth_required";
+  }
+
+  /**
+   * A rotation answered after a sign-in STARTED (only a sign-in, a fence or a sign-out moves #epoch). It is no
+   * revocation: the cookie is rotated and only its CSRF proof is missing. It stands once no sign-in is in flight,
+   * unless a sign-in replaced the session or a fence/sign-out ended it meanwhile (that session never comes back).
+   */
+  async #rotatedUnderSignIn(parsed: ParsedSessionStatus, ends: number, generation: number): Promise<BffRefreshOutcome> {
+    const ended = (): boolean => this.#ending !== null || ends !== this.#ends;
+    await this.signIns.settledUnless(ended);
+    if (ended() || generation !== this.signIns.generation()) return "reauth_required";
+    return await this.#authenticated(parsed.principal, parsed.csrfToken, ++this.#epoch) ? "refreshed" : "reauth_required";
   }
 
   /** Revoke the exact session; reconcile one lost response and purge locally. */
@@ -236,6 +243,7 @@ export class BffSessionClient {
     // Let rotation settle before revoking the handle it may have issued.
     if (this.#refreshing) await this.#refreshing.catch(() => undefined);
     this.#epoch += 1;
+    this.#ends += 1;
     this.#set({ kind: "anonymous" });
     // Until the server confirms, the next load completes the logout first.
     this.deps.pendingLogout.set(true);
@@ -251,24 +259,11 @@ export class BffSessionClient {
         return gone ? "revoked" : "unconfirmed";
       }
     }
-    let outcome: BffRevocationOutcome = "unconfirmed";
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const result = await bffRequest(this.deps.fetch, {
-        method: "POST",
-        path,
-        csrf: true,
-        body: intentId ? { intent_id: intentId } : undefined,
-        idempotencyKey: intentId,
-      });
-      if (result.status === 0) continue;
-      if (path === "/revoke-all" && (result.status === 404 || result.status === 501)) {
-        this.deps.pendingLogout.set(false);
-        this.#set(priorState);
-        return "disabled";
-      }
-      // 2xx revoked; 401 means the session is already gone (reconciled).
-      if ((result.status >= 200 && result.status < 300) || result.status === 401) outcome = "revoked";
-      break;
+    const outcome = await sendRevocation(this.deps.fetch, path, intentId);
+    if (outcome === "disabled") {
+      this.deps.pendingLogout.set(false);
+      this.#set(priorState);
+      return "disabled";
     }
     if (outcome === "revoked") this.deps.pendingLogout.set(false);
     await this.#fence(path === "/logout" ? "logout" : "revoked");

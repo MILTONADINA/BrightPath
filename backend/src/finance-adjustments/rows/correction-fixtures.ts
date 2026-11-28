@@ -86,8 +86,20 @@ export function settlementLockCall(prisma: {
 export function correctionPrisma(approved: bigint[] = [], amount = 150000n) {
   const prisma = prismaMock();
   prisma.$queryRaw.mockResolvedValue(lockedSource(amount));
-  prisma.ledger_corrections.findMany.mockResolvedValue(
-    approved.map((a) => ({ amount_minor: a })),
+  prisma.ledger_corrections.aggregate.mockResolvedValue(
+    approvedAggregate(approved),
   );
   return prisma;
+}
+
+/** The database aggregate of the given approved correction amounts. */
+export function approvedAggregate(approved: bigint[]) {
+  return {
+    _count: { _all: approved.length },
+    _sum: {
+      amount_minor: approved.length
+        ? approved.reduce((acc, a) => acc + a, 0n)
+        : null,
+    },
+  };
 }

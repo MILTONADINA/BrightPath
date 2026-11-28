@@ -182,3 +182,18 @@ describe('LmsVideoParticipation US-72.3', () => {
       expect(fn).not.toHaveBeenCalled();
   });
 });
+
+describe('LmsVideoParticipation FR-003 read audit counts what it releases (INV-TRUTH-004)', () => {
+  it('FR-003: the READ audit records the rows released on this page, not the look-ahead row, and the cursor says more exist', async () => {
+    const t = build(rows(150));
+    const page = await t.service.list(actor(), LESSON, { limit: 100 });
+    expect(page.items).toHaveLength(100);
+    expect(page.next_cursor).not.toBeNull();
+    expect(t.audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'READ',
+        changes: { count: 100 },
+      }),
+    );
+  });
+});

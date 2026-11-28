@@ -25,6 +25,7 @@ import {
 } from './cohort-export-snapshot.helper';
 import {
   addSeconds,
+  boundCohortRowCount,
   currentlyHoldsCapability,
   failExportJob,
   finalizeGeneration,
@@ -166,7 +167,7 @@ export class CohortExportGenerationService {
       processFailed: false,
       sourceChanged: !check.ok,
       rowCap: job.row_limit,
-      cohortRowCount: job.cohort_row_count ?? members.length,
+      cohortRowCount: await boundCohortRowCount(this.prisma, job),
       renderedRowCount: rendered.row_count,
       artifactDigest:
         rendered.bytes.length <= job.byte_limit ? rendered.digest : null,

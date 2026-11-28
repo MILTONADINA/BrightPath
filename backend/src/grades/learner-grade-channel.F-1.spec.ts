@@ -11,8 +11,9 @@
  * Part 1 is a census that fails when such a reader keys on `verified_at` or
  * reads the legacy grades table for a learner-only session, when a
  * learner-admitting GPA route lacks the guard, or when a learner-directed
- * grade notification sends without the academic-publication gate (the
- * follow-ups).
+ * grade notification sends without the academic-publication gate, or when
+ * the data-subject export reads legacy grades around its publication filter
+ * (the follow-ups).
  * Part 2 runs the readers over an in-memory grades table that applies every
  * predicate.
  */
@@ -405,6 +406,28 @@ describe('F-1 census: no learner-reachable legacy grade reader keys on verified_
       .map((file) => relative(SRC, file));
     // NotificationService only delegates to NotificationTriggersService.
     expect(callers).toEqual(['notifications/notification.service.ts']);
+  });
+
+  it('the data-subject export reads legacy grades only through the publication filter (FR-014 follow-up)', () => {
+    // A new export path that returns legacy grade rows to the subject without
+    // readExportableGrades (which withholds unpublished ones) fails here.
+    const readers = sourceFiles(join(SRC, 'gdpr'))
+      .filter((file) =>
+        /\bgrades\.find|FROM\s+grades\b|JOIN\s+grades\b/.test(
+          stripComments(readFileSync(file, 'utf8')),
+        ),
+      )
+      .map((file) => relative(SRC, file));
+    expect(readers).toEqual(['gdpr/gdpr-export-grades.helper.ts']);
+    const exporter = stripComments(
+      readFileSync(join(SRC, 'gdpr/gdpr-data.service.ts'), 'utf8'),
+    );
+    expect(exporter).toContain('readExportableGrades(');
+    const filter = stripComments(
+      readFileSync(join(SRC, 'gdpr/gdpr-export-grades.helper.ts'), 'utf8'),
+    );
+    expect(filter).toContain('learnerPublishedGradeKeys(');
+    expect(filter).not.toMatch(/verified_at|is_published|'released'/);
   });
 
   it('the learner publication gate and its coverage name no legacy release fact', () => {

@@ -15,8 +15,13 @@ Emulator results and what is still open are in
 - The runner UNINSTALLS `school.brightpath.brightpath` before each item. Any
   BrightPath app data on the phone is erased. Nothing else on the phone is
   touched. The PIN steps of D2 never run on a phone (they would change your
-  own screen lock); you change the lock by hand (the "D2 lock change" row in
-  section 4).
+  own screen lock).
+- **Do NOT do the "D2 lock change" on a personal phone.** Setting the screen
+  lock to None erases the enrolled fingerprints and face data and resets
+  lock-bound credentials (wallet cards, passkeys). That step is only for a
+  dedicated test phone with no personal data, the same phone D4 needs. On a
+  personal phone record it as NOT RUN (the owner declined it on 2026-11-27 for
+  this reason; the step passed on the emulator).
 - Every token is synthetic and generated per run; the provider and the
   backend are in-process fakes inside the test app, so the phone makes no
   request to any server, hosted or local. No account, password or `.env` file
@@ -82,15 +87,15 @@ Each command appends to `$EV/SUMMARY.txt` and writes one log per phase
 | --- | --- | --- |
 | D1 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d1` | `phase d1-login rc=0 :: ... All tests passed!`, the same for `d1-restart` and `d1-logout`; every `ADR012-DEVICE` line shows `brightpath_violations=0 third_party_sdk_jwt_files=0`; every `host scan` line shows `logcat jwt_shaped=0 synthetic_refresh=0` and `dropbox(crash/anr) jwt_shaped=0 synthetic_refresh=0`. On the emulator D1 failed on `third_party_sdk_jwt_files=1` (Firebase Installations) until Firebase was gated on the release profile admitting push (`03f0cd43be`); the re-run passes (`third_party_hits=[]`, root pull `of_which_firebase_installation=0`). On a rooted phone the root pull must also show `of_which_firebase_installation=0`. Build from `03f0cd43be` or later, and do not pass a `BP_PUSH_PROVIDER_PROFILE` define: no profile admits push. |
 | D2 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d2` | `phase d2-rotate-kill rc=<non-zero>` (expected: the app kills itself after the provider rotated and before the persist; the emulator reported `rc=79`), then `phase d2-after-kill rc=0 :: All tests passed!` with `brightpath_violations=0 ... posts=0 retained=1`, then `phase d2-verify rc=0` with `entry_readable=true generation_kept=true`. `o10_delivered=false` is the honest O10 state: the O10 leg of D2 is open, so D2 as a whole cannot pass until it is built (or the profile's RPO counts the loss). |
-| D2 lock change | Change the screen lock by hand: Settings > Lock screen and AOD > Screen lock type > None (confirm your PIN), then run `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV phase:d2-verify`; set your PIN again, run the same command once more | Both runs: `rc=0 :: All tests passed!`, `entry_readable=true`, `db_opened=true`, `brightpath_violations=0`. A run that reports a typed failure instead of a crash is still fail-closed; a crash, a plaintext hit or `queue_rows=0` is a FAIL. |
+| D2 lock change (DEDICATED TEST PHONE ONLY: it erases biometrics and lock-bound credentials) | Change the screen lock by hand: Settings > Lock screen and AOD > Screen lock type > None (confirm your PIN), then run `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV phase:d2-verify`; set your PIN again, run the same command once more | Both runs: `rc=0 :: All tests passed!`, `entry_readable=true`, `db_opened=true`, `brightpath_violations=0`. A run that reports a typed failure instead of a crash is still fail-closed; a crash, a plaintext hit or `queue_rows=0` is a FAIL. |
 | D3 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d3` | `phase d3-after-reinstall rc=0 :: All tests passed!` with `leftover_secure_keys=0 db_survived=false phase_state_survived=false reinstall_purge=true entry=false queue_rows=0`; the `allowBackup flag count:` line shows `0` and `bmgr backupnow` does not report a successful backup of the package. |
 | D5 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d5` | On the unrooted S23: `root SKIPPED`, then `phase d5-extract rc=0` with `same_uid_read=true` and equal hash prefixes (code running as the app UID reads the refresh token; that is the T3 residual risk). The revocation leg prints `NOT RUN`: D5 stays open. |
 | D6 | `bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV d6` | `d6-a-offline rc=0` with `discarded=false a_rows_kept=1`; `d6-b-signin rc=0` with `b_sees_unsynced=0 sent_before_own=0 sent_own=1 posts=1 a_rows_kept=1 brightpath_violations=0`; `d6-a-again rc=0` with `a_rows_kept=1`. `o10_delivered=false` means A's work is retained but not delivered: the O10 leg of D6 is open (see the evidence record). |
 | D4 | `bash apps/flutter/tool/adr012_device_tier.sh <serial> $EV d4` | `phase d4 rc=0 :: All tests passed!` and one line `ADR012-DEVICE d4 security_level=<value> sdk=<n> strongbox_feature=<0\|1> persisted_refresh=<true\|false> proxy_key=false refusal=<none\|keyHardwareNotAdmitted>`. The phase passes only when the level and the outcome agree with owner decision O4: `strongbox`, `trusted_environment` or `secure_hardware_unspecified` with `persisted_refresh=true refusal=none`; `software` or `unknown` with `persisted_refresh=false refusal=keyHardwareNotAdmitted`. No root and no lock change. The S23 is not a low-end device; its result is information, not the D4 cohort evidence. |
 
 All of D1 to D6 in one go (about 11 phases):
-`bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV all`, then do the
-manual D2 lock change above.
+`bash apps/flutter/tool/adr012_device_tier.sh $S23 $EV all`. Do the manual D2
+lock change only on a dedicated test phone (see "Read this first").
 
 ## 5. Where the evidence lands
 

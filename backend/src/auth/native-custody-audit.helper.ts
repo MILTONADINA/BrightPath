@@ -29,7 +29,10 @@ export type NativeCustodyActor =
   | 'NATIVE_SESSION_HOLDER'
   | 'CAPABILITY_PRESENTER'
   | 'SESSION_OWNER'
-  | 'IDENTITY_PROVIDER';
+  | 'IDENTITY_PROVIDER'
+  /** Session ends outside the native routes (native-custody-session-end.helper). */
+  | 'TENANT_ADMINISTRATOR'
+  | 'SERVER_POLICY';
 
 export interface NativeCustodyFact {
   readonly event: NativeCustodyEvent;

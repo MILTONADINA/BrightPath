@@ -471,6 +471,7 @@ export class WebNativeSessionService {
         {
           tenantId,
           transactionClient: true,
+          custodyActor: 'SESSION_OWNER',
         },
       );
       const outcome = await revokeAllBffSessionsInTransaction(

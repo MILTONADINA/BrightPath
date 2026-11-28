@@ -6,7 +6,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { terminateOtherSessions } from './security-session-termination.helper';
+import {
+  terminateOtherSessions,
+  terminateOtherSessionsByToken,
+} from './security-session-termination.helper';
+import { recordNativeSessionEnds } from '../auth/native-custody-session-end.helper';
 import { revokeAllUserSessions } from '../auth/session-tracking.helper';
 import {
   fetchActiveSessionPage,
@@ -38,9 +42,17 @@ export class SecuritySessionsService {
       );
     }
     const endedAt = new Date();
-    await this.prisma.user_sessions.updateMany({
-      where: { user_id: userId, session_token: session.session_token },
-      data: { is_active: false, ended_at: endedAt },
+    // ADR-012 F18: the end and its custody row commit or roll back together.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user_sessions.updateMany({
+        where: { user_id: userId, session_token: session.session_token },
+        data: { is_active: false, ended_at: endedAt },
+      });
+      await recordNativeSessionEnds(tx, {
+        userId,
+        endedAt,
+        actor: 'SESSION_OWNER',
+      });
     });
     return this.prisma.user_sessions.findFirst({
       where: { id: sessionId, user_id: userId },
@@ -66,22 +78,21 @@ export class SecuritySessionsService {
   }
 
   /** Keep one session alive by its Supabase session_id claim (session_token). */
-  async executeTerminateAllOtherSessionsByToken(
+  executeTerminateAllOtherSessionsByToken(
     userId: string,
     currentSessionToken: string,
   ) {
-    return this.prisma.user_sessions.updateMany({
-      where: {
-        user_id: userId,
-        session_token: { not: currentSessionToken },
-        is_active: true,
-      },
-      data: { is_active: false, ended_at: new Date() },
-    });
+    return terminateOtherSessionsByToken(
+      this.prisma,
+      userId,
+      currentSessionToken,
+    );
   }
 
   async terminateAllSessions(userId: string) {
-    return revokeAllUserSessions(this.prisma, userId);
+    return revokeAllUserSessions(this.prisma, userId, {
+      custodyActor: 'SESSION_OWNER',
+    });
   }
 
   async fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {

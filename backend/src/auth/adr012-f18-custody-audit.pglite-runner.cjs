@@ -313,6 +313,36 @@ async function main() {
     await pg.exec(`
       INSERT INTO auth.users (id, email) VALUES ('${ADMIN}', 'f18-admin@example.test');
       INSERT INTO public.profiles (id, tenant_id) VALUES ('${ADMIN}', '${TENANT}'), ('${USER}', '${TENANT}');`);
+    // The same model methods on the root client and on a transaction client
+    // (2026-11-28 follow-up: the routes now end the session inside
+    // $transaction, so the transaction client needs them too).
+    const securitySessions = (conn) => ({
+      findFirst: async ({ where: w }) =>
+        (await conn.query('SELECT * FROM public.user_sessions WHERE id = $1 AND user_id = $2', [w.id, w.user_id])).rows[0] ?? null,
+      updateMany: async ({ where: w, data }) => {
+        const values = [data.is_active, data.ended_at, w.user_id];
+        let sql = 'UPDATE public.user_sessions SET is_active = $1, ended_at = $2 WHERE user_id = $3';
+        if (w.tenant_id) sql += ` AND tenant_id = $${values.push(w.tenant_id)}`;
+        if (w.id?.in) sql += ` AND id = ANY($${values.push(w.id.in)}::uuid[])`;
+        if (w.id?.not) sql += ` AND id <> $${values.push(w.id.not)}::uuid`;
+        if (typeof w.session_token === 'string') sql += ` AND session_token = $${values.push(w.session_token)}`;
+        if (w.session_token?.not) sql += ` AND session_token <> $${values.push(w.session_token.not)}`;
+        if (w.is_active === true) sql += ' AND is_active = true';
+        const result = await conn.query(sql, values);
+        if (inject && inject(sql)) {
+          inject = null;
+          throw injected();
+        }
+        return { count: result.affectedRows ?? 0 };
+      },
+      // revokeAllUserSessions writes its logout-all cutoff row with create.
+      create: async ({ data }) =>
+        (await conn.query(
+          `INSERT INTO public.user_sessions (user_id, tenant_id, session_token, expires_at, is_active, ended_at)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+          [data.user_id, data.tenant_id, data.session_token, data.expires_at, data.is_active, data.ended_at],
+        )).rows[0],
+    });
     const securityDb = {
       ...db,
       profiles: {
@@ -321,19 +351,8 @@ async function main() {
         findFirst: async ({ where: w }) =>
           (await pg.query('SELECT organization_id FROM public.profiles WHERE id = $1 AND tenant_id = $2', [w.id, w.tenant_id])).rows[0] ?? null,
       },
-      user_sessions: {
-        findFirst: async ({ where: w }) =>
-          (await pg.query('SELECT * FROM public.user_sessions WHERE id = $1 AND user_id = $2', [w.id, w.user_id])).rows[0] ?? null,
-        updateMany: async ({ where: w, data }) => {
-          const values = [data.is_active, data.ended_at, w.user_id];
-          let sql = 'UPDATE public.user_sessions SET is_active = $1, ended_at = $2 WHERE user_id = $3';
-          if (w.tenant_id) sql += ` AND tenant_id = $${values.push(w.tenant_id)}`;
-          if (w.id?.in) sql += ` AND id = ANY($${values.push(w.id.in)}::uuid[])`;
-          if (w.session_token) sql += ` AND session_token = $${values.push(w.session_token)}`;
-          if (w.is_active === true) sql += ' AND is_active = true';
-          return { count: (await pg.query(sql, values)).affectedRows ?? 0 };
-        },
-      },
+      user_sessions: securitySessions(pg),
+      $transaction: (fn) => pg.transaction((tx) => fn({ ...shim(tx), user_sessions: securitySessions(tx) })),
     };
     const routes = {
       adminDeviceRevoke: (sessionId) =>

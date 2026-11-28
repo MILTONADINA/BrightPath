@@ -15,8 +15,16 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('session termination — identifier kinds are not interchangeable', () => {
   const makePrisma = () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+    // ADR-012 F18: the end runs in a transaction with its custody row.
+    const client: Record<string, unknown> = {
+      user_sessions: { updateMany },
+      $executeRaw: jest.fn().mockResolvedValue(0),
+    };
+    client.$transaction = jest.fn((work: (tx: unknown) => unknown) =>
+      work(client),
+    );
     return {
-      prisma: { user_sessions: { updateMany } } as unknown as PrismaService,
+      prisma: client as unknown as PrismaService,
       updateMany,
     };
   };

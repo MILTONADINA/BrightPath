@@ -255,6 +255,7 @@ export async function deprovisionProfile(
           ...(globallyDisabled ? {} : { tenantId }),
           now,
           transactionClient: true,
+          custodyActor: 'SERVER_POLICY',
         });
       }
       return { globallyDisabled };

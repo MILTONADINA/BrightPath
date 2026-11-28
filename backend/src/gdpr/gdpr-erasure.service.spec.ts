@@ -405,6 +405,8 @@ describe('GdprErasureService', () => {
 
   it('revokes processing consent and appends legal-history withdrawals', async () => {
     prisma.$executeRaw
+      .mockResolvedValueOnce(0) // ADR-012 F18 custody rows (this tenant's sessions)
+      .mockResolvedValueOnce(0) // ADR-012 F18 custody rows (other tenants' sessions)
       .mockResolvedValueOnce(0) // auth.sessions deletion
       .mockResolvedValueOnce(1) // boarding_house_allocations vacate (canonical release)
       .mockResolvedValueOnce(2) // active data-processing rows (this tenant)
@@ -420,13 +422,16 @@ describe('GdprErasureService', () => {
       APPROVED_CASE_ID,
     );
 
-    // Six raw statements: auth.sessions, the boarding-HOUSE vacate, and the
+    // Eight raw statements: the ADR-012 F18 custody rows of both session
+    // passes, auth.sessions, the boarding-HOUSE vacate, and the
     // consent revocation twice — the counted tenant pass and, because this
     // identity has no grant left anywhere, the uncounted other-tenant pass
     // (INV-TENANCY-001, class IDENTITY_LIFECYCLE).
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(6);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(8);
+    for (const [arg] of prisma.$executeRaw.mock.calls.slice(0, 2))
+      expect(String(arg.sql)).toContain('native_session_custody_events');
     const sql = prisma.$executeRaw.mock.calls
-      .slice(2)
+      .slice(4)
       .map(([arg]: any[]) => arg.strings.join(' '))
       .join('\n');
     expect(sql).toContain('UPDATE data_processing_consents');

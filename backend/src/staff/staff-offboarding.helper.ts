@@ -327,6 +327,7 @@ export async function fenceStaffExit(
           ...(globallyDisabled ? {} : { tenantId }),
           now,
           transactionClient: true,
+          custodyActor: 'SERVER_POLICY',
         });
         sessions = scope.tenantWide ? 'revoked' : 'none';
       }

@@ -28,7 +28,10 @@ import { revokeIdentityInvitation } from './identity-invitation-revoke.helper';
  */
 
 const REPO = resolve(__dirname, '../../..');
-const WORKER = join(REPO, 'supabase/migrations/tests/fixtures/pglite-query-worker.mjs');
+const WORKER = join(
+  REPO,
+  'supabase/migrations/tests/fixtures/pglite-query-worker.mjs',
+);
 const MIGRATIONS = join(REPO, 'supabase/migrations');
 const INDEX = 'identity_invitations_revoke_intent_key';
 
@@ -44,7 +47,10 @@ const INTENT = '99999999-9999-4999-8999-999999999999';
 
 function invitationsDdl(): string {
   const source = readFileSync(
-    join(MIGRATIONS, '20261110124421_21_identity_relationships_invitations.sql'),
+    join(
+      MIGRATIONS,
+      '20261110124421_21_identity_relationships_invitations.sql',
+    ),
     'utf8',
   );
   const ddl =
@@ -55,7 +61,10 @@ function invitationsDdl(): string {
   return ddl[0];
 }
 const UNIQUE_MIGRATION = readFileSync(
-  join(MIGRATIONS, '20261127120000_identity_invitations_revoke_intent_unique.sql'),
+  join(
+    MIGRATIONS,
+    '20261127120000_identity_invitations_revoke_intent_unique.sql',
+  ),
   'utf8',
 );
 
@@ -89,12 +98,19 @@ type Row = Record<string, unknown>;
 class PgWorker {
   private readonly child: ChildProcessWithoutNullStreams;
   private next = 0;
-  private readonly waiting = new Map<number, { ok: (r: Row[]) => void; fail: (e: Error) => void }>();
+  private readonly waiting = new Map<
+    number,
+    { ok: (r: Row[]) => void; fail: (e: Error) => void }
+  >();
 
   constructor() {
     this.child = spawn(process.execPath, [WORKER], { cwd: REPO });
     createInterface({ input: this.child.stdout }).on('line', (line) => {
-      const reply = JSON.parse(line) as { id: number; rows?: Row[]; error?: string };
+      const reply = JSON.parse(line) as {
+        id: number;
+        rows?: Row[];
+        error?: string;
+      };
       const waiter = this.waiting.get(reply.id);
       this.waiting.delete(reply.id);
       if (reply.error) waiter?.fail(new Error(reply.error));
@@ -102,7 +118,11 @@ class PgWorker {
     });
   }
 
-  send(kind: 'exec' | 'query', sql: string, params: unknown[] = []): Promise<Row[]> {
+  send(
+    kind: 'exec' | 'query',
+    sql: string,
+    params: unknown[] = [],
+  ): Promise<Row[]> {
     const id = (this.next += 1);
     return new Promise((ok, fail) => {
       this.waiting.set(id, { ok, fail });
@@ -143,7 +163,8 @@ const value = (v: unknown) => (v instanceof Date ? v.toISOString() : v);
 
 function asPrismaError(error: unknown): unknown {
   const message = error instanceof Error ? error.message : String(error);
-  if (!/duplicate key value violates unique constraint/.test(message)) return error;
+  if (!/duplicate key value violates unique constraint/.test(message))
+    return error;
   return new Prisma.PrismaClientKnownRequestError(message, {
     code: 'P2002',
     clientVersion: Prisma.prismaVersion.client,
@@ -156,7 +177,13 @@ function pgPrisma(db: PgWorker, faults: { staleSpentLookup?: boolean } = {}) {
   const tx = {
     $executeRaw: async () => 1, // the advisory lock: one connection, nothing to wait on
     identity_invitations: {
-      findFirst: async ({ where, select }: { where: Row; select: Record<string, true> }) => {
+      findFirst: async ({
+        where,
+        select,
+      }: {
+        where: Row;
+        select: Record<string, true>;
+      }) => {
         // The lookup ran before the other session committed: it saw nothing.
         if (faults.staleSpentLookup && 'NOT' in where) return null;
         const params: unknown[] = [];
@@ -167,7 +194,8 @@ function pgPrisma(db: PgWorker, faults: { staleSpentLookup?: boolean } = {}) {
           params,
         );
         const row = rows[0];
-        if (row && typeof row.expires_at === 'string') row.expires_at = new Date(row.expires_at);
+        if (row && typeof row.expires_at === 'string')
+          row.expires_at = new Date(row.expires_at);
         return row ?? null;
       },
       updateMany: async ({ where, data }: { where: Row; data: Row }) => {
@@ -193,7 +221,9 @@ function pgPrisma(db: PgWorker, faults: { staleSpentLookup?: boolean } = {}) {
         await db.send(
           'query',
           `INSERT INTO public.audit_logs (${keys.join(', ')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')})`,
-          Object.values(data).map((v) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : v)),
+          Object.values(data).map((v) =>
+            typeof v === 'object' && v !== null ? JSON.stringify(v) : v,
+          ),
         );
         return {};
       },
@@ -247,7 +277,9 @@ describe('G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database'
       [INTENT],
     );
   const audits = async () =>
-    (await db.send('query', 'SELECT count(*)::int AS n FROM public.audit_logs'))[0].n;
+    (
+      await db.send('query', 'SELECT count(*)::int AS n FROM public.audit_logs')
+    )[0].n;
 
   it('the database refuses a second invitation bound to the same tenant revoke intent', async () => {
     await db.send('exec', schema(true));
@@ -256,7 +288,9 @@ describe('G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database'
       `duplicate key value violates unique constraint "${INDEX}"`,
     );
     // Per tenant: the same intent value in another tenant is not a reuse.
-    await expect(db.send('exec', bindElsewhere(INV_OTHER))).resolves.toEqual([]);
+    await expect(db.send('exec', bindElsewhere(INV_OTHER))).resolves.toEqual(
+      [],
+    );
     await expect(holders()).resolves.toEqual([
       { id: INV_A, state: 'revoked', version: 4 },
       { id: INV_OTHER, state: 'revoked', version: 4 },
@@ -273,7 +307,9 @@ describe('G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database'
       version: 4,
     });
     await expect(revoke(INV_A)).resolves.toEqual(first);
-    await expect(holders()).resolves.toEqual([{ id: INV_A, state: 'revoked', version: 4 }]);
+    await expect(holders()).resolves.toEqual([
+      { id: INV_A, state: 'revoked', version: 4 },
+    ]);
     await expect(audits()).resolves.toBe(1);
   });
 
@@ -283,27 +319,102 @@ describe('G4.3 BP-INVITATION-REVOKE-001 revoke intent is unique at the database'
     await expect(revoke(INV_B)).rejects.toMatchObject({
       code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
     });
-    await expect(holders()).resolves.toEqual([{ id: INV_A, state: 'revoked', version: 4 }]);
+    await expect(holders()).resolves.toEqual([
+      { id: INV_A, state: 'revoked', version: 4 },
+    ]);
     await expect(audits()).resolves.toBe(1);
   });
 
   it('a lookup that missed a concurrent binding is stopped by the index, answered as a reused key, and writes nothing', async () => {
     await db.send('exec', schema(true));
     await db.send('exec', bindElsewhere(INV_A)); // the lock-skipping session commits
-    await expect(revoke(INV_B, { staleSpentLookup: true })).rejects.toMatchObject({
+    await expect(
+      revoke(INV_B, { staleSpentLookup: true }),
+    ).rejects.toMatchObject({
       code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
     });
-    await expect(holders()).resolves.toEqual([{ id: INV_A, state: 'revoked', version: 4 }]);
+    await expect(holders()).resolves.toEqual([
+      { id: INV_A, state: 'revoked', version: 4 },
+    ]);
     await expect(
-      db.send('query', 'SELECT state, version FROM public.identity_invitations WHERE id = $1', [INV_B]),
+      db.send(
+        'query',
+        'SELECT state, version FROM public.identity_invitations WHERE id = $1',
+        [INV_B],
+      ),
     ).resolves.toEqual([{ state: 'pending', version: 3 }]);
     await expect(audits()).resolves.toBe(0);
+  });
+
+  // Verifier additions (2026-11-28): partiality, a duplicate INSERT, and the
+  // migration's behaviour on pre-existing duplicates (fail loudly, delete nothing).
+  it('the index is partial: any number of rows with no revoke intent coexist', async () => {
+    await db.send('exec', schema(true));
+    await expect(
+      db.send(
+        'query',
+        `SELECT count(*)::int AS n FROM public.identity_invitations
+          WHERE tenant_id = $1 AND revoke_intent_id IS NULL`,
+        [TENANT],
+      ),
+    ).resolves.toEqual([{ n: 2 }]);
+    await expect(
+      db.send(
+        'query',
+        `SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = $1`,
+        [INDEX],
+      ),
+    ).resolves.toEqual([
+      {
+        indexdef: `CREATE UNIQUE INDEX ${INDEX} ON public.identity_invitations USING btree (tenant_id, revoke_intent_id) WHERE (revoke_intent_id IS NOT NULL)`,
+      },
+    ]);
+  });
+
+  it('a duplicate INSERT carrying a spent (tenant, revoke intent) is refused', async () => {
+    await db.send('exec', schema(true));
+    await db.send('exec', bindElsewhere(INV_A));
+    const dupe = pending('dddddddd-dddd-4ddd-8ddd-dddddddddddd', TENANT, ORG, 4)
+      .replace(
+        'issue_intent_id, request_digest, version)',
+        'issue_intent_id, request_digest, version, revoke_intent_id)',
+      )
+      .replace(
+        `'${'e'.repeat(64)}', 3);`,
+        `'${'e'.repeat(64)}', 3, '${INTENT}');`,
+      );
+    expect(dupe).toContain(INTENT);
+    await expect(db.send('exec', dupe)).rejects.toThrow(
+      `duplicate key value violates unique constraint "${INDEX}"`,
+    );
+    await expect(holders()).resolves.toEqual([
+      { id: INV_A, state: 'revoked', version: 4 },
+    ]);
+  });
+
+  it('on pre-existing duplicates the migration fails loudly and deletes nothing', async () => {
+    await db.send('exec', schema(false));
+    await db.send('exec', bindElsewhere(INV_A));
+    await db.send('exec', bindElsewhere(INV_B));
+    await expect(db.send('exec', UNIQUE_MIGRATION)).rejects.toThrow(
+      /could not create unique index/,
+    );
+    expect((await holders()).map((row) => row.id)).toEqual([INV_A, INV_B]);
+    await expect(
+      db.send(
+        'query',
+        `SELECT count(*)::int AS n FROM pg_indexes WHERE indexname = $1`,
+        [INDEX],
+      ),
+    ).resolves.toEqual([{ n: 0 }]);
   });
 
   it('control: without the migration the same race spends one intent on two invitations', async () => {
     await db.send('exec', schema(false));
     await db.send('exec', bindElsewhere(INV_A));
-    await expect(revoke(INV_B, { staleSpentLookup: true })).resolves.toMatchObject({
+    await expect(
+      revoke(INV_B, { staleSpentLookup: true }),
+    ).resolves.toMatchObject({
       id: INV_B,
       state: 'revoked',
     });

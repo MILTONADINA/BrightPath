@@ -106,6 +106,43 @@ describe("G5.8 sign-out retires the legacy service worker", () => {
     expect(browser.registered.has("other")).toBe(true);
   });
 
+  it("a failing unregister neither blocks sign-out nor leaves the user signed in, and caches are still purged", async () => {
+    // Verifier addition (2026-11-28): unregister() rejects for the legacy worker.
+    browser.legacy.unregister.mockImplementation(async () => {
+      browser.events.push("unregister:legacy:rejected");
+      throw new Error("InvalidStateError");
+    });
+    const queryClient = { clear: vi.fn() };
+    const tab = createBffSessionClient({
+      fetch: fakeServer(),
+      purge: (reason, owner) => purgeLocalPrivateState({ reason, ownerUserId: owner, queryClient }),
+      pendingLogout: { get: () => false, set: () => undefined },
+    });
+    await tab.login("a@school.test", "pw");
+    expect(tab.getState().kind).toBe("authenticated");
+
+    await expect(tab.logout()).resolves.toBe("revoked");
+
+    expect(tab.getState().kind).toBe("anonymous");
+    expect(browser.legacy.unregister).toHaveBeenCalledTimes(1);
+    expect(browser.events.indexOf("unregister:legacy:rejected")).toBeLessThan(
+      browser.events.findIndex((event) => event.startsWith("delete:")),
+    );
+    expect(browser.live.size).toBe(0);
+    expect(queryClient.clear).toHaveBeenCalled();
+  });
+
+  it("a rejecting getRegistrations() does not stop the cache purge", async () => {
+    browser.container.getRegistrations.mockImplementation(async () => {
+      throw new Error("SecurityError");
+    });
+    const report = await purgeLocalPrivateState({ reason: "logout", ownerUserId: USER_A, queryClient: { clear: vi.fn() } });
+
+    expect(browser.container.getRegistrations).toHaveBeenCalledTimes(1);
+    expect(report.deletedCaches.slice().sort()).toEqual(["brightpath-runtime", "brightpath-v1"]);
+    expect(browser.live.size).toBe(0);
+  });
+
   it("the purge still deletes every cache and reports them when no worker API exists", async () => {
     Reflect.deleteProperty(navigator, "serviceWorker");
     const report = await purgeLocalPrivateState({ reason: "logout", ownerUserId: USER_A, queryClient: { clear: vi.fn() } });

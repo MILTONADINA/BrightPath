@@ -130,13 +130,3 @@ export function preloadCriticalResources(urls: string[]) {
   });
 }
 
-// Utility: Set/get with expiry using secure storage
-export async function setWithExpiry(key: string, value: unknown, ttlMs: number) {
-  const { secureStorage } = await import('./secure-storage');
-  await secureStorage.setItem(key, value, ttlMs / 60000); // Convert ms to minutes
-}
-
-export async function getWithExpiry(key: string) {
-  const { secureStorage } = await import('./secure-storage');
-  return await secureStorage.getItem(key);
-}

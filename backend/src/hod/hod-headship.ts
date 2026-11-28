@@ -25,6 +25,7 @@ import {
   scopeCoversOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import { assertGradeVerifyCapability } from './hod-grade-verify-capability.helper';
 
 /**
  * Object-level authorization for HOD department/grade writes.
@@ -392,6 +393,9 @@ export async function assertCanVerifyGrades(
       'You can only verify grades for a department you head',
     );
   }
+  // The capability grants the right; headship, a delegation or a privileged
+  // role row below only narrows which department's grades (feature 13 FR-002).
+  await assertGradeVerifyCapability(prisma, tenantId, userId, departmentIds);
   for (const departmentId of departmentIds) {
     await assertDepartmentPermission(
       prisma,

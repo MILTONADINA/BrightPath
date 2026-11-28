@@ -3435,7 +3435,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Redacted subscriptions and next_cursor"
+            "description": "Redacted subscriptions and next_cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookSubscriptionPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -3644,7 +3673,36 @@
         },
         "responses": {
           "200": {
-            "description": "Updated, redacted view"
+            "description": "Updated, redacted view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookSubscriptionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -3713,7 +3771,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Revoked with the count of cancelled deliveries"
+            "description": "Revoked with the count of cancelled deliveries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookRevocationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21189,7 +21276,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Delegable set; empty when the caller cannot issue"
+            "description": "Delegable set; empty when the caller cannot issue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalDelegableSetView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21228,7 +21344,36 @@
         },
         "responses": {
           "201": {
-            "description": "Grant with provenance and a separate delivery state"
+            "description": "Grant with provenance and a separate delivery state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalIssuedGrantView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21298,7 +21443,36 @@
         ],
         "responses": {
           "200": {
-            "description": "One page of grants"
+            "description": "One page of grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalGrantPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21492,7 +21666,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Grant status and delivery states"
+            "description": "Grant status and delivery states",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalGrantDeliveriesView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21531,7 +21734,36 @@
         },
         "responses": {
           "200": {
-            "description": "allowed with grant id, or denied with a reason code"
+            "description": "allowed with grant id, or denied with a reason code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalPermissionCheckView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21570,7 +21802,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Exact scope and delegable operations only"
+            "description": "Exact scope and delegable operations only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalComposerOptionsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21612,7 +21873,36 @@
         },
         "responses": {
           "201": {
-            "description": "Composed role"
+            "description": "Composed role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalCustomRoleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -21654,7 +21944,36 @@
         },
         "responses": {
           "201": {
-            "description": "Fence with one state per work item"
+            "description": "Fence with one state per work item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PrincipalExitScheduleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141043,7 +141362,36 @@
         },
         "responses": {
           "201": {
-            "description": "Draft quiz created; no attempt is allocated"
+            "description": "Draft quiz created; no attempt is allocated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "400": {
             "description": "QUIZ_ANCHOR_INVALID"
@@ -141104,7 +141452,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page of LmsQuizJourneyQuizSummaryDto"
+            "description": "Keyset page of LmsQuizJourneyQuizSummaryDto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizJourneyQuizPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141156,7 +141533,36 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141292,7 +141698,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizQuestionAuthorViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141431,7 +141866,36 @@
         },
         "responses": {
           "200": {
-            "description": "Acknowledged; the key is never echoed"
+            "description": "Acknowledged; the key is never echoed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizKeyWriteAckDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141490,7 +141954,36 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizKeyReadViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141539,7 +142032,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizOwnAttemptRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -141619,7 +142141,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page of LmsQuizJourneyAttemptDto"
+            "description": "Keyset page of LmsQuizJourneyAttemptDto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsQuizJourneyAttemptPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -143987,10 +144538,68 @@
         },
         "responses": {
           "200": {
-            "description": "Replay of the same intent"
+            "description": "Replay of the same intent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyPublicationViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "201": {
-            "description": "{ publicationId, version, audienceCount }"
+            "description": "{ publicationId, version, audienceCount }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyPublicationViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144066,7 +144675,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Cursor page of { recipientRef, channel, state, updatedAt }"
+            "description": "Cursor page of { recipientRef, channel, state, updatedAt }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyDeliveryPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144388,10 +145026,68 @@
         },
         "responses": {
           "200": {
-            "description": "Replay of the same intent"
+            "description": "Replay of the same intent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyResultRecordedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "201": {
-            "description": "{ resultId, resultVersion, state }"
+            "description": "{ resultId, resultVersion, state }",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyResultRecordedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144457,7 +145153,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Page of result versions"
+            "description": "Page of result versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyResultHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144498,7 +145223,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Published version"
+            "description": "Published version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyPublishedVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144560,7 +145314,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Cursor page of attempts"
+            "description": "Cursor page of attempts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyLearnerAttemptPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -144601,7 +145384,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Released result versions"
+            "description": "Released result versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentJourneyLearnerResultsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -179339,7 +180151,36 @@
         },
         "responses": {
           "200": {
-            "description": "Draft updated"
+            "description": "Draft updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsMaterialPublicationOutcomeDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -180063,7 +180904,36 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsAssignmentPublishViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181321,7 +182191,36 @@
         },
         "responses": {
           "201": {
-            "description": "Report transition recorded (or the existing one)"
+            "description": "Report transition recorded (or the existing one)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181370,7 +182269,36 @@
         },
         "responses": {
           "201": {
-            "description": "Quarantine transition recorded"
+            "description": "Quarantine transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181419,7 +182347,36 @@
         },
         "responses": {
           "201": {
-            "description": "Block transition recorded"
+            "description": "Block transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181468,7 +182425,36 @@
         },
         "responses": {
           "201": {
-            "description": "Escalation recorded in the sealed partition"
+            "description": "Escalation recorded in the sealed partition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionSafeguardingCaseViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181517,7 +182503,36 @@
         },
         "responses": {
           "201": {
-            "description": "Appeal transition recorded"
+            "description": "Appeal transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181566,7 +182581,36 @@
         },
         "responses": {
           "201": {
-            "description": "Publication transition recorded"
+            "description": "Publication transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181615,7 +182659,36 @@
         },
         "responses": {
           "201": {
-            "description": "Correction transition recorded"
+            "description": "Correction transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181762,7 +182835,36 @@
         },
         "responses": {
           "201": {
-            "description": "Pin transition recorded"
+            "description": "Pin transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181811,7 +182913,36 @@
         },
         "responses": {
           "201": {
-            "description": "Lock transition recorded"
+            "description": "Lock transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181860,7 +182991,36 @@
         },
         "responses": {
           "201": {
-            "description": "Unlock transition recorded"
+            "description": "Unlock transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181909,7 +183069,36 @@
         },
         "responses": {
           "201": {
-            "description": "Endorse transition recorded"
+            "description": "Endorse transition recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionTransitionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -181958,7 +183147,36 @@
         },
         "responses": {
           "200": {
-            "description": "Per-copy outcome counts for this run"
+            "description": "Per-copy outcome counts for this run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsDiscussionRetentionRunViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -182200,7 +183418,36 @@
         },
         "responses": {
           "200": {
-            "description": "Saved graph version"
+            "description": "Saved graph version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsUnlockingGraphVersionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -182405,7 +183652,36 @@
         },
         "responses": {
           "201": {
-            "description": "Override recorded; history retained"
+            "description": "Override recorded; history retained",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsUnlockingOverrideViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -207643,6 +208919,26 @@
           "key_id"
         ]
       },
+      "WebhookSubscriptionPageView": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebhookSubscriptionViewDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor"
+        ]
+      },
       "WebhookIntentDto": {
         "type": "object",
         "properties": {
@@ -207695,6 +208991,29 @@
           "organization_id",
           "intent_id",
           "version"
+        ]
+      },
+      "WebhookRevocationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "REVOKED"
+            ]
+          },
+          "cancelled_deliveries": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "cancelled_deliveries"
         ]
       },
       "GrantConsentDto": {
@@ -221640,6 +222959,97 @@
           "current_included"
         ]
       },
+      "PrincipalDelegableOperationView": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string"
+          },
+          "scopeKind": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "TENANT"
+            ]
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "forbiddenPurposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "mfaCondition": {
+            "type": "string"
+          },
+          "grantId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "operationId",
+          "scopeKind",
+          "organizationId",
+          "forbiddenPurposes",
+          "purposes",
+          "effectiveTo",
+          "mfaCondition",
+          "grantId"
+        ]
+      },
+      "PrincipalDelegableSetView": {
+        "type": "object",
+        "properties": {
+          "canIssue": {
+            "type": "boolean"
+          },
+          "scopeKind": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "TENANT"
+            ]
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalDelegableOperationView"
+            }
+          },
+          "authorityStamp": {
+            "type": "string",
+            "description": "Stale-grantor stamp to send back when issuing"
+          }
+        },
+        "required": [
+          "canIssue",
+          "scopeKind",
+          "organizationId",
+          "operations",
+          "authorityStamp"
+        ]
+      },
       "PrincipalCapabilitiesIssueGrantDto": {
         "type": "object",
         "properties": {
@@ -221717,6 +223127,212 @@
           "operations",
           "mfa_condition",
           "grantor_authority_stamp"
+        ]
+      },
+      "PrincipalGrantRowView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "scope_kind": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "delegable": {
+            "type": "boolean"
+          },
+          "mfa_condition": {
+            "type": "string"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "parent_grant_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "granted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "grant_key": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "scope_kind",
+          "organization_id",
+          "principal_id",
+          "operations",
+          "purposes",
+          "forbidden_purposes",
+          "delegable",
+          "mfa_condition",
+          "effective_from",
+          "effective_to",
+          "status",
+          "version",
+          "parent_grant_id",
+          "granted_by",
+          "intent_id",
+          "request_digest",
+          "grant_key",
+          "created_at",
+          "updated_at",
+          "role"
+        ]
+      },
+      "PrincipalGrantDeliveryView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SENT",
+              "FAILED"
+            ]
+          },
+          "failure_code": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "grant_id",
+          "channel",
+          "state",
+          "failure_code",
+          "attempted_at"
+        ]
+      },
+      "PrincipalIssuedGrantView": {
+        "type": "object",
+        "properties": {
+          "grant": {
+            "$ref": "#/components/schemas/PrincipalGrantRowView"
+          },
+          "replayed": {
+            "type": "boolean"
+          },
+          "delivery": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrincipalGrantDeliveryView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "grant",
+          "replayed",
+          "delivery"
+        ]
+      },
+      "PrincipalGrantPageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalGrantRowView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "PrincipalCapabilitiesRevokeGrantDto": {
@@ -221829,6 +223445,24 @@
           "expected_version"
         ]
       },
+      "PrincipalGrantDeliveriesView": {
+        "type": "object",
+        "properties": {
+          "grant_status": {
+            "type": "string"
+          },
+          "deliveries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalGrantDeliveryView"
+            }
+          }
+        },
+        "required": [
+          "grant_status",
+          "deliveries"
+        ]
+      },
       "PrincipalCapabilitiesPermissionCheckDto": {
         "type": "object",
         "properties": {
@@ -221845,6 +223479,90 @@
         },
         "required": [
           "operation_id"
+        ]
+      },
+      "PrincipalPermissionCheckView": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "operationId": {
+            "type": "string"
+          },
+          "grantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Allowed only: the grant that allows the operation"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Allowed only"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Allowed only"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Allowed only"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "NO_IDENTITY",
+              "METADATA_MISSING",
+              "METADATA_INCOMPLETE",
+              "PATH_NOT_DECLARED",
+              "SCOPE_MISSING",
+              "NO_GRANT",
+              "PURPOSE_REQUIRED",
+              "PURPOSE_FORBIDDEN",
+              "MFA_REQUIRED",
+              "RELATIONSHIP_REQUIRED",
+              "DUTY_CONFLICT"
+            ],
+            "description": "Denied only: the reason code (never a rank)"
+          }
+        },
+        "required": [
+          "allowed",
+          "operationId"
+        ]
+      },
+      "PrincipalComposerOptionsView": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope_kind": {
+            "type": "string",
+            "enum": [
+              "SCHOOL"
+            ]
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "authority_stamp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "organization_id",
+          "scope_kind",
+          "operations",
+          "authority_stamp"
         ]
       },
       "PrincipalCapabilitiesCustomRoleComponentDto": {
@@ -221904,6 +223622,100 @@
           "components"
         ]
       },
+      "PrincipalCustomRoleComponentView": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "operations",
+          "purposes",
+          "forbidden_purposes"
+        ]
+      },
+      "PrincipalCustomRoleView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrincipalCustomRoleComponentView"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_purposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "name",
+          "components",
+          "operations",
+          "forbidden_purposes",
+          "created_by",
+          "intent_id",
+          "request_digest",
+          "created_at"
+        ]
+      },
       "PrincipalCapabilitiesExitFenceDto": {
         "type": "object",
         "properties": {
@@ -221930,6 +223742,90 @@
           "principal_id",
           "organization_id",
           "effective_at"
+        ]
+      },
+      "PrincipalExitFenceRowView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "principal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "principal_id",
+          "effective_at",
+          "status",
+          "created_by",
+          "intent_id",
+          "request_digest",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "PrincipalExitScheduleView": {
+        "type": "object",
+        "properties": {
+          "fence": {
+            "$ref": "#/components/schemas/PrincipalExitFenceRowView"
+          },
+          "due": {
+            "type": "boolean",
+            "description": "Whether the boundary is reached"
+          },
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Work-item state by kind; empty until the fence is due"
+          }
+        },
+        "required": [
+          "fence",
+          "due",
+          "items"
         ]
       },
       "PrincipalCapabilitiesExitWorkItemDto": {
@@ -303489,6 +305385,67 @@
           "assessment_category_version"
         ]
       },
+      "LmsQuizViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "assessment_category_version": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "row_version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "assessment_category_version",
+          "class_id",
+          "subject_id",
+          "offering_id",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "LmsQuizUpdateDto": {
         "type": "object",
         "properties": {
@@ -303805,6 +305762,61 @@
           "accessibility"
         ]
       },
+      "LmsQuizQuestionAuthorViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quiz_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question_type": {
+            "type": "string"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "points": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Type-specific JSON payload"
+          },
+          "accessibility": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Accessibility JSON"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "quiz_id",
+          "question_type",
+          "version_no",
+          "position",
+          "prompt",
+          "points",
+          "payload",
+          "accessibility",
+          "created_at"
+        ]
+      },
       "LmsQuizReorderDto": {
         "type": "object",
         "properties": {
@@ -303908,6 +305920,58 @@
           "intent_id"
         ]
       },
+      "LmsQuizKeyWriteAckDto": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "written": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "question_id",
+          "version_no",
+          "written"
+        ]
+      },
+      "LmsQuizKeyReadViewDto": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "integer"
+          },
+          "key_payload": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Protected answer-key JSON"
+          },
+          "rubric_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "The stated, audited purpose"
+          }
+        },
+        "required": [
+          "question_id",
+          "version_no",
+          "key_payload",
+          "rubric_ref",
+          "purpose"
+        ]
+      },
       "LmsQuizAttemptAllocateDto": {
         "type": "object",
         "properties": {
@@ -303922,6 +305986,60 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "LmsQuizOwnAttemptRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quiz_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quiz_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt_no": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AUTHORIZED",
+              "IN_PROGRESS",
+              "SUBMITTED",
+              "AUTO_SUBMITTED",
+              "EXPIRED",
+              "ABANDONED",
+              "CONFLICTED",
+              "INVALIDATED"
+            ]
+          },
+          "row_version": {
+            "type": "number"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "quiz_id",
+          "quiz_version_id",
+          "attempt_no",
+          "status",
+          "row_version",
+          "started_at",
+          "deadline_at"
         ]
       },
       "LmsQuizAnswerSaveDto": {
@@ -303995,60 +306113,6 @@
           "sequence_no",
           "state",
           "saved_at"
-        ]
-      },
-      "LmsQuizOwnAttemptRecordDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "quiz_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "quiz_version_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "attempt_no": {
-            "type": "number"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "AUTHORIZED",
-              "IN_PROGRESS",
-              "SUBMITTED",
-              "AUTO_SUBMITTED",
-              "EXPIRED",
-              "ABANDONED",
-              "CONFLICTED",
-              "INVALIDATED"
-            ]
-          },
-          "row_version": {
-            "type": "number"
-          },
-          "started_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "deadline_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "quiz_id",
-          "quiz_version_id",
-          "attempt_no",
-          "status",
-          "row_version",
-          "started_at",
-          "deadline_at"
         ]
       },
       "LmsQuizOwnAttemptQuestionDto": {
@@ -304158,6 +306222,167 @@
           "deadline_passed",
           "questions",
           "answers"
+        ]
+      },
+      "LmsQuizJourneyQuizSummaryDto": {
+        "type": "object",
+        "properties": {
+          "quiz_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "window_opens_at": {
+            "type": "string"
+          },
+          "window_closes_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "quiz_id",
+          "publication_id",
+          "version_no",
+          "window_opens_at",
+          "window_closes_at"
+        ]
+      },
+      "LmsQuizJourneyQuizPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsQuizJourneyQuizSummaryDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "LmsQuizJourneyQuestionRefDto": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "question_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "question_id",
+          "question_version_id",
+          "position"
+        ]
+      },
+      "LmsQuizJourneyAttemptDto": {
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt_no": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "submitted",
+              "auto_submitted",
+              "expired",
+              "invalidated"
+            ]
+          },
+          "server_now": {
+            "type": "string"
+          },
+          "server_started_at": {
+            "type": "string"
+          },
+          "deadline_at": {
+            "type": "string"
+          },
+          "remaining_ms": {
+            "type": "number",
+            "description": "Seed for the monotonic client countdown"
+          },
+          "last_sequence": {
+            "type": "number",
+            "description": "Highest acknowledged save sequence"
+          },
+          "final_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "results_available": {
+            "type": "boolean",
+            "description": "Always false until the result policy opens"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsQuizJourneyQuestionRefDto"
+            }
+          }
+        },
+        "required": [
+          "attempt_id",
+          "publication_id",
+          "attempt_no",
+          "status",
+          "server_now",
+          "server_started_at",
+          "deadline_at",
+          "remaining_ms",
+          "last_sequence",
+          "results_available"
+        ]
+      },
+      "LmsQuizJourneyAttemptPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsQuizJourneyAttemptDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
         ]
       },
       "LmsQuizJourneyPublishDto": {
@@ -304287,96 +306512,6 @@
           "intent_id",
           "extra_seconds",
           "reason"
-        ]
-      },
-      "LmsQuizJourneyQuestionRefDto": {
-        "type": "object",
-        "properties": {
-          "question_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "question_version_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "position": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "question_id",
-          "question_version_id",
-          "position"
-        ]
-      },
-      "LmsQuizJourneyAttemptDto": {
-        "type": "object",
-        "properties": {
-          "attempt_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "publication_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "attempt_no": {
-            "type": "number"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "in_progress",
-              "submitted",
-              "auto_submitted",
-              "expired",
-              "invalidated"
-            ]
-          },
-          "server_now": {
-            "type": "string"
-          },
-          "server_started_at": {
-            "type": "string"
-          },
-          "deadline_at": {
-            "type": "string"
-          },
-          "remaining_ms": {
-            "type": "number",
-            "description": "Seed for the monotonic client countdown"
-          },
-          "last_sequence": {
-            "type": "number",
-            "description": "Highest acknowledged save sequence"
-          },
-          "final_at": {
-            "type": "string",
-            "nullable": true
-          },
-          "results_available": {
-            "type": "boolean",
-            "description": "Always false until the result policy opens"
-          },
-          "questions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LmsQuizJourneyQuestionRefDto"
-            }
-          }
-        },
-        "required": [
-          "attempt_id",
-          "publication_id",
-          "attempt_no",
-          "status",
-          "server_now",
-          "server_started_at",
-          "deadline_at",
-          "remaining_ms",
-          "last_sequence",
-          "results_available"
         ]
       },
       "LmsQuizJourneyReconcileDto": {
@@ -304924,6 +307059,89 @@
           "version"
         ]
       },
+      "LmsAssignmentJourneyPublicationViewDto": {
+        "type": "object",
+        "properties": {
+          "publicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Published version number"
+          },
+          "audienceCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "publicationId",
+          "version",
+          "audienceCount"
+        ]
+      },
+      "LmsAssignmentJourneyDeliveryViewDto": {
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipientRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROVIDER_ACCEPTED",
+              "DELIVERED",
+              "FAILED",
+              "INDETERMINATE"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retryAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deliveryId",
+          "recipientRef",
+          "channel",
+          "state",
+          "updatedAt",
+          "retryAvailable"
+        ]
+      },
+      "LmsAssignmentJourneyDeliveryPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsAssignmentJourneyDeliveryViewDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ]
+      },
       "LmsAssignmentJourneyRetryDeliveryDto": {
         "type": "object",
         "properties": {
@@ -305181,6 +307399,323 @@
           "score",
           "action",
           "baseResultVersion"
+        ]
+      },
+      "LmsAssignmentJourneyResultRecordedDto": {
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultVersion": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "RETURNED",
+              "PUBLISHED"
+            ]
+          }
+        },
+        "required": [
+          "resultId",
+          "resultVersion",
+          "state"
+        ]
+      },
+      "LmsAssignmentJourneyResultViewDto": {
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultVersion": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "feedback": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "RETURNED",
+              "PUBLISHED"
+            ]
+          },
+          "supersedesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "deliveryState": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROVIDER_ACCEPTED",
+              "DELIVERED",
+              "FAILED",
+              "INDETERMINATE"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "resultId",
+          "resultVersion",
+          "score",
+          "feedback",
+          "state",
+          "supersedesId",
+          "deliveryState",
+          "createdAt"
+        ]
+      },
+      "LmsAssignmentJourneyResultHistoryDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsAssignmentJourneyResultViewDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Always null: the lineage is one bounded page"
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ]
+      },
+      "LmsAssignmentJourneyPublishedVersionDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionNo": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxScore": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resourceRefs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Stored resource references (JSON array)"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "assignmentId",
+          "publicationId",
+          "versionId",
+          "versionNo",
+          "title",
+          "instructions",
+          "maxScore",
+          "dueAt",
+          "resourceRefs",
+          "publishedAt"
+        ]
+      },
+      "LmsAssignmentJourneyLearnerAttemptDto": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptNo": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted",
+              "withdrawn",
+              "superseded",
+              "corrected"
+            ]
+          },
+          "submitted": {
+            "type": "boolean"
+          },
+          "lateness": {
+            "type": "string",
+            "enum": [
+              "ON_TIME",
+              "LATE",
+              "WITHIN_EXTENSION",
+              "REVIEW_REQUIRED"
+            ],
+            "nullable": true
+          },
+          "receiptAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsAssignmentJourneyGraderAttemptFileDto"
+            }
+          }
+        },
+        "required": [
+          "attemptId",
+          "attemptNo",
+          "state",
+          "submitted",
+          "lateness",
+          "receiptAt",
+          "files"
+        ]
+      },
+      "LmsAssignmentJourneyLearnerAttemptPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsAssignmentJourneyLearnerAttemptDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
+        ]
+      },
+      "LmsAssignmentJourneyLearnerResultDto": {
+        "type": "object",
+        "properties": {
+          "resultId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultVersion": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "feedback": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "RETURNED",
+              "PUBLISHED"
+            ]
+          },
+          "supersedesId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "deliveryState": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROVIDER_ACCEPTED",
+              "DELIVERED",
+              "FAILED",
+              "INDETERMINATE"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "resultId",
+          "resultVersion",
+          "score",
+          "feedback",
+          "state",
+          "supersedesId",
+          "deliveryState",
+          "createdAt",
+          "readAt"
+        ]
+      },
+      "LmsAssignmentJourneyLearnerResultsDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsAssignmentJourneyLearnerResultDto"
+            }
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "LmsAssignmentJourneyLatenessFactDto": {
@@ -328542,6 +331077,26 @@
           "base_version"
         ]
       },
+      "LmsMaterialPublicationOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version_no": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version_no"
+        ]
+      },
       "TrackMaterialProgressDto": {
         "type": "object",
         "properties": {
@@ -329239,97 +331794,6 @@
           "base_version"
         ]
       },
-      "LmsAssignmentModelExtensionDto": {
-        "type": "object",
-        "properties": {
-          "max_score": {
-            "type": "string",
-            "description": "Decimal string, never a JSON number."
-          },
-          "score_unit": {
-            "type": "string",
-            "maxLength": 50
-          },
-          "score_precision": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 3
-          },
-          "due_local": {
-            "type": "string",
-            "example": "2026-11-20T14:00"
-          },
-          "component_ref": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "component_weight": {
-            "type": "string"
-          },
-          "text_max_chars": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 50000
-          },
-          "attempts_allowed": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 20
-          },
-          "file_policy": {
-            "$ref": "#/components/schemas/LmsAssignmentModelFilePolicyDto"
-          },
-          "accommodation_rule_ref": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Opaque id of an lms_accommodation_partitions row (FR-004)."
-          },
-          "extension_rule_ref": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "lateness_rule_ref": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "The school's rule, or the explicit value 'none' (LB-07)."
-          },
-          "correction_rule_ref": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "appeal_rule_ref": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "intent_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "base_version": {
-            "type": "number",
-            "maximum": 2147483647,
-            "minimum": 1
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "extension",
-              "correction"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "intent_id",
-          "base_version",
-          "kind",
-          "reason"
-        ]
-      },
       "LmsAssignmentRecordViewDto": {
         "type": "object",
         "properties": {
@@ -329594,6 +332058,97 @@
         "required": [
           "assignment",
           "policy"
+        ]
+      },
+      "LmsAssignmentModelExtensionDto": {
+        "type": "object",
+        "properties": {
+          "max_score": {
+            "type": "string",
+            "description": "Decimal string, never a JSON number."
+          },
+          "score_unit": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "score_precision": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "due_local": {
+            "type": "string",
+            "example": "2026-11-20T14:00"
+          },
+          "component_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "component_weight": {
+            "type": "string"
+          },
+          "text_max_chars": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50000
+          },
+          "attempts_allowed": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "file_policy": {
+            "$ref": "#/components/schemas/LmsAssignmentModelFilePolicyDto"
+          },
+          "accommodation_rule_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Opaque id of an lms_accommodation_partitions row (FR-004)."
+          },
+          "extension_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "lateness_rule_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The school's rule, or the explicit value 'none' (LB-07)."
+          },
+          "correction_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "appeal_rule_ref": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "number",
+            "maximum": 2147483647,
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "extension",
+              "correction"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "base_version",
+          "kind",
+          "reason"
         ]
       },
       "LmsAssignmentPageMetaDto": {
@@ -329867,26 +332422,6 @@
         "required": [
           "base_version",
           "intent_id"
-        ]
-      },
-      "LmsMaterialPublicationOutcomeDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "state": {
-            "type": "string"
-          },
-          "version_no": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "state",
-          "version_no"
         ]
       },
       "LmsMaterialContentDto": {
@@ -330193,6 +332728,64 @@
           "reason"
         ]
       },
+      "LmsDiscussionTransitionViewDto": {
+        "type": "object",
+        "properties": {
+          "transition_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish",
+              "reply",
+              "report",
+              "quarantine",
+              "block",
+              "escalate",
+              "correct",
+              "appeal",
+              "pin",
+              "lock",
+              "unlock",
+              "endorse"
+            ]
+          },
+          "object_kind": {
+            "type": "string",
+            "enum": [
+              "topic",
+              "contribution",
+              "participant"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_version": {
+            "type": "integer"
+          },
+          "result_version": {
+            "type": "integer"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "transition_id",
+          "operation",
+          "object_kind",
+          "object_id",
+          "base_version",
+          "result_version",
+          "recorded_at"
+        ]
+      },
       "LmsDiscussionQuarantineDto": {
         "type": "object",
         "properties": {
@@ -330296,6 +332889,23 @@
           "base_version",
           "reason",
           "safeguarding_note"
+        ]
+      },
+      "LmsDiscussionSafeguardingCaseViewDto": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "description": "Opaque safeguarding case id"
+          },
+          "transition_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "case_id",
+          "transition_id"
         ]
       },
       "LmsDiscussionAppealDto": {
@@ -330696,6 +333306,30 @@
           "intent_id"
         ]
       },
+      "LmsDiscussionRetentionRunViewDto": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "excepted": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plan_id",
+          "completed",
+          "excepted",
+          "remaining"
+        ]
+      },
       "LmsDiscussionTopicItemDto": {
         "type": "object",
         "properties": {
@@ -330822,6 +333456,22 @@
           "edges"
         ]
       },
+      "LmsUnlockingGraphVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "graph_version": {
+            "type": "integer"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "graph_version",
+          "course_id"
+        ]
+      },
       "LmsUnlockingModuleUnlockResponseDto": {
         "type": "object",
         "properties": {
@@ -330930,6 +333580,24 @@
           "module_id",
           "corrected_version",
           "reason"
+        ]
+      },
+      "LmsUnlockingOverrideViewDto": {
+        "type": "object",
+        "properties": {
+          "override_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supersedes_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "override_id",
+          "supersedes_id"
         ]
       },
       "LmsUnlockingEdgeResponseDto": {

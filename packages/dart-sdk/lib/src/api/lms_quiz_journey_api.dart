@@ -10,6 +10,8 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_controller_extend201_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_controller_list_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_controller_list_quizzes200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_extension_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_publish_dto.dart';
@@ -379,9 +381,10 @@ class LMSQuizJourneyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerListAttempts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizJourneyControllerListAttempts({
+  Future<Response<LmsQuizJourneyControllerListAttempts200Response>>
+  lmsQuizJourneyControllerListAttempts({
     required String id,
     required String organizationId,
     num? limit = 25,
@@ -447,7 +450,38 @@ class LMSQuizJourneyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizJourneyControllerListAttempts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerListAttempts200Response,
+              ),
+            ) as LmsQuizJourneyControllerListAttempts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizJourneyControllerListAttempts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Staff list of published quizzes for assigned offerings (keyset, &lt;&#x3D; 100)
@@ -464,9 +498,10 @@ class LMSQuizJourneyApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsQuizJourneyControllerListQuizzes200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsQuizJourneyControllerListQuizzes({
+  Future<Response<LmsQuizJourneyControllerListQuizzes200Response>>
+  lmsQuizJourneyControllerListQuizzes({
     required String organizationId,
     num? limit = 25,
     String? after,
@@ -519,7 +554,38 @@ class LMSQuizJourneyApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsQuizJourneyControllerListQuizzes200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsQuizJourneyControllerListQuizzes200Response,
+              ),
+            ) as LmsQuizJourneyControllerListQuizzes200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsQuizJourneyControllerListQuizzes200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish an immutable quiz version to the server-derived cohort (FR-001)

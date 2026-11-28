@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/lms_discussion_safeguarding_case_view_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/lms_material_publication_outcome_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'lms_material_publication_controller_review200_response.g.dart';
+part 'lms_discussion_unlocking_controller_escalate201_response.g.dart';
 
-/// LmsMaterialPublicationControllerReview200Response
+/// LmsDiscussionUnlockingControllerEscalate201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'lms_material_publication_controller_review200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LmsMaterialPublicationControllerReview200Response
+abstract class LmsDiscussionUnlockingControllerEscalate201Response
     implements
         Built<
-          LmsMaterialPublicationControllerReview200Response,
-          LmsMaterialPublicationControllerReview200ResponseBuilder
+          LmsDiscussionUnlockingControllerEscalate201Response,
+          LmsDiscussionUnlockingControllerEscalate201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LmsMaterialPublicationOutcomeDto get data;
+  LmsDiscussionSafeguardingCaseViewDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,38 +36,41 @@ abstract class LmsMaterialPublicationControllerReview200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LmsMaterialPublicationControllerReview200Response._();
+  LmsDiscussionUnlockingControllerEscalate201Response._();
 
-  factory LmsMaterialPublicationControllerReview200Response([
-    void updates(LmsMaterialPublicationControllerReview200ResponseBuilder b),
-  ]) = _$LmsMaterialPublicationControllerReview200Response;
+  factory LmsDiscussionUnlockingControllerEscalate201Response([
+    void updates(LmsDiscussionUnlockingControllerEscalate201ResponseBuilder b),
+  ]) = _$LmsDiscussionUnlockingControllerEscalate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsMaterialPublicationControllerReview200ResponseBuilder b,
+    LmsDiscussionUnlockingControllerEscalate201ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LmsMaterialPublicationControllerReview200Response>
+  static Serializer<LmsDiscussionUnlockingControllerEscalate201Response>
   get serializer =>
-      _$LmsMaterialPublicationControllerReview200ResponseSerializer();
+      _$LmsDiscussionUnlockingControllerEscalate201ResponseSerializer();
 }
 
-class _$LmsMaterialPublicationControllerReview200ResponseSerializer
+class _$LmsDiscussionUnlockingControllerEscalate201ResponseSerializer
     implements
-        PrimitiveSerializer<LmsMaterialPublicationControllerReview200Response> {
+        PrimitiveSerializer<
+          LmsDiscussionUnlockingControllerEscalate201Response
+        > {
   @override
   final Iterable<Type> types = const [
-    LmsMaterialPublicationControllerReview200Response,
-    _$LmsMaterialPublicationControllerReview200Response,
+    LmsDiscussionUnlockingControllerEscalate201Response,
+    _$LmsDiscussionUnlockingControllerEscalate201Response,
   ];
 
   @override
-  final String wireName = r'LmsMaterialPublicationControllerReview200Response';
+  final String wireName =
+      r'LmsDiscussionUnlockingControllerEscalate201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LmsMaterialPublicationControllerReview200Response object, {
+    LmsDiscussionUnlockingControllerEscalate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -78,7 +81,7 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LmsMaterialPublicationOutcomeDto),
+      specifiedType: const FullType(LmsDiscussionSafeguardingCaseViewDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -99,7 +102,7 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LmsMaterialPublicationControllerReview200Response object, {
+    LmsDiscussionUnlockingControllerEscalate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -114,7 +117,7 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LmsMaterialPublicationControllerReview200ResponseBuilder result,
+    required LmsDiscussionUnlockingControllerEscalate201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -131,8 +134,8 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LmsMaterialPublicationOutcomeDto),
-          ) as LmsMaterialPublicationOutcomeDto;
+            specifiedType: const FullType(LmsDiscussionSafeguardingCaseViewDto),
+          ) as LmsDiscussionSafeguardingCaseViewDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -158,12 +161,12 @@ class _$LmsMaterialPublicationControllerReview200ResponseSerializer
   }
 
   @override
-  LmsMaterialPublicationControllerReview200Response deserialize(
+  LmsDiscussionUnlockingControllerEscalate201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LmsMaterialPublicationControllerReview200ResponseBuilder();
+    final result = LmsDiscussionUnlockingControllerEscalate201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

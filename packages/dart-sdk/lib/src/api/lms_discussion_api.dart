@@ -12,6 +12,7 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/lms_discussion_appeal_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_block_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_correct_dto.dart';
+import 'package:brightpath_api/src/model/lms_discussion_curation_controller_execute200_response.dart';
 import 'package:brightpath_api/src/model/lms_discussion_endorse_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_escalate_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_lock_dto.dart';
@@ -22,6 +23,8 @@ import 'package:brightpath_api/src/model/lms_discussion_report_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_retention_execute_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_thread_controller_thread200_response.dart';
 import 'package:brightpath_api/src/model/lms_discussion_topics_controller_topics200_response.dart';
+import 'package:brightpath_api/src/model/lms_discussion_unlocking_controller_escalate201_response.dart';
+import 'package:brightpath_api/src/model/lms_discussion_unlocking_controller_report201_response.dart';
 
 class LMSDiscussionApi {
   final Dio _dio;
@@ -43,9 +46,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionCurationControllerEndorse({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionCurationControllerEndorse({
     required String id,
     required LmsDiscussionEndorseDto lmsDiscussionEndorseDto,
     CancelToken? cancelToken,
@@ -100,7 +104,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Execute one approved discussion retention plan (next batch)
@@ -116,9 +151,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionCurationControllerExecute200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionCurationControllerExecute({
+  Future<Response<LmsDiscussionCurationControllerExecute200Response>>
+  lmsDiscussionCurationControllerExecute({
     required String id,
     required LmsDiscussionRetentionExecuteDto lmsDiscussionRetentionExecuteDto,
     CancelToken? cancelToken,
@@ -173,7 +209,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionCurationControllerExecute200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionCurationControllerExecute200Response,
+              ),
+            ) as LmsDiscussionCurationControllerExecute200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionCurationControllerExecute200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Lock one thread
@@ -189,9 +256,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionCurationControllerLock({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionCurationControllerLock({
     required String id,
     required LmsDiscussionLockDto lmsDiscussionLockDto,
     CancelToken? cancelToken,
@@ -246,7 +314,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Pin one contribution version
@@ -262,9 +361,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionCurationControllerPin({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionCurationControllerPin({
     required String id,
     required LmsDiscussionPinDto lmsDiscussionPinDto,
     CancelToken? cancelToken,
@@ -319,7 +419,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reopen one locked thread (separate authority)
@@ -335,9 +466,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionCurationControllerReopen({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionCurationControllerReopen({
     required String id,
     required LmsDiscussionLockDto lmsDiscussionLockDto,
     CancelToken? cancelToken,
@@ -392,7 +524,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Author correction (new version; lineage retained)
@@ -408,9 +571,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionThreadControllerCorrect({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionThreadControllerCorrect({
     required String id,
     required LmsDiscussionCorrectDto lmsDiscussionCorrectDto,
     CancelToken? cancelToken,
@@ -465,7 +629,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a topic draft to the current audience
@@ -481,9 +676,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionThreadControllerPublish({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionThreadControllerPublish({
     required String id,
     required LmsDiscussionPublishDto lmsDiscussionPublishDto,
     CancelToken? cancelToken,
@@ -538,7 +734,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read a thread with the server-applied moderation state
@@ -782,9 +1009,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionUnlockingControllerAppeal({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionUnlockingControllerAppeal({
     required String transitionId,
     required LmsDiscussionAppealDto lmsDiscussionAppealDto,
     CancelToken? cancelToken,
@@ -843,7 +1071,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Block one participant&#39;s interaction in one thread
@@ -859,9 +1118,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionUnlockingControllerBlock({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionUnlockingControllerBlock({
     required String id,
     required LmsDiscussionBlockDto lmsDiscussionBlockDto,
     CancelToken? cancelToken,
@@ -916,7 +1176,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Escalate a contribution to safeguarding (returns an opaque case id)
@@ -932,9 +1223,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerEscalate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionUnlockingControllerEscalate({
+  Future<Response<LmsDiscussionUnlockingControllerEscalate201Response>>
+  lmsDiscussionUnlockingControllerEscalate({
     required String id,
     required LmsDiscussionEscalateDto lmsDiscussionEscalateDto,
     CancelToken? cancelToken,
@@ -989,7 +1281,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerEscalate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerEscalate201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerEscalate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerEscalate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Quarantine one contribution version
@@ -1005,9 +1328,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionUnlockingControllerQuarantine({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionUnlockingControllerQuarantine({
     required String id,
     required LmsDiscussionQuarantineDto lmsDiscussionQuarantineDto,
     CancelToken? cancelToken,
@@ -1062,7 +1386,38 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Report one contribution version
@@ -1078,9 +1433,10 @@ class LMSDiscussionApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsDiscussionUnlockingControllerReport201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsDiscussionUnlockingControllerReport({
+  Future<Response<LmsDiscussionUnlockingControllerReport201Response>>
+  lmsDiscussionUnlockingControllerReport({
     required String id,
     required LmsDiscussionReportDto lmsDiscussionReportDto,
     CancelToken? cancelToken,
@@ -1135,6 +1491,37 @@ class LMSDiscussionApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsDiscussionUnlockingControllerReport201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsDiscussionUnlockingControllerReport201Response,
+              ),
+            ) as LmsDiscussionUnlockingControllerReport201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsDiscussionUnlockingControllerReport201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

@@ -13,14 +13,21 @@ import 'package:brightpath_api/src/model/assignment_submissions_controller_grade
 import 'package:brightpath_api/src/model/create_assignment_dto.dart';
 import 'package:brightpath_api/src/model/create_assignment_reminders_dto.dart';
 import 'package:brightpath_api/src/model/create_submission_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_deliveries200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_controller_retry_delivery201_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_review_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_results200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_published_version200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_grade_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_return_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_publish_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_record_result_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_record200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_retry_delivery_dto.dart';
 import 'package:brightpath_api/src/model/save_draft_dto.dart';
 import 'package:brightpath_api/src/model/update_assignment_dto.dart';
@@ -1642,9 +1649,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerDeliveries200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyControllerDeliveries({
+  Future<Response<LmsAssignmentJourneyControllerDeliveries200Response>>
+  lmsAssignmentJourneyControllerDeliveries({
     required String id,
     required String publicationId,
     num? limit = 25,
@@ -1714,7 +1722,38 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyControllerDeliveries200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyControllerDeliveries200Response,
+              ),
+            ) as LmsAssignmentJourneyControllerDeliveries200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyControllerDeliveries200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish an immutable assignment version to the server-derived audience
@@ -1731,9 +1770,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyControllerPublish200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyControllerPublish({
+  Future<Response<LmsAssignmentJourneyControllerPublish200Response>>
+  lmsAssignmentJourneyControllerPublish({
     required String id,
     required String idempotencyKey,
     required LmsAssignmentJourneyPublishDto lmsAssignmentJourneyPublishDto,
@@ -1792,7 +1832,38 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyControllerPublish200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyControllerPublish200Response,
+              ),
+            ) as LmsAssignmentJourneyControllerPublish200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyControllerPublish200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Re-arm one unfinished external delivery under its existing effect key (never republishes)
@@ -2196,9 +2267,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLearnerControllerMyAttempts200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyLearnerControllerMyAttempts({
+  Future<Response<LmsAssignmentJourneyLearnerControllerMyAttempts200Response>>
+  lmsAssignmentJourneyLearnerControllerMyAttempts({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -2251,7 +2323,38 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyLearnerControllerMyAttempts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
+              ),
+            ) as LmsAssignmentJourneyLearnerControllerMyAttempts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyLearnerControllerMyAttempts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Released results with separate delivery and read state
@@ -2266,9 +2369,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLearnerControllerMyResults200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyLearnerControllerMyResults({
+  Future<Response<LmsAssignmentJourneyLearnerControllerMyResults200Response>>
+  lmsAssignmentJourneyLearnerControllerMyResults({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2303,7 +2407,38 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyLearnerControllerMyResults200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyLearnerControllerMyResults200Response,
+              ),
+            ) as LmsAssignmentJourneyLearnerControllerMyResults200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyLearnerControllerMyResults200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// The exact published version the learner may read
@@ -2318,9 +2453,12 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyLearnerControllerPublishedVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyLearnerControllerPublishedVersion({
+  Future<
+    Response<LmsAssignmentJourneyLearnerControllerPublishedVersion200Response>
+  >
+  lmsAssignmentJourneyLearnerControllerPublishedVersion({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2355,7 +2493,41 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyLearnerControllerPublishedVersion200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
+              ),
+            ) as LmsAssignmentJourneyLearnerControllerPublishedVersion200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      LmsAssignmentJourneyLearnerControllerPublishedVersion200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Grader attempt list of an assignment (scoped, paginated, minimum learner fields)
@@ -2476,9 +2648,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyResultsControllerHistory200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyResultsControllerHistory({
+  Future<Response<LmsAssignmentJourneyResultsControllerHistory200Response>>
+  lmsAssignmentJourneyResultsControllerHistory({
     required String attemptId,
     num? limit = 25,
     String? cursor,
@@ -2536,7 +2709,38 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyResultsControllerHistory200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyResultsControllerHistory200Response,
+              ),
+            ) as LmsAssignmentJourneyResultsControllerHistory200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyResultsControllerHistory200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record marks and feedback as a new result version
@@ -2553,9 +2757,10 @@ class AssignmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LmsAssignmentJourneyResultsControllerRecord200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> lmsAssignmentJourneyResultsControllerRecord({
+  Future<Response<LmsAssignmentJourneyResultsControllerRecord200Response>>
+  lmsAssignmentJourneyResultsControllerRecord({
     required String attemptId,
     required String idempotencyKey,
     required LmsAssignmentJourneyRecordResultDto
@@ -2620,6 +2825,37 @@ class AssignmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LmsAssignmentJourneyResultsControllerRecord200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                LmsAssignmentJourneyResultsControllerRecord200Response,
+              ),
+            ) as LmsAssignmentJourneyResultsControllerRecord200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LmsAssignmentJourneyResultsControllerRecord200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

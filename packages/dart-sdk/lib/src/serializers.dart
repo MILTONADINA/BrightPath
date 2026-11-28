@@ -2297,6 +2297,9 @@ import 'package:brightpath_api/src/model/integrations_management_controller_list
 import 'package:brightpath_api/src/model/integrations_provider_custody_report_dto.dart';
 import 'package:brightpath_api/src/model/integrations_save_credentials_result_dto.dart';
 import 'package:brightpath_api/src/model/integrations_webhooks_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_revoke200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_update200_response.dart';
 import 'package:brightpath_api/src/model/invitation_list_response_dto.dart';
 import 'package:brightpath_api/src/model/invitation_preview_body_controller_preview200_response.dart';
 import 'package:brightpath_api/src/model/invitation_reissue_controller_reissue200_response.dart';
@@ -2474,8 +2477,12 @@ import 'package:brightpath_api/src/model/lms_assignment_audit_controller_decide2
 import 'package:brightpath_api/src/model/lms_assignment_audit_controller_lateness200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_audit_controller_versions200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_consequence_view_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_deliveries200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_controller_retry_delivery201_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_delivery_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_delivery_retry_result_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_delivery_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_grader_attempt_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_grader_attempt_file_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_grader_attempt_page_dto.dart';
@@ -2484,18 +2491,32 @@ import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_control
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_fact_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_fact_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_lateness_review_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_attempt_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_attempt_page_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_my_results200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_controller_published_version200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_result_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_results_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_grade_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_result_response_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_legacy_return_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_publication_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_publish_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_published_version_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_record_result_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_result_history_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_result_recorded_dto.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_result_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_journey_results_controller_record200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_journey_retry_delivery_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_lateness_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_lateness_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_attempt_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_consequence_dto.dart';
-import 'package:brightpath_api/src/model/lms_assignment_model_controller_extend200_response.dart';
+import 'package:brightpath_api/src/model/lms_assignment_model_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_extension_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_file_policy_dto.dart';
 import 'package:brightpath_api/src/model/lms_assignment_model_publish_dto.dart';
@@ -2521,6 +2542,7 @@ import 'package:brightpath_api/src/model/lms_discussion_appeal_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_block_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_contribution_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_correct_dto.dart';
+import 'package:brightpath_api/src/model/lms_discussion_curation_controller_execute200_response.dart';
 import 'package:brightpath_api/src/model/lms_discussion_endorse_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_escalate_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_keyset_cursor_dto.dart';
@@ -2533,12 +2555,17 @@ import 'package:brightpath_api/src/model/lms_discussion_publish_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_quarantine_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_report_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_retention_execute_dto.dart';
+import 'package:brightpath_api/src/model/lms_discussion_retention_run_view_dto.dart';
+import 'package:brightpath_api/src/model/lms_discussion_safeguarding_case_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_thread_controller_thread200_response.dart';
 import 'package:brightpath_api/src/model/lms_discussion_thread_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_thread_state_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_topic_item_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_topic_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_discussion_topics_controller_topics200_response.dart';
+import 'package:brightpath_api/src/model/lms_discussion_transition_view_dto.dart';
+import 'package:brightpath_api/src/model/lms_discussion_unlocking_controller_escalate201_response.dart';
+import 'package:brightpath_api/src/model/lms_discussion_unlocking_controller_report201_response.dart';
 import 'package:brightpath_api/src/model/lms_external_resource_validate_dto.dart';
 import 'package:brightpath_api/src/model/lms_external_resource_validation_dto.dart';
 import 'package:brightpath_api/src/model/lms_forum_contribution_transition_dto.dart';
@@ -2569,12 +2596,12 @@ import 'package:brightpath_api/src/model/lms_material_content_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_course_ref_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_detailed_row_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_draft_edit_dto.dart';
-import 'package:brightpath_api/src/model/lms_material_publication_controller_review200_response.dart';
 import 'package:brightpath_api/src/model/lms_material_publication_outcome_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_transition_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_version_dto.dart';
 import 'package:brightpath_api/src/model/lms_material_versions_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_materials_detailed_page_dto.dart';
+import 'package:brightpath_api/src/model/lms_materials_write_controller_edit_draft200_response.dart';
 import 'package:brightpath_api/src/model/lms_offline_claim_dto.dart';
 import 'package:brightpath_api/src/model/lms_offline_claims_controller_claims200_response.dart';
 import 'package:brightpath_api/src/model/lms_offline_claims_dto.dart';
@@ -2601,21 +2628,33 @@ import 'package:brightpath_api/src/model/lms_offline_representations_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_answer_save_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_answer_saved_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempt_allocate_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_allocate201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_attempts_controller_save200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_attempt_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_attempt_page_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_controller_extend201_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_controller_list_attempts200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_controller_list_quizzes200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_extension_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_publication_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_publish_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_question_ref_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_quiz_page_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_journey_quiz_summary_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_reconcile_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_start_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_journey_submit_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_key_read_view_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_key_write_ack_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_key_write_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_keys_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_keys_controller_write200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_model_controller_add_question201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_model_controller_bind_policy200_response.dart';
+import 'package:brightpath_api/src/model/lms_quiz_model_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_model_controller_reorder200_response.dart';
 import 'package:brightpath_api/src/model/lms_quiz_own_attempt_answer_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_own_attempt_question_dto.dart';
@@ -2623,21 +2662,27 @@ import 'package:brightpath_api/src/model/lms_quiz_own_attempt_record_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_own_attempt_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_policy_bind_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_policy_version_view_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_question_author_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_question_create_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_reorder_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_reorder_result_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_update_dto.dart';
 import 'package:brightpath_api/src/model/lms_quiz_version_view_dto.dart';
+import 'package:brightpath_api/src/model/lms_quiz_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_submissions_controller_create_attempt201_response.dart';
+import 'package:brightpath_api/src/model/lms_unlocking_controller_override201_response.dart';
+import 'package:brightpath_api/src/model/lms_unlocking_controller_save_graph200_response.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_controller_state200_response.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_edge_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_edge_response_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_graph_dto.dart';
+import 'package:brightpath_api/src/model/lms_unlocking_graph_version_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_module_unlock_response_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_override_cursor_response_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_override_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_override_history_response_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_override_record_response_dto.dart';
+import 'package:brightpath_api/src/model/lms_unlocking_override_view_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_prerequisites_response_dto.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_read_controller_overrides200_response.dart';
 import 'package:brightpath_api/src/model/lms_unlocking_read_controller_prerequisites200_response.dart';
@@ -3026,10 +3071,18 @@ import 'package:brightpath_api/src/model/portal_reading_assessment_dto.dart';
 import 'package:brightpath_api/src/model/preload_dataset_policy_view.dart';
 import 'package:brightpath_api/src/model/preview_assessment_dto.dart';
 import 'package:brightpath_api/src/model/preview_check_result_dto.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_check200_response.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_compose201_response.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_composer_options200_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_list_exits200_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_read_exit200_response.dart';
+import 'package:brightpath_api/src/model/principal_access_controller_schedule_exit201_response.dart';
 import 'package:brightpath_api/src/model/principal_assign_hod_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_compose_custom_role_dto.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_delegable200_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_deliveries200_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_issue201_response.dart';
+import 'package:brightpath_api/src/model/principal_capabilities_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_custom_role_component_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_exit_checklist_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_exit_fence_dto.dart';
@@ -3040,6 +3093,19 @@ import 'package:brightpath_api/src/model/principal_capabilities_narrow_grant_dto
 import 'package:brightpath_api/src/model/principal_capabilities_permission_check_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_reinstate_grant_dto.dart';
 import 'package:brightpath_api/src/model/principal_capabilities_revoke_grant_dto.dart';
+import 'package:brightpath_api/src/model/principal_composer_options_view.dart';
+import 'package:brightpath_api/src/model/principal_custom_role_component_view.dart';
+import 'package:brightpath_api/src/model/principal_custom_role_view.dart';
+import 'package:brightpath_api/src/model/principal_delegable_operation_view.dart';
+import 'package:brightpath_api/src/model/principal_delegable_set_view.dart';
+import 'package:brightpath_api/src/model/principal_exit_fence_row_view.dart';
+import 'package:brightpath_api/src/model/principal_exit_schedule_view.dart';
+import 'package:brightpath_api/src/model/principal_grant_deliveries_view.dart';
+import 'package:brightpath_api/src/model/principal_grant_delivery_view.dart';
+import 'package:brightpath_api/src/model/principal_grant_page_view.dart';
+import 'package:brightpath_api/src/model/principal_grant_row_view.dart';
+import 'package:brightpath_api/src/model/principal_issued_grant_view.dart';
+import 'package:brightpath_api/src/model/principal_permission_check_view.dart';
 import 'package:brightpath_api/src/model/principal_session_revoke_response_dto.dart';
 import 'package:brightpath_api/src/model/principal_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/privacy_anonymized_report_cell_dto.dart';
@@ -4979,7 +5045,9 @@ import 'package:brightpath_api/src/model/webhook_delivery_history_page_view.dart
 import 'package:brightpath_api/src/model/webhook_delivery_history_row_view.dart';
 import 'package:brightpath_api/src/model/webhook_intent_dto.dart';
 import 'package:brightpath_api/src/model/webhook_replay_deliveries_dto.dart';
+import 'package:brightpath_api/src/model/webhook_revocation_view.dart';
 import 'package:brightpath_api/src/model/webhook_secret_reveal_dto.dart';
+import 'package:brightpath_api/src/model/webhook_subscription_page_view.dart';
 import 'package:brightpath_api/src/model/webhook_subscription_view_dto.dart';
 import 'package:brightpath_api/src/model/webhook_update_subscription_dto.dart';
 import 'package:brightpath_api/src/model/withdraw_collection_policy_dto.dart';
@@ -7339,6 +7407,9 @@ part 'serializers.g.dart';
   IntegrationsProviderCustodyReportDto,
   IntegrationsSaveCredentialsResultDto,
   IntegrationsWebhooksControllerCreate201Response,
+  IntegrationsWebhooksControllerList200Response,
+  IntegrationsWebhooksControllerRevoke200Response,
+  IntegrationsWebhooksControllerUpdate200Response,
   InvitationListResponseDto,
   InvitationPreviewBodyControllerPreview200Response,
   InvitationReissueControllerReissue200Response,
@@ -7516,8 +7587,12 @@ part 'serializers.g.dart';
   LmsAssignmentAuditControllerLateness200Response,
   LmsAssignmentAuditControllerVersions200Response,
   LmsAssignmentConsequenceViewDto,
+  LmsAssignmentJourneyControllerDeliveries200Response,
+  LmsAssignmentJourneyControllerPublish200Response,
   LmsAssignmentJourneyControllerRetryDelivery201Response,
+  LmsAssignmentJourneyDeliveryPageDto,
   LmsAssignmentJourneyDeliveryRetryResultDto,
+  LmsAssignmentJourneyDeliveryViewDto,
   LmsAssignmentJourneyGraderAttemptDto,
   LmsAssignmentJourneyGraderAttemptFileDto,
   LmsAssignmentJourneyGraderAttemptPageDto,
@@ -7526,18 +7601,32 @@ part 'serializers.g.dart';
   LmsAssignmentJourneyLatenessFactDto,
   LmsAssignmentJourneyLatenessFactPageDto,
   LmsAssignmentJourneyLatenessReviewDto,
+  LmsAssignmentJourneyLearnerAttemptDto,
+  LmsAssignmentJourneyLearnerAttemptPageDto,
+  LmsAssignmentJourneyLearnerControllerMyAttempts200Response,
+  LmsAssignmentJourneyLearnerControllerMyResults200Response,
+  LmsAssignmentJourneyLearnerControllerPublishedVersion200Response,
+  LmsAssignmentJourneyLearnerResultDto,
+  LmsAssignmentJourneyLearnerResultsDto,
   LmsAssignmentJourneyLegacyGradeDto,
   LmsAssignmentJourneyLegacyResultResponseDto,
   LmsAssignmentJourneyLegacyReturnDto,
+  LmsAssignmentJourneyPublicationViewDto,
   LmsAssignmentJourneyPublishDto,
+  LmsAssignmentJourneyPublishedVersionDto,
   LmsAssignmentJourneyRecordResultDto,
+  LmsAssignmentJourneyResultHistoryDto,
+  LmsAssignmentJourneyResultRecordedDto,
+  LmsAssignmentJourneyResultViewDto,
   LmsAssignmentJourneyResultsControllerAttempts200Response,
+  LmsAssignmentJourneyResultsControllerHistory200Response,
+  LmsAssignmentJourneyResultsControllerRecord200Response,
   LmsAssignmentJourneyRetryDeliveryDto,
   LmsAssignmentLatenessPageDto,
   LmsAssignmentLatenessViewDto,
   LmsAssignmentModelAttemptDto,
   LmsAssignmentModelConsequenceDto,
-  LmsAssignmentModelControllerExtend200Response,
+  LmsAssignmentModelControllerPublish200Response,
   LmsAssignmentModelExtensionDto,
   LmsAssignmentModelFilePolicyDto,
   LmsAssignmentModelPublishDto,
@@ -7563,6 +7652,7 @@ part 'serializers.g.dart';
   LmsDiscussionBlockDto,
   LmsDiscussionContributionViewDto,
   LmsDiscussionCorrectDto,
+  LmsDiscussionCurationControllerExecute200Response,
   LmsDiscussionEndorseDto,
   LmsDiscussionEscalateDto,
   LmsDiscussionKeysetCursorDto,
@@ -7575,12 +7665,17 @@ part 'serializers.g.dart';
   LmsDiscussionQuarantineDto,
   LmsDiscussionReportDto,
   LmsDiscussionRetentionExecuteDto,
+  LmsDiscussionRetentionRunViewDto,
+  LmsDiscussionSafeguardingCaseViewDto,
   LmsDiscussionThreadControllerThread200Response,
   LmsDiscussionThreadPageDto,
   LmsDiscussionThreadStateDto,
   LmsDiscussionTopicItemDto,
   LmsDiscussionTopicPageDto,
   LmsDiscussionTopicsControllerTopics200Response,
+  LmsDiscussionTransitionViewDto,
+  LmsDiscussionUnlockingControllerEscalate201Response,
+  LmsDiscussionUnlockingControllerReport201Response,
   LmsExternalResourceValidateDto,
   LmsExternalResourceValidationDto,
   LmsForumContributionTransitionDto,
@@ -7611,12 +7706,12 @@ part 'serializers.g.dart';
   LmsMaterialCourseRefDto,
   LmsMaterialDetailedRowDto,
   LmsMaterialDraftEditDto,
-  LmsMaterialPublicationControllerReview200Response,
   LmsMaterialPublicationOutcomeDto,
   LmsMaterialTransitionDto,
   LmsMaterialVersionDto,
   LmsMaterialVersionsPageDto,
   LmsMaterialsDetailedPageDto,
+  LmsMaterialsWriteControllerEditDraft200Response,
   LmsOfflineClaimDto,
   LmsOfflineClaimsControllerClaims200Response,
   LmsOfflineClaimsDto,
@@ -7643,21 +7738,33 @@ part 'serializers.g.dart';
   LmsQuizAnswerSaveDto,
   LmsQuizAnswerSavedDto,
   LmsQuizAttemptAllocateDto,
+  LmsQuizAttemptsControllerAllocate201Response,
   LmsQuizAttemptsControllerGet200Response,
   LmsQuizAttemptsControllerSave200Response,
   LmsQuizCreateDto,
   LmsQuizJourneyAttemptDto,
+  LmsQuizJourneyAttemptPageDto,
   LmsQuizJourneyControllerExtend201Response,
+  LmsQuizJourneyControllerListAttempts200Response,
+  LmsQuizJourneyControllerListQuizzes200Response,
   LmsQuizJourneyControllerPublish201Response,
   LmsQuizJourneyExtensionDto,
   LmsQuizJourneyPublicationDto,
   LmsQuizJourneyPublishDto,
   LmsQuizJourneyQuestionRefDto,
+  LmsQuizJourneyQuizPageDto,
+  LmsQuizJourneyQuizSummaryDto,
   LmsQuizJourneyReconcileDto,
   LmsQuizJourneyStartDto,
   LmsQuizJourneySubmitDto,
+  LmsQuizKeyReadViewDto,
+  LmsQuizKeyWriteAckDto,
   LmsQuizKeyWriteDto,
+  LmsQuizKeysControllerRead200Response,
+  LmsQuizKeysControllerWrite200Response,
+  LmsQuizModelControllerAddQuestion201Response,
   LmsQuizModelControllerBindPolicy200Response,
+  LmsQuizModelControllerCreate201Response,
   LmsQuizModelControllerReorder200Response,
   LmsQuizOwnAttemptAnswerDto,
   LmsQuizOwnAttemptQuestionDto,
@@ -7665,21 +7772,27 @@ part 'serializers.g.dart';
   LmsQuizOwnAttemptViewDto,
   LmsQuizPolicyBindDto,
   LmsQuizPolicyVersionViewDto,
+  LmsQuizQuestionAuthorViewDto,
   LmsQuizQuestionCreateDto,
   LmsQuizReorderDto,
   LmsQuizReorderResultDto,
   LmsQuizUpdateDto,
   LmsQuizVersionViewDto,
+  LmsQuizViewDto,
   LmsSubmissionsControllerCreateAttempt201Response,
+  LmsUnlockingControllerOverride201Response,
+  LmsUnlockingControllerSaveGraph200Response,
   LmsUnlockingControllerState200Response,
   LmsUnlockingEdgeDto,
   LmsUnlockingEdgeResponseDto,
   LmsUnlockingGraphDto,
+  LmsUnlockingGraphVersionViewDto,
   LmsUnlockingModuleUnlockResponseDto,
   LmsUnlockingOverrideCursorResponseDto,
   LmsUnlockingOverrideDto,
   LmsUnlockingOverrideHistoryResponseDto,
   LmsUnlockingOverrideRecordResponseDto,
+  LmsUnlockingOverrideViewDto,
   LmsUnlockingPrerequisitesResponseDto,
   LmsUnlockingReadControllerOverrides200Response,
   LmsUnlockingReadControllerPrerequisites200Response,
@@ -8068,10 +8181,18 @@ part 'serializers.g.dart';
   PreloadDatasetPolicyView,
   PreviewAssessmentDto,
   PreviewCheckResultDto,
+  PrincipalAccessControllerCheck200Response,
+  PrincipalAccessControllerCompose201Response,
+  PrincipalAccessControllerComposerOptions200Response,
   PrincipalAccessControllerListExits200Response,
   PrincipalAccessControllerReadExit200Response,
+  PrincipalAccessControllerScheduleExit201Response,
   PrincipalAssignHodDto,
   PrincipalCapabilitiesComposeCustomRoleDto,
+  PrincipalCapabilitiesControllerDelegable200Response,
+  PrincipalCapabilitiesControllerDeliveries200Response,
+  PrincipalCapabilitiesControllerIssue201Response,
+  PrincipalCapabilitiesControllerList200Response,
   PrincipalCapabilitiesCustomRoleComponentDto,
   PrincipalCapabilitiesExitChecklistDto,
   PrincipalCapabilitiesExitFenceDto,
@@ -8082,6 +8203,19 @@ part 'serializers.g.dart';
   PrincipalCapabilitiesPermissionCheckDto,
   PrincipalCapabilitiesReinstateGrantDto,
   PrincipalCapabilitiesRevokeGrantDto,
+  PrincipalComposerOptionsView,
+  PrincipalCustomRoleComponentView,
+  PrincipalCustomRoleView,
+  PrincipalDelegableOperationView,
+  PrincipalDelegableSetView,
+  PrincipalExitFenceRowView,
+  PrincipalExitScheduleView,
+  PrincipalGrantDeliveriesView,
+  PrincipalGrantDeliveryView,
+  PrincipalGrantPageView,
+  PrincipalGrantRowView,
+  PrincipalIssuedGrantView,
+  PrincipalPermissionCheckView,
   PrincipalSessionRevokeResponseDto,
   PrincipalTransferRequestDto,
   PrivacyAnonymizedReportCellDto,
@@ -10021,7 +10155,9 @@ part 'serializers.g.dart';
   WebhookDeliveryHistoryRowView,
   WebhookIntentDto,
   WebhookReplayDeliveriesDto,
+  WebhookRevocationView,
   WebhookSecretRevealDto,
+  WebhookSubscriptionPageView,
   WebhookSubscriptionViewDto,
   WebhookUpdateSubscriptionDto,
   WithdrawCollectionPolicyDto,

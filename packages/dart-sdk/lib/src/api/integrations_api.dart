@@ -16,6 +16,9 @@ import 'package:brightpath_api/src/model/integrations_country_config_controller_
 import 'package:brightpath_api/src/model/integrations_management_controller_get_by_provider200_response.dart';
 import 'package:brightpath_api/src/model/integrations_management_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/integrations_webhooks_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_revoke200_response.dart';
+import 'package:brightpath_api/src/model/integrations_webhooks_controller_update200_response.dart';
 import 'package:brightpath_api/src/model/lms_video_provider_controller_profile200_response.dart';
 import 'package:brightpath_api/src/model/lms_video_provider_error_dto.dart';
 import 'package:brightpath_api/src/model/provider_custody_controller_disconnect200_response.dart';
@@ -883,9 +886,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerList({
+  Future<Response<IntegrationsWebhooksControllerList200Response>>
+  integrationsWebhooksControllerList({
     required String organizationId,
     num? limit = 25,
     String? cursor,
@@ -938,7 +942,38 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerList200Response,
+              ),
+            ) as IntegrationsWebhooksControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Revoke a webhook; pending deliveries stop before the next attempt
@@ -955,9 +990,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerRevoke200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerRevoke({
+  Future<Response<IntegrationsWebhooksControllerRevoke200Response>>
+  integrationsWebhooksControllerRevoke({
     required String id,
     required String organizationId,
     required String intentId,
@@ -1008,7 +1044,38 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerRevoke200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerRevoke200Response,
+              ),
+            ) as IntegrationsWebhooksControllerRevoke200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerRevoke200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Rotate the signing secret; the new secret is returned once
@@ -1134,9 +1201,10 @@ class IntegrationsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [IntegrationsWebhooksControllerUpdate200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> integrationsWebhooksControllerUpdate({
+  Future<Response<IntegrationsWebhooksControllerUpdate200Response>>
+  integrationsWebhooksControllerUpdate({
     required String id,
     required WebhookUpdateSubscriptionDto webhookUpdateSubscriptionDto,
     CancelToken? cancelToken,
@@ -1191,7 +1259,38 @@ class IntegrationsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    IntegrationsWebhooksControllerUpdate200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                IntegrationsWebhooksControllerUpdate200Response,
+              ),
+            ) as IntegrationsWebhooksControllerUpdate200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<IntegrationsWebhooksControllerUpdate200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Run the destination verification ceremony

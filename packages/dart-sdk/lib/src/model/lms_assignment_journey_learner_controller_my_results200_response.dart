@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/lms_assignment_journey_learner_results_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/lms_assignment_publish_view_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'lms_assignment_model_controller_extend200_response.g.dart';
+part 'lms_assignment_journey_learner_controller_my_results200_response.g.dart';
 
-/// LmsAssignmentModelControllerExtend200Response
+/// LmsAssignmentJourneyLearnerControllerMyResults200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'lms_assignment_model_controller_extend200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class LmsAssignmentModelControllerExtend200Response
+abstract class LmsAssignmentJourneyLearnerControllerMyResults200Response
     implements
         Built<
-          LmsAssignmentModelControllerExtend200Response,
-          LmsAssignmentModelControllerExtend200ResponseBuilder
+          LmsAssignmentJourneyLearnerControllerMyResults200Response,
+          LmsAssignmentJourneyLearnerControllerMyResults200ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  LmsAssignmentPublishViewDto get data;
+  LmsAssignmentJourneyLearnerResultsDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,37 +36,43 @@ abstract class LmsAssignmentModelControllerExtend200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  LmsAssignmentModelControllerExtend200Response._();
+  LmsAssignmentJourneyLearnerControllerMyResults200Response._();
 
-  factory LmsAssignmentModelControllerExtend200Response([
-    void updates(LmsAssignmentModelControllerExtend200ResponseBuilder b),
-  ]) = _$LmsAssignmentModelControllerExtend200Response;
+  factory LmsAssignmentJourneyLearnerControllerMyResults200Response([
+    void updates(
+      LmsAssignmentJourneyLearnerControllerMyResults200ResponseBuilder b,
+    ),
+  ]) = _$LmsAssignmentJourneyLearnerControllerMyResults200Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-    LmsAssignmentModelControllerExtend200ResponseBuilder b,
+    LmsAssignmentJourneyLearnerControllerMyResults200ResponseBuilder b,
   ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<LmsAssignmentModelControllerExtend200Response>
-  get serializer => _$LmsAssignmentModelControllerExtend200ResponseSerializer();
+  static Serializer<LmsAssignmentJourneyLearnerControllerMyResults200Response>
+  get serializer =>
+      _$LmsAssignmentJourneyLearnerControllerMyResults200ResponseSerializer();
 }
 
-class _$LmsAssignmentModelControllerExtend200ResponseSerializer
+class _$LmsAssignmentJourneyLearnerControllerMyResults200ResponseSerializer
     implements
-        PrimitiveSerializer<LmsAssignmentModelControllerExtend200Response> {
+        PrimitiveSerializer<
+          LmsAssignmentJourneyLearnerControllerMyResults200Response
+        > {
   @override
   final Iterable<Type> types = const [
-    LmsAssignmentModelControllerExtend200Response,
-    _$LmsAssignmentModelControllerExtend200Response,
+    LmsAssignmentJourneyLearnerControllerMyResults200Response,
+    _$LmsAssignmentJourneyLearnerControllerMyResults200Response,
   ];
 
   @override
-  final String wireName = r'LmsAssignmentModelControllerExtend200Response';
+  final String wireName =
+      r'LmsAssignmentJourneyLearnerControllerMyResults200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    LmsAssignmentModelControllerExtend200Response object, {
+    LmsAssignmentJourneyLearnerControllerMyResults200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -77,7 +83,7 @@ class _$LmsAssignmentModelControllerExtend200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(LmsAssignmentPublishViewDto),
+      specifiedType: const FullType(LmsAssignmentJourneyLearnerResultsDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -98,7 +104,7 @@ class _$LmsAssignmentModelControllerExtend200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    LmsAssignmentModelControllerExtend200Response object, {
+    LmsAssignmentJourneyLearnerControllerMyResults200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -113,7 +119,8 @@ class _$LmsAssignmentModelControllerExtend200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required LmsAssignmentModelControllerExtend200ResponseBuilder result,
+    required LmsAssignmentJourneyLearnerControllerMyResults200ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -130,8 +137,10 @@ class _$LmsAssignmentModelControllerExtend200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(LmsAssignmentPublishViewDto),
-          ) as LmsAssignmentPublishViewDto;
+            specifiedType: const FullType(
+              LmsAssignmentJourneyLearnerResultsDto,
+            ),
+          ) as LmsAssignmentJourneyLearnerResultsDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -157,12 +166,13 @@ class _$LmsAssignmentModelControllerExtend200ResponseSerializer
   }
 
   @override
-  LmsAssignmentModelControllerExtend200Response deserialize(
+  LmsAssignmentJourneyLearnerControllerMyResults200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = LmsAssignmentModelControllerExtend200ResponseBuilder();
+    final result =
+        LmsAssignmentJourneyLearnerControllerMyResults200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

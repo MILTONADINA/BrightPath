@@ -53,7 +53,7 @@ Verdict: ACCEPT_WITH_CHANGES.
 ## Changes made here
 
 - `backend/src/release-authority/practice-release-stack.matrix.spec.ts`: the full matrix above.
-- `backend/src/release-authority/practice-release-root.spec.ts`: the two test recorders returned `{ ok: true }`
+- `backend/src/release-authority/practice-release-root.repo-contract.test.ts`: the two test recorders returned `{ ok: true }`
   without `replay`, a type error that transpile-only ts-jest hid; they now return `{ ok: true, replay: false }`.
 
 ## Changes still required (outside this verifier's paths or authority)

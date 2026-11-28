@@ -24,6 +24,18 @@ export const CLINICAL_RESTRICTION_REASON = 'ERASURE_GUARDED_HISTORY';
  *
  * Idempotent: a second run restricts and deletes nothing more; the held count
  * is re-read so the outcome stays truthful.
+ *
+ * Scope: every statement carries the tenant and the subject's learner ids, not
+ * a school (organization_id) predicate, so a visit recorded under a school the
+ * learner has since left is restricted or deleted too. School authority is
+ * checked before the transaction (assertGdprSubjectOrganizationAuthority over
+ * the subject's current schools; assertApprovedErasureCase over the case's
+ * school). Feature 83 does not decide whether one school's case may reach
+ * another school's records of the same learner (it says both "A case belongs
+ * to one tenant (and school leaf where applicable)" and "an erasure plan to
+ * cover ... the whole inventory"), and ADR-006 does not address rights cases,
+ * so this behaviour is kept and the question is recorded in
+ * docs/evidence/gdpr-clinical-erasure-verification-20261128.md (Follow-up).
  */
 export async function eraseClinicalRecords(
   tx: Prisma.TransactionClient,

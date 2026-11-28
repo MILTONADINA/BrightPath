@@ -189,14 +189,18 @@ function bindingTypeName(
     : type;
 }
 
-/** Local names bound by `import * as name from '...'` in one file. */
+/**
+ * Local names bound by a VALUE `import * as name from '...'` in one file. A
+ * type-only `import type * as name` is left out on purpose: it erases the
+ * runtime binding, so the parameter's metatype is Object and nothing validates.
+ */
 function namespaceImports(source: ts.SourceFile): Set<string> {
   const out = new Set<string>();
   source.forEachChild((node) => {
-    const bindings = ts.isImportDeclaration(node)
-      ? node.importClause?.namedBindings
-      : undefined;
-    if (bindings && ts.isNamespaceImport(bindings)) out.add(bindings.name.text);
+    const clause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+    const bindings = clause?.namedBindings;
+    if (bindings && ts.isNamespaceImport(bindings) && !clause?.isTypeOnly)
+      out.add(bindings.name.text);
   });
   return out;
 }
@@ -595,6 +599,12 @@ describe('FR-005 conformance scanner (mutation proof on fixtures)', () => {
       'a dropped namespace import',
       "import * as dtos from './things.dto';",
       "import { GoodDto } from './things.dto';",
+      'unvalidated_binding|things.controller.ts|ThingsController.create.Body',
+    ],
+    [
+      'a type-only namespace import (it erases the runtime metatype)',
+      "import * as dtos from './things.dto';",
+      "import type * as dtos from './things.dto';",
       'unvalidated_binding|things.controller.ts|ThingsController.create.Body',
     ],
   ])(

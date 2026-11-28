@@ -39,7 +39,7 @@
     {
       "id": "R4",
       "path": "docs/architecture/BLUEPRINT_RECONCILIATION.json",
-      "sha256": "3d907c46987fd099828a9cf08a30441260865151dc1121e09ec19dd2f494e942",
+      "sha256": "79a750831b06f6bf757d4b6ef427a97d150dfb013737610edfac9dc7c8d25bb2",
       "expected_by_brief_v2": "af1b87eb724b477db0b87cd6c159dd40190887514761581ed2f51d4ae40b26a4",
       "match": false
     },

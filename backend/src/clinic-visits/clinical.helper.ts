@@ -634,6 +634,7 @@ export async function listClinicalEncounters(
         organization_id: learner.organizationId,
         student_id: learner.learnerId,
         deleted_at: null,
+        restricted_at: null,
       },
       take: limit + 1,
       ...pageArgs(cursorId),

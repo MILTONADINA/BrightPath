@@ -72,6 +72,7 @@ export class ClinicalBillingService {
         tenant_id: tenantId,
         student_id: learner.id,
         deleted_at: null,
+        restricted_at: null,
       },
       select: { id: true, organization_id: true },
     });

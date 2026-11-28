@@ -555,7 +555,11 @@ describe('ClinicVisitsService', () => {
       prisma.clinic_visits.count.mockResolvedValue(1);
       const res = await service.findAll(TENANT);
       const arg = prisma.clinic_visits.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: TENANT, deleted_at: null });
+      expect(arg.where).toEqual({
+        tenant_id: TENANT,
+        deleted_at: null,
+        restricted_at: null,
+      });
       expect(arg.skip).toBe(0);
       expect(arg.take).toBe(100);
       expect(res.data).toHaveLength(1);
@@ -568,7 +572,7 @@ describe('ClinicVisitsService', () => {
         snapshotVersion: expect.stringMatching(/^[a-f0-9]{64}$/),
       });
       expect(prisma.clinic_visits.count).toHaveBeenCalledWith({
-        where: { tenant_id: TENANT, deleted_at: null },
+        where: { tenant_id: TENANT, deleted_at: null, restricted_at: null },
       });
     });
 
@@ -581,7 +585,11 @@ describe('ClinicVisitsService', () => {
       const res = await service.findAll(TENANT, { page: 2, limit: 100 });
       const arg = prisma.clinic_visits.findMany.mock.calls[0][0];
 
-      expect(arg.where).toEqual({ tenant_id: TENANT, deleted_at: null });
+      expect(arg.where).toEqual({
+        tenant_id: TENANT,
+        deleted_at: null,
+        restricted_at: null,
+      });
       expect(arg.skip).toBe(100);
       expect(arg.take).toBe(100);
       expect(arg.orderBy).toEqual([
@@ -670,6 +678,7 @@ describe('ClinicVisitsService', () => {
         tenant_id: TENANT,
         student_id: 'stu-1',
         deleted_at: null,
+        restricted_at: null,
       });
       expect(prisma.clinic_visits.findMany.mock.calls[0][0].skip).toBe(25);
       expect(prisma.clinic_visits.findMany.mock.calls[0][0].take).toBe(25);
@@ -678,6 +687,7 @@ describe('ClinicVisitsService', () => {
           tenant_id: TENANT,
           student_id: 'stu-1',
           deleted_at: null,
+          restricted_at: null,
         },
       });
       expect(res.data).toHaveLength(1);
@@ -737,6 +747,7 @@ describe('ClinicVisitsService', () => {
         id: 'cv-1',
         tenant_id: TENANT,
         deleted_at: null,
+        restricted_at: null,
         student_id: 'stu-1',
       });
       expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
@@ -930,7 +941,12 @@ describe('ClinicVisitsService', () => {
       );
       expect(prisma.clinic_visits.delete).not.toHaveBeenCalled();
       expect(prisma.clinic_visits.updateMany).toHaveBeenCalledWith({
-        where: { id: 'cv-1', tenant_id: TENANT, deleted_at: null },
+        where: {
+          id: 'cv-1',
+          tenant_id: TENANT,
+          deleted_at: null,
+          restricted_at: null,
+        },
         data: { deleted_at: expect.any(Date) },
       });
       expect(res).toEqual({ success: true });

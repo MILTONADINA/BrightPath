@@ -9,21 +9,23 @@ import {
   emptyErasureCounts,
 } from './gdpr-membership-release.helper';
 import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
+import {
+  erasureAuditDescription,
+  erasureOutcome,
+} from './gdpr-erasure-outcome.helper';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
 import type { GdprActorContext } from './gdpr-subject-organization.guard';
 import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
 import { gdprErasureToken } from './gdpr-erasure-token.helper';
-import {
-  RETAINED_RECORD_CLASSES,
-  assertApprovedErasureCase,
-} from './gdpr-erasure-case.guard';
+import { assertApprovedErasureCase } from './gdpr-erasure-case.guard';
 
 // Export stays in GdprDataService. Runs only from an approved ERASURE case
 // (gdpr-erasure-case.guard). Cascades through: profile (anonymize PII), the students row (anonymize child +
 // guardian PII, tombstone), enrollments (withdrawn), notifications (delete),
 // clinical records and consents (revoked). Attendance, grades and financial
-// records are retained by design (DEC-ERASURE; FR-013). Every run leaves an
-// audit-event row.
+// records are retained by design (DEC-ERASURE; FR-013); clinical history with
+// guarded versions or intents is restricted, not deleted (feature 07; LB-08
+// pending). Every run leaves an audit-event row naming both.
 
 @Injectable()
 export class GdprErasureService {
@@ -118,14 +120,17 @@ export class GdprErasureService {
       });
       counts.notificationsDeleted = notificationResult.count;
 
-      // Real child medical PII lives in student_medical_records (encrypted at
-      // rest). `medical_records` is a dead/unused table — erasing it left the
-      // actual clinical data untouched. Delete the encrypted rows outright: this
-      // is the strongest form of erasure and avoids leaving decryptable PII.
-      // Clinical PII spans three tables; see the helper for why all three go.
-      const clinical = await eraseClinicalRecords(tx, tenantId, studentIds);
+      // Clinical PII: medical and immunization rows are deleted; clinic visits
+      // with guarded history are restricted instead (see the helper).
+      const clinical = await eraseClinicalRecords(
+        tx,
+        tenantId,
+        studentIds,
+        now,
+      );
       counts.medicalRecordsErased = clinical.medicalRecordsErased;
       counts.clinicVisitsErased = clinical.clinicVisitsErased;
+      counts.clinicVisitsRestricted = clinical.clinicVisitsRestricted;
       counts.immunizationRecordsErased = clinical.immunizationRecordsErased;
 
       // INV-TRUTH-004: take(100) left later consents granted despite a completion
@@ -184,16 +189,11 @@ export class GdprErasureService {
         user_id: userId,
         event_type: 'data_erasure_completed',
         severity: 'high',
-        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Roles revoked: ${counts.rolesRevoked}, Sessions revoked: ${counts.sessionsRevoked}, Students anonymized: ${counts.studentsAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
+        description: erasureAuditDescription(reason, counts),
         resolved: true,
       },
     });
 
-    return {
-      success: true,
-      message: 'Data erasure completed',
-      counts,
-      retained: RETAINED_RECORD_CLASSES,
-    };
+    return erasureOutcome(counts);
   }
 }

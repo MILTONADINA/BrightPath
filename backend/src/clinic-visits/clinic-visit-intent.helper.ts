@@ -180,7 +180,7 @@ export async function findReplayedVisit(
   visitId: string,
 ) {
   const row = await prisma.clinic_visits.findFirst({
-    where: { id: visitId, tenant_id: tenantId },
+    where: { id: visitId, tenant_id: tenantId, restricted_at: null },
   });
   if (!row) throw new NotFoundException('Clinic visit not found');
   return row;
@@ -221,6 +221,7 @@ export async function softDeleteClinicVisitWithIntent(
         tenant_id: tenantId,
         organization_id: intent.organizationId,
         deleted_at: null,
+        restricted_at: null,
       },
       data: { deleted_at: new Date() },
     });

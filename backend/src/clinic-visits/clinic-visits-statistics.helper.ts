@@ -14,6 +14,7 @@ export async function getScopedClinicVisitStatistics(
   const where: Prisma.clinic_visitsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
+    restricted_at: null,
     ...clinicStudentScopeWhere(scope),
   };
   if (startDate || endDate) {

@@ -126,6 +126,7 @@ describe('GdprService', () => {
             // Additional clinical PII erased in the same tx (R55).
             clinic_visits: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+              count: jest.fn().mockResolvedValue(0),
             },
             immunization_records: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),

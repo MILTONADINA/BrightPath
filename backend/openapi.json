@@ -29424,7 +29424,36 @@
         },
         "responses": {
           "201": {
-            "description": "Allocation appended"
+            "description": "Allocation appended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RestrictedFundAllocationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -29482,7 +29511,36 @@
         },
         "responses": {
           "201": {
-            "description": "Correction appended"
+            "description": "Correction appended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RestrictedFundAllocationView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -39120,7 +39178,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Page with next_cursor and complete"
+            "description": "Page with next_cursor and complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceWaiverPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -39351,7 +39438,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Page with next_cursor and complete"
+            "description": "Page with next_cursor and complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FinanceDisputePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -87451,7 +87567,36 @@
         },
         "responses": {
           "201": {
-            "description": "Inspected completion recorded or replayed"
+            "description": "Inspected completion recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MaintenanceCompletionRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -87666,7 +87811,36 @@
         },
         "responses": {
           "201": {
-            "description": "Correction recorded (or the same intent replayed)"
+            "description": "Correction recorded (or the same intent replayed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MaintenanceCompletionRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -87714,7 +87888,36 @@
         },
         "responses": {
           "201": {
-            "description": "Metric active"
+            "description": "Metric active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOutcomesMetricActivatedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -87999,7 +88202,36 @@
         },
         "responses": {
           "201": {
-            "description": "Cohort frozen; no person ids stored"
+            "description": "Cohort frozen; no person ids stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOutcomesCohortFrozenDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -88232,7 +88464,36 @@
         },
         "responses": {
           "201": {
-            "description": "Submission recorded; duplicate dataset returns the same record"
+            "description": "Submission recorded; duplicate dataset returns the same record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOutcomesRegulatorSubmissionViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -88355,7 +88616,36 @@
         },
         "responses": {
           "201": {
-            "description": "Chapter pending approval"
+            "description": "Chapter pending approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOutcomesChapterViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -89403,7 +89693,36 @@
         },
         "responses": {
           "201": {
-            "description": "Draft created"
+            "description": "Draft created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniStoryResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -89455,7 +89774,36 @@
         },
         "responses": {
           "201": {
-            "description": "Claim verified"
+            "description": "Claim verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniStoryClaimVerificationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -89507,7 +89855,36 @@
         },
         "responses": {
           "201": {
-            "description": "Subject authority recorded"
+            "description": "Subject authority recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniStorySubjectAuthorityResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -89559,7 +89936,36 @@
         },
         "responses": {
           "201": {
-            "description": "Published"
+            "description": "Published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniStoryPublicationResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -91121,7 +91527,36 @@
         },
         "responses": {
           "200": {
-            "description": "Choice recorded; exposure beyond PRIVATE awaits review"
+            "description": "Choice recorded; exposure beyond PRIVATE awaits review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniOnboardFieldPublicationResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -91174,7 +91609,36 @@
         },
         "responses": {
           "200": {
-            "description": "Acceptance recorded; offer remains not yet scheduled"
+            "description": "Acceptance recorded; offer remains not yet scheduled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniServiceContributionAcceptedResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -91227,7 +91691,36 @@
         },
         "responses": {
           "200": {
-            "description": "Scheduled"
+            "description": "Scheduled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniServiceContributionScheduledResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -93548,7 +94041,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniContributionFinanceLinkResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -93685,7 +94207,36 @@
         ],
         "responses": {
           "200": {
-            "description": "The alumnus contribution families with separate instants; no amount, tax or receipt field"
+            "description": "The alumnus contribution families with separate instants; no amount, tax or receipt field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniContributionFamilyIndexPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -93817,7 +94368,36 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniContributionCorrectionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94080,7 +94660,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelViewResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94391,7 +95000,36 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelViewResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94436,7 +95074,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelPolicyVersionResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94555,7 +95222,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelLocationRefResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94606,7 +95302,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelReservationReceiptResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -94975,7 +95700,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelCheckInResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95335,7 +96089,36 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniEventModelAccommodationBasisResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95512,7 +96295,36 @@
         },
         "responses": {
           "201": {
-            "description": "Offer recorded (replay returns the original)"
+            "description": "Offer recorded (replay returns the original)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorOfferResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95557,7 +96369,36 @@
         },
         "responses": {
           "201": {
-            "description": "Request recorded"
+            "description": "Request recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipRequestResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95602,7 +96443,36 @@
         },
         "responses": {
           "201": {
-            "description": "Proposal queued; creates no relationship"
+            "description": "Proposal queued; creates no relationship",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipProposalResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95654,7 +96524,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Proposals with explainable factors"
+            "description": "Proposals with explainable factors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipProposalPageResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95764,7 +96663,36 @@
         },
         "responses": {
           "201": {
-            "description": "Check-in evidence recorded"
+            "description": "Check-in evidence recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipCheckInResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -95913,7 +96841,36 @@
         },
         "responses": {
           "201": {
-            "description": "Inventory approved"
+            "description": "Inventory approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipInventoryResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -96007,7 +96964,36 @@
         },
         "responses": {
           "201": {
-            "description": "Collected, or explicitly not collected"
+            "description": "Collected, or explicitly not collected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipMeasureResultResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -96039,7 +97025,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Programme report"
+            "description": "Programme report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlumniMentorshipProgrammeReportResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118215,7 +119230,36 @@
         },
         "responses": {
           "201": {
-            "description": "Movement recorded or replayed"
+            "description": "Movement recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockMovementResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118257,7 +119301,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockReservationResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118464,7 +119537,36 @@
         },
         "responses": {
           "201": {
-            "description": "Commitment recorded or replayed"
+            "description": "Commitment recorded or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyCommitmentRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118597,7 +119699,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page of advisories"
+            "description": "Keyset page of advisories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyAdvisoryPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118649,7 +119780,36 @@
         },
         "responses": {
           "201": {
-            "description": "Input set version recorded"
+            "description": "Input set version recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyClassActivationRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118707,7 +119867,36 @@
         },
         "responses": {
           "201": {
-            "description": "Handover awaiting acknowledgement"
+            "description": "Handover awaiting acknowledgement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyHandoverRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118775,7 +119964,36 @@
         },
         "responses": {
           "201": {
-            "description": "Acknowledged (or replayed)"
+            "description": "Acknowledged (or replayed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyHandoverAckRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118845,7 +120063,36 @@
         },
         "responses": {
           "201": {
-            "description": "Reservation created or replayed"
+            "description": "Reservation created or replayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyReservationRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -118912,7 +120159,36 @@
         },
         "responses": {
           "201": {
-            "description": "APPLIED, PENDING or CONFLICT transition appended"
+            "description": "APPLIED, PENDING or CONFLICT transition appended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyTransitionRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119028,7 +120304,36 @@
         },
         "responses": {
           "201": {
-            "description": "Work order issued"
+            "description": "Work order issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyWorkOrderRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119095,7 +120400,36 @@
         },
         "responses": {
           "201": {
-            "description": "Acceptance recorded"
+            "description": "Acceptance recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyAcceptanceRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119156,7 +120490,36 @@
         },
         "responses": {
           "201": {
-            "description": "Disposal candidate recorded"
+            "description": "Disposal candidate recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyDisposalRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119226,7 +120589,36 @@
         },
         "responses": {
           "201": {
-            "description": "Decision recorded"
+            "description": "Decision recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyDisposalApprovalRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119293,7 +120685,36 @@
         },
         "responses": {
           "201": {
-            "description": "Disposal completed"
+            "description": "Disposal completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyDisposalEvidenceRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119360,7 +120781,36 @@
         },
         "responses": {
           "201": {
-            "description": "Reversal appended"
+            "description": "Reversal appended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyDisposalCorrectionRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119430,7 +120880,36 @@
         },
         "responses": {
           "201": {
-            "description": "Correction appended"
+            "description": "Correction appended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyDisposalCorrectionRowDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119555,7 +121034,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Cohort, completeness and keyset page"
+            "description": "Cohort, completeness and keyset page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyRegisterReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119674,7 +121182,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Currency partitions, never summed across currencies"
+            "description": "Currency partitions, never summed across currencies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyValuationReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119793,7 +121330,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page"
+            "description": "Keyset page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyMaintenanceReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -119912,7 +121478,36 @@
         ],
         "responses": {
           "200": {
-            "description": "Keyset page"
+            "description": "Keyset page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyMissingReportDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -120231,7 +121826,36 @@
         },
         "responses": {
           "201": {
-            "description": "Per-item APPLIED/DUPLICATE/CONFLICT/STALE_CUSTODY/UNSUPPORTED_VERSION"
+            "description": "Per-item APPLIED/DUPLICATE/CONFLICT/STALE_CUSTODY/UNSUPPORTED_VERSION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetJourneyScanBatchResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121115,7 +122739,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetStockCorrectionResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121225,7 +122878,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetPolicyVersionResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121372,7 +123054,36 @@
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetApprovalDeclarationResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121595,7 +123306,36 @@
         },
         "responses": {
           "201": {
-            "description": "Handover recorded"
+            "description": "Handover recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetCustodyHandoverResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121637,7 +123377,36 @@
         },
         "responses": {
           "201": {
-            "description": "Ownership request recorded"
+            "description": "Ownership request recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetOwnershipRequestResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -121686,7 +123455,36 @@
         },
         "responses": {
           "201": {
-            "description": "Ownership transaction approved"
+            "description": "Ownership transaction approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AssetOwnershipTransactionResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -218965,6 +220763,46 @@
           "amount_minor"
         ]
       },
+      "RestrictedFundAllocationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fund_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "corrects_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The corrected allocation; null on an original allocation"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "amount_minor": {
+            "type": "string",
+            "example": "150000",
+            "description": "Signed minor units (BigInt) as an exact integer string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "fund_id",
+          "corrects_id",
+          "currency",
+          "amount_minor",
+          "created_at"
+        ]
+      },
       "RestrictedFundAllocationCorrectionDto": {
         "type": "object",
         "properties": {
@@ -224291,6 +226129,31 @@
           "decision"
         ]
       },
+      "FinanceWaiverPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceWaiverResponseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True on the last page"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "complete"
+        ]
+      },
       "FinanceDisputeOpenDto": {
         "type": "object",
         "properties": {
@@ -224415,6 +226278,31 @@
           "outcome",
           "reason",
           "expected_version"
+        ]
+      },
+      "FinanceDisputePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinanceDisputeResponseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True on the last page"
+          }
+        },
+        "required": [
+          "data",
+          "next_cursor",
+          "complete"
         ]
       },
       "FinanceFeeItemCreateDto": {
@@ -257566,6 +259454,208 @@
           "nextDueRule"
         ]
       },
+      "MaintenanceCompletionPartRowDto": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "string"
+          },
+          "part_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "part_ref",
+          "quantity",
+          "unit"
+        ]
+      },
+      "MaintenanceCompletionMeterRowDto": {
+        "type": "object",
+        "properties": {
+          "meter": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "meter",
+          "value",
+          "unit"
+        ]
+      },
+      "MaintenanceCompletionFindingsDetailDto": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceCompletionPartRowDto"
+            }
+          },
+          "meter_readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceCompletionMeterRowDto"
+            }
+          }
+        },
+        "required": [
+          "parts",
+          "meter_readings"
+        ]
+      },
+      "MaintenanceCompletionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maintenance_request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_digest": {
+            "type": "string"
+          },
+          "work_order_version": {
+            "type": "integer"
+          },
+          "performer_ref": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "findings": {
+            "type": "string",
+            "nullable": true
+          },
+          "cost_amount": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "cost_currency": {
+            "type": "string"
+          },
+          "finance_ref": {
+            "type": "string"
+          },
+          "inspection_ref": {
+            "type": "string"
+          },
+          "next_due_rule": {
+            "type": "string"
+          },
+          "accepted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supersedes_completion_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "performed_local_date": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Calendar date (UTC midnight)",
+            "nullable": true
+          },
+          "performed_local_time": {
+            "type": "string",
+            "nullable": true
+          },
+          "performed_timezone": {
+            "type": "string",
+            "nullable": true
+          },
+          "findings_detail": {
+            "nullable": true,
+            "description": "jsonb (findingsDetailJson); null when none was recorded",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceCompletionFindingsDetailDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "maintenance_request_id",
+          "intent_id",
+          "intent_digest",
+          "work_order_version",
+          "performer_ref",
+          "performed_at",
+          "findings",
+          "cost_amount",
+          "cost_currency",
+          "finance_ref",
+          "inspection_ref",
+          "next_due_rule",
+          "accepted_by",
+          "accepted_at",
+          "supersedes_completion_id",
+          "created_by",
+          "created_at",
+          "organization_id",
+          "asset_id",
+          "performed_local_date",
+          "performed_local_time",
+          "performed_timezone",
+          "findings_detail"
+        ]
+      },
       "CreateFacilityDto": {
         "type": "object",
         "properties": {
@@ -257784,6 +259874,29 @@
           "organization_id",
           "intent_id",
           "name"
+        ]
+      },
+      "AlumniOutcomesMetricActivatedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "version"
         ]
       },
       "AlumniOutcomesMetricReadDto": {
@@ -258011,6 +260124,27 @@
           "graduation_year_to",
           "provenance_ref",
           "selection_bias_note"
+        ]
+      },
+      "AlumniOutcomesCohortFrozenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "row_count": {
+            "type": "integer"
+          },
+          "member_digest": {
+            "type": "string",
+            "description": "Digest of the frozen members"
+          }
+        },
+        "required": [
+          "id",
+          "row_count",
+          "member_digest"
         ]
       },
       "AlumniOutcomesEmploymentCohortDto": {
@@ -258254,6 +260388,35 @@
           "dataset_fields"
         ]
       },
+      "AlumniOutcomesRegulatorSubmissionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "regulator": {
+            "type": "string"
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "dataset_digest": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "PREPARED when first recorded"
+          }
+        },
+        "required": [
+          "id",
+          "regulator",
+          "schema_version",
+          "dataset_digest",
+          "state"
+        ]
+      },
       "AlumniOutcomesRegulatorCorrectionDto": {
         "type": "object",
         "properties": {
@@ -258369,24 +260532,6 @@
           "cohort_grant_ref"
         ]
       },
-      "AlumniOutcomesApproveChapterDto": {
-        "type": "object",
-        "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "approval_ref": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Separate approval record reference"
-          }
-        },
-        "required": [
-          "organization_id",
-          "approval_ref"
-        ]
-      },
       "AlumniOutcomesChapterViewDto": {
         "type": "object",
         "properties": {
@@ -258442,6 +260587,24 @@
           "implementation",
           "inferred_members",
           "wire_authority"
+        ]
+      },
+      "AlumniOutcomesApproveChapterDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approval_ref": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Separate approval record reference"
+          }
+        },
+        "required": [
+          "organization_id",
+          "approval_ref"
         ]
       },
       "AlumniOutcomesChapterPageDto": {
@@ -258768,6 +260931,69 @@
           "body"
         ]
       },
+      "AlumniStoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_alumni_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "subject_alumni_id",
+          "headline",
+          "body",
+          "state",
+          "version",
+          "created_by",
+          "intent_id",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "AlumniStoryClaimDto": {
         "type": "object",
         "properties": {
@@ -258784,6 +261010,56 @@
         "required": [
           "intent_id",
           "evidence_ref"
+        ]
+      },
+      "AlumniStoryClaimVerificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "story_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verifier_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "story_version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "story_id",
+          "verifier_id",
+          "evidence_ref",
+          "story_version",
+          "intent_id",
+          "verified_at"
         ]
       },
       "AlumniStorySubjectAuthorityDto": {
@@ -258826,6 +261102,69 @@
           "approved_fields"
         ]
       },
+      "AlumniStorySubjectAuthorityResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "story_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "receipt_ref": {
+            "type": "string"
+          },
+          "approved_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "story_id",
+          "basis",
+          "receipt_ref",
+          "approved_fields",
+          "recorded_by",
+          "intent_id",
+          "recorded_at",
+          "revoked_at"
+        ]
+      },
       "AlumniStoryPublishDto": {
         "type": "object",
         "properties": {
@@ -258864,6 +261203,88 @@
           "audience",
           "fields",
           "expires_at"
+        ]
+      },
+      "AlumniStoryPublicationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "story_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media_object_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withdrawn_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "withdrawn_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "withdrawal_kind": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "story_id",
+          "audience",
+          "fields",
+          "media_object_refs",
+          "expires_at",
+          "published_by",
+          "intent_id",
+          "published_at",
+          "withdrawn_at",
+          "withdrawn_by",
+          "withdrawal_kind"
         ]
       },
       "AlumniStoryWithdrawDto": {
@@ -260086,6 +262507,29 @@
           "purposes"
         ]
       },
+      "AlumniOnboardFieldPublicationResultDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "effective_audience": {
+            "type": "string"
+          },
+          "requires_review": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "field",
+          "effective_audience",
+          "requires_review",
+          "version"
+        ]
+      },
       "AlumniServiceContributionIntentDto": {
         "type": "object",
         "properties": {
@@ -260102,6 +262546,26 @@
         "required": [
           "intent_id",
           "organization_id"
+        ]
+      },
+      "AlumniServiceContributionAcceptedResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Acceptance id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
         ]
       },
       "AlumniServiceContributionScheduleDto": {
@@ -260126,6 +262590,26 @@
           "intent_id",
           "organization_id",
           "scheduled_at"
+        ]
+      },
+      "AlumniServiceContributionScheduledResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Schedule id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
         ]
       },
       "AlumniServiceContributionCompleteDto": {
@@ -261961,6 +264445,87 @@
           "intent_id"
         ]
       },
+      "AlumniContributionFinanceLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "finance"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "description": "RECEIVED_SETTLED when created; a replay reports the current state"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "state"
+        ]
+      },
+      "AlumniContributionFamilyIndexItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "family": {
+            "type": "string",
+            "description": "finance, in_kind or engagement"
+          },
+          "state": {
+            "type": "string"
+          },
+          "relationship_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "finance_settlement_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "instants": {
+            "$ref": "#/components/schemas/AlumniContributionInstantsDto"
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "state",
+          "relationship_version_id",
+          "finance_settlement_id",
+          "instants"
+        ]
+      },
+      "AlumniContributionFamilyIndexPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniContributionFamilyIndexItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
       "AlumniContributionInKindCompleteResponseDto": {
         "type": "object",
         "properties": {
@@ -262079,6 +264644,46 @@
           "intent_id",
           "relationship_version_id",
           "reason",
+          "custody_outcome"
+        ]
+      },
+      "AlumniContributionCorrectionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Family id"
+          },
+          "acceptance_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acceptance_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "corrects_version": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Acceptance version this correction supersedes"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CORRECTED"
+            ]
+          },
+          "custody_outcome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "acceptance_id",
+          "acceptance_version",
+          "corrects_version",
+          "state",
           "custody_outcome"
         ]
       },
@@ -262311,67 +264916,6 @@
           "event_type"
         ]
       },
-      "AlumniEventUpdateDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable operation identity"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 5000
-          },
-          "local_start": {
-            "type": "string",
-            "example": "2026-12-12T18:00",
-            "description": "School-local start; date-only drafts cannot be published"
-          },
-          "local_end": {
-            "type": "string",
-            "example": "2026-12-12T21:00"
-          },
-          "location_ref_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Validated location reference"
-          },
-          "policy_version_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Registration/capacity policy version"
-          },
-          "fee_obligation_ref": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Finance obligation reference (no payment flag)"
-          },
-          "provider_session_ref": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Provider-session reference; refused while virtual events are off"
-          },
-          "expected_version": {
-            "type": "number",
-            "maximum": 2147483647,
-            "minimum": 1,
-            "description": "CAS: the current version"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "event_type": {
-            "type": "string",
-            "maxLength": 80
-          }
-        },
-        "required": [
-          "intent_id",
-          "expected_version"
-        ]
-      },
       "AlumniEventModelVersionResponseDto": {
         "type": "object",
         "properties": {
@@ -262564,6 +265108,67 @@
           "version"
         ]
       },
+      "AlumniEventUpdateDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation identity"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "local_start": {
+            "type": "string",
+            "example": "2026-12-12T18:00",
+            "description": "School-local start; date-only drafts cannot be published"
+          },
+          "local_end": {
+            "type": "string",
+            "example": "2026-12-12T21:00"
+          },
+          "location_ref_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Validated location reference"
+          },
+          "policy_version_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Registration/capacity policy version"
+          },
+          "fee_obligation_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Finance obligation reference (no payment flag)"
+          },
+          "provider_session_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Provider-session reference; refused while virtual events are off"
+          },
+          "expected_version": {
+            "type": "number",
+            "maximum": 2147483647,
+            "minimum": 1,
+            "description": "CAS: the current version"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "event_type": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
       "AlumniEventIntentDto": {
         "type": "object",
         "properties": {
@@ -262685,53 +265290,6 @@
           "organization_id"
         ]
       },
-      "AlumniEventPolicyVersionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable operation identity"
-          },
-          "capacity": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 100000
-          },
-          "window_start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "window_end": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "waitlist_enabled": {
-            "type": "boolean"
-          },
-          "hold_minutes": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 10080,
-            "description": "Holds are refused until a durable expiry job exists"
-          },
-          "expected_version": {
-            "type": "number",
-            "maximum": 2147483647,
-            "minimum": 1,
-            "description": "CAS: the current version"
-          }
-        },
-        "required": [
-          "intent_id",
-          "capacity",
-          "window_start",
-          "window_end",
-          "waitlist_enabled",
-          "hold_minutes",
-          "expected_version"
-        ]
-      },
       "AlumniEventModelPolicyVersionResponseDto": {
         "type": "object",
         "properties": {
@@ -262780,6 +265338,53 @@
           "hold_minutes"
         ]
       },
+      "AlumniEventPolicyVersionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation identity"
+          },
+          "capacity": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "waitlist_enabled": {
+            "type": "boolean"
+          },
+          "hold_minutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10080,
+            "description": "Holds are refused until a durable expiry job exists"
+          },
+          "expected_version": {
+            "type": "number",
+            "maximum": 2147483647,
+            "minimum": 1,
+            "description": "CAS: the current version"
+          }
+        },
+        "required": [
+          "intent_id",
+          "capacity",
+          "window_start",
+          "window_end",
+          "waitlist_enabled",
+          "hold_minutes",
+          "expected_version"
+        ]
+      },
       "AlumniEventLocationValidateDto": {
         "type": "object",
         "properties": {
@@ -262813,6 +265418,23 @@
         "required": [
           "intent_id",
           "organization_id",
+          "kind"
+        ]
+      },
+      "AlumniEventModelLocationRefResponseDto": {
+        "type": "object",
+        "properties": {
+          "location_ref_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "SCHOOL_VENUE"
+          }
+        },
+        "required": [
+          "location_ref_id",
           "kind"
         ]
       },
@@ -262867,6 +265489,68 @@
         "required": [
           "intent_id",
           "alumni_id"
+        ]
+      },
+      "AlumniEventModelReservationReceiptResponseDto": {
+        "type": "object",
+        "properties": {
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receipt_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "description": "registered, waitlisted or expired"
+          },
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "event_version": {
+            "type": "integer"
+          },
+          "received_at_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_local": {
+            "type": "string",
+            "description": "School-local wall clock"
+          },
+          "timezone_calendar_version": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "guest_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "reservation_id",
+          "receipt_id",
+          "intent_id",
+          "state",
+          "event_id",
+          "event_version",
+          "received_at_utc",
+          "received_local",
+          "timezone_calendar_version",
+          "source",
+          "guest_ids"
         ]
       },
       "AlumniEventModelTransitionResponseDto": {
@@ -263088,24 +265772,6 @@
           "reservation_id"
         ]
       },
-      "AlumniEventCheckInCorrectionDto": {
-        "type": "object",
-        "properties": {
-          "intent_id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Stable operation identity"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "intent_id",
-          "reason"
-        ]
-      },
       "AlumniEventModelCheckInResponseDto": {
         "type": "object",
         "properties": {
@@ -263166,6 +265832,24 @@
           "device_ref",
           "occurred_at",
           "occurred_local"
+        ]
+      },
+      "AlumniEventCheckInCorrectionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Stable operation identity"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
         ]
       },
       "AlumniEventAttendanceDecisionDto": {
@@ -263427,6 +266111,47 @@
           "operational_adjustment"
         ]
       },
+      "AlumniEventModelAccommodationBasisItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string",
+            "description": "Protected accommodation basis"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "basis",
+          "created_at"
+        ]
+      },
+      "AlumniEventModelAccommodationBasisResponseDto": {
+        "type": "object",
+        "properties": {
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniEventModelAccommodationBasisItemResponseDto"
+            }
+          }
+        },
+        "required": [
+          "reservation_id",
+          "items"
+        ]
+      },
       "CreateEmploymentDto": {
         "type": "object",
         "properties": {
@@ -263522,6 +266247,83 @@
           "availability"
         ]
       },
+      "AlumniMentorOfferResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alumni_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mentor_user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expertise": {
+            "type": "string"
+          },
+          "programme": {
+            "type": "string",
+            "nullable": true
+          },
+          "industry": {
+            "type": "string",
+            "nullable": true
+          },
+          "availability": {
+            "type": "string"
+          },
+          "purpose_grant_ref": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "alumni_id",
+          "mentor_user_id",
+          "expertise",
+          "programme",
+          "industry",
+          "availability",
+          "purpose_grant_ref",
+          "state",
+          "version",
+          "intent_id",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "AlumniMentorshipRequestDto": {
         "type": "object",
         "properties": {
@@ -263542,6 +266344,76 @@
           "intent_id"
         ]
       },
+      "AlumniMentorshipRequestResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learner_user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "programme": {
+            "type": "string",
+            "nullable": true
+          },
+          "industry": {
+            "type": "string",
+            "nullable": true
+          },
+          "eligibility_basis": {
+            "type": "string"
+          },
+          "guardian_consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "learner_id",
+          "learner_user_id",
+          "programme",
+          "industry",
+          "eligibility_basis",
+          "guardian_consent_id",
+          "state",
+          "version",
+          "intent_id",
+          "created_at"
+        ]
+      },
       "AlumniMentorshipProposalCreateDto": {
         "type": "object",
         "properties": {
@@ -263557,6 +266429,106 @@
         "required": [
           "request_id",
           "offer_id"
+        ]
+      },
+      "AlumniMentorshipProposalFactorsResponseDto": {
+        "type": "object",
+        "properties": {
+          "programme": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "NO_MATCH"
+            ]
+          },
+          "industry": {
+            "type": "string",
+            "enum": [
+              "MATCH",
+              "NO_MATCH"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "STATED",
+              "NOT_STATED"
+            ]
+          }
+        },
+        "required": [
+          "programme",
+          "industry",
+          "availability"
+        ]
+      },
+      "AlumniMentorshipProposalResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "factors": {
+            "$ref": "#/components/schemas/AlumniMentorshipProposalFactorsResponseDto"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "request_id",
+          "offer_id",
+          "factors",
+          "state",
+          "version",
+          "created_at"
+        ]
+      },
+      "AlumniMentorshipProposalPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniMentorshipProposalResponseDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data",
+          "nextCursor"
         ]
       },
       "AlumniMentorshipReviewDto": {
@@ -263650,6 +266622,57 @@
           "intent_id",
           "status",
           "occurred_at"
+        ]
+      },
+      "AlumniMentorshipCheckInResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "relationship_id",
+          "actor_id",
+          "status",
+          "occurred_at",
+          "intent_id",
+          "created_at"
         ]
       },
       "AlumniMentorshipComplaintDto": {
@@ -263762,6 +266785,92 @@
           "effective_from"
         ]
       },
+      "AlumniMentorshipInventoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "measure_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "denominator_rule": {
+            "type": "string"
+          },
+          "nonresponse_rule": {
+            "type": "string"
+          },
+          "retention_rule": {
+            "type": "string"
+          },
+          "kill_switch": {
+            "type": "boolean"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "purpose",
+          "measure_kinds",
+          "denominator_rule",
+          "nonresponse_rule",
+          "retention_rule",
+          "kill_switch",
+          "approved_by",
+          "approved_at",
+          "effective_from",
+          "effective_to",
+          "version",
+          "intent_id",
+          "created_at"
+        ]
+      },
       "AlumniMentorshipInventoryKillDto": {
         "type": "object",
         "properties": {
@@ -263808,6 +266917,156 @@
           "kind",
           "observed",
           "occurred_at"
+        ]
+      },
+      "AlumniMentorshipMeasureRowResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inventory_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "relationship_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "boolean"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "inventory_id",
+          "relationship_id",
+          "kind",
+          "observed",
+          "recorded_by",
+          "occurred_at",
+          "intent_id",
+          "created_at"
+        ]
+      },
+      "AlumniMentorshipMeasureResultResponseDto": {
+        "type": "object",
+        "properties": {
+          "collected": {
+            "type": "boolean"
+          },
+          "measure": {
+            "description": "Present only when collected",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlumniMentorshipMeasureRowResponseDto"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_COLLECTED"
+            ],
+            "description": "Present only when not collected"
+          }
+        },
+        "required": [
+          "collected"
+        ]
+      },
+      "AlumniMentorshipReportMeasureResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONNECTION",
+              "MEETING",
+              "FEEDBACK",
+              "OUTCOME"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_COLLECTED",
+              "SUPPRESSED",
+              "COLLECTED"
+            ]
+          },
+          "observed": {
+            "type": "integer"
+          },
+          "denominator": {
+            "type": "integer"
+          },
+          "missing": {
+            "type": "integer"
+          },
+          "completeness": {
+            "type": "number",
+            "description": "observed / denominator (0 when the denominator is 0)"
+          }
+        },
+        "required": [
+          "kind",
+          "status"
+        ]
+      },
+      "AlumniMentorshipProgrammeReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "inventoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "measures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlumniMentorshipReportMeasureResponseDto"
+            }
+          }
+        },
+        "required": [
+          "inventoryId",
+          "generatedAt",
+          "measures"
         ]
       },
       "AlumniProfileConsentGrantStatesDto": {
@@ -279420,6 +282679,127 @@
           "reason"
         ]
       },
+      "AssetStockMovementRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_digest": {
+            "type": "string"
+          },
+          "movement_type": {
+            "type": "string"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "lot": {
+            "type": "string",
+            "nullable": true
+          },
+          "serial": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiry": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Calendar date (UTC midnight)",
+            "nullable": true
+          },
+          "source_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "destination_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "item_id",
+          "intent_id",
+          "intent_digest",
+          "movement_type",
+          "bucket",
+          "quantity",
+          "unit",
+          "lot",
+          "serial",
+          "expiry",
+          "source_ref",
+          "destination_ref",
+          "approved_by",
+          "reason",
+          "occurred_at",
+          "created_by",
+          "created_at"
+        ]
+      },
+      "AssetStockMovementResultDto": {
+        "type": "object",
+        "properties": {
+          "movement": {
+            "$ref": "#/components/schemas/AssetStockMovementRowDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "movement",
+          "replayed"
+        ]
+      },
       "AssetStockReservationDto": {
         "type": "object",
         "properties": {
@@ -279470,6 +282850,118 @@
         "required": [
           "intent_id",
           "action"
+        ]
+      },
+      "AssetStockReservationRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_digest": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "state_version": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolution_intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resolution_digest": {
+            "type": "string",
+            "nullable": true
+          },
+          "resolved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resolved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "consumed_movement_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "item_id",
+          "intent_id",
+          "intent_digest",
+          "quantity",
+          "unit",
+          "reason",
+          "state",
+          "state_version",
+          "created_by",
+          "created_at",
+          "resolution_intent_id",
+          "resolution_digest",
+          "resolved_by",
+          "resolved_at",
+          "consumed_movement_id"
+        ]
+      },
+      "AssetStockReservationResultDto": {
+        "type": "object",
+        "properties": {
+          "reservation": {
+            "$ref": "#/components/schemas/AssetStockReservationRowDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "reservation",
+          "replayed"
         ]
       },
       "AssetStockBalanceDto": {
@@ -279603,6 +283095,87 @@
           "currency"
         ]
       },
+      "AssetJourneyCommitmentRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requisition_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "line_ref": {
+            "type": "string"
+          },
+          "order_ref": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "requisition_id",
+          "line_ref",
+          "order_ref",
+          "quantity",
+          "unit",
+          "amount",
+          "currency",
+          "approved_by",
+          "recorded_by",
+          "version",
+          "intent_id",
+          "request_digest",
+          "created_at"
+        ]
+      },
       "AssetJourneyReceiptDto": {
         "type": "object",
         "properties": {
@@ -279666,6 +283239,96 @@
           "deliveredQuantity",
           "unit",
           "receivedAt"
+        ]
+      },
+      "AssetJourneyAdvisoryRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "threshold": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "observed": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "item_id",
+          "threshold",
+          "observed",
+          "unit",
+          "source_version",
+          "created_at"
+        ]
+      },
+      "AssetJourneyCustodyMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "maximum": 100
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "AssetJourneyAdvisoryPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyAdvisoryRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "AssetJourneyClassActivationDto": {
@@ -279738,6 +283401,92 @@
           "specialistSafetyRef"
         ]
       },
+      "AssetJourneyClassActivationRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "device_network": {
+            "type": "string"
+          },
+          "part_lead_time_days": {
+            "type": "integer"
+          },
+          "maintenance_lead_time_days": {
+            "type": "integer"
+          },
+          "power_environment": {
+            "type": "string"
+          },
+          "scanner_available": {
+            "type": "boolean"
+          },
+          "local_unit": {
+            "type": "string"
+          },
+          "local_currency": {
+            "type": "string"
+          },
+          "procurement_accounting_ref": {
+            "type": "string"
+          },
+          "specialist_safety_ref": {
+            "type": "string"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_category_id",
+          "version",
+          "device_network",
+          "part_lead_time_days",
+          "maintenance_lead_time_days",
+          "power_environment",
+          "scanner_available",
+          "local_unit",
+          "local_currency",
+          "procurement_accounting_ref",
+          "specialist_safety_ref",
+          "recorded_by",
+          "intent_id",
+          "request_digest",
+          "created_at"
+        ]
+      },
       "AssetJourneyHandoverDto": {
         "type": "object",
         "properties": {
@@ -279761,6 +283510,76 @@
           "reservationId"
         ]
       },
+      "AssetJourneyHandoverRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handover_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "handover_id",
+          "reservation_id",
+          "asset_id",
+          "recipient_id",
+          "state",
+          "expires_at",
+          "created_by",
+          "request_digest",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "AssetJourneyAcknowledgementDto": {
         "type": "object",
         "properties": {
@@ -279778,6 +283597,52 @@
         "required": [
           "organizationId",
           "intent_id"
+        ]
+      },
+      "AssetJourneyHandoverAckRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "handover_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acknowledged_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "custody_version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acknowledged_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "handover_id",
+          "acknowledged_by",
+          "custody_version",
+          "intent_id",
+          "acknowledged_at"
         ]
       },
       "AssetJourneyReservationDto": {
@@ -279810,6 +283675,80 @@
           "intent_id",
           "recipientId",
           "baseCustodyVersion"
+        ]
+      },
+      "AssetJourneyReservationRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "base_custody_version": {
+            "type": "integer"
+          },
+          "recipient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "state_version": {
+            "type": "integer"
+          },
+          "reserved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_id",
+          "base_custody_version",
+          "recipient_id",
+          "state",
+          "state_version",
+          "reserved_by",
+          "approved_by",
+          "intent_id",
+          "request_digest",
+          "created_at",
+          "updated_at"
         ]
       },
       "AssetJourneyTransitionDto": {
@@ -279855,6 +283794,80 @@
           "kind",
           "baseCustodyVersion",
           "reason"
+        ]
+      },
+      "AssetJourneyTransitionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "base_custody_version": {
+            "type": "integer"
+          },
+          "from_holder_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "to_holder_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_id",
+          "kind",
+          "outcome",
+          "base_custody_version",
+          "from_holder_id",
+          "to_holder_id",
+          "reason",
+          "actor_id",
+          "intent_id",
+          "request_digest",
+          "created_at"
         ]
       },
       "AssetJourneyFaultDto": {
@@ -279974,6 +283987,116 @@
           "evidenceRef"
         ]
       },
+      "AssetJourneyWorkOrderPartRowDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unit"
+        ]
+      },
+      "AssetJourneyWorkOrderRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fault_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issued_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "performer_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parts": {
+            "description": "jsonb: the validated parts list as submitted",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyWorkOrderPartRowDto"
+            }
+          },
+          "cost_amount": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string"
+          },
+          "cost_currency": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_id",
+          "fault_id",
+          "issued_by",
+          "performer_id",
+          "parts",
+          "cost_amount",
+          "cost_currency",
+          "evidence_ref",
+          "resolution",
+          "state",
+          "version",
+          "intent_id",
+          "request_digest",
+          "created_at"
+        ]
+      },
       "AssetJourneyAcceptanceDto": {
         "type": "object",
         "properties": {
@@ -280015,6 +284138,73 @@
           "inspectionOutcome",
           "condition",
           "baseCustodyVersion"
+        ]
+      },
+      "AssetJourneyAcceptanceRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "work_order_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inspector_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "safety_inspection_ref": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "condition_version": {
+            "type": "integer"
+          },
+          "custody_version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "work_order_id",
+          "asset_id",
+          "inspector_id",
+          "safety_inspection_ref",
+          "condition",
+          "condition_version",
+          "custody_version",
+          "intent_id",
+          "request_digest",
+          "created_at"
         ]
       },
       "AssetJourneyDisposalReviewDto": {
@@ -280085,6 +284275,95 @@
           "baseCustodyVersion"
         ]
       },
+      "AssetJourneyDisposalRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "valuation_reviewed": {
+            "type": "boolean"
+          },
+          "data_reviewed": {
+            "type": "boolean"
+          },
+          "safety_reviewed": {
+            "type": "boolean"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "base_custody_version": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_id",
+          "method",
+          "state",
+          "requested_by",
+          "reason",
+          "valuation_reviewed",
+          "data_reviewed",
+          "safety_reviewed",
+          "reviewed_by",
+          "base_custody_version",
+          "version",
+          "intent_id",
+          "request_digest",
+          "created_at",
+          "updated_at"
+        ]
+      },
       "AssetJourneyDisposalApprovalDto": {
         "type": "object",
         "properties": {
@@ -280110,6 +284389,57 @@
           "organizationId",
           "intent_id",
           "decision"
+        ]
+      },
+      "AssetJourneyDisposalApprovalRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "disposal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approver_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "disposal_id",
+          "approver_id",
+          "requested_by",
+          "decision",
+          "intent_id",
+          "created_at"
         ]
       },
       "AssetJourneyDisposalEvidenceDto": {
@@ -280160,6 +284490,71 @@
           "accountingRef"
         ]
       },
+      "AssetJourneyDisposalEvidenceRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "disposal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence_kind": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "proceeds_amount": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string",
+            "nullable": true
+          },
+          "proceeds_currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "accounting_ref": {
+            "type": "string"
+          },
+          "recorded_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "disposal_id",
+          "evidence_kind",
+          "evidence_ref",
+          "proceeds_amount",
+          "proceeds_currency",
+          "accounting_ref",
+          "recorded_by",
+          "intent_id",
+          "created_at"
+        ]
+      },
       "AssetJourneyDisposalReversalDto": {
         "type": "object",
         "properties": {
@@ -280195,6 +284590,80 @@
           "custodyRecoverable",
           "accountingRef",
           "reason"
+        ]
+      },
+      "AssetJourneyDisposalCorrectionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "disposal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string",
+            "nullable": true
+          },
+          "value_amount": {
+            "type": "string",
+            "description": "Exact decimal serialised as a JSON string",
+            "nullable": true
+          },
+          "value_currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "accounting_ref": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_digest": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "disposal_id",
+          "kind",
+          "classification",
+          "value_amount",
+          "value_currency",
+          "accounting_ref",
+          "reason",
+          "actor_id",
+          "intent_id",
+          "request_digest",
+          "created_at"
         ]
       },
       "AssetJourneyDisposalCorrectionDto": {
@@ -280241,6 +284710,355 @@
           "intent_id",
           "accountingRef",
           "reason"
+        ]
+      },
+      "AssetJourneyRegisterCohortDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "organizationId",
+          "asOf",
+          "total"
+        ]
+      },
+      "AssetJourneyRegisterCompletenessDto": {
+        "type": "object",
+        "properties": {
+          "rowsWithMissingFields": {
+            "type": "integer"
+          },
+          "sourceVersion": {
+            "type": "string",
+            "example": "assets.custody_version"
+          }
+        },
+        "required": [
+          "rowsWithMissingFields",
+          "sourceVersion"
+        ]
+      },
+      "AssetJourneyPurchaseCostDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "Exact decimal, 4 places"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "AssetJourneyRegisterRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetCode": {
+            "type": "string"
+          },
+          "assetName": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DISPOSED",
+              "MISSING",
+              "OUT_OF_SERVICE"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "nullable": true
+          },
+          "custodyVersion": {
+            "type": "integer"
+          },
+          "purchaseCost": {
+            "nullable": true,
+            "description": "Null when the price or the currency is missing",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetJourneyPurchaseCostDto"
+              }
+            ]
+          },
+          "missing": {
+            "description": "Missing source fields",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "assetCode",
+          "assetName",
+          "categoryId",
+          "state",
+          "condition",
+          "custodyVersion",
+          "purchaseCost",
+          "missing"
+        ]
+      },
+      "AssetJourneyRegisterReportDto": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "$ref": "#/components/schemas/AssetJourneyRegisterCohortDto"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AssetJourneyRegisterCompletenessDto"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyRegisterRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "cohort",
+          "completeness",
+          "data",
+          "meta"
+        ]
+      },
+      "AssetJourneyValuationCohortDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "organizationId",
+          "asOf"
+        ]
+      },
+      "AssetJourneyCurrencyPartitionDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "assetCount": {
+            "type": "integer"
+          },
+          "recordedCost": {
+            "type": "string",
+            "description": "Exact decimal, 4 places"
+          }
+        },
+        "required": [
+          "currency",
+          "assetCount",
+          "recordedCost"
+        ]
+      },
+      "AssetJourneyValuationCompletenessDto": {
+        "type": "object",
+        "properties": {
+          "currencyMissingCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currencyMissingCount"
+        ]
+      },
+      "AssetJourneyValuationReportDto": {
+        "type": "object",
+        "properties": {
+          "cohort": {
+            "$ref": "#/components/schemas/AssetJourneyValuationCohortDto"
+          },
+          "valuationStatus": {
+            "type": "string",
+            "enum": [
+              "POLICY_MISSING"
+            ]
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "RECORDED_PURCHASE_COST"
+            ]
+          },
+          "partitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyCurrencyPartitionDto"
+            }
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AssetJourneyValuationCompletenessDto"
+          }
+        },
+        "required": [
+          "cohort",
+          "valuationStatus",
+          "basis",
+          "partitions",
+          "completeness"
+        ]
+      },
+      "AssetJourneyOutOfServiceRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fault_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "released_by_acceptance_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "asset_id",
+          "fault_id",
+          "state",
+          "released_by_acceptance_id",
+          "released_at",
+          "created_at"
+        ]
+      },
+      "AssetJourneyMaintenanceReportDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyOutOfServiceRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AssetJourneyMissingRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_holder_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "base_custody_version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "from_holder_id",
+          "created_at",
+          "base_custody_version"
+        ]
+      },
+      "AssetJourneyMissingReportDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyMissingRowDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AssetJourneyCustodyMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "AssetJourneyCustodyCohortDto": {
@@ -280364,28 +285182,6 @@
           "missing"
         ]
       },
-      "AssetJourneyCustodyMetaDto": {
-        "type": "object",
-        "properties": {
-          "limit": {
-            "type": "number",
-            "maximum": 100
-          },
-          "hasMore": {
-            "type": "boolean"
-          },
-          "nextCursor": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "limit",
-          "hasMore",
-          "nextCursor"
-        ]
-      },
       "AssetJourneyCustodyReportDto": {
         "type": "object",
         "properties": {
@@ -280491,6 +285287,51 @@
         "required": [
           "organizationId",
           "items"
+        ]
+      },
+      "AssetJourneyScanResultDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "DUPLICATE",
+              "CONFLICT",
+              "STALE_CUSTODY",
+              "UNSUPPORTED_VERSION"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "currentVersion": {
+            "type": "integer",
+            "description": "Current custody version, on APPLIED and STALE_CUSTODY only"
+          },
+          "deviceSequence": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "result",
+          "reason",
+          "deviceSequence"
+        ]
+      },
+      "AssetJourneyScanBatchResultDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetJourneyScanResultDto"
+            }
+          }
+        },
+        "required": [
+          "results"
         ]
       },
       "AssetCategoryPolicyStatusDto": {
@@ -281009,6 +285850,87 @@
           "reason"
         ]
       },
+      "AssetStockCorrectionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variance_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "movement_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_digest": {
+            "type": "string"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "organization_id",
+          "item_id",
+          "variance_id",
+          "movement_id",
+          "intent_id",
+          "intent_digest",
+          "requested_by",
+          "approved_by",
+          "reason",
+          "created_at"
+        ]
+      },
+      "AssetStockCorrectionResultDto": {
+        "type": "object",
+        "properties": {
+          "correction": {
+            "$ref": "#/components/schemas/AssetStockCorrectionRowDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "correction",
+          "replayed"
+        ]
+      },
       "AssetStockReconciliationResultDto": {
         "type": "object",
         "properties": {
@@ -281204,6 +286126,22 @@
           "created_at"
         ]
       },
+      "AssetPolicyVersionResultDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/AssetPolicyVersionRecordDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "version",
+          "replayed"
+        ]
+      },
       "AssetPolicyListMetaDto": {
         "type": "object",
         "properties": {
@@ -281384,6 +286322,22 @@
           "intent_digest",
           "declared_by",
           "created_at"
+        ]
+      },
+      "AssetApprovalDeclarationResultDto": {
+        "type": "object",
+        "properties": {
+          "declaration": {
+            "$ref": "#/components/schemas/AssetApprovalDeclarationRecordDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "declaration",
+          "replayed"
         ]
       },
       "AssetApprovalDeclarationListDto": {
@@ -281597,6 +286551,88 @@
           "destinationOrganizationId"
         ]
       },
+      "AssetCustodyHandoverRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_digest": {
+            "type": "string"
+          },
+          "base_custody_version": {
+            "type": "integer"
+          },
+          "source_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "destination_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiver_ref": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reservation_ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "asset_id",
+          "intent_id",
+          "intent_digest",
+          "base_custody_version",
+          "source_organization_id",
+          "destination_organization_id",
+          "receiver_ref",
+          "reservation_ref",
+          "created_by",
+          "created_at"
+        ]
+      },
+      "AssetCustodyHandoverResultDto": {
+        "type": "object",
+        "properties": {
+          "handover": {
+            "$ref": "#/components/schemas/AssetCustodyHandoverRowDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "handover",
+          "replayed"
+        ]
+      },
       "OwnershipRequestDto": {
         "type": "object",
         "properties": {
@@ -281626,6 +286662,73 @@
           "toOrganizationId"
         ]
       },
+      "AssetOwnershipRequestRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_digest": {
+            "type": "string"
+          },
+          "from_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "asset_id",
+          "intent_id",
+          "intent_digest",
+          "from_organization_id",
+          "to_organization_id",
+          "requested_by",
+          "created_at"
+        ]
+      },
+      "AssetOwnershipRequestResultDto": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/AssetOwnershipRequestRowDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "request",
+          "replayed"
+        ]
+      },
       "OwnershipApprovalDto": {
         "type": "object",
         "properties": {
@@ -281637,6 +286740,79 @@
         },
         "required": [
           "intent_id"
+        ]
+      },
+      "AssetOwnershipTransactionRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "tenant_id",
+          "request_id",
+          "asset_id",
+          "intent_id",
+          "from_organization_id",
+          "to_organization_id",
+          "requested_by",
+          "approved_by",
+          "approved_at"
+        ]
+      },
+      "AssetOwnershipTransactionResultDto": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/AssetOwnershipTransactionRowDto"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "True when an earlier intent_id was replayed"
+          }
+        },
+        "required": [
+          "transaction",
+          "replayed"
         ]
       },
       "AssetStockModelMoneyDto": {

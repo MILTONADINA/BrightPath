@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/alumni_event_model_view_response_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_reservation_result_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'alumni_event_model_controller_get200_response.g.dart';
+part 'asset_stock_ledger_controller_apply_reservation201_response.g.dart';
 
-/// AlumniEventModelControllerGet200Response
+/// AssetStockLedgerControllerApplyReservation201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'alumni_event_model_controller_get200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AlumniEventModelControllerGet200Response
+abstract class AssetStockLedgerControllerApplyReservation201Response
     implements
         Built<
-          AlumniEventModelControllerGet200Response,
-          AlumniEventModelControllerGet200ResponseBuilder
+          AssetStockLedgerControllerApplyReservation201Response,
+          AssetStockLedgerControllerApplyReservation201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  AlumniEventModelViewResponseDto get data;
+  AssetStockReservationResultDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,34 +36,43 @@ abstract class AlumniEventModelControllerGet200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AlumniEventModelControllerGet200Response._();
+  AssetStockLedgerControllerApplyReservation201Response._();
 
-  factory AlumniEventModelControllerGet200Response([
-    void updates(AlumniEventModelControllerGet200ResponseBuilder b),
-  ]) = _$AlumniEventModelControllerGet200Response;
+  factory AssetStockLedgerControllerApplyReservation201Response([
+    void updates(
+      AssetStockLedgerControllerApplyReservation201ResponseBuilder b,
+    ),
+  ]) = _$AssetStockLedgerControllerApplyReservation201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(AlumniEventModelControllerGet200ResponseBuilder b) => b;
+  static void _defaults(
+    AssetStockLedgerControllerApplyReservation201ResponseBuilder b,
+  ) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AlumniEventModelControllerGet200Response> get serializer =>
-      _$AlumniEventModelControllerGet200ResponseSerializer();
+  static Serializer<AssetStockLedgerControllerApplyReservation201Response>
+  get serializer =>
+      _$AssetStockLedgerControllerApplyReservation201ResponseSerializer();
 }
 
-class _$AlumniEventModelControllerGet200ResponseSerializer
-    implements PrimitiveSerializer<AlumniEventModelControllerGet200Response> {
+class _$AssetStockLedgerControllerApplyReservation201ResponseSerializer
+    implements
+        PrimitiveSerializer<
+          AssetStockLedgerControllerApplyReservation201Response
+        > {
   @override
   final Iterable<Type> types = const [
-    AlumniEventModelControllerGet200Response,
-    _$AlumniEventModelControllerGet200Response,
+    AssetStockLedgerControllerApplyReservation201Response,
+    _$AssetStockLedgerControllerApplyReservation201Response,
   ];
 
   @override
-  final String wireName = r'AlumniEventModelControllerGet200Response';
+  final String wireName =
+      r'AssetStockLedgerControllerApplyReservation201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AlumniEventModelControllerGet200Response object, {
+    AssetStockLedgerControllerApplyReservation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -74,7 +83,7 @@ class _$AlumniEventModelControllerGet200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(AlumniEventModelViewResponseDto),
+      specifiedType: const FullType(AssetStockReservationResultDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -95,7 +104,7 @@ class _$AlumniEventModelControllerGet200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AlumniEventModelControllerGet200Response object, {
+    AssetStockLedgerControllerApplyReservation201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -110,7 +119,8 @@ class _$AlumniEventModelControllerGet200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AlumniEventModelControllerGet200ResponseBuilder result,
+    required AssetStockLedgerControllerApplyReservation201ResponseBuilder
+    result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -127,8 +137,8 @@ class _$AlumniEventModelControllerGet200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(AlumniEventModelViewResponseDto),
-          ) as AlumniEventModelViewResponseDto;
+            specifiedType: const FullType(AssetStockReservationResultDto),
+          ) as AssetStockReservationResultDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -154,12 +164,13 @@ class _$AlumniEventModelControllerGet200ResponseSerializer
   }
 
   @override
-  AlumniEventModelControllerGet200Response deserialize(
+  AssetStockLedgerControllerApplyReservation201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AlumniEventModelControllerGet200ResponseBuilder();
+    final result =
+        AssetStockLedgerControllerApplyReservation201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

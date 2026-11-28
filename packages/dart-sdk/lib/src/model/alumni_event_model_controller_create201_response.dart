@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/alumni_event_model_policy_version_response_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_api/src/model/alumni_event_model_view_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'alumni_event_setup_controller_version_policy201_response.g.dart';
+part 'alumni_event_model_controller_create201_response.g.dart';
 
-/// AlumniEventSetupControllerVersionPolicy201Response
+/// AlumniEventModelControllerCreate201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'alumni_event_setup_controller_version_policy201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AlumniEventSetupControllerVersionPolicy201Response
+abstract class AlumniEventModelControllerCreate201Response
     implements
         Built<
-          AlumniEventSetupControllerVersionPolicy201Response,
-          AlumniEventSetupControllerVersionPolicy201ResponseBuilder
+          AlumniEventModelControllerCreate201Response,
+          AlumniEventModelControllerCreate201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  AlumniEventModelPolicyVersionResponseDto get data;
+  AlumniEventModelViewResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,40 +36,36 @@ abstract class AlumniEventSetupControllerVersionPolicy201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AlumniEventSetupControllerVersionPolicy201Response._();
+  AlumniEventModelControllerCreate201Response._();
 
-  factory AlumniEventSetupControllerVersionPolicy201Response([
-    void updates(AlumniEventSetupControllerVersionPolicy201ResponseBuilder b),
-  ]) = _$AlumniEventSetupControllerVersionPolicy201Response;
+  factory AlumniEventModelControllerCreate201Response([
+    void updates(AlumniEventModelControllerCreate201ResponseBuilder b),
+  ]) = _$AlumniEventModelControllerCreate201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(
-    AlumniEventSetupControllerVersionPolicy201ResponseBuilder b,
-  ) => b;
+  static void _defaults(AlumniEventModelControllerCreate201ResponseBuilder b) =>
+      b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AlumniEventSetupControllerVersionPolicy201Response>
-  get serializer =>
-      _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer();
+  static Serializer<AlumniEventModelControllerCreate201Response>
+  get serializer => _$AlumniEventModelControllerCreate201ResponseSerializer();
 }
 
-class _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer
+class _$AlumniEventModelControllerCreate201ResponseSerializer
     implements
-        PrimitiveSerializer<
-          AlumniEventSetupControllerVersionPolicy201Response
-        > {
+        PrimitiveSerializer<AlumniEventModelControllerCreate201Response> {
   @override
   final Iterable<Type> types = const [
-    AlumniEventSetupControllerVersionPolicy201Response,
-    _$AlumniEventSetupControllerVersionPolicy201Response,
+    AlumniEventModelControllerCreate201Response,
+    _$AlumniEventModelControllerCreate201Response,
   ];
 
   @override
-  final String wireName = r'AlumniEventSetupControllerVersionPolicy201Response';
+  final String wireName = r'AlumniEventModelControllerCreate201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AlumniEventSetupControllerVersionPolicy201Response object, {
+    AlumniEventModelControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -80,7 +76,7 @@ class _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(AlumniEventModelPolicyVersionResponseDto),
+      specifiedType: const FullType(AlumniEventModelViewResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -101,7 +97,7 @@ class _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AlumniEventSetupControllerVersionPolicy201Response object, {
+    AlumniEventModelControllerCreate201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -116,7 +112,7 @@ class _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AlumniEventSetupControllerVersionPolicy201ResponseBuilder result,
+    required AlumniEventModelControllerCreate201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -133,10 +129,8 @@ class _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-              AlumniEventModelPolicyVersionResponseDto,
-            ),
-          ) as AlumniEventModelPolicyVersionResponseDto;
+            specifiedType: const FullType(AlumniEventModelViewResponseDto),
+          ) as AlumniEventModelViewResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -162,12 +156,12 @@ class _$AlumniEventSetupControllerVersionPolicy201ResponseSerializer
   }
 
   @override
-  AlumniEventSetupControllerVersionPolicy201Response deserialize(
+  AlumniEventModelControllerCreate201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AlumniEventSetupControllerVersionPolicy201ResponseBuilder();
+    final result = AlumniEventModelControllerCreate201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

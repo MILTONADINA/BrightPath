@@ -13,18 +13,26 @@ import 'package:brightpath_api/src/model/asset_accounting_policy_controller_publ
 import 'package:brightpath_api/src/model/asset_accounting_policy_version_dto.dart';
 import 'package:brightpath_api/src/model/asset_approval_declaration_dto.dart';
 import 'package:brightpath_api/src/model/asset_categories_controller_get_category_policy_status200_response.dart';
+import 'package:brightpath_api/src/model/asset_custody_controller_handover201_response.dart';
 import 'package:brightpath_api/src/model/asset_evidence_condition_event_dto.dart';
 import 'package:brightpath_api/src/model/asset_evidence_controller_acquisitions200_response.dart';
 import 'package:brightpath_api/src/model/asset_evidence_controller_append_condition201_response.dart';
 import 'package:brightpath_api/src/model/asset_evidence_controller_condition_history200_response.dart';
 import 'package:brightpath_api/src/model/asset_maintenance_controller_maintenance200_response.dart';
+import 'package:brightpath_api/src/model/asset_ownership_controller_approve201_response.dart';
+import 'package:brightpath_api/src/model/asset_ownership_controller_request201_response.dart';
 import 'package:brightpath_api/src/model/asset_policy_version_dto.dart';
+import 'package:brightpath_api/src/model/asset_policy_versions_controller_declare_approval201_response.dart';
 import 'package:brightpath_api/src/model/asset_policy_versions_controller_list_approvals200_response.dart';
 import 'package:brightpath_api/src/model/asset_policy_versions_controller_list_versions200_response.dart';
+import 'package:brightpath_api/src/model/asset_policy_versions_controller_publish_version201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_correction_dto.dart';
 import 'package:brightpath_api/src/model/asset_stock_count_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_counts_controller_correct_variance201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_counts_controller_record_count201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_item_class_dto.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_append_movement201_response.dart';
+import 'package:brightpath_api/src/model/asset_stock_ledger_controller_apply_reservation201_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_classify_item200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_ledger_controller_get_balance200_response.dart';
 import 'package:brightpath_api/src/model/asset_stock_model_controller_custody_history200_response.dart';
@@ -499,9 +507,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetCustodyControllerHandover201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetCustodyControllerHandover({
+  Future<Response<AssetCustodyControllerHandover201Response>>
+  assetCustodyControllerHandover({
     required CustodyHandoverDto custodyHandoverDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -550,7 +559,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetCustodyControllerHandover201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetCustodyControllerHandover201Response,
+              ),
+            ) as AssetCustodyControllerHandover201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetCustodyControllerHandover201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Append-only acquisition records (page &lt;&#x3D; 100): exact purchase money with its currency, warranty, evidence as a private file id
@@ -1252,9 +1292,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetOwnershipControllerApprove201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetOwnershipControllerApprove({
+  Future<Response<AssetOwnershipControllerApprove201Response>>
+  assetOwnershipControllerApprove({
     required String id,
     required OwnershipApprovalDto ownershipApprovalDto,
     CancelToken? cancelToken,
@@ -1314,7 +1355,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetOwnershipControllerApprove201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetOwnershipControllerApprove201Response,
+              ),
+            ) as AssetOwnershipControllerApprove201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetOwnershipControllerApprove201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request a legal ownership change (separate from custody handover)
@@ -1329,9 +1401,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetOwnershipControllerRequest201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetOwnershipControllerRequest({
+  Future<Response<AssetOwnershipControllerRequest201Response>>
+  assetOwnershipControllerRequest({
     required OwnershipRequestDto ownershipRequestDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1380,7 +1453,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetOwnershipControllerRequest201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetOwnershipControllerRequest201Response,
+              ),
+            ) as AssetOwnershipControllerRequest201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetOwnershipControllerRequest201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Declare the approval workflow of one asset class (immutable version)
@@ -1396,9 +1500,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetPolicyVersionsControllerDeclareApproval201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetPolicyVersionsControllerDeclareApproval({
+  Future<Response<AssetPolicyVersionsControllerDeclareApproval201Response>>
+  assetPolicyVersionsControllerDeclareApproval({
     required String classCode,
     required AssetApprovalDeclarationDto assetApprovalDeclarationDto,
     CancelToken? cancelToken,
@@ -1458,7 +1563,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetPolicyVersionsControllerDeclareApproval201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetPolicyVersionsControllerDeclareApproval201Response,
+              ),
+            ) as AssetPolicyVersionsControllerDeclareApproval201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetPolicyVersionsControllerDeclareApproval201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List declared approval workflows of one class
@@ -1703,9 +1839,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetPolicyVersionsControllerPublishVersion201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetPolicyVersionsControllerPublishVersion({
+  Future<Response<AssetPolicyVersionsControllerPublishVersion201Response>>
+  assetPolicyVersionsControllerPublishVersion({
     required String id,
     required AssetPolicyVersionDto assetPolicyVersionDto,
     CancelToken? cancelToken,
@@ -1760,7 +1897,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetPolicyVersionsControllerPublishVersion201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetPolicyVersionsControllerPublishVersion201Response,
+              ),
+            ) as AssetPolicyVersionsControllerPublishVersion201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetPolicyVersionsControllerPublishVersion201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Authorized correction of a variance by an independent approver
@@ -1776,9 +1944,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetStockCountsControllerCorrectVariance201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetStockCountsControllerCorrectVariance({
+  Future<Response<AssetStockCountsControllerCorrectVariance201Response>>
+  assetStockCountsControllerCorrectVariance({
     required String id,
     required AssetStockCorrectionDto assetStockCorrectionDto,
     CancelToken? cancelToken,
@@ -1838,7 +2007,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetStockCountsControllerCorrectVariance201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockCountsControllerCorrectVariance201Response,
+              ),
+            ) as AssetStockCountsControllerCorrectVariance201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockCountsControllerCorrectVariance201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record a physical count; opens a variance, never edits on-hand
@@ -1951,9 +2151,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerAppendMovement201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetStockLedgerControllerAppendMovement({
+  Future<Response<AssetStockLedgerControllerAppendMovement201Response>>
+  assetStockLedgerControllerAppendMovement({
     required AssetStockMovementDto assetStockMovementDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2002,7 +2203,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetStockLedgerControllerAppendMovement201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockLedgerControllerAppendMovement201Response,
+              ),
+            ) as AssetStockLedgerControllerAppendMovement201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockLedgerControllerAppendMovement201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Hold, release or consume a reservation (FR-017)
@@ -2017,9 +2249,10 @@ class AssetsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AssetStockLedgerControllerApplyReservation201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> assetStockLedgerControllerApplyReservation({
+  Future<Response<AssetStockLedgerControllerApplyReservation201Response>>
+  assetStockLedgerControllerApplyReservation({
     required AssetStockReservationDto assetStockReservationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2068,7 +2301,38 @@ class AssetsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AssetStockLedgerControllerApplyReservation201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AssetStockLedgerControllerApplyReservation201Response,
+              ),
+            ) as AssetStockLedgerControllerApplyReservation201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AssetStockLedgerControllerApplyReservation201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Classify a stock item; disabled classes are refused

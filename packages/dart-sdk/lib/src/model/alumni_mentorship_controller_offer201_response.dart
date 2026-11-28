@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/alumni_outcomes_chapter_view_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_api/src/model/alumni_mentor_offer_response_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'alumni_chapters_controller_approve201_response.g.dart';
+part 'alumni_mentorship_controller_offer201_response.g.dart';
 
-/// AlumniChaptersControllerApprove201Response
+/// AlumniMentorshipControllerOffer201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,17 +18,17 @@ part 'alumni_chapters_controller_approve201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AlumniChaptersControllerApprove201Response
+abstract class AlumniMentorshipControllerOffer201Response
     implements
         Built<
-          AlumniChaptersControllerApprove201Response,
-          AlumniChaptersControllerApprove201ResponseBuilder
+          AlumniMentorshipControllerOffer201Response,
+          AlumniMentorshipControllerOffer201ResponseBuilder
         > {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  AlumniOutcomesChapterViewDto get data;
+  AlumniMentorOfferResponseDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -36,35 +36,35 @@ abstract class AlumniChaptersControllerApprove201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AlumniChaptersControllerApprove201Response._();
+  AlumniMentorshipControllerOffer201Response._();
 
-  factory AlumniChaptersControllerApprove201Response([
-    void updates(AlumniChaptersControllerApprove201ResponseBuilder b),
-  ]) = _$AlumniChaptersControllerApprove201Response;
+  factory AlumniMentorshipControllerOffer201Response([
+    void updates(AlumniMentorshipControllerOffer201ResponseBuilder b),
+  ]) = _$AlumniMentorshipControllerOffer201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(AlumniChaptersControllerApprove201ResponseBuilder b) =>
+  static void _defaults(AlumniMentorshipControllerOffer201ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AlumniChaptersControllerApprove201Response>
-  get serializer => _$AlumniChaptersControllerApprove201ResponseSerializer();
+  static Serializer<AlumniMentorshipControllerOffer201Response>
+  get serializer => _$AlumniMentorshipControllerOffer201ResponseSerializer();
 }
 
-class _$AlumniChaptersControllerApprove201ResponseSerializer
-    implements PrimitiveSerializer<AlumniChaptersControllerApprove201Response> {
+class _$AlumniMentorshipControllerOffer201ResponseSerializer
+    implements PrimitiveSerializer<AlumniMentorshipControllerOffer201Response> {
   @override
   final Iterable<Type> types = const [
-    AlumniChaptersControllerApprove201Response,
-    _$AlumniChaptersControllerApprove201Response,
+    AlumniMentorshipControllerOffer201Response,
+    _$AlumniMentorshipControllerOffer201Response,
   ];
 
   @override
-  final String wireName = r'AlumniChaptersControllerApprove201Response';
+  final String wireName = r'AlumniMentorshipControllerOffer201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AlumniChaptersControllerApprove201Response object, {
+    AlumniMentorshipControllerOffer201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -75,7 +75,7 @@ class _$AlumniChaptersControllerApprove201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(AlumniOutcomesChapterViewDto),
+      specifiedType: const FullType(AlumniMentorOfferResponseDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -96,7 +96,7 @@ class _$AlumniChaptersControllerApprove201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AlumniChaptersControllerApprove201Response object, {
+    AlumniMentorshipControllerOffer201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(
@@ -111,7 +111,7 @@ class _$AlumniChaptersControllerApprove201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AlumniChaptersControllerApprove201ResponseBuilder result,
+    required AlumniMentorshipControllerOffer201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,8 +128,8 @@ class _$AlumniChaptersControllerApprove201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(AlumniOutcomesChapterViewDto),
-          ) as AlumniOutcomesChapterViewDto;
+            specifiedType: const FullType(AlumniMentorOfferResponseDto),
+          ) as AlumniMentorOfferResponseDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -155,12 +155,12 @@ class _$AlumniChaptersControllerApprove201ResponseSerializer
   }
 
   @override
-  AlumniChaptersControllerApprove201Response deserialize(
+  AlumniMentorshipControllerOffer201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AlumniChaptersControllerApprove201ResponseBuilder();
+    final result = AlumniMentorshipControllerOffer201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

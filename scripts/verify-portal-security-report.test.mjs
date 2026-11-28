@@ -25,6 +25,26 @@ const FINANCE_SKIP =
   'account to run them, or set E2E_REQUIRE_API=true to make their absence a failure ' +
   '(docs/OWNER_ACTIONS.md §5b).';
 const BACKEND_SKIP = 'NOT VERIFIED: requires a reachable backend — set E2E_BACKEND_URL to run';
+const SEED_FILE =
+  'deploy/selfhost/seed-credentials.local.env (seed.sh, then seed/e2e-principals.mjs)';
+const PRINCIPAL_VARIABLES = {
+  default: 'E2E_USER_EMAIL / E2E_USER_PASSWORD',
+  admin:
+    'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD (optional E2E_ADMIN_TOTP_SECRET), or ' +
+    `SYNTH_ADMIN_EMAIL / SYNTH_ADMIN_PASSWORD / SYNTH_ADMIN_TOTP_SECRET in ${SEED_FILE}`,
+  teacher: `E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD, or SYNTH_TEACHER_EMAIL / SYNTH_TEACHER_PASSWORD in ${SEED_FILE}`,
+  parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
+  student:
+    'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD, or ' +
+    `SYNTH_LEARNER_EMAIL / SYNTH_LEARNER_PASSWORD / SYNTH_LEARNER_TOTP_SECRET in ${SEED_FILE}`,
+  finance: `E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD, or SYNTH_PREPARER_EMAIL / SYNTH_PREPARER_PASSWORD in ${SEED_FILE}`,
+};
+const UX_HARNESS_SKIP = 'NOT VERIFIED here: the UX harness is served only by the Vite dev server.';
+const UX_AUDIT_SKIP = 'NOT VERIFIED here: the audit module is loaded from the Vite dev server.';
+const ATTENDANCE_CLASS_SKIP =
+  'NOT VERIFIED: E2E_ATTENDANCE_CLASS_ID (a seeded class with at least 50 enrolled learners) is unset.';
+const BFF_BUILD_NOT_VERIFIED =
+  'E2E_BFF_WEB_SESSION is not true: this run did not use a BFF-mode portal build.';
 
 function principalSkip(principal, variables) {
   return (
@@ -67,6 +87,23 @@ function skipAnnotations(reason, api = false) {
 let nextId = 0;
 function annotationsForKind(file, title, kind) {
   if (kind === 'pass') return [];
+  if (kind === 'pass_bff_build_unconfirmed') {
+    return [{ type: 'NOT VERIFIED', description: BFF_BUILD_NOT_VERIFIED }];
+  }
+  if (kind === 'pass_ux_responsive_report') {
+    return [360, 768, 1280].flatMap((width) =>
+      [1, 2].map((scale) => ({
+        type: 'ux-responsive-report-only',
+        description: JSON.stringify({
+          path: '/auth',
+          width,
+          scale,
+          overflowPx: 0,
+          viewportBlocksZoom: false,
+        }),
+      }))
+    );
+  }
   if (kind === 'api') return skipAnnotations(apiMessage(title), true);
   if (kind === 'offline') {
     return [
@@ -78,24 +115,18 @@ function annotationsForKind(file, title, kind) {
       },
     ];
   }
-  const reasons =
-    kind === 'admin_backend'
-      ? [principalSkip('admin', 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD'), BACKEND_SKIP]
-      : kind === 'finance_session'
-        ? [FINANCE_SKIP]
-        : [
-            principalSkip(
-              kind,
-              {
-                default: 'E2E_USER_EMAIL / E2E_USER_PASSWORD',
-                admin: 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD',
-                teacher: 'E2E_TEACHER_EMAIL / E2E_TEACHER_PASSWORD',
-                parent: 'E2E_PARENT_EMAIL / E2E_PARENT_PASSWORD',
-                student: 'E2E_STUDENT_EMAIL / E2E_STUDENT_PASSWORD',
-                finance: 'E2E_FINANCE_EMAIL / E2E_FINANCE_PASSWORD',
-              }[kind]
-            ),
-          ];
+  if (kind === 'not_proven') {
+    return [{ type: 'skip', location: { file: `/checkout/apps/portal/e2e/${file}`, line: 30, column: 5 } }];
+  }
+  const principal = (name) => principalSkip(name, PRINCIPAL_VARIABLES[name]);
+  const reasons = {
+    admin_backend: () => [principal('admin'), BACKEND_SKIP],
+    finance_session: () => [FINANCE_SKIP],
+    ux_harness: () => [UX_HARNESS_SKIP],
+    ux_audit: () => [UX_AUDIT_SKIP],
+    ux_audit_teacher: () => [UX_AUDIT_SKIP, principal('teacher')],
+    teacher_attendance_class: () => [principal('teacher'), ATTENDANCE_CLASS_SKIP],
+  }[kind]?.() ?? [principal(kind)];
   return reasons.map((description, index) => ({
     type: 'skip',
     description,
@@ -108,7 +139,7 @@ function annotationsForKind(file, title, kind) {
 }
 
 function specRecord(file, title, kind) {
-  const skipped = kind !== 'pass';
+  const skipped = !kind.startsWith('pass');
   const annotations = annotationsForKind(file, title, kind);
   const index = nextId++;
   return {
@@ -214,12 +245,12 @@ function fileSpecs(report, file) {
   return allSpecs(wrapped);
 }
 
-test('accepts the exact 19-file, 106-test, and 14/7 security contract', () => {
+test('accepts the exact 32-file, 140-test, and 14/7 security contract', () => {
   assert.deepEqual(verifyPortalSecurityReport(validReport()), {
-    files: 19,
-    tests: 106,
-    passed: 61,
-    skipped: 45,
+    files: 32,
+    tests: 140,
+    passed: 74,
+    skipped: 66,
     securityPassed: 14,
     securitySkipped: 7,
   });
@@ -252,7 +283,7 @@ test('rejects a narrowed file or altered per-file outcome allocation', () => {
             .suites[0].specs.pop();
         })
       ),
-    /expected 106 test records/
+    /expected 140 test records/
   );
   assert.throws(
     () =>
@@ -356,6 +387,152 @@ test('rejects unannotated, unknown, and wrong-file skip reasons', () => {
       /annotation|unrecognized NOT VERIFIED reason/
     );
   }
+});
+
+test('pins every spec file the gate runs, including the 13 added after the 19-file pin', () => {
+  for (const file of [
+    'auth-mfa-totp.spec.ts',
+    'auth-password-signin.spec.ts',
+    'auth-recovery.spec.ts',
+    'bff-credential-canary.spec.ts',
+    'full-commercial-platform.spec.ts',
+    'full-school-ops-a.spec.ts',
+    'pwa-offline-boundary.spec.ts',
+    'ux-accessibility-critical-journeys.spec.ts',
+    'ux-attendance-lowend-usability.spec.ts',
+    'ux-deployed-journey-synthetics.spec.ts',
+    'ux-effect-confirmation.spec.ts',
+    'ux-release-gate-evidence.spec.ts',
+    'ux-responsive-layout.spec.ts',
+  ]) {
+    assert.ok(Object.hasOwn(EXPECTED_E2E_FILE_OUTCOMES, file), `${file} is pinned`);
+    assert.ok(
+      EXPECTED_E2E_TESTS.some(([manifestFile]) => manifestFile === file),
+      `${file} has manifest identities`
+    );
+    assert.throws(
+      () =>
+        verifyPortalSecurityReport(
+          mutate((report) => {
+            report.suites = report.suites.filter((suite) => suite.file !== file);
+          })
+        ),
+      /file inventory identity mismatch/,
+      `dropping ${file} must fail`
+    );
+  }
+});
+
+test('rejects a stale principal requirement label', () => {
+  const stale = principalSkip('admin', 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD');
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'auth-mfa-totp.spec.ts')[0].tests[0];
+          target.annotations[0].description = stale;
+          target.results[0].annotations[0].description = stale;
+        })
+      ),
+    /NOT VERIFIED reason changed/
+  );
+});
+
+test('rejects a not-proven skip without its title marker or with an invented reason', () => {
+  const notProven = () =>
+    fileSpecs(validReport(), 'full-school-ops-a.spec.ts').find((spec) =>
+      spec.title.startsWith('NOT_PROVEN: ')
+    );
+  assert.ok(notProven(), 'the manifest pins NOT_PROVEN skips');
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'full-school-ops-a.spec.ts')[0].tests[0];
+          target.annotations[0].description = 'NOT VERIFIED: vague';
+          target.results[0].annotations[0].description = 'NOT VERIFIED: vague';
+        })
+      ),
+    /NOT VERIFIED reason changed/
+  );
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'full-school-ops-a.spec.ts')[0].tests[0];
+          for (const annotations of [target.annotations, target.results[0].annotations]) {
+            annotations[0].location.file = '/checkout/apps/portal/e2e/other.spec.ts';
+          }
+        })
+      ),
+    /skip did not originate in full-school-ops-a\.spec\.ts/
+  );
+});
+
+test('rejects a reordered or partial composite skip reason', () => {
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'ux-attendance-lowend-usability.spec.ts').find(
+            (spec) => spec.tests[0].annotations.length === 2
+          ).tests[0];
+          target.annotations.reverse();
+          target.results[0].annotations.reverse();
+        })
+      ),
+    /NOT VERIFIED reason changed/
+  );
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'ux-accessibility-critical-journeys.spec.ts').find(
+            (spec) => spec.tests[0].annotations.length === 2
+          ).tests[0];
+          target.annotations.pop();
+          target.results[0].annotations.pop();
+        })
+      ),
+    /annotation count changed/
+  );
+});
+
+test('rejects an annotated pass whose pinned annotation or samples change', () => {
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'bff-credential-canary.spec.ts')[0].tests[0];
+          target.annotations[0].description = 'NOT VERIFIED: something else';
+          target.results[0].annotations[0].description = 'NOT VERIFIED: something else';
+        })
+      ),
+    /reason changed/
+  );
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'ux-responsive-layout.spec.ts').find(
+            (spec) => spec.tests[0].status === 'expected'
+          ).tests[0];
+          target.annotations.pop();
+          target.results[0].annotations.pop();
+        })
+      ),
+    /responsive samples changed/
+  );
+  assert.throws(
+    () =>
+      verifyPortalSecurityReport(
+        mutate((report) => {
+          const target = fileSpecs(report, 'bff-credential-canary.spec.ts')[0].tests[0];
+          target.results[0].annotations = [];
+        })
+      ),
+    /test\/result annotations disagree/
+  );
 });
 
 test('rejects an API probe that silently returns as passed', () => {
@@ -468,7 +645,7 @@ test('CLI propagates exact valid and invalid report verdicts', () => {
       encoding: 'utf8',
     });
     assert.equal(accepted.status, 0, accepted.stderr);
-    assert.match(accepted.stdout, /binds 106 tests in 19 files/);
+    assert.match(accepted.stdout, /binds 140 tests in 32 files/);
 
     const invalid = mutate((report) => {
       report.config.grep = { r: 'security' };

@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DisciplinaryCounselingService } from './disciplinary-counseling.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { CounselingLegacyAccessService } from '../counseling/counseling-legacy-access.service';
 import {
   CreateCounselingSessionDto,
   UpdateCounselingSessionDto,
@@ -10,8 +12,10 @@ import {
  * FR-020 (feature 60): every counseling read/write takes the server-derived
  * actor and predicates tenant AND the school leaf (the session's student). The
  * row is built from the validated DTO plus server-derived tenant and counselor;
- * each write is audited in its transaction. The caller holds a tenant-wide
- * admin row here (school-scoped callers: FR-020.legacy-school-scope.spec).
+ * each write is audited in its transaction. Feature 10 FR-007: the school
+ * scope is the one CounselingCapabilityGuard set (the schools holding the
+ * counseling capability), and the caller's own counselor staff row is the
+ * assignment predicate of every read and write.
  */
 describe('DisciplinaryCounselingService', () => {
   let service: DisciplinaryCounselingService;
@@ -39,12 +43,19 @@ describe('DisciplinaryCounselingService', () => {
   const STUDENT_B = '33333333-3333-4333-8333-333333333333';
   const ACTOR_SUB = '44444444-4444-4444-8444-444444444444';
   const actorOf = (tenantId: string) => ({ tenantId, actorId: ACTOR_SUB });
-  const studentsOf = (tenantId: string) => ({ tenant_id: tenantId });
+  const SCHOOL = '55555555-5555-4555-8555-555555555555';
+  const SCOPE = { tenantWide: false, organizationIds: [SCHOOL] };
+  const studentsOf = (tenantId: string) => ({
+    tenant_id: tenantId,
+    organization_id: { in: [SCHOOL] },
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DisciplinaryCounselingService,
+        CounselingLegacyAccessService,
+        { provide: AuditService, useValue: { log: jest.fn() } },
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -87,6 +98,7 @@ describe('DisciplinaryCounselingService', () => {
 
       const result = await service.createCounselingSession(
         actorOf(TENANT_A),
+        SCOPE,
         dto,
       );
 
@@ -94,7 +106,12 @@ describe('DisciplinaryCounselingService', () => {
       // The student FK is validated against the caller's tenant (and school
       // leaf) before the write.
       expect(m.students.findFirst).toHaveBeenCalledWith({
-        where: { id: STUDENT_A, tenant_id: TENANT_A, deleted_at: null },
+        where: {
+          id: STUDENT_A,
+          tenant_id: TENANT_A,
+          deleted_at: null,
+          organization_id: { in: [SCHOOL] },
+        },
         select: { id: true },
       });
       // counselor_id is the caller's staff row, never a client value.
@@ -123,7 +140,7 @@ describe('DisciplinaryCounselingService', () => {
       m.students.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createCounselingSession(actorOf(TENANT_A), {
+        service.createCounselingSession(actorOf(TENANT_A), SCOPE, {
           ...dto,
           student_id: STUDENT_B,
         }),
@@ -140,17 +157,21 @@ describe('DisciplinaryCounselingService', () => {
     });
 
     it('should return counseling sessions for the caller leaf only', async () => {
-      await service.findCounselingSessions(actorOf('tenant-1'));
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE);
 
       expect(m.counseling_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', students: studentsOf('tenant-1') },
+          where: {
+            tenant_id: 'tenant-1',
+            students: studentsOf('tenant-1'),
+            counselor_id: 'staff-1',
+          },
         }),
       );
     });
 
     it('should filter by studentId', async () => {
-      await service.findCounselingSessions(actorOf('tenant-1'), {
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
         studentId: 's-1',
       });
 
@@ -159,26 +180,33 @@ describe('DisciplinaryCounselingService', () => {
           where: {
             tenant_id: 'tenant-1',
             students: studentsOf('tenant-1'),
+            counselor_id: 'staff-1',
             student_id: 's-1',
           },
         }),
       );
     });
 
-    it('should filter by counselorId', async () => {
-      await service.findCounselingSessions(actorOf('tenant-1'), {
-        counselorId: 'c-1',
+    it('should filter by counselorId only when it names the caller own staff row', async () => {
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
+        counselorId: 'staff-1',
       });
 
       expect(m.counseling_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ counselor_id: 'c-1' }),
+          where: expect.objectContaining({ counselor_id: 'staff-1' }),
         }),
       );
+      await expect(
+        service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
+          counselorId: 'c-1',
+        }),
+      ).rejects.toThrow('assigned to their own counselor');
+      expect(m.counseling_sessions.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('should filter by session type', async () => {
-      await service.findCounselingSessions(actorOf('tenant-1'), {
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
         type: 'group',
       });
 
@@ -193,7 +221,7 @@ describe('DisciplinaryCounselingService', () => {
       const fromDate = new Date('2026-01-01');
       const toDate = new Date('2026-06-30');
 
-      await service.findCounselingSessions(actorOf('tenant-1'), {
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
         fromDate,
         toDate,
       });
@@ -210,7 +238,9 @@ describe('DisciplinaryCounselingService', () => {
     it('should set only fromDate when toDate is undefined', async () => {
       const fromDate = new Date('2026-01-01');
 
-      await service.findCounselingSessions(actorOf('tenant-1'), { fromDate });
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
+        fromDate,
+      });
 
       expect(m.counseling_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -224,7 +254,9 @@ describe('DisciplinaryCounselingService', () => {
     it('should set only toDate when fromDate is undefined', async () => {
       const toDate = new Date('2026-06-30');
 
-      await service.findCounselingSessions(actorOf('tenant-1'), { toDate });
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE, {
+        toDate,
+      });
 
       expect(m.counseling_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -236,7 +268,7 @@ describe('DisciplinaryCounselingService', () => {
     });
 
     it('should order by session_date desc (id tiebreak) and take 100', async () => {
-      await service.findCounselingSessions(actorOf('tenant-1'));
+      await service.findCounselingSessions(actorOf('tenant-1'), SCOPE);
 
       expect(m.counseling_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -258,6 +290,7 @@ describe('DisciplinaryCounselingService', () => {
       const result = await service.updateCounselingSession(
         'cs-1',
         actorOf('tenant-1'),
+        SCOPE,
         { notes: 'Updated' },
       );
 
@@ -267,6 +300,7 @@ describe('DisciplinaryCounselingService', () => {
           id: 'cs-1',
           tenant_id: 'tenant-1',
           students: studentsOf('tenant-1'),
+          counselor_id: 'staff-1',
         },
         data: expect.objectContaining({
           notes: 'Updated',
@@ -277,11 +311,27 @@ describe('DisciplinaryCounselingService', () => {
     });
 
     it('should throw NotFoundException when the session is missing or out of scope', async () => {
+      m.counseling_sessions.findFirst.mockResolvedValue({ id: 'bad' });
       m.counseling_sessions.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(
-        service.updateCounselingSession('bad', actorOf('tenant-1'), {}),
+        service.updateCounselingSession('bad', actorOf('tenant-1'), SCOPE, {}),
       ).rejects.toThrow('Counseling session not found');
+      expect(m.audit_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a session not assigned to the caller before any write', async () => {
+      m.counseling_sessions.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateCounselingSession(
+          'other',
+          actorOf('tenant-1'),
+          SCOPE,
+          {},
+        ),
+      ).rejects.toThrow('Counseling session other not found');
+      expect(m.counseling_sessions.updateMany).not.toHaveBeenCalled();
       expect(m.audit_logs.create).not.toHaveBeenCalled();
     });
 
@@ -293,7 +343,12 @@ describe('DisciplinaryCounselingService', () => {
         student_id: STUDENT_B,
       });
 
-      await service.updateCounselingSession('cs-1', actorOf(TENANT_A), dto);
+      await service.updateCounselingSession(
+        'cs-1',
+        actorOf(TENANT_A),
+        SCOPE,
+        dto,
+      );
 
       const arg = m.counseling_sessions.updateMany.mock.calls[0][0];
       expect(arg.data).not.toHaveProperty('student_id');

@@ -26,9 +26,33 @@ const APP_URL = process.env.APP_URL || 'http://localhost:8080';
 // security assertions against the wrong server instead of reporting NOT
 // VERIFIED. An empty URL is absence, not a value.
 const API_URL = process.env.API_URL || 'http://localhost:3000/api/v1';
-const AUTH_TOKEN_REQUEST = /\/auth\/v1\/token(?:\?|$)/;
+// ADR-005 / CLAUDE.md rule 3: the portal signs in ONLY through the same-origin
+// NestJS web-session BFF (BffWebSessionController POST /auth/web-session/login).
+// The name is kept because the static contract in
+// security-spec-assertions.check.ts binds the submission helper to it; the
+// request it names is now the BFF login, never the provider's /auth/v1/token.
+const AUTH_TOKEN_REQUEST = /\/api\/v1\/auth\/web-session\/login(?:\?|$)/;
+const BFF_STATUS_REQUEST = /\/api\/v1\/auth\/web-session\/status(?:\?|$)/;
+// Any browser call to the identity provider's auth API is a rule-3 violation.
+const PROVIDER_AUTH_REQUEST = /\/auth\/v1\/|supabase\.(?:co|in)\//;
+// ADR-005 decision 2: the only browser credential is this HttpOnly cookie.
+const SESSION_COOKIE = '__Host-bp_session';
+const PROVIDER_TOKEN_SHAPE = /access_token|refresh_token|provider_token|sb-[a-z0-9-]+-auth-token|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./;
+// A faulty BFF that echoed the provider's reason must still not reach the UI.
 const REVEALING_PROVIDER_ERROR = 'User not found: email does not exist';
 const GENERIC_LOGIN_ERROR = 'Invalid email or password';
+
+/** What page script can read: script-visible cookies, Web Storage and the rendered DOM. */
+async function scriptReadableState(page: Page): Promise<{ stored: string; dom: string }> {
+  return page.evaluate(() => {
+    const dump = (s: Storage) =>
+      Array.from({ length: s.length }, (_, i) => `${s.key(i)}=${s.getItem(s.key(i) ?? '')}`).join(';');
+    return {
+      stored: [document.cookie, dump(window.localStorage), dump(window.sessionStorage)].join('|'),
+      dom: document.documentElement.outerHTML,
+    };
+  });
+}
 
 async function requireAuthForm(page: Page) {
   await page.goto(`${APP_URL}/auth`, { waitUntil: 'domcontentloaded' });
@@ -50,10 +74,23 @@ async function requireAuthForm(page: Page) {
 
 async function submitRejectedAuthForm(page: Page, email: string, password: string) {
   let interceptedRequests = 0;
+  const providerCalls: string[] = [];
+  page.on('request', (sent) => {
+    if (PROVIDER_AUTH_REQUEST.test(sent.url())) providerCalls.push(sent.url());
+  });
+  // No backend runs in gate [32]: the BFF answers are fulfilled here. Anonymous
+  // status is the server's "no session" answer (BffWebSessionController GET status).
+  await page.route(BFF_STATUS_REQUEST, (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'AUTH.SESSION.ABSENT' }),
+    })
+  );
   await page.route(AUTH_TOKEN_REQUEST, async (route) => {
     interceptedRequests += 1;
     await route.fulfill({
-      status: 400,
+      status: 401,
       contentType: 'application/json',
       body: JSON.stringify({
         code: 'user_not_found',
@@ -74,10 +111,22 @@ async function submitRejectedAuthForm(page: Page, email: string, password: strin
 
   expect(request.method()).toBe('POST');
   expect(request.postDataJSON()).toMatchObject({ email, password });
+  // Same-origin BFF call carrying no bearer: browser JS holds no provider token.
+  expect(new URL(request.url()).origin).toBe(new URL(APP_URL).origin);
+  expect(await request.headerValue('authorization')).toBeNull();
   expect(interceptedRequests).toBe(1);
   await expect(page.getByText(GENERIC_LOGIN_ERROR, { exact: true })).toBeVisible();
   await expect(page.getByText(REVEALING_PROVIDER_ERROR, { exact: false })).toHaveCount(0);
   await expect(page).toHaveURL(/\/auth(?:[/?#]|$)/);
+  // A refused credential creates no session and leaves nothing token-shaped
+  // (or the typed password) where page script could read it.
+  expect(providerCalls, 'the portal must never call the identity provider').toEqual([]);
+  const cookies = await page.context().cookies(APP_URL);
+  expect(cookies.map((c) => c.name)).not.toContain(SESSION_COOKIE);
+  const readable = await scriptReadableState(page);
+  expect(readable.stored).not.toMatch(PROVIDER_TOKEN_SHAPE);
+  expect(readable.dom).not.toMatch(PROVIDER_TOKEN_SHAPE);
+  expect(readable.stored).not.toContain(password);
   return { emailInput };
 }
 
@@ -140,6 +189,10 @@ test.describe('CSRF Protection', () => {
       { method: 'POST', path: '/staff' },
       { method: 'PATCH', path: '/students/00000000-0000-0000-0000-000000000001' },
       { method: 'DELETE', path: '/students/00000000-0000-0000-0000-000000000001' },
+      // ADR-005 decision 6: the BFF session mutations need the cookie AND the
+      // session-bound X-BP-CSRF value; this request carries neither.
+      { method: 'POST', path: '/auth/web-session/refresh' },
+      { method: 'POST', path: '/auth/web-session/logout' },
     ];
 
     for (const { method, path } of endpoints) {
@@ -177,8 +230,10 @@ test.describe('CSRF Protection', () => {
     const attackPage = await context.newPage();
     await attackPage.setExtraHTTPHeaders({ Origin: 'https://evil-site.example.com' });
 
+    // The retired /auth/login route no longer exists; the portal's only login is
+    // the BFF web-session route (BffWebSessionController POST login).
     const response = await attackPage.request
-      .post(`${API_URL}/auth/login`, {
+      .post(`${API_URL}/auth/web-session/login`, {
         data: { email: 'csrf@test.invalid', password: 'wrong' },
         failOnStatusCode: false,
       })
@@ -196,6 +251,9 @@ test.describe('CSRF Protection', () => {
     expect(corsHeader, 'Evil origin must not be granted CORS access').not.toContain(
       'evil-site.example.com'
     );
+    // A cross-origin, wrong-password login must not mint the session cookie.
+    expect(response.status(), 'a cross-origin wrong-password login must be refused').toBeGreaterThanOrEqual(400);
+    expect(response.headers()['set-cookie'] ?? '').not.toContain('__Host-bp_session=');
 
     await attackPage.close();
   });
@@ -312,11 +370,10 @@ test.describe('Session Fixation', () => {
 
     await page.goto(`${APP_URL}/auth`, { waitUntil: 'domcontentloaded' });
 
-    // BrightPath uses Supabase JWT-based auth, NOT session cookies.
-    // The app should not use the injected cookie for authentication decisions.
-    // Verify that no server-set session cookie is used for auth by checking
-    // that the app does not set its own 'session' cookie (the one present
-    // is the attacker-injected one, which the app ignores).
+    // ADR-005: the only portal session credential is the server-minted,
+    // HttpOnly `__Host-bp_session` cookie. Page script never creates or reads
+    // it, so an attacker-planted cookie cannot be promoted into a session by
+    // the client: the app must not derive any auth cookie from it.
     const cookies = await page.context().cookies(APP_URL);
 
     // Check that the app does not rely on any session-based auth cookie.
@@ -328,11 +385,13 @@ test.describe('Session Fixation', () => {
     );
 
     // The app should not have set any auth-related cookies from the injected session
-    // (Supabase stores tokens in localStorage, not cookies)
     expect(
       authCookies.length,
       'App should not create auth cookies from an injected session cookie'
     ).toBe(0);
+    // No client-minted BFF session cookie and none visible to page script.
+    expect(cookies.map((c) => c.name)).not.toContain(SESSION_COOKIE);
+    expect(await page.evaluate(() => document.cookie)).not.toContain(SESSION_COOKIE);
   });
 });
 

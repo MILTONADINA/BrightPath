@@ -10042,6 +10042,7 @@
 "backend/src/release-authority/manifest-admission.helper-shape.ts",
 "backend/src/release-authority/manifest-admission.helper.ts",
 "backend/src/release-authority/owner-receipt.helper.ts",
+"backend/src/release-authority/practice-release-stack.helper.ts",
 "backend/src/release-authority/production-boot-policy.loader.ts",
 "backend/src/release-authority/production-boot-probe.helper.ts",
 "backend/src/release-authority/profile-dependency-admission.helper.ts",

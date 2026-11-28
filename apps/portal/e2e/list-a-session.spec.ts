@@ -153,6 +153,12 @@ declareListAJourney('password sign-in, BFF session creation and refresh', ['teac
       const before = await sessionCookieValue(current.context());
       expect(before).not.toBeNull();
 
+      // Leave the signed-in document before arming the one-shot 401. Otherwise that document can send the read first
+      // (it refetches after sign-in), take the injected 401 and start a refresh that the navigation below aborts
+      // mid-flight: the server has rotated the handle, the browser never stored it, and the next document is signed
+      // out. Staging run-230021 and run-234211 failed that way (gateway log: POST refresh aborted 3 ms after the
+      // navigation, then status 401). The journey is about the NEW document's read, so only that one may be refused.
+      await current.goto('about:blank');
       let injected = 0;
       await current.route(
         `**${CONFIG_READ}*`,

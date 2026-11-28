@@ -5,9 +5,10 @@
 // (the Kotlin side is proved only by the D4 device phase), the authority's
 // NativeSessionSdkBridge, gatedPrimaryAuthentication and the bootstrap
 // decision. Faked only: the platform channel reply and secure storage.
-import 'dart:convert';
 import 'dart:io';
+import 'dart:convert';
 
+import 'package:supabase_flutter/supabase_flutter.dart' show EmptyLocalStorage;
 import 'package:brightpath/core/auth/auth_actions.dart';
 import 'package:brightpath/core/auth/native_custody_activation.dart';
 import 'package:brightpath/core/auth/native_key_hardware.dart';
@@ -150,7 +151,79 @@ void main() {
           activation: NativeCustodyActivation.enabledForTesting,
           authClient: () => null,
           keyHardware: probe,
+        )..sdkBridge.sdkStartedOnSecureStore(value: true);
+
+    test(
+        'D4 ADR-012 a probe that was unknown at bootstrap and answers '
+        'hardware later does not admit a sign-in: the SDK holds a memory-only '
+        'store, so the session would be lost at the next start', () async {
+      final a = NativeSessionAuthority(
+        storage,
+        persistSessionKey: custodyKey,
+        activation: NativeCustodyActivation.enabledForTesting,
+        authClient: () => null,
+        keyHardware: const FixedKeyHardwareProbe(
+          NativeKeyHardwareLevel.trustedEnvironment,
+        ),
+      );
+      // Bootstrap decided memory only (it never reported the secure adapter).
+      expect(
+        await a.sdkBridge.keyHardwareLevel(),
+        NativeKeyHardwareLevel.trustedEnvironment,
+      );
+      await expectLater(
+        a.sdkBridge.admitSignIn(),
+        throwsA(
+          isA<NativeSignInUnavailable>().having(
+            (e) => e.reason,
+            'reason',
+            NativeSignInRefusal.keyHardwareNotAdmitted,
+          ),
+        ),
+      );
+      a.sdkBridge.sdkStartedOnSecureStore(value: true);
+      await a.sdkBridge.admitSignIn();
+      a.sdkBridge.sdkStartedOnSecureStore(value: false);
+      await expectLater(
+        a.sdkBridge.admitSignIn(),
+        throwsA(isA<NativeSignInUnavailable>()),
+      );
+    });
+
+    for (final (level, admitted) in [
+      (NativeKeyHardwareLevel.trustedEnvironment, true),
+      (NativeKeyHardwareLevel.unknown, false),
+      (NativeKeyHardwareLevel.software, false),
+    ]) {
+      test(
+          'D4 ADR-012 the SDK options built at bootstrap for a $level key '
+          'report the store to the bridge: a later hardware answer '
+          '${admitted ? 'admits' : 'does not admit'} a sign-in', () async {
+        final a = NativeSessionAuthority(
+          storage,
+          persistSessionKey: custodyKey,
+          activation: NativeCustodyActivation.enabledForTesting,
+          authClient: () => null,
+          keyHardware: const FixedKeyHardwareProbe(
+            NativeKeyHardwareLevel.trustedEnvironment,
+          ),
         );
+        nativeAuthClientOptions(
+          activation: NativeCustodyActivation.enabledForTesting,
+          keyHardware: level,
+          secureAdapter: const EmptyLocalStorage(),
+          reportStore: a.sdkBridge.sdkStartedOnSecureStore,
+        );
+        if (admitted) {
+          await a.sdkBridge.admitSignIn();
+        } else {
+          await expectLater(
+            a.sdkBridge.admitSignIn(),
+            throwsA(isA<NativeSignInUnavailable>()),
+          );
+        }
+      });
+    }
 
     for (final level in [
       NativeKeyHardwareLevel.software,
@@ -316,7 +389,7 @@ void main() {
         activation: NativeCustodyActivation.enabledForTesting,
         authClient: () => null,
         keyHardware: PlatformKeyHardwareProbe(platform: TargetPlatform.iOS),
-      );
+      )..sdkBridge.sdkStartedOnSecureStore(value: true);
       expect(
         await a.sdkBridge.keyHardwareLevel(),
         NativeKeyHardwareLevel.notApplicable,

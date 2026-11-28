@@ -62,11 +62,19 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
     }
   }
 
+  /// Whether bootstrap started the SDK on the secure adapter. The probe may
+  /// answer unknown at bootstrap (memory-only SDK store) and hardware later:
+  /// a session signed in then would never reach the entry and would be lost
+  /// at the next start, so sign-in stays refused until the next bootstrap.
+  bool _sdkOnSecureStore = false;
+  void sdkStartedOnSecureStore({required bool value}) =>
+      _sdkOnSecureStore = value;
+
   /// Awaited admission before a ceremony opens: the kill switch, then O4.
   /// The typed reason lets the UI route the user to the portal/PWA.
   Future<void> admitSignIn() async {
     if (!_activation.enabled) throw const NativeSignInUnavailable();
-    if (!(await keyHardwareLevel()).admitsPersistence) {
+    if (!_sdkOnSecureStore || !(await keyHardwareLevel()).admitsPersistence) {
       throw const NativeSignInUnavailable(
         NativeSignInRefusal.keyHardwareNotAdmitted,
       );
@@ -95,10 +103,10 @@ class NativeSessionSdkBridge implements NativeSessionSdkGate {
         (await _level()).admitsPersistence) {
       final stamped = withSessionGeneration(persisted, newSessionGeneration());
       if (await _writer.compareAndSwap(
-            null,
-            stamped,
-            expectedEntry: persisted,
-          )) {
+        null,
+        stamped,
+        expectedEntry: persisted,
+      )) {
         persisted = stamped;
       } else {
         persisted = await _writer.read();

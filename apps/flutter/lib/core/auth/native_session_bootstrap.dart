@@ -39,8 +39,19 @@ FlutterAuthClientOptions nativeAuthClientOptions({
   required NativeCustodyActivation activation,
   required NativeKeyHardwareLevel keyHardware,
   required LocalStorage secureAdapter,
-}) =>
-    switch (nativeSessionPersistence(activation, keyHardware: keyHardware)) {
+  void Function({required bool value})? reportStore,
+}) {
+  final store = nativeSessionPersistence(activation, keyHardware: keyHardware);
+  // The sign-in admission must know which store the SDK got (see the bridge).
+  reportStore?.call(value: store == NativeSessionPersistence.secureAdapter);
+  return _authClientOptions(store, secureAdapter);
+}
+
+FlutterAuthClientOptions _authClientOptions(
+  NativeSessionPersistence store,
+  LocalStorage secureAdapter,
+) =>
+    switch (store) {
       NativeSessionPersistence.secureAdapter => FlutterAuthClientOptions(
           autoRefreshToken: false,
           localStorage: CeremonyOnlyLocalStorage(secureAdapter),

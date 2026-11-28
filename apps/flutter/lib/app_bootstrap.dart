@@ -80,6 +80,8 @@ Future<void> initCritical() async {
             activation: NativeCustodyActivation.current,
             keyHardware: keyHardware,
             secureAdapter: sessionStorage,
+            reportStore: NativeSessionAuthority
+                .instance.sdkBridge.sdkStartedOnSecureStore,
           ),
         );
       } catch (_) {

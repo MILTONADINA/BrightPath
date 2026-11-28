@@ -49,7 +49,7 @@ void main() {
         persistSessionKey: custodyKey,
         activation: activation,
         authClient: () => null,
-      );
+      )..sdkBridge.sdkStartedOnSecureStore(value: true);
 
   group('F4 INV-SEC-022 kill switch gates sign-in and persistence', () {
     test(

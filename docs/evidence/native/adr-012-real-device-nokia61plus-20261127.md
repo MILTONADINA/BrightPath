@@ -12,7 +12,8 @@ stays empty. Companion records:
 - **Device:** a test phone supplied by the owner, attended. `model=Nokia 6.1
   Plus` (HMD Global, `DRG_sprout`, 2018), Android 10 (`sdk=29`), build
   `00WW_4_15T`, security patch 2021-08-01, `abi=arm64-v8a`,
-  `MemTotal: 5870700 kB`, 4 cores reported online, `strongbox_feature=0`
+  `MemTotal: 5870700 kB`, `cores=` read 4, 6 or 8 from run to run (`nproc` counts
+  the cores online at that moment; the phone has 8), `strongbox_feature=0`
   (no StrongBox; key hardware is the TEE only). Bootloader unlocked
   (`ro.boot.verifiedbootstate=orange`), **not rooted** for the first run (`su` absent, `user`
   build, `ro.debuggable=0`); rooted temporarily for the second run (see
@@ -35,6 +36,11 @@ stays empty. Companion records:
   the phone was left with no screen lock, as it was handed over.
 
 ## Results (lines quoted from `SUMMARY.txt`)
+
+The quoted fragments are parts of the `ADR012-DEVICE` and host lines: fields that do
+not bear on the item are left out, so they are not whole lines. The whole lines
+are in `SUMMARY.txt` in the evidence directory. The D4 line is from the D4 run
+folder named in the D4 record, not from this run.
 
 | Item | Result on the Nokia 6.1 Plus | Lines |
 | --- | --- | --- |

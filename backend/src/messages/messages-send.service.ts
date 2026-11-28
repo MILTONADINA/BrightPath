@@ -5,7 +5,10 @@ import { NotificationService } from '../notifications/notification.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
-import { durableMessageAttachments } from './messages-attachment.helper';
+import {
+  durableMessageAttachments,
+  linkMessageAttachment,
+} from './messages-attachment.helper';
 import { sanitizeMessageForHistory } from './conversation-message-sanitizer.helper';
 import {
   notifyConversationRecipients,
@@ -77,9 +80,9 @@ export class MessagesSendService {
     // FR-025 (BP-COMMS-SMS-DISCLOSURE-001 family, features/feature-09): rich
     // content passes the versioned sanitizer before it is stored or fanned out.
     const content = sanitizeMessageForHistory(dto.content);
-    const attachments = await durableMessageAttachments(
+    const { stored: attachments, link } = await durableMessageAttachments(
       this.prisma,
-      dto.attachmentUrl,
+      dto,
       dto.clientMessageId,
       tenantId,
       senderId,
@@ -109,6 +112,8 @@ export class MessagesSendService {
           include: { users: true },
         });
 
+        // BP-FILE-ATTACH-001: one object links to this one message, or nothing commits.
+        await linkMessageAttachment(tx, link, msg.id);
         await tx.conversations.update({
           where: { id: dto.conversationId },
           data: { last_message_at: new Date(), updated_at: new Date() },

@@ -8,10 +8,9 @@
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | `src/lib/supabase/client.ts` | ✅ | ✅ | ✅ |
 | `VITE_SUPABASE_PROJECT_ID` | `goyccjlekcczyyjipcqx` | Config | ✅ | ✅ | ✅ |
 | `SUPABASE_SERVICE_ROLE_KEY` | JWT token | Backend only | ✅ | ✅ | ✅ |
-| `VITE_RECAPTCHA_SITE_KEY` | `6Le5NA4s...` | Auth forms | ⚠️ Optional | ⚠️ Optional | ✅ |
+| `VITE_RECAPTCHA_SITE_PUBLIC_KEY` | `6Le5NA4s...` | Auth forms | ⚠️ Optional | ⚠️ Optional | ✅ |
 | `VITE_SENTRY_DSN` | Sentry URL | Error tracking | ⚠️ Optional | ✅ | ✅ |
 | `VITE_SENTRY_ENVIRONMENT` | `production` | Error tracking | ⚠️ Optional | ✅ | ✅ |
-| `VITE_STORAGE_ENCRYPTION_KEY` | 64-char key | LocalStorage encryption | ✅ | ✅ | ✅ |
 | `VITE_ENV` | `production` | Environment flag | ✅ | ✅ | ✅ |
 | `VITE_SANDBOX` | `false` | Sandbox mode | ✅ | ✅ | ✅ |
 | `VITE_APP_VERSION` | `1.0.0` | App info | ⚠️ Optional | ⚠️ Optional | ✅ |

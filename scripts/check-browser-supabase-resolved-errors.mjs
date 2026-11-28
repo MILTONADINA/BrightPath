@@ -7,13 +7,18 @@
  * This detector scans both browser production surfaces with the TypeScript AST.
  * Its baseline is identity-bound (path + location + method + call fingerprint),
  * so closing one reviewed debt site cannot subsidise a new unchecked site in a
- * different file or surface.
+ * different file or surface. A relevant call population that grows past its
+ * recorded floor also fails until --update records it, so a call cannot appear
+ * silently. `--update` keeps the baseline's reviewed note; `--note TEXT`
+ * replaces it. A recorded population of zero is cross-checked by the
+ * independent text witness scripts/check-browser-supabase-zero-witness.mjs.
  *
  * Usage:
  *   node scripts/check-browser-supabase-resolved-errors.mjs
  *   node scripts/check-browser-supabase-resolved-errors.mjs --selftest
  *   node scripts/check-browser-supabase-resolved-errors.mjs --update
  *   node scripts/check-browser-supabase-resolved-errors.mjs --update --reviewed-deletions REV
+ *   node scripts/check-browser-supabase-resolved-errors.mjs --update --note TEXT
  *   node scripts/check-browser-supabase-resolved-errors.mjs --print-baseline
  *   node scripts/check-browser-supabase-resolved-errors.mjs --evidence-json PATH
  */
@@ -1058,6 +1063,13 @@ function compareToBaseline(report, baseline) {
         `${surfaceName} relevant call corpus shrank: ${live.call_sites} < ${expected.minimum_call_sites} sites`,
       );
     }
+    // A relevant call may not appear silently, even an observed one: growth is
+    // recorded through --update so a zero population stays a reviewed fact.
+    if (live.call_sites > expected.minimum_call_sites) {
+      failures.push(
+        `${surfaceName} relevant call corpus grew: ${live.call_sites} > ${expected.minimum_call_sites} sites; record it with --update`,
+      );
+    }
     if (live.unknown_methods.length) {
       for (const site of live.unknown_methods) {
         failures.push(
@@ -1109,7 +1121,7 @@ export function explainedSourceContractions(report, baseline, reviewedDeletions)
   return explained;
 }
 
-export function deriveUpdatedBaseline(report, baseline, comparison, reviewedDeletions = null) {
+export function deriveUpdatedBaseline(report, baseline, comparison, reviewedDeletions = null, note = null) {
   const explainedSources = explainedSourceContractions(report, baseline, reviewedDeletions);
   const contractions = SURFACE_NAMES.filter(
     (name) =>
@@ -1196,6 +1208,7 @@ export function deriveUpdatedBaseline(report, baseline, comparison, reviewedDele
     (failure) =>
       !failure.includes("resolved/moved") &&
       !failure.includes("relevant call corpus shrank") &&
+      !failure.includes("relevant call corpus grew") &&
       !explainedSources.some((name) =>
         failure.startsWith(`${name} production corpus shrank:`),
       ),
@@ -1207,6 +1220,8 @@ export function deriveUpdatedBaseline(report, baseline, comparison, reviewedDele
   }
 
   const next = proposedBaseline(report);
+  // The reviewed note travels with the baseline; --note replaces it.
+  next.note = note ?? baseline.note;
   for (const name of SURFACE_NAMES) {
     next.surfaces[name].minimum_source_files = explainedSources.includes(name)
       ? report.surfaces[name].source_files
@@ -1471,6 +1486,11 @@ export function runSelfTests() {
   floored.surfaces.portal.minimum_source_files = 10;
   floored.surfaces.marketing.minimum_source_files = 8;
   const compared = compareToBaseline(fakeReport, floored);
+  assert.ok(
+    compared.failures.some((failure) => failure.startsWith("portal relevant call corpus grew: 4 > 1")),
+    "a new relevant call, even an observed one, may not appear silently",
+  );
+  assert.ok(!compared.failures.some((failure) => failure.startsWith("marketing relevant call corpus")));
   assert.ok(compared.failures.some((failure) => failure.startsWith("portal production corpus shrank")));
   assert.ok(compared.failures.some((failure) => failure.startsWith("marketing production corpus shrank")));
 
@@ -1523,6 +1543,30 @@ export function runSelfTests() {
     derive(cleanContractionReport).surfaces.portal.minimum_call_sites,
     1,
     "a same-scan, zero-debt centralization may rederive the call floor",
+  );
+  assert.equal(derive(cleanContractionReport).note, "fixture", "--update keeps the reviewed note");
+  assert.equal(
+    deriveUpdatedBaseline(
+      cleanContractionReport,
+      contractionBaseline,
+      compareToBaseline(cleanContractionReport, contractionBaseline),
+      null,
+      "zero since ADR-005",
+    ).note,
+    "zero since ADR-005",
+    "--note replaces the reviewed note",
+  );
+  const zeroBaseline = structuredClone(valid);
+  zeroBaseline.surfaces.portal.minimum_call_sites = 0;
+  const grown = compareToBaseline(cleanContractionReport, zeroBaseline);
+  assert.ok(
+    grown.failures.some((failure) => failure.startsWith("portal relevant call corpus grew: 1 > 0")),
+    "a checked call on a zero-population surface is population drift",
+  );
+  assert.equal(
+    deriveUpdatedBaseline(cleanContractionReport, zeroBaseline, grown).surfaces.portal.minimum_call_sites,
+    1,
+    "--update records growth by raising the floor",
   );
 
   const shrunkenSources = structuredClone(cleanContractionReport);
@@ -1656,23 +1700,28 @@ function main() {
   const evidencePath = evidenceAt >= 0 ? args[evidenceAt + 1] : null;
   const reviewedAt = args.indexOf("--reviewed-deletions");
   const reviewedRev = reviewedAt >= 0 ? args[reviewedAt + 1] : null;
+  const noteAt = args.indexOf("--note");
+  const note = noteAt >= 0 ? args[noteAt + 1] : null;
   const known = new Set([
     "--selftest",
     "--update",
     "--print-baseline",
     "--evidence-json",
     "--reviewed-deletions",
+    "--note",
   ]);
   const unknownArgs = args.filter(
     (arg, index) =>
       !known.has(arg) &&
       (evidenceAt < 0 || index !== evidenceAt + 1) &&
-      (reviewedAt < 0 || index !== reviewedAt + 1),
+      (reviewedAt < 0 || index !== reviewedAt + 1) &&
+      (noteAt < 0 || index !== noteAt + 1),
   );
   if (
     unknownArgs.length ||
     (evidenceAt >= 0 && !evidencePath) ||
-    (reviewedAt >= 0 && (!reviewedRev || !update))
+    (reviewedAt >= 0 && (!reviewedRev || !update)) ||
+    (noteAt >= 0 && (!note || !update))
   ) {
     console.error(`unknown or incomplete arguments: ${unknownArgs.join(" ")}`);
     process.exit(2);
@@ -1738,7 +1787,7 @@ function main() {
           for (const path of reviewed.surfaces[name]) console.log(`  - ${path}`);
         }
       }
-      next = deriveUpdatedBaseline(report, baseline, comparison, reviewed);
+      next = deriveUpdatedBaseline(report, baseline, comparison, reviewed, note);
     } catch (error) {
       console.error(error.message);
       process.exit(1);

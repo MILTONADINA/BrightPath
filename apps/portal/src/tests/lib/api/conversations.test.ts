@@ -469,17 +469,18 @@ describe('api/conversations', () => {
     );
   });
 
-  it('sendPTMessage forwards the first attachment as attachment_url (DTO shape)', async () => {
+  it('sendPTMessage forwards the first attachment as attachment_file_id, never a URL (DTO shape)', async () => {
     mockPost.mockResolvedValue({ data: { id: 'ptm3' } });
     await sendPTMessage('t1', 'pt1', 'p1', 'See file', [
-      { name: 'a.pdf', url: 'https://files/a.pdf', type: 'application/pdf' },
+      { name: 'a.pdf', fileId: '7b9f1c2e-4d3a-4f6b-8a1e-2c5d7e9f0a1b', type: 'application/pdf' },
     ]);
     expect(mockPost).toHaveBeenCalledWith('/conversations/pt1/messages', {
       conversation_id: 'pt1',
       content: 'See file',
       clientMessageId: expect.any(String),
-      attachment_url: 'https://files/a.pdf',
+      attachment_file_id: '7b9f1c2e-4d3a-4f6b-8a1e-2c5d7e9f0a1b',
     });
+    expect(JSON.stringify(mockPost.mock.calls.at(-1))).not.toContain('attachment_url');
   });
 
   it('markPTMessagesRead advances the canonical conversation watermark', async () => {

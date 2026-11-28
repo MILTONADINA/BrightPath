@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import { sanitizeStoredRichContent } from '../common/rich-content-allowlist.helper';
 import {
   AUTHORITY_SCHEMA,
   type AuthorityActor,
@@ -57,7 +58,8 @@ export async function composeComposition(
     channel: dto.channel,
     content_version: dto.content_version,
     subject: dto.subject ?? null,
-    body: dto.body,
+    // feature-09 FR-025: stored and digested in its sanitized form.
+    body: sanitizeStoredRichContent(dto.body),
   };
   const digest = compositionDigest(content);
   return requireAppliedSchema(...AUTHORITY_SCHEMA, async () => {

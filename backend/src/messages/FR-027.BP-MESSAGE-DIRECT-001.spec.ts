@@ -54,7 +54,13 @@ function build(world: World) {
       findMany: jest.fn(async () => world.blocks),
     },
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
-    file_records: { findFirst: jest.fn(async () => world.fileRows[0] ?? null) },
+    profiles: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+    },
+    file_records: {
+      findFirst: jest.fn(async () => world.fileRows[0] ?? null),
+      findMany: jest.fn(async () => world.fileRows),
+    },
     conversation_messages: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: jest.fn(async () => world.relationshipRows),
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
@@ -213,21 +219,20 @@ describe('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a di
     expect(notify).not.toHaveBeenCalled();
   });
 
-  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): a signed attachment with no confirmed file record is refused and nothing is stored', async () => {
+  it('BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): an attachment file id with no confirmed file record is refused and nothing is stored', async () => {
     const { service, prisma, notify } = build(world);
     await expect(
       service.sendMessage(
-        dto({
-          attachmentUrl:
-            'https://p.supabase.co/storage/v1/object/sign/uploads/t1/a.png?token=abc',
-        }),
+        dto({ attachmentFileId: '0b7a4f8e-2c51-4d0a-9a51-6d1f2f0f0a11' }),
         'parent-1',
         't1',
       ),
-    ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
-    expect(prisma.file_records.findFirst.mock.calls[0][0].where).toMatchObject({
+    ).rejects.toMatchObject({
+      code: ErrorCode.MESSAGE_ATTACHMENT_NOT_ACCEPTED,
+    });
+    expect(prisma.file_records.findMany.mock.calls[0][0].where).toMatchObject({
       tenant_id: 't1',
-      path: 't1/a.png',
+      organization_id: 'org-1',
       uploaded_by: 'parent-1',
       category: 'chat_attachment',
     });

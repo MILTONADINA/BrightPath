@@ -87,6 +87,13 @@ function clearSessionStorageCaches(): void {
   }
 }
 
+/** Per-session localStorage keys, including entries no current code writes. */
+const PER_SESSION_LOCAL_PREFIXES = ["onboarding_draft_", "session_", "rate_limit_"];
+
+function isPerSessionLocalKey(key: string): boolean {
+  return key === "csrf_token" || PER_SESSION_LOCAL_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
 /**
  * Flush ALL client-side session data that must not survive a sign-out, via
  * EVERY sign-out vector (UI logout, forced suspended/archived, server token
@@ -96,9 +103,10 @@ function clearSessionStorageCaches(): void {
  *  - impersonation_* sessionStorage (so a stale impersonation can't leak into
  *    the next user in the same tab)
  *  - authContext_roles_* + analytics session id (sessionStorage)
- *  - session_* secureStorage (8h-TTL per-tab state) and plaintext
- *    onboarding_draft_<user>_<persona> localStorage drafts (audit F-074)
- *  - the offline mutation queue (queued tenant payloads) + CSRF token
+ *  - plaintext onboarding_draft_<user>_<persona> localStorage drafts (audit
+ *    F-074) and the retired session_*, rate_limit_* and csrf_token entries
+ *    the removed bundle-key "encrypted" storage once wrote (gate [75])
+ *  - the offline mutation queue (queued tenant payloads)
  */
 export async function flushClientSessionData(): Promise<void> {
   clearSessionStorageCaches();
@@ -119,13 +127,11 @@ export async function flushClientSessionData(): Promise<void> {
   } catch (error) {
     prodConsole.error("Error clearing impersonation state:", error);
   }
-  // session_* (secureStorage) + onboarding_draft_* (plaintext localStorage)
+  // onboarding_draft_* plus the retired encrypted-storage entries
   try {
-    const { secureStorage } = await import("@/lib/secure-storage");
-    await secureStorage.clear("session_");
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key?.startsWith("onboarding_draft_")) {
+      if (key && isPerSessionLocalKey(key)) {
         localStorage.removeItem(key);
       }
     }
@@ -140,13 +146,6 @@ export async function flushClientSessionData(): Promise<void> {
   purgeCustodyDrafts();
   // Feature 27 FR-009: admitted PWA journey stores are purged on sign-out.
   await purgeJourneyStores("sign_out");
-  // CSRF token
-  try {
-    const { clearCSRFToken } = await import("@/lib/csrf");
-    await clearCSRFToken();
-  } catch (error) {
-    prodConsole.error("Error clearing CSRF token:", error);
-  }
 }
 
 export async function signOutUser(userId: string | null | undefined): Promise<void> {

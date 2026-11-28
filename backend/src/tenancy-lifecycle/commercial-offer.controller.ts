@@ -31,6 +31,10 @@ import {
 } from './dto/commercial-offer.dto';
 import { CommercialOfferService } from './commercial-offer.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import {
+  CommercialOfferPageView,
+  CommercialOfferView,
+} from './dto/tenancy-lifecycle-response.dto';
 
 /** BP-SAAS-CATALOG-001 operator catalogue (feature 36 FR-008). */
 @ApiTags('Tenancy Lifecycle')
@@ -52,7 +56,11 @@ export class CommercialOfferController {
   @ApiOperation({
     summary: 'List versioned offers (keyset, at most 100 per page)',
   })
-  @ApiResponse({ status: 200, description: 'One page of offers' })
+  @ApiResponse({
+    status: 200,
+    type: CommercialOfferPageView,
+    description: 'One page of offers',
+  })
   async list(
     @Query() query: TenancyLifecycleListOffersQueryDto,
     @Req() req: Request,
@@ -70,6 +78,7 @@ export class CommercialOfferController {
   })
   @ApiResponse({
     status: 201,
+    type: CommercialOfferView,
     description: 'Draft recorded (replay returns it)',
   })
   @ApiConflictResponse({ description: 'Intent reuse or a concurrent version' })

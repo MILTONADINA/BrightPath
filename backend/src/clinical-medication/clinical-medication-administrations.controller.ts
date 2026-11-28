@@ -26,6 +26,7 @@ import {
   ClinicalEffectCardinality,
   ZERO_OR_ONE,
 } from '../clinical-effects/clinical-effect.contract';
+import { ClinicalMedicationAdministrationView } from './dto/clinical-medication-response.dto';
 
 type MedicationAdministrationRequest = Request & RoleScopedRequest;
 
@@ -59,7 +60,11 @@ export class ClinicalMedicationAdministrationController {
     description:
       'WRONG_LEARNER, ORDER_VERSION_STALE, CHECK_MISSING or ADMINISTRATION_POLICY_MISSING',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: ClinicalMedicationAdministrationView,
+    description: 'Created',
+  })
   record(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @Body() dto: RecordMedicationAdministrationDto,

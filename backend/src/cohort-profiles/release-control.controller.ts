@@ -30,6 +30,11 @@ import {
   CohortProfilesManifestIdParamDto,
   CohortProfilesTransitionDto,
 } from './dto/cohort-profiles-release.dto';
+import {
+  CohortMemberPageView,
+  ReleaseManifestPageView,
+  ReleaseManifestView,
+} from './dto/cohort-profiles-response.dto';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -65,7 +70,11 @@ export class CohortProfileReleaseControlController {
     summary:
       'Verify and admit a signed release manifest (idempotent by intent_id)',
   })
-  @ApiResponse({ status: 201, description: 'Admitted or replayed' })
+  @ApiResponse({
+    status: 201,
+    type: ReleaseManifestView,
+    description: 'Admitted or replayed',
+  })
   @ApiResponse({ status: 409, description: 'PROFILE.INTENT.CONFLICT' })
   @ApiResponse({ status: 422, description: 'RELEASE.MANIFEST.INVALID' })
   async admit(
@@ -103,6 +112,7 @@ export class CohortProfileReleaseControlController {
     summary: 'Manifests of this environment, newest first (max 100 per page)',
   })
   @ApiOkResponse({
+    type: ReleaseManifestPageView,
     description:
       'Keyset page of manifests with transition receipts and recent verification-failure reason codes (no bytes or signatures)',
   })
@@ -121,7 +131,10 @@ export class CohortProfileReleaseControlController {
   @ApiOperation({
     summary: 'Cohort membership, newest first (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Keyset page of cohort members' })
+  @ApiOkResponse({
+    type: CohortMemberPageView,
+    description: 'Keyset page of cohort members',
+  })
   async cohorts(
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesControlPageQueryDto,

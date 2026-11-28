@@ -25,6 +25,10 @@ import { SyncOperationRecordDto } from './dto/sync-operation-record.dto';
 import { SyncOperationBatchDto } from './dto/sync-operation-batch.dto';
 import { SyncIntentStatusParamsDto } from './dto/sync-intent-status-params.dto';
 import {
+  SyncBatchItemView,
+  SyncIntentStatusView,
+} from './dto/sync-response.dto';
+import {
   SyncIntentStatusResult,
   SyncOperationStatusService,
 } from './sync-operation-status.service';
@@ -100,6 +104,7 @@ export class SyncOperationController {
   })
   @ApiResponse({
     status: 201,
+    type: [SyncBatchItemView],
     description: 'Per-item SyncBatchItemResult (FR-012)',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -126,6 +131,7 @@ export class SyncOperationController {
   })
   @ApiResponse({
     status: 200,
+    type: SyncIntentStatusView,
     description: 'COMMITTED, PENDING, CONFLICTED or CHANGED_AUTHORITY',
   })
   @ApiResponse({

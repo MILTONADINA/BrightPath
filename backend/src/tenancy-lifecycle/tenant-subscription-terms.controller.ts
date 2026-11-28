@@ -30,6 +30,10 @@ import {
 import { SubscriptionActivationService } from './subscription-activation.service';
 import { TenantTrialService } from './tenant-trial.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import {
+  TenantSubscriptionTermsView,
+  TenantTrialView,
+} from './dto/tenancy-lifecycle-response.dto';
 
 /**
  * BP-SAAS-ACTIVATE-001 and BP-SAAS-TRIAL-001 operator transitions (feature 36
@@ -59,6 +63,7 @@ export class TenantSubscriptionTermsController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: TenantSubscriptionTermsView,
     description: 'Terms active, or pending_evidence for a charged offer',
   })
   @ApiConflictResponse({
@@ -83,6 +88,7 @@ export class TenantSubscriptionTermsController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: TenantTrialView,
     description: 'Trial started (replay returns the same trial)',
   })
   @ApiConflictResponse({

@@ -57,5 +57,15 @@ tree clean, measured, merged dev, re-ran the checks and wrote this file.
 - `node scripts/check-openapi-freshness.mjs`: PASS (no regeneration)
 - `node scripts/check-cross-surface-source-proofs.mjs`: PASS
 - `node scripts/check-behavioural-proofs.mjs`: PASS
-- `bash scripts/semgrep-invariants-ratchet.sh`: see the final report
-- `npx jest --findRelatedTests <files changed vs dev>`: see the final report
+- `npx jest --maxWorkers=3 --findRelatedTests <the 106 backend files changed vs dev>`:
+  2182 suites passed, 26659 tests passed
+- Changed capped files stay under their caps: the largest is
+  `session-custody-evidence-recorder.service.ts` at 196 lines
+- `bash scripts/semgrep-invariants-ratchet.sh`: NOT green on this host. Both
+  runs exited 1 with "Semgrep scan errors: 2 (baseline 0)". Each error was a
+  per-file Timeout: first `common/errors/error-codes.ts` and
+  `financial/financial.service.spec.ts`, then `finance/payment-recredit.spec.ts`
+  and `financial/financial.service.spec.ts`. The timed-out file changed between
+  runs, the host load average was about 30-35, and none of those files differs
+  from dev. The script refuses to compare against the baseline after a partial
+  scan, so no finding result exists yet. Re-run it on a quiet host.

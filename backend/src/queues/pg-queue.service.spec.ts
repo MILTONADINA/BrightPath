@@ -154,12 +154,13 @@ describe('PgQueueService', () => {
   });
 
   describe('getAllQueueStatuses', () => {
-    it('returns all four queues with zero counts when empty', async () => {
+    it('returns every catalogued queue with zero counts when empty', async () => {
       groupBy.mockResolvedValue([]);
       const all = await service.getAllQueueStatuses();
       expect(all.map((s) => s.queue).sort()).toEqual([
         'EMAIL',
         'IMPORT',
+        'PROVIDER_SESSION_REVOKE',
         'REPORT',
         'SMS',
       ]);

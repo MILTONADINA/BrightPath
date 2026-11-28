@@ -47,6 +47,13 @@ export interface RecoveryCeremonyDeps {
    * still refused.
    */
   readonly revokeProviderSessions: (userId: string) => Promise<unknown>;
+  /**
+   * FR-015 ("ambiguous provider logout reconciled"): retry the provider
+   * revokes the fences recorded as owed and that are still pending
+   * (settleOwedProviderRevokes). Bounded by each fence's cutoff, so it never
+   * ends a session opened after the recovery.
+   */
+  readonly reconcileProviderSessions: (userId: string) => Promise<unknown>;
   readonly signals: CeremonySignalSink;
   /** Exact allowed portal origin (BFF_PORTAL_ORIGIN). */
   readonly origin: string;
@@ -167,7 +174,16 @@ export class RecoveryCeremony {
     // fences committed, so every pre-recovery session already ended, and a
     // fence now would end the session the user opened after recovering
     // (FR-016; feature 05: "the winner gets one coherent session rotation").
-    if (claim.outcome === 'REPLAYED') return;
+    // It does retry a provider revoke the first call left owed (FR-015): that
+    // retry is bounded by the fence's cutoff and ends no newer session.
+    if (claim.outcome === 'REPLAYED') {
+      await this.reconcileProviderSessions(
+        ceremony,
+        claim.userId,
+        claim.linkId,
+      );
+      return;
+    }
     if (claim.outcome === 'INVALID') {
       this.deps.signals.emit({
         signal: CEREMONY_SIGNALS.CLAIM_REJECTED,
@@ -228,6 +244,25 @@ export class RecoveryCeremony {
     linkId: string,
   ): Promise<void> {
     await this.deps.revokeProviderSessions(userId).catch(() => {
+      this.deps.signals.emit({
+        signal: CEREMONY_SIGNALS.PROVIDER_REVOCATION_PENDING,
+        ceremony,
+        reason: 'PROVIDER_REVOCATION_FAILED',
+        ref: linkId,
+      });
+    });
+  }
+
+  /**
+   * FR-015: a replay retries the owed provider revokes. A failure leaves them
+   * pending for the drain and is signalled; the replay still succeeds.
+   */
+  private async reconcileProviderSessions(
+    ceremony: LinkCeremony,
+    userId: string,
+    linkId: string,
+  ): Promise<void> {
+    await this.deps.reconcileProviderSessions(userId).catch(() => {
       this.deps.signals.emit({
         signal: CEREMONY_SIGNALS.PROVIDER_REVOCATION_PENDING,
         ceremony,

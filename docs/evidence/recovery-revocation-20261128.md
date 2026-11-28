@@ -238,3 +238,79 @@ driven by `fr-016-recovery-followups.pglite.spec.ts`.
   - The tolerance term dropped: the three non-zero tolerance cases fail.
   - The verifier given a 30 s leeway alone: "an access token expired one
     second beyond the tolerance is refused" fails.
+
+### F2: a failed or lost provider revoke is owed and reconciled
+
+- Spec: `features/feature-42-web-native-credentials.md:109` (FR-015): faults
+  during revocation "MUST leave one current chain or an explicit terminal or
+  unavailable state with generic reauthentication and ambiguous provider
+  logout reconciled".
+- Mechanism reused, not invented: the transactional outbox
+  `enqueueInTransaction` (`backend/src/queues/job-outbox.helper.ts`, FR-001)
+  and the drain's per-operation retry contract
+  (`backend/src/queues/job-operation-policy.ts`, FR-005). The new operation
+  `provider-session-revoke` declares 3 attempts (job_queue's default ceiling),
+  `rerun_idempotent`, no provider class.
+- Migration: `supabase/migrations/20261128190000_job_queue_provider_session_revoke.sql`
+  only widens the closed queue CHECK of `20260529000000_job_queue.sql:36`
+  (`CHECK (queue IN ('email', 'report', 'sms', 'import'))`). No table, grant
+  or policy changes; the owed job is a global system job (no tenant, school
+  or actor), the class the job gate admits for global jobs.
+- What changed (`backend/src/auth/provider-session-revoke-owed.helper.ts`):
+  - (a) Each fence transaction (recovery `fenceCredentialChange`; password
+    change `changePasswordBehindFence`) records the owed revoke with the
+    fence's cutoff instant. The provider delete stays outside the fence.
+  - Where the outbox is not migrated (production's applied schema is "the
+    Supabase migrations applied to production through 20260726140338",
+    `backend/prisma/applied-ddl.sql:4`), the record is probed like the BFF
+    routines and answers NOT_INSTALLED with a warning; the fence still
+    commits, so recovery is never blocked and the cutoff still holds.
+  - The immediate provider revoke still runs after the link is consumed; on
+    success it settles the owed jobs at once.
+  - (b) A pending owed job is run by `JobDrainService` (bounded delete). On
+    failure it retries with backoff; after 3 attempts it is dead-lettered
+    (`MAX_ATTEMPTS_EXHAUSTED`) and reported by `reportPermanentFailure`. The
+    job's error is the class `PROVIDER_SESSION_REVOKE_FAILED`; logs and the
+    Sentry context carry queue, job id and attempts, never the identity, a
+    session id or a token (asserted on the captured logs).
+  - (c) A replay of the completed recovery (`REPLAYED`) now retries the owed
+    jobs, and still fences nothing and writes no password.
+  - The retried delete is bounded: `created_at <= cutoff + tolerance`. A
+    session opened after the recovery is never ended by a retry.
+- Finding, not changed (release profile decision): in a release-restricted
+  runtime the drain runs no job. `refuseUnmodelledExecution` refuses every
+  worker ("Existing workers without a principal/registry stay disabled",
+  `backend/src/release-authority/release-authority-execution-boundary.helper.ts:52`),
+  and profile list A admits only `QUEUE_NAMES.EMAIL` and `QUEUE_NAMES.IMPORT`
+  (`backend/src/queues/job-gate.helper.ts:31-34`). There the owed revoke is
+  retried only by a replay, then dead-lettered by the drain's failure path.
+  Admitting the queue to the profile is outside this lane.
+- Tests (PGlite, real drain on the real job_queue migrations): "F2 a failed
+  provider revoke is owed by the fence and the drain retries it once the
+  provider recovers", "F2 the drain dead-letters an owed revoke after its
+  bounded attempts and logs no identifier", "F2 a replay of the completed
+  recovery retries the owed revoke and ends no session opened after it",
+  "F2 the drain retry is bounded by the fence ...", "F2 a successful provider
+  revoke settles the owed record at once", "F2 without the queue migration
+  the fence still commits and the cutoff holds". Unit:
+  `provider-session-revoke-owed.helper.spec.ts` (100% of the helper),
+  `queues/job-drain-provider-session-revoke.spec.ts`.
+- Mutation proofs (restored by copy, `cmp` identical):
+  - The fence records no owed revoke: 6 of 11 PGlite cases fail, among them
+    "F2 a failed provider revoke is owed by the fence ..." with "each fence
+    records the owed revoke".
+  - The owed delete unbounded: "F2 a replay ..." and "F2 the drain retry is
+    bounded ..." fail (the session opened after the recovery is deleted).
+  - The replay does not reconcile: "F2 a replay ..." fails.
+- Assertions changed because they pinned the old scope:
+  - `fr-016-recovery-revocation-verify` case renamed to "without the outbox
+    installed, a provider revoke lost at completion is not retried ...". Its
+    fixture has no `job_queue`, so its assertion still holds there; the
+    reconciled behaviour is proved in the follow-up runner. Both older
+    runners now silence non-error logs so stdout stays the JSON verdict.
+  - `pg-queue.service.spec.ts`, `queue.service.spec.ts`: the queue status
+    snapshot lists five catalogued queues, not four.
+  - `fr-016-password-change-fenced.spec.ts`: the fence also writes the owed
+    job (new assertion).
+  - Recovery unit specs: the replay case also asserts the owed revokes are
+    retried and nothing else runs.

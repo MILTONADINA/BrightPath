@@ -27,6 +27,11 @@ function world() {
       create: jest.fn().mockResolvedValue({}),
     },
     trusted_devices: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    // FR-015: the fence records the owed provider revoke on the outbox.
+    job_queue: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({ id: 'owed-job' }),
+    },
     $executeRaw: jest.fn().mockResolvedValue(1),
     $queryRaw: jest
       .fn()
@@ -38,7 +43,13 @@ function world() {
         ),
       ),
   };
-  const provider = { $executeRaw: jest.fn().mockResolvedValue(2) };
+  const provider = {
+    $executeRaw: jest.fn().mockResolvedValue(2),
+    job_queue: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+  };
   const prisma = {
     ...provider,
     $transaction: jest.fn((work: (t: typeof tx) => unknown) => work(tx)),
@@ -69,6 +80,20 @@ describe('FR-016 password change is fenced like recovery', () => {
     expect(w.tx.trusted_devices.deleteMany).toHaveBeenCalledWith({
       where: { user_id: USER },
     });
+    // Each fence owes the provider revoke, bounded by its own cutoff.
+    expect(w.tx.job_queue.create).toHaveBeenCalledTimes(2);
+    expect(w.tx.job_queue.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          queue: 'provider-session-revoke',
+          tenant_id: null,
+          payload: expect.objectContaining({
+            authUserId: USER,
+            keepSessionId: null,
+          }),
+        }),
+      }),
+    );
     expect(w.provider.$executeRaw).toHaveBeenCalledWith(
       expect.objectContaining({
         sql: expect.stringContaining('DELETE FROM auth.sessions WHERE user_id'),

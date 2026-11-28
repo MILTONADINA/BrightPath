@@ -79,6 +79,23 @@ export const JOB_OPERATION_POLICIES: Readonly<
     leaseMs: CARRIED_OVER_LEASE_MS,
     backoffMs: () => 2000,
   },
+  /**
+   * Feature 42 FR-015/FR-016: the provider-session revoke a recovery or a
+   * password change owes. A bounded delete of the identity's provider
+   * sessions that signed in at or before the fence: re-running it is
+   * idempotent and can never end a session opened after the fence, so it is
+   * rerun_idempotent. job_queue's default ceiling (3) bounds the attempts;
+   * when they are spent the job is dead-lettered (MAX_ATTEMPTS_EXHAUSTED).
+   */
+  [QUEUE_NAMES.PROVIDER_SESSION_REVOKE]: {
+    queue: QUEUE_NAMES.PROVIDER_SESSION_REVOKE,
+    maxAttempts: 3,
+    external: false,
+    provider: null,
+    reconcile: 'rerun_idempotent',
+    leaseMs: CARRIED_OVER_LEASE_MS,
+    backoffMs: (n) => 2000 * Math.pow(2, Math.max(0, n - 1)),
+  },
 };
 
 /**

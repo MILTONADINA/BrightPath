@@ -306,6 +306,7 @@ describe('RecoveryCeremony remaining branches', () => {
       sessions: { revokeAll: jest.fn().mockResolvedValue(undefined) },
       revokeBearerSessions: jest.fn().mockResolvedValue({}),
       revokeProviderSessions: jest.fn().mockResolvedValue(0),
+      reconcileProviderSessions: jest.fn().mockResolvedValue(0),
       signals: { emit: jest.fn() },
       origin: ORIGIN,
       now: () => NOW,
@@ -331,6 +332,9 @@ describe('RecoveryCeremony remaining branches', () => {
       ),
     ).resolves.toBeUndefined();
     expect(replay.deps.provider.setPassword).not.toHaveBeenCalled();
+    // FR-015: the replay retries the owed provider revokes, nothing else.
+    expect(replay.deps.reconcileProviderSessions).toHaveBeenCalledWith(USER);
+    expect(replay.deps.revokeBearerSessions).not.toHaveBeenCalled();
 
     const invalid = recovery();
     invalid.deps.links.claim.mockResolvedValue({

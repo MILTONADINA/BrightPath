@@ -30,6 +30,12 @@ const CASES = [
   'R1 provider behind by 3 s: a session stamped exactly at the cutoff is refused',
   'R1 provider behind by 3 s: a session stamped one second after the cutoff is admitted',
   'R1 a session refused inside the tolerance signs in again and is admitted',
+  'F2 a failed provider revoke is owed by the fence and the drain retries it once the provider recovers',
+  'F2 the drain dead-letters an owed revoke after its bounded attempts and logs no identifier',
+  'F2 a replay of the completed recovery retries the owed revoke and ends no session opened after it',
+  'F2 the drain retry is bounded by the fence: a session opened after the recovery survives it',
+  'F2 a successful provider revoke settles the owed record at once',
+  'F2 without the queue migration the fence still commits and the cutoff holds',
 ];
 
 describe('FR-016 recovery revocation follow-ups (PGlite)', () => {

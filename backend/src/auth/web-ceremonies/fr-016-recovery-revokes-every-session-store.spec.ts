@@ -23,6 +23,7 @@ const PASSWORD = 'Correct-Horse-Battery-9!';
 function harness(
   revokeBearerSessions = jest.fn().mockResolvedValue({}),
   revokeProviderSessions = jest.fn().mockResolvedValue(2),
+  reconcileProviderSessions = jest.fn().mockResolvedValue(0),
 ) {
   const provider: jest.Mocked<WebCeremonyProviderPort> = {
     setPassword: jest.fn().mockResolvedValue(undefined),
@@ -51,6 +52,7 @@ function harness(
     sessions: sessions as never,
     revokeBearerSessions,
     revokeProviderSessions,
+    reconcileProviderSessions,
     signals,
     origin: ORIGIN,
     now: () => 1_800_000_000_000,
@@ -61,6 +63,7 @@ function harness(
     sessions,
     revokeBearerSessions,
     revokeProviderSessions,
+    reconcileProviderSessions,
     signals,
   };
 }
@@ -139,6 +142,32 @@ describe('FR-016 password recovery revokes every session store', () => {
     expect(h.sessions.revokeAll).not.toHaveBeenCalled();
     expect(h.revokeProviderSessions).not.toHaveBeenCalled();
     expect(h.ceremony['deps'].provider.setPassword).not.toHaveBeenCalled();
+    // FR-015: it does retry the provider revokes the fences left owed; that
+    // retry is bounded by each fence's cutoff (PGlite follow-up cases).
+    expect(h.reconcileProviderSessions).toHaveBeenCalledTimes(1);
+    expect(h.reconcileProviderSessions).toHaveBeenCalledWith(USER);
+    expect(h.signals.emit).not.toHaveBeenCalled();
+  });
+
+  it('FR-015 a replay whose owed provider revoke fails again still succeeds, with a pending signal', async () => {
+    const h = harness(
+      undefined,
+      undefined,
+      jest.fn().mockRejectedValue(new Error('provider down')),
+    );
+    h.links.claim.mockResolvedValueOnce({
+      outcome: 'REPLAYED',
+      linkId: 'link-1',
+      userId: USER,
+    });
+    await expect(complete(h)).resolves.toBeUndefined();
+    expect(h.signals.emit).toHaveBeenCalledWith({
+      signal: 'ceremony provider revocation pending',
+      ceremony: 'PASSWORD_RECOVERY',
+      reason: 'PROVIDER_REVOCATION_FAILED',
+      ref: 'link-1',
+    });
+    expect(h.revokeBearerSessions).not.toHaveBeenCalled();
   });
 
   it('FR-016 an invalid link revokes nothing', async () => {

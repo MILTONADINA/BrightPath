@@ -375,6 +375,7 @@ describe('recovery ceremony through the production provider (single use)', () =>
         sessions,
         revokeBearerSessions: jest.fn().mockResolvedValue({}),
         revokeProviderSessions: jest.fn().mockResolvedValue(0),
+        reconcileProviderSessions: jest.fn().mockResolvedValue(0),
         signals: { emit: jest.fn() },
         origin: PORTAL,
         now: () => clock.now,

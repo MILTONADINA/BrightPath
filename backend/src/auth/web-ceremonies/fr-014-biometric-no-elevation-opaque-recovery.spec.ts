@@ -165,6 +165,7 @@ describe('FR-014 identity-opaque recovery', () => {
       sessions: { revokeAll: jest.fn() },
       revokeBearerSessions: jest.fn(),
       revokeProviderSessions: jest.fn(),
+      reconcileProviderSessions: jest.fn(),
       signals: { emit: jest.fn() },
       origin: 'https://portal.example.test',
     };
@@ -283,6 +284,7 @@ describe('BP-SESSION-REFRESH-001 FR-014 biometric and opaque recovery', () => {
         sessions: { revokeAll: jest.fn() },
         revokeBearerSessions: jest.fn(),
         revokeProviderSessions: jest.fn(),
+        reconcileProviderSessions: jest.fn(),
         signals: { emit: jest.fn() },
         origin: 'https://portal.example.test',
       };

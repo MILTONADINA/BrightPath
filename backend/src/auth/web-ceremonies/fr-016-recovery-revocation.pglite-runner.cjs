@@ -97,6 +97,8 @@ function wrap(conn) {
 }
 
 async function main() {
+  // stdout carries the JSON verdict only; the backend's warn logs go nowhere.
+  Logger.overrideLogger(['error']);
   const pg = new PGlite();
   await pg.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE SCHEMA auth;

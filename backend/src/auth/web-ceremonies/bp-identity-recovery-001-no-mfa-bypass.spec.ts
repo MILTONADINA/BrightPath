@@ -50,6 +50,7 @@ function harness() {
     sessions: sessions as never,
     revokeBearerSessions: jest.fn().mockResolvedValue({}),
     revokeProviderSessions: jest.fn().mockResolvedValue(0),
+    reconcileProviderSessions: jest.fn().mockResolvedValue(0),
     signals: { emit: jest.fn() },
     origin: ORIGIN,
     now: () => 1_800_000_000_000,

@@ -5,6 +5,7 @@
 // HTTP edge, by its own session tables (cascade as introspected in
 // backend/prisma/migrations/0_baseline) and by its clock. Everything else is
 // production code on the real migrations.
+process.env.NODE_ENV = 'test'; // the job gate admits every catalogued queue outside a release runtime
 require('ts-node/register/transpile-only');
 const { PGlite } = require('@electric-sql/pglite');
 const assert = require('node:assert/strict');
@@ -13,11 +14,29 @@ const { resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Logger } = require('@nestjs/common');
 const { assertBearerSessionLiveBeforeScope } = require('../web-credentials/bearer-pre-scope-revocation.helper');
-const { recordUserSession, revokeAllUserSessions } = require('../session-tracking.helper');
+const { recordUserSession, revokeAllUserSessions, ALL_SESSIONS_REVOKED_TOKEN } = require('../session-tracking.helper');
+const { createWebCeremoniesRuntime } = require('./web-ceremonies.runtime');
+const { GoTrueCeremonyProvider } = require('./gotrue-ceremony-provider.helper');
+const { JobDrainService } = require('../../queues/job-drain.service');
+const { JobReaperService } = require('../../queues/job-reaper.service');
+const { QueuedIntentAuthorityGate } = require('../../queues/queued-intent-authority.helper');
 
 const root = resolve(__dirname, '../../../..');
 const USER = '10000000-0000-4000-8000-000000000128';
 const TENANT_A = '40000000-0000-4000-8000-00000000002a';
+const ORIGIN = 'https://portal.example.test';
+const IDP = 'https://identity.example.test';
+const OLD = 'Old-Horse-Battery-1!';
+const NEW = 'New-Horse-Battery-2!';
+const env = {
+  BFF_WEB_SESSION_ENABLED: 'true', BFF_CEREMONIES_ENABLED: 'true', BFF_PORTAL_ORIGIN: ORIGIN,
+  BFF_SESSION_ACTIVE_KEY_ID: 'v1', BFF_SESSION_KEYS: 'v1',
+  BFF_HANDLE_KEY_V1: Buffer.alloc(32, 3).toString('base64url'),
+  BFF_ENCRYPTION_KEY_V1: Buffer.alloc(32, 4).toString('base64url'),
+  BFF_IDLE_TIMEOUT_SECONDS: '1800', BFF_ABSOLUTE_TIMEOUT_SECONDS: '43200',
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const nowSec = () => Math.floor(Date.now() / 1000);
 
 // ---- Prisma-shaped adapter over PGlite (the calls the production code makes) ----
 const OPS = { not: '<>', lt: '<', lte: '<=', gt: '>', gte: '>=' };
@@ -49,6 +68,11 @@ function model(conn, table) {
     },
     async findFirst(args) { return (await this.findMany({ ...args, take: 1 }))[0] ?? null; },
     async findUnique({ where }) { return (await this.findMany({ where }))[0] ?? null; },
+    async update({ where, data }) {
+      const done = await this.updateMany({ where, data });
+      if (done.count !== 1) throw new Error('record to update not found');
+      return (await this.findMany({ where }))[0];
+    },
     async count({ where }) {
       const values = [];
       return (await conn.query(`SELECT count(*)::int n FROM ${table} WHERE ${whereSql(where, values)}`, values)).rows[0].n;
@@ -91,6 +115,8 @@ function wrap(conn) {
     session_elevations: model(conn, 'public.session_elevations'),
     profiles: model(conn, 'public.profiles'),
     job_queue: model(conn, 'public.job_queue'),
+    job_schedule_policies: model(conn, 'public.job_schedule_policies'),
+    job_gate_decisions: model(conn, 'public.job_gate_decisions'),
   };
 }
 
@@ -119,12 +145,78 @@ async function main() {
       UNIQUE (user_id, device_fingerprint));
     CREATE TABLE public.session_elevations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       tenant_id uuid, user_id uuid NOT NULL, revoked_at timestamptz);`);
-  await pg.exec(readFileSync(resolve(root, 'supabase/migrations/20260906020000_durable_bff_sessions.sql'), 'utf8'));
+  const migration = (name) => readFileSync(resolve(root, 'supabase/migrations', name), 'utf8');
+  await pg.exec(migration('20260906020000_durable_bff_sessions.sql'));
+  const links = migration('20261110124522_42_web_ceremonies.sql');
+  await pg.exec(links.slice(links.indexOf('CREATE TABLE public.bff_ceremony_links'), links.indexOf('CREATE INDEX bff_ceremony_links_issue_window')));
+  // The outbox on its real migrations, then this change's queue catalogue.
+  for (const name of ['20260529000000_job_queue.sql', '20261110124412_95_job_leases_and_schedules.sql',
+    '20261118151000_scale_job_queue_dead_letter.sql', '20261128190000_job_queue_provider_session_revoke.sql']) {
+    await pg.exec(migration(name));
+  }
   const db = { ...wrap(pg), $transaction: (fn) => pg.transaction((tx) => fn(wrap(tx))) };
 
-  // ---- GoTrue fake: its session tables and its clock ----
+  // ---- Captured logs: the drain's terminal report must carry no identifier ----
+  const logs = [];
+  const capture = (level) => (...args) => logs.push(level + ' ' + args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '));
+  Logger.overrideLogger({ log: capture('log'), error: capture('error'), warn: capture('warn'), debug: () => {}, verbose: () => {} });
   const logger = new Logger('fr-016-followups');
-  logger.warn = () => {};
+  const sentryEvents = [];
+  const sentry = { captureException: (error, context) => sentryEvents.push(JSON.stringify([String(error && error.message), context])) };
+
+  // ---- GoTrue fake: its HTTP edge, its own session tables and its clock ----
+  let setPasswordCalls = 0;
+  const transport = async (url, init) => {
+    assert.equal(init.redirect, 'error');
+    if (url === `${IDP}/auth/v1/admin/users/${USER}` && init.method === 'PUT') {
+      setPasswordCalls += 1;
+      await pg.query('UPDATE auth.users SET encrypted_password = $1 WHERE id = $2', ['h:' + JSON.parse(init.body).password, USER]);
+      return Response.json({ id: USER });
+    }
+    throw new Error('unexpected provider request ' + url);
+  };
+  const gotrue = {
+    async signIn(password, ageSeconds = 0) {
+      const row = (await pg.query('SELECT encrypted_password FROM auth.users WHERE id = $1', [USER])).rows[0];
+      if (row.encrypted_password !== 'h:' + password) throw new Error('invalid_grant');
+      const id = randomUUID(); const refresh = randomUUID(); const at = nowSec() - ageSeconds;
+      await pg.query('INSERT INTO auth.sessions VALUES ($1, $2, to_timestamp($3))', [id, USER, at]);
+      await pg.query('INSERT INTO auth.refresh_tokens VALUES ($1, $2)', [refresh, id]);
+      return { payload: tokenAt(at, id), refresh };
+    },
+    async refresh(token) {
+      const rows = (await pg.query(`SELECT s.id, extract(epoch FROM s.created_at)::int AS at FROM auth.refresh_tokens r
+        JOIN auth.sessions s ON s.id = r.session_id WHERE r.token = $1`, [token])).rows;
+      if (rows.length !== 1) throw new Error('invalid_grant: refresh token not found');
+      return { ...tokenAt(rows[0].at, rows[0].id), iat: nowSec() };
+    },
+  };
+  const provider = new GoTrueCeremonyProvider(IDP, 'fixture-anon-key', {}, {},
+    { serviceRoleKey: 'fixture-service-role', mail: { sendLink: async () => {} } }, transport);
+  const runtime = createWebCeremoniesRuntime(env, { policy: {} }, db, provider);
+  const signals = [];
+  runtime.recovery.deps.signals = { emit: (s) => signals.push(s) };
+  async function issue() {
+    return (await runtime.recovery.deps.links.issue(USER, 'PASSWORD_RECOVERY', ORIGIN, Date.now())).token;
+  }
+  const complete = (token, password, intent) =>
+    runtime.recovery.complete('PASSWORD_RECOVERY', token, password, intent, ORIGIN).then(() => 'COMPLETED', (e) => e);
+  const unused = { process: async () => { throw new Error('unexpected processor'); } };
+  const drain = new JobDrainService(db, new JobReaperService(db, sentry), unused, unused, unused, unused, sentry,
+    new QueuedIntentAuthorityGate(db, null));
+  const owedJobs = async () => (await pg.query(
+    `SELECT status, attempts, last_error, dead_letter_reason, tenant_id, payload FROM public.job_queue
+      WHERE queue = 'provider-session-revoke' ORDER BY created_at, id`)).rows;
+  const providerSessions = async () => (await pg.query('SELECT id FROM auth.sessions WHERE user_id = $1', [USER])).rows.map((r) => r.id);
+  async function providerOutage(on) {
+    if (on) {
+      await pg.exec(`CREATE OR REPLACE FUNCTION fail_provider() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'fixture provider outage'; END $$;
+        CREATE TRIGGER fail_provider BEFORE DELETE ON auth.sessions FOR EACH ROW EXECUTE FUNCTION fail_provider();`);
+    } else await pg.exec('DROP TRIGGER IF EXISTS fail_provider ON auth.sessions');
+  }
+  /** Time passes: the drain's backoff is over. */
+  const dueNow = () => pg.exec(`UPDATE public.job_queue SET run_after = now() - interval '1 second' WHERE status = 'pending'`);
   /** A provider token whose authentication time is `stampSeconds` on the provider clock. */
   const tokenAt = (stampSeconds, sessionId = randomUUID()) => ({
     sub: USER, role: 'authenticated', session_id: sessionId, iat: stampSeconds, exp: stampSeconds + 3600,
@@ -138,9 +230,12 @@ async function main() {
   const refused = async (promise) => { try { await promise; return false; } catch { return true; } };
 
   async function reset() {
-    await pg.exec(`TRUNCATE public.user_sessions, public.bff_session_principals CASCADE;
+    await providerOutage(false);
+    logs.length = 0; sentryEvents.length = 0; signals.length = 0; setPasswordCalls = 0;
+    await pg.exec(`TRUNCATE public.user_sessions, public.bff_session_principals, public.bff_ceremony_links,
+      public.job_queue, public.job_gate_decisions CASCADE;
       DELETE FROM auth.sessions; DELETE FROM auth.users; DELETE FROM public.profiles;`);
-    await pg.query('INSERT INTO auth.users VALUES ($1, $2)', [USER, 'h:old']);
+    await pg.query('INSERT INTO auth.users VALUES ($1, $2)', [USER, 'h:' + OLD]);
     await pg.query('INSERT INTO public.profiles VALUES ($1, $2, NULL)', [USER, TENANT_A]);
   }
   const results = {};
@@ -174,6 +269,106 @@ async function main() {
     await cutAt();
     assert.equal(await refused(bearerRequest(tokenAt(C / 1000))), true, 'refused once');
     assert.equal(await bearerRequest(tokenAt(C / 1000 + 1)), 'ALLOWED', 'the next sign-in is admitted');
+  });
+
+  // ---- F2: a failed or lost provider revoke is reconciled (FR-015) ----
+  await test('F2 a failed provider revoke is owed by the fence and the drain retries it once the provider recovers', async () => {
+    const old = await gotrue.signIn(OLD, 600);
+    await providerOutage(true);
+    assert.equal(await complete(await issue(), NEW, randomUUID()), 'COMPLETED', 'a provider fault never blocks the recovery');
+    const owed = await owedJobs();
+    assert.equal(owed.length, 2, 'each fence records the owed revoke');
+    assert.ok(owed.every((j) => j.status === 'pending' && j.tenant_id === null), 'pending global system jobs');
+    assert.ok(signals.some((s) => s.signal === 'ceremony provider revocation pending'), 'the failure is signalled');
+    assert.deepEqual(await providerSessions(), [old.payload.session_id], 'the provider session survived the outage');
+    assert.equal(await refused(bearerRequest(await gotrue.refresh(old.refresh))), true, 'the cutoff refuses it meanwhile');
+    await providerOutage(false);
+    const run = await drain.drain(10);
+    assert.equal(run.processed, 2, 'the drain ran both owed revokes');
+    assert.deepEqual(await providerSessions(), [], 'the provider session is ended');
+    assert.equal(await refused(gotrue.refresh(old.refresh)), true, 'its refresh is dead at the provider');
+    assert.ok((await owedJobs()).every((j) => j.status === 'completed'));
+  });
+
+  await test('F2 the drain dead-letters an owed revoke after its bounded attempts and logs no identifier', async () => {
+    const old = await gotrue.signIn(OLD, 600);
+    await providerOutage(true);
+    assert.equal(await complete(await issue(), NEW, randomUUID()), 'COMPLETED');
+    for (let attempt = 1; attempt <= 5; attempt += 1) { await dueNow(); await drain.drain(10); }
+    const owed = await owedJobs();
+    assert.equal(owed.length, 2);
+    for (const job of owed) {
+      assert.equal(job.status, 'failed', 'terminal');
+      assert.equal(job.attempts, 3, 'bounded by the operation policy');
+      assert.equal(job.dead_letter_reason, 'MAX_ATTEMPTS_EXHAUSTED', 'an explicit dead letter');
+      assert.equal(job.last_error, 'PROVIDER_SESSION_REVOKE_FAILED', 'error class only');
+    }
+    const terminal = logs.filter((l) => l.includes('Job permanently failed: queue=provider-session-revoke'));
+    assert.equal(terminal.length, 2, 'visible to operations');
+    const leaked = [...logs, ...sentryEvents].filter((l) => l.includes(USER) || l.includes(old.payload.session_id) || l.includes(old.refresh));
+    assert.deepEqual(leaked, [], 'no identity, session or token in any log or report');
+    assert.equal(sentryEvents.length, 2, 'reported once per dead letter');
+    assert.equal(await refused(bearerRequest(old.payload)), true, 'the cutoff still refuses the old session');
+  });
+
+  await test('F2 a replay of the completed recovery retries the owed revoke and ends no session opened after it', async () => {
+    const old = await gotrue.signIn(OLD, 600);
+    await providerOutage(true);
+    const token = await issue();
+    const intent = randomUUID();
+    assert.equal(await complete(token, NEW, intent), 'COMPLETED');
+    await providerOutage(false);
+    await sleep(1100);
+    const fresh = await gotrue.signIn(NEW);
+    assert.equal(await bearerRequest(fresh.payload), 'ALLOWED');
+    // The outage is over and the lost response is replayed.
+    assert.equal(await complete(token, NEW, intent), 'COMPLETED');
+    assert.deepEqual(await providerSessions(), [fresh.payload.session_id], 'the old provider session ended, the new one kept');
+    assert.equal(await refused(gotrue.refresh(old.refresh)), true, 'the old refresh is dead');
+    assert.equal(await bearerRequest(fresh.payload), 'ALLOWED', 'the new session survives');
+    assert.equal(await bearerRequest(await gotrue.refresh(fresh.refresh)), 'ALLOWED', 'and refreshes');
+    assert.equal(setPasswordCalls, 1, 'the replay writes no password');
+    assert.ok((await owedJobs()).every((j) => j.status === 'completed'), 'the owed revokes are settled');
+  });
+
+  await test('F2 the drain retry is bounded by the fence: a session opened after the recovery survives it', async () => {
+    await gotrue.signIn(OLD, 600);
+    await providerOutage(true);
+    assert.equal(await complete(await issue(), NEW, randomUUID()), 'COMPLETED');
+    await providerOutage(false);
+    await sleep(1100);
+    const fresh = await gotrue.signIn(NEW);
+    await drain.drain(10);
+    assert.deepEqual(await providerSessions(), [fresh.payload.session_id]);
+    assert.equal(await bearerRequest(await gotrue.refresh(fresh.refresh)), 'ALLOWED');
+  });
+
+  await test('F2 a successful provider revoke settles the owed record at once', async () => {
+    const old = await gotrue.signIn(OLD, 600);
+    assert.equal(await complete(await issue(), NEW, randomUUID()), 'COMPLETED');
+    assert.deepEqual(await providerSessions(), []);
+    assert.equal(await refused(gotrue.refresh(old.refresh)), true);
+    const owed = await owedJobs();
+    assert.equal(owed.length, 2);
+    assert.ok(owed.every((j) => j.status === 'completed'), 'nothing is left for the drain');
+  });
+
+  await test('F2 without the queue migration the fence still commits and the cutoff holds', async () => {
+    const old = await gotrue.signIn(OLD, 600);
+    await pg.exec(`ALTER TABLE public.job_queue DROP CONSTRAINT job_queue_queue_check;
+      ALTER TABLE public.job_queue ADD CONSTRAINT job_queue_queue_check CHECK (queue IN ('email', 'report', 'sms', 'import'));`);
+    try {
+      await providerOutage(true);
+      assert.equal(await complete(await issue(), NEW, randomUUID()), 'COMPLETED');
+      assert.equal((await owedJobs()).length, 0, 'nothing recorded');
+      assert.ok(logs.some((l) => l.includes('provider revoke owed not recorded')), 'signalled');
+      const cut = (await pg.query('SELECT 1 FROM public.user_sessions WHERE user_id = $1 AND session_token = $2', [USER, ALL_SESSIONS_REVOKED_TOKEN])).rows;
+      assert.equal(cut.length, 1, 'the cutoff committed');
+      assert.equal(await refused(bearerRequest(old.payload)), true);
+    } finally {
+      await providerOutage(false);
+      await pg.exec(migration('20261128190000_job_queue_provider_session_revoke.sql'));
+    }
   });
 
   await pg.close();

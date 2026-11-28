@@ -81,7 +81,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
     test.describe.configure({ timeout: STEP_UP_JOURNEY_TIMEOUT_MS });
     const invitee: Invitee = { email: `e2e-invitee-${RUN}@example.org`, password: strongPassword('Invited'), created: false };
 
-    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the mailed setup link, sets a password, is accepted and lands signed in with the teacher role', async ({
+    test('BP-INVITATION-ISSUE-001 and BP-INVITATION-ACCEPT-001: an invited teacher opens the mailed setup link, sets a password, is accepted, lands signed in and holds one teacher grant at the school, read back on the administrator grant list', async ({
       stepupPage: admin,
       browser,
       baseURL,
@@ -129,6 +129,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           type: 'NOT_PROVEN',
           description: 'OQ-96-MASK: where the masked invitation address is shown on the BFF setup link is undecided',
         });
+        console.log('[observe] NOT_PROVEN OQ-96-MASK: where the masked invitation address is shown on the BFF setup link is undecided');
 
         await page.locator('#accept-email').fill(invitee.email);
         await page.locator('#accept-password').fill(invitee.password);
@@ -146,6 +147,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
             type: 'NOT_PROVEN',
             description: 'the tenant MFA policy challenged the freshly invited teacher; enrolment from the browser is not scripted',
           });
+          console.log('[observe] NOT_PROVEN the tenant MFA policy challenged the freshly invited teacher; enrolment from the browser is not scripted');
           return;
         }
         await expect(page.getByRole('alert').filter({ hasText: /could not|refused|invalid/i })).toHaveCount(0);
@@ -161,17 +163,45 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
           ]),
         );
 
-        // 5. The invited role is live on the session the cookie carries.
+        // 5. The invited grant is live on the session the cookie carries.
         const read = await readSessionRoles(page);
         if (read.status === 403 && read.code === 'MFA_REQUIRED') {
           test.info().annotations.push({
             type: 'NOT_PROVEN',
             description: 'the roles read asked a freshly invited teacher for MFA enrolment; the granted role is not read back',
           });
+          console.log('[observe] NOT_PROVEN the roles read asked a freshly invited teacher for MFA enrolment; the granted role is not read back');
           return;
         }
         expect(read.status).toBe(200);
-        expect(read.roles).toContain('teacher');
+        // Feature 21 FR-019 (OWNER-GRANT-001 Option A): the outcome is one scoped school grant on this session.
+        expect(read.grantSchools, 'the accepted invitation is one current school grant').toHaveLength(1);
+        const inviteeId = await page.evaluate(async () => {
+          const body: unknown = await (await fetch('/api/v1/auth/web-session/status', { credentials: 'same-origin' })).json();
+          const root = (body ?? {}) as { data?: { principal?: { userId?: unknown } }; principal?: { userId?: unknown } };
+          const id = root.data?.principal?.userId ?? root.principal?.userId;
+          return typeof id === 'string' ? id : '';
+        });
+        expect(inviteeId).toMatch(/^[0-9a-f-]{36}$/);
+        test.info().annotations.push({ type: 'invitee landing', description: new URL(page.url()).pathname });
+
+        // 6. Read back on the administrator's grant list (the screen BP-GRANT-ISSUE-001 reads back on): the invitee's
+        //    principal holds exactly one active teacher grant.
+        await admin.goto('/admin/role-grants', { waitUntil: 'domcontentloaded' });
+        await admin.getByLabel('Person principal ID').fill(inviteeId);
+        await admin.getByLabel('Access status').selectOption('active');
+        const table = admin.getByRole('table', { name: 'School access grants' });
+        await expect(table).toBeVisible({ timeout: 15_000 });
+        await expect(admin.getByText('Loading access grants…')).toHaveCount(0, { timeout: 15_000 });
+        await expect(table.getByRole('row').filter({ hasText: 'teacher' })).toHaveCount(1, { timeout: 15_000 });
+
+        // 7. Observation only (not asserted): what the invitee sees on the teacher home, printed to the run log.
+        await page.goto('/teacher/home', { waitUntil: 'domcontentloaded' });
+        await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
+        const heading = (await page.getByRole('heading').first().textContent({ timeout: 10_000 }).catch(() => null)) ?? '';
+        console.log(
+          `[observe] invitee roles=${JSON.stringify(read.roles)} teacher-home path=${new URL(page.url()).pathname} heading=${JSON.stringify(heading.trim().slice(0, 80))}`,
+        );
       } finally {
         await context.close();
       }
@@ -231,6 +261,7 @@ declareListAJourney('invitation acceptance and password recovery through the BFF
             type: 'NOT_PROVEN',
             description: 'the tenant MFA policy challenged the recovered teacher; the post-recovery landing is not asserted',
           });
+          console.log('[observe] NOT_PROVEN the tenant MFA policy challenged the recovered teacher; the post-recovery landing is not asserted');
         } else {
           await expectBffSessionContract(page, [newPassword, invitee.password]);
         }

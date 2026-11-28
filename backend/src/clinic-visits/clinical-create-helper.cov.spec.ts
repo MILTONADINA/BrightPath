@@ -190,6 +190,14 @@ describe('listClinicalEncounters items', () => {
       .catch((e: unknown) => e);
     if (res instanceof Error) throw res;
     expect(res.data).toEqual([]);
+    // An erasure-restricted encounter is withheld from the list (20261128103000).
+    expect(prisma.clinic_visits.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: 't',
+      organization_id: 'o',
+      student_id: 'l',
+      deleted_at: null,
+      restricted_at: null,
+    });
     expect(prisma.clinic_visit_items.findMany).not.toHaveBeenCalled();
     expect(res.projection).toBe(ClinicalProjection.CLINICAL);
   });

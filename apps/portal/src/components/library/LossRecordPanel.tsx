@@ -15,8 +15,9 @@ import { useRecordLibraryLoss } from '@/hooks/useLibraryLossDamage';
 import type { LibraryCopy } from '@/lib/api/library/copies-licences';
 import type { LibraryLossFact, LibraryLossKind } from '@/lib/api/library/losses';
 import { classifyLibraryError } from '@/lib/api/library/library-request';
-import { isReference } from './DeskBorrowerFields';
-import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX, LibraryFailureMessage } from './LibraryViewStates';
+import { isReference } from './DeskBorrowerFields.helpers';
+import { LibraryFailureMessage } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX, LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 export function LossRecordPanel(props: { copies: LibraryCopy[]; onFact: (fact: LibraryLossFact) => void }) {
   const online = useOnlineStatus();

@@ -18,7 +18,8 @@ import {
   type SupportActionShare,
 } from '@/lib/api/counseling-cases';
 import { useShareSupportAction, useWithdrawSupportShare } from '@/hooks/useCounselingCases';
-import { CounselingDenied, CounselingStatusChip, TOUCH_TARGET } from '../CounselingStates';
+import { CounselingDenied, CounselingStatusChip } from '../CounselingStates';
+import { TOUCH_TARGET } from '../counseling-states.shared';
 
 const ACTION_MAX = 280;
 const CONSENT_MAX = 120;

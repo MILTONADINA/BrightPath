@@ -9,8 +9,8 @@ import StepButton from '@mui/material/StepButton';
 import Stepper from '@mui/material/Stepper';
 import { usePayrollCopy, type PayrollCopyKey } from '../payrollCopy';
 import type { PayrollRunStatus } from '../payrollTypes';
+import { PAYROLL_STEPS } from './PayrollRunStepper.helpers';
 
-export const PAYROLL_STEPS = ['freeze', 'calculate', 'review', 'approve', 'export', 'pay', 'reconcile'] as const;
 export type PayrollStep = (typeof PAYROLL_STEPS)[number];
 
 const DONE_THROUGH: Record<PayrollRunStatus, number> = {
@@ -22,7 +22,7 @@ const DONE_THROUGH: Record<PayrollRunStatus, number> = {
   CLOSED: 4,
 };
 
-export function stepsCompleted(status: PayrollRunStatus | undefined): number {
+function stepsCompleted(status: PayrollRunStatus | undefined): number {
   return status ? DONE_THROUGH[status] ?? -1 : -1;
 }
 

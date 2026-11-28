@@ -2364,7 +2364,6 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return {
       svc: new AlumniMentorshipReviewService(prisma as any),
       prisma,
@@ -2416,7 +2415,6 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
     const scopes = { holds: jest.fn().mockResolvedValue(false) };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return {
       svc: new AlumniMentorshipRelationshipService(
         prisma as any,
@@ -2544,7 +2542,6 @@ describe('graph-alumni-directory-mentorship D4 behaviour', () => {
         },
         $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
       };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return { svc: new AlumniSuccessStoriesService(prisma as any), tx };
     }
 

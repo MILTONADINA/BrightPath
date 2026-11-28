@@ -89,6 +89,7 @@ export class HealthProfileService {
         organization_id: organizationId,
         student_id: studentId,
         deleted_at: null,
+        restricted_at: null,
       },
       orderBy: { visit_date: 'desc' },
       take: TAKE_CAP,

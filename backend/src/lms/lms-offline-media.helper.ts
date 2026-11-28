@@ -44,7 +44,7 @@ export function textAlternativeOf(
     (r) =>
       typeof r.alternative_ref === 'string' && r.alternative_ref.trim() !== '',
   );
-  return ref ? (ref.alternative_ref as string) : null;
+  return ref ? ref.alternative_ref : null;
 }
 
 export function printRefused(reason: PrintRefusal): DomainException {

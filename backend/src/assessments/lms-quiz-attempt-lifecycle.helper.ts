@@ -115,7 +115,7 @@ export async function transitionAttemptTx(
   }
   if (!isAttemptStatus(attempt.status) || !isAttemptStatus(request.to))
     refuse('UNKNOWN_STATUS', attempt);
-  const from = attempt.status as AttemptStatus;
+  const from = attempt.status;
   if (!attemptTransitionAllowed(from, request.to))
     refuse('TRANSITION_NOT_ALLOWED', attempt);
   const scope = {

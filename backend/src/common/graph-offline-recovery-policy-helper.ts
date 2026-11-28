@@ -153,8 +153,8 @@ export const OFFLINE_RECOVERY_POLICY_INPUT: OfflineRecoveryPolicyInput =
     profileId: FIRST_SCHOOL_PORTAL_V1,
     activating: false,
     profileGeneration: 1,
-    tuples: Object.freeze([]) as readonly OfflineRecoveryAdmissionTuple[],
-    cohorts: Object.freeze([]) as readonly OfflineRecoveryEvidenceCohort[],
+    tuples: Object.freeze([]),
+    cohorts: Object.freeze([]),
   });
 
 /**

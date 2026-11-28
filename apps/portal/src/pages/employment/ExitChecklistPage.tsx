@@ -18,7 +18,8 @@ import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import { listCustodyItems, type CustodyItem } from './employmentApi';
 import { classifyEmploymentError } from './employmentErrors';
-import { DeniedState, EmptyState, ErrorState, LoadingState, OfflineState, useOnline } from './components/PageStates';
+import { DeniedState, EmptyState, ErrorState, LoadingState, OfflineState } from './components/PageStates';
+import { useOnline } from './components/PageStates.helpers';
 import { ExitItemRow } from './components/exit/ExitItemRow';
 import { AddCustodyItemForm } from './components/exit/AddCustodyItemForm';
 

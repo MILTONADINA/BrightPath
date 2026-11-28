@@ -37,6 +37,8 @@ import { GradeSubmissionService } from './grade-submission.service';
 import { AcademicPublicationSaveGradeDraftDto } from './dto/academic-publication-grade-draft.dto';
 import { AcademicPublicationSubmitGradesDto } from './dto/academic-publication-grade-submit.dto';
 import { AcademicPublicationGradeCohortDto } from './dto/academic-publication-grade-cohort.dto';
+import { AcademicPublicationIntentVersionsDto } from './dto/academic-publication-grade-response.dto';
+import { AcademicPublicationReviewVersionDto } from './dto/academic-publication-review-queue.dto';
 
 /** Draft, submit, moderate and decide grade versions (feature 01). */
 @ApiTags('Academic Publication')
@@ -85,6 +87,7 @@ export class AcademicPublicationGradesController {
   })
   @ApiResponse({
     status: 200,
+    type: AcademicPublicationReviewVersionDto,
     description: 'Draft version (or the original on replay)',
   })
   @ApiResponse({
@@ -115,6 +118,7 @@ export class AcademicPublicationGradesController {
   })
   @ApiResponse({
     status: 201,
+    type: AcademicPublicationIntentVersionsDto,
     description: 'Submitted versions (or the original on replay)',
   })
   @ApiResponse({ status: 409, description: 'GRADE.VERSION.STALE_BASE' })

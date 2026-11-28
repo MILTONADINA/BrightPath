@@ -10,11 +10,16 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/academic_assignment_version_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/academic_assignment_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_assignment_version_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/academic_calendar_version_controller_create_draft201_response.dart';
+import 'package:brightpath_api/src/model/academic_calendar_version_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/academic_calendar_version_controller_validation200_response.dart';
 import 'package:brightpath_api/src/model/academic_cohort_version_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/academic_cohort_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_cohort_version_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/academic_resource_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/record_boundary_assignment_end_dto.dart';
 import 'package:brightpath_api/src/model/record_boundary_assignment_publish_dto.dart';
@@ -246,9 +251,10 @@ class AcademicVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicAssignmentVersionControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicAssignmentVersionControllerList({
+  Future<Response<AcademicAssignmentVersionControllerList200Response>>
+  academicAssignmentVersionControllerList({
     String? staffId,
     num? limit = 50,
     String? cursor,
@@ -302,7 +308,38 @@ class AcademicVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicAssignmentVersionControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicAssignmentVersionControllerList200Response,
+              ),
+            ) as AcademicAssignmentVersionControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicAssignmentVersionControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Assign a staff member to a subject and cohort (idempotent by intent_id)
@@ -627,9 +664,10 @@ class AcademicVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicCalendarVersionControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicCalendarVersionControllerList({
+  Future<Response<AcademicCalendarVersionControllerList200Response>>
+  academicCalendarVersionControllerList({
     required String academicYearId,
     num? limit = 50,
     num? beforeVersionNo,
@@ -682,7 +720,38 @@ class AcademicVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicCalendarVersionControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCalendarVersionControllerList200Response,
+              ),
+            ) as AcademicCalendarVersionControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicCalendarVersionControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Deliberately publish a validated draft, superseding the reviewed published version
@@ -802,9 +871,10 @@ class AcademicVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicCalendarVersionControllerValidation200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicCalendarVersionControllerValidation({
+  Future<Response<AcademicCalendarVersionControllerValidation200Response>>
+  academicCalendarVersionControllerValidation({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -839,7 +909,38 @@ class AcademicVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicCalendarVersionControllerValidation200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCalendarVersionControllerValidation200Response,
+              ),
+            ) as AcademicCalendarVersionControllerValidation200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicCalendarVersionControllerValidation200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Every version of one cohort, newest first
@@ -944,9 +1045,10 @@ class AcademicVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicCohortVersionControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicCohortVersionControllerList({
+  Future<Response<AcademicCohortVersionControllerList200Response>>
+  academicCohortVersionControllerList({
     String? calendarVersionId,
     num? limit = 50,
     String? cursor,
@@ -1000,7 +1102,38 @@ class AcademicVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicCohortVersionControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicCohortVersionControllerList200Response,
+              ),
+            ) as AcademicCohortVersionControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicCohortVersionControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish a new cohort in one published period (idempotent by intent_id)
@@ -1312,9 +1445,10 @@ class AcademicVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AcademicResourceVersionControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> academicResourceVersionControllerList({
+  Future<Response<AcademicResourceVersionControllerList200Response>>
+  academicResourceVersionControllerList({
     num? limit = 50,
     String? cursor,
     CancelToken? cancelToken,
@@ -1361,7 +1495,38 @@ class AcademicVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AcademicResourceVersionControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AcademicResourceVersionControllerList200Response,
+              ),
+            ) as AcademicResourceVersionControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicResourceVersionControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Define a resource (no booking, access or safety certification); idempotent by intent_id

@@ -36,6 +36,10 @@ import {
   TvetCompetencyCreateUnitVersionDto,
   TvetCompetencySchoolQueryDto,
 } from './dto/tvet-competency-versions.dto';
+import {
+  TvetCompetencyUnitVersionPageView,
+  TvetCompetencyUnitVersionView,
+} from './dto/tvet-competency-response.dto';
 
 /** Feature 91: immutable competency-unit versions and programme references. */
 @ApiTags('TVET')
@@ -60,6 +64,7 @@ export class TvetCompetencyUnitsController {
   @ApiParam({ name: 'unitKey', type: String })
   @ApiResponse({
     status: 201,
+    type: TvetCompetencyUnitVersionView,
     description: 'The immutable version (replay returns the same version)',
   })
   @ApiResponse({
@@ -96,6 +101,7 @@ export class TvetCompetencyUnitsController {
   @ApiParam({ name: 'unitKey', type: String })
   @ApiResponse({
     status: 200,
+    type: TvetCompetencyUnitVersionPageView,
     description: 'Paged versions with derived state and rule reference',
   })
   listUnitVersions(
@@ -119,7 +125,11 @@ export class TvetCompetencyUnitsController {
     summary:
       'List competency-unit versions of a school (empty catalogue is valid)',
   })
-  @ApiResponse({ status: 200, description: 'Paged versions (max 100)' })
+  @ApiResponse({
+    status: 200,
+    type: TvetCompetencyUnitVersionPageView,
+    description: 'Paged versions (max 100)',
+  })
   listVersions(
     @Query() query: TvetCompetencySchoolQueryDto,
     @Req() req: AuthenticatedRequest,

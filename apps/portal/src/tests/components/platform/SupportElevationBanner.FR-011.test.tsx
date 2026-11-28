@@ -15,11 +15,8 @@ vi.mock('@/lib/finance-authority-cache', () => ({ notifyFinanceAuthorityChanged:
 
 import {
   SupportElevationBanner,
-  SUPPORT_ELEVATION_KEYS,
-  endSupportElevation,
-  formatRemaining,
-  remainingMs,
 } from '@/components/platform/SupportElevationBanner';
+import { SUPPORT_ELEVATION_KEYS, endSupportElevation, formatRemaining, remainingMs } from '@/components/platform/SupportElevationBanner.helpers';
 import { ImpersonateUserDialog } from '@/components/platform/ImpersonateUserDialog';
 import { emitSupportElevationExpired, resetStepUpSignalsForTests } from '@/lib/api/step-up-signal';
 

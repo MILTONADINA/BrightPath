@@ -3,6 +3,7 @@ import type {
   ApiResponseNoStatusOptions,
   ApiResponseOptions,
 } from '@nestjs/swagger';
+import { AlumniEventModelReservationReceiptResponseDto } from './dto/alumni-event-command-response.dto';
 
 /** Swagger argument objects of the controller routes, kept out of the capped file. */
 
@@ -13,6 +14,7 @@ export const REQUEST_OPERATION: ApiOperationOptions = {
 
 export const REQUEST_RESPONSE: ApiResponseOptions = {
   status: 201,
+  type: AlumniEventModelReservationReceiptResponseDto,
   description: 'Created',
 };
 

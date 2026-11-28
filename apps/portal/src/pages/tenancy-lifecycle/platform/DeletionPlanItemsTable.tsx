@@ -39,14 +39,14 @@ export interface DeletionPlan {
   version: number;
 }
 
-export const PLAN_STATE_LABEL: Record<string, string> = {
+const PLAN_STATE_LABEL: Record<string, string> = {
   dry_run: 'Dry run — nothing has changed',
   executing: 'In progress',
   partial: 'Partial — some stores are not reconciled yet',
   completed: 'Recorded as complete',
 };
 
-export const PLANNED_ACTION_LABEL: Record<string, string> = {
+const PLANNED_ACTION_LABEL: Record<string, string> = {
   retain_legal_hold: 'Kept — legal hold',
   retain_immutable_history: 'Kept — immutable history',
   retain_no_policy: 'Kept — no approved retention policy',
@@ -54,7 +54,7 @@ export const PLANNED_ACTION_LABEL: Record<string, string> = {
   purge: 'Would be removed (not enabled)',
 };
 
-export const OUTCOME_LABEL: Record<string, string> = {
+const OUTCOME_LABEL: Record<string, string> = {
   not_started: 'Not started',
   retained: 'Kept',
   held: 'Kept under hold',

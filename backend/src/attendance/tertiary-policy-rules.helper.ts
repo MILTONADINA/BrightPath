@@ -61,13 +61,13 @@ export async function loadApprovedRule(
 
 function asObject(value: Prisma.JsonValue): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
+    ? value
     : null;
 }
 
 function stringList(value: unknown): string[] | null {
   return Array.isArray(value) && value.every((v) => typeof v === 'string')
-    ? (value as string[])
+    ? value
     : null;
 }
 

@@ -94,7 +94,7 @@ export function evidenceActor(req: RoleScopedRequest): EvidenceActor {
   return {
     actorId: requestActorId(req),
     tenantId: requestTenantId(req),
-    roles: (req.authorizedRoles ?? []) as readonly string[],
+    roles: req.authorizedRoles ?? [],
     roleScope: requestRoleScope(req),
   };
 }

@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { LearnerMembershipTransferAdmitDto } from './dto/learner-membership-transfer.dto';
@@ -89,7 +88,7 @@ export class TransferInService {
             organization_id: scope.organizationId,
             saga_id: current.id,
             source_ref: dto.source_ref,
-            staged_payload: mappedPacket(dto) as Prisma.InputJsonValue,
+            staged_payload: mappedPacket(dto),
             reconciliation_state: state,
             candidate_learner_id: candidateId,
             created_by: scope.actorId,

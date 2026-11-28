@@ -22,7 +22,8 @@ import Typography from '@mui/material/Typography';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import type { AlumniCheckIn } from '@/lib/api/alumni-event-operations';
 import { useCorrectAlumniCheckIn, useRecordAlumniCheckIn } from '@/hooks/useAlumniEventOperations';
-import { EmptyState, OperationNotice, ShortId, TARGET_SX } from './OperationsUi';
+import { EmptyState, OperationNotice, ShortId } from './OperationsUi';
+import { TARGET_SX } from './OperationsUi.helpers';
 import { evidenceFor, type Participant } from './participants';
 
 export function CheckInPanel({

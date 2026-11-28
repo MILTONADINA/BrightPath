@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { MaintenanceCompletionCorrectionDto } from './dto/maintenance-completion-correction.dto';
 import { MaintenanceCompletionCorrectionService } from './maintenance-completion-correction.service';
+import { MaintenanceCompletionRowDto } from './dto/maintenance-completion-response.dto';
 
 /**
  * FR-006 / US-59.3: append-only completion corrections. The shared global
@@ -51,6 +52,7 @@ export class MaintenanceCompletionCorrectionController {
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiResponse({
     status: 201,
+    type: MaintenanceCompletionRowDto,
     description: 'Correction recorded (or the same intent replayed)',
   })
   @ApiResponse({

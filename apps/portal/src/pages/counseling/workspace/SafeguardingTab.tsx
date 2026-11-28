@@ -25,10 +25,8 @@ import {
   CounselingQueryState,
   CounselingStatusChip,
   CursorPagerControls,
-  TOUCH_TARGET,
-  useCursorPager,
-  useOnlineStatus,
 } from '../CounselingStates';
+import { TOUCH_TARGET, useCursorPager, useOnlineStatus } from '../counseling-states.shared';
 
 const PURPOSE_PATTERN = /^[a-z][a-z0-9_]{0,79}$/;
 const REF_MAX = 120;

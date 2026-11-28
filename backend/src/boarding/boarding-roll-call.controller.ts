@@ -33,6 +33,11 @@ import {
 import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import {
+  BoardingRollCallReadView,
+  BoardingRollCallSubmissionResultView,
+  BoardingRollCallView,
+} from './dto/boarding-residence-response.dto';
 
 /** BP-BOARDING-ROLL-CALL-001: deliberate, versioned dormitory roll call. */
 @BoardingApiController()
@@ -47,7 +52,11 @@ export class BoardingRollCallController {
     summary:
       'Open the roll for a dormitory and day; every placed learner starts UNMARKED',
   })
-  @ApiResponse({ status: 201, description: 'Roll call open' })
+  @ApiResponse({
+    status: 201,
+    type: BoardingRollCallView,
+    description: 'Roll call open',
+  })
   open(@Body() data: OpenRollCallDto, @Req() req: BoardingRequest) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requireActorId(req.user?.sub);
@@ -67,7 +76,11 @@ export class BoardingRollCallController {
       'Submit marks against a roll version; a stale base version is STALE_ROSTER and both versions are kept',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Marks applied' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingRollCallSubmissionResultView,
+    description: 'Marks applied',
+  })
   @ApiResponse({ status: 409, description: 'STALE_ROSTER or INTENT_CONFLICT' })
   submit(
     @Param('id', ParseUUIDPipe) id: string,
@@ -93,7 +106,11 @@ export class BoardingRollCallController {
       'Current roll version, its entries, and every conflicting stale submission with author and time',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Roll call' })
+  @ApiResponse({
+    status: 200,
+    type: BoardingRollCallReadView,
+    description: 'Roll call',
+  })
   @ApiResponse({ status: 404, description: 'Roll call not in actor scope' })
   read(
     @Param('id', ParseUUIDPipe) id: string,

@@ -13,7 +13,7 @@ import {
   type LibraryLicence,
 } from '@/lib/api/library/copies-licences';
 import { formatLibraryInstant } from '@/lib/api/library/library-request';
-import { LIBRARY_WRAP_SX } from './LibraryViewStates';
+import { LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 /**
  * FR-006 licence list: seat limit, seats in use (`active_seats`, seats not yet

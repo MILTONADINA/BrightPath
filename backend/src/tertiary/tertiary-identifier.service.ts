@@ -10,7 +10,6 @@ import {
   admissionIdentifierAllowed,
   formatAdmissionIdentifier,
   schoolLocalYear,
-  type AdmissionNumberFormat,
 } from './tertiary-identifier.helper';
 import {
   auditTertiary,

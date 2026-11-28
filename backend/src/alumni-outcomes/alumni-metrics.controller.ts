@@ -43,6 +43,7 @@ import {
   AlumniOutcomesMetricReadDto,
   AlumniOutcomesMetricWithdrawnDto,
 } from './dto/alumni-outcomes-response.dto';
+import { AlumniOutcomesMetricActivatedDto } from './dto/alumni-outcomes-command-response.dto';
 
 const ROW = 'BP-BLUEPRINT-0726-001' as const;
 
@@ -62,7 +63,11 @@ export class AlumniMetricsController {
   @ApiOperation({
     summary: 'Activate a metric definition (FR-001); every element required',
   })
-  @ApiResponse({ status: 201, description: 'Metric active' })
+  @ApiResponse({
+    status: 201,
+    type: AlumniOutcomesMetricActivatedDto,
+    description: 'Metric active',
+  })
   activate(
     @Body() dto: AlumniOutcomesActivateMetricDto,
     @Req() req: RoleScopedRequest,

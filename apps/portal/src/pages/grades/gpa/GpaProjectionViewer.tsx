@@ -29,6 +29,7 @@ import {
 import { classifyConfigError, newIntentId, type GpaProjection } from '@/lib/api/transcript-gpa-config';
 import { ConfigErrorAlert, ConfigSkeleton, OnlineOnlyNotice } from '../scale/ConfigStates';
 import { scaleMaximumPoints } from '../scale/scaleIntervals';
+import { projectionOutcome } from './GpaProjectionViewer.helpers';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -39,12 +40,6 @@ const AUTHORITY_LABELS: Record<string, string> = {
   fee_schedule: 'fee schedule',
   disclosure_policy: 'disclosure policy',
 };
-
-export function projectionOutcome(before: GpaProjection | undefined, after: GpaProjection): string {
-  if (before && before.id === after.id) return `Unchanged: the same frozen results and rule give the same content address (version ${after.version_no}).`;
-  if (after.supersedes) return `Version ${after.version_no} published; it supersedes the previous version, which is retained.`;
-  return `Version ${after.version_no} published.`;
-}
 
 function ProjectionTable({ projection, scaleMax }: { projection: GpaProjection; scaleMax: string | null }) {
   const rows: [string, string][] = [

@@ -46,11 +46,11 @@ export function assertWriteoffProfileApproved(): void {
  * The approved write-off policy of one school, or null. No policy store exists
  * and no policy is approved, so this resolves null for every school.
  */
-export async function resolveApprovedWriteoffPolicy(
+export function resolveApprovedWriteoffPolicy(
   _tenantId: string,
   _organizationId: string,
 ): Promise<RecordBoundaryWriteoffPolicy | null> {
-  return null;
+  return Promise.resolve(null);
 }
 
 /**

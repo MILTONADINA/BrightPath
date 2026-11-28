@@ -21,8 +21,8 @@ import {
   CollectionFailureNotice,
   CollectionLoading,
   CollectionOfflineBanner,
-  TARGET_SX,
 } from './CollectionStates';
+import { TARGET_SX } from './CollectionStates.helpers';
 import { ObligationBatchResults } from './ObligationBatchResults';
 import { useCollectionAction } from './use-collection-action';
 

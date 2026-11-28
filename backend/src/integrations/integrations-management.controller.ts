@@ -114,13 +114,14 @@ export class IntegrationsManagementController {
   @ApiResponse({ status: 403, description: 'PROVIDER.OPERATION.NOT_ADMITTED' })
   @ApiResponse({ status: 404, description: 'RELEASE.OPERATION.DISABLED' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  async syncGoogleClassroom(
+  syncGoogleClassroom(
     @Body() _dto: SyncClassroomDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<never> {
     // US-73.2: no browser-fetched provider payload is read or trusted.
-    return this.management.syncGoogleClassroom(
-      requireTenantId(req.user?.tenant_id),
+    // The executor turns the synchronous refusal into a rejected promise.
+    return new Promise<never>(() =>
+      this.management.syncGoogleClassroom(requireTenantId(req.user?.tenant_id)),
     );
   }
 }

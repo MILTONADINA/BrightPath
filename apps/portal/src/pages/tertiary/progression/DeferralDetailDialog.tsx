@@ -25,7 +25,7 @@ import {
   type DeferralReason,
 } from './progression-api';
 import { DeniedState, RetryError } from './ProgressionStates';
-import { canReinstate } from './ReinstatementDialog';
+import { canReinstate } from './ReinstatementDialog.helpers';
 
 export interface DetailRequest {
   kind: 'consequences' | 'reason';

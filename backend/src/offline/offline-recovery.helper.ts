@@ -311,7 +311,7 @@ export class OfflineRecoveryAdmissionGuard implements CanActivate {
       get user_roles() {
         return resolvePrisma().user_roles;
       },
-    } as OfflineRecoveryPrisma;
+    };
   }
 }
 

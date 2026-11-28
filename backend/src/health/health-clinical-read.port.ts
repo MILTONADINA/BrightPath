@@ -18,7 +18,7 @@ export interface HealthClinicalReadPort {
 /** Fail closed: no clinical authority policy is configured, so nobody reads clinical content. */
 @Injectable()
 export class UnconfiguredHealthClinicalRead implements HealthClinicalReadPort {
-  async hasClinicalReadAuthority(): Promise<boolean> {
-    return false;
+  hasClinicalReadAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }

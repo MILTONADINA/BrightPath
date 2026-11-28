@@ -43,6 +43,10 @@ import {
   AssessmentPreviewDto,
   PreviewAssessmentDto,
 } from './dto/academic-structure.dto';
+import {
+  ApiAssessmentDefinitionListOk,
+  ApiAssessmentDefinitionVersionsOk,
+} from './academic-assessment-docs.helper';
 
 /**
  * BP-ASSESSMENT-DEFINE-001 (lines 152, 154) and BP-ASSESSMENT-POLICY-001 (line 155) read routes
@@ -79,10 +83,7 @@ export class AcademicAssessmentReadController {
   @ApiOperation({
     summary: 'List assessment definitions of one period (keyset, limit <= 100)',
   })
-  @ApiOkResponse({
-    description:
-      'Keyset page of AssessmentDefinitionVersionDto (latest version each)',
-  })
+  @ApiAssessmentDefinitionListOk()
   list(
     @Request() req: AcademicRequest,
     @Query() query: AssessmentListQueryDto,
@@ -105,9 +106,7 @@ export class AcademicAssessmentReadController {
   @ApiOperation({
     summary: 'Read-only version history of one definition (limit <= 100)',
   })
-  @ApiOkResponse({
-    description: 'Keyset page of AssessmentDefinitionVersionDto, oldest first',
-  })
+  @ApiAssessmentDefinitionVersionsOk()
   versions(
     @Request() req: AcademicRequest,
     @Param('id', ParseUUIDPipe) id: string,

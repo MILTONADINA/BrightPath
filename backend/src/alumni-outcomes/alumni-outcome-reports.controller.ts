@@ -41,6 +41,7 @@ import {
   AlumniOutcomesEmploymentReportDto,
   AlumniOutcomesGeographyProjectionDto,
 } from './dto/alumni-outcomes-response.dto';
+import { AlumniOutcomesCohortFrozenDto } from './dto/alumni-outcomes-command-response.dto';
 
 @ApiTags('Alumni Outcomes')
 @ApiBearerAuth('supabase-jwt')
@@ -66,6 +67,7 @@ export class AlumniOutcomeReportsController {
   })
   @ApiResponse({
     status: 201,
+    type: AlumniOutcomesCohortFrozenDto,
     description: 'Cohort frozen; no person ids stored',
   })
   freezeCohort(

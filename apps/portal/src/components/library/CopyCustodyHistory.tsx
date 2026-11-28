@@ -12,7 +12,7 @@ import { useLibraryCopyCustody } from '@/hooks/useLibraryReads';
 import { copyConditionLabel, type LibraryCopy } from '@/lib/api/library/copies-licences';
 import { formatLibraryInstant } from '@/lib/api/library/library-request';
 import { LibraryListSection } from './LibraryListSection';
-import { LIBRARY_WRAP_SX } from './LibraryViewStates';
+import { LIBRARY_WRAP_SX } from './LibraryViewStates.helpers';
 
 const EVENT_LABEL: Record<string, string> = {
   registered: 'Registered',

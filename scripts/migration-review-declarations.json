@@ -24,7 +24,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124124_clinic_visit_version_intent_digest, 20261110124133_clinical_consent_policy_versions).",
+        "Revert first the later migrations that mention these objects (20261110124124_clinic_visit_version_intent_digest, 20261110124133_clinical_consent_policy_versions, 20261128103000_clinic_visit_erasure_restriction, 20261128160000_clinic_visit_restriction_full_freeze).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove column clinic_visits.version_no (its values are lost).",
         "Then it removes the table clinic_visit_versions, then the function clinic_visit_versions_immutable().",
@@ -614,7 +614,7 @@
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
         "It copies every non-null clinic_visits.diagnosis, treatment and prescription value into the new table clinic_visit_items, refuses to continue unless every value was copied, then clears the three legacy columns and adds the check clinic_visits_clinical_columns_moved that keeps them empty.",
         "Removing clinic_visit_items alone would therefore lose clinical content. Reversal is a new migration that, in one transaction, removes constraint clinic_visits_clinical_columns_moved, copies each clinic_visit_items row back into the clinic_visits column named by its kind (one row per visit and kind, by clinic_visit_items_visit_kind_key), and only then removes the table clinic_visit_items and the index clinic_visits_id_tenant_org_key.",
-        "Items written after apply are carried back by the same copy. No later migration mentions these objects.",
+        "Items written after apply are carried back by the same copy. Revert first, newest first, the later migrations that depend on these objects (20261128160000_clinic_visit_restriction_full_freeze).",
         "The copy back keeps each item's content, but the item timestamps (created_at, updated_at) go with the table, so export clinic_visit_items first if they must be kept."
       ],
       "summary": "moves clinic_visits.diagnosis/treatment/prescription into clinic_visit_items, clears the legacy columns and forbids new values (data move)"
@@ -1253,7 +1253,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table clinic_visit_intents, then the function clinic_visit_intents_immutable().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261128160000_clinic_visit_restriction_full_freeze, 20261128103000_clinic_visit_erasure_restriction, 20261126235000_scoped_access_path_indexes).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

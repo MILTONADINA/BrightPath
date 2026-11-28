@@ -34,6 +34,7 @@ import {
   AlumniOutcomesRegulatorSubmissionDto,
 } from './dto/alumni-outcomes-regulator.dto';
 import { AlumniOutcomesCorrectionReceiptDto } from './dto/alumni-outcomes-response.dto';
+import { AlumniOutcomesRegulatorSubmissionViewDto } from './dto/alumni-outcomes-command-response.dto';
 
 const ROW = 'BP-BLUEPRINT-0731-001' as const;
 
@@ -57,6 +58,7 @@ export class AlumniRegulatorSubmissionsController {
   })
   @ApiResponse({
     status: 201,
+    type: AlumniOutcomesRegulatorSubmissionViewDto,
     description:
       'Submission recorded; duplicate dataset returns the same record',
   })

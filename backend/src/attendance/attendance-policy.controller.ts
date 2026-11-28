@@ -39,6 +39,7 @@ import {
 } from './dto/attendance-policy.dto';
 import { ReleaseJourney } from '../common/guards/release-evidence-admission.helper';
 import { JOURNEY_ATTENDANCE_001 } from '../common/guards/release-journey.registry';
+import { ApiAttendancePolicyPageOk } from './attendance-policy-docs.helper';
 
 /** School attendance policy (BP-ATTENDANCE-POLICY-001). Leadership drafts and publishes; staff read. */
 @ApiTags('Attendance')
@@ -84,7 +85,7 @@ export class AttendancePolicyController {
   @ApiOperation({
     summary: 'List policy versions, newest first (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of policy versions' })
+  @ApiAttendancePolicyPageOk()
   list(@Req() req: SchoolCapabilityRequest, @Query() query: PoliciesQueryDto) {
     return this.policies.list(
       requestActorId(req),

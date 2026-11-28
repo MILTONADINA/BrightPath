@@ -84,13 +84,9 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
     for (const spec of specs) {
       const [field, dir] = Object.entries(spec)[0];
       const av =
-        a[field] instanceof Date
-          ? (a[field] as Date).getTime()
-          : (a[field] as never);
+        a[field] instanceof Date ? a[field].getTime() : (a[field] as never);
       const bv =
-        b[field] instanceof Date
-          ? (b[field] as Date).getTime()
-          : (b[field] as never);
+        b[field] instanceof Date ? b[field].getTime() : (b[field] as never);
       if (av === bv) continue;
       const cmp = av < bv ? -1 : 1;
       return dir === 'desc' ? -cmp : cmp;
@@ -162,32 +158,34 @@ export class SecurityOpsFakeDb {
     const log = (op: string, args: Record<string, unknown>) =>
       this.calls.push({ table, op, args });
     return {
-      findFirst: async (args: Record<string, unknown> = {}) => {
+      findFirst: (args: Record<string, unknown> = {}) => {
         log('findFirst', args);
         const found = sortRows(
           this.rows(table).filter((r) => matches(r, args.where as Where)),
           args.orderBy,
         );
-        return found[0] ? { ...found[0] } : null;
+        return Promise.resolve(found[0] ? { ...found[0] } : null);
       },
-      findUnique: async (args: Record<string, unknown> = {}) => {
+      findUnique: (args: Record<string, unknown> = {}) => {
         log('findUnique', args);
         const found = this.rows(table).find((r) =>
           matches(r, args.where as Where),
         );
-        return found ? { ...found } : null;
+        return Promise.resolve(found ? { ...found } : null);
       },
-      findMany: async (args: Record<string, unknown> = {}) => {
+      findMany: (args: Record<string, unknown> = {}) => {
         log('findMany', args);
         const found = sortRows(
           this.rows(table).filter((r) => matches(r, args.where as Where)),
           args.orderBy,
         );
-        return found
-          .slice(0, (args.take as number) ?? found.length)
-          .map((r) => ({ ...r }));
+        return Promise.resolve(
+          found
+            .slice(0, (args.take as number) ?? found.length)
+            .map((r) => ({ ...r })),
+        );
       },
-      create: async (args: { data: Row }) => {
+      create: (args: { data: Row }) => {
         log('create', args);
         const row: Row = withNullDefaults(table, {
           id: `gen-${++this.seq}`,
@@ -198,19 +196,21 @@ export class SecurityOpsFakeDb {
           if (key.some((k) => row[k] === null || row[k] === undefined))
             continue;
           if (this.rows(table).some((r) => key.every((k) => r[k] === row[k]))) {
-            throw Object.assign(new Error('Unique constraint failed'), {
-              code: 'P2002',
-            });
+            return Promise.reject(
+              Object.assign(new Error('Unique constraint failed'), {
+                code: 'P2002',
+              }),
+            );
           }
         }
         this.rows(table).push(row);
-        return { ...row };
+        return Promise.resolve({ ...row });
       },
-      updateMany: async (args: { where: Where; data: Row }) => {
+      updateMany: (args: { where: Where; data: Row }) => {
         log('updateMany', args);
         const hits = this.rows(table).filter((r) => matches(r, args.where));
         for (const r of hits) Object.assign(r, args.data);
-        return { count: hits.length };
+        return Promise.resolve({ count: hits.length });
       },
     };
   }

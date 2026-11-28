@@ -23,7 +23,8 @@ import {
   type LocalePolicyErasureWorkItem,
   type LocalePolicyRightsCase,
 } from '@/lib/api/locale-policy';
-import { EmptyState, FailureState, LoadingState, OfflineBanner, useOnline } from './LocalePolicyScreenState';
+import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocalePolicyScreenState';
+import { useOnline } from './LocalePolicyScreenState.helpers';
 
 const CASE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

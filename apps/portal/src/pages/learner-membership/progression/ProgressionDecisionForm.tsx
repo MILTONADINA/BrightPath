@@ -29,7 +29,8 @@ import {
 } from '@/lib/api/learner-membership/progression';
 import { applyModeLabel, decisionKindLabel, decisionStatusLabel, NO_AUTOMATIC_DECISION_NOTICE } from '../progression-copy';
 import { ProgressionEvidenceFields } from './ProgressionEvidenceFields';
-import { ProgressionActionFailure, ProgressionUnsavedNotice, TARGET_SX } from './ProgressionStateViews';
+import { ProgressionActionFailure, ProgressionUnsavedNotice } from './ProgressionStateViews';
+import { TARGET_SX } from './ProgressionStateViews.helpers';
 import {
   checkDate, checkEvidenceComponents, checkReason, checkRef, checkUuid, hasErrors, REASON_MAX, REF_HELP, UUID_HELP,
   type FieldErrors,

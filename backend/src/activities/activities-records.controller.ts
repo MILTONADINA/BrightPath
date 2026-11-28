@@ -29,6 +29,7 @@ import {
   EnrolParticipationDto,
   WithdrawParticipationDto,
 } from './dto/activity-records.dto';
+import { ActivityParticipationRecordDto } from './dto/activity-records-response.dto';
 
 /**
  * BP-ACTIVITY-PARTICIPATION-RECORD-001 routes (feature 03, API Requirements).
@@ -57,7 +58,11 @@ export class ActivitiesRecordsController {
     summary: 'Record one consented participation (replay-safe on intent_id)',
   })
   @ApiParam({ name: 'activityId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Participation recorded' })
+  @ApiResponse({
+    status: 201,
+    type: ActivityParticipationRecordDto,
+    description: 'Participation recorded',
+  })
   @ApiResponse({
     status: 422,
     description:

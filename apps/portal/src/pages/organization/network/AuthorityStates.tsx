@@ -4,6 +4,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { describeAuthorityError } from "./networkAuthorityApi";
+import { isLeafId } from "./AuthorityStates.helpers";
 
 /** Loading, error, denied and empty states; status is always given as text. */
 export function AuthorityQueryState({
@@ -51,12 +52,6 @@ export function OnlineOnlyNote() {
       Online only. Changes take effect on the server immediately and are not saved offline.
     </Alert>
   );
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isLeafId(value: string): boolean {
-  return UUID.test(value);
 }
 
 /** The school (leaf organization) the screen acts for; the server re-checks it. */

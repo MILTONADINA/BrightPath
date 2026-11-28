@@ -37,6 +37,7 @@ import {
   RecordBoundaryResourceSupersedeDto,
   RecordBoundaryResourceViewDto,
 } from './dto/record-boundary-resource.dto';
+import { ApiResourcePageOk } from './academic-versions-docs.helper';
 
 /** Room/resource definitions (BP-ACADEMIC-RESOURCE-VERSION-001, FR-037, FR-038). */
 @ApiTags('Academic versions')
@@ -100,7 +101,7 @@ export class AcademicResourceVersionController {
   @ApiOperation({
     summary: 'Current resources of this school (max 100 per page)',
   })
-  @ApiOkResponse({ description: 'Cursor page of published resource versions' })
+  @ApiResourcePageOk()
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: RecordBoundaryResourceListQueryDto,

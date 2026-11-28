@@ -24,7 +24,8 @@ import { ICT_CAPABILITIES, ICT_LIMITS, type IctTicket, type IctTicketStatus } fr
 import { ICT_CATEGORY_LABEL, ICT_STATUS_LABEL, labelOf, shortRef, useIctDateFormatter } from './ict-format';
 import { useIctIntent } from './ict-intent';
 import { classifyIctError, isIctIndeterminate, type IctErrorInfo } from './ict-errors';
-import { IctErrorAlert, IctQueryState, ICT_TARGET_SX } from './IctViewStates';
+import { IctErrorAlert, IctQueryState } from './IctViewStates';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
 const NEXT_STATUS: Partial<Record<IctTicketStatus, IctTicketStatus>> = {
   open: 'in_progress',

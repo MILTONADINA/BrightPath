@@ -6,8 +6,11 @@ import { Prisma } from '@prisma/client';
  * UPDATE) so service specs exercise real replay, race and retention behaviour. It is a
  * spec helper only; the SQL itself is proved by supabase/migrations/tests.
  */
-type Row = Record<string, any>;
-type Where = Record<string, any>;
+type Row = Record<string, unknown>;
+type Where = Record<string, unknown>;
+
+/** Range filters in the model tables compare numbers, strings or dates. */
+const ordered = (value: unknown) => value as number | string | Date;
 
 function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
@@ -19,9 +22,9 @@ function matches(row: Row, where: Where | undefined): boolean {
     if (want === null) return have === null || have === undefined;
     if (typeof want === 'object' && !(want instanceof Date)) {
       if ('in' in want) return (want.in as unknown[]).includes(have);
-      if ('gt' in want) return have > want.gt;
-      if ('gte' in want) return have >= want.gte;
-      if ('lt' in want) return have < want.lt;
+      if ('gt' in want) return ordered(have) > ordered(want.gt);
+      if ('gte' in want) return ordered(have) >= ordered(want.gte);
+      if ('lt' in want) return ordered(have) < ordered(want.lt);
       if ('not' in want) return have !== want.not;
       // A relation filter (for example class_sections): the fake does not model it.
       return true;
@@ -52,7 +55,7 @@ export class FakeTable {
     return { ...row };
   }
 
-  create = jest.fn(async ({ data }: { data: Row }, journal?: Undo[]) => {
+  create = jest.fn(({ data }: { data: Row }, journal?: Undo[]) => {
     const row: Row = {
       id: `${this.name}-${++this.serial}`,
       created_at: new Date(),
@@ -71,19 +74,19 @@ export class FakeTable {
           key.every((k) => r[k] !== undefined && r[k] === row[k]),
         )
       ) {
-        throw p2002();
+        return Promise.reject(p2002());
       }
     }
     this.rows.push(row);
     journal?.push(() => {
       this.rows = this.rows.filter((r) => r !== row);
     });
-    return this.clone(row);
+    return Promise.resolve(this.clone(row));
   });
 
-  findFirst = jest.fn(async (args: { where?: Where; orderBy?: Row } = {}) => {
+  findFirst = jest.fn((args: { where?: Where; orderBy?: Row } = {}) => {
     const found = this.sorted(args).find((r) => matches(r, args.where));
-    return found ? this.clone(found) : null;
+    return Promise.resolve(found ? this.clone(found) : null);
   });
 
   findFirstOrThrow = jest.fn(async (args: { where?: Where } = {}) => {
@@ -95,15 +98,17 @@ export class FakeTable {
   findUnique = jest.fn(async (args: { where: Where }) => this.findFirst(args));
 
   findMany = jest.fn(
-    async (args: { where?: Where; orderBy?: Row; take?: number } = {}) => {
+    (args: { where?: Where; orderBy?: Row; take?: number } = {}) => {
       const out = this.sorted(args).filter((r) => matches(r, args.where));
-      return out.slice(0, args.take ?? out.length).map((r) => this.clone(r));
+      return Promise.resolve(
+        out.slice(0, args.take ?? out.length).map((r) => this.clone(r)),
+      );
     },
   );
 
   updateMany = jest.fn(
-    async ({ where, data }: { where: Where; data: Row }, journal?: Undo[]) => {
-      if (this.appendOnly) throw new Error('lms.append_only');
+    ({ where, data }: { where: Where; data: Row }, journal?: Undo[]) => {
+      if (this.appendOnly) return Promise.reject(new Error('lms.append_only'));
       const hit = this.rows.filter((r) => matches(r, where));
       for (const row of hit) {
         const before = { ...row };
@@ -111,11 +116,11 @@ export class FakeTable {
         for (const [k, v] of Object.entries(data)) {
           row[k] =
             v && typeof v === 'object' && 'increment' in v
-              ? row[k] + v.increment
+              ? (row[k] as number) + (v.increment as number)
               : v;
         }
       }
-      return { count: hit.length };
+      return Promise.resolve({ count: hit.length });
     },
   );
 
@@ -125,8 +130,11 @@ export class FakeTable {
     const [key, dir] = entry;
     return [...this.rows].sort(
       (a, b) =>
-        (a[key] > b[key] ? 1 : a[key] < b[key] ? -1 : 0) *
-        (dir === 'desc' ? -1 : 1),
+        (ordered(a[key]) > ordered(b[key])
+          ? 1
+          : ordered(a[key]) < ordered(b[key])
+            ? -1
+            : 0) * (dir === 'desc' ? -1 : 1),
     );
   }
 }
@@ -198,7 +206,7 @@ export function buildFakePrisma(seed: { timezone?: string } = {}) {
     id: 'tenant-1',
     timezone: seed.timezone ?? 'Africa/Nairobi',
   });
-  const prisma: Record<string, any> = { ...t };
+  const prisma: Record<string, unknown> = { ...t };
   // A failed transaction undoes only its own writes, so interleaved requests stay isolated.
   prisma.$transaction = jest.fn(
     async (fn: (tx: unknown) => Promise<unknown>) => {

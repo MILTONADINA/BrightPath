@@ -69,14 +69,14 @@ export function requireClinicScope(
   return scope;
 }
 
-/** A live (not soft-deleted) visit of the tenant, or 404. */
+/** A live (not soft-deleted, not erasure-restricted) visit of the tenant, or 404. */
 export async function findLiveClinicVisit(
   prisma: PrismaService,
   tenantId: string,
   id: string,
 ) {
   const found = await prisma.clinic_visits.findFirst({
-    where: { id, tenant_id: tenantId, deleted_at: null },
+    where: { id, tenant_id: tenantId, deleted_at: null, restricted_at: null },
     select: { id: true, student_id: true, organization_id: true },
   });
   if (!found) throw new NotFoundException(`Clinic visit ${id} not found`);

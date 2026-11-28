@@ -154,7 +154,7 @@ export class AdmissionsWithdrawalService {
     const row = await this.prisma.admission_withdrawals.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
     });
-    return (row as StoredWithdrawal | null) ?? null;
+    return row ?? null;
   }
 
   private async findForApplication(
@@ -169,6 +169,6 @@ export class AdmissionsWithdrawalService {
         application_id: applicationId,
       },
     });
-    return (row as StoredWithdrawal | null) ?? null;
+    return row ?? null;
   }
 }

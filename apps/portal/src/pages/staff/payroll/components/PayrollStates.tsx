@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { usePayrollCopy } from '../payrollCopy';
 import type { PayrollError } from '../payrollErrors';
 import { formatPayrollMoney } from '../payrollMoney';
+import { visuallyHidden } from './PayrollStates.helpers';
 
 export function PayrollLoading({ rows = 4 }: { rows?: number }) {
   const t = usePayrollCopy();
@@ -128,15 +129,3 @@ export function PayrollSection({ title, children }: { title: string; children: R
     </Box>
   );
 }
-
-export const visuallyHidden = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  p: 0,
-  m: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;

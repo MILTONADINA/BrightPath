@@ -29,7 +29,9 @@ abstract class RecordBoundariesMessageSendBaseDto {
 
   @ApiProperty({ minLength: 1, maxLength: 5000 })
   @IsString()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @MinLength(1)
   @MaxLength(5000)
   body!: string;

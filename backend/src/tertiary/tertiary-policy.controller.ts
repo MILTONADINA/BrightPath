@@ -31,6 +31,7 @@ import {
 import { TertiaryPolicyService } from './tertiary-policy.service';
 import { tertiaryActor } from './tertiary-scope.helper';
 import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
+import { TertiaryPolicyPageView } from './dto/tertiary-admission-response.dto';
 
 /** Versioned tertiary policies; no policy exists until a school publishes one. */
 @ApiTags('Tertiary')
@@ -63,7 +64,10 @@ export class TertiaryPolicyController {
   @ApiOperation({
     summary: 'List tertiary policy versions (keyset, limit <= 100)',
   })
-  @ApiOkResponse({ description: 'Policy versions page' })
+  @ApiOkResponse({
+    type: TertiaryPolicyPageView,
+    description: 'Policy versions page',
+  })
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: TertiaryPolicyListQueryDto,

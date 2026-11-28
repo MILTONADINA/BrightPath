@@ -53,7 +53,7 @@ export function pinnedLookup(
   vettedAddress: string,
   family: 4 | 6,
 ): LookupFunction {
-  return ((_host: string, options: unknown, callback?: unknown) => {
+  return (_host: string, options: unknown, callback?: unknown) => {
     const cb = (typeof options === 'function' ? options : callback) as (
       err: NodeJS.ErrnoException | null,
       address: string | Array<{ address: string; family: number }>,
@@ -63,7 +63,7 @@ export function pinnedLookup(
       { all?: boolean } | false;
     if (opts && opts.all) cb(null, [{ address: vettedAddress, family }]);
     else cb(null, vettedAddress, family);
-  }) as LookupFunction;
+  };
 }
 
 /** Transport seam: tests substitute a recorder that asserts the pinned address. */

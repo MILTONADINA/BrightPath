@@ -16,7 +16,8 @@ import {
   type WorkOrderPart,
   type WorkOrderRecord,
 } from '@/lib/api/asset-journeys-aftercare';
-import { MutationOutcome, useStableIntent } from './AftercareStates';
+import { MutationOutcome } from './AftercareStates';
+import { useStableIntent } from './AftercareStates.helpers';
 
 const blankPart = (): WorkOrderPart => ({ name: '', quantity: '1', unit: 'each' });
 

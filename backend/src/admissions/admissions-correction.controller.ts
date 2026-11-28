@@ -28,6 +28,7 @@ import {
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsCorrectionService } from './admissions-correction.service';
 import { CorrectApplicationDto } from './dto/correct-application.dto';
+import { AdmissionsCorrectionView } from './dto/admissions-command-response.dto';
 
 /**
  * BP-APPLICATION-CORRECT-001 route. AdmissionsReleaseGuard runs first and denies
@@ -56,7 +57,11 @@ export class AdmissionsCorrectionController {
     summary: 'Record one versioned, append-only application correction',
   })
   @ApiParam({ name: 'id', description: 'Application id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Correction version recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AdmissionsCorrectionView,
+    description: 'Correction version recorded',
+  })
   @ApiResponse({
     status: 404,
     description:

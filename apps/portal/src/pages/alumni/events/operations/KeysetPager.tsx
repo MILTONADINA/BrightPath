@@ -2,20 +2,10 @@
  * Server keyset paging for feature 46 lists (limit <= 100, default 25).
  * The cursor stack lets an operator go back without offset arithmetic.
  */
-import { useCallback, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
-import { TARGET_SX } from './OperationsUi';
-
-export function useKeysetCursor() {
-  const [stack, setStack] = useState<Array<string | null>>([null]);
-  const cursor = stack[stack.length - 1];
-  const next = useCallback((nextCursor: string) => setStack((s) => [...s, nextCursor]), []);
-  const prev = useCallback(() => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)), []);
-  const reset = useCallback(() => setStack([null]), []);
-  return { cursor, page: stack.length, next, prev, reset };
-}
+import { TARGET_SX } from './OperationsUi.helpers';
 
 export function KeysetPager({
   page,

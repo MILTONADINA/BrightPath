@@ -11,7 +11,8 @@
 --   Reversal is a new migration that removes, in this order, the table clinic_visit_intents, then
 --   the function clinic_visit_intents_immutable().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261128160000_clinic_visit_restriction_full_freeze,
+--   20261128103000_clinic_visit_erasure_restriction, 20261126235000_scoped_access_path_indexes).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

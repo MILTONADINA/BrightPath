@@ -40,7 +40,7 @@ export class EnrolmentExitCorrectionDto {
       'Corrected reason code; a correction can never turn a voluntary withdrawal into an involuntary exclusion',
   })
   @IsOptional()
-  @IsIn(WITHDRAW_REASON_CODES as unknown as string[])
+  @IsIn(WITHDRAW_REASON_CODES)
   reason_code?: (typeof WITHDRAW_REASON_CODES)[number];
 
   @ApiPropertyOptional({

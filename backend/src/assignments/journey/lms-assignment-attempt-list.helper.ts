@@ -55,7 +55,7 @@ export async function listLearnerAttempts(
       ? [
           {
             fileId: facts[i].fileId,
-            state: states.get(facts[i].fileId as string) ?? 'UNKNOWN',
+            state: states.get(facts[i].fileId) ?? 'UNKNOWN',
           },
         ]
       : [],

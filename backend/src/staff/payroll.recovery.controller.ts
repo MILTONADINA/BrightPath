@@ -21,6 +21,7 @@ import {
 import { PayrollLogInterceptor } from './payroll/payroll-log.interceptor';
 import { actorFromRequest } from './payroll/payroll-run-view';
 import { PayrollRecoveryService } from './payroll/payroll-recovery.service';
+import { StaffPayrollRecoveryResponseDto } from './dto/staff-payroll-command-response.dto';
 
 /**
  * Restricted recovery route (FR-018). Deliberately not behind the payroll
@@ -42,7 +43,11 @@ export class PayrollRecoveryController {
       'Restricted view of initiated instructions for reconciliation (FR-018)',
   })
   @ApiResponse({ status: 404, description: 'Not found or no recovery grant' })
-  @ApiResponse({ status: 200, description: 'OK' })
+  @ApiResponse({
+    status: 200,
+    type: StaffPayrollRecoveryResponseDto,
+    description: 'OK',
+  })
   instructionStates(
     @Req() req: RoleScopedRequest,
     @Param('runId') runId: string,

@@ -542,13 +542,13 @@ export function evaluateQueueRequest(
   ) {
     return refused('UNSUPPORTED_PAYLOAD');
   }
-  if ((dependencies as string[]).includes(intent_id)) {
+  if (dependencies.includes(intent_id)) {
     return refused('SELF_DEPENDENCY');
   }
   const digest = semanticDigest(
     admission.operationId,
     record_id,
-    (payload as Record<string, unknown> | undefined) ?? {},
+    payload ?? {},
   );
   if (digest !== semantic_digest) return refused('DIGEST_MISMATCH');
   return {
@@ -560,9 +560,9 @@ export function evaluateQueueRequest(
       idempotency_key,
       semantic_digest,
       sequence,
-      dependencies: [...(dependencies as string[])],
+      dependencies: [...dependencies],
     },
-    baseVersion: (base_version as string | undefined) ?? null,
+    baseVersion: base_version ?? null,
   };
 }
 

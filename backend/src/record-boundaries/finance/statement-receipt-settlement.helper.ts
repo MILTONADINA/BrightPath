@@ -60,7 +60,7 @@ export interface SettlementEvidenceReader {
 }
 
 export const NO_APPROVED_SETTLEMENT_EVIDENCE: SettlementEvidenceReader = {
-  read: async () => null,
+  read: () => Promise.resolve(null),
 };
 
 const PAYMENT_SELECT = {

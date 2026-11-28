@@ -32,7 +32,11 @@ export async function assertRowInTenant(
       ? await prisma.students.findFirst({ where, select })
       : table === 'classes'
         ? await prisma.classes.findFirst({ where, select })
-        : await prisma.clinic_visits.findFirst({ where, select });
+        : await prisma.clinic_visits.findFirst({
+            // An erasure-restricted visit is withheld like an absent one.
+            where: { ...where, restricted_at: null },
+            select,
+          });
 
   if (!found) throw new NotFoundException('Record not found');
 }

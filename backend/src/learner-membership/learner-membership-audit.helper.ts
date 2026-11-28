@@ -48,7 +48,7 @@ export async function writeLearnerMembershipAudit(
       action: event,
       resource_type: resourceType,
       resource_id: resourceId,
-      changes: facts as Prisma.InputJsonValue,
+      changes: facts,
       status: 'success',
     },
   });

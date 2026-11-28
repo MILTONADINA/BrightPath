@@ -68,7 +68,7 @@ readonly GUARDED_HISTORY_JEST_TEST_FILES=(
   "src/common/history-no-truncate-guard.postgres.integration.spec.ts"
   "src/sync/native-offline-receipt-history-guard.postgres.integration.spec.ts"
 )
-readonly GUARDED_HISTORY_JEST_TEST_FLOOR=239
+readonly GUARDED_HISTORY_JEST_TEST_FLOOR=241
 # OWNER-2026-11-08-LOCAL / INV-CONTRACT-008: the writer database replays the WHOLE
 # repository migration chain, derived from the directory (never a hand list), so
 # the proof cannot silently run against a stale schema. The chain begins with the

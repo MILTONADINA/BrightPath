@@ -10,6 +10,9 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_academic_period_version_dto.dart';
+import 'package:brightpath_api/src/model/tertiary_academic_period_controller_create_version200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_academic_period_controller_effective_on200_response.dart';
+import 'package:brightpath_api/src/model/tertiary_academic_period_controller_list_versions200_response.dart';
 
 class TertiaryAcademicPeriodsApi {
   final Dio _dio;
@@ -30,9 +33,10 @@ class TertiaryAcademicPeriodsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryAcademicPeriodControllerCreateVersion200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryAcademicPeriodControllerCreateVersion({
+  Future<Response<TertiaryAcademicPeriodControllerCreateVersion200Response>>
+  tertiaryAcademicPeriodControllerCreateVersion({
     required CreateAcademicPeriodVersionDto createAcademicPeriodVersionDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -81,7 +85,38 @@ class TertiaryAcademicPeriodsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryAcademicPeriodControllerCreateVersion200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryAcademicPeriodControllerCreateVersion200Response,
+              ),
+            ) as TertiaryAcademicPeriodControllerCreateVersion200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryAcademicPeriodControllerCreateVersion200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resolve the academic period version effective on a calendar date (FR-002)
@@ -98,9 +133,10 @@ class TertiaryAcademicPeriodsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryAcademicPeriodControllerEffectiveOn200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryAcademicPeriodControllerEffectiveOn({
+  Future<Response<TertiaryAcademicPeriodControllerEffectiveOn200Response>>
+  tertiaryAcademicPeriodControllerEffectiveOn({
     required String periodKey,
     required String organizationId,
     String? on_,
@@ -153,7 +189,38 @@ class TertiaryAcademicPeriodsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryAcademicPeriodControllerEffectiveOn200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryAcademicPeriodControllerEffectiveOn200Response,
+              ),
+            ) as TertiaryAcademicPeriodControllerEffectiveOn200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryAcademicPeriodControllerEffectiveOn200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List up to 100 versions of one academic period, oldest first (FR-002)
@@ -170,9 +237,10 @@ class TertiaryAcademicPeriodsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TertiaryAcademicPeriodControllerListVersions200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> tertiaryAcademicPeriodControllerListVersions({
+  Future<Response<TertiaryAcademicPeriodControllerListVersions200Response>>
+  tertiaryAcademicPeriodControllerListVersions({
     required String periodKey,
     required String organizationId,
     String? on_,
@@ -225,6 +293,37 @@ class TertiaryAcademicPeriodsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TertiaryAcademicPeriodControllerListVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TertiaryAcademicPeriodControllerListVersions200Response,
+              ),
+            ) as TertiaryAcademicPeriodControllerListVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TertiaryAcademicPeriodControllerListVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 }

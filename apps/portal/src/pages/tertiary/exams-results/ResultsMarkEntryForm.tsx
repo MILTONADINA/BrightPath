@@ -9,7 +9,7 @@ import {
   type TertiaryExamApiError,
   type TertiaryExamMarkEntry,
 } from '@/lib/api/tertiary-exams-results';
-import { asExamError, useExamIntent } from './ExamScreenStates';
+import { asExamError, useExamIntent } from './ExamScreenStates.helpers';
 import { isUuid, isValidMark } from './results-state';
 
 interface Props {

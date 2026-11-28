@@ -25,7 +25,7 @@ import { ReleaseEvidencePanel } from './ReleaseEvidencePanel';
 import { SecretInventoryPanel } from './SecretInventoryPanel';
 import { DeniedPage, OfflineBanner, PanelSkeleton, PostureErrorAlert } from './SecurityPostureParts';
 
-export const KEY_VERSIONS_QUERY_KEY = ['security-posture', 'key-versions'] as const;
+const KEY_VERSIONS_QUERY_KEY = ['security-posture', 'key-versions'] as const;
 
 export default function PlatformSecurityPosture() {
   const online = useOnlineStatus();

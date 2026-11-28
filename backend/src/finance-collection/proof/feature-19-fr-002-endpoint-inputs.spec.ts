@@ -59,15 +59,14 @@ describe('NOT_PROVEN (see the test title): feature 19 BP-GLOBAL-AC-002 FR-002 fi
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
     expect(routes.length).toBe(32);
     expect(dtos.size).toBeGreaterThanOrEqual(30);
-    // Census residue, each closed below on the real service path: two list
-    // routes whose page has no typed schema, and the per-currency
+    // Census residue, closed below on the real service path: the per-currency
     // reconciliation aggregate (totals, not a record list) with its own
-    // bounded group read and declared completeness.
+    // bounded group read and declared completeness. The waiver and dispute
+    // list pages now publish typed schemas (FinanceWaiverPageDto,
+    // FinanceDisputePageDto; INV-CONTRACT-023), so they are no longer residue.
     expect([...findings].sort()).toEqual(
       [
         'GET FinanceLedgerReadModelController.reconciliation reconciliation: page size is not capped at 100',
-        'GET FinanceWaiverController.list /: response has no typed contract',
-        'GET FinanceDisputeController.list /: response has no typed contract',
       ].sort(),
     );
 

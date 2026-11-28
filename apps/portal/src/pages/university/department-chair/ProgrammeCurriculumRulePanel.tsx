@@ -17,19 +17,12 @@ import {
   fetchCurriculumRuleVersions,
   type CurriculumRuleVersion,
 } from '../../tvet/authority-rules/authorityRulesApi';
+import { currentCurriculumRule } from './ProgrammeCurriculumRulePanel.helpers';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const isProgrammeId = (value: string | null | undefined): value is string =>
+const isProgrammeId = (value: string | null | undefined): value is string =>
   !!value && UUID.test(value);
-
-/** The governing rule is the programme's highest version; never a default. */
-export function currentCurriculumRule(versions: CurriculumRuleVersion[]): CurriculumRuleVersion | null {
-  return versions.reduce<CurriculumRuleVersion | null>(
-    (best, v) => (!best || v.version_no > best.version_no ? v : best),
-    null,
-  );
-}
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (

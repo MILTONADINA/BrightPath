@@ -14,7 +14,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import { readActivityError, withdrawParticipation, type ParticipationRow } from './activitiesApi';
-import { useSingleFlightIntent } from './ActivityPanelStates';
+import { useSingleFlightIntent } from './ActivityPanelStates.helpers';
 
 interface Props {
   participation: ParticipationRow | null;

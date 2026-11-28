@@ -198,11 +198,7 @@ async function replay(
     where: { tenant_id: tenantId, grant_id: prior.id },
     select: { revoked_at: true },
   });
-  return toRoleGrantView(
-    prior as RoleGrantRow,
-    revoked?.revoked_at ?? null,
-    true,
-  );
+  return toRoleGrantView(prior, revoked?.revoked_at ?? null, true);
 }
 
 export async function issueRoleGrant(
@@ -246,7 +242,7 @@ export async function issueRoleGrant(
     );
   }
   await assertLeafSchool(prisma, tenantId, dto.organization_id);
-  await assertGranteeInTenant(prisma as never, tenantId, dto.principal_id);
+  await assertGranteeInTenant(prisma, tenantId, dto.principal_id);
   const { from, to } = window(dto, now);
   const digest = roleGrantDigest('role_grant.issue', {
     tenant_id: tenantId,

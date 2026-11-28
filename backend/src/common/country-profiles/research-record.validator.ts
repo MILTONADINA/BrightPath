@@ -160,7 +160,7 @@ function checkClaimScope(
     reasons.push('CLAIM_SCOPE_INVALID');
     return null;
   }
-  return { scope: claim.scope, countries: countries as readonly string[] };
+  return { scope: claim.scope, countries: countries };
 }
 
 function checkCohort(
@@ -181,7 +181,7 @@ function checkCohort(
     reasons.push('COHORT_COUNTRY_INVALID');
     return null;
   }
-  return codes as readonly string[];
+  return codes;
 }
 
 /**

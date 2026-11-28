@@ -17,10 +17,13 @@ import 'package:brightpath_api/src/model/timetable_version_list_controller_list2
 import 'package:brightpath_api/src/model/timetable_version_policy_controller_create200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_policy_controller_current200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_policy_dto.dart';
+import 'package:brightpath_api/src/model/timetable_version_publish_controller_deliveries200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_publish_controller_publish200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_publish_dto.dart';
 import 'package:brightpath_api/src/model/timetable_version_save_entries_dto.dart';
 import 'package:brightpath_api/src/model/timetable_version_view_controller_current200_response.dart';
+import 'package:brightpath_api/src/model/timetable_version_view_controller_project_student200_response.dart';
+import 'package:brightpath_api/src/model/timetable_version_view_controller_utilization_report200_response.dart';
 import 'package:brightpath_api/src/model/timetable_version_withdraw_dto.dart';
 
 class TimetableVersionsApi {
@@ -880,9 +883,10 @@ class TimetableVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TimetableVersionPublishControllerDeliveries200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> timetableVersionPublishControllerDeliveries({
+  Future<Response<TimetableVersionPublishControllerDeliveries200Response>>
+  timetableVersionPublishControllerDeliveries({
     required String id,
     num? limit = 25,
     String? cursor,
@@ -935,7 +939,38 @@ class TimetableVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TimetableVersionPublishControllerDeliveries200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TimetableVersionPublishControllerDeliveries200Response,
+              ),
+            ) as TimetableVersionPublishControllerDeliveries200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TimetableVersionPublishControllerDeliveries200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish one validated draft: re-validate, reserve resources, supersede, atomically
@@ -1185,9 +1220,10 @@ class TimetableVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TimetableVersionViewControllerProjectStudent200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> timetableVersionViewControllerProjectStudent({
+  Future<Response<TimetableVersionViewControllerProjectStudent200Response>>
+  timetableVersionViewControllerProjectStudent({
     required String studentId,
     required String periodId,
     CancelToken? cancelToken,
@@ -1237,7 +1273,38 @@ class TimetableVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TimetableVersionViewControllerProjectStudent200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TimetableVersionViewControllerProjectStudent200Response,
+              ),
+            ) as TimetableVersionViewControllerProjectStudent200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TimetableVersionViewControllerProjectStudent200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Utilization with scope, interval, source versions and a completeness flag
@@ -1254,9 +1321,10 @@ class TimetableVersionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TimetableVersionViewControllerUtilizationReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> timetableVersionViewControllerUtilizationReport({
+  Future<Response<TimetableVersionViewControllerUtilizationReport200Response>>
+  timetableVersionViewControllerUtilizationReport({
     required String periodId,
     required String from,
     required String to,
@@ -1299,7 +1367,38 @@ class TimetableVersionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TimetableVersionViewControllerUtilizationReport200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                TimetableVersionViewControllerUtilizationReport200Response,
+              ),
+            ) as TimetableVersionViewControllerUtilizationReport200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TimetableVersionViewControllerUtilizationReport200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw the current published version at an effective time with notice (idempotent by intent_id)

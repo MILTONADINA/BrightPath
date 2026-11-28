@@ -7,9 +7,7 @@ import {
 } from '../common/capabilities/durable-process-release-comms.capabilities';
 import {
   RELEASE_ACTIVATION_INITIAL_STATE,
-  allowedNextReleaseActivationStates,
   isReleaseActivationState,
-  pickCurrentReleaseActivation,
   type ReleaseActivationState,
 } from './release-activation-states';
 import {
@@ -32,10 +30,9 @@ import {
   commitReleaseTransition,
   recordReleaseTransitionFailure,
 } from './release-activation-commit.helper';
-import { resolveExecutableReleaseOperations } from './release-activation-admission.helper';
+import { readReleaseActivationProfile } from './release-activation-profile.helper';
 import {
   replayCommittedReleaseIntent,
-  toActivationSummary,
   toReceiptDto,
 } from './release-activation-response.helper';
 import type {
@@ -67,8 +64,15 @@ export class ReleaseActivationService {
     dto: DurableProcessActivationTransitionDto,
     actor: ReleaseActor,
   ): Promise<DurableProcessActivationTransitionResponseDto> {
-    assertDurableProcessCapability(CAP.RELEASE_ACTIVATION_TRANSITION, actor.roles);
-    const replay = await replayCommittedReleaseIntent(this.prisma, profileId, dto);
+    assertDurableProcessCapability(
+      CAP.RELEASE_ACTIVATION_TRANSITION,
+      actor.roles,
+    );
+    const replay = await replayCommittedReleaseIntent(
+      this.prisma,
+      profileId,
+      dto,
+    );
     if (replay) return replay;
 
     const current = await this.prisma.release_activations.findUnique({
@@ -106,7 +110,11 @@ export class ReleaseActivationService {
         );
       }
       if (dto.to_state === 'ENABLED') {
-        await assertNoOtherServingVersion(this.prisma, profileId, dto.manifest_digest);
+        await assertNoOtherServingVersion(
+          this.prisma,
+          profileId,
+          dto.manifest_digest,
+        );
         await assertEnableGates(
           this.readiness,
           this.revalidation,
@@ -118,14 +126,17 @@ export class ReleaseActivationService {
       const receipt = await commitReleaseTransition(this.prisma, {
         profileId,
         manifestDigest: dto.manifest_digest,
-        manifestSequence: current?.manifest_sequence ?? authority.manifestSequence,
+        manifestSequence:
+          current?.manifest_sequence ?? authority.manifestSequence,
         fromState: from,
         toState: dto.to_state,
         receiptRef: dto.receipt_ref,
         intentId: dto.intent_id,
         actorId: actor.id,
         signers: authority.signers,
-        current: current ? { id: current.id, row_version: current.row_version } : null,
+        current: current
+          ? { id: current.id, row_version: current.row_version }
+          : null,
       });
       return {
         profile_id: profileId,
@@ -159,29 +170,6 @@ export class ReleaseActivationService {
     actor: ReleaseActor,
   ): Promise<DurableProcessReleaseProfileDto> {
     assertDurableProcessCapability(CAP.RELEASE_ACTIVATION_READ, actor.roles);
-    // Control-plane closed class: release activations carry no tenant; the
-    // profile id is the full scope and the read is bounded.
-    const rows = await this.prisma.release_activations.findMany({
-      where: { profile_id: profileId },
-      orderBy: [{ updated_at: 'desc' }, { id: 'desc' }],
-      take: 25,
-    });
-    const current = pickCurrentReleaseActivation(rows);
-    const operations = await resolveExecutableReleaseOperations(
-      this.prisma,
-      this.verifier,
-      profileId,
-    );
-    const state =
-      current && isReleaseActivationState(current.state) ? current.state : null;
-    return {
-      profile_id: profileId,
-      state,
-      manifest_digest: current?.manifest_digest ?? null,
-      receipt_id: current?.receipt_id ?? null,
-      operations,
-      allowed_next_states: state ? [...allowedNextReleaseActivationStates(state)] : [],
-      activations: rows.map(toActivationSummary),
-    };
+    return readReleaseActivationProfile(this.prisma, this.verifier, profileId);
   }
 }

@@ -20,7 +20,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useAlumniAccommodationBasis, useRecordAlumniAccommodation } from '@/hooks/useAlumniEventOperations';
 import { classifyAlumniError } from './operation-state';
-import { LoadingState, OperationNotice, TARGET_SX } from './OperationsUi';
+import { LoadingState, OperationNotice } from './OperationsUi';
+import { TARGET_SX } from './OperationsUi.helpers';
 
 export function AccommodationFormDialog({
   eventId,

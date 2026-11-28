@@ -24,6 +24,7 @@ import {
   AssetStockCountDto,
 } from './dto/asset-stock-ledger.dto';
 import { AssetStockCountResultDto } from './dto/asset-stock-ledger-response.dto';
+import { AssetStockCorrectionResultDto } from './dto/asset-stock-write-response.dto';
 
 type Req = { user: { sub: string } };
 
@@ -59,7 +60,11 @@ export class AssetStockCountsController {
     description: 'STOCK.CORRECTION.SEPARATION_OF_DUTIES',
   })
   @ApiResponse({ status: 409, description: 'STOCK.COUNT.STALE' })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: AssetStockCorrectionResultDto,
+    description: 'Created',
+  })
   correctVariance(
     @Request() req: Req,
     @Param('id', ParseUUIDPipe) id: string,

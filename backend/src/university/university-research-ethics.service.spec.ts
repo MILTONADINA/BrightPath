@@ -3,7 +3,6 @@ import { validate } from 'class-validator';
 import { UniversityResearchEthicsService } from './university-research-ethics.service';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { universityTestContext } from './university-test-context.spec-helper';
 import {

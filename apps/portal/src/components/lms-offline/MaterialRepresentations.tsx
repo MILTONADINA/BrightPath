@@ -29,8 +29,8 @@ import {
   LmsOfflineErrorState,
   LmsOfflineNeutral,
   LmsOfflineSkeleton,
-  lmsTouchTarget,
 } from './LmsOfflineStates';
+import { lmsTouchTarget } from './LmsOfflineStates.helpers';
 
 export interface MaterialRepresentationsProps {
   materialId: string;

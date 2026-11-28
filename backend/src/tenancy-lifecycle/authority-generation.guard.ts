@@ -21,10 +21,7 @@ import {
   countAuthorityMetric,
   type GenerationStampedHint,
 } from './authority-generation.helper';
-import {
-  type BoundaryPrincipalRequest,
-  resolveBoundaryPrincipal,
-} from './lifecycle-boundary.helper';
+import { resolveBoundaryPrincipal } from './lifecycle-boundary.helper';
 
 export const CURRENT_AUTHORITY_KEY = 'tenancy_lifecycle_current_authority';
 
@@ -170,10 +167,7 @@ export class AuthorityGenerationGuard implements CanActivate {
     if (attached)
       return { userId: attached, tenantId: request.user?.tenant_id ?? null };
     if (!this.prisma) return null;
-    const resolved = await resolveBoundaryPrincipal(
-      this.prisma,
-      request as unknown as BoundaryPrincipalRequest,
-    );
+    const resolved = await resolveBoundaryPrincipal(this.prisma, request);
     return resolved
       ? { userId: resolved.userId, tenantId: resolved.tenantId }
       : null;

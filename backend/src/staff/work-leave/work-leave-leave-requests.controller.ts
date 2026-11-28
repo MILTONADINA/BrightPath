@@ -32,6 +32,7 @@ import {
 } from './work-leave-leave-request.helper';
 import { WorkLeaveLeaveAppealDto } from './dto/work-leave-leave.dto';
 import { WorkLeaveLeaveRequestViewDto } from './dto/work-leave-leave-response.dto';
+import * as WLCmd from './dto/work-leave-command-response.dto';
 
 /**
  * Appeal and restricted-evidence routes of a leave request (FR-011/FR-012).
@@ -72,7 +73,10 @@ export class WorkLeaveLeaveRequestsController {
     summary:
       'Restricted evidence for the designated decider; access is audited',
   })
-  @ApiOkResponse({ description: 'Typed evidence references (no URLs)' })
+  @ApiOkResponse({
+    type: WLCmd.StaffWorkLeaveEvidenceResponseDto,
+    description: 'Typed evidence references (no URLs)',
+  })
   evidence(@Param('id', ParseUUIDPipe) requestId: string, @Req() req: Request) {
     return readLeaveEvidence(this.ctx.deps, actorOf(req), requestId);
   }

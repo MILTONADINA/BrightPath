@@ -13,6 +13,7 @@ import 'package:brightpath_api/src/model/complete_work_order_dto.dart';
 import 'package:brightpath_api/src/model/create_facility_dto.dart';
 import 'package:brightpath_api/src/model/create_maintenance_request_dto.dart';
 import 'package:brightpath_api/src/model/maintenance_completion_correction_dto.dart';
+import 'package:brightpath_api/src/model/maintenance_requests_controller_complete201_response.dart';
 import 'package:brightpath_api/src/model/update_facility_dto.dart';
 import 'package:brightpath_api/src/model/update_maintenance_request_dto.dart';
 
@@ -37,9 +38,10 @@ class MaintenanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [MaintenanceRequestsControllerComplete201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> maintenanceCompletionCorrectionControllerCorrect({
+  Future<Response<MaintenanceRequestsControllerComplete201Response>>
+  maintenanceCompletionCorrectionControllerCorrect({
     required String id,
     required String idempotencyKey,
     required MaintenanceCompletionCorrectionDto
@@ -104,7 +106,38 @@ class MaintenanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    MaintenanceRequestsControllerComplete201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                MaintenanceRequestsControllerComplete201Response,
+              ),
+            ) as MaintenanceRequestsControllerComplete201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<MaintenanceRequestsControllerComplete201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a facility
@@ -356,9 +389,10 @@ class MaintenanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [MaintenanceRequestsControllerComplete201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> maintenanceRequestsControllerComplete({
+  Future<Response<MaintenanceRequestsControllerComplete201Response>>
+  maintenanceRequestsControllerComplete({
     required String id,
     required CompleteWorkOrderDto completeWorkOrderDto,
     CancelToken? cancelToken,
@@ -413,7 +447,38 @@ class MaintenanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    MaintenanceRequestsControllerComplete201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                MaintenanceRequestsControllerComplete201Response,
+              ),
+            ) as MaintenanceRequestsControllerComplete201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<MaintenanceRequestsControllerComplete201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create a maintenance request

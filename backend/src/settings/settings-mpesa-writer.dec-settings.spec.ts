@@ -35,7 +35,6 @@ describe('DEC-SETTINGS one M-Pesa credential writer', () => {
       .filter((f) => f.endsWith('.controller.ts'));
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const mod = require(path.join(dir, file)) as Record<string, unknown>;
       for (const exported of Object.values(mod)) {
         if (typeof exported !== 'function') continue;

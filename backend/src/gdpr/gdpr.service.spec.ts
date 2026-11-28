@@ -126,6 +126,7 @@ describe('GdprService', () => {
             // Additional clinical PII erased in the same tx (R55).
             clinic_visits: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+              count: jest.fn().mockResolvedValue(0),
             },
             immunization_records: {
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -141,7 +142,13 @@ describe('GdprService', () => {
             },
             // Feature 36 FR-003: the authority-generation bump is audited in-tx.
             audit_logs: { create: jest.fn().mockResolvedValue({}) },
-            security_audit_events: { create: jest.fn() },
+            // C1: no completion is recorded yet for the approved case.
+            security_audit_events: {
+              create: jest.fn(),
+              findFirst: jest.fn().mockResolvedValue(null),
+              // FR-015: no completed erasure holds restricted copies.
+              findMany: jest.fn().mockResolvedValue([]),
+            },
             // Feature 36 FR-003: erasing roles bumps the principal's authority
             // generation in-tx (INSERT .. RETURNING generation); every other raw
             // read is the auth.users identity lock.

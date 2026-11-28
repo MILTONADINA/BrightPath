@@ -254,6 +254,7 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
         id: ENCOUNTER,
         tenant_id: TENANT,
         deleted_at: null,
+        restricted_at: null,
         organization_id: { in: [SCHOOL_A] },
       },
     );
@@ -263,6 +264,7 @@ describe('US-07.2 encounter detail read (GET /clinical/encounters/{id})', () => 
       organization_id: SCHOOL_A,
       student_id: LEARNER,
       deleted_at: null,
+      restricted_at: null,
     });
     expect(tx.clinic_visit_items.findMany.mock.calls[0][0].where).toMatchObject(
       {

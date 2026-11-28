@@ -3,18 +3,17 @@
  * mocks `@/lib/api/backendApi` itself (vi.mock is hoisted per file) and uses
  * these helpers to render a tab inside a stateful operations context.
  */
-import { useCallback, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { expect } from 'vitest';
 import { render, type RenderResult } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { toHaveNoViolations } from 'jest-axe';
 
 import { axe } from '@/tests/a11y/axe-helper';
-import { AlumniEventOpsProvider } from '@/pages/events/alumni-event-ops/ops-shared';
 import type {
   AlumniEventOpsCapability,
-  AlumniEventOpsOperation,
 } from '@/pages/events/alumni-event-ops/capabilities';
+import { OpsHarnessProvider } from './OpsHarnessProvider';
 
 expect.extend(toHaveNoViolations);
 
@@ -30,32 +29,17 @@ export const EVENT_VERSION = 3;
 
 export const NO_PERMISSIONS = { media: false, feedback: false, messaging: false } as const;
 
-function Harness({ capabilities, children }: { capabilities: AlumniEventOpsCapability[]; children: ReactNode }) {
-  const [disabledOps, setDisabled] = useState<ReadonlySet<AlumniEventOpsOperation>>(new Set());
-  const markDisabled = useCallback(
-    (op: AlumniEventOpsOperation) => setDisabled((prev) => new Set([...prev, op])),
-    [],
-  );
-  return (
-    <AlumniEventOpsProvider
-      value={{
-        eventId: EVENT_ID,
-        organizationId: ORG_ID,
-        eventVersion: EVENT_VERSION,
-        capabilities: new Set(capabilities),
-        disabledOps,
-        markDisabled,
-      }}
-    >
-      {children}
-    </AlumniEventOpsProvider>
-  );
-}
-
 export function renderInOps(ui: ReactNode, capabilities: AlumniEventOpsCapability[]): RenderResult {
   return render(
     <ThemeProvider theme={createTheme()}>
-      <Harness capabilities={capabilities}>{ui}</Harness>
+      <OpsHarnessProvider
+        eventId={EVENT_ID}
+        organizationId={ORG_ID}
+        eventVersion={EVENT_VERSION}
+        capabilities={capabilities}
+      >
+        {ui}
+      </OpsHarnessProvider>
     </ThemeProvider>,
   );
 }

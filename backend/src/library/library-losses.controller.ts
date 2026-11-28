@@ -30,6 +30,7 @@ import {
 import { LIBRARY_CAPABILITIES } from '../common/capabilities/library.capabilities';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LibraryLossFactView } from './dto/library-write-response.dto';
 
 /**
  * US-23.7 / FR-018. The loss routes sit behind the library release gate (FR-005)
@@ -52,7 +53,11 @@ export class LibraryLossesController {
   @ApiOperation({
     summary: 'Record a lost or damaged copy as a versioned custody fact',
   })
-  @ApiResponse({ status: 201, description: 'Loss recorded' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryLossFactView,
+    description: 'Loss recorded',
+  })
   @ApiResponse({
     status: 409,
     description: 'Copy not available, custody changed, or intent reused',
@@ -101,7 +106,11 @@ export class LibraryLossesController {
     summary: 'Correct a loss by appending a superseding version with a reason',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Correction version appended' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryLossFactView,
+    description: 'Correction version appended',
+  })
   @ApiResponse({
     status: 409,
     description: 'STALE_VERSION: the base version is no longer the latest',

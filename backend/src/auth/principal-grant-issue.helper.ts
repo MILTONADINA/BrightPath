@@ -1,0 +1,108 @@
+import { ConflictException } from '@nestjs/common';
+import { ErrorCode } from '../common/errors/error-codes';
+import {
+  assertNoDutyConflict,
+  assertWithinCeiling,
+  grantKey,
+  type GrantShape,
+  refuse,
+} from './principal-capabilities.helper';
+import { type GrantRecord, type GrantStore } from './principal-grant.store';
+import { type PrincipalActor } from './principal-capabilities.guard';
+import { type PrincipalCapabilitiesIssueGrantDto } from './dto/principal-capabilities.dto';
+import type { PrincipalCapabilitiesService } from './principal-capabilities.service';
+
+/**
+ * The in-transaction body of PrincipalCapabilitiesService.issue (FEATURE-30
+ * US-30.3, FR-009..FR-012), moved verbatim so the service stays under its
+ * cap. The delegable-set derivation is passed in explicitly.
+ */
+export type GrantIssueDeps = Pick<PrincipalCapabilitiesService, 'delegableSet'>;
+
+export async function issueGrantIn(
+  deps: GrantIssueDeps,
+  s: GrantStore,
+  actor: PrincipalActor,
+  dto: PrincipalCapabilitiesIssueGrantDto,
+  shape: GrantShape,
+  digest: string,
+  now: Date,
+): Promise<{ grant: GrantRecord; replayed: boolean }> {
+  const prior = await s.findGrantByIntent(actor.tenantId, dto.intent_id);
+  if (prior) {
+    if (prior.request_digest !== digest) {
+      throw new ConflictException({
+        code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+      });
+    }
+    return { grant: prior, replayed: true };
+  }
+  if (dto.principal_id === actor.principalId) {
+    refuse(
+      ErrorCode.ACCESS_GRANT_SELF_ESCALATION,
+      'You cannot grant access to yourself',
+    );
+  }
+  const delegable = await deps.delegableSet(
+    actor,
+    shape.scope_kind,
+    shape.organization_id,
+    s,
+    now,
+  );
+  if (delegable.authorityStamp !== dto.grantor_authority_stamp) {
+    refuse(
+      ErrorCode.ACCESS_GRANT_STALE_GRANTOR,
+      'Your own access changed; reload and retry',
+    );
+  }
+  assertWithinCeiling(delegable, shape);
+  const live = await s.findLiveGrants({
+    tenantId: actor.tenantId,
+    principalId: dto.principal_id,
+    organizationId: shape.organization_id,
+    at: now,
+  });
+  const conflicts = await s.dutyConflicts(
+    actor.tenantId,
+    shape.organization_id,
+  );
+  assertNoDutyConflict(
+    conflicts,
+    live.flatMap((g) => g.operations),
+    shape.operations,
+  );
+  const key = grantKey(dto.principal_id, shape);
+  if (live.some((g) => g.grant_key === key)) {
+    refuse(
+      ErrorCode.ACCESS_GRANT_DUPLICATE,
+      'An identical grant already exists',
+    );
+  }
+  const grant = await s.createGrant({
+    ...shape,
+    tenant_id: actor.tenantId,
+    principal_id: dto.principal_id,
+    status: 'ACTIVE',
+    version: 1,
+    parent_grant_id: null,
+    granted_by: actor.principalId,
+    intent_id: dto.intent_id,
+    request_digest: digest,
+    grant_key: key,
+  });
+  await s.appendEvent({
+    tenant_id: actor.tenantId,
+    organization_id: grant.organization_id,
+    grant_id: grant.id,
+    kind: 'ISSUED',
+    from_version: null,
+    to_version: 1,
+    effective_at: shape.effective_from,
+    actor_id: actor.principalId,
+    intent_id: dto.intent_id,
+    request_digest: digest,
+    reason: null,
+  });
+  return { grant, replayed: false };
+}

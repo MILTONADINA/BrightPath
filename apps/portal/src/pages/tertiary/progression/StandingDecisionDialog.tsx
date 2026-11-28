@@ -21,10 +21,12 @@ import {
   type RecordedProgressionDecision,
 } from './progression-write-api';
 import { DecisionDialogShell, NoticePreview } from './DecisionDialogShell';
-import { PolicyVersionField, bodyNumber, bodyString, ruleOutcomes } from './PolicyVersionField';
-import { StandingRuleSummary, standingNoticeLines } from './standing-decision-copy';
+import { PolicyVersionField } from './PolicyVersionField';
+import { bodyNumber, bodyString, ruleOutcomes } from './PolicyVersionField.helpers';
+import { StandingRuleSummary } from './standing-decision-copy';
+import { standingNoticeLines } from './standing-decision-copy.helpers';
 import { useDecisionWrite } from './useDecisionWrite';
-import { formatInstant } from './ProgressionStates';
+import { formatInstant } from './ProgressionStates.helpers';
 
 export type StandingMode = 'decide' | 'discontinue';
 

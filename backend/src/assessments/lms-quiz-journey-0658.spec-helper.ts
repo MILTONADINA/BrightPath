@@ -335,7 +335,7 @@ export async function runClockBackDisconnectScenario(
   ]);
   // And my durable answers are preserved; score and explanations stay unpublished.
   expect(reconnected.last_sequence).toBe(3);
-  expect(p.answers.save).toHaveBeenCalledTimes(3);
+  expect(p.answers.save.mock.calls).toHaveLength(3);
   expect(reconnected.results_available).toBe(false);
   // And on reconnect the attempt reconciles to its original identity and a final status.
   const final = await api.submit(

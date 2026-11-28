@@ -21,6 +21,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { backendApi } from '@/lib/api/backendApi';
+import { INPUT_LABEL } from './VideoProviderProfile.helpers';
 
 export type VideoOperation = 'schedule' | 'join' | 'record';
 
@@ -54,7 +55,7 @@ export interface VideoProviderProfileResponse {
   operations: VideoOperationStatus[];
 }
 
-export const VIDEO_PROFILE_QUERY_KEY = ['integrations', 'video', 'profile'] as const;
+const VIDEO_PROFILE_QUERY_KEY = ['integrations', 'video', 'profile'] as const;
 
 const OPERATION_LABEL: Record<VideoOperation, string> = {
   schedule: 'Schedule a lesson',
@@ -62,26 +63,10 @@ const OPERATION_LABEL: Record<VideoOperation, string> = {
   record: 'Record a lesson',
 };
 
-export const INPUT_LABEL: Record<VideoApprovalInput, string> = {
-  release_profile: 'Listed in the approved release profile',
-  provider: 'Provider',
-  account: 'Provider account',
-  country: 'Country',
-  age: 'Age policy',
-  privacy: 'Privacy evidence',
-  accessibility: 'Accessibility evidence',
-  credential_custody: 'Credential custody',
-  webhook_reconciliation: 'Authenticated callbacks and reconciliation',
-  outage: 'Outage behaviour',
-  residency_retention: 'Data residency and retention',
-  cost_owner: 'Cost owner',
-  kill_switch: 'Kill switch',
-};
-
 type ViewState = 'denied' | 'unavailable' | 'error';
 
 /** Clients discriminate by error code, never by HTTP status alone. */
-export function classifyProfileError(error: unknown): ViewState {
+function classifyProfileError(error: unknown): ViewState {
   const response = (error as { response?: { status?: number; data?: { code?: string } } })
     ?.response;
   const code = response?.data?.code;

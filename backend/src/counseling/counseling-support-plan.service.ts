@@ -74,7 +74,7 @@ export class CounselingSupportPlanService {
       });
       if (prior) {
         if (prior.request_digest !== digest) throw intentConflict();
-        const goals = JSON.parse(
+        const goals: unknown = JSON.parse(
           this.encryption.decrypt(prior.goals_encrypted),
         );
         return toPlanDto(found.id, prior.version, goals as string[]);

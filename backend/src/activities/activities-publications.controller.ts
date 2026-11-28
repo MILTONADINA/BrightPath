@@ -30,6 +30,10 @@ import {
   PublishRecognitionDto,
   WithdrawPublicationDto,
 } from './dto/activity-records.dto';
+import {
+  ApiMediaPublishedCreated,
+  ApiRecognitionPublishedCreated,
+} from './activities-publications-docs.helper';
 
 /**
  * BP-ACTIVITY-ACHIEVEMENT-RECORD-001, BP-ACTIVITY-RECOGNITION-PUBLISH-001 and
@@ -57,7 +61,7 @@ export class ActivitiesPublicationsController {
     summary: 'Publish a minimized recognition projection under current consent',
   })
   @ApiParam({ name: 'resultId', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Recognition published' })
+  @ApiRecognitionPublishedCreated()
   @ApiResponse({
     status: 422,
     description: 'ACTIVITY.PUBLICATION.CONSENT_REVOKED | AUDIENCE_WIDENED',
@@ -103,7 +107,7 @@ export class ActivitiesPublicationsController {
   @ApiOperation({
     summary: 'Publish one media object under learner-purpose consent',
   })
-  @ApiResponse({ status: 201, description: 'Media published' })
+  @ApiMediaPublishedCreated()
   @ApiResponse({
     status: 422,
     description:

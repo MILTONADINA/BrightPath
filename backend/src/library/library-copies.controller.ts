@@ -37,6 +37,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
+import { LibraryCopyPageView } from './dto/library-write-response.dto';
+import { LibraryReturnCopyDto } from './dto/library-money-response.dto';
 
 /**
  * US-23.2 / BP-LIBRARY-COPY-REGISTER-001. Copy routes sit behind the library
@@ -65,7 +67,11 @@ export class LibraryCopiesController {
     'library.return.record',
   )
   @ApiOperation({ summary: 'List physical copies (cursor page, max 100)' })
-  @ApiResponse({ status: 200, description: 'A page of copies with its cursor' })
+  @ApiResponse({
+    status: 200,
+    type: LibraryCopyPageView,
+    description: 'A page of copies with its cursor',
+  })
   listCopies(@Query() query: LibraryCopyListQueryDto, @Req() req: Request) {
     return this.copies.listCopies(
       requireTenantId(req.user?.tenant_id),
@@ -80,7 +86,11 @@ export class LibraryCopiesController {
   @ApiOperation({
     summary: 'Register one physical copy of a title in a school',
   })
-  @ApiResponse({ status: 201, description: 'Copy registered' })
+  @ApiResponse({
+    status: 201,
+    type: LibraryReturnCopyDto,
+    description: 'Copy registered',
+  })
   @ApiResponse({
     status: 409,
     description: 'Copy identifier already registered',

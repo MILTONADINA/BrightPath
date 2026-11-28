@@ -9,13 +9,11 @@ import {
 } from './manifest-admission.helper';
 import { deploymentTargetKey } from './release-authority.types';
 import { sha256Digest } from './release-authority-canonical.helper';
+import { runAdmission } from './release-authority-admission-run.helper';
 import {
   admitted,
   auditAdmission,
   insertManifest,
-  KEY_REVOKED_DB_MESSAGE,
-  KEY_REVOKED_REFUSAL,
-  replayAdmission,
   revokedKeyRefusal,
   type AdmissionIntent,
   type AdmissionOutcome,
@@ -154,44 +152,13 @@ export class ReleaseAuthorityAdmissionStore {
     });
   }
 
-  private async run(
-    ctx: AdmissionContext, bytes: string, intent: AdmissionIntent, action: 'ADMIT' | 'ADMIT_ARTIFACT',
+  private run(
+    ctx: AdmissionContext,
+    bytes: string,
+    intent: AdmissionIntent,
+    action: 'ADMIT' | 'ADMIT_ARTIFACT',
     fn: (tx: Prisma.TransactionClient) => Promise<AdmissionOutcome>,
   ): Promise<AdmissionOutcome> {
-    let completed = false;
-    const targetKey = deploymentTargetKey(ctx.target);
-    try {
-      return await this.prisma.$transaction(async (tx) => {
-        const prior = await replayAdmission(tx, targetKey, action, bytes, intent);
-        if (prior) return prior;
-        const outcome = await fn(tx);
-        completed = outcome.outcome === 'ADMITTED';
-        return outcome;
-      }, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      if (completed) {
-        try {
-          const prior = await replayAdmission(this.prisma, targetKey, action, bytes, intent);
-          if (prior) return prior;
-        } catch { /* Reconcile only the original identity; never re-admit. */ }
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError))
-          return { outcome: 'INDETERMINATE', intent_id: intent.intent_id };
-      }
-      // A revocation committed between our read and the insert: the database
-      // trigger refuses the dependent, and the outcome stays typed.
-      if (error instanceof Error && error.message.includes(KEY_REVOKED_DB_MESSAGE)) return KEY_REVOKED_REFUSAL;
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        return {
-          outcome: 'REFUSED',
-          findings: ['ALREADY_ADMITTED_OR_SEQUENCE_TAKEN'],
-        };
-      }
-      return { outcome: 'UNAVAILABLE' };
-    }
+    return runAdmission(this.prisma, ctx, bytes, intent, action, fn);
   }
 }

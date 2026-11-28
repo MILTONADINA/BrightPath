@@ -69,13 +69,14 @@ export class ProviderMandateLapseGuard {
     mandateId: string,
     now: Date = new Date(),
   ): Promise<MandateBackedEffectVerdict> {
-    const mandate = (await this.prisma.operation_intents.findFirst({
-      where: {
-        id: mandateId,
-        tenant_id: tenantId,
-        organization_id: organizationId,
-      },
-    })) as IntentRow | null;
+    const mandate: IntentRow | null =
+      await this.prisma.operation_intents.findFirst({
+        where: {
+          id: mandateId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+        },
+      });
     if (!mandate || mandate.operation !== 'MANDATE') {
       throw new DomainException(
         ErrorCode.PROVIDER_OPERATION_NOT_FOUND,

@@ -29,7 +29,7 @@ export const tvetGrantedActor: TvetCompetencyActor = {
   userId: 'user-1',
   roles: ['granted'],
   scope: { tenantWide: false, organizationIds: ['org-1'] },
-} as unknown as TvetCompetencyActor;
+};
 
 export function tvetUniqueViolation() {
   return new Prisma.PrismaClientKnownRequestError('dup', {

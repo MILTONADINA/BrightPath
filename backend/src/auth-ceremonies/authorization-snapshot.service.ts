@@ -86,7 +86,7 @@ export class AuthorizationSnapshotService implements AuthorizationSources {
       where: { id: subjectId },
       select: SNAPSHOT_USER_SELECT,
     });
-    return snapshotUserFromRow(row as SnapshotUserRow | null);
+    return snapshotUserFromRow(row);
   }
 
   async tenant(tenantId: string) {

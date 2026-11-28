@@ -91,9 +91,7 @@ export function intentMatches(
   return Object.entries(expected).every(
     ([key, value]) =>
       canonicalJson(
-        stored[key] instanceof Date
-          ? (stored[key] as Date).toISOString()
-          : stored[key],
+        stored[key] instanceof Date ? stored[key].toISOString() : stored[key],
       ) === canonicalJson(value instanceof Date ? value.toISOString() : value),
   );
 }

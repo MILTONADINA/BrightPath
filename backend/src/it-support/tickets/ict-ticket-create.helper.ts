@@ -106,7 +106,7 @@ export async function createIctTicket(
     const outcome = await prisma.$transaction(async (tx) => {
       const existing = await findIctIntent(tx, binding);
       if (existing) return { replayId: existing } as const;
-      const row = (await tx.ict_support_tickets.create({
+      const row: IctTicketRow = await tx.ict_support_tickets.create({
         data: {
           tenant_id: ctx.tenantId,
           organization_id: leafId,
@@ -121,7 +121,7 @@ export async function createIctTicket(
           version: 1,
         },
         select: ICT_TICKET_SELECT,
-      })) as IctTicketRow;
+      });
       await recordIctIntent(tx, binding, row.id, row.version);
       const facts = {
         operation_id: OP.operationId,

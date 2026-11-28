@@ -88,12 +88,13 @@ export async function readTicketInLeaf(
   organizationId: string,
   ticketId: string,
 ): Promise<IctTicketRow | null> {
-  return (await tx.ict_support_tickets.findFirst({
+  const row: IctTicketRow | null = await tx.ict_support_tickets.findFirst({
     where: {
       id: ticketId,
       tenant_id: tenantId,
       organization_id: organizationId,
     },
     select: ICT_TICKET_SELECT,
-  })) as IctTicketRow | null;
+  });
+  return row;
 }

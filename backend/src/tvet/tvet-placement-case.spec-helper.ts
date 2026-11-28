@@ -43,14 +43,14 @@ export function harness(status = 'ongoing') {
   };
   const tx = {
     industry_attachments: {
-      updateMany: jest.fn(async () => {
+      updateMany: jest.fn(() => {
         placement.status = 'suspended';
         placement.placement_version += 1;
-        return { count: 1 };
+        return Promise.resolve({ count: 1 });
       }),
     },
     placement_cases: {
-      create: jest.fn(async ({ data }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         const row = {
           id: CASE,
           case_version: 1,
@@ -59,44 +59,46 @@ export function harness(status = 'ongoing') {
           ...data,
         };
         cases.push(row);
-        return row;
+        return Promise.resolve(row);
       }),
-      updateMany: jest.fn(async ({ data }) => {
+      updateMany: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         Object.assign(cases[0], {
           state: data.state,
           case_version: (cases[0].case_version as number) + 1,
         });
-        return { count: 1 };
+        return Promise.resolve({ count: 1 });
       }),
     },
     placement_case_routes: {
-      create: jest.fn(async ({ data }) => {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) => {
         const row = {
           id: `route-${routes.length}`,
           created_at: new Date(),
           ...data,
         };
         routes.push(row);
-        return row;
+        return Promise.resolve(row);
       }),
     },
   };
   const prisma = {
-    industry_attachments: { findFirst: jest.fn(async () => placement) },
-    user_roles: { findFirst: jest.fn(async () => ({ id: 'role-1' })) },
-    attachment_logbooks: { count: jest.fn(async () => 7) },
+    industry_attachments: {
+      findFirst: jest.fn(() => Promise.resolve(placement)),
+    },
+    user_roles: { findFirst: jest.fn(() => Promise.resolve({ id: 'role-1' })) },
+    attachment_logbooks: { count: jest.fn(() => Promise.resolve(7)) },
     placement_supervisor_assignments: {
-      findFirst: jest.fn(async () => ({ id: 'assign-2' })),
+      findFirst: jest.fn(() => Promise.resolve({ id: 'assign-2' })),
     },
     placement_log_disputes: {
-      findFirst: jest.fn(async () => ({ id: 'dispute-1' })),
+      findFirst: jest.fn(() => Promise.resolve({ id: 'dispute-1' })),
     },
     placement_outcomes: {
-      findFirst: jest.fn(async () => ({ outcome_kind: 'incomplete' })),
+      findFirst: jest.fn(() => Promise.resolve({ outcome_kind: 'incomplete' })),
     },
     placement_cases: {
-      findFirst: jest.fn(
-        async ({ where }) =>
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(
           cases.find(
             (c) =>
               (where.intent_id === undefined ||
@@ -105,18 +107,22 @@ export function harness(status = 'ongoing') {
               (where.kind === undefined ||
                 (c.kind === where.kind && c.state !== 'closed')),
           ) ?? null,
+        ),
       ),
     },
     placement_case_routes: {
-      findFirst: jest.fn(
-        async ({ where }) =>
+      findFirst: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+        Promise.resolve(
           routes.find((r) => r.intent_id === where.intent_id) ?? null,
+        ),
       ),
     },
-    $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    $transaction: jest.fn((fn: (t: typeof tx) => unknown) =>
+      Promise.resolve(fn(tx)),
+    ),
   } as unknown as PrismaService;
   const audit = {
-    logAwait: jest.fn(async () => undefined),
+    logAwait: jest.fn(() => Promise.resolve(undefined)),
   } as unknown as AuditService;
   return { prisma, audit, tx, cases, routes, placement };
 }

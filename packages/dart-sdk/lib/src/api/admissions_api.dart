@@ -9,22 +9,31 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/admissions_appeal_controller_file_appeal201_response.dart';
 import 'package:brightpath_api/src/model/admissions_application_read_controller_get200_response.dart';
 import 'package:brightpath_api/src/model/admissions_application_read_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/admissions_application_read_controller_review_packet200_response.dart';
+import 'package:brightpath_api/src/model/admissions_capacity_controller_reserve201_response.dart';
 import 'package:brightpath_api/src/model/admissions_confirm_evidence_receipt_dto.dart';
+import 'package:brightpath_api/src/model/admissions_correction_controller_correct_application201_response.dart';
 import 'package:brightpath_api/src/model/admissions_decision_controller_record_decision201_response.dart';
+import 'package:brightpath_api/src/model/admissions_evidence_controller_request_evidence201_response.dart';
 import 'package:brightpath_api/src/model/admissions_evidence_item_controller_confirm_receipt200_response.dart';
 import 'package:brightpath_api/src/model/admissions_evidence_item_controller_reserve201_response.dart';
 import 'package:brightpath_api/src/model/admissions_evidence_item_controller_verify201_response.dart';
+import 'package:brightpath_api/src/model/admissions_lead_controller_convert201_response.dart';
+import 'package:brightpath_api/src/model/admissions_lead_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/admissions_lead_controller_record_follow_up201_response.dart';
 import 'package:brightpath_api/src/model/admissions_lead_convert_dto.dart';
 import 'package:brightpath_api/src/model/admissions_lead_follow_up_dto.dart';
 import 'package:brightpath_api/src/model/admissions_lead_history_controller_history200_response.dart';
 import 'package:brightpath_api/src/model/admissions_lead_public_controller_submit202_response.dart';
 import 'package:brightpath_api/src/model/admissions_lead_submit_dto.dart';
+import 'package:brightpath_api/src/model/admissions_offer_controller_issue_offer201_response.dart';
 import 'package:brightpath_api/src/model/admissions_offer_response_controller_respond201_response.dart';
 import 'package:brightpath_api/src/model/admissions_reserve_evidence_item_dto.dart';
 import 'package:brightpath_api/src/model/admissions_respond_offer_dto.dart';
+import 'package:brightpath_api/src/model/admissions_review_controller_record_review201_response.dart';
 import 'package:brightpath_api/src/model/admissions_verify_evidence_item_dto.dart';
 import 'package:brightpath_api/src/model/admissions_withdraw_application_dto.dart';
 import 'package:brightpath_api/src/model/admissions_withdrawal_controller_withdraw201_response.dart';
@@ -57,9 +66,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsAppealControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsAppealControllerFileAppeal({
+  Future<Response<AdmissionsAppealControllerFileAppeal201Response>>
+  admissionsAppealControllerFileAppeal({
     required String id,
     required FileAppealDto fileAppealDto,
     CancelToken? cancelToken,
@@ -111,7 +121,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsAppealControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsAppealControllerFileAppeal201Response,
+              ),
+            ) as AdmissionsAppealControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Resolve a pending appeal by an independent reviewer (original decision unchanged)
@@ -127,9 +168,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsAppealControllerFileAppeal201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsAppealControllerResolveAppeal({
+  Future<Response<AdmissionsAppealControllerFileAppeal201Response>>
+  admissionsAppealControllerResolveAppeal({
     required String id,
     required ResolveAppealDto resolveAppealDto,
     CancelToken? cancelToken,
@@ -184,7 +226,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsAppealControllerFileAppeal201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsAppealControllerFileAppeal201Response,
+              ),
+            ) as AdmissionsAppealControllerFileAppeal201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsAppealControllerFileAppeal201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Application read model: state, review, decision, offers, reservation, response and a display state that never reads as admitted
@@ -507,9 +580,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsCapacityControllerReserve201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsCapacityControllerReserve({
+  Future<Response<AdmissionsCapacityControllerReserve201Response>>
+  admissionsCapacityControllerReserve({
     required String id,
     required ReserveCapacityDto reserveCapacityDto,
     CancelToken? cancelToken,
@@ -569,7 +643,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsCapacityControllerReserve201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsCapacityControllerReserve201Response,
+              ),
+            ) as AdmissionsCapacityControllerReserve201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsCapacityControllerReserve201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one versioned, append-only application correction
@@ -585,9 +690,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsCorrectionControllerCorrectApplication201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsCorrectionControllerCorrectApplication({
+  Future<Response<AdmissionsCorrectionControllerCorrectApplication201Response>>
+  admissionsCorrectionControllerCorrectApplication({
     required String id,
     required CorrectApplicationDto correctApplicationDto,
     CancelToken? cancelToken,
@@ -647,7 +753,40 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsCorrectionControllerCorrectApplication201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsCorrectionControllerCorrectApplication201Response,
+              ),
+            ) as AdmissionsCorrectionControllerCorrectApplication201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AdmissionsCorrectionControllerCorrectApplication201Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one reasoned admission decision (immutable)
@@ -768,9 +907,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsEvidenceControllerRequestEvidence201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsEvidenceControllerRequestEvidence({
+  Future<Response<AdmissionsEvidenceControllerRequestEvidence201Response>>
+  admissionsEvidenceControllerRequestEvidence({
     required String id,
     required RequestEvidenceDto requestEvidenceDto,
     CancelToken? cancelToken,
@@ -830,7 +970,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsEvidenceControllerRequestEvidence201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsEvidenceControllerRequestEvidence201Response,
+              ),
+            ) as AdmissionsEvidenceControllerRequestEvidence201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsEvidenceControllerRequestEvidence201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Confirm receipt of a reserved evidence item (never verification)
@@ -1229,9 +1400,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsLeadControllerConvert201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsLeadControllerConvert({
+  Future<Response<AdmissionsLeadControllerConvert201Response>>
+  admissionsLeadControllerConvert({
     required String id,
     required AdmissionsLeadConvertDto admissionsLeadConvertDto,
     CancelToken? cancelToken,
@@ -1286,7 +1458,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsLeadControllerConvert201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsLeadControllerConvert201Response,
+              ),
+            ) as AdmissionsLeadControllerConvert201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsLeadControllerConvert201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List the school lead inbox (keyset, limit &lt;&#x3D; 100)
@@ -1304,9 +1507,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsLeadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsLeadControllerList({
+  Future<Response<AdmissionsLeadControllerList200Response>>
+  admissionsLeadControllerList({
     required String organizationId,
     String? state,
     String? cursor,
@@ -1366,7 +1570,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsLeadControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsLeadControllerList200Response,
+              ),
+            ) as AdmissionsLeadControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsLeadControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record one contact attempt and its truthful disposition
@@ -1382,9 +1617,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsLeadControllerRecordFollowUp201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsLeadControllerRecordFollowUp({
+  Future<Response<AdmissionsLeadControllerRecordFollowUp201Response>>
+  admissionsLeadControllerRecordFollowUp({
     required String id,
     required AdmissionsLeadFollowUpDto admissionsLeadFollowUpDto,
     CancelToken? cancelToken,
@@ -1439,7 +1675,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsLeadControllerRecordFollowUp201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsLeadControllerRecordFollowUp201Response,
+              ),
+            ) as AdmissionsLeadControllerRecordFollowUp201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsLeadControllerRecordFollowUp201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Follow-up history of one lead (keyset, limit &lt;&#x3D; 100)
@@ -1659,9 +1926,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsOfferControllerIssueOffer201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsOfferControllerIssueOffer({
+  Future<Response<AdmissionsOfferControllerIssueOffer201Response>>
+  admissionsOfferControllerIssueOffer({
     required String id,
     required IssueOfferDto issueOfferDto,
     CancelToken? cancelToken,
@@ -1713,7 +1981,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsOfferControllerIssueOffer201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsOfferControllerIssueOffer201Response,
+              ),
+            ) as AdmissionsOfferControllerIssueOffer201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsOfferControllerIssueOffer201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Accept, decline or withdraw the current admission offer
@@ -1839,9 +2138,10 @@ class AdmissionsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AdmissionsReviewControllerRecordReview201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> admissionsReviewControllerRecordReview({
+  Future<Response<AdmissionsReviewControllerRecordReview201Response>>
+  admissionsReviewControllerRecordReview({
     required String id,
     required RecordReviewDto recordReviewDto,
     CancelToken? cancelToken,
@@ -1893,7 +2193,38 @@ class AdmissionsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AdmissionsReviewControllerRecordReview201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                AdmissionsReviewControllerRecordReview201Response,
+              ),
+            ) as AdmissionsReviewControllerRecordReview201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AdmissionsReviewControllerRecordReview201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Withdraw an application under current applicant or representative authority

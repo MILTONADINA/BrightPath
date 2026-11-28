@@ -24,7 +24,7 @@ import { toTenantIsolationError } from '@/lib/api/tenant-isolation-errors';
 import { toCaseworkError } from '@/lib/api/tertiary-attendance-casework-api';
 import { classifyTertiaryError } from '@/lib/api/tertiary-attendance-decisions-api';
 import { DENIED_CODES as PERSISTENCE_DENIED_CODES } from '@/lib/domain-persistence/envelope';
-import { uploadPhaseFromError } from '@/pages/admin/document-upload-status';
+import { uploadPhaseFromError } from '@/pages/admin/document-upload-status.helpers';
 import {
   classifyAdmissionsError,
   isAuthorityRefusal,

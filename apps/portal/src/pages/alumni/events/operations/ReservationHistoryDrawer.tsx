@@ -12,7 +12,8 @@ import Typography from '@mui/material/Typography';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useAlumniReservationTransitions } from '@/hooks/useAlumniEventOperations';
 import { classifyAlumniError } from './operation-state';
-import { EmptyState, LoadingState, OperationNotice, ReservationStateChip, ShortId, TARGET_SX } from './OperationsUi';
+import { EmptyState, LoadingState, OperationNotice, ReservationStateChip, ShortId } from './OperationsUi';
+import { TARGET_SX } from './OperationsUi.helpers';
 
 const KIND_LABEL: Record<string, string> = {
   TRANSITION: 'Change',

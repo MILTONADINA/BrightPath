@@ -23,8 +23,13 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_CAPABILITIES, type IctStats } from '@/components/ict-support/ict-types';
 import { classifyIctError } from '@/components/ict-support/ict-errors';
 import {
-  IctDenied, IctEmpty, IctErrorAlert, IctOfflineBanner, IctSkeleton, ICT_TARGET_SX,
+  IctDenied,
+  IctEmpty,
+  IctErrorAlert,
+  IctOfflineBanner,
+  IctSkeleton,
 } from '@/components/ict-support/IctViewStates';
+import { ICT_TARGET_SX } from '@/components/ict-support/IctViewStates.helpers';
 import { DeviceInventory } from '@/components/ict-support/DeviceInventory';
 import { ServiceDependencies } from '@/components/ict-support/ServiceDependencies';
 import { IntegrationChangePanels } from '@/components/ict-support/IntegrationChangePanels';

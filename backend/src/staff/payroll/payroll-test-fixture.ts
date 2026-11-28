@@ -292,5 +292,5 @@ export function createRunDto(
       },
       { principalId: RECOVERY, capabilities: ['payroll.recovery'] },
     ],
-  } as PayrollRunCreateDto;
+  };
 }

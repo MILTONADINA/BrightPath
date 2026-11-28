@@ -23,7 +23,8 @@ import {
   type LinkCeremonyKind,
 } from "@/lib/web-session/bff-ceremonies-client";
 import { newIntentId } from "@/lib/web-session/bff-session-http";
-import { CEREMONY_BUTTON_SX, CeremonyAlert, CeremonyShell } from "./CeremonyShell";
+import { CeremonyAlert, CeremonyShell } from "./CeremonyShell";
+import { CEREMONY_BUTTON_SX } from "./CeremonyShell.helpers";
 
 interface Props {
   kind: LinkCeremonyKind;

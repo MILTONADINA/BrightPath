@@ -37,7 +37,7 @@ export type WebhookVettingDecision =
  * way inet_aton and the WHATWG URL parser read it. Returns null for a host that
  * is not a numeric IPv4 literal, and `'invalid'` for an out-of-range literal.
  */
-export function normalizeIpv4Literal(host: string): string | null | 'invalid' {
+export function normalizeIpv4Literal(host: string): string | null {
   const parts = host.split('.');
   if (parts.length === 0 || parts.length > 4) return null;
   const nums: number[] = [];

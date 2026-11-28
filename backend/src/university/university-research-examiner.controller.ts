@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { AppointExaminerDto } from './dto/university-research-examiner.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityResearchExaminerAppointmentView } from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchExaminerController - FR-012 / FR-013. The registrar appoints
@@ -44,6 +45,7 @@ export class UniversityResearchExaminerController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchExaminerAppointmentView,
     description: 'Examiner appointed (minimised view)',
   })
   @ApiResponse({ status: 400, description: 'Validation failed' })

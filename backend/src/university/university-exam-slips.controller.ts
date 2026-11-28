@@ -28,6 +28,10 @@ import {
   RequestExamArrangementDto,
 } from './dto/university-exam-slip.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import {
+  UniversityExamArrangementRequestView,
+  UniversityExamSlipView,
+} from './dto/university-exam-registration-response.dto';
 
 /** FR-013 admission slips and special-arrangement requests (staff-recorded). */
 @ApiTags('University')
@@ -49,7 +53,11 @@ export class UniversityExamSlipsController {
     description:
       'Payment is not checked; a slip never proves settlement (FR-013).',
   })
-  @ApiResponse({ status: 201, description: 'Slip issued' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamSlipView,
+    description: 'Slip issued',
+  })
   @ApiResponse({ status: 404, description: 'Registration not found' })
   @ApiResponse({
     status: 409,
@@ -72,7 +80,11 @@ export class UniversityExamSlipsController {
     description:
       'Recording a request does not approve an arrangement or change the registration (FR-013).',
   })
-  @ApiResponse({ status: 201, description: 'Request recorded' })
+  @ApiResponse({
+    status: 201,
+    type: UniversityExamArrangementRequestView,
+    description: 'Request recorded',
+  })
   @ApiResponse({ status: 404, description: 'Registration not found' })
   @ApiResponse({ status: 409, description: 'Intent reused' })
   requestArrangement(

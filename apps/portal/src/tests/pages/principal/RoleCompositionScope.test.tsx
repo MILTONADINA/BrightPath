@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ getCurrentOrganizationId: () => 'org-a' }) }));
 
-import { RoleCompositionScopeView, delegableOnly } from '@/pages/principal/RoleCompositionScope';
+import { RoleCompositionScopeView } from '@/pages/principal/RoleCompositionScope';
+import { delegableOnly } from '@/pages/principal/RoleCompositionScope.helpers';
 
 const options = {
   organization_id: 'org-a',

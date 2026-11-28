@@ -170,7 +170,7 @@ export class AdmissionsOfferResponseService {
     const row = await this.prisma.admission_offer_responses.findFirst({
       where: { tenant_id: tenantId, intent_id: intentId },
     });
-    return (row as StoredOfferResponse | null) ?? null;
+    return row ?? null;
   }
 
   private async findForOffer(
@@ -185,7 +185,7 @@ export class AdmissionsOfferResponseService {
         offer_id: offerId,
       },
     });
-    return (row as StoredOfferResponse | null) ?? null;
+    return row ?? null;
   }
 }
 

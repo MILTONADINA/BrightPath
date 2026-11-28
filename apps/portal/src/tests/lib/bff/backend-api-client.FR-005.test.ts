@@ -43,6 +43,8 @@ vi.mock('@/lib/bff/web-session/session-mode.config', () => ({
 
 vi.mock('@/lib/api/auth/web-session', () => ({
   currentCsrfToken: () => hoisted.adapter.csrf,
+  // The client stamps each request with the session holder at first send (a replay as someone else is refused).
+  currentWebSessionPrincipal: () => hoisted.adapter.principal,
   webSessionStatus: async () => {
     hoisted.adapter.statusCalls += 1;
     if (hoisted.adapter.nextCsrf !== null) hoisted.adapter.csrf = hoisted.adapter.nextCsrf;

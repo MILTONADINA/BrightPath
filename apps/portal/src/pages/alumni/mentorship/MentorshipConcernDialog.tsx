@@ -24,7 +24,8 @@ import {
   type MentorshipComplaintRecord,
 } from '@/lib/api/alumni-mentorship';
 import type { MentorshipError } from './mentorship-errors';
-import { MentorshipErrorAlert, TARGET_SX } from './mentorship-ui';
+import { MentorshipErrorAlert } from './mentorship-ui';
+import { TARGET_SX } from './mentorship-ui.helpers';
 import { useMentorshipIntent } from './useMentorshipIntent';
 
 const SUMMARY_MIN = 3;

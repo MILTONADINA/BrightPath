@@ -17,8 +17,10 @@ import {
 } from '@/lib/api/university/research-examination';
 import { useExaminationSubmit } from './useExaminationSubmit';
 import { LIMITS, nonBlank } from './examination-form';
-import { ReasonListField, reasonsComplete, type ReasonEntry } from './ReasonListField';
+import { ReasonListField, type ReasonEntry } from './ReasonListField';
+import { reasonsComplete } from './ReasonListField.helpers';
 import { ExaminationFailureAlert, ExaminationStatusChip } from './ExaminationFeedback';
+import { awardProjectionText } from './ResultIssuancePanel.helpers';
 
 interface Props {
   projectId: string;
@@ -29,19 +31,6 @@ type Body = Omit<ResearchIssueResultBody, 'intent_id'>;
 
 export const NOT_GRADUATION_NOTICE =
   'Issuing this research result does not by itself grant graduation or any award. Graduation uses this result only where the approved programme rule says so.';
-
-const AWARD_TEXT: Record<string, string> = {
-  rule_not_configured:
-    'No award was granted: the graduation rule for this programme is not configured. The award stays pending.',
-  rule_does_not_consume: 'No award was granted: the graduation rule does not use the research result.',
-  prerequisites_incomplete: 'No award was granted: other graduation prerequisites are still incomplete.',
-  consumed_and_prerequisites_complete:
-    'The graduation rule uses this result and its prerequisites are complete. The award itself is decided by graduation, not here.',
-};
-
-export function awardProjectionText(value: string): string {
-  return AWARD_TEXT[value] ?? 'No award was granted by this result.';
-}
 
 /**
  * FR-016 / US-77.9: the graduate board issues an immutable research result with

@@ -14,11 +14,11 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_ERROR_COPY, classifyIctError, isIctDeniedKind, type IctErrorInfo } from './ict-errors';
+import { ICT_TARGET_SX } from './IctViewStates.helpers';
 
 /** WCAG 2.5.5 / UX_SPEC section 7 target size. */
-export const ICT_TARGET_SX = { minHeight: 48, minWidth: 48 } as const;
 
-export function useReducedMotion(): boolean {
+function useReducedMotion(): boolean {
   return useMediaQuery('(prefers-reduced-motion: reduce)');
 }
 

@@ -70,14 +70,15 @@ export interface AlumniOnboardingPorts {
  * (OWNER-IDENTITY-001). Every onboarding operation therefore refuses.
  */
 export const UNCONFIGURED_ONBOARDING_PORTS: AlumniOnboardingPorts = {
-  awardFacts: async () => null,
-  purposeBasis: async () => null,
-  destination: async () => ({ verified: false, channelConsented: false }),
+  awardFacts: () => Promise.resolve(null),
+  purposeBasis: () => Promise.resolve(null),
+  destination: () =>
+    Promise.resolve({ verified: false, channelConsented: false }),
   senderAdmitted: () => false,
-  send: async () => {
-    throw domainError(ErrorCode.ALUMNI_PROVIDER_UNADMITTED);
+  send: () => {
+    return Promise.reject(domainError(ErrorCode.ALUMNI_PROVIDER_UNADMITTED));
   },
-  ceremonySubject: async () => null,
+  ceremonySubject: () => Promise.resolve(null),
 };
 
 export const hashInvitationSecret = (secret: string): string =>

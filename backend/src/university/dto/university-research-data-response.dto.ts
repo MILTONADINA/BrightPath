@@ -1,0 +1,108 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+/**
+ * Response shapes of the university research draft, data-grant, ethics,
+ * publication and supervisor routes (INV-CONTRACT-023). Each class names the
+ * mapper or stored row it mirrors; the per-controller
+ * `*.response-shape.spec.ts` proves the property sets match.
+ */
+
+/** `draftView` (university-research-drafts.helper.ts): register and scan. */
+export class UniversityResearchDraftView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty({ type: 'integer', nullable: true })
+  parent_version!: number | null;
+  @ApiProperty({ type: String }) content_digest!: string;
+  @ApiProperty({ type: String }) quarantine_state!: string;
+  @ApiProperty({ type: String }) classification!: string;
+  @ApiProperty({ type: 'integer' }) retention_days!: number;
+}
+
+/** `issueDraftCapability` (research-draft-partition.helper.ts). */
+export class UniversityResearchDraftCapabilityView {
+  @ApiProperty({ type: String, format: 'uuid' }) objectId!: string;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty({ type: String }) contentDigest!: string;
+  @ApiProperty({ type: String, enum: ['draft_access'] }) purpose!: string;
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'Expiry instant in epoch milliseconds',
+  })
+  expiresAt!: number;
+}
+
+/** `research_data_grants` row (`UniversityResearchGrantsService.createGrant`). */
+export class UniversityResearchDataGrantView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) organization_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) holder_user_id!: string;
+  @ApiProperty({ type: String }) purpose!: string;
+  @ApiProperty({ type: Boolean }) active!: boolean;
+  @ApiProperty({ type: String, format: 'uuid' }) granted_by!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) granted_at!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) intent_id!: string;
+}
+
+/** `UniversityResearchGrantsService.participantDataAccess`. */
+export class UniversityResearchParticipantDataAccessView {
+  @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
+  @ApiProperty({ type: String, enum: ['participant_data'] }) purpose!: string;
+  @ApiProperty({ type: String, enum: ['granted'] }) access!: string;
+}
+
+/** `approvalView` (university-research-ethics.helper.ts). */
+export class UniversityResearchEthicsApprovalView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
+  @ApiProperty({ type: [String] }) scope!: string[];
+  @ApiProperty({ type: [String] }) site_ids!: string[];
+  @ApiProperty({ type: String, format: 'date-time' }) valid_from!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  valid_to!: string | null;
+  @ApiProperty({ type: String }) state!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  state_changed_at!: string | null;
+}
+
+/** `publicationView` (university-research-publication.service.ts). */
+export class UniversityResearchPublicationView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+
+  @ApiProperty({
+    type: String,
+    description: 'Provenance disclaimer derived from provenance_status',
+  })
+  label!: string;
+
+  @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
+  @ApiProperty({ type: String }) identifier_kind!: string;
+  @ApiProperty({ type: String }) identifier_value!: string;
+  @ApiProperty({ type: [String] }) contributor_roles!: string[];
+  @ApiProperty({ type: String }) venue!: string;
+
+  @ApiProperty({
+    type: String,
+    enum: ['UNVERIFIED', 'VERIFIED_BY_CONFIGURED_SOURCE'],
+  })
+  provenance_status!: string;
+
+  @ApiProperty({ type: Boolean }) public_disclosure!: boolean;
+}
+
+/** `supervisorAssignmentView` (research-supervisor.helper.ts). */
+export class UniversityResearchSupervisorAssignmentView {
+  @ApiProperty({ type: String, format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) project_id!: string;
+  @ApiProperty({ type: String, format: 'uuid' }) supervisor_id!: string;
+  @ApiProperty({ type: String }) role!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) valid_from!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  valid_to!: string | null;
+  @ApiProperty({ type: 'integer' }) rule_version!: number;
+  @ApiProperty({ type: 'integer' }) proposal_version!: number;
+}

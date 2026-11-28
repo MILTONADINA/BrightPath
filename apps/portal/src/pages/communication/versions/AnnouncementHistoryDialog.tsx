@@ -24,7 +24,8 @@ import {
   type AnnouncementVersion,
   type VersionsError,
 } from "./versionsApi";
-import { AudienceSummary, VersionsErrorAlert, formatTime } from "./versionsShared";
+import { AudienceSummary, VersionsErrorAlert } from "./versionsShared";
+import { formatTime } from "./versionsShared.helpers";
 
 type Action = "correct" | "withdraw" | "republish";
 

@@ -15,8 +15,9 @@ import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
 import { classifyAlumniOutcomesError, getAlumniEmploymentReport } from '@/lib/api/alumni-outcomes';
 import { EmploymentReportBody } from './EmploymentReportBody';
-import { PLATFORM_MIN_COHORT } from './CountTable';
-import { OutcomeStateNotice, stateForError, useOutcomeScope } from './OutcomeStates';
+import { PLATFORM_MIN_COHORT } from './CountTable.helpers';
+import { OutcomeStateNotice } from './OutcomeStates';
+import { stateForError, useOutcomeScope } from './OutcomeStates.helpers';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

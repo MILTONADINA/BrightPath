@@ -18,7 +18,8 @@ import {
   type AlumniEventOpsMediaVersion,
 } from '@/lib/api/alumni-event-ops';
 import { OpsOutcome } from './OpsOutcome';
-import { ConsentIndicator, ListNotAvailable, NoActionsHeld, OpsButton, useAlumniEventOpsContext, useOpAllowed } from './ops-shared';
+import { ConsentIndicator, ListNotAvailable, NoActionsHeld, OpsButton } from './ops-shared';
+import { useAlumniEventOpsContext, useOpAllowed } from './ops-shared.helpers';
 import { useOpsAction } from './useOpsAction';
 
 const FIELD = /^[a-z][a-z0-9_]{1,63}$/;

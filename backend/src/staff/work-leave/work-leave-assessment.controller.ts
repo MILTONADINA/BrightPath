@@ -43,6 +43,7 @@ import {
   WorkLeaveRecordAssessmentDto,
 } from './dto/work-leave-assessment.dto';
 import * as WLRes from './dto/work-leave-route-response.dto';
+import * as WLCmd from './dto/work-leave-command-response.dto';
 
 /** Performance and development assessments (FR-013/FR-014). No pay or discipline effect. */
 @ApiTags('Staff Work and Leave')
@@ -82,7 +83,11 @@ export class WorkLeaveAssessmentController {
   @ApiConflictResponse({
     description: 'Conflicted assessor, stale criteria or concurrent correction',
   })
-  @ApiResponse({ status: 201, description: 'Created' })
+  @ApiResponse({
+    status: 201,
+    type: WLCmd.StaffWorkLeaveAssessmentRecordedDto,
+    description: 'Created',
+  })
   record(@Body() body: WorkLeaveRecordAssessmentDto, @Req() req: Request) {
     return recordAssessment(this.ctx.deps, actorOf(req), body);
   }

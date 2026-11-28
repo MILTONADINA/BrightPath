@@ -52,7 +52,7 @@ export async function updateActiveStaffAtomically(
         changes: {
           operation: 'staff.update',
           changed_fields: changedFields,
-        } as Prisma.InputJsonValue,
+        },
         status: 'success',
       },
     });

@@ -15,7 +15,7 @@ export class DurableProcessScanResultDto {
   policy_version!: string;
 
   @ApiProperty({ enum: [...FILE_SCAN_OUTCOMES] })
-  @IsIn(FILE_SCAN_OUTCOMES as unknown as string[])
+  @IsIn(FILE_SCAN_OUTCOMES)
   outcome!: FileScanOutcome;
 
   @ApiProperty({

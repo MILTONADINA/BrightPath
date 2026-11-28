@@ -14,6 +14,7 @@ import { universityAuthorizationContext } from './university-authorization-conte
 import { UniversityExamScheduleVersionService } from './university-exam-schedule-version.service';
 import { PublishScheduleVersionDto } from './dto/university-exam-schedule-version.dto';
 import { RequiresExamCapability } from './university-exam-capability.guard';
+import { UniversityExamScheduleVersionView } from './dto/university-exam-schedule-response.dto';
 
 /** FR-012 atomic publication of an immutable schedule version. */
 @ApiTags('University')
@@ -34,6 +35,7 @@ export class UniversityExamScheduleVersionController {
   })
   @ApiResponse({
     status: 201,
+    type: UniversityExamScheduleVersionView,
     description: 'Version published with pending notifications',
   })
   @ApiResponse({

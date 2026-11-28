@@ -75,15 +75,15 @@ export const ALUMNI_JOBS_COMMUNITY_PORTS = Symbol(
 
 export const UNCONFIGURED_ALUMNI_JOBS_COMMUNITY_PORTS: AlumniJobsCommunityPorts =
   {
-    flagEnabled: async () => false,
-    hasCapability: async () => false,
-    posterVerified: async () => false,
-    viewerAudience: async () => null,
-    viewerAlumniId: async () => null,
-    destinationHostPolicy: async () => null,
-    forumBinding: async () => null,
-    providerApproved: async () => false,
-    deliver: async () => 'INDETERMINATE',
+    flagEnabled: () => Promise.resolve(false),
+    hasCapability: () => Promise.resolve(false),
+    posterVerified: () => Promise.resolve(false),
+    viewerAudience: () => Promise.resolve(null),
+    viewerAlumniId: () => Promise.resolve(null),
+    destinationHostPolicy: () => Promise.resolve(null),
+    forumBinding: () => Promise.resolve(null),
+    providerApproved: () => Promise.resolve(false),
+    deliver: () => Promise.resolve('INDETERMINATE'),
   };
 
 export interface AlumniJcDeps {

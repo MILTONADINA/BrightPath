@@ -37,6 +37,11 @@ import {
 import { TertiaryDeferralReadService } from './tertiary-deferral-read.service';
 import { TertiaryDeferralService } from './tertiary-deferral.service';
 import { TertiaryReinstatementService } from './tertiary-reinstatement.service';
+import {
+  TertiaryDeferralDecisionView,
+  TertiaryDeferralReasonView,
+  TertiaryProgrammeStatusView,
+} from './dto/tertiary-progression-response.dto';
 
 /** Deferral and reinstatement decisions; ordinary status and the protected reason are separate reads. */
 @ApiTags('Tertiary')
@@ -60,6 +65,7 @@ export class TertiaryDeferralController {
     summary: 'Decide a deferral request (protected reason stored apart)',
   })
   @ApiCreatedResponse({
+    type: TertiaryDeferralDecisionView,
     description: 'Deferral decision recorded (or replayed)',
   })
   defer(
@@ -77,7 +83,10 @@ export class TertiaryDeferralController {
     summary:
       'Reinstate after revalidating the current programme, prerequisites and rules',
   })
-  @ApiCreatedResponse({ description: 'Reinstatement recorded (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryDeferralDecisionView,
+    description: 'Reinstatement recorded (or replayed)',
+  })
   @ApiResponse({
     status: 409,
     description: 'TERTIARY.REINSTATEMENT.REFUSED with the exact reasons',
@@ -95,7 +104,10 @@ export class TertiaryDeferralController {
   @ApiOperation({
     summary: 'Ordinary programme status: minimal deferral state only',
   })
-  @ApiOkResponse({ description: 'Minimal programme status' })
+  @ApiOkResponse({
+    type: TertiaryProgrammeStatusView,
+    description: 'Minimal programme status',
+  })
   status(
     @Req() req: RoleScopedRequest,
     @Param('learnerRef') learnerRef: string,
@@ -109,7 +121,10 @@ export class TertiaryDeferralController {
   @ApiOperation({
     summary: 'Protected deferral reason (separate grant; the read is audited)',
   })
-  @ApiOkResponse({ description: 'Protected reason' })
+  @ApiOkResponse({
+    type: TertiaryDeferralReasonView,
+    description: 'Protected reason',
+  })
   reason(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

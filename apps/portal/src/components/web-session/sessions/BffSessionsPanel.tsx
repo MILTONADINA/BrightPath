@@ -59,7 +59,7 @@ const SURFACE_LABEL: Record<BffSessionSurface, string | null> = {
 };
 
 /** Coarse, hour-granular wording; minutes are never shown. */
-export function coarseLastActive(hour: Date | null): string {
+function coarseLastActive(hour: Date | null): string {
   if (!hour) return "Last active time unknown";
   return `Last active around ${format(hour, "HH")}:00, ${format(hour, "d MMM yyyy")}`;
 }

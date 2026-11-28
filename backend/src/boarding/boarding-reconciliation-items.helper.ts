@@ -103,12 +103,14 @@ export function decodeReconciliationCursor(
 ): ReconciliationPosition | null {
   if (after === undefined || after === '') return null;
   if (after.length > 512) throw new BadRequestException(INVALID_CURSOR);
-  let parsed: { v?: unknown; s?: unknown; id?: unknown; x?: unknown };
+  let decoded: unknown;
   try {
-    parsed = JSON.parse(Buffer.from(after, 'base64url').toString('utf8'));
+    decoded = JSON.parse(Buffer.from(after, 'base64url').toString('utf8'));
   } catch {
     throw new BadRequestException(INVALID_CURSOR);
   }
+  const parsed: { v?: unknown; s?: unknown; id?: unknown; x?: unknown } | null =
+    typeof decoded === 'object' ? decoded : null;
   const source = SOURCE_ORDER.find((s) => SOURCE_TAG[s] === parsed?.s);
   if (
     typeof parsed !== 'object' ||

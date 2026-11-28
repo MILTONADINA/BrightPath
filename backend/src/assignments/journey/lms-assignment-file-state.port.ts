@@ -44,9 +44,7 @@ export class DisabledJourneyFileStatePort implements LmsJourneyFileStatePort {
   statesFor(
     query: JourneyFileStateQuery,
   ): Promise<Map<string, JourneyFileState>> {
-    return Promise.resolve(
-      new Map(query.fileIds.map((id) => [id, 'UNKNOWN' as JourneyFileState])),
-    );
+    return Promise.resolve(new Map(query.fileIds.map((id) => [id, 'UNKNOWN'])));
   }
 }
 

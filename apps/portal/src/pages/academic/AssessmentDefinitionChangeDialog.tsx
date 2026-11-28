@@ -33,7 +33,7 @@ import AssessmentDefinitionValueFields from './AssessmentDefinitionValueFields';
 import AssessmentStaleConflictDialog from './AssessmentStaleConflictDialog';
 import { useOnlineStatus } from './useOnlineStatus';
 
-export function inUseConfirmation(version: number): string {
+function inUseConfirmation(version: number): string {
   return `Grades exist. Saving creates version ${version + 1}; existing grades keep version ${version}.`;
 }
 

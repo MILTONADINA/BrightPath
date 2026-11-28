@@ -10,7 +10,7 @@ import {
   type AlumniDirectoryFilterField,
   type AlumniDirectoryFilters,
 } from '@/lib/api/alumni-directory';
-import { DIRECTORY_TARGET_SX, DIRECTORY_TEXT, directoryFieldLabel } from './directory-ui';
+import { DIRECTORY_TARGET_SX, DIRECTORY_TEXT, directoryFieldLabel } from './directory-ui.helpers';
 
 export interface DirectoryFilterChipsProps {
   allowed: readonly AlumniDirectoryFilterField[];

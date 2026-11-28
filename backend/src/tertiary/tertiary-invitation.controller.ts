@@ -33,6 +33,7 @@ import {
 import { TertiaryInvitationCloseService } from './tertiary-invitation-close.service';
 import { TertiaryInvitationDispatchService } from './tertiary-invitation-dispatch.service';
 import { TertiaryInvitationService } from './tertiary-invitation.service';
+import { TertiaryAlumniInvitationView } from './dto/tertiary-graduation-response.dto';
 
 /** Alumni invitation lifecycle: bounded purpose/recipient/channel, withdrawable before dispatch. */
 @ApiTags('Tertiary')
@@ -56,7 +57,10 @@ export class TertiaryInvitationController {
     summary:
       'Queue an alumni invitation under the approved purpose, recipient and channel',
   })
-  @ApiCreatedResponse({ description: 'Invitation queued (or replayed)' })
+  @ApiCreatedResponse({
+    type: TertiaryAlumniInvitationView,
+    description: 'Invitation queued (or replayed)',
+  })
   invite(@Req() req: RoleScopedRequest, @Body() dto: TertiaryInviteAlumniDto) {
     return this.invitations.invite(tertiaryActor(req), dto);
   }
@@ -66,7 +70,10 @@ export class TertiaryInvitationController {
   @Roles(...rolesForTertiaryCapability('tertiary.alumni.invite'))
   @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({ summary: 'Withdraw a queued invitation before dispatch' })
-  @ApiOkResponse({ description: 'Invitation withdrawn (or already withdrawn)' })
+  @ApiOkResponse({
+    type: TertiaryAlumniInvitationView,
+    description: 'Invitation withdrawn (or already withdrawn)',
+  })
   withdraw(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -82,7 +89,10 @@ export class TertiaryInvitationController {
   @ApiOperation({
     summary: 'Record that the invitation was declined (creates no grant)',
   })
-  @ApiOkResponse({ description: 'Invitation declined (or already declined)' })
+  @ApiOkResponse({
+    type: TertiaryAlumniInvitationView,
+    description: 'Invitation declined (or already declined)',
+  })
   decline(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -100,6 +110,7 @@ export class TertiaryInvitationController {
       'Dispatch a queued invitation; denied after withdrawal; replays send once',
   })
   @ApiOkResponse({
+    type: TertiaryAlumniInvitationView,
     description: 'Invitation dispatched (or already dispatched)',
   })
   @ApiResponse({

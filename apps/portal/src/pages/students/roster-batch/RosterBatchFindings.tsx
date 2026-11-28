@@ -11,7 +11,7 @@ function isStringKey(value: unknown): value is RosterBatchStringKey {
   return typeof value === 'string' && value in ROSTER_BATCH_STRINGS;
 }
 
-export function findingText(finding: RosterFinding, t: RosterBatchT): string {
+function findingText(finding: RosterFinding, t: RosterBatchT): string {
   const field = finding.vars.field;
   return t(finding.key, { ...finding.vars, ...(isStringKey(field) ? { field: t(field) } : {}) });
 }

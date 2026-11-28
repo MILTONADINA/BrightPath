@@ -8,7 +8,7 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { BFF_COPY, type BffSessionState } from "./bff-session-types";
+import { BFF_COPY } from "./bff-session-types";
 
 export type SessionNoticeKind =
   | "disabled"
@@ -26,13 +26,6 @@ const TITLES: Record<SessionNoticeKind, string> = {
   oauthDisabled: "Social sign-in is off",
   recoveryUnavailable: "Password recovery unavailable",
 };
-
-/** Map a session state to the notice it needs, if any. */
-export function noticeForState(state: BffSessionState): SessionNoticeKind | null {
-  if (state.kind === "reauth_required") return "reauth";
-  if (state.kind === "unavailable") return state.reason;
-  return null;
-}
 
 interface InlineProps {
   kind: SessionNoticeKind;

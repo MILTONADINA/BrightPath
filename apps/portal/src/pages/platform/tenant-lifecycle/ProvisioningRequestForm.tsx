@@ -21,19 +21,11 @@ export interface ProvisioningFormValues {
   legalAck: boolean;
 }
 
-export const EMPTY_PROVISIONING_FORM: ProvisioningFormValues = {
-  providerSubjectProof: '',
-  countryCode: '',
-  institutionType: '',
-  institutionName: '',
-  legalAck: false,
-};
-
 const COUNTRY = /^[A-Z]{2}$/;
 const INSTITUTION_TYPE = /^[a-z][a-z0-9_]{1,49}$/;
 
 /** UX pre-check mirroring the DTO; the backend stays authoritative. */
-export function provisioningFormComplete(values: ProvisioningFormValues): boolean {
+function provisioningFormComplete(values: ProvisioningFormValues): boolean {
   return (
     values.providerSubjectProof.length >= 16 &&
     values.providerSubjectProof.length <= 4096 &&

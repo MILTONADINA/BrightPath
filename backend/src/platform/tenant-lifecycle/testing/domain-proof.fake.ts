@@ -25,7 +25,7 @@ export class FakeDomainProof implements DomainProofPort {
     return this.configured;
   }
 
-  async issueChallenge(subject: DomainClaimSubject): Promise<DomainChallenge> {
+  issueChallenge(subject: DomainClaimSubject): Promise<DomainChallenge> {
     this.counter += 1;
     const issuedAt = this.clock();
     const challenge = {
@@ -34,10 +34,10 @@ export class FakeDomainProof implements DomainProofPort {
       expires_at: new Date(issuedAt.getTime() + CHALLENGE_TTL_MS),
     };
     this.issued.push({ ...subject, ...challenge });
-    return challenge;
+    return Promise.resolve(challenge);
   }
 
-  async observe(
+  observe(
     subject: DomainClaimSubject & { challengeRef: string },
   ): Promise<DomainProofObservation> {
     const record = this.issued.find(
@@ -55,12 +55,14 @@ export class FakeDomainProof implements DomainProofPort {
     };
     const override = this.nextObservation;
     this.nextObservation = null;
-    return { ...base, ...(override ?? {}) };
+    return Promise.resolve({ ...base, ...(override ?? {}) });
   }
 
-  async withdraw(
+  withdraw(
     subject: DomainClaimSubject & { challengeRef: string | null },
   ): Promise<void> {
     this.withdrawn.push(subject.claimId);
+
+    return Promise.resolve();
   }
 }

@@ -7,7 +7,6 @@
  * currencies. Read-only: acceptance, settlement and returns come only from
  * authenticated provider evidence, never from this screen.
  */
-import type { ReactElement } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
@@ -17,34 +16,17 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import HelpOutline from '@mui/icons-material/HelpOutline';
-import HourglassEmpty from '@mui/icons-material/HourglassEmpty';
-import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
-import SendOutlined from '@mui/icons-material/SendOutlined';
-import ThumbUpOutlined from '@mui/icons-material/ThumbUpOutlined';
-import UndoOutlined from '@mui/icons-material/UndoOutlined';
-import { usePayrollCopy, type PayrollCopyKey } from '../payrollCopy';
+import { usePayrollCopy } from '../payrollCopy';
 import { formatPayrollMoney, totalByCurrency } from '../payrollMoney';
 import type { PayrollPaymentSummary } from '../payrollTypes';
-import { PayrollEmpty, PayrollMoney, visuallyHidden } from './PayrollStates';
+import { PayrollEmpty, PayrollMoney } from './PayrollStates';
+import { visuallyHidden } from './PayrollStates.helpers';
+import { STATE_VIEW, paymentStateLabelKey } from './PayrollPaymentBoard.helpers';
 
-type ChipColor = 'default' | 'info' | 'success' | 'warning' | 'error';
-
-const STATE_VIEW: Record<string, { icon: ReactElement; color: ChipColor }> = {
-  INSTRUCTED: { icon: <SendOutlined fontSize="small" />, color: 'default' },
-  ACCEPTED: { icon: <ThumbUpOutlined fontSize="small" />, color: 'info' },
-  SETTLED: { icon: <CheckCircleOutlined fontSize="small" />, color: 'success' },
-  RETURNED: { icon: <UndoOutlined fontSize="small" />, color: 'warning' },
-  INDETERMINATE: { icon: <HourglassEmpty fontSize="small" />, color: 'warning' },
-  UNRESOLVED: { icon: <ReportProblemOutlined fontSize="small" />, color: 'error' },
-};
+export type ChipColor = 'default' | 'info' | 'success' | 'warning' | 'error';
 
 const UNKNOWN_VIEW = { icon: <HelpOutline fontSize="small" />, color: 'default' as ChipColor };
-
-export function paymentStateLabelKey(state: string): PayrollCopyKey {
-  return state in STATE_VIEW ? (`payroll.state.${state}` as PayrollCopyKey) : 'payroll.state.unknown';
-}
 
 export function PayrollPaymentStateChip({ state }: { state: string }) {
   const t = usePayrollCopy();

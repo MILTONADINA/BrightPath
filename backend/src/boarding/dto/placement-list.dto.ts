@@ -67,7 +67,7 @@ export class BoardingPlacementListQueryDto {
     enum: [...FILTERABLE_STATUSES],
   })
   @IsOptional()
-  @IsIn(FILTERABLE_STATUSES as unknown as string[])
+  @IsIn(FILTERABLE_STATUSES)
   status?: (typeof FILTERABLE_STATUSES)[number];
 }
 

@@ -80,15 +80,16 @@ export function makeFakePrisma(): FakePrisma {
     entry.updateMany.mockResolvedValue({ count: 1 });
     entry.createMany.mockResolvedValue({ count: 0 });
     entry.create.mockImplementation(
-      async ({ data }: { data: Record<string, unknown> }) => ({
-        id: `${model}-row`,
-        ...data,
-      }),
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: `${model}-row`,
+          ...data,
+        }),
     );
     fake[model] = entry;
   }
-  fake.$transaction = jest.fn(async (cb: (tx: FakePrisma) => unknown) =>
-    cb(fake),
+  fake.$transaction = jest.fn((cb: (tx: FakePrisma) => unknown) =>
+    Promise.resolve(cb(fake)),
   );
   fake.$queryRaw = jest.fn().mockResolvedValue([]);
   return fake;

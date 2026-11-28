@@ -4,18 +4,14 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../attendance/attendance-intent.helper';
-import {
-  TertiaryJoinWaitlistDto,
-  TertiaryReleasePlaceDto,
-} from './dto/tertiary-waitlist.dto';
+import { TertiaryReleasePlaceDto } from './dto/tertiary-waitlist.dto';
 import {
   nextWaitlistPosition,
   waitlistOfferCount,
 } from './tertiary-admission-rules.helper';
-import { addMinutes, loadCase } from './tertiary-case.helper';
+import { addMinutes } from './tertiary-case.helper';
 import {
   auditTertiary,
-  createIdempotent,
   intentConflict,
   intentMatches,
   stateConflict,

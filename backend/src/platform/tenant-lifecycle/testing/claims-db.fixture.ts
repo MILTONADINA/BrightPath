@@ -11,7 +11,10 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../../prisma/prisma.service';
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
+
+/** Range predicates compare strings, numbers or dates. */
+const rangeKey = (value: unknown) => value as string | number | Date;
 
 function p2002(target: string): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError(
@@ -28,9 +31,10 @@ function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, cond]) => {
     const value = row[key];
     if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
-      if ('in' in cond) return cond.in.includes(value);
+      if ('in' in cond) return (cond.in as unknown[]).includes(value);
       if ('not' in cond) return value !== cond.not;
-      if ('lte' in cond) return value !== null && value <= cond.lte;
+      if ('lte' in cond)
+        return value !== null && rangeKey(value) <= rangeKey(cond.lte);
     }
     return value === cond;
   });
@@ -39,7 +43,7 @@ function matches(row: Row, where: Row = {}): boolean {
 function applyData(row: Row, data: Row): void {
   for (const [key, value] of Object.entries(data)) {
     if (value && typeof value === 'object' && 'increment' in value) {
-      row[key] = (row[key] ?? 0) + value.increment;
+      row[key] = ((row[key] ?? 0) as number) + (value.increment as number);
     } else {
       row[key] = value;
     }
@@ -69,55 +73,67 @@ export function makeTable(rules: UniqueRule[] = [], defaults: Row = {}) {
   };
   return {
     rows,
-    findFirst: jest.fn(async ({ where }: Row) => {
+    findFirst: jest.fn(({ where }: { where?: Row }) => {
       const row = rows.find((r) => matches(r, where));
-      return row ? { ...row } : null;
+      return Promise.resolve(row ? { ...row } : null);
     }),
-    findUnique: jest.fn(async ({ where }: Row) => {
+    findUnique: jest.fn(({ where }: { where: Row }) => {
       const [first] = Object.values(where);
       const flat = first && typeof first === 'object' ? (first as Row) : where;
       const row = rows.find((r) => matches(r, flat));
-      return row ? { ...row } : null;
+      return Promise.resolve(row ? { ...row } : null);
     }),
-    create: jest.fn(async ({ data }: Row) => {
-      const row = {
-        id: nextId(),
-        created_at: new Date(),
-        ...defaults,
-        ...data,
-      };
-      check(row);
-      rows.push(row);
-      return { ...row };
-    }),
-    createMany: jest.fn(async ({ data }: Row) => {
-      for (const item of data as Row[]) {
-        const row = {
-          id: nextId(),
-          created_at: new Date(),
-          ...defaults,
-          ...item,
-        };
-        check(row);
-        rows.push(row);
-      }
-      return { count: (data as Row[]).length };
-    }),
-    updateMany: jest.fn(async ({ where, data }: Row) => {
-      const hits = rows.filter((r) => matches(r, where));
-      for (const row of hits) {
-        const next = { ...row };
-        applyData(next, data);
-        check(next, row);
-        Object.assign(row, next);
-      }
-      return { count: hits.length };
-    }),
+    // check() throws inside each executor, so a constraint clash rejects.
+    create: jest.fn(
+      ({ data }: { data: Row }) =>
+        new Promise<Row>((resolve) => {
+          const row = {
+            id: nextId(),
+            created_at: new Date(),
+            ...defaults,
+            ...data,
+          };
+          check(row);
+          rows.push(row);
+          resolve({ ...row });
+        }),
+    ),
+    createMany: jest.fn(
+      ({ data }: { data: Row[] }) =>
+        new Promise<{ count: number }>((resolve) => {
+          for (const item of data) {
+            const row = {
+              id: nextId(),
+              created_at: new Date(),
+              ...defaults,
+              ...item,
+            };
+            check(row);
+            rows.push(row);
+          }
+          resolve({ count: data.length });
+        }),
+    ),
+    updateMany: jest.fn(
+      ({ where, data }: { where?: Row; data: Row }) =>
+        new Promise<{ count: number }>((resolve) => {
+          const hits = rows.filter((r) => matches(r, where));
+          for (const row of hits) {
+            const next = { ...row };
+            applyData(next, data);
+            check(next, row);
+            Object.assign(row, next);
+          }
+          resolve({ count: hits.length });
+        }),
+    ),
   };
 }
 
 const live = (states: string[], field: string) => (row: Row) =>
-  states.includes(row.state) ? String(row[field]) : null;
+  typeof row.state === 'string' && states.includes(row.state)
+    ? String(row[field])
+    : null;
 
 /** `$transaction` serialized; unknown models throw (no hidden authority writes). */
 export function serialPrisma(models: Row): PrismaService {
@@ -169,7 +185,7 @@ export function makeClaimsDb() {
       },
       {
         name: 'tenant_domain_claims_proof_ref_key',
-        key: (r) => r.proof_ref ?? null,
+        key: (r) => (typeof r.proof_ref === 'string' ? r.proof_ref : null),
       },
     ],
     {
@@ -184,7 +200,7 @@ export function makeClaimsDb() {
   const events = makeTable([
     {
       name: 'tenant_claim_events_tenant_intent_key',
-      key: (r) => `${r.tenant_id}|${r.intent_id}`,
+      key: (r) => `${String(r.tenant_id)}|${String(r.intent_id)}`,
     },
   ]);
   const audits = makeTable();
@@ -193,7 +209,7 @@ export function makeClaimsDb() {
     tenant_domain_claims: domainClaims,
     tenant_claim_events: events,
     audit_logs: audits,
-    $executeRaw: jest.fn(async () => 1),
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
   };
   return {
     models,

@@ -28,6 +28,7 @@ import {
 import { AdmissionsIdempotencyKeyGuard } from './admissions-idempotency-key.guard';
 import { AdmissionsReviewService } from './admissions-review.service';
 import { RecordReviewDto } from './dto/record-review.dto';
+import { AdmissionsReviewView } from './dto/admissions-command-response.dto';
 
 /**
  * BP-APPLICATION-REVIEW-001 route. AdmissionsReleaseGuard runs first and denies
@@ -55,7 +56,11 @@ export class AdmissionsReviewController {
     summary: 'Record a conflict-checked application review (no decision)',
   })
   @ApiParam({ name: 'id', description: 'Application id', format: 'uuid' })
-  @ApiResponse({ status: 201, description: 'Review recorded' })
+  @ApiResponse({
+    status: 201,
+    type: AdmissionsReviewView,
+    description: 'Review recorded',
+  })
   @ApiResponse({
     status: 403,
     description:

@@ -44,9 +44,7 @@ export function ApiSyncIntentReplay() {
   return applyDecorators(
     ApiReplayPolicyByBody({
       field: SYNC_INTENT_REPLAY_FIELD,
-      operations: SYNC_INTENT_REPLAY_OPERATIONS as Readonly<
-        Record<string, ApiReplayPolicyInput>
-      >,
+      operations: SYNC_INTENT_REPLAY_OPERATIONS,
     }),
   );
 }

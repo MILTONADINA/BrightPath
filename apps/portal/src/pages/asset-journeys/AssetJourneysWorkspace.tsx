@@ -30,7 +30,7 @@ const MaintenancePanel = lazy(() => import("./aftercare/MaintenancePanel") as un
 const DisposalPanel = lazy(() => import("./aftercare/DisposalPanel") as unknown as PanelModule);
 const ReportsPanel = lazy(() => import("./aftercare/ReportsPanel") as unknown as PanelModule);
 
-export const ASJ_TABS = [
+const ASJ_TABS = [
   { key: "acquisitions", label: "Acquisitions" },
   { key: "assignments", label: "Assignments" },
   { key: "maintenance", label: "Maintenance" },

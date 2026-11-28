@@ -2,18 +2,15 @@ import { validate } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AdmissionsCapability } from '../common/capabilities/admissions.capabilities';
-import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { later } from './testing/admissions-later';
 import {
   AdmissionsCapabilityGrantSource,
   AdmissionsSchoolScope,
-  NoAdmissionsCapabilityGrants,
 } from './admissions-school-scope.helper';
 import {
   AdmissionsRespondentAuthorityPort,
-  NoAdmissionsRespondentAuthority,
   RespondentAuthorityBasis,
 } from './admissions-respondent-authority';
 import { AdmissionsOfferResponseService } from './admissions-offer-response.service';
@@ -235,16 +232,13 @@ function createDb(seed: Partial<Tables> = {}, hooks: Hooks = {}) {
 
 // ---- Fixtures ----
 const TENANT = '10000000-0000-0000-0000-00000000f007';
-const OTHER_TENANT = '10000000-0000-0000-0000-00000000f008';
 const SCHOOL = '20000000-0000-0000-0000-00000000f007';
-const OTHER_SCHOOL = '20000000-0000-0000-0000-00000000f008';
 const APPLICATION = '30000000-0000-0000-0000-00000000f007';
 const DECISION = '60000000-0000-0000-0000-00000000f007';
 const OFFER = '70000000-0000-0000-0000-00000000f007';
 const APPLICANT = '50000000-0000-0000-0000-0000000000a1';
 const REPRESENTATIVE = '50000000-0000-0000-0000-0000000000a2';
 const GUARDIAN = '50000000-0000-0000-0000-0000000000b1';
-const PAYER = '50000000-0000-0000-0000-0000000000b2';
 const REGISTRAR = '50000000-0000-0000-0000-0000000000c1';
 const NOW = new Date('2026-11-12T09:00:00.000Z');
 const FUTURE = new Date('2099-12-31T00:00:00.000Z');

@@ -22,14 +22,15 @@ import {
   type GradeVersionView,
 } from '@/lib/api/academic-publication/grade-publication';
 import { describeLifecycleError } from './lifecycle-errors';
-import { formatGradeValue, GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
+import { GradeStateChip, LifecycleErrorAlert } from './LifecycleAlerts';
+import { formatGradeValue } from './LifecycleAlerts.helpers';
 import { PublishGradeDialog } from './PublishGradeDialog';
 import { CorrectGradeDialog } from './CorrectGradeDialog';
 import { WithdrawGradeDialog } from './WithdrawGradeDialog';
 
 export const HISTORY_PAGE_SIZE = 25;
 
-export const gradeHistoryKey = (assessmentId: string, learnerId: string) =>
+const gradeHistoryKey = (assessmentId: string, learnerId: string) =>
   ['academic-publication', 'history', assessmentId, learnerId] as const;
 
 interface Props {

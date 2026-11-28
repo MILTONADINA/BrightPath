@@ -21,6 +21,7 @@ import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { IssueResearchResultDto } from './dto/university-research-result.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityResearchResultView } from './dto/university-research-examination-response.dto';
 
 /**
  * UniversityResearchResultController - FR-016 / US-77.9. The graduate board
@@ -44,6 +45,7 @@ export class UniversityResearchResultController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 201,
+    type: UniversityResearchResultView,
     description:
       'Result version recorded; the award stays pending unless the graduation rule consumes it',
   })

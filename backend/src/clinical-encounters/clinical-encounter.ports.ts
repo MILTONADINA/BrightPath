@@ -33,15 +33,15 @@ export interface ClinicalAuthorityPort {
 /** Fail closed: no consent source is configured, so no correction is consented. */
 @Injectable()
 export class UnconfiguredClinicalConsent implements ClinicalConsentPort {
-  async assentForCorrection(): Promise<boolean> {
-    return false;
+  assentForCorrection(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }
 
 /** Fail closed: no clinical authority policy is configured, so no actor holds it. */
 @Injectable()
 export class UnconfiguredClinicalAuthority implements ClinicalAuthorityPort {
-  async hasEncounterCorrectionAuthority(): Promise<boolean> {
-    return false;
+  hasEncounterCorrectionAuthority(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }

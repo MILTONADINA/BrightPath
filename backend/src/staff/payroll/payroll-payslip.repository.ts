@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import type { payroll_payslips } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { canonicalJson, payrollDigest } from './payroll-digest';
 import type { PayrollPayslip } from './payroll-documents';
@@ -23,9 +24,21 @@ export interface PayrollPayslipRecord {
   seq: bigint;
 }
 
-type Row = Record<string, any>;
+/** The payslip columns a record reads; the clock and sequence may be absent in a fake. */
+type PayslipRow = Pick<
+  payroll_payslips,
+  | 'id'
+  | 'run_id'
+  | 'run_version'
+  | 'employee_id'
+  | 'user_id'
+  | 'currency'
+  | 'calculation_digest'
+  | 'content_digest'
+> &
+  Partial<Pick<payroll_payslips, 'issued_at' | 'seq'>>;
 
-function recordOf(row: Row): PayrollPayslipRecord {
+function recordOf(row: PayslipRow): PayrollPayslipRecord {
   return {
     payslipId: row.id,
     runId: row.run_id,

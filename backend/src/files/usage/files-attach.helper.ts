@@ -60,7 +60,7 @@ export async function findIntentReplay(
   caller: FilesUseCaller,
   dto: DurableProcessAttachFileDto,
 ): Promise<AttachmentRow | null> {
-  const prior = (await prisma.file_attachments.findFirst({
+  const prior: AttachmentRow | null = await prisma.file_attachments.findFirst({
     where: {
       tenant_id: object.tenant_id,
       organization_id: object.organization_id,
@@ -76,7 +76,7 @@ export async function findIntentReplay(
       revoked_at: true,
       created_at: true,
     },
-  })) as AttachmentRow | null;
+  });
   if (!prior) return null;
   const identical =
     prior.object_id === object.id &&

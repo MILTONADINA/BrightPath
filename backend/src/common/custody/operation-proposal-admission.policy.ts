@@ -22,6 +22,7 @@ import {
   EvidenceRequirement,
   evaluateEvidenceGate,
 } from './evidence-gate.policy';
+import { isReadonlyArray } from '../readonly-array.helper';
 
 export type OperationDomain = 'ACTIVITY' | 'CLINIC' | 'LIBRARY' | 'BOARDING';
 
@@ -68,7 +69,8 @@ export interface SiblingEffect {
 
 export interface OperationProposal {
   operationId: string;
-  domain: OperationDomain | string;
+  /** Untrusted input: admitted only when it is one of OPERATION_DOMAINS. */
+  domain: string;
   actors: readonly ProposalActor[];
   privacyPartition: PrivacyPartition | null;
   adverseTransitions: readonly string[];
@@ -114,7 +116,7 @@ const blank = (v: unknown): boolean => typeof v !== 'string' || v.trim() === '';
 
 function actorsComplete(actors: readonly ProposalActor[]): boolean {
   return (
-    Array.isArray(actors) &&
+    isReadonlyArray(actors) &&
     actors.length > 0 &&
     actors.every((a) => !blank(a?.role) && !blank(a?.capability))
   );

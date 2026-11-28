@@ -42,7 +42,7 @@ const ANNOUNCE: Record<TopicModerationAction, string> = {
 };
 
 /** Moderation actions offered now: server capability AND current state. */
-export function topicModerationActions(topic: LmsTopicRead): TopicModerationAction[] {
+function topicModerationActions(topic: LmsTopicRead): TopicModerationAction[] {
   const out: TopicModerationAction[] = [];
   if (topic.capabilities.can_pin) out.push(topic.pin_state === "pinned" ? "unpin" : "pin");
   if (topic.capabilities.can_lock) out.push(topic.lock_state === "locked" ? "unlock" : "lock");

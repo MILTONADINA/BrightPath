@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * BPB-LMS-QUIZ-MODEL acceptance world for the Test Coverage Map anchors
  * (D3 server primitives, D4 joined journey, D5 acceptance).
@@ -111,7 +110,20 @@ const DEFAULTS: Record<string, Record<string, unknown>> = {
   lms_quiz_audit_events: { purpose: null },
 };
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
+
+/** The subset of Prisma read arguments the fake models. */
+interface FindArgs {
+  where?: Row;
+  orderBy?: Row | Row[];
+  distinct?: string[];
+  select?: Row;
+  take?: number;
+}
+
+/** Sort columns in the quiz tables are numbers, strings or dates. */
+const sortKey = (value: unknown) =>
+  (value instanceof Date ? value.getTime() : value) as number | string;
 
 function matches(row: Row, where: Row | undefined): boolean {
   for (const [field, expected] of Object.entries(where ?? {})) {
@@ -140,8 +152,8 @@ function sortRows(rows: Row[], orderBy: Row | Row[] | undefined): Row[] {
   ).flatMap((o) => Object.entries(o));
   return [...rows].sort((a, b) => {
     for (const [field, dir] of keys) {
-      const av = a[field] instanceof Date ? a[field].getTime() : a[field];
-      const bv = b[field] instanceof Date ? b[field].getTime() : b[field];
+      const av = sortKey(a[field]);
+      const bv = sortKey(b[field]);
       if (av === bv) continue;
       const cmp = av < bv ? -1 : 1;
       return dir === 'desc' ? -cmp : cmp;
@@ -168,13 +180,13 @@ export class QuizWorld {
     string,
     Array<{ subjectId: string; parentClassId: string }>
   > = {};
-  readonly prisma: any;
+  readonly prisma: PrismaService;
   private seq = 0x1000;
   private chain: Promise<unknown> = Promise.resolve();
   private readonly spy: jest.SpyInstance;
 
   constructor() {
-    const prisma: any = {};
+    const prisma: Row = {};
     const names = [
       'profiles',
       'classes',
@@ -189,7 +201,7 @@ export class QuizWorld {
       this.tables[name] = [];
       prisma[name] = this.delegate(name);
     }
-    prisma.$transaction = (fn: (tx: any) => Promise<unknown>) => {
+    prisma.$transaction = (fn: (tx: Row) => Promise<unknown>) => {
       const run = this.chain.then(async () => {
         const snapshot = this.snapshot();
         try {
@@ -202,13 +214,11 @@ export class QuizWorld {
       this.chain = run.catch(() => undefined);
       return run;
     };
-    this.prisma = prisma;
+    this.prisma = prisma as never;
     this.spy = jest
       .spyOn(teacherAssignments, 'loadEffectiveTeachingAssignments')
-      .mockImplementation(
-        (async (_p: unknown, _t: string, userId: string) =>
-          this.assignments[userId] ?? []) as never,
-      );
+      .mockImplementation(((_p: unknown, _t: string, userId: string) =>
+        Promise.resolve(this.assignments[userId] ?? [])) as never);
     this.seedSchool();
   }
 
@@ -240,7 +250,7 @@ export class QuizWorld {
 
   private delegate(name: string) {
     const log = (op: string) => this.calls.push({ table: name, op });
-    const find = (args: Row = {}) => {
+    const find = (args: FindArgs = {}) => {
       let rows = sortRows(
         this.tables[name].filter((r) => matches(r, args.where)),
         args.orderBy,
@@ -248,7 +258,7 @@ export class QuizWorld {
       if (args.distinct) {
         const seen = new Set<string>();
         rows = rows.filter((r) => {
-          const key = (args.distinct as string[]).map((f) => r[f]).join('|');
+          const key = (args.distinct ?? []).map((f) => r[f]).join('|');
           if (seen.has(key)) return false;
           seen.add(key);
           return true;
@@ -260,7 +270,7 @@ export class QuizWorld {
       const project = (r: Row): Row =>
         args.select
           ? Object.fromEntries(
-              Object.entries(args.select as Row)
+              Object.entries(args.select)
                 .filter(([, picked]) => picked)
                 .map(([field]) => [field, r[field]]),
             )
@@ -271,17 +281,15 @@ export class QuizWorld {
       if (APPEND_ONLY.has(name)) throw new Error(`${name} is append-only`);
     };
     return {
-      findFirst: async (args?: Row) => (
-        log('findFirst'),
-        find(args)[0] ?? null
-      ),
-      findUnique: async (args?: Row) => (
-        log('findUnique'),
-        find(args)[0] ?? null
-      ),
-      findMany: async (args?: Row) => (log('findMany'), find(args)),
-      count: async (args?: Row) => (log('count'), find(args).length),
-      create: async ({ data }: Row) => {
+      findFirst: (args?: FindArgs) =>
+        Promise.resolve((log('findFirst'), find(args)[0] ?? null)),
+      findUnique: (args?: FindArgs) =>
+        Promise.resolve((log('findUnique'), find(args)[0] ?? null)),
+      findMany: (args?: FindArgs) =>
+        Promise.resolve((log('findMany'), find(args))),
+      count: (args?: FindArgs) =>
+        Promise.resolve((log('count'), find(args).length)),
+      create: ({ data }: { data: Row }) => {
         log('create');
         const now = new Date();
         const row: Row = {
@@ -293,33 +301,43 @@ export class QuizWorld {
         };
         for (const key of UNIQUE_KEYS[name] ?? []) {
           if (this.tables[name].some((r) => key.every((f) => r[f] === row[f])))
-            throw uniqueViolation();
+            return Promise.reject(uniqueViolation());
         }
         this.tables[name].push(row);
-        return { ...row };
+        return Promise.resolve({ ...row });
       },
-      updateMany: async ({ where, data }: Row) => {
-        log('updateMany');
-        assertMutable();
-        const hits = this.tables[name].filter((r) => matches(r, where));
-        for (const row of hits) {
-          for (const [field, value] of Object.entries(data as Row)) {
-            row[field] =
-              value && typeof value === 'object' && 'increment' in value
-                ? row[field] + value.increment
-                : value;
+      // assertMutable() throws inside each executor, so a refusal rejects.
+      updateMany: ({ where, data }: { where?: Row; data: Row }) =>
+        new Promise<{ count: number }>((resolve) => {
+          log('updateMany');
+          assertMutable();
+          const hits = this.tables[name].filter((r) => matches(r, where));
+          for (const row of hits) {
+            for (const [field, value] of Object.entries(data)) {
+              row[field] =
+                value && typeof value === 'object' && 'increment' in value
+                  ? (row[field] as number) + (value.increment as number)
+                  : value;
+            }
           }
-        }
-        return { count: hits.length };
-      },
-      update: async () => (log('update'), assertMutable(), null),
-      delete: async () => (log('delete'), assertMutable(), null),
-      deleteMany: async () => (
-        log('deleteMany'),
-        assertMutable(),
-        { count: 0 }
-      ),
-      upsert: async () => (log('upsert'), assertMutable(), null),
+          resolve({ count: hits.length });
+        }),
+      update: () =>
+        new Promise<null>((resolve) =>
+          resolve((log('update'), assertMutable(), null)),
+        ),
+      delete: () =>
+        new Promise<null>((resolve) =>
+          resolve((log('delete'), assertMutable(), null)),
+        ),
+      deleteMany: () =>
+        new Promise<{ count: number }>((resolve) =>
+          resolve((log('deleteMany'), assertMutable(), { count: 0 })),
+        ),
+      upsert: () =>
+        new Promise<null>((resolve) =>
+          resolve((log('upsert'), assertMutable(), null)),
+        ),
     };
   }
 
@@ -385,65 +403,77 @@ export class QuizWorld {
   ports() {
     return {
       grants: {
-        grantedOrganizationId: async (
+        grantedOrganizationId: (
           _t: string,
           user: string,
           capability: LmsQuizCapability,
-        ) => this.grants[user]?.[capability] ?? null,
+        ) => Promise.resolve(this.grants[user]?.[capability] ?? null),
       },
       versions: {
-        creatorAssignmentVersion: async (
-          _t: string,
-          _o: string,
-          user: string,
-        ) => this.creatorVersions[user] ?? null,
-        learnerRelationshipVersion: async (
-          _t: string,
-          _o: string,
-          student: string,
-        ) => this.learnerVersions[student] ?? null,
+        creatorAssignmentVersion: (_t: string, _o: string, user: string) =>
+          Promise.resolve(this.creatorVersions[user] ?? null),
+        learnerRelationshipVersion: (_t: string, _o: string, student: string) =>
+          Promise.resolve(this.learnerVersions[student] ?? null),
       },
     };
   }
 
   learner(): Promise<LearnerScope> {
-    return resolveLearner(this.prisma as PrismaService, USER_LEARNER);
+    return resolveLearner(this.prisma, USER_LEARNER);
   }
 }
 
 // ---------------------------------------------------------------- drivers
 
+/** Each driver answers with what the real controller route returns. */
+type Answer<T extends (...args: never[]) => unknown> = ReturnType<T>;
+type Model = LmsQuizModelController;
+type Keys = LmsQuizKeysController;
+type Attempts = LmsQuizAttemptsController;
+
 export interface QuizDriver {
   layer: 'service' | 'controller';
-  create(user: string, body: Row): Promise<any>;
-  bindPolicy(user: string, quizId: string, body: Row): Promise<any>;
-  addQuestion(user: string, quizId: string, body: Row): Promise<any>;
-  reorder(user: string, quizId: string, body: Row): Promise<any>;
+  create(user: string, body: object): Answer<Model['create']>;
+  bindPolicy(
+    user: string,
+    quizId: string,
+    body: object,
+  ): Answer<Model['bindPolicy']>;
+  addQuestion(
+    user: string,
+    quizId: string,
+    body: object,
+  ): Answer<Model['addQuestion']>;
+  reorder(user: string, quizId: string, body: object): Answer<Model['reorder']>;
   writeKey(
     user: string,
     quizId: string,
     questionId: string,
-    body: Row,
-  ): Promise<any>;
+    body: object,
+  ): Answer<Keys['write']>;
   readKey(
     user: string,
     quizId: string,
     questionId: string,
     purpose: string,
-  ): Promise<any>;
-  allocate(user: string, quizId: string, body: Row): Promise<any>;
+  ): Answer<Keys['read']>;
+  allocate(
+    user: string,
+    quizId: string,
+    body: object,
+  ): Answer<Attempts['allocate']>;
   saveAnswer(
     user: string,
     attemptId: string,
     questionId: string,
-    body: Row,
-  ): Promise<any>;
-  getAttempt(user: string, attemptId: string): Promise<any>;
+    body: object,
+  ): Answer<Attempts['save']>;
+  getAttempt(user: string, attemptId: string): Answer<Attempts['get']>;
 }
 
 function services(world: QuizWorld) {
   const { grants, versions } = world.ports();
-  const prisma = world.prisma as PrismaService;
+  const prisma = world.prisma;
   return {
     authoring: new LmsQuizAuthoringService(prisma, grants, versions),
     questions: new LmsQuizQuestionsService(prisma, grants, versions),
@@ -640,7 +670,7 @@ export async function createDraft(
     class_id: CLASS_7A,
     subject_id: SUBJECT_X,
   });
-  return quiz.id as string;
+  return quiz.id;
 }
 
 export async function addKeyedQuestion(
@@ -663,38 +693,45 @@ export async function addKeyedQuestion(
     ...(q.key ? { key_payload: q.key } : {}),
     ...(q.rubric_ref ? { rubric_ref: q.rubric_ref } : {}),
   });
-  return added.id as string;
+  return added.id;
 }
 
 /**
  * Publication itself belongs to BPB-LMS-QUIZ-JOURNEY (no route in this
  * feature); it reuses the real createQuizVersion primitive, which this does.
  */
-export async function publishQuiz(
+export function publishQuiz(
   world: QuizWorld,
   quizId: string,
   creatorAuthorityCurrent = true,
 ) {
   const scope = { tenantId: T, organizationId: X, userId: USER_TEACHER };
-  return world.prisma.$transaction(async (tx: any) => {
-    const version = await createQuizVersion(
-      tx,
-      scope,
-      quizId,
-      (current) =>
-        current.map((q) => ({
-          question_id: q.id,
-          question_version: q.version_no,
-        })),
-      world.nextId(),
-      creatorAuthorityCurrent,
-    );
-    await tx.lms_quizzes.updateMany({
-      where: { id: quizId, tenant_id: T, organization_id: X, status: 'DRAFT' },
-      data: { status: 'PUBLISHED', row_version: { increment: 1 } },
-    });
-    return version;
-  });
+  return Promise.resolve(
+    world.prisma.$transaction(async (tx) => {
+      const version = await createQuizVersion(
+        tx,
+        scope,
+        quizId,
+        (current) =>
+          current.map((q) => ({
+            question_id: q.id,
+            question_version: q.version_no,
+          })),
+        world.nextId(),
+        creatorAuthorityCurrent,
+      );
+      await tx.lms_quizzes.updateMany({
+        where: {
+          id: quizId,
+          tenant_id: T,
+          organization_id: X,
+          status: 'DRAFT',
+        },
+        data: { status: 'PUBLISHED', row_version: { increment: 1 } },
+      });
+      return version;
+    }),
+  );
 }
 
 /** A published quiz with the given questions, keys and policy. */
@@ -713,7 +750,7 @@ export async function publishedQuiz(
   return { quizId, questionIds, version };
 }
 
-export async function errorOf(promise: Promise<unknown>): Promise<any> {
+export async function errorOf(promise: Promise<unknown>): Promise<unknown> {
   try {
     await promise;
   } catch (error) {
@@ -722,15 +759,30 @@ export async function errorOf(promise: Promise<unknown>): Promise<any> {
   throw new Error('expected a refusal');
 }
 
-/** Code of a DomainException, or the registered code of a Nest HTTP exception. */
-export function codeOf(error: any): string {
-  if (error?.code) return error.code;
-  const response = error?.getResponse?.();
-  return (
-    response?.code ?? response?.error?.code ?? `HTTP_${error?.getStatus?.()}`
-  );
+/** The fields a DomainException or a Nest HTTP exception exposes. */
+interface Refusal {
+  code?: string;
+  details?: Row;
+  getResponse?: () => {
+    code?: string;
+    error?: { code?: string };
+    details?: Row;
+  };
+  getStatus?: () => number;
 }
 
-export function detailsOf(error: any): Row {
-  return error?.details ?? error?.getResponse?.()?.details ?? {};
+const refusal = (error: unknown): Refusal =>
+  typeof error === 'object' && error !== null ? error : {};
+
+/** Code of a DomainException, or the registered code of a Nest HTTP exception. */
+export function codeOf(error: unknown): string {
+  const e = refusal(error);
+  if (e.code) return e.code;
+  const response = e.getResponse?.();
+  return response?.code ?? response?.error?.code ?? `HTTP_${e.getStatus?.()}`;
+}
+
+export function detailsOf(error: unknown): Row {
+  const e = refusal(error);
+  return e.details ?? e.getResponse?.()?.details ?? {};
 }

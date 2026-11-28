@@ -35,7 +35,8 @@ import {
 } from './ActivityPanelStates';
 import ResultCorrectionDialog from './ResultCorrectionDialog';
 import ResultRecordForm from './ResultRecordForm';
-import { CursorPager, useCursorList } from './useCursorList';
+import { CursorPager } from './useCursorList';
+import { useCursorList } from './useCursorList.helpers';
 
 interface Props {
   eventId?: string | null;

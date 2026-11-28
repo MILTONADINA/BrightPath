@@ -102,13 +102,8 @@ export function applyFieldAllowlist(
   return { kept, denied, withdrawn: collectionWithdrawn };
 }
 
-const SUPPORT_CUE_STATES = [
-  'SUGGESTED',
-  'UNDER_REVIEW',
-  'CONFIRMED_BY_HUMAN',
-  'DISMISSED',
-] as const;
-export type SupportCueState = (typeof SUPPORT_CUE_STATES)[number];
+export type SupportCueState =
+  'SUGGESTED' | 'UNDER_REVIEW' | 'CONFIRMED_BY_HUMAN' | 'DISMISSED';
 
 export const REVIEW_OUTCOMES = ['CONFIRM', 'DISMISS', 'NEEDS_INFO'] as const;
 export type ReviewOutcome = (typeof REVIEW_OUTCOMES)[number];

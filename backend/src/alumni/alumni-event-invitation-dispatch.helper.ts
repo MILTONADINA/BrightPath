@@ -381,7 +381,7 @@ export async function dispatchEventInvitations(
       code: ErrorCode.ALUMNI_EVENT_PUBLICATION_INVALID,
     });
   }
-  const audience = new Set(derived!);
+  const audience = new Set(derived);
 
   if (!(await reserveIntent(deps, actor, body.intent_id, digest))) {
     return projection(deps, actor, publication);

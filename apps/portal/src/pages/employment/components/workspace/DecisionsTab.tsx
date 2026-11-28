@@ -7,7 +7,8 @@ import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import { DeniedState } from '../PageStates';
 import { DecisionCommitPanel } from './DecisionCommitPanel';
-import { RecordListTab, field, humanize } from './RecordListTab';
+import { RecordListTab } from './RecordListTab';
+import { field, humanize } from './RecordListTab.helpers';
 import { dateOf, type CaseWorkspace, type Section } from './workspaceModel';
 
 export function DecisionsTab({

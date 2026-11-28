@@ -8,7 +8,8 @@ import {
   decideDisposal,
   type DisposalApprovalRecord,
 } from '@/lib/api/asset-journeys-aftercare';
-import { MutationOutcome, useStableIntent } from './AftercareStates';
+import { MutationOutcome } from './AftercareStates';
+import { useStableIntent } from './AftercareStates.helpers';
 import type { DisposalContext } from './disposal-context';
 
 export function DisposalApprovalStep({

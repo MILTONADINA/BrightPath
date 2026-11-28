@@ -151,7 +151,7 @@ export async function buildReviewerPacket(
           ...item,
           // No verification fact means not verified. Receipt never implies it.
           verification_state: latestVerification.get(item.id) ?? null,
-        } as Row,
+        },
         fields.evidence_item,
       ),
     ),

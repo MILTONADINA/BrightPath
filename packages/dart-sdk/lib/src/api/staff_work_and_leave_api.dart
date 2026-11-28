@@ -15,6 +15,7 @@ import 'package:brightpath_api/src/model/work_leave_assessment_appeal_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_assessment_controller_appeal201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_assessment_controller_publish_criteria201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_assessment_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/work_leave_assessment_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_assessment_controller_respond201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_assessment_response_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_card_observation_dto.dart';
@@ -23,6 +24,9 @@ import 'package:brightpath_api/src/model/work_leave_correct_timesheet_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_draft_schedule_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_emergency_record_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_intent_dto.dart';
+import 'package:brightpath_api/src/model/work_leave_leave_admin_controller_accrue201_response.dart';
+import 'package:brightpath_api/src/model/work_leave_leave_admin_controller_publish_policy201_response.dart';
+import 'package:brightpath_api/src/model/work_leave_leave_admin_controller_record_emergency201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_manual_observation_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_notice_acknowledgement_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_payroll_time_input_dto.dart';
@@ -35,11 +39,15 @@ import 'package:brightpath_api/src/model/work_leave_record_assessment_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_record_relationship_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_restricted_observation_dto.dart';
 import 'package:brightpath_api/src/model/work_leave_terms_controller_acknowledge201_response.dart';
+import 'package:brightpath_api/src/model/work_leave_terms_controller_change_terms201_response.dart';
+import 'package:brightpath_api/src/model/work_leave_terms_controller_draft_schedule201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_terms_controller_list_terms200_response.dart';
-import 'package:brightpath_api/src/model/work_leave_terms_controller_publish_schedule200_response.dart';
+import 'package:brightpath_api/src/model/work_leave_terms_controller_record_relationship201_response.dart';
 import 'package:brightpath_api/src/model/work_leave_time_controller_capabilities200_response.dart';
 import 'package:brightpath_api/src/model/work_leave_time_controller_days200_response.dart';
 import 'package:brightpath_api/src/model/work_leave_time_controller_manual201_response.dart';
+import 'package:brightpath_api/src/model/work_leave_timesheet_controller_admit201_response.dart';
+import 'package:brightpath_api/src/model/work_leave_timesheet_controller_approve200_response.dart';
 import 'package:brightpath_api/src/model/work_leave_timesheet_controller_prepare201_response.dart';
 
 class StaffWorkAndLeaveApi {
@@ -348,9 +356,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveAssessmentControllerRecord201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveAssessmentControllerRecord({
+  Future<Response<WorkLeaveAssessmentControllerRecord201Response>>
+  workLeaveAssessmentControllerRecord({
     required WorkLeaveRecordAssessmentDto workLeaveRecordAssessmentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -399,7 +408,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveAssessmentControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveAssessmentControllerRecord201Response,
+              ),
+            ) as WorkLeaveAssessmentControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveAssessmentControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Employee response or accommodation request on an exact version
@@ -519,9 +559,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveLeaveAdminControllerAccrue201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveLeaveAdminControllerAccrue({
+  Future<Response<WorkLeaveLeaveAdminControllerAccrue201Response>>
+  workLeaveLeaveAdminControllerAccrue({
     required WorkLeaveAccrualDto workLeaveAccrualDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -570,7 +611,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveLeaveAdminControllerAccrue201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveLeaveAdminControllerAccrue201Response,
+              ),
+            ) as WorkLeaveLeaveAdminControllerAccrue201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveLeaveAdminControllerAccrue201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Publish the school-signed leave policy version (no code defaults)
@@ -585,9 +657,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveLeaveAdminControllerPublishPolicy201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveLeaveAdminControllerPublishPolicy({
+  Future<Response<WorkLeaveLeaveAdminControllerPublishPolicy201Response>>
+  workLeaveLeaveAdminControllerPublishPolicy({
     required WorkLeavePublishLeavePolicyDto workLeavePublishLeavePolicyDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -636,7 +709,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveLeaveAdminControllerPublishPolicy201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveLeaveAdminControllerPublishPolicy201Response,
+              ),
+            ) as WorkLeaveLeaveAdminControllerPublishPolicy201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveLeaveAdminControllerPublishPolicy201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Reconcile an emergency record to its leave request exactly once
@@ -652,9 +756,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveLeaveAdminControllerRecordEmergency201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveLeaveAdminControllerReconcile({
+  Future<Response<WorkLeaveLeaveAdminControllerRecordEmergency201Response>>
+  workLeaveLeaveAdminControllerReconcile({
     required String id,
     required WorkLeaveReconcileEmergencyDto workLeaveReconcileEmergencyDto,
     CancelToken? cancelToken,
@@ -714,7 +819,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveLeaveAdminControllerRecordEmergency201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveLeaveAdminControllerRecordEmergency201Response,
+              ),
+            ) as WorkLeaveLeaveAdminControllerRecordEmergency201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveLeaveAdminControllerRecordEmergency201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Record manual emergency leave (minimum identity) during an outage
@@ -729,9 +865,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveLeaveAdminControllerRecordEmergency201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveLeaveAdminControllerRecordEmergency({
+  Future<Response<WorkLeaveLeaveAdminControllerRecordEmergency201Response>>
+  workLeaveLeaveAdminControllerRecordEmergency({
     required WorkLeaveEmergencyRecordDto workLeaveEmergencyRecordDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -780,7 +917,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveLeaveAdminControllerRecordEmergency201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveLeaveAdminControllerRecordEmergency201Response,
+              ),
+            ) as WorkLeaveLeaveAdminControllerRecordEmergency201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveLeaveAdminControllerRecordEmergency201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Bind employee notice or acceptance to the exact version (FR-001)
@@ -920,9 +1088,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTermsControllerChangeTerms201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTermsControllerChangeTerms({
+  Future<Response<WorkLeaveTermsControllerChangeTerms201Response>>
+  workLeaveTermsControllerChangeTerms({
     required String id,
     required WorkLeaveChangeTermsDto workLeaveChangeTermsDto,
     CancelToken? cancelToken,
@@ -977,7 +1146,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTermsControllerChangeTerms201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTermsControllerChangeTerms201Response,
+              ),
+            ) as WorkLeaveTermsControllerChangeTerms201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTermsControllerChangeTerms201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Draft a work schedule version; planned work only (FR-003)
@@ -992,9 +1192,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTermsControllerDraftSchedule201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTermsControllerDraftSchedule({
+  Future<Response<WorkLeaveTermsControllerDraftSchedule201Response>>
+  workLeaveTermsControllerDraftSchedule({
     required WorkLeaveDraftScheduleDto workLeaveDraftScheduleDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1043,7 +1244,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTermsControllerDraftSchedule201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTermsControllerDraftSchedule201Response,
+              ),
+            ) as WorkLeaveTermsControllerDraftSchedule201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTermsControllerDraftSchedule201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Read term version history (keyset, &lt;&#x3D; 100)
@@ -1163,9 +1395,9 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [WorkLeaveTermsControllerPublishSchedule200Response] as data
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTermsControllerDraftSchedule201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<WorkLeaveTermsControllerPublishSchedule200Response>>
+  Future<Response<WorkLeaveTermsControllerDraftSchedule201Response>>
   workLeaveTermsControllerPublishSchedule({
     required String id,
     required WorkLeaveIntentDto workLeaveIntentDto,
@@ -1221,7 +1453,7 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    WorkLeaveTermsControllerPublishSchedule200Response? _responseData;
+    WorkLeaveTermsControllerDraftSchedule201Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1230,9 +1462,9 @@ class StaffWorkAndLeaveApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                WorkLeaveTermsControllerPublishSchedule200Response,
+                WorkLeaveTermsControllerDraftSchedule201Response,
               ),
-            ) as WorkLeaveTermsControllerPublishSchedule200Response;
+            ) as WorkLeaveTermsControllerDraftSchedule201Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1243,7 +1475,7 @@ class StaffWorkAndLeaveApi {
       );
     }
 
-    return Response<WorkLeaveTermsControllerPublishSchedule200Response>(
+    return Response<WorkLeaveTermsControllerDraftSchedule201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -1268,9 +1500,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTermsControllerRecordRelationship201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTermsControllerRecordRelationship({
+  Future<Response<WorkLeaveTermsControllerRecordRelationship201Response>>
+  workLeaveTermsControllerRecordRelationship({
     required String id,
     required WorkLeaveRecordRelationshipDto workLeaveRecordRelationshipDto,
     CancelToken? cancelToken,
@@ -1325,7 +1558,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTermsControllerRecordRelationship201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTermsControllerRecordRelationship201Response,
+              ),
+            ) as WorkLeaveTermsControllerRecordRelationship201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTermsControllerRecordRelationship201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Biometric-origin observation; off unless separately approved (FR-009)
@@ -1528,9 +1792,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTimeControllerManual201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTimeControllerCard({
+  Future<Response<WorkLeaveTimeControllerManual201Response>>
+  workLeaveTimeControllerCard({
     required WorkLeaveCardObservationDto workLeaveCardObservationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1579,7 +1844,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTimeControllerManual201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTimeControllerManual201Response,
+              ),
+            ) as WorkLeaveTimeControllerManual201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTimeControllerManual201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Scheduled, observed and leave per day; never \&quot;absent\&quot; (FR-004)
@@ -1885,9 +2181,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTimeControllerManual201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTimeControllerQr({
+  Future<Response<WorkLeaveTimeControllerManual201Response>>
+  workLeaveTimeControllerQr({
     required WorkLeaveQrObservationDto workLeaveQrObservationDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1936,7 +2233,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTimeControllerManual201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTimeControllerManual201Response,
+              ),
+            ) as WorkLeaveTimeControllerManual201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTimeControllerManual201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Admit an approved versioned time or leave input to a frozen cohort (FR-015)
@@ -1951,9 +2279,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTimesheetControllerAdmit201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTimesheetControllerAdmit({
+  Future<Response<WorkLeaveTimesheetControllerAdmit201Response>>
+  workLeaveTimesheetControllerAdmit({
     required WorkLeavePayrollTimeInputDto workLeavePayrollTimeInputDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2002,7 +2331,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTimesheetControllerAdmit201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTimesheetControllerAdmit201Response,
+              ),
+            ) as WorkLeaveTimesheetControllerAdmit201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTimesheetControllerAdmit201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Human approval as a new version after explicit review (FR-010)
@@ -2018,9 +2378,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTimesheetControllerApprove200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTimesheetControllerApprove({
+  Future<Response<WorkLeaveTimesheetControllerApprove200Response>>
+  workLeaveTimesheetControllerApprove({
     required String id,
     required WorkLeaveApproveTimesheetDto workLeaveApproveTimesheetDto,
     CancelToken? cancelToken,
@@ -2075,7 +2436,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTimesheetControllerApprove200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTimesheetControllerApprove200Response,
+              ),
+            ) as WorkLeaveTimesheetControllerApprove200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTimesheetControllerApprove200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Human correction as a new linked version (FR-010)
@@ -2091,9 +2483,10 @@ class StaffWorkAndLeaveApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [WorkLeaveTimesheetControllerApprove200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> workLeaveTimesheetControllerCorrect({
+  Future<Response<WorkLeaveTimesheetControllerApprove200Response>>
+  workLeaveTimesheetControllerCorrect({
     required String id,
     required WorkLeaveCorrectTimesheetDto workLeaveCorrectTimesheetDto,
     CancelToken? cancelToken,
@@ -2148,7 +2541,38 @@ class StaffWorkAndLeaveApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    WorkLeaveTimesheetControllerApprove200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                WorkLeaveTimesheetControllerApprove200Response,
+              ),
+            ) as WorkLeaveTimesheetControllerApprove200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<WorkLeaveTimesheetControllerApprove200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Prepare a timesheet from observations; never self-approves (FR-010)

@@ -16,10 +16,8 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
-import { backendApi } from '@/lib/api/backendApi';
 import { PanelEmpty, PanelError, PanelSkeleton } from './ActivityPanelStates';
-
-const PAGE_SIZE = 25;
+import { PAGE_SIZE, fetchActivityPage } from './ActivityRegister.helpers';
 
 export interface ActivitySummary {
   id: string;
@@ -32,13 +30,6 @@ export interface ActivitySummary {
 export interface ActivityPage {
   data: ActivitySummary[];
   meta: { total: number; page: number; limit: number; hasMore: boolean };
-}
-
-export async function fetchActivityPage(page: number, search: string): Promise<ActivityPage> {
-  const response = await backendApi.get<ActivityPage>('/activities', {
-    params: { page, limit: PAGE_SIZE, search: search || undefined },
-  });
-  return response.data;
 }
 
 interface Props {

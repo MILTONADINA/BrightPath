@@ -1,8 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  BadRequestException,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { LmsMaterialsCreateService } from './lms-materials-create.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -14,7 +11,6 @@ import {
 } from '../common/graph-lms-video-provider-policy-helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { VideoRecordingAuthority } from './video-recording/video-recording-authority.helper';
-import { RECORDING_CAPABILITY } from './video-recording/video-recording.capability-refs';
 import { VideoRecordingConsentService } from './video-recording/video-recording-consent.service';
 import {
   quarantineAcceptedBytes,

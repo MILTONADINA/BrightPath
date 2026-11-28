@@ -21,7 +21,7 @@ import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import type { AlumniConsentStaffRecord } from '@/lib/api/alumni-consent';
 import { approvedExternalLink, plainTextFromServer } from './alumni-consent-view-model';
-import { TARGET_SX } from './AlumniConsentSection';
+import { TARGET_SX } from './AlumniConsentSection.helpers';
 
 const TEXT_SX = {
   whiteSpace: 'pre-wrap',

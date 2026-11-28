@@ -15,7 +15,8 @@ import Alert from '@mui/material/Alert';
 import { useMutation } from '@tanstack/react-query';
 import { blockUser, errorCode, type UserBlock } from '@/lib/api/comm-safety';
 import { useIntent, useOnline } from './hooks';
-import { MutationError, OFFLINE_MESSAGE, TOUCH_TARGET } from './SafetyStates';
+import { MutationError, OFFLINE_MESSAGE } from './SafetyStates';
+import { TOUCH_TARGET } from './SafetyStates.helpers';
 import { RENEW_INTENT_CODES } from './errorMessages';
 
 export interface BlockUserDialogProps {

@@ -25,8 +25,12 @@ import { ProgressionCorrectionDialog } from './ProgressionCorrectionDialog';
 import { ProgressionDecisionForm } from './ProgressionDecisionForm';
 import { CurrentMembershipCard, ProgressionHistoryTimeline } from './ProgressionHistoryTimeline';
 import {
-  ProgressionEmpty, ProgressionFailureView, ProgressionLoading, ProgressionOfflineBanner, TARGET_SX,
+  ProgressionEmpty,
+  ProgressionFailureView,
+  ProgressionLoading,
+  ProgressionOfflineBanner,
 } from './ProgressionStateViews';
+import { TARGET_SX } from './ProgressionStateViews.helpers';
 import { useProgressionLoad } from './useProgressionRequest';
 
 const REENTRY_REASONS = new Set(['withdrawn', 'graduated']);

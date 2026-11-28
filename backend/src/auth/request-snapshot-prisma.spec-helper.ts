@@ -64,8 +64,8 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
       findFirst: jest.fn().mockResolvedValue(tenant),
     },
     // OWNER-IDENTITY-001: role grants read for the MFA population; none by default.
-    access_grants: { findMany: jest.fn(async () => []) },
-    access_grant_revocations: { findMany: jest.fn(async () => []) },
+    access_grants: { findMany: jest.fn(() => Promise.resolve([])) },
+    access_grant_revocations: { findMany: jest.fn(() => Promise.resolve([])) },
     tenant_security_settings: {
       findUnique: jest
         .fn()
@@ -75,10 +75,12 @@ export function requestSnapshotReads(world: SnapshotWorld = {}) {
       findMany: jest.fn().mockResolvedValue(world.sessions ?? []),
     },
     organizations: {
-      findFirst: jest.fn(async (args: { where?: { id?: string } }) =>
-        args?.where?.id
-          ? { id: args.where.id, type: 'school', is_active: true }
-          : null,
+      findFirst: jest.fn((args: { where?: { id?: string } }) =>
+        Promise.resolve(
+          args?.where?.id
+            ? { id: args.where.id, type: 'school', is_active: true }
+            : null,
+        ),
       ),
     },
     public_users: {

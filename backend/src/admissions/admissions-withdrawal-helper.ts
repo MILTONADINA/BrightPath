@@ -235,5 +235,5 @@ export async function withdrawApplicationInTx(
     },
     'ADMISSION_APPLICATION_WITHDRAWN',
   );
-  return row as StoredWithdrawal;
+  return row;
 }

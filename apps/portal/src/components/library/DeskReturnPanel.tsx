@@ -18,9 +18,10 @@ import { useLibraryIntent } from '@/hooks/useLibraryIntent';
 import { useReturnLibraryLoan, type LibraryDeskReturn } from '@/hooks/useLibraryCirculationDesk';
 import { isAlreadyReturnedError, isBeforeDay } from '@/lib/api/library/circulation-desk';
 import { classifyLibraryError, formatLibraryDate } from '@/lib/api/library/library-request';
-import { isReference } from './DeskBorrowerFields';
+import { isReference } from './DeskBorrowerFields.helpers';
 import { DeskCopyLookup } from './DeskCopyLookup';
-import { LIBRARY_TARGET_SX, LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LibraryFailureMessage, LibraryOutcome } from './LibraryViewStates';
+import { LIBRARY_TARGET_SX } from './LibraryViewStates.helpers';
 
 export const RETURN_WITH_FINE_TEXT = 'Return recorded. This borrower also has an unpaid fine, which is separate.';
 

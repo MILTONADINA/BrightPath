@@ -42,7 +42,7 @@ interface Learner {
 
 const LONG_NAME = 'Nnamdi Chukwuemeka Oluwaseun Adebayo-Okonkwo Mohamed Abdirahman Tesfaye Gebremedhin Wanjiru Kamau Mutua';
 
-export function learners(count: number): Learner[] {
+function learners(count: number): Learner[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `learner-${i + 1}`,
     name: i === 0 ? LONG_NAME : i === 1 ? 'Amina' : `Learner ${String(i + 1).padStart(2, '0')}`,

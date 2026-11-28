@@ -201,5 +201,5 @@ export function ictServiceUpdateData(
     version: { increment: 1 },
     updated_by: actorId,
     updated_at: new Date(),
-  } as Prisma.ict_service_recordsUncheckedUpdateManyInput;
+  };
 }

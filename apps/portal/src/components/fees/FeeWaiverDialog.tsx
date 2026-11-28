@@ -25,7 +25,8 @@ import PaymentsIcon from '@mui/icons-material/Payments';
 import { useState, type FormEvent } from 'react';
 import { requestWaiver } from '@/pages/finance/collection/collection-adjustments-api';
 import { isCurrencyCode, isExactDecimal } from '@/pages/finance/collection/collection-money';
-import { CollectionFailureNotice, CollectionOfflineBanner, MoneyText, TARGET_SX } from '@/pages/finance/collection/CollectionStates';
+import { CollectionFailureNotice, CollectionOfflineBanner, MoneyText } from '@/pages/finance/collection/CollectionStates';
+import { TARGET_SX } from '@/pages/finance/collection/CollectionStates.helpers';
 import { useCollectionAction } from '@/pages/finance/collection/use-collection-action';
 import type { WaiverRecord } from '@/pages/finance/collection/collection-types';
 

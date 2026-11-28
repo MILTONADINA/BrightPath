@@ -28,7 +28,7 @@ import {
   type StorySubjectAuthority,
   type StorySubjectAuthorityInput,
 } from '@/lib/api/alumni-success-stories';
-import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui';
+import { CONTROL_SX, TARGET_SX } from '../mentorship/mentorship-ui.helpers';
 import type { StoryError } from './story-errors';
 import { BASIS_LABEL, FIELD_LABEL, authorityCurrent, type StoryEditorState } from './story-state';
 import { IntentFeedback, MediaDisabledNote } from './story-ui';

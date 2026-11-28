@@ -54,7 +54,7 @@ export class DurableProcessPublishAnnouncementDto {
   content!: string;
 
   @ApiProperty({ enum: DURABLE_PROCESS_AUDIENCE_REFS })
-  @IsIn(DURABLE_PROCESS_AUDIENCE_REFS as unknown as string[])
+  @IsIn(DURABLE_PROCESS_AUDIENCE_REFS)
   audience_ref!: DurableProcessAudienceRef;
 
   @ApiPropertyOptional({

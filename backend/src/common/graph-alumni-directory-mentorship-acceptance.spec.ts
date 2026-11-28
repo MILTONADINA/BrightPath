@@ -115,7 +115,6 @@ function directory(people: Person[], minCohort: number | null = 10) {
     ),
     currentPurposeGrant: jest.fn().mockResolvedValue(null),
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return { svc: new AlumniDirectoryService(prisma as any, port), prisma, port };
 }
 
@@ -447,7 +446,6 @@ describe('graph-alumni-directory-mentorship acceptance', () => {
       },
       $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const review = new AlumniMentorshipReviewService(prisma as any);
     const reviewer = { ...SCOPE, actorId: 'safeguarding-1' };
     const windowEnd = new Date(Date.now() + 90 * 86_400_000).toISOString();
@@ -563,7 +561,6 @@ describe('graph-alumni-directory-mentorship acceptance', () => {
         $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
       };
       const scopes = { holds: jest.fn().mockResolvedValue(false) };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return {
         svc: new AlumniMentorshipMeasuresService(prisma as any, scopes as any),
         prisma,
@@ -676,7 +673,6 @@ describe('graph-alumni-directory-mentorship acceptance', () => {
         },
         $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
       };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return { svc: new AlumniSuccessStoriesService(prisma as any), tx };
     }
 

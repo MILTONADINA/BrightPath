@@ -20,6 +20,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateCourseDraftVersionDto } from './dto/tertiary-course-draft.dto';
 import { UniversityCourseDraftService } from './university-course-draft.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { UniversityTertiaryCourseDraftView } from './dto/university-tertiary-response.dto';
 
 const COURSE_DRAFT_ROLES = [
   UserRole.ADMIN,
@@ -47,7 +48,11 @@ export class TertiaryCourseDraftController {
     summary:
       'Create or supersede one immutable same-leaf course draft version (FR-020)',
   })
-  @ApiResponse({ status: 200, description: 'Version applied or replayed' })
+  @ApiResponse({
+    status: 200,
+    type: UniversityTertiaryCourseDraftView,
+    description: 'Version applied or replayed',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({

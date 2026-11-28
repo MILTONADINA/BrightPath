@@ -1,7 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
-import { RECORD_BOUNDARY_PAGE_MAX } from '../../record-boundary-common.helper';
 
 /** Keyset page: default 25, at most 100 rows (cross-spec convention). */
 export class RecordBoundariesMessagePageQueryDto {
